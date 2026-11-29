@@ -1,7 +1,9 @@
 # Releasing a version
 
 1. **Version**: set `ME3K_CE_VERSION` in `firmware/gcc/version.h`.
-2. **Changelog**: add the version to `CHANGELOG.md`.
+2. **Changelog**: add the version to `CHANGELOG.md` (the "Unreleased" section becomes the
+   version). `docs/upcoming.md` describes that section for users, with screenshots: turn it
+   into the description of the release and start a new, empty one.
 3. **Checks**: run the list "After every source change" in [verification.md](verification.md).
    Update the numbers in `docs/developers.md` ("Status"), `docs/verification.md` and
    `firmware/gcc/EQUIVIMG_STATUS.md` if they changed.

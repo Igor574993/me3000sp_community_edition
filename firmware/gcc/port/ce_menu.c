@@ -807,7 +807,8 @@ int CE_Home_DrawPage(void)
 	if (g_menuLast != want)
 	{
 		for (i = HOME_PAGES_ORIG; i <= want; i++)
-			g_menu[i] = g_menu[HOME_PAGES_ORIG - 1];
+			g_menu[i] = g_menu[0];           /* keys as on the first page: Back opens the main
+			                                    menu on its first line */
 		g_menuLast = want;
 		if (g_menuSel > want)                /* the pages are gone: back to the first one */
 		{

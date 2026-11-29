@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
+
 ### Added
 - Main menu line 6, **Community Extras**: functions the vendor's firmware does not have.
   English only for now.
