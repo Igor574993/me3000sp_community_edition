@@ -1,6 +1,9 @@
 /* Application functions 0x1C420..0x1C67F: resets of counters / records and their EEPROM copies
  * (called from the factory-default list EeSig_WriteDefaults and Energy_ClearAll). */
 #include <stdint.h>
+#ifndef __CC_ARM
+#include <string.h>   /* memset (armcc: implicit declaration, as in the original) */
+#endif
 
 #define u8  uint8_t
 #define u16 uint16_t
