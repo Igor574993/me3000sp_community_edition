@@ -574,7 +574,7 @@ static void CE_Line(uint8_t row, char *line, char *p)
 
 static uint8_t s_pylShown;                   /* on the screen: 0 nothing, 1 data, 2.. a message */
 
-static void CE_Pyl_Draw(void)
+static void CE_Pyl_DrawPage(uint8_t page)
 {
 	uint8_t b[8], c[8];
 	char head[PYL_COLS + 1];
@@ -583,7 +583,7 @@ static void CE_Pyl_Draw(void)
 	char *p;
 	const char *msg = 0;
 	int have, have2;
-	uint8_t page = g_menuSel, kind = 1;
+	uint8_t kind = 1;
 
 	if (g_bms.batteryType != 1)
 	{
@@ -782,6 +782,43 @@ void CE_Home_DrawCell(void)
 		LCD_DrawText(4, 7, "      ", 0);
 		shown = 0;
 	}
+}
+
+static void CE_Pyl_Draw(void)
+{
+	CE_Pyl_DrawPage(g_menuSel);
+}
+
+/* ---- the same pages on the home screen ----
+ * The home screen of the original has three pages (power flow, values, CT powers) that Up and
+ * Down cycle through. With battery type PYLON the three Pylontech pages follow as pages 4..6. */
+#define HOME_PAGES_ORIG 3
+
+/* Hook in Home_Draw: 1 = the selected page is one of the Pylontech pages and has been drawn.
+ * The number of pages follows the battery type each time, because the type is not always
+ * known when the home screen opens after power-on (and can be changed in the settings). */
+int CE_Home_DrawPage(void)
+{
+	uint8_t want = g_bms.batteryType == 1 ? HOME_PAGES_ORIG + PYL_PAGES - 1 : HOME_PAGES_ORIG - 1;
+	uint8_t i;
+
+	if (!g_sysFlags.inHome)
+		return 0;
+	if (g_menuLast != want)
+	{
+		for (i = HOME_PAGES_ORIG; i <= want; i++)
+			g_menu[i] = g_menu[HOME_PAGES_ORIG - 1];
+		g_menuLast = want;
+		if (g_menuSel > want)                /* the pages are gone: back to the first one */
+		{
+			g_menuSel = 0;
+			LCD_Clear();
+		}
+	}
+	if (g_menuSel < HOME_PAGES_ORIG)
+		return 0;
+	CE_Pyl_DrawPage(g_menuSel - HOME_PAGES_ORIG);
+	return 1;
 }
 
 static void CE_Pyl_UpDown(void)

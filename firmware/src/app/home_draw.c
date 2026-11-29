@@ -22,6 +22,7 @@ extern void LCD_Icon6416C(u8 x, u8 y), LCD_Bar56(u8 x, u8 y);
 
 #ifndef __CC_ARM
 extern void CE_Home_DrawCell(void);
+extern int CE_Home_DrawPage(void);
 #endif
 void Home_Draw(void)
 {
@@ -29,6 +30,13 @@ void Home_Draw(void)
 		return;
 	if (!g_sysFlags.b2.inMenu)
 		return;
+#ifndef __CC_ARM
+	/* Community Edition: the Pylontech pages after the three original ones (gcc/port/ce_menu.c) */
+	if (CE_Home_DrawPage()) {
+		g_homeSel = g_menuSel;
+		return;
+	}
+#endif
 	if (g_menuSel == 0) {
 		Info_DrawLevelIcon();
 		if (g_stateFlags.b2.blink) {

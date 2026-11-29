@@ -23,6 +23,8 @@
 - Home screen, under the battery arrow: the highest cell voltage while the battery is charged
   ("H3.45V"), the lowest otherwise ("L3.21V"). Only with a Pylontech battery that sends
   the cell data; nothing is shown without.
+- Home screen: with battery type PYLON, Up/Down reach the three Pylontech Details pages after
+  the three original pages (power flow, values, CT powers).
 - All selection lists (main menu, settings and the lists below them): Up on the first line
   goes to the last line and Down on the last line to the first. Page viewers (events, energy
   statistics, system information, auto test results) are unchanged.
