@@ -303,6 +303,27 @@ in any release yet:
 
 Any such change will be optional at first and documented here, with what was tested and how.
 
+**First step, in the source but not released and not yet tried on an inverter:
+"Pylontech Protections"** (Community Extras, and "Community Protections" in the battery
+settings of type PYLON). Off by default.
+
+| Setting | Default | Effect |
+|---|---|---|
+| Max cell voltage | 3.550 V (3.400 .. 3.650) | when the highest cell reaches it, charging is blocked |
+| Min cell voltage | 3.145 V (2.900 .. 3.300) | when the lowest cell reaches it, discharging is blocked |
+
+- It acts as soon as the battery's cell frame arrives (about once a second), not in the
+  once-a-minute energy manager.
+- "Blocked" means the current limit passed to the DSPs is set to 0. That is the same signal
+  the battery itself uses to end a charge, so the DSPs handle it in normal operation.
+- A block is released when the cell is 0.100 V back inside the limit **and** 15 minutes have
+  passed. Cell voltages jump back as soon as the current stops; without the waiting time the
+  inverter would switch between charging and standby at the top.
+- It stands aside completely when it is switched off, when the battery type is not PYLON, and
+  when the battery sends no cell data (older battery firmware, or RS485 instead of CAN).
+- In the emulator, charging stopped within 1.5 seconds of a cell reported at 3.560 V and
+  stayed stopped after the cell was back at 3.400 V.
+
 ## What else this means in practice
 
 - The Discharge Depth is a real, enforced limit, and the 15 % / 46.6 V floor below it is a

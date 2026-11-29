@@ -49,6 +49,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | EEPROM | len | Meaning |
 |---|---|---|
 | 0x3E00 (copy 0x7E00) | 8 | remembered password: 'C' 'E', four digits 0..9, digit sum / 10, digit sum % 10. All zero = none. Written by Easy Password Entry (`gcc/port/ce_menu.c`). Not used by the vendor's V3.60 |
+| 0x3E10 (copy 0x7E10) | 8 | Pylontech Protections: 'C' 'E', on (0/1), max cell mV as 4 BCD digits, min cell mV as 4 BCD digits, check = sum of those five bytes (as two-digit numbers) % 100 in BCD. Not used by the vendor's V3.60 |
 
 ## Next
 - Decode the energy counters (Energy Statistic screen `FUN_00020428`, which uses float helpers)

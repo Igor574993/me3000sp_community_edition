@@ -22,6 +22,14 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     requests, errors and warnings. If the battery sends no cell data, the screen says so
     and suggests a battery firmware update; other battery types and a silent CAN bus get a
     message of their own. Confirmed with a US2000C on a real inverter.
+  - **Pylontech Protections** (optional, off by default; also under *Battery Parameter* as
+    "Community Protections"): charging is blocked when the highest cell reaches *Max cell
+    voltage* (default 3.550 V), discharging when the lowest cell reaches *Min cell voltage*
+    (default 3.145 V). It acts when the battery's cell frame arrives, not once a minute, by
+    setting the current limit passed to the DSPs to 0. A block is released when the cell is
+    0.100 V back inside the limit and 15 minutes have passed. Only for battery type PYLON and
+    only while the battery sends cell data. Settings in the EEPROM at 0x3E10 (copy 0x7E10).
+    Tested in the emulator only.
 - Home screen, under the battery arrow: the highest cell voltage while the battery is charged
   ("H3.45V"), the lowest otherwise ("L3.21V"). Only with a Pylontech battery that sends
   the cell data; nothing is shown without.

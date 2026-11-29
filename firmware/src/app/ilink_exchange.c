@@ -58,6 +58,9 @@ extern u16 g_bmsChgLimitActive, g_bmsDischgLimitActive;
 extern u8 g_ilinkTx[], g_ilinkRx[];
 extern u16 g_mbInfoRegs[];
 extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock (BCD) */
+#ifndef __CC_ARM
+extern void CE_Prot_Clamp(void);
+#endif
 extern u8 g_ilinkSetIdx;                 /* 0x2007C1ED which of the three value sets goes out next */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW, g_dspPowerOffsetW, g_ctpvScale, g_epsChangeoverTime;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
 extern u8 likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_epsMode, maybe_g_dspCmdMode, g_logicIfState, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C067 */
@@ -133,6 +136,9 @@ u8 ILink_Exchange(void)
 		g_bmsChgLimitActive = g_bms.w8;
 		g_bmsDischgLimitActive = g_bms.we;
 	}
+#ifndef __CC_ARM
+	CE_Prot_Clamp();   /* Community Edition: cell voltage protections (gcc/port/ce_menu.c) */
+#endif
 	len = 30;
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;

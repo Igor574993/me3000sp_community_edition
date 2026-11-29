@@ -9,6 +9,8 @@
  *             screen then opens with it filled in: OK accepts, Back leaves, Up/Down start a
  *             new entry.
  *          2. Forget Password: removes the stored password.
+ *     4. Pylontech Protections: optional limits on the highest and the lowest cell voltage
+ *        (see the section further down). Also reached from the battery settings of type PYLON.
  *     3. Pylontech Details: what a Pylontech battery reports on CAN, on three pages that
  *        refresh by themselves. Includes the lowest / highest cell voltage and temperature
  *        (frame 0x373), which the original firmware receives and ignores.
@@ -394,6 +396,11 @@ static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since power-on 
 static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
 static volatile uint8_t s_pylAny;
 
+#define U16(b, i) ((uint16_t)((b)[i] | ((b)[(i) + 1] << 8)))
+#define S16(b, i) ((int16_t)U16(b, i))
+
+static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv);
+
 /* Hook in BmsCan_OnRx (CAN interrupt): keep the last copy of the frames listed above */
 void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len)
 {
@@ -414,6 +421,8 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 	s_pylLen[i] = 8;
 	s_pylTick = OSTime;
 	s_pylAny = 1;
+	if (i == PF_373)
+		CE_Prot_OnCells(U16(b, 0), U16(b, 2));
 }
 
 /* one frame, read twice so that a frame arriving meanwhile cannot mix two messages */
@@ -439,9 +448,6 @@ static int CE_Pyl_Get(uint8_t f, uint8_t *b)
 	} while (again);
 	return 1;
 }
-
-#define U16(b, i) ((uint16_t)((b)[i] | ((b)[(i) + 1] << 8)))
-#define S16(b, i) ((int16_t)U16(b, i))
 
 static char *CE_Str(char *p, const char *s)
 {
@@ -900,6 +906,306 @@ static void CE_Pyl_Show(void)
 	g_sysFlags.inMenu = 1;
 }
 
+/* ---- Pylontech Protections ----
+ *
+ * The original ends a charge only by the battery's current limit and a discharge by SOC and
+ * stack voltage (docs/pylontech-battery-protections.md). With several modules a single cell
+ * can be far above its limit while the stack looks normal. This optional function watches the
+ * lowest / highest cell voltage the battery reports in frame 0x373:
+ *
+ *   highest cell >= "Max cell voltage"  ->  charging is blocked
+ *   lowest cell  <= "Min cell voltage"  ->  discharging is blocked
+ *
+ * It acts when the frame arrives (CAN interrupt), not in the once-a-minute energy manager.
+ * "Blocked" means that the current limit passed to the DSPs is 0, which is the same thing the
+ * battery does itself to end a charge: a path the DSPs handle in normal operation.
+ *
+ * A block is released when the cell is PROT_RELEASE_MV back inside the limit AND
+ * PROT_HOLD_TICKS have passed since it last tripped. Cell voltages jump back as soon as the
+ * current stops, so without the hold time the inverter would toggle between charge and
+ * standby at the top.
+ *
+ * The function does nothing when it is switched off, when the battery type is not PYLON, or
+ * when frame 0x373 has not arrived for PYL_STALE ticks (old battery firmware, RS485 only).
+ *
+ * Settings in the EEPROM at CE_PROT_ADDR and 0x4000 higher, 8 bytes, all valid BCD:
+ *   'C' 'E'  on (0/1)  max cell mV as 4 BCD digits (2 bytes)  min cell mV (2 bytes)  check
+ * check = (sum of the five bytes before it, each taken as two BCD digits) % 100, as BCD.
+ * The vendor's V3.60 does not use these addresses. */
+#define CE_PROT_ADDR      0x3E10
+#define PROT_MAX_DEFAULT  3550               /* mV */
+#define PROT_MIN_DEFAULT  3145
+#define PROT_MAX_LO       3400               /* setting ranges */
+#define PROT_MAX_HI       3650
+#define PROT_MIN_LO       2900
+#define PROT_MIN_HI       3300
+#define PROT_STEP         5
+#define PROT_RELEASE_MV   100
+#define PROT_HOLD_TICKS   (15UL * 60 * OS_TICKS_PER_SEC)
+
+extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;   /* 0.01 A, sent to the DSPs */
+extern uint8_t g_ilinkSetIdx;                /* which value set the next DSP exchange carries */
+
+static volatile uint8_t s_protOn;
+static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
+static volatile uint8_t s_protChgBlock, s_protDisBlock;
+static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
+static volatile uint8_t s_protCellSeen;
+
+static uint8_t CE_Bcd(uint8_t v)
+{
+	return (uint8_t)(((v / 10) << 4) | (v % 10));
+}
+
+static uint8_t CE_Bin(uint8_t bcd)
+{
+	return (uint8_t)((bcd >> 4) * 10 + (bcd & 15));
+}
+
+static void CE_Prot_Pack(uint8_t *r)
+{
+	uint8_t i, sum = 0;
+
+	r[0] = 'C';
+	r[1] = 'E';
+	r[2] = s_protOn;
+	r[3] = CE_Bcd(s_protMax / 100);
+	r[4] = CE_Bcd(s_protMax % 100);
+	r[5] = CE_Bcd(s_protMin / 100);
+	r[6] = CE_Bcd(s_protMin % 100);
+	for (i = 2; i < 7; i++)
+		sum = (uint8_t)((sum + CE_Bin(r[i])) % 100);
+	r[7] = CE_Bcd(sum);
+}
+
+static void CE_Prot_Save(void)
+{
+	uint8_t r[8];
+
+	CE_Prot_Pack(r);
+	Eeprom_Write(r, CE_PROT_ADDR, 8);
+	Eeprom_Write(r, CE_PROT_ADDR + 0x4000, 8);
+}
+
+/* Called once by Task06 after the settings are loaded */
+void CE_Init(void)
+{
+	uint8_t r[8];
+	uint8_t i, k, sum;
+	uint16_t mx, mn;
+
+	for (k = 0; k < 2; k++)
+	{
+		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
+			continue;
+		sum = 0;
+		for (i = 2; i < 7; i++)
+			sum = (uint8_t)((sum + CE_Bin(r[i])) % 100);
+		mx = (uint16_t)(CE_Bin(r[3]) * 100 + CE_Bin(r[4]));
+		mn = (uint16_t)(CE_Bin(r[5]) * 100 + CE_Bin(r[6]));
+		if (r[7] != CE_Bcd(sum) || mx < PROT_MAX_LO || mx > PROT_MAX_HI || mn < PROT_MIN_LO || mn > PROT_MIN_HI)
+			continue;
+		s_protMax = mx;
+		s_protMin = mn;
+		s_protOn = r[2];
+		return;
+	}
+}
+
+/* CAN interrupt, on every frame 0x373: trip or release */
+static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
+{
+	uint32_t now = OSTime;
+
+	s_protCellTick = now;
+	s_protCellSeen = 1;
+	if (!s_protOn || g_bms.batteryType != 1)
+	{
+		s_protChgBlock = s_protDisBlock = 0;
+		return;
+	}
+	if (maxMv >= s_protMax)
+	{
+		if (!s_protChgBlock)
+			g_ilinkSetIdx = 0;               /* the next exchange carries the charge limit */
+		s_protChgBlock = 1;
+		s_protChgTick = now;
+		g_bmsChgLimitActive = 0;
+	}
+	else if (s_protChgBlock && maxMv + PROT_RELEASE_MV <= s_protMax && now - s_protChgTick >= PROT_HOLD_TICKS)
+		s_protChgBlock = 0;
+	if (minMv <= s_protMin)
+	{
+		s_protDisBlock = 1;
+		s_protDisTick = now;
+		g_bmsDischgLimitActive = 0;
+	}
+	else if (s_protDisBlock && minMv >= s_protMin + PROT_RELEASE_MV && now - s_protDisTick >= PROT_HOLD_TICKS)
+		s_protDisBlock = 0;
+}
+
+/* Hook in ILink_Exchange, before the limits are put into the frame for the DSPs: the original
+ * moves the active limits back towards the battery's values once a second, so a block is
+ * applied again here every time. */
+void CE_Prot_Clamp(void)
+{
+	if (!s_protOn || g_bms.batteryType != 1 || !s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
+	{
+		s_protChgBlock = s_protDisBlock = 0;     /* no cell data: the function stands aside */
+		return;
+	}
+	if (s_protChgBlock)
+		g_bmsChgLimitActive = 0;
+	if (s_protDisBlock)
+		g_bmsDischgLimitActive = 0;
+}
+
+/* -- the menu -- */
+
+static uint8_t s_protFromBattery;            /* opened from the battery settings list */
+static Fn_t s_protPrevScreen;
+static uint8_t s_protEditMax;                /* the editor shows: 1 max, 0 min */
+static uint16_t s_protEditVal;
+
+extern void Menu_BackToSettingsList(void);
+static void CE_ProtMenu(void);
+
+static void CE_ProtMenu_Back(void)
+{
+	if (s_protFromBattery)
+	{
+		g_curScreen = s_protPrevScreen;
+		Menu_BackToSettingsList();           /* pops the list position, redraws the list */
+	}
+	else
+		Menu_Back();                         /* Community Extras */
+}
+
+static void CE_Prot_Toggle(void)
+{
+	s_protOn = !s_protOn;
+	if (!s_protOn)
+		s_protChgBlock = s_protDisBlock = 0;
+	CE_Prot_Save();
+	CE_ProtMenu();
+}
+
+static void CE_ProtEdit_Draw(void)
+{
+	char line[PYL_COLS + 1];
+
+	CE_Line(3, line, CE_Str(CE_DecW(CE_Str(line, "        "), s_protEditVal, 3, 5), " V"));
+}
+
+static void CE_ProtEdit_UpDown(void)
+{
+	uint16_t lo = s_protEditMax ? PROT_MAX_LO : PROT_MIN_LO;
+	uint16_t hi = s_protEditMax ? PROT_MAX_HI : PROT_MIN_HI;
+
+	if (g_key == 4 && s_protEditVal + PROT_STEP <= hi)
+		s_protEditVal += PROT_STEP;
+	else if (g_key == 8 && s_protEditVal >= lo + PROT_STEP)
+		s_protEditVal -= PROT_STEP;
+	CE_ProtEdit_Draw();
+}
+
+static void CE_ProtEdit_Ok(void)
+{
+	if (s_protEditMax)
+		s_protMax = s_protEditVal;
+	else
+		s_protMin = s_protEditVal;
+	CE_Prot_Save();
+	NAV_POP_SEL();
+	CE_ProtMenu();
+}
+
+static void CE_ProtEdit_Back(void)
+{
+	NAV_POP_SEL();
+	CE_ProtMenu();
+}
+
+static void CE_ProtEdit_Open(uint8_t isMax)
+{
+	NAV_PUSH_SEL();
+	s_protEditMax = isMax;
+	s_protEditVal = isMax ? s_protMax : s_protMin;
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = CE_ProtEdit_Back;
+	g_menu[0].ok = CE_ProtEdit_Ok;
+	g_menu[0].down = g_menu[0].up = CE_ProtEdit_UpDown;
+	LCD_Clear();
+	LCD_DrawText(0, 0, isMax ? "Max cell voltage" : "Min cell voltage", 0);
+	LCD_DrawText(0, 1, isMax ? "Charging stops above it" : "Discharging stops below it", 0);
+	LCD_DrawText(0, 6, "Up, Down: 0.005 V", 0);
+	LCD_DrawText(0, 7, "OK: save   Back: cancel", 0);
+	CE_ProtEdit_Draw();
+}
+
+static void CE_ProtEdit_Max(void) { CE_ProtEdit_Open(1); }
+static void CE_ProtEdit_Min(void) { CE_ProtEdit_Open(0); }
+
+static void CE_ProtMenu(void)
+{
+	static const CeItem_t itemsOff[] = {
+		{ "Enable", CE_Prot_Toggle },
+		{ "Max cell voltage", CE_ProtEdit_Max },
+		{ "Min cell voltage", CE_ProtEdit_Min },
+	};
+	static const CeItem_t itemsOn[] = {
+		{ "Disable", CE_Prot_Toggle },
+		{ "Max cell voltage", CE_ProtEdit_Max },
+		{ "Min cell voltage", CE_ProtEdit_Min },
+	};
+	char line[PYL_COLS + 1];
+	char *p;
+
+	CE_List_Show(CE_ProtMenu, s_protOn ? itemsOn : itemsOff, 3, CE_ProtMenu_Back);
+	CE_Line(4, line, CE_Str(line, s_protOn ? "Protections are ON" : "Protections are OFF"));
+	p = CE_Str(CE_DecW(CE_Str(line, "Max "), s_protMax, 3, 5), " V  Min ");
+	CE_Line(5, line, CE_Str(CE_DecW(p, s_protMin, 3, 5), " V"));
+	if (g_bms.batteryType != 1)
+		CE_Line(7, line, CE_Str(line, "Battery type is not PYLON"));
+	else if (!s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
+		CE_Line(7, line, CE_Str(line, "No cell data: not active"));
+	else if (s_protChgBlock || s_protDisBlock)
+	{
+		p = CE_Str(line, "Blocked: ");
+		p = CE_Str(p, s_protChgBlock ? "charge " : "");
+		CE_Line(7, line, CE_Str(p, s_protDisBlock ? "discharge" : ""));
+	}
+}
+
+/* from the battery settings list of type PYLON (already behind the password) */
+void CE_ProtMenu_FromBattery(void)
+{
+	NAV_PUSH_SEL();
+	s_protFromBattery = 1;
+	s_protPrevScreen = g_curScreen;
+	g_menuSel = 0;
+	CE_ProtMenu();
+}
+
+static void CE_ProtMenu_AfterPassword(void)
+{
+	s_protFromBattery = 0;
+	g_menuSel = 0;
+	CE_ProtMenu();
+}
+
+/* from Community Extras: behind the password, like the battery settings */
+static void CE_ProtMenu_FromExtras(void)
+{
+	NAV_PUSH_SEL();
+	NAV_PUSH_SCR(g_curScreen);
+	g_menuSel = g_menuLast = 0;
+	Msg_InputPassword();
+	g_pwdCancelScreen = Menu_Back;
+	g_pwdOkScreen = CE_ProtMenu_AfterPassword;
+	Menu_Password();
+}
+
 /* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)
@@ -914,6 +1220,7 @@ static void CE_Extras(void)
 		{ "Reboot Device", CE_Reboot_Ask },
 		{ "Easy Password Entry", CE_PwdMenu_Open },
 		{ "Pylontech Details", CE_Pyl_Show },
+		{ "Pylontech Protections", CE_ProtMenu_FromExtras },
 	};
 
 	CE_List_Show(CE_Extras, items, sizeof items / sizeof items[0], CE_Extras_Back);

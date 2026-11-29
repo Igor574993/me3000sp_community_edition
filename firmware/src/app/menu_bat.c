@@ -414,6 +414,9 @@ extern const char *g_txtSysInit[][10];
 extern void BatParam_Apply(void), SettingsList_Back(void), maybe_MenuList_UpDown(void), Menu_BatBrand(void);
 extern void Menu_DrawLine(u8 n, u8 row, const char *text, u8 sel);
 
+#ifndef __CC_ARM
+extern void CE_ProtMenu_FromBattery(void);
+#endif
 /* 0x2F220 - Battery Parameter list: type, capacity (not for the BMS battery types 0..5),
  * discharge depth, brand (type 1 only), Save */
 void Menu_BatteryParamList(void)
@@ -435,6 +438,12 @@ void Menu_BatteryParamList(void)
 		g_menu[i].ok = Menu_BatBrand;
 		g_menu[i++].text = ((const char *(*)[10])g_txtBatVoltLimits)[1][g_language];
 	}
+#ifndef __CC_ARM
+	if (g_batteryTypeSetting.type == 1) {   /* Community Edition: gcc/port/ce_menu.c */
+		g_menu[i].ok = CE_ProtMenu_FromBattery;
+		g_menu[i++].text = "Community Protections";
+	}
+#endif
 	g_menu[i].ok = BatParam_Apply;
 	g_menu[i].text = g_txtSysInit[1][g_language];
 	g_menuLast = i;
@@ -512,6 +521,12 @@ void maybe_Menu_BatteryParamListFull(void)
 		g_menu[i].text = g_txtForceCharge[1][g_language];
 		g_menu[i++].ok = Menu_ForceChargeTime;
 	}
+#ifndef __CC_ARM
+	if (g_batteryTypeSetting.type == 1) {   /* Community Edition: gcc/port/ce_menu.c */
+		g_menu[i].ok = CE_ProtMenu_FromBattery;
+		g_menu[i++].text = "Community Protections";
+	}
+#endif
 	g_menu[i].ok = BatParam_Apply;
 	g_menu[i].text = g_txtSysInit[1][g_language];
 	g_menuLast = i;
