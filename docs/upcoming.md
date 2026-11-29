@@ -212,8 +212,7 @@ cell has to reach and the minutes still to wait.
 
 When the inverter is in standby because of the block, the state text itself changes to
 "Standby (low cell)" or "Standby (high cell)". If both blocks are active, the low cell is
-shown. (In the screenshot the emulator's simple inverter model reports "Charge" at 0 kW; a
-real inverter shows Standby there.)
+shown.
 
 ### Where to find it
 

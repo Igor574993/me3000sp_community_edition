@@ -1140,7 +1140,7 @@ static void CE_LineCentered(uint8_t row, const char *s)
 
 static void CE_Home_DrawProt(void)
 {
-	static uint8_t shown;                    /* bit 0: row 1 is ours, bit 1: row 0 is ours */
+	static uint8_t shown;                    /* row 1 is ours */
 	char line[40];
 	char *p;
 	uint8_t low = s_protDisBlock, high = s_protChgBlock;
@@ -1148,10 +1148,8 @@ static void CE_Home_DrawProt(void)
 
 	if (!low && !high)
 	{
-		if (shown & 1)
+		if (shown)
 			CE_LineCentered(1, "");
-		if (shown & 2)
-			CE_LineCentered(0, "");          /* the original redraws its state text next time */
 		shown = 0;
 		return;
 	}
@@ -1169,17 +1167,24 @@ static void CE_Home_DrawProt(void)
 	}
 	*p = 0;
 	CE_LineCentered(1, line);
-	shown |= 1;
-	if (g_invStatus.state == 0 && g_invStatus.wait == 0)
-	{
-		CE_LineCentered(0, low ? "Standby (low cell)" : "Standby (high cell)");
-		shown |= 2;
-	}
-	else if (shown & 2)
-	{
-		CE_LineCentered(0, "");
-		shown &= (uint8_t)~2;
-	}
+	shown = 1;
+}
+
+/* Hook at the start of Home_DrawStatus: 1 = the state text has been drawn here and the
+ * original must not draw its own. (Drawing "Standby" first and this text over it flickered
+ * with every refresh.) Only in plain standby with the DSP link up: the original's countdown
+ * and its "no communication" text stay as they are. The text is at most 19 characters, the
+ * width the original clears before it draws, so nothing is left behind when this ends. */
+int CE_Home_StatusText(void)
+{
+	uint8_t low = s_protDisBlock, high = s_protChgBlock;
+
+	if (!low && !high)
+		return 0;
+	if (g_invStatus.state != 0 || g_invStatus.wait != 0 || !((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
+		return 0;
+	LCD_DrawTextAligned(1, 0, 0, low ? "Standby (low cell) " : "Standby (high cell)", 0);
+	return 1;
 }
 
 /* -- the menu -- */

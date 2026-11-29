@@ -15,11 +15,20 @@ extern const char *g_txtStatusMsgs[][10], *g_txtEps[][10];   /* 0x2007DFC0 0x200
 extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
 extern void BinToBcd16(u8 *dst, u8 *v);
 
+#ifndef __CC_ARM
+extern int CE_Home_StatusText(void);
+#endif
 void Home_DrawStatus(void)
 {
 	char buf[32];
 	u8 i;
 
+#ifndef __CC_ARM
+	/* Community Edition: "Standby (low cell)" while a cell protection holds the inverter in
+	 * standby (gcc/port/ce_menu.c) */
+	if (CE_Home_StatusText())
+		return;
+#endif
 	LCD_DrawTextAligned(1, 0, 0, "                   ", 0);
 	if (!g_sysFlags.b0.linkOk) {
 		LCD_DrawTextAligned(1, 0, 0, g_txtStatusMsgs[1][g_language], 0);
