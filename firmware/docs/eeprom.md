@@ -42,7 +42,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x13B1 | 2 | `g_ctCalib` | CT Calibration |
 | 0x13BB | 1 | `g_forceChargeEn` | Set ForceCharge Enable (0xAA on) |
 | 0x13BD..0x13FE | 1 each | `g_pccCfg+n` | PCC limitation scheme (G100-style), see docs\settings.md |
-| 0x2010 + 2n | 2 | `g_timingCfg[n]` (n < 6) | Timing Mode |
+| 0x2010 + 2n | 2 | `g_timingCfg[n]` (n < 6) | Timing Mode. **The vendor's boot loader writes 0x55 to 0x2010 after a firmware update** (minutes of Charge Start); the Community Edition restores it from 0x6010 at start-up (`CE_Timing_RepairAfterUpdate`) |
 | 0x2020, 0x2022 | 2 | | Set ForceChargeTime |
 
 ## Community Edition

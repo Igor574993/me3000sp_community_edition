@@ -48,6 +48,14 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
   goes to the last line and Down on the last line to the first. Page viewers (events, energy
   statistics, system information, auto test results) are unchanged.
 
+### Fixed (bug of the vendor's boot loader)
+- **Timing mode: "Charge Start" jumps to minute 55 after every firmware update.** After an
+  update the boot loader writes its "done" value 0x55 to EEPROM 0x2010 as well as to its flag
+  byte at 0x2000. 0x2010 holds the minutes of the Timing mode charge start, so 22:50 becomes
+  22:55. The backup copy at 0x6010 is not touched. At start-up the firmware now restores the
+  value from the backup copy when it finds this pattern (minutes 55 in the main copy, the same
+  hour and other valid minutes in the backup). Seen and confirmed on an inverter.
+
 ### Fixed (bug of the original firmware)
 - Settings list: after a visit to its second page, the next page change did not clear the
   screen, and line 9 of the first page stayed visible below the second page.

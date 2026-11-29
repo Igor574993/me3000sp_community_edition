@@ -1008,6 +1008,30 @@ static void CE_Prot_Save(void)
 	Eeprom_Write(r, CE_PROT_ADDR + 0x4000, 8);
 }
 
+/* Bug of the vendor's boot loader, repaired here. After a firmware update the boot loader
+ * writes its "done" value 0x55 not only to its flag byte at EEPROM 0x2000 but also to 0x2010.
+ * That byte is the minutes of "Charge Start" of the Timing mode table (BCD), so after every
+ * update the charge window starts at minute 55: 22:50 becomes 22:55. Seen on an inverter: main
+ * copy 0x2010 = 22:55, backup copy 0x6010 = 22:50, everything else unchanged.
+ * The firmware always writes both copies, so a main copy whose minutes are 0x55 while the
+ * backup has the same hour and other valid minutes is this overwrite: take the backup. */
+typedef struct { uint16_t val; uint8_t kind, row, col, pad; } CeTimingEntry_t;
+extern CeTimingEntry_t g_timingCfg[6];
+
+static void CE_Timing_RepairAfterUpdate(void)
+{
+	uint8_t a[2], b[2];
+
+	if (Eeprom_Read(a, 0x2010, 2) != 0 || Eeprom_Read(b, 0x6010, 2) != 0)
+		return;
+	if (a[0] != 0x55 || b[0] == 0x55 || a[1] != b[1])
+		return;                              /* not the pattern */
+	if (b[1] > 0x23 || (b[1] & 0x0F) > 9 || b[0] > 0x59 || (b[0] & 0x0F) > 9)
+		return;                              /* the backup is no time of day */
+	Eeprom_Write(b, 0x2010, 2);
+	g_timingCfg[0].val = (uint16_t)(b[0] | (b[1] << 8));
+}
+
 /* Called once by Task06 after the settings are loaded */
 void CE_Init(void)
 {
@@ -1015,6 +1039,7 @@ void CE_Init(void)
 	uint8_t i, k, sum;
 	uint16_t mx, mn;
 
+	CE_Timing_RepairAfterUpdate();
 	for (k = 0; k < 2; k++)
 	{
 		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
