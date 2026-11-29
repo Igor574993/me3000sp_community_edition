@@ -60,7 +60,6 @@ extern int FwUpdate_Xmodem(void);   /* 0x59264 */
 extern void WDT_Feed(void);
 #ifndef __CC_ARM
 extern int CE_MenuEdgeKey(u8 sel);
-extern void CE_Init(void);
 #endif
 extern void Timer0Irq_DisablePriv(void), Screen_Home(void), Timer0Irq_EnablePriv(void);
 
@@ -83,9 +82,6 @@ void Task06_InternalLink(void *pdata)
 	MbInfoRegs_Clear();
 	LCD_Reset();
 	Settings_LoadAll();
-#ifndef __CC_ARM
-	CE_Init();   /* Community Edition: its own settings (gcc/port/ce_menu.c) */
-#endif
 	Uart2_Setup();
 	BmsCan_Init();
 	tmo = 0;

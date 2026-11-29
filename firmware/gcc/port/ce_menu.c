@@ -9,15 +9,10 @@
  *             screen then opens with it filled in: OK accepts, Back leaves, Up/Down start a
  *             new entry.
  *          2. Forget Password: removes the stored password.
- *     3. Pylontech Details
- *          1. Show Details: what a Pylontech battery reports on CAN, on three pages that
- *             refresh by themselves. Includes the lowest / highest cell voltage and
- *             temperature (frame 0x373), which the original firmware receives and ignores.
- *          2. Enable / Disable: the extra frames are only kept while this is on. Off by
- *             default and, for now, off again after every restart (CE_PYL_PERSIST).
- *
- * The texts are English only for now. The main menu texts of the original are a table at a
- * fixed RAM address with five entries, so the sixth line gets its text here. */
+ *     3. Pylontech Details: what a Pylontech battery reports on CAN, on three pages that
+ *        refresh by themselves. Includes the lowest / highest cell voltage and temperature
+ *        (frame 0x373), which the original firmware receives and ignores.
+ */
 #include "menu.h"
 #include "ucos_ii.h"
 
@@ -381,15 +376,7 @@ static void CE_PwdMenu_Open(void)
  *          both, so it probably names the module (stack 01, module 01), not the cell
  *   0x379  bytes 0..1 capacity in Ah (extension, not every battery)
  * A value whose frame has not arrived is shown as "--".
- *
- * The frames are only kept while the function is switched on (off by default). The switch is
- * stored in the EEPROM at CE_PYL_ADDR and 0x4000 higher, bytes 'C' 'E' <0 or 1> <same again>;
- * all are valid BCD and the vendor's V3.60 does not use the place. */
-#define CE_PYL_ADDR 0x3E10
-/* 0 for now: the switch is not stored, so the function is off after every restart until its
- * stability on real hardware is known. 1 = keep it in the EEPROM as described above. */
-#define CE_PYL_PERSIST 0
-
+ */
 enum { PF_351, PF_355, PF_356, PF_359, PF_35C, PF_35F, PF_373, PF_374, PF_375, PF_379, PF_COUNT };
 static const uint16_t k_pylIds[PF_COUNT] = {
 	0x351, 0x355, 0x356, 0x359, 0x35C, 0x35F, 0x373, 0x374, 0x375, 0x379
@@ -402,55 +389,16 @@ static const uint16_t k_pylIds[PF_COUNT] = {
 extern void (*g_uiPeriodicFn)(void);         /* Task08 calls it while a live screen is open */
 extern struct { uint16_t batteryType; } g_bms;
 
-static volatile uint8_t s_pylOn;             /* the switch; 0 until CE_Init has read it */
 static volatile uint8_t s_pylData[PF_COUNT][8];   /* written by the CAN interrupt */
-static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since it was switched on */
+static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since power-on */
 static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
 static volatile uint8_t s_pylAny;
-
-/* Called once by Task06 after the settings are loaded: read the switch */
-void CE_Init(void)
-{
-#if CE_PYL_PERSIST
-	uint8_t r[4];
-	uint8_t k;
-
-	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_PYL_ADDR + k * 0x4000, 4) == 0 && r[0] == 'C' && r[1] == 'E'
-		    && r[2] <= 1 && r[3] == r[2])
-		{
-			s_pylOn = r[2];
-			return;
-		}
-#endif
-}
-
-static void CE_Pyl_SetOn(uint8_t on)
-{
-	uint8_t i;
-#if CE_PYL_PERSIST
-	uint8_t r[4];
-
-	r[0] = 'C';
-	r[1] = 'E';
-	r[2] = r[3] = on;
-	Eeprom_Write(r, CE_PYL_ADDR, 4);
-	Eeprom_Write(r, CE_PYL_ADDR + 0x4000, 4);
-#endif
-	s_pylOn = 0;                             /* nothing is recorded while the table is reset */
-	for (i = 0; i < PF_COUNT; i++)
-		s_pylLen[i] = 0;
-	s_pylAny = 0;
-	s_pylOn = on;
-}
 
 /* Hook in BmsCan_OnRx (CAN interrupt): keep the last copy of the frames listed above */
 void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len)
 {
 	uint8_t i, b[8];
 
-	if (!s_pylOn)
-		return;
 	for (i = 0; i < PF_COUNT && k_pylIds[i] != id; i++)
 		;
 	if (i == PF_COUNT)
@@ -637,12 +585,7 @@ static void CE_Pyl_Draw(void)
 	int have, have2;
 	uint8_t page = g_menuSel, kind = 1;
 
-	if (!s_pylOn)
-	{
-		msg = "Pylontech Details is off";
-		kind = 2;
-	}
-	else if (g_bms.batteryType != 1)
+	if (g_bms.batteryType != 1)
 	{
 		msg = "Battery type is not PYLON";
 		kind = 3;
@@ -657,7 +600,18 @@ static void CE_Pyl_Draw(void)
 	s_pylShown = kind;
 	if (msg)
 	{
-		LCD_DrawTextAligned(1, 0, 3, msg, 0);
+		LCD_DrawTextAligned(1, 0, 2, msg, 0);
+		if (kind == 3)
+		{
+			LCD_DrawTextAligned(1, 0, 4, "This screen needs battery", 0);
+			LCD_DrawTextAligned(1, 0, 5, "type PYLON (Settings,", 0);
+			LCD_DrawTextAligned(1, 0, 6, "Battery Parameter).", 0);
+		}
+		else
+		{
+			LCD_DrawTextAligned(1, 0, 4, "No CAN frame received.", 0);
+			LCD_DrawTextAligned(1, 0, 5, "Check the CAN cable.", 0);
+		}
 		return;
 	}
 	p = CE_Str(head, "Pylontech Details   ");
@@ -694,24 +648,22 @@ static void CE_Pyl_Draw(void)
 		p = have ? CE_Str(CE_Dec(p, S16(b, 4), 1), " C") : CE_Str(p, "--");
 		CE_Line(3, line, p);
 		have = CE_Pyl_Get(PF_373, b);
-		p = CE_Str(line, "Cells  ");
 		if (have)
 		{
+			p = CE_Str(line, "Cells  ");
 			p = CE_Str(CE_Dec(p, U16(b, 0), 3), " .. ");
 			p = CE_Str(CE_Dec(p, U16(b, 2), 3), " V");
-		}
-		else
-			p = CE_Str(p, "--");
-		CE_Line(4, line, p);
-		p = CE_Str(line, "Cell T ");
-		if (have)
-		{
+			CE_Line(4, line, p);
+			p = CE_Str(line, "Cell T ");
 			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 4) - 273, 0), " .. ");
 			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 6) - 273, 0), " C");
+			CE_Line(5, line, p);
 		}
-		else
-			p = CE_Str(p, "--");
-		CE_Line(5, line, p);
+		else                                 /* the battery does not send frame 0x373 */
+		{
+			CE_Line(4, line, CE_Str(line, "No cell data from battery"));
+			CE_Line(5, line, CE_Str(line, "(update its firmware?)"));
+		}
 		have = CE_Pyl_Get(PF_35C, b);
 		p = CE_Str(line, "Charge ");
 		p = CE_Str(p, !have ? "--" : b[0] & 0x80 ? "on" : "off");
@@ -738,6 +690,20 @@ static void CE_Pyl_Draw(void)
 		break;
 	case 1:
 		have = CE_Pyl_Get(PF_373, b);
+		if (!have)
+		{
+			/* Frame 0x373 is an addition of newer battery firmware. It can also take a while
+			 * after power-on until the battery sends it for the first time. */
+			static const char *const k_noCells[7] = {
+				"", "No cell data received.", "", "If this stays, update the",
+				"firmware of the battery:", "older versions do not", "send it.",
+			};
+			uint8_t i;
+
+			for (i = 0; i < 7; i++)
+				CE_Line(i + 1, line, CE_Str(line, k_noCells[i]));
+			break;
+		}
 		CE_RowNum(1, "Cell min", have, U16(b, 0), 3, "V");
 		CE_RowNum(2, "Cell max", have, U16(b, 2), 3, "V");
 		CE_RowNum(3, "Cell diff", have, (int32_t)U16(b, 2) - U16(b, 0), 0, "mV");
@@ -797,14 +763,12 @@ static void CE_Pyl_UpDown(void)
 	CE_Pyl_Draw();
 }
 
-static void CE_PylMenu(void);
-
 static void CE_Pyl_Back(void)
 {
 	g_sysFlags.inMenu = 0;
 	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
-	CE_PylMenu();
+	CE_Extras();
 }
 
 static void CE_Pyl_Show(void)
@@ -828,45 +792,6 @@ static void CE_Pyl_Show(void)
 	g_sysFlags.inMenu = 1;
 }
 
-static void CE_Pyl_Toggle(void)
-{
-	CE_Pyl_SetOn(!s_pylOn);
-	CE_PylMenu();
-}
-
-static void CE_PylMenu_Back(void)
-{
-	NAV_POP_SEL();
-	CE_Extras();
-}
-
-static void CE_PylMenu(void)
-{
-	static const CeItem_t itemsOff[] = {
-		{ "Show Details", CE_Pyl_Show },
-		{ "Enable", CE_Pyl_Toggle },
-	};
-	static const CeItem_t itemsOn[] = {
-		{ "Show Details", CE_Pyl_Show },
-		{ "Disable", CE_Pyl_Toggle },
-	};
-
-	CE_List_Show(CE_PylMenu, s_pylOn ? itemsOn : itemsOff, 2, CE_PylMenu_Back);
-	LCD_DrawTextAligned(1, 0, 3, s_pylOn ? "Details are enabled" : "Details are disabled", 0);
-	LCD_DrawTextAligned(1, 0, 5, "Enable turns on extended", 0);
-	LCD_DrawTextAligned(1, 0, 6, "CAN data capture.", 0);
-#if !CE_PYL_PERSIST
-	LCD_DrawTextAligned(1, 0, 7, "Off again after a reboot.", 0);
-#endif
-}
-
-static void CE_PylMenu_Open(void)
-{
-	NAV_PUSH_SEL();
-	g_menuSel = 0;
-	CE_PylMenu();
-}
-
 /* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)
@@ -880,7 +805,7 @@ static void CE_Extras(void)
 	static const CeItem_t items[] = {
 		{ "Reboot Device", CE_Reboot_Ask },
 		{ "Easy Password Entry", CE_PwdMenu_Open },
-		{ "Pylontech Details", CE_PylMenu_Open },
+		{ "Pylontech Details", CE_Pyl_Show },
 	};
 
 	CE_List_Show(CE_Extras, items, sizeof items / sizeof items[0], CE_Extras_Back);
