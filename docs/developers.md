@@ -108,7 +108,7 @@ a Pylontech battery are simulated.
 python emulator/gui.py                      front panel and simulation controls (original V3.60)
 python emulator/gui.py --image <ARM.bin>    another image, for example your own build
 python emulator/headless.py 15 --png out.png --keys "back,ok"     no window: state and a screenshot
-python emulator/selftest.py                 end-to-end checks (about 1 minute)
+python emulator/selftest.py                 end-to-end checks of the emulator with the vendor's V3.60 image (about 1 minute)
 ```
 
 A rebuilt image brings its symbols as `ARM.sym` next to `ARM.bin`; the emulator reads it by

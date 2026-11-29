@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
+Described with screenshots in [docs/upcoming.md](docs/upcoming.md). The source carries the
+version 1.1; no 1.1 package has been published yet.
 
 ### Added
 - Main menu line 6, **Community Extras**: functions the vendor's firmware does not have.

@@ -25,6 +25,11 @@ released package yet:
   a Pylontech battery, also on the home screen,
 - optional **Pylontech Protections**: stop charging or discharging by the highest / lowest
   cell voltage ([why this matters](docs/pylontech-battery-protections.md)),
+- an optional **SD Card Event Log**: a file per day with every event and state change (the
+  vendor's firmware has this writer, but it never runs),
+- fixes for faults of the vendor's firmware: a battery that stops answering was offered the
+  full current, two Modbus frames could stop Modbus, reading the log files over RS485 damaged
+  them, a cut-off update file hung the update,
 - lists that wrap around from the first line to the last.
 
 [![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/upcoming.md)

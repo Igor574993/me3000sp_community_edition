@@ -2,7 +2,8 @@
 
 What has been added since release 1.0. It is in the source on `main` but **not in a released
 package yet**: the packages on the release page are still 1.0. To try it now, build the image
-yourself ([For developers](developers.md)).
+yourself ([For developers](developers.md)). An image built from this source calls itself
+**1.1** on the boot screen and under Build Information.
 
 The screenshots are from the emulator. The functions marked "on hardware" have also been used
 on a real inverter; the others have only run in the emulator so far.

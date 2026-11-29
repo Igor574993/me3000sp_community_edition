@@ -41,6 +41,12 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   the heap use RAM the original left unused.
 - **C library**: newlib-nano (integer printf covers every format the firmware uses: `%d %i %s
   %c %X %%` with widths); `MemCopy` / `__2sprintf` (armlib names) are aliased to memcpy / sprintf.
+  `mktime` is our own (`gcc/port/mktime.c`): the library's version reads the TZ variable and
+  pulls a time-zone parser (sscanf, strtoul, getenv, about 8 KB) into the image, which can
+  never run without an environment. Same seconds for the same date.
+- **Free space**: the application code, then the C library and the `.data` init image, must
+  end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
+  ("free below the constants"); about 7.5 KB at version 1.1.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and

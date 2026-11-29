@@ -186,7 +186,12 @@ sent to the DSPs. Over- and under-temperature are recorded for both the "error" 
   it raises the **BMS communication fault** and reports it to the DSPs.
 - With that fault set, the current limits sent to the DSPs are the *Max Charge (A)* /
   *Max Discharge (A)* settings, no longer the battery's values. Whether the DSPs still run the
-  battery in that state is their decision and not known from this firmware.
+  battery in that state is their decision and not known from this firmware. In the emulator: a
+  battery that reported 10 A and then went silent was offered 65 A after 60 seconds.
+- **Community Edition from 1.1:** with the fault set, 0 A is sent for charging and discharging
+  until the battery answers again (battery types with a BMS). In backup (EPS) operation this
+  means the load is dropped when the battery has been silent for a minute, where the vendor's
+  firmware would have carried on without the battery's limits. Tried in the emulator only.
 
 ## Work modes
 
