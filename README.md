@@ -14,6 +14,19 @@ it, run it in the emulator or read how it was reverse engineered, go to
 > one device, not a test of every function. Flashing can leave the device unusable and may void
 > the warranty. Read [docs/flashing.md](docs/flashing.md) before you do anything with hardware.
 
+## Coming in the next release
+
+**[See what is coming, with screenshots](docs/upcoming.md).** Already in the source, not in a
+released package yet:
+
+- a **Community Extras** menu, with **Reboot Device** and **Easy Password Entry** (enter the
+  password once, then just press OK),
+- **Pylontech Details**: lowest and highest cell voltage and temperature, limits and alarms of
+  a Pylontech battery, also on the home screen,
+- lists that wrap around from the first line to the last.
+
+[![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/upcoming.md)
+
 ## Fixed: dark, shifted screen on V1 hardware
 
 On inverters with V1 hardware the vendor's 3.x firmware can start with an **almost black
