@@ -167,9 +167,13 @@ def link(objs, outdir, layout):
     isl_b = sum(v[0] for k, v in sec.items() if k.startswith(".me3k_island_"))
     code = sum(v[0] for v in texts)
     text_end = max(v[1] + v[0] for v in texts if v[0])
+    # free = what is left below the pinned constants after everything that lives there: the
+    # application code, the C library behind it and the .data init image behind that
+    flash_end = max(v[1] + v[0] for v in sec.values() if v[0] and 0x18000 <= v[1] < 0x59DCA)
     print("linked %s/%s: app code %d bytes in %d regions (last ends 0x%05X, %d free below the constants), "
           "islands %d, lib %d, .data %d, .bss %d, image %d bytes"
-          % (layout, elf.name, code, sum(1 for v in texts if v[0]), text_end, 0x59DCA - text_end, isl_b,
+          % (layout, elf.name, code, sum(1 for v in texts if v[0]), text_end,
+             0x59DCA - flash_end - sec[".data"][0], isl_b,
              sec[".text_lib"][0], sec[".data"][0], sec[".bss"][0], binf.stat().st_size))
     for l in r.stderr.splitlines():
         print(l)
