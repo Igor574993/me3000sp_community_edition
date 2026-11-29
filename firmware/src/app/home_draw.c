@@ -20,6 +20,9 @@ extern void LCD_Icon640CE(u8 x, u8 y, u8 on), LCD_Icon640D5(u8 x, u8 y, u8 on);
 extern void LCD_Icon63F86(u8 x, u8 y), LCD_Icon63E33(u8 x, u8 y), LCD_Icon640F4(u8 x, u8 y);
 extern void LCD_Icon6416C(u8 x, u8 y), LCD_Bar56(u8 x, u8 y);
 
+#ifndef __CC_ARM
+extern void CE_Home_DrawCell(void);
+#endif
 void Home_Draw(void)
 {
 	if (!g_stateFlags.b2.shown)
@@ -75,6 +78,9 @@ void Home_Draw(void)
 		Info_DrawKwAbsF5a();
 		Info_DrawKwPosF5e();
 		Home_DrawDateLine();
+#ifndef __CC_ARM
+		CE_Home_DrawCell();   /* Community Edition: highest / lowest cell voltage (gcc/port/ce_menu.c) */
+#endif
 		Status_DrawIcons(g_rs485ActivityTimer, g_uart0ActivityTimer);
 		LCD_Icon63F86(1, 0x27);
 		LCD_Icon63E33(0x47, 0x1E);

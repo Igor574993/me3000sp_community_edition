@@ -753,6 +753,37 @@ static void CE_Pyl_Draw(void)
 	}
 }
 
+/* Hook in Home_Draw (power flow page): one line under the battery arrow with the cell that
+ * matters at the moment: the highest cell voltage while the battery is charged, the lowest
+ * otherwise. Only with a Pylontech battery that sends frame 0x373; nothing is drawn without.
+ * The text is 6 characters, "H3.23V" or "L3.21V", on text row 7 in columns 4..9: between
+ * the battery symbol and the inverter box, whose bottom edge would cut the tops of wider text. */
+void CE_Home_DrawCell(void)
+{
+	static uint8_t shown;
+	uint8_t b[8], c[8];
+	char line[20];
+	char *p;
+	int charging;
+
+	if (g_bms.batteryType == 1 && s_pylAny && OSTime - s_pylTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+	{
+		charging = CE_Pyl_Get(PF_356, c) && S16(c, 2) > 0;
+		p = CE_Str(line, charging ? "H" : "L");
+		p = CE_Dec(p, ((charging ? U16(b, 2) : U16(b, 0)) + 5) / 10, 2);   /* mV -> 0.01 V, rounded */
+		*p++ = 'V';
+		p = CE_Pad(line, p, 6);
+		*p = 0;
+		LCD_DrawText(4, 7, line, 0);
+		shown = 1;
+	}
+	else if (shown)
+	{
+		LCD_DrawText(4, 7, "      ", 0);
+		shown = 0;
+	}
+}
+
 static void CE_Pyl_UpDown(void)
 {
 	if (g_key == 4)

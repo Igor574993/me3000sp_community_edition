@@ -20,6 +20,9 @@
     requests, errors and warnings. If the battery sends no cell data, the screen says so
     and suggests a battery firmware update; other battery types and a silent CAN bus get a
     message of their own. Confirmed with a US2000C on a real inverter.
+- Home screen, under the battery arrow: the highest cell voltage while the battery is charged
+  ("H3.45V"), the lowest otherwise ("L3.21V"). Only with a Pylontech battery that sends
+  the cell data; nothing is shown without.
 - All selection lists (main menu, settings and the lists below them): Up on the first line
   goes to the last line and Down on the last line to the first. Page viewers (events, energy
   statistics, system information, auto test results) are unchanged.
