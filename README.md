@@ -23,6 +23,8 @@ released package yet:
   password once, then just press OK),
 - **Pylontech Details**: lowest and highest cell voltage and temperature, limits and alarms of
   a Pylontech battery, also on the home screen,
+- optional **Pylontech Protections**: stop charging or discharging by the highest / lowest
+  cell voltage ([why this matters](docs/pylontech-battery-protections.md)),
 - lists that wrap around from the first line to the last.
 
 [![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/upcoming.md)

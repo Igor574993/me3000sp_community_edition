@@ -13,6 +13,7 @@ on a real inverter; the others have only run in the emulator so far.
 | [Reboot Device](#reboot-device) | restart the inverter's controller from the menu |
 | [Easy Password Entry](#easy-password-entry) | enter the password once, then just press OK |
 | [Pylontech Details](#pylontech-details) | cell voltages, temperatures, limits and alarms of a Pylontech battery |
+| [Pylontech Protections](#pylontech-protections) | optional: stop charging or discharging by the highest / lowest cell voltage |
 | [Cell voltage on the home screen](#cell-voltage-on-the-home-screen) | highest or lowest cell under the battery symbol |
 | [Lists wrap around](#lists-wrap-around) | Up on the first line goes to the last one |
 | [Fixed](#fixed) | a leftover line in the settings list |
@@ -104,6 +105,92 @@ When something is missing, the screen says what:
 
 On hardware: used with one US2000C; the cell values are shown. "Min cell ID" / "Max cell ID"
 both read `0101` there, so this is probably the module the cell is in, not the cell itself.
+
+## Pylontech Protections
+
+Sofar's firmware ends a charge and a discharge by looking at the whole battery: one voltage,
+one SOC. It never looks at single cells. With two or more Pylontech modules that have not been
+fully charged for weeks, one cell can end up far above its limit while everything the inverter
+looks at seems normal. The background, with an example, is in
+[Pylontech battery protections](pylontech-battery-protections.md).
+
+This function adds a limit on the **highest** and the **lowest cell voltage**. It is **off by
+default**.
+
+![Pylontech Protections, off](img/upcoming/protections_off.png)
+![Setting the limit](img/upcoming/protections_edit.png)
+![Charging blocked](img/upcoming/protections_blocked.png)
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| Max cell voltage | 3.550 V | 3.400 .. 3.650 V | charging is blocked when the highest cell reaches it |
+| Min cell voltage | 3.145 V | 2.900 .. 3.300 V | discharging is blocked when the lowest cell reaches it |
+| Enable / Disable | off | | the whole function |
+
+The settings are behind the password and are kept over a restart.
+
+### How a block works
+
+Take the default of 3.550 V for the highest cell:
+
+1. **Trip.** The battery reports its cell voltages about once a second. As soon as the highest
+   cell reads 3.550 V or more, the charge current the inverter is allowed to use is set to 0.
+   This takes a second or two, not the minute Sofar's own checks need.
+2. **While the cell stays high**, every new reading restarts a 15-minute timer.
+3. **Release needs two things at once:** the highest cell is at 3.450 V or below (0.100 V under
+   the limit), **and** 15 minutes have passed since it was last at or above the limit.
+4. **After the release** the charge current comes back in steps of 10 A per second, up to what
+   the battery allows.
+
+| What the cell does after the trip | Result |
+|---|---|
+| falls to 3.40 V within a minute and stays there | charging resumes after 15 minutes |
+| stays at 3.48 V | charging stays blocked, because 3.450 V is never reached |
+| falls to 3.40 V only after 20 minutes | charging resumes at that moment |
+
+Why the waiting time: a cell's voltage drops back within moments when the current stops.
+Without the 15 minutes the inverter would switch between charging and standby again and again
+at the top of the charge.
+
+The low side works the same way in the other direction: lowest cell at 3.145 V or below blocks
+discharging; it is released at 3.245 V or above and 15 minutes after the last low reading.
+
+### What it does not change
+
+- **Discharging stays possible while charging is blocked**, and the other way round. A full
+  battery can still supply the house.
+- **Sofar's own rules keep working underneath**: Discharge Depth, the fixed floor at 15 % SOC,
+  and the limits the battery itself sends.
+- **It stands aside completely** when it is switched off, when the battery type is not PYLON,
+  and when the battery sends no cell values for 10 seconds (older battery firmware, or a
+  battery connected by RS485 only). In those cases the inverter behaves exactly like Sofar's
+  firmware.
+- A restart of the inverter forgets a running block, not the settings. If the cell is still
+  over the limit, it trips again with the first reading.
+
+### What to expect
+
+With PV still available after the 15 minutes, charging starts again, the leading cell rises
+back to the limit, and the block trips again. The result is a short burst of charging about
+every quarter of an hour until the sun is gone or the house uses the power. That is
+deliberate for this first version: simple and predictable. A later version may reduce the
+current gradually near the limit instead of switching it off.
+
+### Where to find it
+
+*Community Extras, Pylontech Protections.* While a block is active the menu shows
+"Blocked: charge" or "Blocked: discharge".
+
+Sofar's *Over(V)Protection* screen in the battery settings, which is the limit on the voltage
+of the whole battery, now says whether the per-cell protections are on and where to set them:
+
+![Hint on the Over(V)Protection screen](img/upcoming/protections_hint.png)
+
+**Tested in the emulator only.** There, charging stopped within 1.5 seconds of a cell reported
+at 3.560 V and stayed stopped after the cell was back at 3.400 V. It has not run on an
+inverter yet. How the inverter behaves with a charge limit of 0 A while PV is available is
+known from the normal end of a charge, where the battery sends the same limit; watch it on
+the first day anyway.
 
 ## Cell voltage on the home screen
 
