@@ -1164,7 +1164,18 @@ static void CE_ProtEdit_Draw(void)
 {
 	char line[PYL_COLS + 1];
 
+	uint8_t b[8];
+	char *p;
+
 	CE_Line(3, line, CE_Str(CE_DecW(CE_Str(line, "        "), s_protEditVal, 3, 5), " V"));
+	/* what the battery reports right now: the highest cell for the max limit, the lowest for
+	 * the min limit (refreshed with every key) */
+	p = CE_Str(line, "Battery now  ");
+	if (s_protCellSeen && OSTime - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+		p = CE_Str(CE_DecW(p, s_protEditMax ? U16(b, 2) : U16(b, 0), 3, 5), " V");
+	else
+		p = CE_Str(p, "   --");
+	CE_Line(8, line, p);
 }
 
 static void CE_ProtEdit_UpDown(void)
@@ -1208,8 +1219,13 @@ static void CE_ProtEdit_Open(uint8_t isMax)
 	LCD_Clear();
 	LCD_DrawText(0, 0, isMax ? "Max cell voltage" : "Min cell voltage", 0);
 	LCD_DrawText(0, 1, isMax ? "Charging stops above it" : "Discharging stops below it", 0);
-	LCD_DrawText(0, 6, "Up, Down: 0.005 V", 0);
-	LCD_DrawText(0, 7, "OK: save   Back: cancel", 0);
+	LCD_DrawText(0, 4, "Up, Down: 0.005 V", 0);
+	LCD_DrawText(0, 5, "OK: save   Back: cancel", 0);
+	{
+		char line[PYL_COLS + 1];
+
+		CE_Line(7, line, CE_Str(CE_DecW(CE_Str(line, "Default      "), isMax ? PROT_MAX_DEFAULT : PROT_MIN_DEFAULT, 3, 5), " V"));
+	}
 	CE_ProtEdit_Draw();
 }
 
