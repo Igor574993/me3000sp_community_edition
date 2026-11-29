@@ -3,6 +3,8 @@
 Target: `..\reference\firmware_V360\ES3000firmware\ARM.bin` (V360, 354,508 bytes,
 SHA-256 `6AE23C9E…448D130E`). NXP LPC17xx (Cortex-M3), linked at **0x18000** behind a bootloader.
 
+More fimwares can be found here: https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR
+
 ## Toolchain (calibrated)
 | | |
 |---|---|

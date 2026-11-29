@@ -18,7 +18,8 @@ from tkinter import ttk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from emu.machine import Machine, CCLK, G, check_image     # noqa: E402
+from emu.machine import Machine, CCLK, G, check_image, hook_source, version_warning     # noqa: E402
+from emu import hookfind                                               # noqa: E402
 from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume   # noqa: E402
 
 DEFAULT_IMAGE = os.path.normpath(os.path.join(HERE, '..', 'reference', 'firmware_V360',
@@ -537,7 +538,12 @@ class App:
         if not ok:
             messagebox.showerror('Firmware', 'Not loadable:\n%s\n\n%s' % (p, info))
             return
-        if 'not V360' in info and not messagebox.askokcancel('Firmware', '%s\n\n%s\n\nLoad it anyway?' % (p, info)):
+        if not self._prepare_hooks(p):
+            return
+        with open(p, 'rb') as f:
+            warn = version_warning(f.read())
+        if warn and not messagebox.askokcancel('Firmware', '%s\n\n%s\n\nLoad it?' % (p, warn),
+                                               icon='warning'):
             return
         self.firmware = os.path.normpath(p)
         self._remember_firmware(self.firmware)
@@ -545,6 +551,37 @@ class App:
         self._update_title(info)
         self.save_settings()
         self.restart()
+
+    def _prepare_hooks(self, p):
+        """An image the emulator has no hooks for: offer to search them (stored next to the image as
+        ARM.sym) or to run slowly. Returns False when the user cancels the load."""
+        from tkinter import messagebox
+        with open(p, 'rb') as f:
+            data = f.read()
+        if hook_source(p, data) is not None:
+            return True
+        ans = messagebox.askyesnocancel('Firmware', (
+            '%s\n\nThis is not the V360 image and there are no emulator hooks for it yet.\n\n'
+            'Without hooks it runs about 100 times slower than real time and the screen stays '
+            'empty for minutes.\n\n'
+            'Yes - search the hooks in this image now (a few seconds) and store them next to it '
+            'as %s\n'
+            'No - run it slowly, without hooks\n'
+            'Cancel - do not load it') % (p, os.path.basename(hookfind.hook_file(p))))
+        if ans is None:
+            return False
+        if ans:
+            try:
+                ok, text = hookfind.generate(p)
+            except OSError as e:
+                ok, text = False, str(e)
+            if ok:
+                messagebox.showinfo('Firmware', 'Hooks found:\n\n%s' % text)
+            elif not messagebox.askokcancel('Firmware', (
+                    'Not every hook was found; the image will run slowly or with parts missing '
+                    '(EEPROM, clock, display).\n\n%s\n\nLoad it anyway?') % text):
+                return False
+        return True
 
     # ------------------------------------------------------------------ machine control
     def start_machine(self):

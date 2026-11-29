@@ -1,5 +1,6 @@
 """The emulated ME3000SP control board: CPU + memory map + peripherals + attached devices."""
 import os
+import re
 import struct
 import threading
 import time
@@ -14,6 +15,7 @@ from .dsp import Dsp
 from .bms import Battery, PylonCan, PylonRs485
 from .sdcard import SdCard
 from .symbols import Symbols
+from . import hookfind
 
 IMAGE_BASE = 0x18000
 
@@ -58,6 +60,40 @@ HOOK_SYMBOL = dict(SoftDelay='SoftDelay', Delay_1d0ce='DelayLoop', Eeprom_ReadRa
                    Rtc_WriteRegs='Rtc_WriteRegs', LCD_WriteCmd='LCD_WriteCmd', LCD_WriteData='LCD_WriteData',
                    IdleLoop='OSTaskIdleHook')
 V360_SHA256 = '6ae23c9e722b562c28b81bd228a6a06be78c5000cb1e5b9633bdd146448d130e'
+
+
+def hook_source(image_path, data):
+    """Where the hooks of an image come from: 'sym' (ARM.sym next to it: written by a firmware
+    build, or by emu/hookfind.py for exactly this image), 'v360' (the V360 code at the V360
+    addresses) or None: the image would run without hooks, about 100 times slower than real
+    time and without a working EEPROM, clock and display."""
+    if hookfind.sym_state(image_path, data) in ('build', 'found'):
+        return 'sym'
+    if all(data[A[n] - IMAGE_BASE:A[n] - IMAGE_BASE + 12].hex() == HOOK_SIG[n] for n in HOOK_SIG):
+        return 'v360'
+    return None
+
+
+def image_version(data):
+    """The firmware version text of an ARM image (b'V360', b'V290', ...). It stands right before
+    the BMS compatibility version and the build date: "V360\\0" "2.1.003" "Jan  8 2025".
+    None when the image has no such text (then it is not a vendor image of this family)."""
+    m = re.search(rb'(V\d{3})\x00\d\.\d\.\d{3}[A-Z][a-z]{2} [ \d]\d \d{4}', data)
+    return m.group(1) if m else None
+
+
+def version_warning(data):
+    """Text for the user when the image is another firmware version than V360, else None.
+    The emulator was made from V360: its simulated DSPs and battery speak V360's protocols."""
+    v = image_version(data)
+    if v == b'V360':
+        return None
+    name = v.decode() if v else 'an unknown version'
+    return ('This image is %s, not V360. The emulator was built from V360: the simulated DSPs and '
+            'battery answer the way V360 expects, and the internal link differs between firmware '
+            'versions. Values, states and faults shown by this image may therefore be wrong, and '
+            'the live values in the emulator window are read from V360 addresses. Use it to look '
+            'at screens and menus, not to judge how this version behaves on a real inverter.' % name)
 
 
 def check_image(data):
@@ -209,7 +245,10 @@ class Machine:
         self.hooks_skipped = []
         # symbols of this very image, if the build left them next to it (ARM.bin -> ARM.sym)
         self.image_syms = os.path.splitext(image_path)[0] + '.sym'
-        if symbols_path is None and os.path.exists(self.image_syms):
+        state = hookfind.sym_state(image_path, self.image)
+        if state == 'stale':                 # found for another image: do not use
+            self.image_info += '; %s belongs to another image and is ignored' % os.path.basename(self.image_syms)
+        if symbols_path is None and state in ('build', 'found'):
             symbols_path = self.image_syms
             self.image_info += '; hooks and names from %s' % os.path.basename(self.image_syms)
         else:
@@ -308,6 +347,9 @@ class Machine:
         # external hardware (the DSP keeps its plant model and parameters across reboots)
         old = self.dsp
         self.dsp = Dsp(self.uart[1], self.battery, self.log)
+        # both DSPs report the version of the loaded ARM image: the ARM compares them with its own
+        # version text and shows "Softver. fault" (SwVerNotConsistent) when they differ
+        self.dsp.serial = (image_version(self.image) or b'V360') * 2
         if old is not None:
             self.dsp.model = old.model
             self.dsp.params = old.params

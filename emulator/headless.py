@@ -32,10 +32,21 @@ def main():
     ap.add_argument('--sd-fault', help='card fault mode (see emu/sdcard.py FAULTS)')
     ap.add_argument('--key-gap', type=float, default=0.6, help='emulated seconds between keys')
     ap.add_argument('--quiet', action='store_true')
+    ap.add_argument('--make-hooks', action='store_true',
+                    help='another firmware version: search the hooked functions first and store them '
+                         'next to the image (ARM.sym)')
     ap.add_argument('--profile', action='store_true')
     a = ap.parse_args()
 
+    if a.make_hooks:
+        from emu import hookfind
+        print(hookfind.generate(a.image)[1])
     m = Machine(a.image, a.eeprom, log=None if a.quiet else print, sd_image=a.sd, sd_inserted=bool(a.sd))
+    from emu.machine import version_warning
+    if version_warning(m.image) and not a.quiet:
+        print('WARNING: ' + version_warning(m.image))
+    if 'IdleLoop' in m.hooks_skipped and not a.quiet:
+        print('no hooks for this image: it runs about 100 times slower than real time; try --make-hooks')
     if a.sd_fault:
         m.sd.fault = a.sd_fault
     for fn in a.trace:

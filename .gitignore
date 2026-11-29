@@ -14,3 +14,5 @@ CLAUDE.local.md
 MEMORY.md
 memory/
 NEXT_SESSION.md
+# hook addresses the emulator found for a vendor image (recreated on demand)
+reference/**/*.sym

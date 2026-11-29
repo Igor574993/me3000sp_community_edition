@@ -6,7 +6,9 @@ build.cmd  build.sh              build + static checks + package into release/
 docs/                            project documentation (this folder)
 reference/
     firmware_V360/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (2025-01-15, V360)
+    firmware_v290/ES3000firmware/    vendor firmware V290 (2021): for reference only, nothing here uses it
     manuals/                         user manual, Pylontech RS485 protocol
+    README.md                        what each folder is for
 firmware/
     src/        app/ (Sofar application), nxp/ (LPC17xx drivers), ucos2/, fatfs/, startup/, armlib/
     include/    headers

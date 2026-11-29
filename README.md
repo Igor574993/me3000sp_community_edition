@@ -60,7 +60,7 @@ inverter whose DSPs run another version. Details: [docs/flashing.md](docs/flashi
 |---|---|
 | [`firmware/`](firmware/) | The ARM source (`src/`), the GCC port and linker files (`gcc/`), and every script to build, check and analyse it (`tools/`) |
 | [`emulator/`](emulator/) | LPC1768 emulator in pure Python with the front panel (LCD, keys, LEDs), a simulated DSP and battery; runs the original and the rebuilt image |
-| [`reference/`](reference/) | The original V360 firmware files and the vendor documents the work is based on |
+| [`reference/`](reference/) | The original V360 firmware files and the vendor documents the work is based on; an older version (V290) for comparison only. See [reference/README.md](reference/README.md) |
 | [`docs/`](docs/) | Project documentation |
 | `release/` | Created by the build; not in git |
 

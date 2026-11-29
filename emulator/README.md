@@ -168,3 +168,70 @@ discharge). Event logs `/YYYY/Event/Ev_YY-MM-DD.csv` are written when events are
 * The DSP model is a stub: values are plausible, not a simulation of the power stage.
 
 This directory only reads files from `..\re` (symbol names for traces); it does not modify them.
+
+## Other firmware versions
+
+The emulator speeds the firmware up by replacing eleven functions with host code ("hooks": the
+idle loop, the busy-wait delays, the bit-banged EEPROM and clock chip access, the LCD bus
+cycle). It knows where they are in V360. Another vendor version has them at other addresses, and
+older versions organise the EEPROM routines differently. Without hooks such an image still
+runs, but about 100 times slower than real time, which looks like a hang with an empty screen.
+
+Where the hooks of an image come from:
+
+| Source | File | Made by |
+|---|---|---|
+| a symbol file | `ARM.sym` next to `ARM.bin` | the firmware build (all symbols of a rebuilt image), or the emulator (`emu/hookfind.py`: just the hooked functions of another vendor version) |
+| the V360 addresses | none | built in; used when the code there is the V360 code |
+
+**GUI:** "Load firmware..." notices an image without hooks and asks: search the hooks now (a few
+seconds; the result is stored as `ARM.sym` next to the image and reused from then on), run
+slowly without hooks, or cancel.
+
+**Command line:**
+
+```
+python headless.py 10 --image <ARM.bin> --make-hooks      search, store, then run
+python -m emu.hookfind <ARM.bin> [--write]                only search (and store)
+```
+
+A generated `ARM.sym` is a short text file:
+
+```
+# ME3000SP emulator hooks, found by emu/hookfind.py
+# image-sha256 aa962e54...
+0x183D0 OSTaskIdleHook code
+0x1C518 SoftDelay code
+...
+```
+
+The `image-sha256` line ties it to its image: next to any other image it is ignored (and the
+emulator says so). Deleting it is harmless; the emulator asks again. A symbol file written by a
+firmware build has no such line; it is trusted as it is and never overwritten. The functions are
+found by comparing with the V360 code in `../reference/firmware_V360`, and, where a version is
+built differently, through the routines that call them (details at the top of
+`emu/hookfind.py`). Tested with V290: every function found except the separate EEPROM verify
+routine, which that version does not have.
+
+### The emulator is a V360 emulator
+
+Everything around the CPU was modelled from V360: the simulated DSPs (frames and their layout on
+the internal link), the battery, the addresses of the live values. Opening an image of another
+version shows a warning for that reason ("This image is V290, not V360 ..."; the command line
+prints it too). What to expect from an older version:
+
+- Screens, menus and the set-up wizard work: that is what such an image is useful for here.
+- Values, operating states and faults may be wrong, because the internal link differs between
+  firmware versions and the simulated DSPs answer the way V360 expects.
+- One known difference is handled: the ARM firmware compares its own version text with the
+  versions both DSPs report and shows "Softver. fault" when they differ. The simulated DSPs
+  therefore report the version of the loaded image (read from the image), not a fixed "V360".
+- Do not judge from the emulator how another version behaves on a real inverter.
+
+The project itself only uses V360: the source, the release and all checks. Other versions in
+`../reference` are for comparison.
+
+Limits: the live values in the GUI and the names in traces are V360 addresses, so for another
+version they are meaningless; only the front panel (LCD, keys, LEDs) and the simulated DSP and
+battery can be relied on. A version whose functions take other arguments would be found but
+behave wrongly; none is known.
