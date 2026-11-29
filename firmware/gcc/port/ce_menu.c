@@ -346,6 +346,8 @@ static void CE_PwdMenu(void)
 	};
 
 	CE_List_Show(CE_PwdMenu, items, sizeof items / sizeof items[0], CE_PwdMenu_Back);
+	CE_Pwd_Load();                           /* status line below the list */
+	LCD_DrawTextAligned(1, 0, 4, s_pwdState == 2 ? "Password is remembered" : "No password remembered", 0);
 }
 
 static void CE_PwdMenu_Open(void)
