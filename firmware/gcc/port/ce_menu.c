@@ -114,6 +114,8 @@ static void CE_Reboot_Back(void)
  * loader runs as after power-on).
  * In addition the EEPROM mutex is taken first and never given back, so the reset cannot fall
  * into an EEPROM write of another task. */
+void CE_BatteryIdleBeforeReset(void);
+
 static void CE_Reboot_Do(void)
 {
 	uint8_t err;
@@ -123,6 +125,7 @@ static void CE_Reboot_Do(void)
 	LCD_DrawTextAligned(1, 0, 3, "Rebooting...", 0);
 	for (i = 0; i < 200 && g_energySaveBusy; i++)        /* let a running save finish (max 2 s) */
 		OSTimeDly(1);
+	CE_BatteryIdleBeforeReset();
 	EnergyStats_StampAll();
 	OSMutexPend(g_mtx0, 0, &err);
 	Key_HoldAction();
@@ -965,6 +968,7 @@ extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;   /* 0.01 A, sent t
 extern uint8_t g_ilinkSetIdx;                /* which value set the next DSP exchange carries */
 
 static volatile uint8_t s_protOn;
+static volatile uint8_t s_idleForReset;      /* a restart is coming: 0 A to the DSPs */
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
 static volatile uint8_t s_protChgBlock, s_protDisBlock;
 static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
@@ -1232,11 +1236,41 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 	}
 }
 
+/* ---- battery to 0 A before the controller restarts ----
+ *
+ * During a software update the ARM controller is away for a while: five seconds of message,
+ * then the boot loader programs the flash, then the start-up. The DSPs go on with the last
+ * values they were given, so the battery keeps charging or discharging with nobody passing
+ * on what the BMS says (the original does nothing about it). Before the restart the current
+ * limits sent to the DSPs are therefore set to 0, the same way a cell protection block does
+ * it, and sent three times. After the restart the limits come back by themselves: the
+ * start-up begins at 0 and follows the battery's frames again.
+ * Used by Software Update (SD card and serial), and by Reboot Device. */
+extern uint8_t ILink_Exchange(void);
+
+void CE_BatteryIdleBeforeReset(void)
+{
+	uint8_t i;
+
+	s_idleForReset = 1;
+	for (i = 0; i < 3; i++)
+	{
+		ILink_Exchange();
+		OSTimeDly(20);
+	}
+}
+
 /* Hook in ILink_Exchange, before the limits are put into the frame for the DSPs: the original
  * moves the active limits back towards the battery's values once a second, so a block is
  * applied again here every time. */
 void CE_Prot_Clamp(void)
 {
+	if (s_idleForReset)                          /* see CE_BatteryIdleBeforeReset */
+	{
+		g_bmsChgLimitActive = 0;
+		g_bmsDischgLimitActive = 0;
+		return;
+	}
 	if (!s_protOn || g_bms.batteryType != 1 || !s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
 	{
 		s_protChgBlock = s_protDisBlock = 0;     /* no cell data: the function stands aside */

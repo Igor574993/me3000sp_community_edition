@@ -40,6 +40,9 @@ extern void Eeprom_Write(const void *src, uint16_t addr, uint16_t len);
 
 /* 0x272C8 - "Start Update": find ARM.hex / ARM.bin on the SD card and mark the update for the boot loader */
 /* NOT 1:1 (ArmUpdate_Start): 6 bytes: the two g_stateFlags +5 bit-3 clears use bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value, same byte; both paths continue at movw r0,#5000; bl SoftDelay, which overwrites r0 and does not read r1) */
+#ifndef __CC_ARM
+extern void CE_BatteryIdleBeforeReset(void);
+#endif
 void ArmUpdate_Start(void)
 {
 	u8 tries = 0;
@@ -60,6 +63,9 @@ void ArmUpdate_Start(void)
 		LCD_DrawTextAligned(1, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
 		return;
 	}
+#ifndef __CC_ARM
+	CE_BatteryIdleBeforeReset();   /* Community Edition: 0 A while nobody watches the battery (gcc/port/ce_menu.c) */
+#endif
 	EnergyStats_StampAll();
 	LCD_DrawTextAligned(1, 0, g_msgRow, g_txtStartUpdate[g_language], 0);
 	GPIO0->FIOCLR = 1 << 8;
