@@ -621,10 +621,18 @@ void AutoTestMenu_UpDown(void)
 
 /* 0x343AC: clone of EventListMenu_UpDown (tools/clonegen.py) */
 extern const char *g_txtMainMenu[][10], *g_txtAutoTest[][10];
+#ifndef __CC_ARM
+extern void CE_MainMenu_UpDown(void);
+#endif
 void MainMenu_UpDown(void)
 {
 	u8 i, row, page, last;
 
+#ifndef __CC_ARM
+	/* Community Edition: six lines, Up/Down wrap around (gcc/port/ce_menu.c) */
+	CE_MainMenu_UpDown();
+	return;
+#endif
 	switch (g_key)
 	{
 	case 4:

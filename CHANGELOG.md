@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Main menu line 6, **Community Extras**: functions the vendor's firmware does not have.
+  English only for now.
+  - **Reboot Device**: asks for confirmation, then restarts the ARM controller the way the
+    vendor's firmware does after a software update (save the energy counters, stop feeding
+    the watchdog). In addition it holds the EEPROM lock, so the reset cannot fall into an
+    EEPROM write.
+- Main menu: Up on the first line goes to the last line and Down on the last line to the
+  first.
+
 ## 1.0
 
 Base: Sofar ME3000SP ARM firmware V360 (`reference/firmware_V360/ES3000firmware/ARM.bin`),

@@ -32,6 +32,8 @@ Screen_Home (0x2B34C)
     2 System Information -> Menu_SystemInfo (0x341D0)
     3 Software Update    -> Menu_Password -> FUN_0002c9d0
     4 Energy Statistic   -> Menu_EnergyStat (0x2F740)
+    5 Community Extras   -> CE_Extras (Community Edition only, gcc/port/ce_menu.c)
+        0 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        FUN_00030cb0 [pw] -> Menu_BatteryParam (0x29FCC, brand list)
