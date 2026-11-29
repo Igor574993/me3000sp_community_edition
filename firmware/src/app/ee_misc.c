@@ -23,6 +23,13 @@ u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n)
 		res = f_read(fp, buf, left, &br);
 		if (res)
 			return 1;
+#ifndef __CC_ARM
+		/* Bug of the original, fixed in the Community Edition: at the end of the file f_read
+		 * reports success with 0 bytes and this loop never ended (a cut-off update file hung
+		 * the controller). Now it is an error like any other. */
+		if (br == 0)
+			return 1;
+#endif
 		left = left - br;
 	}
 	return 0;
