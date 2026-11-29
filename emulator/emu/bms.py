@@ -1,0 +1,164 @@
+"""Pylontech battery stub: CAN (CAN2, 500 kbit/s) broadcaster and RS485 (UART2) responder.
+
+CAN frames follow the Pylontech LV CAN protocol as the firmware decodes it
+(firmware/src/app/bmscan.c BmsCan_RxPylon): 0x351 limits, 0x355 SOC/SOH, 0x356 V/I/T, 0x359 alarms +
+module count + "PN", 0x35C request flags, 0x35E "PYLON". RS485 answers CID2 0x42 / 0x92 in the
+layout Pylon_GetAnalog / Pylon_GetChargeMgmt read (15 cells, 5 temperatures).
+"""
+import struct
+
+
+class Battery:
+    def __init__(self):
+        self.modules = 2
+        self.module_ah = 50
+        self.soc = 65.0
+        self.soh = 99
+        self.temp = 25.0            # deg C
+        self.current = 0.0          # A, + = charging
+        self.cycles = 123
+        self.chg_limit_a = 50.0     # per system
+        self.dischg_limit_a = 50.0
+        self.chg_voltage = 53.2
+        self.dischg_voltage = 44.5
+        self.alarm = [0, 0, 0, 0]
+        self.can_enabled = True
+        self.rs485_enabled = True
+        self.online = True
+
+    @property
+    def capacity_ah(self):
+        return self.modules * self.module_ah
+
+    @property
+    def voltage(self):
+        # simple LFP-ish curve, 15 cells
+        s = self.soc / 100.0
+        cell = 3.05 + 0.25 * s + (0.1 * (s - 0.9) / 0.1 if s > 0.9 else 0) - (0.15 * (0.1 - s) / 0.1 if s < 0.1 else 0)
+        return round(15 * cell + self.current * 0.01, 2)
+
+    def apply_power(self, watts, dt):
+        v = max(40.0, self.voltage)
+        self.current = watts / v
+        dah = self.current * dt / 3600.0
+        self.soc = max(0.0, min(100.0, self.soc + 100.0 * dah / self.capacity_ah))
+
+
+class PylonCan:
+    """Broadcasts the Pylontech frame set once per period on the CAN controller."""
+
+    def __init__(self, can, battery, clock, log=None, period_s=1.0):
+        self.can = can
+        self.battery = battery
+        self.clock = clock
+        self.log = log or (lambda s: None)
+        from .periph import CCLK
+        self.period = int(period_s * CCLK)
+        self.next = 0
+        self.tx_seen = {}
+        can.on_tx = self.on_inverter_frame
+
+    def on_inverter_frame(self, cid, data, ext):
+        self.tx_seen[cid] = data.hex()
+
+    def next_event(self):
+        return self.next
+
+    def tick(self, now):
+        if now < self.next:
+            return
+        self.next = now + self.period
+        b = self.battery
+        if not (b.online and b.can_enabled):
+            return
+        self.can.send_frame(0x351, struct.pack('<HhhH', int(b.chg_voltage * 10), int(b.chg_limit_a * 10),
+                                               int(b.dischg_limit_a * 10), int(b.dischg_voltage * 10)))
+        self.can.send_frame(0x355, struct.pack('<HH', int(b.soc), b.soh) + bytes(4))
+        self.can.send_frame(0x356, struct.pack('<hhh', int(b.voltage * 100), int(b.current * 10),
+                                               int(b.temp * 10)))
+        self.can.send_frame(0x359, bytes(b.alarm) + bytes((b.modules, ord('P'), ord('N'))))
+        flags = 0xC0
+        if b.soc < 10:
+            flags |= 0x20      # charge immediately
+        self.can.send_frame(0x35C, bytes((flags, 0)))
+        self.can.send_frame(0x35E, b'PYLON   ')
+
+
+def _ascii_hex(data):
+    return ''.join('%02X' % x for x in data)
+
+
+def _chksum(s):
+    return ((~sum(s.encode()) + 1) & 0xFFFF)
+
+
+def _length(info_chars):
+    n = info_chars & 0xFFF
+    lchk = (~((n & 0xF) + ((n >> 4) & 0xF) + ((n >> 8) & 0xF)) + 1) & 0xF
+    return (lchk << 12) | n
+
+
+def pylon_frame(adr, cid1, rtn, info):
+    info_s = _ascii_hex(info)
+    body = '%02X%02X%02X%02X%04X' % (0x20, adr, cid1, rtn, _length(len(info_s))) + info_s
+    return ('~' + body + '%04X' % _chksum(body) + '\r').encode()
+
+
+class PylonRs485:
+    """Answers the inverter's Pylontech RS485 polls on UART2 (modules at addresses 2..)."""
+
+    def __init__(self, uart, battery, log=None):
+        self.uart = uart
+        self.battery = battery
+        self.log = log or (lambda s: None)
+        self.buf = bytearray()
+        self.requests = 0
+        uart.on_tx = self.on_byte
+
+    def on_byte(self, b):
+        if b == 0x7E:
+            self.buf = bytearray(b'~')
+            return
+        if not self.buf:
+            return
+        self.buf.append(b)
+        if b == 0x0D:
+            frame = bytes(self.buf)
+            self.buf = bytearray()
+            self.handle(frame)
+
+    def handle(self, frame):
+        try:
+            s = frame[1:-1].decode()
+            adr = int(s[2:4], 16)
+            cid2 = int(s[6:8], 16)
+        except (ValueError, UnicodeDecodeError):
+            return
+        b = self.battery
+        if not (b.online and b.rs485_enabled):
+            return
+        idx = adr - 2
+        if idx < 0 or idx >= b.modules:
+            return
+        self.requests += 1
+        if cid2 == 0x42:
+            cells = [int(b.voltage / 15 * 1000)] * 15
+            temps = [int((b.temp + 273.1) * 10)] * 5
+            per_mod_i = b.current / b.modules
+            cap_mah = b.module_ah * 1000
+            rem_mah = int(cap_mah * b.soc / 100.0)
+            info = bytes((0x11, adr, 15))
+            info += b''.join(struct.pack('>H', c) for c in cells)
+            info += bytes((5,)) + b''.join(struct.pack('>H', t) for t in temps)
+            info += struct.pack('>hHH', int(per_mod_i * 10), int(b.voltage * 1000) & 0xFFFF, rem_mah & 0xFFFF)
+            info += bytes((2,)) + struct.pack('>HH', cap_mah & 0xFFFF, b.cycles)
+            out = pylon_frame(adr, 0x46, 0, info)
+        elif cid2 == 0x92:
+            per_chg = b.chg_limit_a / b.modules
+            per_dis = b.dischg_limit_a / b.modules
+            info = bytes((adr,)) + struct.pack('>HHhhB', int(b.chg_voltage * 1000), int(b.dischg_voltage * 1000),
+                                               int(per_chg * 10), -int(per_dis * 10), 0xC0)
+            out = pylon_frame(adr, 0x46, 0, info)
+        else:
+            out = pylon_frame(adr, 0x46, 4, b'')     # RTN 4 = CID2 invalid
+        self.uart.feed(out, 300_000)

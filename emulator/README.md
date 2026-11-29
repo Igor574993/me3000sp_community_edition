@@ -1,0 +1,170 @@
+# ME3000SP firmware emulator
+
+Runs the unmodified Sofar ME3000SP control-board firmware
+(`..\reference\firmware_V360\ES3000firmware\ARM.bin`, V360) on an emulated NXP LPC1768
+(Cortex-M3) and shows the front panel: 240x160 LCD, the 4 keys and the 3 LEDs. The DSP side of
+the inverter and a Pylontech battery are simulated so the firmware believes it runs in a working
+system. Pure Python 3 standard library (tkinter for the GUI), no packages to install.
+
+```
+python gui.py                 # front panel + simulation controls
+python headless.py 15 --png out.png --keys "back,ok"   # no GUI, prints state, saves the LCD
+python selftest.py            # end-to-end checks (~1 min)
+python sd_experiments.py      # SD card faults / corruption vs. the firmware (~15 min on 2 cores)
+```
+The GUI keeps emulated time in step with wall time (selectable speed). The inverter's own
+settings EEPROM is persisted in `eeprom.bin` next to the scripts; delete it (or use "Factory
+reset") to get the first-boot setup wizard again.
+
+**GUI settings** (firmware file, EEPROM and SD image paths, card inserted / fault mode, all plant
+and battery sliders and switches, speed, window position) are saved to `settings.json` on every
+change and on exit, and restored at start. Command-line options (`--image`, `--eeprom`, `--sd`,
+`--speed`) override them for one run. Delete `settings.json` to go back to the defaults.
+
+**Firmware:** "Load firmware..." picks another ARM application image (linked at 0x18000, e.g. an
+`ARM.bin` from another firmware package). It is checked first (size, initial stack pointer in RAM,
+reset vector inside the image). The function hooks are installed only where the code is byte-for-
+byte the V360 code, so another version runs but may lose the EEPROM/RTC/LCD shortcuts, and the
+live values in the GUI are read from V360 addresses.
+A rebuilt image can bring its own symbol file: when `ARM.sym` lies next to the loaded `ARM.bin`
+(lines `0xADDR name code|data`, written by `firmware/tools/gccbuild.py` / the CMake build), the hooks are
+placed by function name in that image and traces show its names, so nothing has to sit at a V360
+address (the "plain" GCC layout runs like the "islands" one).
+"Recent ▾" next to it lists the last 10 images loaded (newest first, kept in settings.json as
+`recent_firmware`; missing files are greyed out; "Clear list" empties it). The file dialog opens in
+the folder of the current image.
+
+Keyboard: arrows = Up/Down, Enter = OK, Esc/Backspace = Back. Holding Esc+Enter is Back+OK,
+which the firmware uses to switch the display language. Mouse: press and hold the panel buttons.
+
+## How it works
+
+| File | What |
+|---|---|
+| `emu/cpu.py` | ARMv7-M Thumb-2 interpreter. Each address is decoded once into a Python closure and cached (flash is read-only). Full integer Cortex-M3 instruction set incl. IT blocks, TBB/TBH, LDRD/STRD, UDIV/SDIV, bit-field ops, MSR/MRS. Exception entry/return per ARMv7-M (8-word frame, EXC_RETURN, MSP/PSP, BASEPRI/PRIMASK). About 1 M instructions/s. |
+| `emu/memory.py` | Memory map: flash (image at 0x18000, behind the bootloader), SRAM 0x10000000 and 0x2007C000, bit-band aliases, peripherals dispatched per 16 KB block. |
+| `emu/periph.py` | SYSCON (PLL lock etc.), GPIO, 4 UARTs (16550 style, one RX interrupt per byte), CAN controller, TIMER0-3 (match/reset/interrupt), ADC, SSP0 with the SD card (real SPI byte timing), WDT, and the system control space: NVIC with priorities, SCB (ICSR/PendSV, VTOR, SHPR), SysTick (STCALIB 0x000F423F). Core clock 96 MHz, OS tick 10 ms. |
+| `emu/sdcard.py` | SD card in SPI mode (CMD0/8/55/41/58/59/16/9/17/24, SDHC), backed by a raw image file; FAT16 formatter, read-only FAT reader (list/export), card fault modes and file-system damage. |
+| `emu/machine.py` | Board wiring, scheduler (runs the CPU until the next timed event, then services devices and takes interrupts), idle skipping, real-time pacing, function-level hooks. |
+| `emu/lcd.py` | ST7586S-style controller as the firmware drives it (0x2A/0x2B window, 0x2C write, 3 pixels per byte). |
+| `emu/dsp.py` | DSP stub on UART1 + a small PV/battery/grid power-flow model. |
+| `emu/bms.py` | Pylontech battery: CAN broadcaster on CAN2 and RS485 responder on UART2. |
+| `gui.py` | tkinter front panel, sliders for the simulation, live firmware/Modbus values, log. |
+
+The firmware's own uC/OS-II kernel runs as is (9 tasks, context switches through `SVC 0` and
+PendSV). When the idle task runs, emulated time jumps to the next timer event, so the board idles
+at almost no host CPU cost.
+
+### Hooked firmware functions
+A few routines are replaced by Python at their entry address (addresses from the RE project's
+`firmware\config\symbols.txt`; listed in `emu/machine.py`, dict `A`):
+
+| Function | Why |
+|---|---|
+| `Eeprom_ReadRaw`, `Eeprom_WritePage`, fill (`0x2238C`), verify (`0x22588`) | the 24C256 settings EEPROM is bit-banged I2C; the hooks read/write a 32 KB array saved to `eeprom.bin` |
+| `Rtc_ReadRegs`, `Rtc_WriteRegs` | bit-banged DS1307-style RTC (I2C 0xD0); host clock at start-up + emulated seconds, a "Set Time" stores an offset (`eeprom.bin.rtc`) |
+| `LCD_WriteCmd`, `LCD_WriteData` | the LCD bus is bit-banged over 11 GPIO pins; the hooks feed the controller model directly |
+| `SoftDelay`, delay `0x1D0CE` | busy-wait loops; the hooks just advance emulated time |
+
+The SD card is not hooked: the firmware's own driver (ALIENTEK MMC_SD.c on SSP0) and FatFs R0.13a
+talk to the card model byte by byte.
+
+Everything else - menus, settings, the internal-link protocol code, Modbus, BMS logic,
+UART/CAN drivers, timers, the RTOS - is the original machine code.
+
+## DSP stub (internal link, UART1 9600 8N1)
+Frame layout from the matched code in `firmware\src\app\ilink_*.c` and `FUN_0003edfc`:
+`55 AA 01 len day cmd data... sum16`, answer `01 n cmd ... sum16`.
+
+| cmd | answer |
+|---|---|
+| 0x10 hello | 0x2F bytes, `[0x2C] = 0x55` (link up); DSP versions = "V360" twice (the ARM compares them with its own version; a mismatch lights the fault LED) |
+| 0x20 realtime poll | 0x8A bytes: state, 5 fault words, grid V/A/Hz, battery W/V/A/SOC/temp, grid/load/PV power, temperatures, 8 energy counters. They become Modbus registers 0x200.. and the home screen. |
+| 0x60 read param / 0x06 write param | stored per parameter id (0x39 bit 7 is the "*" flag on the home screen) |
+| 0x40, 0x50, 0x80..0x84 | ack (0x84 is answered as 0x83, as the firmware expects) |
+| 0xB2 | passive/remote commands, logged, no answer |
+
+The power model follows the **energy-manager command** the ARM sends in every realtime poll
+(`g_unk_2007c1e0` in frame byte 8 bits 3:2, set-points in the rotating block: charge W
+`c1e2`, discharge W `c1e4`, auto offset `c1e6`), whatever work mode produced it (Auto, Time of
+use, Timing, Passive, Peak shaving):
+
+| command | stub |
+|---|---|
+| 1 standby | battery 0 W, state 0 ("Standby") - e.g. Passive mode without a remote command |
+| 2 discharge | battery discharges at the commanded W (within the BMS limits), state 4 |
+| 3 charge | battery charges at the commanded W (from the grid if PV is short), state 2 |
+| 0 auto | battery takes PV - load - offset (offset sign is an assumption), state 2/4 |
+
+PV follows the time of day (or a fixed value), the grid takes the rest. The state can be forced
+and fault words injected.
+
+**Grid protection** is the DSP's job (it measures the grid; the ARM only turns the bits of fault
+word 1 into events: bit0 GridOVP, bit1 GridUVP, bit2 GridOFP, bit3 GridUFP). The stub trips at
+> 264.5 V, < 184 V, > 51.5 Hz, < 47.5 Hz (generic values - the real limits are country
+parameters, not modelled), reports state 6 Fault with the bit set and stops PV/battery. Once the
+grid is back in range it reports state 1 "Check" for 60 s, then runs again. Switch it off with
+"DSP grid protection" on the DSP/plant tab. The plant model runs on emulated time. Passive commands sent over RS485 (Modbus FC 0x42) go through the
+firmware's own code into this command (checked: charge 1500 W / discharge 1200 W / standby).
+The Live data tab shows the work mode and the current command to the DSP.
+
+## Pylontech battery stub
+* **CAN** (CAN2, 500 kbit/s), every second: 0x351 (charge voltage, charge/discharge current
+  limits), 0x355 (SOC/SOH), 0x356 (voltage/current/temperature), 0x359 (alarms, module count,
+  "PN"), 0x35C, 0x35E "PYLON". The firmware auto-detects the battery type from 0x35E/0x359
+  (blank EEPROM -> type 1 Pylontech).
+* **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92
+  (charge management) for modules at address 2.. . The firmware falls back to RS485 when CAN goes
+  quiet (untick "Talks CAN" in the GUI; it switches after ~30 polling passes).
+
+## What you see
+First boot (blank EEPROM): "Set system time" -> country -> battery type (PYLON) -> Success.
+Later boots: "System Initializing..." for a few seconds (the firmware's own countdown in Task09),
+then the home screen with the power flow. Back opens the main menu (Enter Setting, Event List,
+System Information, Software Update, Energy Statistic); Down on the home screen pages through the
+live values. LEDs (Task11 logic): P0.8 = Charge, P0.22 = Discharge, P0.9 = Fault (red); keys:
+Back P0.25, OK P0.24, Up P0.26, Down P0.23 (shown under the buttons).
+
+**Passwords** (shown in the GUI's password hint, read live from RAM): user `0001`
+(`g_userPassword`, EEPROM 0x23, changeable), level 2 `0715` and level 3 `5170` (fixed, set at
+start-up). The digits start blank: Up sets 0, 1, 2..., OK moves on only once the digit is set, so
+0001 = Up OK Up OK Up OK Up Up OK.
+
+**LCD backlight (P1.4, low = on):** 60 s after the last key the menu task returns to the home
+screen and switches the backlight off (the GUI shows the LCD dimmed). The next key press only
+switches it back on and is otherwise ignored - press again to act.
+
+## SD card
+The "SD card" tab inserts / ejects `sdcard.img` (created as a 64 MB FAT16 card on first insert; any
+raw dump of a real card works too), lists and exports its files, sets a card fault mode and
+damages the file system. Hot-plugging works the way the firmware does it: every ~10 s Task09 sends
+CMD9; no answer sets status +0x46 bit 7 ("no card") and retries `SD_Init`. Task05 mounts at boot.
+
+What the firmware writes (V360): `likely_EnergyLog_Tick` (Task08, once a second) writes the daily
+CSV `/YYYY/Daily/YY-MM-DD_SF.csv` at minute%15 = 8 second 10, the monthly
+`/YYYY/Monthly/YYYY-MM_SF.csv` at minute%15 = 10 second 20 and the yearly `/YYYY/YYYY_SF.CSV` at
+minute%15 = 12 second 40 (each a fixed-width table: hour/day/month, pv, sell, buy, load, charge,
+discharge). Event logs `/YYYY/Event/Ev_YY-MM-DD.csv` are written when events are recorded.
+
+## Battery communication loss and the daily restart
+* Untick "Battery connected" (or both CAN and RS485): the firmware counts failed BMS polling
+  passes (~1 s each, toggling CAN <-> RS485 on the way). After 60 failures (~62 s) it sets status
+  +0x46 bit 6, logs event 0x34 "LiBat_Com_Err" and lights the red LED. It also passes that status
+  byte to the DSP. The stub then stops battery power and reports state 6 (Fault); what the real
+  DSP reports there is an assumption.
+* `likely_NightlyBootJump` (TIMER3, every 600 x 0.25 s = 150 s): once per day (flag in EEPROM
+  0x130A, re-armed 00:00-00:04), if the state is 0 Wait, 6 Fault or 7 Permanent fault, the
+  firmware writes 0x55 to EEPROM 0x2000/0x6000 and jumps to the bootloader. The emulator has a
+  stand-in bootloader at flash 0 that restarts the board (EEPROM, RTC, battery and plant settings
+  kept; "reboots" in the Live tab). `likely_IdleBootJump` does the same if nothing is sent to the
+  DSP for 240 x 0.25 s.
+
+## Limits
+* Firmware updates from the SD card (ARM/DSP/battery images) are not exercised.
+* UART0 (logger stick link) and UART3 (RS485 Modbus slave) are not connected to anything;
+  bridging UART3 to a TCP port would make the Modbus slave reachable from SofarCtrl-style tools.
+* Timing is approximate (1 instruction = 1 cycle at 96 MHz; device register reads inside one
+  scheduler slice see the slice start time).
+* The DSP model is a stub: values are plausible, not a simulation of the power stage.
+
+This directory only reads files from `..\re` (symbol names for traces); it does not modify them.

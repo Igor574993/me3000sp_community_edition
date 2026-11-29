@@ -1,0 +1,44 @@
+# Changelog
+
+## 1.0
+
+Base: Sofar ME3000SP ARM firmware V360 (`reference/firmware_V360/ES3000firmware/ARM.bin`),
+rebuilt from the recovered source with the Arm GNU Toolchain 14.2.Rel1. No change in function.
+
+### Added
+- Boot screen: "ME3000SP Community Edition" and, bottom right, the version and build date.
+  The screen is shown for the same time as before.
+
+### Fixed (undefined behaviour of the original source)
+The original only works because of what its compiler happened to leave in registers and on the
+stack. Each case now has a defined value: the one the original machine code actually used.
+The full table with reasons is in `firmware/gcc/README.md`.
+
+- Functions that end without returning a value (`MemCmp`, `Bcd_AnyInvalid`,
+  `NVIC_SetPriorityEnable`, `Rtc_ReadClock` on its failure path).
+- Variables read before they are set (`AsciiToHexNibble`, `DspUpg_Start`, the wizard number
+  editor, `LCD_Icon640CE`, `likely_Event_ScanAll`, two NXP driver functions).
+- Objects declared smaller than they are and accessed past the declared end (battery settings,
+  PCC view, a BMS CAN message, the energy statistics test values).
+- String copies that read past the end of a literal (six CSV / log writers).
+- A `sprintf` that needs 29 bytes in a 28-byte buffer (system information page).
+- Declarations that disagree with the definition in another file where a value was cut off
+  (`ILink_Req*` buffer pointers, the 16-bit `ByteSum`).
+- Empty delay loops, which an optimising compiler would remove, are kept.
+
+### Kept as in the original, on purpose
+- `DspUpg_Start` waits for the DSP without a timeout (the original does the same). If the DSP
+  stops answering at exactly that step of a DSP update, the front panel hangs until a restart.
+
+### Not different, but worth knowing
+- The image is 348,728 bytes (original 354,508) and starts at the same address with the same
+  interrupt vector layout.
+- The code that bit-bangs the EEPROM and clock chip, drives the LCD bus and the busy-wait delays
+  is the original machine code ("islands" layout), so those timings are unchanged.
+- Not tested on hardware at the time of release.
+
+### Packages
+- `ME3000SP_CE_v1.0_full.zip`: Community Edition `ARM.bin` with the vendor's unchanged V3.60
+  `DSPM.bin` and `DSPS.bin`. For inverters on any firmware version other than V3.60.
+- `ME3000SP_CE_v1.0_update.zip`: Community Edition `ARM.bin` only. For inverters already on
+  V3.60 (Sofar's or a Community Edition).

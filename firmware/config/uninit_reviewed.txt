@@ -1,0 +1,5 @@
+# function <TAB> variable <TAB> why a read before a write cannot happen (tools/uninitcheck.py)
+can_SetBaudrate	BRP	only unset when no bit timing fits: BRFail stays 1 and the function stops in while(1)
+can_SetBaudrate	TSEG1	same
+can_SetBaudrate	TSEG2	same
+dir_register	res	stock FatFs: the for (n = 1; n < 100; n++) loop assigns it in its first pass

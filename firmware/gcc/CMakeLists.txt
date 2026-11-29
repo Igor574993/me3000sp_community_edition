@@ -1,0 +1,60 @@
+# Free-toolchain build of the ME3000SP application image (see README.md in this directory).
+#
+#   cmake -S gcc -B gcc/build/cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=gcc/arm-none-eabi.cmake
+#   cmake --build gcc/build/cmake          -> me3k.elf, ARM.bin (load at 0x18000), me3k.map
+#
+# Same sources, flags and linker script as tools\gccbuild.py (the quick Python driver).
+cmake_minimum_required(VERSION 3.20)
+project(me3k C ASM)
+
+set(RE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(ME3K_OPT "-Og" CACHE STRING "optimisation level (-O0 does not fit the flash)")
+set(ME3K_LAYOUT "islands" CACHE STRING "islands: keep the functions the emulator hooks at their V360 address; plain: GCC code only")
+find_package(Python3 REQUIRED COMPONENTS Interpreter)     # or -DPython3_EXECUTABLE=...
+set(PYTHON ${Python3_EXECUTABLE})
+
+# generated data side (from the original ARM.bin + config/symbols.txt)
+set(GEN ${CMAKE_CURRENT_SOURCE_DIR}/gen)
+set(GEN_FILES ${GEN}/vectors.S ${GEN}/const.S ${GEN}/ramdata.S ${GEN}/islands.S ${GEN}/symbols.ld
+              ${GEN}/init_sections.ld ${GEN}/${ME3K_LAYOUT}/layout_memory.ld ${GEN}/${ME3K_LAYOUT}/layout_text.ld ${GEN}/${ME3K_LAYOUT}/layout_alias.ld)
+add_custom_command(OUTPUT ${GEN_FILES}
+                   COMMAND ${PYTHON} ${RE}/tools/gcc_gen.py
+                   DEPENDS ${RE}/tools/gcc_gen.py ${RE}/config/symbols.txt
+                   WORKING_DIRECTORY ${RE}
+                   COMMENT "gcc_gen.py: vectors, constant data, RAM init, pinned symbols")
+
+file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS ${RE}/src/*.c)
+file(GLOB PORT_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/port/*.c ${CMAKE_CURRENT_SOURCE_DIR}/port/*.S)
+set(GEN_SOURCES ${GEN}/vectors.S ${GEN}/const.S ${GEN}/ramdata.S)
+set(LAYOUT_LINK)
+set(ISLAND_SOURCES)
+if(ME3K_LAYOUT STREQUAL "islands")
+  # the island copies are linked first and win over the GCC definitions of the same functions
+  set(ISLAND_SOURCES ${GEN}/islands.S)
+  set(LAYOUT_LINK -Wl,--enable-non-contiguous-regions -Wl,--allow-multiple-definition)
+endif()
+
+add_executable(me3k.elf ${ISLAND_SOURCES} ${APP_SOURCES} ${PORT_SOURCES} ${GEN_SOURCES})
+target_include_directories(me3k.elf PRIVATE ${RE}/include ${RE}/include/nxp)
+target_compile_definitions(me3k.elf PRIVATE __MICROLIB)
+target_compile_options(me3k.elf PRIVATE
+    -mcpu=cortex-m3 -mthumb ${ME3K_OPT} -g
+    $<$<COMPILE_LANGUAGE:C>:-std=gnu99 -fpermissive -include ${CMAKE_CURRENT_SOURCE_DIR}/compat.h>
+    -ffunction-sections -fdata-sections -fno-common -fno-strict-aliasing
+    -fno-delete-null-pointer-checks -fwrapv -fno-merge-constants -fno-aggressive-loop-optimizations
+    -ftrivial-auto-var-init=zero
+    -Wno-unknown-pragmas -Wno-builtin-declaration-mismatch)
+target_link_options(me3k.elf PRIVATE
+    -mcpu=cortex-m3 -mthumb -nostartfiles -specs=nano.specs -specs=nosys.specs
+    -L${GEN}/${ME3K_LAYOUT} -L${CMAKE_CURRENT_SOURCE_DIR} -T${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld ${LAYOUT_LINK}
+    -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/me3k.map -Wl,--no-warn-rwx-segments)
+target_link_libraries(me3k.elf PRIVATE -Wl,--start-group c m gcc nosys -Wl,--end-group)
+set_target_properties(me3k.elf PROPERTIES LINK_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld;${GEN}/symbols.ld;${GEN}/init_sections.ld;${GEN}/${ME3K_LAYOUT}/layout_memory.ld;${GEN}/${ME3K_LAYOUT}/layout_text.ld;${GEN}/${ME3K_LAYOUT}/layout_alias.ld")
+
+add_custom_command(TARGET me3k.elf POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O binary --gap-fill 0xFF me3k.elf ARM.bin
+    COMMAND ${PYTHON} ${RE}/tools/elfsym.py me3k.elf ARM.sym ${CMAKE_NM}
+    COMMAND ${CMAKE_SIZE} me3k.elf
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    COMMENT "ARM.bin")

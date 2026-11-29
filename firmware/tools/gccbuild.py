@@ -1,0 +1,170 @@
+"""Compile firmware\\src with arm-none-eabi-gcc (the free-toolchain build, see gcc\\README.md).
+
+usage: gccbuild.py [--opt O0|Og|O1|Os] [--only REGEX] [--link [--layout islands|plain]] [-v]
+Compiles every src/**/*.c (plus gcc/port/*.c, *.S and gcc/gen/*.S) to gcc/build/<opt>/obj, in
+parallel, and
+prints a short summary: files with errors (first error line each), warning count, and the code
+size per file and in total (from arm-none-eabi-size). Objects are reused when the source and the
+flags did not change. --link links gcc/build/<opt>/me3k.elf with gcc/me3k.ld (newlib, libgcc)
+and writes ARM.bin (from 0x18000, gaps 0xFF) and me3k.map, in gcc/build/<opt>/<layout>/.
+Layout "islands" (default) keeps the functions the emulator replaces by host code at their V360
+address and bytes (gcc/gen/islands.S), so ../emulator runs the image with its shortcuts;
+"plain" is GCC code only.
+Guardrails: at most 8 compiler processes, 120 s per file.
+"""
+import concurrent.futures as cf
+import hashlib
+import time
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+RE = Path(__file__).resolve().parent.parent
+def _gcc_bin():
+    """ARM_GCC_BIN, else arm-none-eabi-gcc on PATH, else the default install of 14.2.Rel1."""
+    import shutil
+    if os.environ.get("ARM_GCC_BIN"):
+        return Path(os.environ["ARM_GCC_BIN"])
+    found = shutil.which("arm-none-eabi-gcc")
+    if found:
+        return Path(found).parent
+    return Path(r"C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin")
+
+
+GCC_BIN = _gcc_bin()
+EXE = ".exe" if os.name == "nt" else ""
+GCC = str(GCC_BIN / ("arm-none-eabi-gcc" + EXE))
+SIZE = str(GCC_BIN / ("arm-none-eabi-size" + EXE))
+
+COMMON = ["-mcpu=cortex-m3", "-mthumb", "-std=gnu99", "-ffunction-sections", "-fdata-sections",
+          "-fno-common", "-fno-strict-aliasing", "-fno-delete-null-pointer-checks", "-fwrapv",
+          "-fpermissive", "-fno-merge-constants", "-fno-aggressive-loop-optimizations", "-ftrivial-auto-var-init=zero", "-D__MICROLIB", "-include", str(RE / "gcc" / "compat.h"),
+          "-I" + str(RE / "include"), "-I" + str(RE / "include" / "nxp"),
+          "-Wno-unknown-pragmas", "-Wno-builtin-declaration-mismatch", "-g"]
+
+
+def sources():
+    out = sorted((RE / "src").rglob("*.c"))
+    for d in (RE / "gcc" / "port", RE / "gcc" / "gen"):
+        if d.exists():
+            out += sorted(d.glob("*.c")) + sorted(d.glob("*.S"))
+    return out
+
+
+def obj_path(src, objdir):
+    rel = src.relative_to(RE).as_posix().replace("/", "__")
+    return objdir / (rel.rsplit(".", 1)[0] + ".o")
+
+
+def compile_one(src, objdir, flags):
+    obj = obj_path(src, objdir)
+    text = src.read_bytes()
+    extra = (RE / "gcc" / "version.h").read_bytes() if b"version.h" in text else b""
+    if b"__DATE__" in text:                      # the boot banner shows the build date
+        extra += time.strftime("%Y-%m-%d").encode()
+    key = hashlib.sha256((text + (RE / "gcc" / "compat.h").read_bytes() + extra
+                          + " ".join(flags).encode())).hexdigest()[:16]
+    stamp = obj.with_suffix(".key")
+    if obj.exists() and stamp.exists() and stamp.read_text() == key:
+        return src, True, "", True
+    cmd = [GCC] + flags + ["-c", str(src), "-o", str(obj)]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        return src, False, "timeout", False
+    ok = r.returncode == 0
+    if ok:
+        stamp.write_text(key)
+    return src, ok, r.stderr, False
+
+
+def main():
+    av = sys.argv[1:]
+    opt = av[av.index("--opt") + 1] if "--opt" in av else "O0"
+    only = re.compile(av[av.index("--only") + 1]) if "--only" in av else None
+    verbose = "-v" in av
+    objdir = RE / "gcc" / "build" / opt / "obj"
+    objdir.mkdir(parents=True, exist_ok=True)
+    flags = COMMON + ["-" + opt]
+    srcs = [s for s in sources() if not only or only.search(s.as_posix())]
+    bad, warns, results = [], 0, []
+    with cf.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as ex:
+        for src, ok, err, cached in ex.map(lambda s: compile_one(s, objdir, flags), srcs):
+            warns += err.count("warning:")
+            if not ok:
+                first = next((l for l in err.splitlines() if "error" in l), err.strip()[:200])
+                bad.append((src, first, err))
+            elif verbose and err.strip():
+                print(err.strip())
+    for src, first, err in bad:
+        print("ERROR %s: %s" % (src.relative_to(RE).as_posix(), first.split(": error: ")[-1][:160]))
+        if verbose:
+            print(err)
+    objs = [obj_path(s, objdir) for s in srcs if obj_path(s, objdir).exists()]
+    total = [0, 0, 0]
+    if objs:
+        r = subprocess.run([SIZE] + [str(o) for o in objs], capture_output=True, text=True)
+        for line in r.stdout.splitlines()[1:]:
+            f = line.split()
+            if len(f) >= 3 and f[0].isdigit():
+                for i in range(3):
+                    total[i] += int(f[i])
+    print("%d files, %d errors, %d warnings; text %d, data %d, bss %d bytes (-%s)"
+          % (len(srcs), len(bad), warns, total[0], total[1], total[2], opt))
+    if bad:
+        return 1
+    if "--link" in av:
+        layout = av[av.index("--layout") + 1] if "--layout" in av else "islands"
+        return link(objs, objdir.parent / layout, layout)
+    return 0
+
+
+def link(objs, outdir, layout):
+    outdir.mkdir(parents=True, exist_ok=True)
+    elf, mp, binf = outdir / "me3k.elf", outdir / "me3k.map", outdir / "ARM.bin"
+    isl = [o for o in objs if o.name == "gcc__gen__islands.o"]
+    objs = [o for o in objs if o.name != "gcc__gen__islands.o"]
+    extra = []
+    if layout == "islands":
+        # the island copies come first and win over the GCC definitions of the same functions
+        objs = isl + objs
+        extra = ["-Wl,--enable-non-contiguous-regions", "-Wl,--allow-multiple-definition"]
+    cmd = [GCC, "-mcpu=cortex-m3", "-mthumb", "-nostartfiles", "-specs=nano.specs", "-specs=nosys.specs",
+           "-L" + str(RE / "gcc" / "gen" / layout), "-L" + str(RE / "gcc"), "-T", str(RE / "gcc" / "me3k.ld")] + extra + [
+           "-Wl,-Map=" + str(mp), "-Wl,--no-warn-rwx-segments", "-Wl,--cref",
+           "-o", str(elf)] + [str(o) for o in objs] + ["-Wl,--start-group", "-lc", "-lm", "-lgcc", "-lnosys",
+                                                      "-Wl,--end-group"]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, cwd=str(RE / "gcc"))
+    if r.returncode:
+        lines = [l for l in r.stderr.splitlines() if l.strip()]
+        print("LINK FAILED (%d lines):" % len(lines))
+        for l in lines[:400]:
+            print(l)
+        return 1
+    objcopy = str(GCC_BIN / ("arm-none-eabi-objcopy" + EXE))
+    subprocess.run([objcopy, "-O", "binary", "--gap-fill", "0xFF", str(elf), str(binf)], check=True)
+    import elfsym                    # ARM.sym: lets the emulator place its hooks in this image
+    elfsym.write(elf, outdir / "ARM.sym", str(GCC_BIN / ("arm-none-eabi-nm" + EXE)))
+    r = subprocess.run([SIZE, "-A", str(elf)], capture_output=True, text=True)
+    sec = {}
+    for line in r.stdout.splitlines():
+        f = line.split()
+        if len(f) == 3 and f[1].isdigit():
+            sec[f[0]] = (int(f[1]), int(f[2]))
+    texts = [v for k, v in sec.items() if re.match(r"\.text\d+$", k)]
+    isl_b = sum(v[0] for k, v in sec.items() if k.startswith(".me3k_island_"))
+    code = sum(v[0] for v in texts)
+    text_end = max(v[1] + v[0] for v in texts if v[0])
+    print("linked %s/%s: app code %d bytes in %d regions (last ends 0x%05X, %d free below the constants), "
+          "islands %d, lib %d, .data %d, .bss %d, image %d bytes"
+          % (layout, elf.name, code, sum(1 for v in texts if v[0]), text_end, 0x59DCA - text_end, isl_b,
+             sec[".text_lib"][0], sec[".data"][0], sec[".bss"][0], binf.stat().st_size))
+    for l in r.stderr.splitlines():
+        print(l)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

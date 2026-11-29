@@ -1,0 +1,23 @@
+# regenerable build output
+build/
+*.o
+__pycache__/
+# large / third-party / binary
+ghidra_project/
+ref/
+# temporary helper files
+wip/_near_*.c
+wip/_mut*.c
+wip/_id.s
+wip/_mu.s
+gcc/build/
+# machine-specific launcher settings
+local.cmd
+local.sh
+# tool logs (contain local paths)
+out/headless.log
+# Ghidra exports no tool reads (ghidra_sync recreates them)
+out/decompiled.c
+out/summary.txt
+# review list written by gcc_gen on every run
+gcc/gen/report.txt

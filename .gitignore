@@ -1,0 +1,16 @@
+# build output
+release/
+build/
+__pycache__/
+*.pyc
+*.o
+# machine-specific settings
+local.cmd
+local.sh
+# assistant / agent working files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+MEMORY.md
+memory/
+NEXT_SESSION.md

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Git-Bash launcher for the project tools: ./tb <tool> args
+# Python: ME3K_PYTHON from local.sh next to this file (machine-specific, not in git), else python on PATH
+d="$(dirname "$0")"
+[ -f "$d/local.sh" ] && . "$d/local.sh"
+exec "${ME3K_PYTHON:-python}" "$d/tools/_run.py" "$@" 2>&1

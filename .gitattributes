@@ -1,0 +1,4 @@
+# keep every file byte for byte (mixed line endings are intended; binaries are references)
+* -text
+*.bin binary
+*.pdf binary

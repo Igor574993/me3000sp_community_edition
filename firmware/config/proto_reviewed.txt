@@ -1,0 +1,38 @@
+# function <TAB> why the mismatching declaration is harmless (tools/protomismatch.py; reviewed 2026-11-29)
+# Rule: harmless when every value that passes fits the narrower type, so both sides see the same number.
+CAN_GetCTRLStatus	NXP driver: enum vs uint32_t argument
+CAN_IRQCmd	NXP driver: enum vs uint32_t arguments
+CAN_ReceiveMsg	NXP driver: enum (Status) vs uint32_t return, values 0 / 1
+CAN_SendMsg	NXP driver: enum (Status) vs uint32_t return, values 0 / 1
+CAN_SetAFMode	NXP driver: enum vs uint32_t argument
+ILink_Req40Locked	returns 0 / 1 (u8 vs int)
+ILink_Req50Locked	returns 0 / 1 (u8 vs int)
+InternalLink_SendLocked	length u8 vs u16: DSP parameter blocks are at most 0x40 bytes
+TIM_ClearIntPending	NXP driver: enum vs uint32_t argument
+BatUpg_ResendMissing	returns 0 / 1 / small codes; the caller narrows the arguments itself
+Code_InList	event code 0x62 only (fits u8)
+Eeprom_Read	EEPROM addresses are below 0x10000; returns 0 / 1
+Eeprom_VerifyWrite	returns 0 / 1
+EventRec_Offset	at most 99 * 8 = 792
+Event_Log	event code 0x62 only (fits u8)
+FrameCheck	crc mode 0 / 1
+I2cEe_ReadByte	returns one byte (0..255)
+I2cRtc_ReadByte	returns one byte (0..255)
+I2cRtc_WriteByte	returns 0 / 1
+ILink_SendFrame2	length below 256 (PCC frame)
+InternalLink_SendFrame	length below 256 (DSP parameter blocks)
+LCD_FillRow13	text row 0..8
+LCD_Printf	inverse flag 0 / 1
+MemCmp	lengths far below 65536
+MemCopy	lengths far below 65536
+MemFill	lengths far below 65536 (largest: 800)
+MemZero	lengths far below 65536
+OSSemPend	timeouts 0..6000 ticks (fit INT16U)
+SoftDelay	largest argument 5000 (fits u16)
+SumWords	word counts 8..10
+Sys_Reset	mode 1
+Uart0_Send	reply lengths below 256
+Uart1_Send	frame lengths below 256 (13, 36, block + header)
+Uart3_Send	reply lengths below 256
+likely_EventCsv_Add	text lengths below 256
+maybe_EventCsv_Snapshot	returns 0 / small codes

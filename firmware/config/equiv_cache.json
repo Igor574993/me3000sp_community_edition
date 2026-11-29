@@ -1,0 +1,178 @@
+{
+ "AutoTest_Begin": {
+  "key": "4a3deccb94678b12a0ea5bb7d2dc6c0a44f756fc8c1ca539970c036ace4bcbfb",
+  "result": "SAME-EFFECT AutoTest_Begin: 4013 runs, 0 differences; coverage 63/63 compiled instructions (100%), 64 original instruction addresses; sizes 172 / slot 172; 0 timeouts, 0 faults (both sides); last new path at run 12"
+ },
+ "AutoTest_Begin2": {
+  "key": "65a26496b3499029d353d201b186950d159de3243e29a5dbc630da3d220e2af1",
+  "result": "SAME-EFFECT AutoTest_Begin2: 4013 runs, 0 differences; coverage 63/63 compiled instructions (100%), 63 original instruction addresses; sizes 172 / slot 172; 0 timeouts, 0 faults (both sides); last new path at run 12"
+ },
+ "AutoTest_Exit": {
+  "key": "e422d5e3e468eece45c58718402047d642a4226e51e5119e50700a9fb0d46202",
+  "result": "SAME-EFFECT AutoTest_Exit: 4045 runs, 0 differences; coverage 62/62 compiled instructions (100%), 62 original instruction addresses; sizes 176 / slot 176; 0 timeouts, 0 faults (both sides); last new path at run 44"
+ },
+ "AutoTest_Run": {
+  "key": "4b0147678d853739848284975323cf0c0e6564bef4bb3071f7f21b991ae34766",
+  "result": "SAME-EFFECT AutoTest_Run: 4028 runs, 0 differences; coverage 226/226 compiled instructions (100%), 226 original instruction addresses; sizes 660 / slot 660; 0 timeouts, 0 faults (both sides); last new path at run 27"
+ },
+ "AutoTest_RunKeys": {
+  "key": "73468b687626121fd24f05b5fb0e5716918b27fc675c5177a631a973b49c432f",
+  "result": "SAME-EFFECT AutoTest_RunKeys: 4001 runs, 0 differences; coverage 38/38 compiled instructions (100%), 38 original instruction addresses; sizes 132 / slot 132; 0 timeouts, 0 faults (both sides); last new path at run 0"
+ },
+ "AutoTest_Step": {
+  "key": "f06e03a64eb5305add5e7aec405d7bcb568b9518e9d7dbbe5806b4fa33462858",
+  "result": "SAME-EFFECT AutoTest_Step: 9787 runs, 0 differences; coverage 1359/1374 compiled instructions (99%), 1360 original instruction addresses; sizes 3128 / slot 3128; 0 timeouts, 0 faults (both sides); last new path at run 5786"
+ },
+ "BatUpg_ResendMissing": {
+  "key": "86a0944e4138dab0415463a860abafc0bfd47796d1ef1c11dfe2bc9bbb6efdb1",
+  "result": "SAME-EFFECT BatUpg_ResendMissing: 1088 runs, 0 differences; coverage 167/177 compiled instructions (94%), 162 original instruction addresses; sizes 472 / slot 468; 534 timeouts, 0 faults (both sides); last new path at run 41"
+ },
+ "BmsCan_RxType0": {
+  "key": "f76268b47a98a9cfb4476244cd3f4bdfd95cb8d7f584fece0447126239360816",
+  "result": "SAME-EFFECT BmsCan_RxType0: 7642 runs, 0 differences; coverage 710/779 compiled instructions (91%), 710 original instruction addresses; sizes 2004 / slot 2008; 0 timeouts, 0 faults (both sides); last new path at run 3641"
+ },
+ "Country_ApplyCode": {
+  "key": "8bae77269e237407b406e769f2596d97718e0a2bc42af7dfb7fe7416bacecae6",
+  "result": "SAME-EFFECT Country_ApplyCode: 4034 runs, 0 differences; coverage 137/137 compiled instructions (100%), 137 original instruction addresses; sizes 352 / slot 352; 0 timeouts, 0 faults (both sides); last new path at run 33"
+ },
+ "DelayLoop": {
+  "key": "b8aa257524a0942c9f7eed891be48603a0a15c506d83a330f970a063599d4886",
+  "result": "SAME-EFFECT DelayLoop: 804 runs, 0 differences; coverage 12/12 compiled instructions (100%), 14 original instruction addresses; sizes 24 / slot 30; 499 timeouts, 0 faults (both sides); last new path at run 2"
+ },
+ "DspUpg_Start": {
+  "key": "7b0ebdff32ecea67c6a86629b0783966088b51d8bdc4c59e10a878386418349a",
+  "result": "SAME-EFFECT DspUpg_Start: 4538 runs, 0 differences; coverage 98/100 compiled instructions (98%), 93 original instruction addresses; sizes 264 / slot 252; 0 timeouts, 0 faults (both sides); last new path at run 537"
+ },
+ "Eeprom_FillPage": {
+  "key": "44f156fb093b53175d05a4261ba83574c0b6ef12de63ed691f362482ff48e925",
+  "result": "SAME-EFFECT Eeprom_FillPage: 4063 runs, 0 differences; coverage 55/55 compiled instructions (100%), 52 original instruction addresses; sizes 140 / slot 136; 0 timeouts, 0 faults (both sides); last new path at run 62"
+ },
+ "Eeprom_VerifyWrite": {
+  "key": "e34dadcf4c5400c4afe103680df3076e6bed0c0e2f7c42dfb087080254c08308",
+  "result": "SAME-EFFECT Eeprom_VerifyWrite: 5718 runs, 0 differences; coverage 66/66 compiled instructions (100%), 66 original instruction addresses; sizes 176 / slot 176; 586 timeouts, 0 faults (both sides); last new path at run 1717"
+ },
+ "EnergyStats_RollOver": {
+  "key": "d3d1dc9ece7eaa43c7c428cf574bab92c66a21b2286f0a953729609734728d35",
+  "result": "SAME-EFFECT EnergyStats_RollOver: 4078 runs, 0 differences; coverage 869/869 compiled instructions (100%), 828 original instruction addresses; sizes 2212 / slot 2124; 0 timeouts, 0 faults (both sides); last new path at run 77"
+ },
+ "Energy_Update": {
+  "key": "806b1c24140eae8b6db9a0ff81f24f8f55ee7eaf323a7264dd08fb4e74f0dd3e",
+  "result": "SAME-EFFECT Energy_Update: 4049 runs, 0 differences; coverage 368/368 compiled instructions (100%), 368 original instruction addresses; sizes 924 / slot 924; 0 timeouts, 0 faults (both sides); last new path at run 48"
+ },
+ "FwUpdate_Xmodem": {
+  "key": "18d4895ce7da520ec9112ba1f3fec75dc2d53b1436460687498c35dada9b26a4",
+  "result": "SAME-EFFECT FwUpdate_Xmodem: 4021 runs, 0 differences; coverage 101/101 compiled instructions (100%), 101 original instruction addresses; sizes 296 / slot 296; 0 timeouts, 0 faults (both sides); last new path at run 20"
+ },
+ "Info_LabelValue": {
+  "key": "99b62bf37bca88684a708be5fd8a4f39d7e2c21a73271178814bddc2e8e9ce97",
+  "result": "SAME-EFFECT Info_LabelValue: 4003 runs, 0 differences; coverage 58/58 compiled instructions (100%), 57 original instruction addresses; sizes 148 / slot 144; 0 timeouts, 0 faults (both sides); last new path at run 2"
+ },
+ "Key_Process": {
+  "key": "076561958a269ca69dc80b2287476e27eb023b5abcbba45f62e1e72221eba803",
+  "result": "SAME-EFFECT Key_Process: 4200 runs, 0 differences; coverage 136/136 compiled instructions (100%), 137 original instruction addresses; sizes 312 / slot 316; 0 timeouts, 0 faults (both sides); last new path at run 199"
+ },
+ "Meter_PollStep": {
+  "key": "967571289bc314225eb182ff6115cb208fe42e2d0657772cb3c768c521630244",
+  "result": "SAME-EFFECT Meter_PollStep: 7225 runs, 0 differences; coverage 166/166 compiled instructions (100%), 166 original instruction addresses; sizes 420 / slot 420; 0 timeouts, 0 faults (both sides); last new path at run 3224"
+ },
+ "Pcc_Process": {
+  "key": "15eb3dba049a11fd69c9e7fc277b7f643c85687dfafc85bbeab00f3331ba2778",
+  "result": "SAME-EFFECT Pcc_Process: 5350 runs, 0 differences; coverage 835/899 compiled instructions (93%), 833 original instruction addresses; sizes 2148 / slot 2144; 0 timeouts, 0 faults (both sides); last new path at run 1349"
+ },
+ "Settings_LoadAll": {
+  "key": "9610c83ae538d1dbdf7b617171682dfdc026d2ff15c10eec62592df0e4abf023",
+  "result": "SAME-EFFECT Settings_LoadAll: 4486 runs, 0 differences; coverage 219/219 compiled instructions (100%), 220 original instruction addresses; sizes 680 / slot 680; 0 timeouts, 0 faults (both sides); last new path at run 485"
+ },
+ "Sofar_Fn61_Handler": {
+  "key": "3cdd3c455ee371664902362439faf420094d149c591d94e580326d8fe052c7a2",
+  "result": "SAME-EFFECT Sofar_Fn61_Handler: 4129 runs, 0 differences; coverage 277/277 compiled instructions (100%), 277 original instruction addresses; sizes 660 / slot 660; 0 timeouts, 0 faults (both sides); last new path at run 128"
+ },
+ "Task06_InternalLink": {
+  "key": "8b8d848f8f2b3aa6002e84b2cd988c81173f6bd59f986c27d1382b55f53f3d6b",
+  "result": "SAME-EFFECT Task06_InternalLink: 8892 runs, 0 differences; coverage 299/299 compiled instructions (100%), 299 original instruction addresses; sizes 788 / slot 788; 8892 timeouts, 0 faults (both sides); last new path at run 4891"
+ },
+ "TouEdit_SplitValue": {
+  "key": "1a006269717c49bb16a917134fcbd8ba101cfdf9bc34b49b833b0cb72ec45d05",
+  "result": "SAME-EFFECT TouEdit_SplitValue: 4373 runs, 0 differences; coverage 187/187 compiled instructions (100%), 191 original instruction addresses; sizes 480 / slot 488; 0 timeouts, 0 faults (both sides); last new path at run 372"
+ },
+ "UART_SetupCbs": {
+  "key": "24784475c2a53a6951d61bd7014294346bc44add97af8c7778fa89c6bf420f26",
+  "result": "SAME-EFFECT UART_SetupCbs: 4075 runs, 0 differences; coverage 32/32 compiled instructions (100%), 31 original instruction addresses; sizes 96 / slot 88; 0 timeouts, 0 faults (both sides); last new path at run 74"
+ },
+ "__no_bin_match_but_same_effect_FUN_0001d0ce": {
+  "key": "b8aa257524a0942c9f7eed891be48603a0a15c506d83a330f970a063599d4886",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_0001d0ce: 831 runs, 0 differences; coverage 12/12 compiled instructions (100%), 14 original instruction addresses; sizes 24 / slot 30; 517 timeouts, 0 faults (both sides); last new path at run 2"
+ },
+ "__no_bin_match_but_same_effect_FUN_0001d1dc": {
+  "key": "99b62bf37bca88684a708be5fd8a4f39d7e2c21a73271178814bddc2e8e9ce97",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_0001d1dc: 4003 runs, 0 differences; coverage 58/58 compiled instructions (100%), 57 original instruction addresses; sizes 148 / slot 144; 0 timeouts, 0 faults (both sides); last new path at run 2"
+ },
+ "__no_bin_match_but_same_effect_FUN_0002238c": {
+  "key": "44f156fb093b53175d05a4261ba83574c0b6ef12de63ed691f362482ff48e925",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_0002238c: 4062 runs, 0 differences; coverage 55/55 compiled instructions (100%), 52 original instruction addresses; sizes 140 / slot 136; 0 timeouts, 0 faults (both sides); last new path at run 61"
+ },
+ "__no_bin_match_but_same_effect_FUN_00022588": {
+  "key": "e34dadcf4c5400c4afe103680df3076e6bed0c0e2f7c42dfb087080254c08308",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00022588: 5696 runs, 0 differences; coverage 66/66 compiled instructions (100%), 66 original instruction addresses; sizes 176 / slot 176; 582 timeouts, 0 faults (both sides); last new path at run 1695"
+ },
+ "__no_bin_match_but_same_effect_FUN_000258ac": {
+  "key": "9ce1b0195f4b2607f9ce728f0f9e9ade438fc3ac3e7a49eb1efec676cfe122e7",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_000258ac: 4045 runs, 0 differences; coverage 62/62 compiled instructions (100%), 62 original instruction addresses; sizes 176 / slot 176; 0 timeouts, 0 faults (both sides); last new path at run 44"
+ },
+ "__no_bin_match_but_same_effect_FUN_0002595c": {
+  "key": "c1b1d1c9ef357e94f8a6e610d1a014d8996710f45b80df4b05f22ca0269e6e36",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_0002595c: 4028 runs, 0 differences; coverage 226/226 compiled instructions (100%), 226 original instruction addresses; sizes 660 / slot 660; 0 timeouts, 0 faults (both sides); last new path at run 27"
+ },
+ "__no_bin_match_but_same_effect_FUN_00025bf0": {
+  "key": "1ff70871dfe3498e152ca219cccd1cf35b586b3271c462187908a4e14bfdc578",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00025bf0: 4001 runs, 0 differences; coverage 38/38 compiled instructions (100%), 38 original instruction addresses; sizes 132 / slot 132; 0 timeouts, 0 faults (both sides); last new path at run 0"
+ },
+ "__no_bin_match_but_same_effect_FUN_00030b58": {
+  "key": "ff070fef7f3d8ed2dfdb8f4930f6c8e2a6451db464b86646a3ad4418fc4a54b6",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00030b58: 4013 runs, 0 differences; coverage 63/63 compiled instructions (100%), 64 original instruction addresses; sizes 172 / slot 172; 0 timeouts, 0 faults (both sides); last new path at run 12"
+ },
+ "__no_bin_match_but_same_effect_FUN_00030c04": {
+  "key": "ecae6788352153098cda7af9749adde6464129dffaa948fc8be2c1c3d1d801f0",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00030c04: 4013 runs, 0 differences; coverage 63/63 compiled instructions (100%), 63 original instruction addresses; sizes 172 / slot 172; 0 timeouts, 0 faults (both sides); last new path at run 12"
+ },
+ "__no_bin_match_but_same_effect_FUN_00034674": {
+  "key": "99bb84d6b0d293ec3f1ea7c633db48db7e06a3f0f9d55f2fab29412c845dc03e",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00034674: 4486 runs, 0 differences; coverage 219/219 compiled instructions (100%), 220 original instruction addresses; sizes 680 / slot 680; 0 timeouts, 0 faults (both sides); last new path at run 485"
+ },
+ "__no_bin_match_but_same_effect_FUN_00041b9c": {
+  "key": "191ff71fcad2028e583bd585da18aca308c9a0767da87177db79b1c43bf19b0a",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00041b9c: 9787 runs, 0 differences; coverage 1359/1374 compiled instructions (99%), 1360 original instruction addresses; sizes 3128 / slot 3128; 0 timeouts, 0 faults (both sides); last new path at run 5786"
+ },
+ "__no_bin_match_but_same_effect_FUN_00052ec4": {
+  "key": "25619a73d16a387f1266ea97bdb5ce79fa4cca6553436450e389b4ff1244017f",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00052ec4: 4078 runs, 0 differences; coverage 869/869 compiled instructions (100%), 828 original instruction addresses; sizes 2212 / slot 2124; 0 timeouts, 0 faults (both sides); last new path at run 77"
+ },
+ "__no_bin_match_but_same_effect_FUN_00055268": {
+  "key": "83a38c1cd39f422bb1bb913c04f540b919569daf0580e4b08a788d6ca418050e",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00055268: 7225 runs, 0 differences; coverage 166/166 compiled instructions (100%), 166 original instruction addresses; sizes 420 / slot 420; 0 timeouts, 0 faults (both sides); last new path at run 3224"
+ },
+ "__no_bin_match_but_same_effect_FUN_00059264": {
+  "key": "b4a730e12f76292756a47101e61497183275595cabee944af415e5d4b1a2a735",
+  "result": "SAME-EFFECT __no_bin_match_but_same_effect_FUN_00059264: 4021 runs, 0 differences; coverage 101/101 compiled instructions (100%), 101 original instruction addresses; sizes 296 / slot 296; 0 timeouts, 0 faults (both sides); last new path at run 20"
+ },
+ "likely_EventLog_CheckChange": {
+  "key": "82b931a7e492863fadc9447be939a6a6c537f5407497f14875bb57cac5384559",
+  "result": "SAME-EFFECT likely_EventLog_CheckChange: 5331 runs, 0 differences; coverage 181/181 compiled instructions (100%), 181 original instruction addresses; sizes 472 / slot 472; 0 timeouts, 0 faults (both sides); last new path at run 1330"
+ },
+ "likely_StorageCfg_Load": {
+  "key": "6461cd1854d8805aa0075051d7956535ac4e3cb59cea559d8e5cb67f8b16fca3",
+  "result": "SAME-EFFECT likely_StorageCfg_Load: 4397 runs, 0 differences; coverage 415/415 compiled instructions (100%), 418 original instruction addresses; sizes 1240 / slot 1248; 0 timeouts, 0 faults (both sides); last new path at run 396"
+ },
+ "maybe_EventCsv_Snapshot": {
+  "key": "4da718369d3defc21ef44337ec7c406691affc8febbf34a7b6bdb468ace13b72",
+  "result": "SAME-EFFECT maybe_EventCsv_Snapshot: 6544 runs, 0 differences; coverage 333/334 compiled instructions (100%), 333 original instruction addresses; sizes 1176 / slot 1184; 0 timeouts, 0 faults (both sides); last new path at run 2543"
+ },
+ "maybe_SystemInfo_Page": {
+  "key": "6b0995037894b198b877875c7ad7b6cbba1b3ab6f0b7986f49503ac29db4ecb5",
+  "result": "SAME-EFFECT maybe_SystemInfo_Page: 4100 runs, 0 differences; coverage 677/682 compiled instructions (99%), 679 original instruction addresses; sizes 1856 / slot 1844; 0 timeouts, 0 faults (both sides); last new path at run 99"
+ },
+ "maybe_TestValues_Load": {
+  "key": "42b2d3236f090fa14a8429fded190c2f04d3a1e7fae325638945fd99a79d1014",
+  "result": "SAME-EFFECT maybe_TestValues_Load: 4001 runs, 0 differences; coverage 250/250 compiled instructions (100%), 251 original instruction addresses; sizes 700 / slot 700; 0 timeouts, 0 faults (both sides); last new path at run 0"
+ }
+}

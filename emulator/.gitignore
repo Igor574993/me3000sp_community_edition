@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+
+# runtime state of the emulated board (recreated on demand)
+eeprom.bin
+eeprom.bin.rtc
+settings.json
+settings.json.tmp
+*.img
+screenshot_*.png

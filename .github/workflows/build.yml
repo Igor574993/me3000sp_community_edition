@@ -1,0 +1,28 @@
+name: build
+
+# Builds the image from a clean checkout and keeps the package as an artifact.
+# It does not publish a release (see docs/releasing.md).
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Arm GNU Toolchain 14.2.Rel1
+        run: |
+          curl -fsSL -o /tmp/gcc.tar.xz https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz
+          mkdir /tmp/gcc && tar -xf /tmp/gcc.tar.xz -C /tmp/gcc --strip-components=1
+          echo "ARM_GCC_BIN=/tmp/gcc/bin" >> "$GITHUB_ENV"
+      - name: Build, check, package
+        run: sh ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ME3000SP_CE
+          path: release/*.zip

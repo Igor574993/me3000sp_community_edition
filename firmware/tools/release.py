@@ -1,0 +1,152 @@
+r"""Build the Community Edition image and package it for publication.
+
+usage: release.py [--check] [--layout islands|plain]
+
+1. builds the image with the free toolchain (gccbuild --opt Og --link),
+2. with --check also runs the static pre-flash checks (-O0 build, flashcheck, uninitcheck) and
+   stops if one of them fails,
+3. writes two packages into ..\release\ (folder + zip each):
+
+   ME3000SP_CE_v<version>_full       for an inverter on any other firmware than V3.60
+       ES3000firmware\ARM.bin        the Community Edition
+       ES3000firmware\DSPM.bin       the vendor's V360 DSP firmware, unchanged
+       ES3000firmware\DSPS.bin       (from reference\firmware_V360)
+   ME3000SP_CE_v<version>_update     only for an inverter already on V3.60 (Sofar's or ours)
+       ES3000firmware\ARM.bin        the Community Edition; the DSPs are not touched
+
+   Each also holds README.txt and SHA256SUMS.txt. ARM.sym (symbols of the image, for the
+   emulator) is written next to the packages.
+
+The version comes from gcc/version.h (ME3K_CE_VERSION); the build date on the boot screen is the
+compile date. Standard library only; one build, no loops.
+"""
+import hashlib
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+RE = Path(__file__).resolve().parent.parent
+ROOT = RE.parent
+ORIG_SIZE = 354508
+DSP_SHA256 = {"DSPM.bin": "d36281618bda6ce07fd3f2451e679fceee29f82934b5a0adaab0231604f9c6c1",
+              "DSPS.bin": "94c4ab9483944cc9e7ac16c9a78369ef6669397bd8f0382505537fcae3c75321"}
+
+HEAD = """ME3000SP Community Edition v{ver} - firmware for the Sofar ME3000SP control board (ARM / LPC1768)
+
+Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
+may void the warranty. Read docs/flashing.md of the project first.
+"""
+
+FULL = """
+FULL RELEASE - for an inverter on any firmware version other than V3.60
+
+Contains the Community Edition ARM firmware and the vendor's unchanged V3.60 DSP firmware
+(DSPM.bin, DSPS.bin). The ARM firmware is built for the V3.60 DSPs, so all three are updated
+together. If the inverter is already on V3.60 (Sofar's or a Community Edition), use the
+"update" package instead: it leaves the DSPs alone.
+
+Install
+  1. Copy the folder ES3000firmware with its three files to the root of the SD card.
+     No ARM.hex, DSPM.hex or DSPS.hex in it: .hex files are preferred over .bin.
+  2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
+     Both DSPs are updated first, then the ARM part. Do not switch off during the update.
+  3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
+
+Go back
+  Do the same with the vendor's firmware package.
+"""
+
+UPDATE = """
+COMMUNITY UPDATE - only for an inverter that is already on V3.60 (Sofar's or a Community Edition)
+
+Contains only the Community Edition ARM firmware. The DSPs are not touched; they must already
+run V3.60. On any other version use the "full" package.
+
+Install
+  1. Copy the folder ES3000firmware (with only ARM.bin in it) to the root of the SD card.
+     No ARM.hex and no DSPM / DSPS files in it.
+  2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
+     The two "DSP update fail (3)" lines only mean that no DSP file was found.
+  3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
+
+Go back
+  Do the same with the original ARM.bin (V3.60).
+"""
+
+
+def version():
+    t = (RE / "gcc" / "version.h").read_text()
+    ver = re.search(r'#define\s+ME3K_CE_VERSION\s+"([^"]+)"', t).group(1)
+    name = re.search(r'#define\s+ME3K_CE_NAME\s+"([^"]+)"', t).group(1)
+    return ver, name
+
+
+def tool(name, *args):
+    """Run a project tool; returns (exit code, output)."""
+    r = subprocess.run([sys.executable, str(RE / "tools" / "_run.py"), name, *args], cwd=RE,
+                       capture_output=True, text=True, timeout=3600)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def step(name, *args, bad=None):
+    code, out = tool(name, *args)
+    lines = out.splitlines()
+    print("--- %s %s" % (name, " ".join(args)))
+    print("\n".join(lines[-12:]))
+    if code != 0 or (bad and bad(out)):
+        raise SystemExit("release: %s failed" % name)
+    return out
+
+
+def main():
+    av = sys.argv[1:]
+    layout = av[av.index("--layout") + 1] if "--layout" in av else "islands"
+    ver, name = version()
+    step("gccbuild", "--opt", "Og", "--link", "--layout", layout, bad=lambda o: " 0 errors" not in o)
+    if "--check" in av:
+        step("gccbuild", "--opt", "O0", bad=lambda o: " 0 errors" not in o)
+        step("flashcheck")       # both return a non-zero exit code when something is open
+        step("uninitcheck")
+    built = RE / "gcc" / "build" / "Og" / layout
+    image = (built / "ARM.bin").read_bytes()
+    if len(image) > ORIG_SIZE:
+        raise SystemExit("release: image is larger than the original (%d > %d)" % (len(image), ORIG_SIZE))
+    sha = hashlib.sha256(image).hexdigest()
+    rel = ROOT / "release"
+    rel.mkdir(exist_ok=True)
+    ref = ROOT / "reference" / "firmware_V360" / "ES3000firmware"
+    dsp = {n: (ref / n).read_bytes() for n in ("DSPM.bin", "DSPS.bin")}
+    for n, want in DSP_SHA256.items():
+        if hashlib.sha256(dsp[n]).hexdigest() != want:
+            raise SystemExit("release: reference %s is not the V360 file" % n)
+    packages = [("full", FULL, {"ARM.bin": image, **dsp}), ("update", UPDATE, {"ARM.bin": image})]
+    print("--- release")
+    print("version %s, layout %s, ARM.bin %d bytes, sha256 %s" % (ver, layout, len(image), sha))
+    for kind, text, content in packages:
+        tag = "ME3000SP_CE_v%s_%s" % (ver, kind)
+        out = rel / tag
+        if out.exists():
+            shutil.rmtree(out)
+        (out / "ES3000firmware").mkdir(parents=True)
+        files = []
+        for n, data in content.items():
+            (out / "ES3000firmware" / n).write_bytes(data)
+            files.append("ES3000firmware/" + n)
+        (out / "README.txt").write_text((HEAD + text).format(ver=ver, name=name), newline="\n")
+        files.append("README.txt")
+        sums = "".join("%s  %s\n" % (hashlib.sha256((out / f).read_bytes()).hexdigest(), f) for f in files)
+        (out / "SHA256SUMS.txt").write_text(sums, newline="\n")
+        zpath = rel / (tag + ".zip")
+        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in files + ["SHA256SUMS.txt"]:
+                z.write(out / f, f)
+        print("%-6s  %s  (%s)" % (kind, zpath, ", ".join(content)))
+    shutil.copy(built / "ARM.sym", rel / ("ME3000SP_CE_v%s.sym" % ver))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

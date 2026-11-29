@@ -1,0 +1,596 @@
+"""The emulated ME3000SP control board: CPU + memory map + peripherals + attached devices."""
+import os
+import struct
+import threading
+import time
+from collections import deque
+
+from .cpu import Cpu, CpuFault
+from .memory import Memory
+from . import periph
+from .periph import CCLK
+from .lcd import Lcd
+from .dsp import Dsp
+from .bms import Battery, PylonCan, PylonRs485
+from .sdcard import SdCard
+from .symbols import Symbols
+
+IMAGE_BASE = 0x18000
+
+# ---- firmware addresses (V360, from firmware/config/symbols.txt)
+A = dict(
+    SoftDelay=0x1D0B8,           # (u16 n) busy wait
+    Delay_1d0ce=0x1D0CE,         # (n) busy wait used by the LCD init
+    Eeprom_ReadRaw=0x551B8,      # (dst, addr, len) -> 0
+    Eeprom_WritePage=0x224E8,    # (src, addr, n) -> 0
+    Eeprom_FillPage=0x2238C,     # (addr, n, v) -> 0
+    Eeprom_Verify=0x22588,       # (src, addr, len) -> 0 ok
+    Rtc_ReadRegs=0x42E1C,        # (dst, reg, n) -> 0   (I2C 0xD0)
+    Rtc_WriteRegs=0x42F14,       # (src, reg, n) -> 0
+    LCD_WriteCmd=0x506FC,
+    LCD_WriteData=0x50758,
+    IdleLoop=0x3953C,            # OS_TaskIdle loop head
+)
+# first 12 bytes of each hooked function in V360: a hook is only installed when the loaded image
+# has the same code there (other firmware versions have their functions elsewhere)
+HOOK_SIG = dict(
+    SoftDelay='10b5044601e036f0b2fd201e',
+    Delay_1d0ce='10b50246002106e0002301e0',
+    Eeprom_ReadRaw='f8b505460e46144600200090',
+    Eeprom_WritePage='f8b504460d4616462348c06b',
+    Eeprom_FillPage='f8b504460d46164600276a46',
+    Eeprom_Verify='2de9fc5f06460f4614460020',
+    Rtc_ReadRegs='70b504460e4615460af0f2f9',
+    Rtc_WriteRegs='70b504460d4616460af076f9',
+    LCD_WriteCmd='00b503461448c06940f08000',
+    LCD_WriteData='00b503461448806940f08000',
+    IdleLoop='022000df04480068401c0349',
+)
+# A rebuilt image has these functions elsewhere and with other code. When a symbol file lies next
+# to the image (ARM.bin -> ARM.sym, lines "0xADDR name code|data" like the RE project's
+# symbols.txt; tools/gccbuild.py writes it), the hooks are placed by name instead: they only use
+# the function arguments, so they fit any build with the same function interfaces.
+# hook -> function name in the symbol file. IdleLoop only speeds the idle task up (it does not
+# replace code), so the per-loop call of OSTaskIdleHook is as good as the loop head.
+HOOK_SYMBOL = dict(SoftDelay='SoftDelay', Delay_1d0ce='DelayLoop', Eeprom_ReadRaw='Eeprom_ReadRaw',
+                   Eeprom_WritePage='Eeprom_WritePage', Eeprom_FillPage='Eeprom_FillPage',
+                   Eeprom_Verify='Eeprom_VerifyWrite', Rtc_ReadRegs='Rtc_ReadRegs',
+                   Rtc_WriteRegs='Rtc_WriteRegs', LCD_WriteCmd='LCD_WriteCmd', LCD_WriteData='LCD_WriteData',
+                   IdleLoop='OSTaskIdleHook')
+V360_SHA256 = '6ae23c9e722b562c28b81bd228a6a06be78c5000cb1e5b9633bdd146448d130e'
+
+
+def check_image(data):
+    """Sanity check of an application image linked at 0x18000. Returns (ok, message)."""
+    if len(data) < 0x200 or len(data) > 0x80000 - IMAGE_BASE:
+        return False, 'size %d bytes does not fit the application area (0x18000..0x7FFFF)' % len(data)
+    sp, reset = struct.unpack_from('<II', data, 0)
+    if not (0x10000000 < sp <= 0x10008000 or 0x2007C000 < sp <= 0x20084000):
+        return False, 'initial stack pointer %08X is not in RAM: not an LPC17xx image for 0x18000' % sp
+    if not (reset & 1) or not (IMAGE_BASE <= (reset & ~1) < IMAGE_BASE + len(data)):
+        return False, 'reset vector %08X is not inside the image loaded at 0x18000' % reset
+    import hashlib
+    if hashlib.sha256(data).hexdigest() == V360_SHA256:
+        return True, 'V360 (the version the emulator was built for)'
+    return True, ('not V360: the firmware will run, but hooks (EEPROM, RTC, LCD, delays) are only '
+                  'installed where the code matches V360 and the live values shown are V360 addresses')
+
+
+G = dict(
+    g_lcdColOffset=0x2007E150,
+    g_language=0x2007C0EA,
+    g_menuSel=0x2007C04C,
+    g_key=0x2007C0A1,
+    g_bms=0x2007F49C,
+    g_canStarted=0x2007C163,
+    g_sysFlags=0x2007C148,
+    g_status=0x100014D6,
+    g_mbInfoRegs=0x1000153C,
+    g_clock=0x2007C0A6,
+    g_productSN=0x10000EB8,
+    g_countryCode=0x2007C0E7,
+    g_storageMode=0x1000043C,    # work mode (EEPROM 0x3E): 0 Auto, 1 TOU, 2 Timing, 3 Passive, 4 Peak shaving
+    g_passive=0x2007C278,        # PassiveCtrl_t: +1 mode, +2 power W, +4 auto offset W
+    g_emCmd=0x2007C1E0,          # energy-manager command to the DSP: 0 auto, 1 standby, 2 discharge, 3 charge
+    g_emChgW=0x2007C1E2,
+    g_emDisW=0x2007C1E4,
+    g_emOffsetW=0x2007C1E6,
+    g_accessLevel=0x2007C0DA,    # set by Menu_PasswordCheck
+    g_userPassword=0x2007C0DB,   # 4 digits, EEPROM 0x23 (default 0001)
+    g_password2=0x2007C0DF,      # 4 digits, fixed (0715)
+    g_password3=0x2007C0E3,      # 4 digits, fixed (5170)
+    g_bmsChgLimitActive=0x2007C1E8,
+    g_bmsDischgLimitActive=0x2007C1EA,
+)
+
+# LEDs (Task11): P0.8 charge, P0.22 discharge, P0.9 fault
+LEDS = [(0, 8, 'CHARGE'), (0, 22, 'DISCHARGE'), (0, 9, 'FAULT')]
+# keys when g_keyPinsAlt == 0: Back P0.25, OK P0.24, Up P0.26, Down P0.23 (high = pressed)
+KEYS = {'back': (0, 25), 'ok': (0, 24), 'up': (0, 26), 'down': (0, 23)}
+
+
+def _bcd(v):
+    return ((v // 10) << 4) | (v % 10)
+
+
+def _unbcd(b):
+    return (b >> 4) * 10 + (b & 0xF)
+
+
+class Rtc:
+    """DS1307-style clock at I2C 0xD0: regs 0..6 BCD time from the host clock + offset, RAM after."""
+
+    def __init__(self, path=None, vtime=None):
+        self.path = path            # battery-backed: the offset to the host clock is kept here
+        self.offset = 0.0
+        # the chip counts emulated time (host clock at start-up + emulated seconds), so it stays
+        # consistent with the firmware's own soft clock at any emulation speed
+        self.t0 = time.time()
+        self.vtime = vtime or (lambda: time.time() - self.t0)
+        self.ram = bytearray(64)
+        if path and os.path.exists(path):
+            try:
+                with open(path) as f:
+                    self.offset = float(f.read().strip() or 0)
+            except ValueError:
+                pass
+
+    def host_now(self):
+        return self.t0 + self.vtime()
+
+    def now(self):
+        return time.localtime(self.host_now() + self.offset)
+
+    def read(self, reg, n):
+        t = self.now()
+        dow = (t.tm_wday + 1) % 7 + 1
+        regs = bytearray(self.ram)
+        regs[0:7] = bytes((_bcd(t.tm_sec), _bcd(t.tm_min), _bcd(t.tm_hour), dow,
+                           _bcd(t.tm_mday), _bcd(t.tm_mon), _bcd(t.tm_year % 100)))
+        return bytes(regs[(reg + i) % 64] for i in range(n))
+
+    def write(self, reg, data):
+        for i, b in enumerate(data):
+            self.ram[(reg + i) % 64] = b
+        if reg <= 6 and reg + len(data) >= 7:
+            r = self.ram
+            try:
+                tt = (2000 + _unbcd(r[6]), _unbcd(r[5]), _unbcd(r[4]), _unbcd(r[2]), _unbcd(r[1]),
+                      _unbcd(r[0] & 0x7F), 0, 0, -1)
+                self.offset = time.mktime(tt) - self.host_now()
+            except (OverflowError, ValueError):
+                return
+            if self.path:
+                with open(self.path, 'w') as f:
+                    f.write('%.0f\n' % self.offset)
+
+
+class Eeprom:
+    def __init__(self, path):
+        self.path = path
+        self.data = bytearray(b'\xFF' * 0x8000)
+        if path and os.path.exists(path):
+            with open(path, 'rb') as f:
+                d = f.read()
+            self.data[:len(d)] = d[:0x8000]
+        self.dirty = False
+        self.writes = 0
+
+    def write(self, addr, data):
+        for i, b in enumerate(data):
+            self.data[(addr + i) & 0x7FFF] = b
+        self.dirty = True
+        self.writes += 1
+
+    def read(self, addr, n):
+        return bytes(self.data[(addr + i) & 0x7FFF] for i in range(n))
+
+    def save(self):
+        if self.path and self.dirty:
+            with open(self.path, 'wb') as f:
+                f.write(self.data)
+            self.dirty = False
+
+
+BOOT_RESET = 0x100     # reset handler of the stand-in bootloader (flash below 0x18000 is empty)
+
+
+class Machine:
+    def __init__(self, image_path, eeprom_path=None, symbols_path=None, log=print, sd_image=None,
+                 sd_inserted=False):
+        self.log_fn = log
+        self.logs = deque(maxlen=400)
+        with open(image_path, 'rb') as f:
+            self.image = f.read()
+        self.image_path = image_path
+        ok, self.image_info = check_image(self.image)
+        if not ok:
+            raise ValueError('%s: %s' % (os.path.basename(image_path), self.image_info))
+        self.hooks_skipped = []
+        # symbols of this very image, if the build left them next to it (ARM.bin -> ARM.sym)
+        self.image_syms = os.path.splitext(image_path)[0] + '.sym'
+        if symbols_path is None and os.path.exists(self.image_syms):
+            symbols_path = self.image_syms
+            self.image_info += '; hooks and names from %s' % os.path.basename(self.image_syms)
+        else:
+            self.image_syms = None
+        self.syms = Symbols(symbols_path)
+        # things that survive a reboot of the control board
+        self.lcd = Lcd()
+        self.eeprom = Eeprom(eeprom_path)
+        self.rtc = Rtc(eeprom_path + '.rtc' if eeprom_path else None, vtime=lambda: self.cpu.cycles / CCLK)
+        self.battery = Battery()
+        self.dsp = None
+        self.running = False
+        self.speed = 1.0
+        self.realtime = True
+        self.lock = threading.RLock()
+        self.cmd_queue = deque()
+        self.stats = {'ips': 0.0, 'vtime': 0.0}
+        self.fault = None
+        self.key_hold = {}
+        self.reboots = 0
+        self.reboot_pending = None
+        self._deadline = 0
+        self.sd = SdCard(sd_image, self.log)
+        if sd_inserted and sd_image:
+            self.sd.insert()
+        self._build(0)
+
+    def _advance(self, cycles):
+        """Charge time spent by a peripheral transfer (SPI) to emulated time."""
+        cpu = self.cpu
+        cpu.cycles += cycles
+        if cpu.cycles >= self._deadline:
+            cpu.irq_dirty = True        # end the slice so timers/interrupts are serviced
+
+    def reboot(self, reason):
+        """Restart the control board (bootloader jump / SYSRESETREQ): new CPU and peripherals,
+        same EEPROM, RTC, LCD glass, battery and plant settings; emulated time continues."""
+        self.reboots += 1
+        self.log('REBOOT (%s)' % reason)
+        self.eeprom.save()
+        self.reboot_pending = None
+        self._build(self.cpu.cycles)
+
+    def _build(self, start_cycles):
+        self.mem = Memory()
+        self.mem.load(self.image, IMAGE_BASE)
+        # stand-in bootloader: vector table at 0 whose reset handler restarts the board
+        self.mem.load(struct.pack('<II', 0x10008000, BOOT_RESET | 1), 0)
+        self.mem.log = self.log
+        self.cpu = Cpu(self.mem)
+        cpu = self.cpu
+        cpu.cycles = start_cycles
+        cpu.reset_request = False
+        clock = lambda: cpu.cycles
+
+        self.syscon = periph.SysCon()
+        self.gpio = periph.Gpio()
+        self.scs = periph.Scs(lambda: cpu, clock)
+        self.uart = [
+            periph.Uart(0x4000C000, 5, periph.PCLK_UART0, 'UART0', self.syscon, clock),
+            periph.Uart(0x40010000, 6, periph.PCLK_UART1, 'UART1', self.syscon, clock),
+            periph.Uart(0x40098000, 7, periph.PCLK_UART2, 'UART2', self.syscon, clock),
+            periph.Uart(0x4009C000, 8, periph.PCLK_UART3, 'UART3', self.syscon, clock),
+        ]
+        self.timers = [
+            periph.Timer(0x40004000, 1, periph.PCLK_TIMER0, 'TIMER0', self.syscon, clock),
+            periph.Timer(0x40008000, 2, periph.PCLK_TIMER1, 'TIMER1', self.syscon, clock),
+            periph.Timer(0x40090000, 3, periph.PCLK_TIMER2, 'TIMER2', self.syscon, clock),
+            periph.Timer(0x40094000, 4, periph.PCLK_TIMER3, 'TIMER3', self.syscon, clock),
+        ]
+        self.can1 = periph.Can(0x40044000, 'CAN1', clock)
+        self.can2 = periph.Can(0x40048000, 'CAN2', clock)
+        self.can2.irq = 25
+        self.adc = periph.Adc()
+        self.wdt = periph.Wdt()
+        devs = [self.syscon, self.gpio, self.scs, self.adc, self.wdt, self.can1, self.can2,
+                periph.SspSd(0x40088000, self.sd, self.gpio, self.syscon, self._advance),
+                periph.Ssp(0x40030000, 'SSP1'),
+                periph.Device(0x4002C000, name='PINCON'), periph.Device(0x40020000, name='SPI'),
+                periph.Device(0x40024000, name='RTC'), periph.Device(0x40028000, name='GPIOINT'),
+                periph.Device(0x40038000, name='CANAFRAM'), periph.Device(0x4003C000, name='CANAF'),
+                periph.Device(0x40040000, name='CANCOMMON'), periph.Device(0x4001C000, name='I2C0'),
+                periph.Device(0x4005C000, name='I2C1'), periph.Device(0x400A0000, name='I2C2'),
+                periph.Device(0x40018000, name='PWM1'), periph.Device(0x4008C000, name='DAC'),
+                periph.Device(0x400B0000, name='RIT'), periph.Device(0x400B8000, name='MCPWM'),
+                periph.Device(0x400BC000, name='QEI'), periph.Device(0x400A8000, name='I2S'),
+                periph.Device(0x50000000, name='ENET'), periph.Device(0x50004000, name='GPDMA'),
+                periph.Device(0x5000C000, name='USB'), periph.Device(0x1FFF0000, 0x4000, name='BOOTROM'),
+                ] + self.uart + self.timers
+        for d in devs:
+            self.mem.map(d)
+        for d in self.uart + self.timers + [self.can2]:
+            self.scs.sources[d.irq] = d
+        self.timed = [self.scs] + self.uart + self.timers + [self.can2]
+
+        # external hardware (the DSP keeps its plant model and parameters across reboots)
+        old = self.dsp
+        self.dsp = Dsp(self.uart[1], self.battery, self.log)
+        if old is not None:
+            self.dsp.model = old.model
+            self.dsp.params = old.params
+            self.dsp.online = old.online
+            self.dsp.cmd_counts = old.cmd_counts
+        self.dsp.model.clock = lambda: self.cpu.cycles / CCLK
+        self.pylon_can = PylonCan(self.can2, self.battery, clock, self.log)
+        self.pylon_485 = PylonRs485(self.uart[2], self.battery, self.log)
+        self.timed.append(self.pylon_can)
+        self.modbus_tx = deque(maxlen=4096)     # RS485 Modbus slave replies (UART3), not bridged
+        self.uart[3].on_tx = self.modbus_tx.append
+        self.uart[0].on_tx = lambda b: None
+
+        # straps / inputs: P2.11 = DSP ready
+        self.gpio.set_input(2, 11, 1)
+        self.leds = {name: 0 for _, _, name in LEDS}
+        self.gpio.listeners.append(self._gpio_changed)
+
+        for k in list(self.key_hold):        # keys still held by the user stay pressed
+            self.press(k, True)
+        self._install_hooks()
+        cpu.on_wfi = self._idle
+        cpu.reset(IMAGE_BASE)
+
+    # ---------------------------------------------------------------- logging
+    def log(self, s):
+        line = '[%9.3f] %s' % (self.cpu.cycles / CCLK if hasattr(self, 'cpu') else 0, s)
+        self.logs.append(line)
+        if self.log_fn:
+            self.log_fn(line)
+
+    # ---------------------------------------------------------------- hooks
+    def _install_hooks(self):
+        cpu = self.cpu
+        mem = self.mem
+        r = cpu.r
+        lcd = self.lcd
+        h = cpu.hooks
+
+        def soft_delay(c):
+            c.cycles += (r[0] & 0xFFFF) * 120
+            return True
+
+        def delay2(c):
+            c.cycles += (r[0] & 0xFFFF) * 1000
+            return True
+
+        def ee_read(c):
+            dst, addr, n = r[0], r[1] & 0xFFFF, r[2] & 0xFFFF
+            mem.write_bytes(dst, self.eeprom.read(addr, n))
+            r[0] = 0
+            return True
+
+        def ee_write(c):
+            src, addr, n = r[0], r[1] & 0xFFFF, r[2] & 0xFF
+            self.eeprom.write(addr, mem.read_bytes(src, n))
+            r[0] = 0
+            return True
+
+        def ee_fill(c):
+            addr, n, v = r[0] & 0xFFFF, r[1] & 0xFF, r[2] & 0xFF
+            self.eeprom.write(addr, bytes([v]) * n)
+            r[0] = 0
+            return True
+
+        def ee_verify(c):
+            src, addr, n = r[0], r[1] & 0xFFFF, r[2] & 0xFFFF
+            r[0] = 0 if mem.read_bytes(src, n) == self.eeprom.read(addr, n) else 1
+            return True
+
+        def rtc_read(c):
+            dst, reg, n = r[0], r[1] & 0xFF, r[2] & 0xFF
+            mem.write_bytes(dst, self.rtc.read(reg, n))
+            r[0] = 0
+            return True
+
+        def rtc_write(c):
+            src, reg, n = r[0], r[1] & 0xFF, r[2] & 0xFF
+            self.rtc.write(reg, mem.read_bytes(src, n))
+            r[0] = 0
+            return True
+
+        def lcd_cmd(c):
+            lcd.write_cmd(r[0] & 0xFF)
+            c.cycles += 30
+            return True
+
+        def lcd_data(c):
+            lcd.write_data(r[0] & 0xFF)
+            c.cycles += 30
+            return True
+
+        def idle(c):
+            self._idle(c)
+            return False
+
+        self.hooks_skipped = []
+        for name, fn in (('SoftDelay', soft_delay), ('Delay_1d0ce', delay2), ('Eeprom_ReadRaw', ee_read),
+                         ('Eeprom_WritePage', ee_write), ('Eeprom_FillPage', ee_fill),
+                         ('Eeprom_Verify', ee_verify), ('Rtc_ReadRegs', rtc_read),
+                         ('Rtc_WriteRegs', rtc_write), ('LCD_WriteCmd', lcd_cmd),
+                         ('LCD_WriteData', lcd_data), ('IdleLoop', idle)):
+            a = A[name]
+            by_name = self.syms.addr(HOOK_SYMBOL[name]) if self.image_syms else None
+            if by_name is not None:              # the image's own symbol file says where it is
+                h[by_name & ~1] = fn
+            elif mem.read_bytes(a, 12).hex() == HOOK_SIG[name]:
+                h[a] = fn
+            else:
+                self.hooks_skipped.append(name)
+        if self.hooks_skipped and self.reboots == 0:
+            self.log('firmware differs from V360: hooks not installed: %s' % ', '.join(self.hooks_skipped))
+
+        def bootloader(c):
+            # the firmware jumped to the bootloader (likely_NightlyBootJump / likely_IdleBootJump);
+            # the real one checks for updates and starts the application again
+            self.reboot_pending = 'jump to bootloader from %s' % self.syms.name((r[14] & ~1) - 4)
+            c.stop = True
+            return True
+        h[BOOT_RESET] = bootloader
+
+    def trace_function(self, name_or_addr):
+        """Log every call of a firmware function (name from symbols.txt or address)."""
+        if isinstance(name_or_addr, str) and not name_or_addr.startswith('0x'):
+            addr = self.syms.addr(name_or_addr)
+            if addr is None:
+                raise KeyError(name_or_addr)
+        else:
+            addr = int(name_or_addr, 16) if isinstance(name_or_addr, str) else name_or_addr
+        r = self.cpu.r
+        prev = self.cpu.hooks.get(addr)
+
+        def hook(c):
+            self.log('call %s(%x, %x, %x, %x) from %s' % (self.syms.name(addr), r[0], r[1], r[2], r[3],
+                                                         self.syms.name((r[14] & ~1) - 4)))
+            return prev(c) if prev else False
+        self.cpu.hooks[addr] = hook
+        self.cpu.cache.pop(addr, None)
+
+    def _idle(self, c):
+        """Nothing to do until the next timed event: skip the cycles."""
+        nxt = self.next_event()
+        if nxt is not None and nxt > c.cycles:
+            c.cycles = nxt
+            c.irq_dirty = True
+
+    @property
+    def backlight(self):
+        """LCD backlight: P1.4 low = on (Task06 sets it high after the menu timeout; the next key
+        press only switches it back on and is otherwise ignored)."""
+        return not ((self.gpio.out[1] >> 4) & 1)
+
+    def _gpio_changed(self, port, old, new):
+        for p, bit, name in LEDS:
+            if p == port and ((old ^ new) >> bit) & 1:
+                self.leds[name] = (new >> bit) & 1
+
+    # ---------------------------------------------------------------- inputs
+    def press(self, key, down=True):
+        port, bit = KEYS[key]
+        self.gpio.set_input(port, bit, 1 if down else 0)
+
+    def click(self, key, ms=150):
+        """press and release after ms of emulated time"""
+        self.press(key, True)
+        self.key_hold[key] = self.cpu.cycles + int(ms * CCLK / 1000)
+
+    # ---------------------------------------------------------------- scheduler
+    def next_event(self):
+        best = None
+        for d in self.timed:
+            t = d.next_event()
+            if t is not None and (best is None or t < best):
+                best = t
+        for t in self.key_hold.values():
+            if best is None or t < best:
+                best = t
+        return best
+
+    def service(self):
+        now = self.cpu.cycles
+        for d in self.timed:
+            t = d.next_event()
+            if t is not None and t <= now:
+                d.tick(now)
+        for k, t in list(self.key_hold.items()):
+            if t <= now:
+                self.press(k, False)
+                del self.key_hold[k]
+
+    def take_irq(self):
+        cpu = self.cpu
+        num = self.scs.select(cpu)
+        if num is not None:
+            self.scs.acknowledge(num)
+            cpu.exception_entry(num)
+            return True
+        return False
+
+    def step_chunk(self, max_instr=20000):
+        cpu = self.cpu
+        self.service()
+        while self.take_irq():
+            pass
+        nxt = self.next_event()
+        n = max_instr
+        if nxt is not None:
+            n = max(1, min(n, nxt - cpu.cycles))
+        self._deadline = cpu.cycles + n
+        try:
+            done = cpu.run(n)
+        except CpuFault as e:
+            self.fault = '%s (pc=%08x %s)' % (e, cpu.r[15], self.syms.name(cpu.r[15]))
+            self.log('CPU FAULT: ' + self.fault)
+            raise
+        if self.reboot_pending or cpu.reset_request:
+            self.reboot(self.reboot_pending or 'SYSRESETREQ')
+        return done
+
+    def run_for(self, seconds):
+        """Run emulated time (no throttling). Returns instructions executed."""
+        end = self.cpu.cycles + int(seconds * CCLK)
+        total = 0
+        while self.cpu.cycles < end and not self.cpu.stop:
+            self._process_cmds()
+            total += self.step_chunk()
+        return total
+
+    def _process_cmds(self):
+        while self.cmd_queue:
+            fn = self.cmd_queue.popleft()
+            fn()
+
+    def run_realtime(self):
+        """Main loop for the GUI thread: keeps emulated time close to wall time x speed."""
+        self.running = True
+        t0 = time.perf_counter()
+        v0 = self.cpu.cycles
+        last_stat = t0
+        instr = 0
+        last_save = t0
+        while self.running and not self.cpu.stop:
+            with self.lock:
+                self._process_cmds()
+                for _ in range(20):
+                    instr += self.step_chunk()
+            now = time.perf_counter()
+            vt = (self.cpu.cycles - v0) / CCLK
+            wt = (now - t0) * self.speed
+            if self.realtime and vt > wt:
+                time.sleep(min(0.02, (vt - wt) / self.speed))
+            elif vt < wt - 1.0:
+                t0 = now - vt / self.speed        # can't keep up: don't accumulate a backlog
+            if now - last_stat >= 1.0:
+                self.stats['ips'] = instr / (now - last_stat)
+                self.stats['vtime'] = self.cpu.cycles / CCLK
+                instr = 0
+                last_stat = now
+            if now - last_save > 5:
+                self.eeprom.save()
+                last_save = now
+        self.eeprom.save()
+
+    # ---------------------------------------------------------------- inspection
+    def r8(self, name, off=0):
+        return self.mem.read8(G[name] + off)
+
+    def r16(self, name, off=0):
+        return self.mem.read16(G[name] + off)
+
+    def status(self):
+        m = self.mem
+        st = {
+            'state': m.read16(G['g_status']),
+            'linkOk': (m.read8(G['g_sysFlags']) >> 5) & 1,
+            'canStarted': m.read8(G['g_canStarted']),
+            'batteryType': m.read16(G['g_bms']),
+            'language': m.read8(G['g_language']),
+            'menuSel': m.read8(G['g_menuSel']),
+            'soc_reg': m.read16(G['g_mbInfoRegs'] + 0x20),
+        }
+        return st
+
+    def modbus_regs(self, first=0x200, count=0x58):
+        base = G['g_mbInfoRegs']
+        return [self.mem.read16(base + 2 * i) for i in range(count)]

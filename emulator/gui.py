@@ -1,0 +1,862 @@
+"""ME3000SP emulator - front panel GUI (tkinter).
+
+  python gui.py [--image ARM.bin] [--eeprom eeprom.bin] [--sd sdcard.img] [--speed 1.0]
+
+Keys: Up/Down arrows, Enter = OK, Esc or Backspace = Back (hold Esc+Enter for Back+OK).
+All settings (firmware file, plant, battery, SD card, speed, window position) are kept in
+settings.json next to this script; command-line options override them for that run.
+"""
+import argparse
+import json
+import os
+import sys
+import threading
+import time
+import tkinter as tk
+from tkinter import ttk
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from emu.machine import Machine, CCLK, G, check_image     # noqa: E402
+from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume   # noqa: E402
+
+DEFAULT_IMAGE = os.path.normpath(os.path.join(HERE, '..', 'reference', 'firmware_V360',
+                                              'ES3000firmware', 'ARM.bin'))
+SETTINGS_FILE = os.path.join(HERE, 'settings.json')
+SCALE = 3
+
+
+def load_settings(path=SETTINGS_FILE):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+LCD_OFF = (0x55, 0x62, 0x4C)
+PALETTE = [(0xB8, 0xD8, 0x9C), (0x82, 0x9E, 0x6E), (0x46, 0x5A, 0x3C), (0x14, 0x1E, 0x12)]
+STATES = {0: 'Wait', 1: 'Check', 2: 'Charge', 3: 'Check discharge', 4: 'Discharge', 5: 'EPS',
+          6: 'Fault', 7: 'Permanent fault'}
+WORK_MODES = {0: 'Auto (self consumption)', 1: 'Time of use', 2: 'Timing', 3: 'Passive (remote control)',
+              4: 'Peak shaving'}
+BAT_TYPES = {0: 'Sofar/AMASS (0)', 1: 'Pylontech (1)', 2: 'type 2 (0x71C)', 3: 'type 3', 4: 'General Lithium (4)',
+             5: 'type 5', 6: 'auto/other (6)'}
+
+
+PALETTE_DARK = [(0x5E, 0x6E, 0x52), (0x4A, 0x58, 0x40), (0x30, 0x3A, 0x2A), (0x10, 0x16, 0x0E)]
+
+
+def build_lut(palette=PALETTE):
+    """byte (3 pixels, 2 bits each) -> SCALE*3 RGB pixels"""
+    lut = []
+    for b in range(256):
+        px = ((b >> 6) & 3, (b >> 3) & 3, b & 3)
+        row = b''.join(bytes(palette[p]) * SCALE for p in px)
+        lut.append(row)
+    return lut
+
+
+class App:
+    def __init__(self, root, args):
+        self.root = root
+        self.args = args
+        self.lut = build_lut()
+        self.lut_dark = build_lut(PALETTE_DARK)
+        self.machine = None
+        self.thread = None
+        self.lcd_version = -1
+        self.pressed = set()
+        self.slider_labels = {}
+        self._save_job = None
+        self.settings_file = args.settings
+        self.settings = load_settings(self.settings_file)
+        s = self.settings
+        # command line > settings.json > defaults
+        self.firmware = args.image or s.get('firmware') or DEFAULT_IMAGE
+        # recently loaded firmware images, newest first (settings.json "recent_firmware")
+        self.recent_fw = [os.path.normpath(x) for x in s.get('recent_firmware', []) if isinstance(x, str)]
+        self._remember_firmware(self.firmware)
+        args.eeprom = args.eeprom or s.get('eeprom') or os.path.join(HERE, 'eeprom.bin')
+        args.sd = args.sd or s.get('sd_image') or os.path.join(HERE, 'sdcard.img')
+        if args.speed is None:
+            args.speed = float(s.get('speed', 1.0))
+        root.configure(bg='#2b2b2b')
+        if s.get('geometry'):
+            try:
+                root.geometry(s['geometry'])
+            except tk.TclError:
+                pass
+        self._build()
+        self._apply_settings_to_widgets()
+        self._update_title()
+        self.start_machine()
+        self.root.after(50, self.refresh_lcd)
+        self.root.after(300, self.refresh_status)
+        root.protocol('WM_DELETE_WINDOW', self.on_close)
+
+    # ------------------------------------------------------------------ layout
+    def _build(self):
+        root = self.root
+        left = tk.Frame(root, bg='#d9d9d4', bd=2, relief='ridge', padx=14, pady=12)
+        left.grid(row=0, column=0, sticky='nsew', padx=8, pady=8)
+        right = tk.Frame(root, bg='#2b2b2b')
+        right.grid(row=0, column=1, sticky='nsew', padx=(0, 8), pady=8)
+        root.columnconfigure(1, weight=1)
+        root.rowconfigure(0, weight=1)
+
+        tk.Label(left, text='SOFAR  ME 3000SP', font=('Segoe UI', 13, 'bold'), bg='#d9d9d4',
+                 fg='#1d3c6e').grid(row=0, column=0, columnspan=2, sticky='w')
+        panel = tk.Frame(left, bg='#d9d9d4')
+        panel.grid(row=1, column=0, columnspan=2, pady=6)
+
+        # LEDs column
+        ledf = tk.Frame(panel, bg='#d9d9d4')
+        ledf.grid(row=0, column=0, padx=(0, 10), sticky='n')
+        self.led_items = {}
+        for i, (name, label, color) in enumerate((('CHARGE', 'Charge\nP0.8', '#3ad13a'),
+                                                   ('DISCHARGE', 'Discharge\nP0.22', '#3ad13a'),
+                                                   ('FAULT', 'Fault\nP0.9', '#ff3030'))):
+            c = tk.Canvas(ledf, width=26, height=26, bg='#d9d9d4', highlightthickness=0)
+            c.grid(row=i * 2, column=0, pady=(14 if i == 0 else 22, 0))
+            item = c.create_oval(4, 4, 22, 22, fill='#555', outline='#333', width=2)
+            tk.Label(ledf, text=label, bg='#d9d9d4', font=('Segoe UI', 8)).grid(row=i * 2 + 1, column=0)
+            self.led_items[name] = (c, item, color)
+
+        # LCD
+        bezel = tk.Frame(panel, bg='#222', padx=8, pady=8)
+        bezel.grid(row=0, column=1)
+        self.canvas = tk.Canvas(bezel, width=240 * SCALE, height=160 * SCALE, bg='#%02x%02x%02x' % LCD_OFF,
+                                highlightthickness=0)
+        self.canvas.pack()
+        self.img = None
+        self.img_item = self.canvas.create_image(0, 0, anchor='nw')
+
+        # buttons
+        btnf = tk.Frame(panel, bg='#d9d9d4')
+        btnf.grid(row=0, column=2, padx=(12, 0))
+        for i, (key, text, pin) in enumerate((('back', 'ESC\n(Back)', 'P0.25'), ('up', '▲\n(Up)', 'P0.26'),
+                                              ('down', '▼\n(Down)', 'P0.23'), ('ok', 'ENTER\n(OK)', 'P0.24'))):
+            b = tk.Button(btnf, text=text, width=8, height=3, font=('Segoe UI', 9, 'bold'),
+                          bg='#eeeeea', activebackground='#bbbbb5', relief='raised', bd=3)
+            b.grid(row=i * 2, column=0, pady=(6, 0))
+            tk.Label(btnf, text=pin, bg='#d9d9d4', font=('Segoe UI', 7)).grid(row=i * 2 + 1, column=0)
+            b.bind('<ButtonPress-1>', lambda e, k=key: self.key(k, True))
+            b.bind('<ButtonRelease-1>', lambda e, k=key: self.key(k, False))
+        tk.Label(left, text='Keyboard: arrows = Up/Down, Enter = OK, Esc/Backspace = Back '
+                            '(Esc+Enter together = next language)',
+                 bg='#d9d9d4', font=('Segoe UI', 8)).grid(row=2, column=0, columnspan=2, sticky='w')
+        self.pwd_label = tk.Label(left, text='', bg='#d9d9d4', fg='#1d3c6e', font=('Segoe UI', 9, 'bold'))
+        self.pwd_label.grid(row=5, column=0, columnspan=2, sticky='w', pady=(4, 0))
+        self._tooltip(self.pwd_label,
+                      'Menu passwords, read live from the firmware RAM:\n'
+                      '  user   g_userPassword (EEPROM 0x23, default 0001, changeable in the menu)\n'
+                      '  level 2 g_password2 and level 3 g_password3 (fixed, set at start-up)\n'
+                      'Menu_PasswordCheck compares the 4 digits with level 3, 2, then user and\n'
+                      'sets g_accessLevel (what each level unlocks is not fully mapped yet).\n'
+                      'Entering: digits start blank (*); Up sets 0, 1, 2...; OK moves to the next\n'
+                      'digit (only once the digit is set). 0001 = Up OK Up OK Up OK Up Up OK.')
+
+        fw = tk.Frame(left, bg='#d9d9d4')
+        fw.grid(row=4, column=0, columnspan=2, sticky='we', pady=(6, 0))
+        ttk.Button(fw, text='Load firmware...', command=self.choose_firmware).pack(side='left', padx=2)
+        self.recent_btn = ttk.Menubutton(fw, text='Recent ▾')
+        self.recent_menu = tk.Menu(self.recent_btn, tearoff=0)
+        self.recent_btn['menu'] = self.recent_menu
+        self.recent_btn.pack(side='left', padx=2)
+        self._fill_recent_menu()
+        self.fw_label = tk.Label(fw, text='', bg='#d9d9d4', font=('Segoe UI', 8), anchor='w', justify='left')
+        self.fw_label.pack(side='left', padx=6, fill='x')
+
+        ctl = tk.Frame(left, bg='#d9d9d4')
+        ctl.grid(row=3, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        ttk.Button(ctl, text='Reset board', command=self.restart).pack(side='left', padx=2)
+        ttk.Button(ctl, text='Factory reset (erase EEPROM)', command=self.factory_reset).pack(side='left', padx=2)
+        ttk.Button(ctl, text='Screenshot', command=self.screenshot).pack(side='left', padx=2)
+        tk.Label(ctl, text='Speed', bg='#d9d9d4').pack(side='left', padx=(12, 2))
+        self.speed = tk.DoubleVar(value=self.args.speed)
+        sp = ttk.Combobox(ctl, width=6, textvariable=self.speed, values=(0.5, 1.0, 2.0, 5.0, 10.0, 50.0))
+        sp.pack(side='left')
+        sp.bind('<<ComboboxSelected>>', lambda e: self.set_speed())
+        sp.bind('<Return>', lambda e: self.set_speed())
+
+        for seq, k in (('<KeyPress-Up>', 'up'), ('<KeyPress-Down>', 'down'), ('<KeyPress-Return>', 'ok'),
+                       ('<KeyPress-Escape>', 'back'), ('<KeyPress-BackSpace>', 'back')):
+            root.bind(seq, lambda e, k=k: self.key(k, True))
+            root.bind(seq.replace('KeyPress', 'KeyRelease'), lambda e, k=k: self.key(k, False))
+
+        # ---------------- right: simulation controls + live data
+        style = ttk.Style()
+        try:
+            style.theme_use('clam')
+        except tk.TclError:
+            pass
+        nb = ttk.Notebook(right)
+        nb.pack(fill='both', expand=True)
+        self.vars = {}
+        plant = ttk.Frame(nb, padding=8)
+        batt = ttk.Frame(nb, padding=8)
+        live = ttk.Frame(nb, padding=8)
+        logf = ttk.Frame(nb, padding=4)
+        sdf = ttk.Frame(nb, padding=8)
+        nb.add(live, text='Live data')
+        nb.add(plant, text='DSP / plant')
+        nb.add(batt, text='Pylontech battery')
+        nb.add(sdf, text='SD card')
+        nb.add(logf, text='Log')
+        self._build_sd_tab(sdf)
+
+        r = 0
+        self.pv_auto = tk.BooleanVar(value=True)
+        ttk.Checkbutton(plant, text='PV follows time of day (peak below)', variable=self.pv_auto,
+                        command=self.apply_plant).grid(row=r, column=0, columnspan=3, sticky='w')
+        r += 1
+        r = self._slider(plant, r, 'pv', 'PV power / peak (W)', 0, 6000, 3000, self.apply_plant)
+        r = self._slider(plant, r, 'load', 'House load (W)', 0, 8000, 800, self.apply_plant)
+        r = self._slider(plant, r, 'gridv', 'Grid voltage (V)', 180, 270, 230, self.apply_plant)
+        r = self._slider(plant, r, 'gridf', 'Grid frequency (Hz x10)', 450, 550, 500, self.apply_plant)
+        r = self._slider(plant, r, 'tinv', 'Inverter temp (C)', -10, 90, 35, self.apply_plant)
+        ttk.Label(plant, text='Running state').grid(row=r, column=0, sticky='w')
+        self.state_var = tk.StringVar(value='auto')
+        cb = ttk.Combobox(plant, textvariable=self.state_var, width=22,
+                          values=['auto'] + ['%d %s' % kv for kv in STATES.items()])
+        cb.grid(row=r, column=1, sticky='w')
+        cb.bind('<<ComboboxSelected>>', lambda e: self.apply_plant())
+        r += 1
+        ttk.Label(plant, text='Fault word 1 (hex)').grid(row=r, column=0, sticky='w')
+        self.fault_var = tk.StringVar(value='0')
+        e = ttk.Entry(plant, textvariable=self.fault_var, width=8)
+        e.grid(row=r, column=1, sticky='w')
+        e.bind('<Return>', lambda ev: self.apply_plant())
+        r += 1
+        self.dsp_online = tk.BooleanVar(value=True)
+        ttk.Checkbutton(plant, text='DSP answers on the internal link (UART1)', variable=self.dsp_online,
+                        command=self.apply_plant).grid(row=r, column=0, columnspan=3, sticky='w')
+        r += 1
+        self.grid_protect = tk.BooleanVar(value=True)
+        ttk.Checkbutton(plant, text='DSP grid protection (trip > 264.5 V / < 184 V / > 51.5 Hz / < 47.5 Hz, '
+                        '60 s reconnect)', variable=self.grid_protect,
+                        command=self.apply_plant).grid(row=r, column=0, columnspan=3, sticky='w')
+        r += 1
+        self.dsp_flag39 = tk.BooleanVar(value=False)
+        ttk.Checkbutton(plant, text='DSP parameter 0x39 bit 7 (home screen "*", wakes the menu task)',
+                        variable=self.dsp_flag39, command=self.apply_plant).grid(row=r, column=0, columnspan=3, sticky='w')
+
+        r = 0
+        r = self._slider(batt, r, 'soc', 'SOC (%)', 0, 100, 65, self.apply_batt)
+        r = self._slider(batt, r, 'btemp', 'Temperature (C)', -20, 60, 25, self.apply_batt)
+        r = self._slider(batt, r, 'chg', 'Charge current limit (A)', 0, 150, 50, self.apply_batt)
+        r = self._slider(batt, r, 'dis', 'Discharge current limit (A)', 0, 150, 50, self.apply_batt)
+        r = self._slider(batt, r, 'mods', 'Modules (US2000, 50 Ah)', 1, 8, 2, self.apply_batt)
+        self.b_online = tk.BooleanVar(value=True)
+        self.b_can = tk.BooleanVar(value=True)
+        self.b_485 = tk.BooleanVar(value=True)
+        self.b_alarm = tk.BooleanVar(value=False)
+        for text, var in (('Battery connected', self.b_online), ('Talks CAN (CAN2, 500 kbit/s)', self.b_can),
+                          ('Answers RS485 (UART2, 115200)', self.b_485),
+                          ('Raise over-temperature protection flag (0x359)', self.b_alarm)):
+            ttk.Checkbutton(batt, text=text, variable=var, command=self.apply_batt).grid(
+                row=r, column=0, columnspan=3, sticky='w')
+            r += 1
+        self.soc_follow = tk.BooleanVar(value=True)
+        ttk.Checkbutton(batt, text='SOC slider follows the simulated charge', variable=self.soc_follow).grid(
+            row=r, column=0, columnspan=3, sticky='w')
+
+        self.live_text = tk.Text(live, width=58, height=30, font=('Consolas', 9), bg='#111', fg='#c8f0c8',
+                                 relief='flat')
+        self.live_text.pack(fill='both', expand=True)
+        self.log_text = tk.Text(logf, width=58, height=30, font=('Consolas', 8), bg='#111', fg='#ddd',
+                                relief='flat')
+        self.log_text.pack(fill='both', expand=True)
+        self.log_seen = 0
+
+    # ------------------------------------------------------------------ SD card
+    def _build_sd_tab(self, f):
+        self.sd_path = tk.StringVar(value=self.args.sd)
+        self.sd_in = tk.BooleanVar(value=not self.args.no_sd)
+        ttk.Label(f, text='Card image').grid(row=0, column=0, sticky='w')
+        ttk.Entry(f, textvariable=self.sd_path, width=46).grid(row=0, column=1, columnspan=2, sticky='we')
+        ttk.Button(f, text='Browse...', command=self.sd_browse).grid(row=0, column=3, padx=2)
+        self.sd_btn = ttk.Button(f, text='Eject card', command=self.sd_toggle, width=16)
+        self.sd_btn.grid(row=1, column=0, pady=6, sticky='w')
+        self.sd_state = ttk.Label(f, text='')
+        self.sd_state.grid(row=1, column=1, columnspan=3, sticky='w')
+        ttk.Label(f, text='Card behaviour').grid(row=2, column=0, sticky='w')
+        self.sd_fault = tk.StringVar(value='ok')
+        cb = ttk.Combobox(f, textvariable=self.sd_fault, width=60, state='readonly',
+                          values=['%s - %s' % kv for kv in FAULTS.items()])
+        cb.set('ok - %s' % FAULTS['ok'])
+        cb.grid(row=2, column=1, columnspan=3, sticky='w')
+        cb.bind('<<ComboboxSelected>>', lambda e: self.sd_apply_fault())
+        ttk.Separator(f).grid(row=3, column=0, columnspan=4, sticky='we', pady=8)
+        ttk.Label(f, text='Damage the image\n(card is ejected first)').grid(row=4, column=0, sticky='w')
+        self.sd_corr = tk.StringVar()
+        cc = ttk.Combobox(f, textvariable=self.sd_corr, width=60, state='readonly',
+                          values=['%s - %s' % kv for kv in CORRUPTIONS.items()])
+        cc.grid(row=4, column=1, columnspan=3, sticky='w')
+        bf = ttk.Frame(f)
+        bf.grid(row=5, column=0, columnspan=4, sticky='w', pady=4)
+        ttk.Button(bf, text='Apply damage', command=self.sd_corrupt).pack(side='left', padx=2)
+        ttk.Button(bf, text='New blank card (FAT16 64 MB)', command=self.sd_new).pack(side='left', padx=2)
+        ttk.Button(bf, text='List files', command=self.sd_list).pack(side='left', padx=2)
+        ttk.Button(bf, text='Export files...', command=self.sd_export).pack(side='left', padx=2)
+        self.sd_text = tk.Text(f, width=70, height=18, font=('Consolas', 9), bg='#111', fg='#ddd', relief='flat')
+        self.sd_text.grid(row=6, column=0, columnspan=4, sticky='nsew', pady=(6, 0))
+        f.rowconfigure(6, weight=1)
+        f.columnconfigure(1, weight=1)
+
+    def _sd_cmd(self, fn):
+        """run fn() in the emulation thread and wait for it"""
+        done = threading.Event()
+        m = self.machine
+
+        def job():
+            try:
+                fn(m)
+            finally:
+                done.set()
+        m.cmd_queue.append(job)
+        done.wait(5)
+
+    def sd_toggle(self):
+        m = self.machine
+        if m.sd.inserted:
+            self._sd_cmd(lambda m: m.sd.eject())
+            self.sd_in.set(False)
+        else:
+            path = self.sd_path.get()
+            try:
+                self._sd_cmd(lambda m: m.sd.insert(path))
+                self.sd_in.set(True)
+            except Exception as e:
+                self.sd_message('insert failed: %s' % e)
+        self.save_settings_soon()
+
+    def sd_apply_fault(self):
+        mode = self.sd_fault.get().split(' - ')[0]
+        self.machine.sd.fault = mode
+        self.save_settings_soon()
+
+    def sd_browse(self):
+        from tkinter import filedialog
+        p = filedialog.askopenfilename(title='SD card image', initialdir=HERE,
+                                       filetypes=[('Disk images', '*.img *.bin *.dd'), ('All files', '*.*')])
+        if p:
+            if self.machine.sd.inserted:
+                self._sd_cmd(lambda m: m.sd.eject())
+            self.sd_path.set(os.path.normpath(p))
+            self.save_settings_soon()
+
+    def sd_message(self, s):
+        self.sd_text.delete('1.0', 'end')
+        self.sd_text.insert('1.0', s)
+
+    def _sd_offline(self):
+        if self.machine.sd.inserted:
+            self._sd_cmd(lambda m: m.sd.eject())
+            self.sd_in.set(False)
+
+    def sd_corrupt(self):
+        mode = self.sd_corr.get().split(' - ')[0]
+        if not mode:
+            return
+        self._sd_offline()
+        try:
+            corrupt_image(self.sd_path.get(), mode)
+            self.sd_message('applied "%s" to %s\nInsert the card again to let the inverter see it.' % (
+                mode, self.sd_path.get()))
+        except Exception as e:
+            self.sd_message('could not apply %s: %s' % (mode, e))
+
+    def sd_new(self):
+        self._sd_offline()
+        p = self.sd_path.get()
+        if os.path.exists(p):
+            os.remove(p)
+        make_fat16_image(p)
+        self.sd_message('new formatted card: %s' % p)
+
+    def sd_list(self):
+        p = self.sd_path.get()
+        try:
+            v = FatVolume(p)
+            lines = ['%s  (FAT%d, %d clusters)' % (p, v.type, v.clusters)]
+            for name, e in v.walk():
+                lines.append('%-48s %s' % (name + ('/' if e['dir'] else ''), '' if e['dir'] else e['size']))
+            v.close()
+            self.sd_message('\n'.join(lines))
+        except Exception as e:
+            self.sd_message('cannot read the file system: %s' % e)
+
+    def sd_export(self):
+        from tkinter import filedialog
+        d = filedialog.askdirectory(title='Export the card files to', initialdir=HERE)
+        if not d:
+            return
+        try:
+            v = FatVolume(self.sd_path.get())
+            n = 0
+            for name, e in v.walk():
+                dst = os.path.join(d, *name.strip('/').split('/'))
+                if e['dir']:
+                    os.makedirs(dst, exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    with open(dst, 'wb') as f:
+                        f.write(v.read_file(e))
+                    n += 1
+            v.close()
+            self.sd_message('exported %d files to %s' % (n, d))
+        except Exception as e:
+            self.sd_message('export failed: %s' % e)
+
+    def _slider(self, parent, r, name, label, lo, hi, val, cmd):
+        ttk.Label(parent, text=label).grid(row=r, column=0, sticky='w')
+        v = tk.DoubleVar(value=val)
+        self.vars[name] = v
+        lab = ttk.Label(parent, text=str(val), width=6)
+        self.slider_labels[name] = lab
+        s = ttk.Scale(parent, from_=lo, to=hi, variable=v, length=220,
+                      command=lambda x, l=lab, vv=v: (l.config(text='%d' % vv.get()), cmd()))
+        s.grid(row=r, column=1, sticky='we', padx=4)
+        lab.grid(row=r, column=2, sticky='w')
+        return r + 1
+
+    # ------------------------------------------------------------------ settings (settings.json)
+    BOOLS = ('pv_auto', 'dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in')
+    STRS = ('state_var', 'fault_var', 'sd_fault')
+
+    def _apply_settings_to_widgets(self):
+        s = self.settings
+        for name, val in s.get('sliders', {}).items():
+            if name in self.vars:
+                self.vars[name].set(val)
+                self.slider_labels[name].config(text='%d' % val)
+        for name in self.BOOLS:
+            if name in s and name != 'sd_in':
+                getattr(self, name).set(bool(s[name]))
+        if 'sd_inserted' in s and not self.args.no_sd:
+            self.sd_in.set(bool(s['sd_inserted']))
+        for name in self.STRS:
+            if name in s:
+                getattr(self, name).set(s[name])
+        self.speed.set(self.args.speed)
+
+    def collect_settings(self):
+        s = {
+            'firmware': self.firmware,
+            'recent_firmware': list(self.recent_fw),
+            'eeprom': self.args.eeprom,
+            'sd_image': self.sd_path.get(),
+            'sd_inserted': bool(self.machine.sd.inserted) if self.machine else self.sd_in.get(),
+            'speed': float(self.machine.speed if self.machine else self.args.speed),
+            'sliders': {k: int(v.get()) for k, v in self.vars.items()},
+            'geometry': self.root.geometry(),
+        }
+        if self.machine:
+            s['sliders']['soc'] = int(round(self.machine.battery.soc))
+        for name in self.BOOLS:
+            if name != 'sd_in':
+                s[name] = bool(getattr(self, name).get())
+        for name in self.STRS:
+            s[name] = getattr(self, name).get()
+        return s
+
+    def save_settings(self):
+        self._save_job = None
+        try:
+            data = self.collect_settings()
+            tmp = self.settings_file + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(data, f, indent=2)
+            os.replace(tmp, self.settings_file)
+        except (OSError, tk.TclError) as e:
+            if self.machine:
+                self.machine.log('could not save settings: %s' % e)
+
+    def save_settings_soon(self):
+        if self._save_job is not None:
+            self.root.after_cancel(self._save_job)
+        self._save_job = self.root.after(1000, self.save_settings)
+
+    # ------------------------------------------------------------------ firmware
+    def _update_title(self, info=None):
+        name = os.path.basename(self.firmware)
+        parent = os.path.basename(os.path.dirname(os.path.dirname(self.firmware)))
+        self.root.title('Sofar ME3000SP - firmware emulator - %s' % os.path.join(parent, name))
+        if info is None:
+            try:
+                with open(self.firmware, 'rb') as f:
+                    ok, info = check_image(f.read())
+            except OSError as e:
+                info = str(e)
+        self.fw_label.config(text='%s\n%s' % (self.firmware, info))
+
+    RECENT_MAX = 10
+
+    def _remember_firmware(self, path):
+        """Put path first in the recent list (no duplicates, at most RECENT_MAX entries)."""
+        path = os.path.normpath(path)
+        key = os.path.normcase(path)
+        self.recent_fw = [path] + [x for x in self.recent_fw if os.path.normcase(x) != key]
+        del self.recent_fw[self.RECENT_MAX:]
+
+    def _fill_recent_menu(self):
+        m = self.recent_menu
+        m.delete(0, 'end')
+        for path in self.recent_fw:
+            parent = os.path.basename(os.path.dirname(path))
+            label = '%s   (%s)' % (os.path.join(parent, os.path.basename(path)), path)
+            m.add_command(label=label, command=lambda p=path: self.load_firmware(p),
+                          state='normal' if os.path.exists(path) else 'disabled')
+        if self.recent_fw:
+            m.add_separator()
+            m.add_command(label='Clear list', command=self._clear_recent)
+
+    def _clear_recent(self):
+        self.recent_fw = [self.firmware]
+        self._fill_recent_menu()
+        self.save_settings()
+
+    def choose_firmware(self):
+        from tkinter import filedialog
+        start = os.path.dirname(self.firmware) if os.path.exists(self.firmware) else HERE
+        p = filedialog.askopenfilename(title='ARM application image (linked at 0x18000)', initialdir=start,
+                                       initialfile=os.path.basename(self.firmware),
+                                       filetypes=[('Firmware images', '*.bin'), ('All files', '*.*')])
+        if not p:
+            return
+        self.load_firmware(p)
+
+    def load_firmware(self, p):
+        from tkinter import messagebox
+        try:
+            with open(p, 'rb') as f:
+                ok, info = check_image(f.read())
+        except OSError as e:
+            ok, info = False, str(e)
+        if not ok:
+            messagebox.showerror('Firmware', 'Not loadable:\n%s\n\n%s' % (p, info))
+            return
+        if 'not V360' in info and not messagebox.askokcancel('Firmware', '%s\n\n%s\n\nLoad it anyway?' % (p, info)):
+            return
+        self.firmware = os.path.normpath(p)
+        self._remember_firmware(self.firmware)
+        self._fill_recent_menu()
+        self._update_title(info)
+        self.save_settings()
+        self.restart()
+
+    # ------------------------------------------------------------------ machine control
+    def start_machine(self):
+        try:
+            m = Machine(self.firmware, self.args.eeprom, log=None, sd_image=self.sd_path.get(),
+                        sd_inserted=self.sd_in.get())
+        except (OSError, ValueError) as e:
+            from tkinter import messagebox
+            messagebox.showerror('Firmware', 'Cannot load %s:\n%s\n\nUsing the default V360 image.' % (
+                self.firmware, e))
+            self.firmware = DEFAULT_IMAGE
+            self._update_title()
+            m = Machine(self.firmware, self.args.eeprom, log=None, sd_image=self.sd_path.get(),
+                        sd_inserted=self.sd_in.get())
+        m.speed = float(self.speed.get())
+        m.sd.fault = self.sd_fault.get().split(' - ')[0]
+        self.machine = m
+        self.apply_plant()
+        self.apply_batt()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        try:
+            self.machine.run_realtime()
+        except Exception as e:      # CPU fault etc.
+            self.machine.log('emulation stopped: %r' % e)
+
+    def stop_machine(self):
+        if self.machine:
+            self.machine.running = False
+            if self.thread:
+                self.thread.join(timeout=3)
+            self.machine.eeprom.save()
+            self.machine.sd.eject() if self.machine.sd.inserted else None
+
+    def restart(self):
+        self.save_settings()
+        self.stop_machine()
+        self.lcd_version = -1
+        self.log_seen = 0
+        self.log_text.delete('1.0', 'end')
+        self.start_machine()
+
+    def factory_reset(self):
+        self.stop_machine()
+        if os.path.exists(self.args.eeprom):
+            os.remove(self.args.eeprom)
+        self.lcd_version = -1
+        self.start_machine()
+
+    def screenshot(self):
+        path = os.path.join(HERE, 'screenshot_%s.png' % time.strftime('%Y%m%d_%H%M%S'))
+        m = self.machine
+        m.lcd.save_png(path, m.mem.read8(G['g_lcdColOffset']))
+        m.log('screenshot saved: %s' % path)
+
+    def set_speed(self):
+        try:
+            self.machine.speed = max(0.05, float(self.speed.get()))
+            self.save_settings_soon()
+        except (ValueError, tk.TclError):
+            pass
+
+    def key(self, k, down):
+        if down:
+            if k in self.pressed:
+                return
+            self.pressed.add(k)
+        else:
+            self.pressed.discard(k)
+        m = self.machine
+        m.cmd_queue.append(lambda: m.press(k, down))
+
+    def apply_plant(self):
+        m = self.machine
+        if not m:
+            return
+        pm = m.dsp.model
+        v = self.vars
+        pm.pv_peak_w = int(v['pv'].get())
+        pm.pv_override = None if self.pv_auto.get() else int(v['pv'].get())
+        pm.load_w = int(v['load'].get())
+        pm.grid_v = float(int(v['gridv'].get()))
+        pm.grid_hz = int(v['gridf'].get()) / 10.0
+        pm.inv_temp = int(v['tinv'].get())
+        pm.hs_temp = pm.inv_temp + 6
+        s = self.state_var.get()
+        pm.state = None if s == 'auto' else int(s.split()[0])
+        try:
+            pm.fault[0] = int(self.fault_var.get(), 16) & 0xFFFF
+        except ValueError:
+            pass
+        m.dsp.online = self.dsp_online.get()
+        pm.grid_protect = self.grid_protect.get()
+        m.dsp.params[0x39] = bytes((0, 0x80 if self.dsp_flag39.get() else 0))
+        self.save_settings_soon()
+
+    def apply_batt(self):
+        m = self.machine
+        if not m:
+            return
+        b = m.battery
+        v = self.vars
+        b.soc = float(int(v['soc'].get()))
+        b.temp = float(int(v['btemp'].get()))
+        b.chg_limit_a = float(int(v['chg'].get()))
+        b.dischg_limit_a = float(int(v['dis'].get()))
+        b.modules = int(v['mods'].get())
+        b.online = self.b_online.get()
+        b.can_enabled = self.b_can.get()
+        b.rs485_enabled = self.b_485.get()
+        b.alarm = [0x08 if self.b_alarm.get() else 0, 0, 0, 0]
+        self.save_settings_soon()
+
+    # ------------------------------------------------------------------ refresh
+    def refresh_lcd(self):
+        m = self.machine
+        lcd = m.lcd
+        bl = m.backlight
+        if (lcd.version, bl) != self.lcd_version:
+            self.lcd_version = (lcd.version, bl)
+            off = m.mem.read8(G['g_lcdColOffset'])
+            lut = self.lut if bl else self.lut_dark
+            ram = lcd.ram
+            rows = []
+            if lcd.on:
+                for y in range(160):
+                    b = y * 128 + off
+                    line = b''.join([lut[x] for x in ram[b:b + 80]])
+                    rows.append(line * SCALE)
+                data = b''.join(rows)
+            else:
+                data = bytes(LCD_OFF) * (240 * SCALE * 160 * SCALE)
+            ppm = b'P6 %d %d 255\n' % (240 * SCALE, 160 * SCALE) + data
+            try:
+                self.img = tk.PhotoImage(data=ppm, format='ppm')
+            except tk.TclError:
+                self.img = tk.PhotoImage(width=240 * SCALE, height=160 * SCALE)
+            self.canvas.itemconfig(self.img_item, image=self.img)
+        for name, (c, item, color) in self.led_items.items():
+            c.itemconfig(item, fill=color if m.leds.get(name) else '#555')
+        self.root.after(40, self.refresh_lcd)
+
+    def refresh_status(self):
+        m = self.machine
+        mem = m.mem
+        try:
+            regs = m.modbus_regs()
+            st = m.status()
+        except Exception:
+            self.root.after(500, self.refresh_status)
+            return
+
+        def s16(v):
+            return v - 0x10000 if v & 0x8000 else v
+        b = m.battery
+        pm = m.dsp.model
+        if not pm.grid_protect:
+            grid_txt = 'off'
+        elif pm.grid_trip:
+            grid_txt = 'TRIPPED ' + ' '.join(n for bit, n in ((1, 'GridOVP'), (2, 'GridUVP'), (4, 'GridOFP'),
+                                                              (8, 'GridUFP')) if pm.grid_trip & bit)
+        elif pm.reconnect_left > 0:
+            grid_txt = 'reconnect in %.0f s' % pm.reconnect_left
+        else:
+            grid_txt = 'ok'
+        lines = [
+            'emulator  %.0f k instr/s   emulated time %.1f s   speed x%.2g' % (
+                m.stats['ips'] / 1000, m.cpu.cycles / CCLK, m.speed),
+            'cpu pc %08x %s   reboots %d' % (m.cpu.last_pc, m.syms.name(m.cpu.last_pc), m.reboots),
+        ]
+        if m.fault:
+            lines.append('*** CPU FAULT: %s' % m.fault)
+        lines += [
+            '',
+            'firmware state',
+            '  running state     %d (%s)' % (st['state'], STATES.get(st['state'], '?')),
+            '  DSP link ok       %d    CAN started %d' % (st['linkOk'], st['canStarted']),
+            '  battery type      %s' % BAT_TYPES.get(st['batteryType'], st['batteryType']),
+            '  work mode         %s%s' % (
+                WORK_MODES.get(mem.read8(G['g_storageMode']), mem.read8(G['g_storageMode'])),
+                ('   (remote cmd mode %d, %d W)' % (mem.read8(G['g_passive'] + 1), mem.read16(G['g_passive'] + 2))
+                 if mem.read8(G['g_storageMode']) == 3 else '')),
+            '  command to DSP    %s' % self._em_text(mem),
+            '  language          %d    menu line %d' % (st['language'], st['menuSel']),
+            '  LEDs              %s   LCD backlight %s' % (' '.join('%s=%d' % kv for kv in m.leds.items()),
+                                                         'on' if m.backlight else 'OFF (next key only wakes it)'),
+            '',
+            'Modbus info registers (what the RS485 port would report)',
+            '  0x200 state %-5d 0x201 fault1 %04X   grid protection: %s' % (
+                regs[0], regs[1], grid_txt),
+            '  0x206 grid V  %6.1f   0x207 grid A %6.2f   0x20C Hz %5.2f' % (
+                regs[6] / 10, regs[7] / 100, regs[0x0C] / 100),
+            '  0x20D batt kW %6.2f   0x20E batt V %6.2f   0x20F batt A %6.2f' % (
+                s16(regs[0x0D]) / 100, regs[0x0E] / 100, s16(regs[0x0F]) / 100),
+            '  0x210 SOC %d %%   0x211 batt temp %d C   0x22C cycles %d' % (regs[0x10], s16(regs[0x11]), regs[0x2C]),
+            '  0x212 grid kW %6.2f   0x213 load kW %5.2f   0x215 PV kW %5.2f' % (
+                s16(regs[0x12]) / 100, s16(regs[0x13]) / 100, s16(regs[0x15]) / 100),
+            '  0x238 inv temp %d C   0x239 heatsink %d C' % (s16(regs[0x38]), s16(regs[0x39])),
+            '',
+            'BMS view in the firmware (g_bms @0x2007F49C)',
+            '  voltage %.1f V  current %.2f A  temp %d C  SOH %d %%  modules %d' % (
+                mem.read16(G['g_bms'] + 0x2E) / 10, s16(mem.read16(G['g_bms'] + 0x2C)) / 100,
+                s16(mem.read16(G['g_bms'] + 0x32)), mem.read16(G['g_bms'] + 0x30), mem.read8(G['g_bms'] + 0x36)),
+            '  BMS comm fault    %s   (status +0x46 bit 6; set after ~60 failed polls, ~62 s)' % (
+                'YES' if mem.read8(G['g_status'] + 0x46) & 0x40 else 'no'),
+            '  capacity %d Ah   active limits chg %.1f A / dis %.1f A' % (
+                mem.read16(G['g_bms'] + 2), mem.read16(G['g_bmsChgLimitActive']) / 100,
+                mem.read16(G['g_bmsDischgLimitActive']) / 100),
+            '',
+            'simulation',
+            '  PV %d W  load %d W  battery %+d W  grid %+d W (+ export)' % (pm.pv_w, pm.load_w, pm.batt_w, pm.grid_w),
+            '  battery SOC %.1f %%  %.2f V  %+.1f A' % (b.soc, b.voltage, b.current),
+            '',
+            'links',
+            '  UART1 DSP     frames %d   cmds %s' % (m.dsp.rx_frames, ' '.join(
+                '%02X:%d' % kv for kv in sorted(m.dsp.cmd_counts.items()))),
+            '  CAN2 BMS      rx %d  tx %d   inverter sent %s' % (m.can2.rx_count, m.can2.tx_count,
+                                                             ', '.join('0x%X' % k for k in m.pylon_can.tx_seen)),
+            '  UART2 RS485   Pylontech requests answered %d' % m.pylon_485.requests,
+            '  EEPROM        %d page writes (file %s)' % (m.eeprom.writes, os.path.basename(self.args.eeprom)),
+            '  SD card       %s  %s  cmds %d reads %d writes %d errors %d  (firmware: %s)' % (
+                'inserted' if m.sd.inserted else 'EMPTY SLOT', m.sd.fault if m.sd.inserted else '',
+                m.sd.stats['cmd'], m.sd.stats['read'], m.sd.stats['write'], m.sd.stats['errors'],
+                'no card' if mem.read8(G['g_status'] + 0x46) & 0x80 else 'card ok'),
+        ]
+        self.pwd_label.config(text='Menu password hint:  %s (user)   %s (level 2)   %s (level 3)   '
+                                   '- current access level %d' % (
+                                       self._pwd(mem, G['g_userPassword']), self._pwd(mem, G['g_password2']),
+                                       self._pwd(mem, G['g_password3']), mem.read8(G['g_accessLevel'])))
+        self.sd_btn.config(text='Eject card' if m.sd.inserted else 'Insert card')
+        self.sd_state.config(text=('inserted: ' if m.sd.inserted else 'slot empty; next insert: ') +
+                             os.path.basename(self.sd_path.get()))
+        self.live_text.delete('1.0', 'end')
+        self.live_text.insert('1.0', '\n'.join(lines))
+        logs = list(m.logs)
+        if len(logs) != self.log_seen:
+            self.log_text.delete('1.0', 'end')
+            self.log_text.insert('1.0', '\n'.join(logs[-200:]))
+            self.log_text.see('end')
+            self.log_seen = len(logs)
+        if self.soc_follow.get():
+            self.vars['soc'].set(int(b.soc))
+        self.root.after(500, self.refresh_status)
+
+    def _tooltip(self, widget, text):
+        tip = {}
+
+        def show(e):
+            w = tk.Toplevel(widget)
+            w.wm_overrideredirect(True)
+            w.wm_geometry('+%d+%d' % (e.x_root + 12, e.y_root + 12))
+            tk.Label(w, text=text, justify='left', bg='#ffffe0', relief='solid', bd=1,
+                     font=('Segoe UI', 8)).pack()
+            tip['w'] = w
+
+        def hide(e):
+            if tip.get('w'):
+                tip['w'].destroy()
+                tip['w'] = None
+        widget.bind('<Enter>', show)
+        widget.bind('<Leave>', hide)
+
+    @staticmethod
+    def _pwd(mem, addr):
+        d = mem.read_bytes(addr, 4)
+        return ''.join(str(x) if x < 10 else '?' for x in d)
+
+    @staticmethod
+    def _em_text(mem):
+        cmd = mem.read8(G['g_emCmd'])
+        chg, dis = mem.read16(G['g_emChgW']), mem.read16(G['g_emDisW'])
+        off = mem.read16(G['g_emOffsetW'])
+        off = off - 0x10000 if off & 0x8000 else off
+        if cmd == 1:
+            return 'standby'
+        if cmd == 2:
+            return 'discharge %d W' % dis
+        if cmd == 3:
+            return 'charge %d W' % chg
+        return 'auto (self consumption, offset %+d W)' % off
+
+    def on_close(self):
+        if self._save_job is not None:
+            self.root.after_cancel(self._save_job)
+        self.save_settings()
+        self.stop_machine()
+        self.root.destroy()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--image', help='ARM application image (default: last used, else the V360 arm.bin)')
+    ap.add_argument('--eeprom', help='settings EEPROM file (default: last used, else eeprom.bin)')
+    ap.add_argument('--speed', type=float, help='emulation speed factor (default: last used, else 1.0)')
+    ap.add_argument('--sd', help='SD card image (default: last used, else sdcard.img; created on first insert)')
+    ap.add_argument('--no-sd', action='store_true', help='start with the card slot empty')
+    ap.add_argument('--settings', default=SETTINGS_FILE, help=argparse.SUPPRESS)
+    ap.add_argument('--autoclose', type=float, default=0, help=argparse.SUPPRESS)
+    args = ap.parse_args()
+    root = tk.Tk()
+    app = App(root, args)
+    if args.autoclose:
+        def finish():
+            m = app.machine
+            print('autoclose: vtime %.1f s, ips %.0f, lcd version %d, img %s, leds %s, fault %s' % (
+                m.cpu.cycles / CCLK, m.stats['ips'], m.lcd.version, app.img is not None, m.leds, m.fault))
+            app.on_close()
+        root.after(int(args.autoclose * 1000), finish)
+    root.mainloop()
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,2175 @@
+# ME3000SP ARM.bin symbol map: <hex address> <name> code|data
+# Code entries also define placement slots for the splice linker (slot = up to the next code entry).
+# Generated from Ghidra export, then curated by hand.
+0x180CC __main code   # armlib entry (reset vector)
+0x180D4 __scatterload code   # armlib c_w:!!!scatter
+0x18180 _printf_n code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000001
+0x18210 __rt_lib_init code   # armlib c_w:.ARM.Collect$$libinit$$00000000
+0x18238 __rt_lib_shutdown code   # armlib c_w:.ARM.Collect$$libshutdown$$00000000
+0x1823C __rt_entry_sh code   # armlib c_w:.ARM.Collect$$rtentry$$00000004
+0x1825C likely_JumpToImage code   # asm: SP = v[0], PC = v[1]
+0x18264 SVC_Handler code
+0x18288 OSStartHighRdy code   # port
+0x182CC PendSV_Handler code
+0x1837A OS_SetUnprivileged code   # CONTROL = 1 (thread mode unprivileged)
+0x18390 likely_JumpToImage2 code   # asm copy in startup_lpc17xx.s
+0x183B0 __user_initial_stackheap code   # Keil startup (heap 0x10007800+0x200, stack 0x10007A00+0x400)
+0x183D0 OSInitHookBegin code   # port hook
+0x183D2 OSInitHookEnd code   # port hook
+0x183D4 OSTaskCreateHook code   # port hook
+0x183D8 OSTaskDelHook code   # port hook
+0x183DE OSTaskStatHook code   # port hook
+0x183E0 OSTaskSwHook code   # port hook
+0x183E2 OSTCBInitHook code   # port hook
+0x183E6 OSTimeTickHook code   # port/app hook
+0x183E8 malloc code   # C library
+0x18446 free code   # C library
+0x18494 __aeabi_uldivmod code   # C library
+0x18584 vsprintf code   # C library vsprintf (__0vsprintf)
+0x185A8 __2sprintf code   # C library sprintf
+0x185D4 __2snprintf code   # C library snprintf
+0x1860C _printf_pre_padding code   # armlib c_w:.text
+0x18638 _printf_post_padding code   # armlib c_w:.text
+0x1865A _printf_str code   # armlib c_w:.text
+0x18724 __printf$flags$sizespec$widthprec code   # armlib c_w:.text
+0x188AC memcmp code   # armlib c_w:.text
+0x18904 strlen code   # armlib c_w:.text
+0x18942 MemCopy code   # (dst, src, n)
+0x189CC __aeabi_memcpy4 code   # C library
+0x18A30 __aeabi_memset code   # armlib c_w:.text
+0x18A40 __aeabi_memclr code   # armlib c_w:.text
+0x18A84 __aeabi_memclr4 code   # C library
+0x18AD4 _tm_carry code   # armlib c_w:.text
+0x18B12 mktime code   # C library
+0x18C88 __user_libspace code   # armlib c_w:.text
+0x18C98 __Heap_Full code   # armlib c_w:.text
+0x18CC0 _init_alloc code   # armlib c_w:.text
+0x18D1E __Heap_Initialize code   # armlib c_w:.text
+0x18D2C _printf_truncate_signed code   # armlib c_w:.text
+0x18D3E _printf_truncate_unsigned code   # armlib c_w:.text
+0x18D50 _printf_int_common code   # armlib c_w:.text
+0x18E36 _printf_char_common code   # armlib c_w:.text
+0x18E5C _sputc code   # armlib c_w:.text
+0x18EA4 _printf_wctomb code   # armlib c_w:.text
+0x190E0 __user_perproc_libspace code   # armlib c_w:.text
+0x190E8 __Heap_ProvideMemory code   # armlib c_w:.text
+0x1911C _ll_udiv10 code   # armlib c_w:.text
+0x191A8 _fp_digits code   # armlib c_w:.text
+0x198EC _wcrtomb code   # armlib c_w:.text
+0x1992C __rt_SIGABRT code   # armlib c_w:.text
+0x1993C __user_setup_stackheap code   # armlib c_w:.text
+0x19988 __rt_ctype_table code   # armlib c_w:.text
+0x19998 __user_perthread_libspace code   # armlib c_w:.text
+0x199A0 _printf_fp_infnan code   # armlib c_w:.text
+0x19A20 _btod_etento code   # armlib c_w:.text
+0x19B04 exit code   # armlib c_w:.text
+0x19B20 __rt_SIGRTMEM_inner code   # armlib c_w:.text
+0x19B70 _sys_exit code   # armlib c_w:.text
+0x19B7C __default_signal_display code   # armlib c_w:.text
+0x19BB0 strcmp code   # armlib c_w:.text
+0x19C30 _ttywrch code   # armlib c_w:.text
+0x19C3E _btod_d2e code   # armlib c_w:CL$$btod_d2e
+0x19D22 __btod_div_common code   # armlib c_w:CL$$btod_div_common
+0x1A05A _e2e code   # armlib c_w:CL$$btod_e2e
+0x1A136 _btod_ediv code   # armlib c_w:CL$$btod_ediv
+0x1A160 _btod_emul code   # armlib c_w:CL$$btod_emul
+0x1A18A __btod_mult_common code   # armlib c_w:CL$$btod_mult_common
+0x1A3D0 ADC_BurstCmd code   # NXP ADC v2
+0x1A418 ADC_ChannelCmd code
+0x1A470 ADC_ChannelGetData code
+0x1A4B8 ADC_Init code
+0x1A528 ADC_IntConfig code
+0x1A5A0 likely_BatCan_SendBurst code   # CAN2 frames id {a,i,b,FF..} i=0..16, retries for 0x705
+0x1A650 ILink_Req81 code   # DSP link request cmd 0x81 (2 data bytes), ack 0x55
+0x1A890 Adc_Setup code   # channels 0-3,5 burst
+0x1A910 Adc_Read code   # mV into g_adcMv[5]
+0x1A9B8 DecStrToInt code   # decimal digits, skips '.' and ' '
+0x1A9E4 HexCharsToNibbles code   # in place, g_unk_100053ee
+0x1AA1C AsciiToHexNibble code   # '0'..'F' -> 0..15
+0x1AA50 Ee_Save2C code
+0x1AA80 BatUpg_FlashApp code   # GTX5000S battery firmware update over CAN from 0:/ES3000firmware/GTX5000S_APP*.bin
+0x1AC38 BatUpg_FlashCore code   # GTX5000S battery firmware update over CAN from 0:/ES3000firmware/GTX5000S_CORE*.bin
+0x1AF0C Bcd_IncN code
+0x1AF52 BcdToBin2 code
+0x1AF68 Ee57_Save code
+0x1AF88 MemCmp code   # (a, b, n): 0 if equal
+0x1AFBE MemCopy16 code   # byte copy, 16-bit count
+0x1AFD6 MemCopyHalf code
+0x1AFEE MemZero code
+0x1B004 BmsCan_Init code   # BmsCan_InitOps, g_bms+0x1C = 0, CAN_Init(CAN2, type 3 ? 250k : 500k), AF bypass, RX IRQ if g_canStarted
+0x1B070 BmsCan_Reinit code   # as BmsCan_Init without the ops table / +0x1C reset
+0x1B0D4 Can_ClearErrCounters code   # GSR &= 0xFF (clears RX/TX error counters; reset mode only)
+0x1B0DC Can_EnterReset code   # MOD |= RM
+0x1B0E6 CAN_GetCTRLStatus code   # NXP lpc17xx_can.c (no CHECK_PARAM in this build)
+0x1B104 CAN_IRQCmd code   # NXP lpc17xx_can.c (no CHECK_PARAM in this build)
+0x1B14C CAN_IRQHandler code
+0x1B1C8 CAN_Init code   # NXP lpc17xx_can.c, CHECK_PARAM at line 162
+0x1B288 CAN_IntGetStatus code   # NXP lpc17xx_can.c, CHECK_PARAM at line 1916
+0x1B2C8 BmsCan_InitOps code   # fills g_bmsOps: CAN TX message (first 0x18 bytes) + 10 handler pointers
+0x1B328 Can_LeaveReset code   # MOD &= ~RM
+0x1B332 CAN_ReceiveMsg code   # NXP lpc17xx_can.c; message layout: id +0, dataA +4, dataB +0xA, len +0xE, format +0xF, type +0x10
+0x1B394 CAN_SendMsg code   # NXP lpc17xx_can.c (TX buffer 1 path visible)
+0x1B54A CAN_SetAFMode code   # NXP lpc17xx_can.c (no CHECK_PARAM)
+0x1B578 CLKPWR_ConfigPPWR code   # NXP lpc17xx_clkpwr.c
+0x1B5B0 CLKPWR_GetPCLK code   # NXP lpc17xx_clkpwr.c
+0x1B5F0 CLKPWR_GetPCLKSEL code   # NXP lpc17xx_clkpwr.c
+0x1B618 CLKPWR_SetPCLKDiv code   # NXP lpc17xx_clkpwr.c
+0x1B67C Modbus_CRC16 code   # table-driven CRC-16/Modbus, init 0xFFFF, tables 0x5A124/0x5A224
+0x1B6B8 BcdTime_ToTm code   # BCD date/time -> struct tm
+0x1B7C8 BcdTime_ToTimeT code
+0x1B7EE ByteSum_Neg code
+0x1B814 ByteSum_Plus1 code
+0x1B830 EeRec1082_Addr code   # EEPROM address of record idx at 0x1082 (ring index g_eeRec107D.val)
+0x1B85C EeRec10C3_Addr code   # EEPROM address of record idx at 0x10C3 (ring index g_eeRec10BE.val)
+0x1B888 EventRec_Addr code   # EEPROM address of event record i (ring head g_eventRingHead)
+0x1B8B4 EventRec_Offset code   # byte offset of event record idx in the 100-entry ring: ((idx + head) % 100) * 8
+0x1B8D4 YearRec_Addr code   # EEPROM address of a yearly record, shifted by the ring index
+0x1B8F8 EventLogRec_Addr code   # EEPROM address of event log record (ring index g_eventLogState.val)
+0x1B924 Bcd_DayOfWeek code
+0x1B994 Modbus_Fn02_Handler code   # FC 0x02 (not analysed)
+0x1BB24 FormatCalibTimeText code   # "Calictime yy-MM-dd hh:mm:ss" from BCD
+0x1BC80 Records_CountValid code
+0x1BCD4 Bcd_AnyInvalid code
+0x1BCFC Bcd_IsInvalid code
+0x1BD16 Modbus_CrcMismatch code   # returns nonzero if CRC over n bytes != bytes[n..n+1]
+0x1BD48 WorkMode_Allowed code
+0x1BD94 EeSig_WriteDefaults code
+0x1BE64 EeSig_Bad code
+0x1BE98 likely_Words_AnyAbove1 code
+0x1BEF0 Bcd_IsLeapYear code   # BCD year: 1 for a leap year
+0x1BF14 AutoTest_Start code
+0x1C01C SafetyStart_Check code
+0x1C0A4 SafetyFreq_Check code
+0x1C12C SafetyVolt_Check code
+0x1C1D4 ByteSum code
+0x1C1F0 BcdTime_Invalid code
+0x1C23C Inv_NotRunning code   # 0 when the inverter state is 2 or 4
+0x1C258 Ee57_Default code
+0x1C274 EnergyTotalB_Clear code
+0x1C288 EnergyTotalBBase_Clear code
+0x1C29C EnergyTotalC_Clear code
+0x1C2B0 EnergyTotalCBase_Clear code
+0x1C2C4 EnergyStats_ClearAll code
+0x1C3AC Energy_ClearAll code   # "ClearProd": all energy history and totals
+0x1C408 RunTime_Clear code
+0x1C420 EeRec1695_Clear code   # clear the record at EEPROM 0x107D
+0x1C444 Energy_ClearMonth code   # clear the daily values of this month (RAM + EEPROM 0xD0)
+0x1C48C likely_PvEnergyTotal_Clear code
+0x1C4A0 likely_PvEnergyTotalBase_Clear code
+0x1C4B4 maybe_PvEnergyTodaySaved_Clear code
+0x1C4DC EeRec107D_Load code
+0x1C52C Energy_ClearYear code   # clear the monthly values of this year
+0x1C57C RunTime69_Clear code
+0x1C594 EnergyDate_SetToday code   # stamp the energy history date (g_runClock[0..1]) with today, clear [2..4]
+0x1C5BC Energy_ClearToday code   # clear the hourly values of today (RAM + EEPROM 0xA0)
+0x1C610 Energy_ClearYears code   # clear the yearly values (EEPROM 0x13E..)
+0x1C658 RunCounters_ClearAll code   # "ClearProd": run clocks and the date stamp
+0x1C66C CountryUnlock_Clear code
+0x1C680 ILink_Req50 code   # no data
+0x1C8A8 Modbus_SlaveDispatch code   # switch on frame[1] function code
+0x1CB98 Modbus_SlaveDispatch2 code   # second port dispatcher (Task09, FUN_0004fc68)
+0x1CD4C PassiveCtrl_Snapshot code   # copies mode/power/offset/ctrlState/sp106..10A to 0x2007C2B4..
+0x1CD84 Pin29State_Update code   # P1.29 debounce / ADC0 window -> g_unk_2007c067 0x55/0x66
+0x1CE84 LogicIf_Update code   # DRM inputs via ADC -> power limits %
+0x1D0B8 SoftDelay code   # likely: short busy-wait delay (main uses 0x32 / 0x96)
+0x1D0CE DelayLoop code   # busy wait n * 20 nops
+0x1D0EC LCD_PctLine code
+0x1D184 Timer0Irq_DisablePriv code
+0x1D1BC LCD_FillRow13 code   # glyph 13 over 30 columns of a row
+0x1D1D8 Nop_1d1d8 code   # empty function
+0x1D1DC Info_LabelValue code   # "label:" on row 2n-1, the value right-aligned below
+0x1D26C Status_DrawIcons code
+0x1D334 AutoTest_DrawRunning code   # auto test running screen
+0x1D50C AutoTest_PageUpDown code
+0x1D688 EventList_DrawActive code   # active events page
+0x1D8B4 AutoTest_ResultPage5 code
+0x1DA08 AutoTest_ResultPage6 code
+0x1DB48 AutoTest_ResultPage7 code
+0x1DC88 AutoTest_ResultPage8 code
+0x1DDDC AutoTest_ResultPage9 code
+0x1DF1C AutoTest_ResultPage10 code
+0x1E084 EventList_Draw code
+0x1E39C AutoTest_RunUpDown code
+0x1E490 Home_DrawDateLine code   # "20YY-MM-DD hh:mm:ss" on the home screen
+0x1E584 AutoTest_ResultPage1 code
+0x1E6C4 AutoTest_ResultPage2 code
+0x1E824 AutoTest_ResultPage3 code
+0x1E984 AutoTest_ResultPage4 code
+0x1EAE4 Info_DrawCtPowers code
+0x1EFB8 AutoTest_Detail81oS1 code
+0x1F1B4 AutoTest_Detail81uS1 code
+0x1F3B0 AutoTest_Detail27S1 code
+0x1F560 AutoTest_Detail27S2 code
+0x1F718 Info_DrawF5c code
+0x1F7C4 Info_DrawF50Pos code
+0x1F894 Info_DrawF50Neg code
+0x1F964 Info_DrawLevelIcon code
+0x1F9E4 Info_DrawTempF36 code
+0x1FA98 Info_DrawPctSel1 code
+0x1FB5C Info_DrawSoc code
+0x1FBEC Bat_FormatName code   # battery name + version text
+0x1FE28 CtDir_Text code
+0x1FE7C PowerPage_DrawPhases code   # phase power page
+0x201E0 Info_DrawKwAbsF5a code
+0x20250 Info_DrawKwPosF5e code
+0x202B8 Info_AppendCountry code
+0x20318 Info_DrawEnabled5s code
+0x20370 Info_DrawPctLine code
+0x20428 Energy_DrawPage code   # (period 0..5): draws one Energy Statistic page (values x g_energyCalib / 100)
+0x20824 ActiveEvents_Collect code   # collect the event records whose code is active
+0x208C0 Info_DrawHzF1c code
+0x20968 Info_DrawF20 code
+0x20A10 Info_DrawKwAbsF18 code
+0x20A7C Info_DrawPctF1e code
+0x20B34 Info_DrawVersion16 code
+0x20B58 Msg_InputPassword code   # "Input Password!" screen
+0x20B84 Home_DrawStatus code
+0x20DEC Info_DrawPfTimeLine code
+0x20E7C Info_DrawCtpvScale code
+0x20EB4 Msg_PasswordLine code
+0x20ED8 Info_DrawPowerFactor code
+0x20F6C Home_Open code   # Screen_Home
+0x20F74 Info_DrawQvTimeLine code
+0x21000 ModbusAddr_ToText code
+0x21024 Home_Draw code
+0x21274 likely_AutoTest_DrawFreqResult code   # auto test result line, frequency tests (clone of AutoTest_DrawDfltRslt)
+0x212D8 AutoTest_DrawDfltRslt code
+0x2133C CountryStdVersion_Text code   # "V2.60" etc by country
+0x213E4 ProductSN_Copy code   # 14 chars
+0x21400 likely_AutoTest_DrawFreqLine code
+0x21588 likely_AutoTest_DrawVoltLine code
+0x2171C Info_DrawFwVersion code   # "V360" version text
+0x21740 Msg_SetOk code   # shows the "set OK" message
+0x2176C maybe_SystemInfo_Page code
+0x21EA0 LogicIf_AppendText code
+0x21EE0 Msg_SetDisabled code   # shows "Set Disable!" (setting refused)
+0x21F0C WorkMode_AppendText code
+0x21F3C I2cEe_Ack code
+0x21F84 I2cEe_ReadByte code
+0x21FD4 I2cEe_Nack code
+0x2201C I2cEe_WriteByte code
+0x220B4 I2cEe_Start code
+0x22114 I2cEe_Restart code
+0x22124 I2cEe_Stop code
+0x2217C EINT2_IRQHandler code
+0x2219C Eint2_Setup code
+0x221C4 EpsMode_Default code   # g_epsMode = 0xAA, save
+0x221D8 maybe_Passive_ClampPower code
+0x2224C EXTI_ClearEXTIFlag code   # NXP lpc17xx_exti.c
+0x22268 EXTI_Config code   # NXP lpc17xx_exti.c
+0x22288 EXTI_Init code   # NXP lpc17xx_exti.c
+0x222A8 EXTI_SetMode code   # NXP lpc17xx_exti.c
+0x222DC EXTI_SetPolarity code   # NXP lpc17xx_exti.c
+0x22310 Eeprom_Read code   # (dst, eepromAddr, len): Eeprom_ReadRaw with 3 retries; 0 = ok (callers then try addr+0x4000)
+0x22348 Eeprom_Fill code
+0x2238C Eeprom_FillPage code   # fill n bytes inside one page with v
+0x22414 Eeprom_CheckMarker code
+0x2246A Eeprom_Write code   # (src, eepromAddr, len): 64-byte page chunks, 3 retries, verify
+0x224E8 Eeprom_WritePage code
+0x22588 Eeprom_VerifyWrite code   # compare len bytes at addr with src; 1 = different or bus error
+0x22638 Meter_CheckReply code
+0x22680 Meter_ReplyCtRatio code   # FC 3 reply with one register: the CT ratio
+0x226A8 Meter_ReplyFloatPower code
+0x22718 Meter_SendRequest code
+0x22760 Meter_ReplyTimeout code
+0x2279C Meter_SetProtocol code
+0x22848 Timer0Irq_EnablePriv code
+0x22880 Pcc_Process code
+0x230E0 EeRec10BE_Clear code   # clear the record at EEPROM 0x10BE
+0x2310C EeRec10BE_Load code
+0x2315C EventRec_Clear code
+0x231E0 EventRec_Load code
+0x232A8 Event_Log code
+0x23324 likely_EventLog_CheckChange code
+0x234FC Uart0_RxFrame code
+0x236FC ILink_Req81Locked code
+0x237B8 ILink_Req50Locked code
+0x23870 likely_Energy_SaveAll code
+0x23A60 MbInfoRegs_Clear code   # keeps regs 0x218..0x21B
+0x23A88 ILink_Req84Locked code
+0x23B44 ILink_Req82Locked code
+0x23C00 ILink_Req83Locked code   # ILink_Req83 under the internal-link mutex
+0x23CBC DspParam_Read code   # (id, buf): read a parameter block from the DSP over the internal link (0 = ok)
+0x23D7C maybe_BatType_FromDsp code   # FUN_00023d7c
+0x23E48 ILink_ReadParam3ALocked code   # ILink_ReadParam(0x3A) under the internal-link mutex
+0x23F08 DspParam39_Read code   # -> g_unk_2007c18c
+0x23F50 ILink_Req80Locked code   # ILink_Req80 under the internal-link mutex
+0x2400C ILink_Req40Locked code
+0x240C4 DspParam_Write code   # (id, buf): write a parameter block to the DSP over the internal link (0 = ok)
+0x24184 ILink_WriteParam3ALocked code
+0x24244 ILink_SendFrameLocked code
+0x2430C InternalLink_SendLocked code   # (id, data, len): g_mtxInternalLink with 4 tries, then up to 3 sends
+0x243D4 Event_Raise code
+0x244A0 FaultOut_Update code
+0x24558 Code_InList code
+0x2458C Dsp_UpdateBothFromSd code
+0x246E8 Dsp_Update code
+0x24748 ForceCharge_Request code
+0x2486C ForceCharge_WindowLong code
+0x24910 BcdTime_CopyNoWday code
+0x24944 likely_BatCan_PollStep code
+0x24B60 Pcc_Save13FE code   # save the PCC block (0x50 bytes) to EEPROM 0x13FE
+0x24B90 Bcd_DaysInMonth code   # (year, month) BCD days in the month
+0x24BB4 HexNibbleToAscii code   # 0..15 -> '0'..'F'
+0x24BC4 I2C0_IRQHandler code
+0x24BD4 I2C1_IRQHandler code
+0x24BE4 I2C_IntCmd code   # NXP lpc17xx_i2c.c
+0x24C4C I2C_MasterHandler code   # NXP lpc17xx_i2c.c
+0x24E64 Rtc_StartOsc code
+0x24E88 maybe_Rtc_WriteSignature code   # RTC RAM 0x20.. = 5E C7 01 63 ...
+0x24EC4 Rtc_StopOsc code
+0x24EE8 maybe_Rtc_WriteCtrl89 code   # RTC registers 8 / 9 = 0x20 / 0x45
+0x24F08 I2C_Stop code   # NXP lpc17xx_i2c.c (static)
+0x24F20 I2C_getNum code   # NXP lpc17xx_i2c.c (static)
+0x24F54 Eeprom_WriteFwStamp code   # writes the 8-byte stamp P0165195 to EEPROM 0x0000
+0x24F80 Nop_24f80 code   # empty function
+0x24F84 BatType_Default6 code
+0x24F98 Bms26_Default code   # g_bms.f26 = 1 (saved with ModbusAddr_Save)
+0x24FAC Ee13A0_Clear code
+0x24FC4 CtCalib_Default code
+0x24FD8 CtDirection_Default code
+0x24FEC AntiReflux_Default code
+0x2502C CountryCode_Default code
+0x25040 LogicIf_Default code
+0x250F4 WorkMode_Set code
+0x25244 Ee_Default2A code
+0x25258 EnergyCalib_Default code   # all 8 to 100, save
+0x25278 ForceChargeEn_Default code
+0x2528C Ee_Default2E code
+0x252A0 ModbusAddr_Default code
+0x252B4 PfTime_Default code   # g_pfTime = 0, save
+0x252C8 CtpvScale_Default code
+0x252DC Bms34_Default code
+0x252F0 Cmd104Value_Default code
+0x25304 QvTime_Default code
+0x25318 Ee33_DefaultAll code   # EEPROM defaults (block incl. 0x33)
+0x2533C Ee_Default33 code
+0x25350 PeakShave_Default code
+0x25364 Pcc_ResetRam code   # PCC state defaults in RAM, not saved
+0x253DC Pcc_SaveAll code   # saves every g_pccCfg field
+0x254B4 Msg_SysInit code   # system init message
+0x254DC LCD_Reset code
+0x2550C Ee_Default130A code
+0x25520 Ee_Default13A0 code
+0x25534 Ee_Default2B code
+0x25548 LCD_InitController code
+0x25690 Language_Default code
+0x256A4 Ee16_Default code   # EEPROM 0x16 default "V100"
+0x256C0 Ee16_Save code   # save g_versionEe16 to EEPROM 0x16
+0x256E0 FUN_000256e0 code
+0x25700 Key_Process code
+0x2583C Menu_OpenSub code
+0x258AC AutoTest_Exit code   # leave the auto test
+0x2595C AutoTest_Run code   # auto test run
+0x25BF0 AutoTest_RunKeys code   # auto test running: only Back works
+0x25C74 likely_AutoTest_StepDone code
+0x260DC Menu_ClearProd code
+0x26120 LCD_Clear code   # clears the screen (called on page change)
+0x2612C CtCalib_Ok code
+0x26338 NumEdit_Step code   # (col, row, mode, unit): 0 up, 1 down, 2 ok/confirm, 4 draw
+0x265E8 maybe_NumEdit_StepCodes code
+0x26948 NumEdit_DrawValue code
+0x269FC NumEdit_StepOption code   # option-list variant of NumEdit_Step
+0x26D30 Menu_PasswordThen26b60 code
+0x26D7C DateEdit_Draw code
+0x26EF0 LCD_FillPixelRow code
+0x27020 EnergyStat_UpDown code
+0x2707C Menu_EventList code   # "Event List" (Current EventList)
+0x27164 Menu_StartBmsUpdate code
+0x272AC EventPage_Reopen code
+0x272C0 EventPage_Refresh code
+0x272C8 ArmUpdate_Start code   # "Start Update": ARM image from the SD card
+0x27440 Menu_Update code
+0x2755C EventListMenu_UpDown code
+0x2762C LCD_DrawTextAligned code   # (mode, col, row, str, inv): mode 1 centre, 2 right-align (GB2312-aware width)
+0x276B0 Pcc_ApplyImportLimit code   # g_pccCfg+4 = value, save 0x13C2
+0x276E8 Pcc_ApplyLimitTime code   # g_pccCfg+5 = value, save 0x13C4
+0x27720 Pcc_ApplyExportLimit code   # g_pccCfg+3 = g_numEdit.value, save 0x13C0
+0x27758 Pcc_ApplyProtectTime code   # g_pccCfg+6 = value, save 0x13C6
+0x27790 NumEdit_OkOption code   # OK of an option-list editor
+0x277B0 NumEdit_UpDownOption code   # Up/Down of an option-list editor
+0x277F0 NumEdit_Ok code   # g_menu OK of a number editor: NumEdit_Step(..2..), then g_numEdit.apply()
+0x27810 NumEdit_Back code   # Back of a number editor: NumEdit_Step(..3..), then pop nav and re-enter the previous screen
+0x27880 NumEdit_UpDown code   # g_menu Up/Down of a number editor
+0x278C0 Menu_Back code   # pop g_navSel / g_navScr and call the previous screen
+0x2791C TextList_UpDownClear code
+0x27A08 EventList_ToggleView code
+0x27B30 Insulation_LoadAndSend code
+0x27BCC Menu_DrawLine code   # (n, row, text, selected): one list line
+0x27BE8 BatAmps_Down code
+0x27CA8 Menu_DrawItem code   # (n, zero, sep, row, text, inv): numbered list line, rest of the line blanked
+0x282F8 PfTime_DigitDown code
+0x283F4 PfTime_DigitUp code
+0x28518 Menu_Password code   # password prompt; then g_pwdOkScreen / g_pwdCancelScreen
+0x285E8 Password_Back code
+0x28738 LCD_Printf code   # vsprintf into a 32-byte buffer, then FUN_0002b694(col,row,inv,buf)
+0x28868 QvTime_DigitUp code
+0x2898C Menu_UpDownWrap code
+0x289F4 TouEdit_DrawPage code
+0x28C6C SafetyStart_LoadAndSend code   # "/SafetySTART.txt" to the DSP
+0x28D08 SafetyFreq_LoadAndSend code   # "/SafetyFreq.txt" to the DSP
+0x28DA4 SafetyVolt_LoadAndSend code   # "/SafetyVolt.txt" to the DSP
+0x28E40 BatSet_SendToDsp code
+0x28FE0 TextList_UpDown code
+0x290A0 WorkModeMenu_UpDown code
+0x29170 TouEdit_DrawRows code
+0x2935C TouEdit_UpDown code
+0x2950C ForceChargeTime_Back code
+0x29604 TimingEdit_Back code
+0x29A0C TouEdit_Back code
+0x29CF0 Menu_AntiReflux code
+0x29FCC Menu_BatteryParam code   # Battery Parameter: battery brand list (after password)
+0x2AF3C Menu_BatBrand code
+0x2B34C Screen_Home code   # home screen; Back opens Menu_Main; shown again after the menu timeout
+0x2B410 LCD_DrawText code   # (col<28, row<9, str, inv) -> end column; \n, ASCII 8x16 and GB2312 16x16 glyphs
+0x2B694 LCD_DrawTextMask code
+0x2B944 Menu_AutoTest code   # Auto Test: Autotest Fast, Autotest STD, PF Time Setting, QV Time Setting, Control 81.S1
+0x2BEB8 ForceChargeTime_Apply code   # Set ForceChargeTime: 4 fields, then FUN_0004f8f8 saves
+0x2C0AC ForceCharge_ApplyEnable code   # g_forceChargeEn = 0xAA / 0x55
+0x2C0EC Pcc_ApplyDeviceType code   # Device type (refused while locked or state 2)
+0x2C148 Pcc_ApplyLimitBit code   # PCC Limit bit -> g_pccCfg+0 bit0
+0x2C1B0 Pcc_ApplyLockEnable code   # Lock enable bit -> g_pccCfg+0 bit1
+0x2C218 Pcc_ApplyLockFlagClear code   # Lock flag bit cleared -> g_pccCfg+9
+0x2C288 Pcc_ApplyResetFlag code   # Reset flag bit -> g_pccCfg+8, +0 bit5 (or lock after 3 resets)
+0x2C630 MeterCtrl_Apply code   # Meter Control OK: 0x55 = on, 0xAA = off
+0x2C778 Bat_ApplyLowVProt code   # Low(V)Protection 46.0..54.0 (types 0-5) / 42.5..54.0
+0x2C858 TimingEdit_Next code
+0x2C8AC PfTime_Apply code   # next digit, or assemble 4 digits -> g_pfTime (<= 1000), save
+0x2C940 Ctpv_ApplyScale code   # g_ctpvScale
+0x2C980 Bat_RememberLine code   # stores g_menuSel at g_batteryTypeSetting+0x34, back to the brand screen for g_accessLevel
+0x2C9D0 Menu_PasswordCheck code   # OK of Menu_Password: moves the cursor over 4 digits, then compares with g_password3 / g_password2 / g_userPassword and sets g_accessLevel
+0x2CB68 QvTime_Apply code   # next digit, or BCD 2 digits -> g_qvTime (<= 30), save
+0x2CBD4 TouEdit_Ok code
+0x2CCC4 PeakShave_Apply code   # Peak Shaving thresholds (charge, then discharge), WorkMode_Set(4)
+0x2CD48 DateEdit_Ok code
+0x2CF0C WorkMode_ApplyTou code   # Work Mode -> Time-of-use (apply)
+0x2D180 Language_Ok code
+0x2D3E8 EventList_Open code
+0x2D460 EventList_Open2 code
+0x2D600 Wizard_NumStep1 code
+0x2D614 likely_Wizard_NumScreen code
+0x2D880 likely_Wizard_NumDown code
+0x2DA80 likely_Wizard_NumOk code
+0x2DC54 likely_Wizard_NumUp code
+0x2DE4C Wizard_NumStep9 code
+0x2DE60 Wizard_NumStep7 code
+0x2DE74 Wizard_NumStep5 code
+0x2DE88 Wizard_NumStep4 code
+0x2DE9C Wizard_NumStep3 code
+0x2DEB0 Wizard_NumStep6 code
+0x2DEC4 Wizard_NumStep8 code
+0x2DED8 DateEdit_Open code
+0x2DFD4 maybe_Wizard_BatteryType code
+0x2E350 Bat_ApplySettings code   # save type, copy g_batteryTypeSetting -> g_bms, restart UART2 and BMS CAN
+0x2E5A0 Menu_CountryList code
+0x2E650 Country_ListUp code
+0x2E818 Country_ListDown code
+0x2E92C Wizard_NumStep11 code
+0x2E940 Wizard_NumStep12 code
+0x2E954 Wizard_Finish code
+0x2E994 Wizard_DateStep code   # wizard step 0, date / time editor
+0x2E9A8 LanguageList_UpDown code
+0x2EA64 Menu_Main code
+0x2EBA8 Menu_Control81S1 code   # Control 81.S1 (Enable 81.S1)
+0x2ECB0 Ctrl81S1_UpDown code
+0x2ED84 maybe_Menu_BatteryParamListFull code
+0x2F220 Menu_BatteryParamList code
+0x2F408 EventPage_Open code
+0x2F530 Menu_EpsModeCtrl code   # EPS Mode Control on/off
+0x2F670 TwoLineMenu_UpDown code
+0x2F740 Menu_EnergyStat code   # "Energy Statistic"
+0x2F7EC Menu_EnergyStat_Back code   # Back from Energy Statistic -> Menu_Main
+0x2F838 Menu_Main_OkEnergyStat code   # main menu item 4
+0x2F8C0 Menu_Main_OkUpdate code   # main menu item 3 Software Update (pushes Menu_Main, then FUN_0002fb50: password)
+0x2F92C Menu_Main_OkSettings code   # main menu item 0 Enter Setting
+0x2F974 Menu_Main_OkSystemInfo code   # main menu item 2
+0x2F9EC EventPage_Open2 code   # clone of EventPage_Open
+0x2FA68 Record_DrawTime code
+0x2FB50 Menu_PasswordUpdate code
+0x2FCC4 Menu_StartParams code
+0x2FDC8 StartParams_UpDown code
+0x2FE9C TextList_UpDownPage code
+0x2FF94 maybe_MenuList_UpDown code
+0x300D8 Menu_TwoLineSettings code
+0x301BC Menu_Settings code   # "Enter Setting" list (Battery Parameter .. PCC Limit Scheme Config)
+0x30D20 Menu_GoBatteryParam code   # sets g_pwdOkScreen = Menu_BatteryParam, calls Menu_Password
+0x30D54 SettingsList_Back code
+0x311C0 LogicIf_Ok code
+0x312F4 TwoLineSettings_OkEpsChangeover code
+0x3133C Menu_EpsChangeoverTime code   # Set EPS Changeover Time editor
+0x3169C Menu_WorkMode code   # Work Mode Set: Auto / Time-of-use / Timing / Passive / Peak Shaving
+0x31BC0 Menu_Pcc code   # "PCC Limit Scheme Config" list
+0x31EC0 Menu_PccStatus code   # status query ("Lock Status")
+0x3280C Menu_PasswordPccUnlock code
+0x33020 StartParams_Open code
+0x331E0 DateEdit_Down code
+0x333C4 DateEdit_Up code
+0x337D8 Menu_SetCountry code   # country list 0..129 -> g_countryCode (EEPROM 0x28)
+0x33A3C Menu_Communication code   # Set Communication: Addr., Baudrate, Databits, Parity, Stopbits
+0x33BBC Menu_Communication_Back code   # return to the Set Communication list
+0x34018 CommMenu_UpDown code   # clone of TextList_UpDown
+0x340D8 Menu_ListUpDown code   # generic list Up/Down: move g_menuSel, 9 lines per page, redraw from g_menu[].text
+0x341D0 Menu_SystemInfo code   # "System Information"
+0x34260 Menu_BackToMain code
+0x342B0 Menu_UpDownForward code
+0x342DC AutoTestMenu_UpDown code
+0x343AC MainMenu_UpDown code   # main menu Up / Down (clone of EventListMenu_UpDown)
+0x344BC PassiveCtrl_Apply code
+0x345E8 Bms_SetCurrentLimits code   # likely: (sum charge limits * 10, sum discharge limits * 10)
+0x34674 Settings_LoadAll code   # start-up: load every setting from the EEPROM, RAM defaults
+0x3491C Sofar_Fn34_Handler code   # FC 0x34
+0x34954 Sofar_Fn33_Handler code   # FC 0x33
+0x3499C Sofar_Fn31_Handler code   # FC 0x31 (second port only)
+0x34A34 Modbus_Fn03_ReadRegsExt code   # FC 0x03 for register addresses above 0x1000
+0x34AE4 Modbus_ReadHoldingReg code
+0x34E80 Sofar_Fn61_Handler code
+0x35114 Sofar_Fn63_Record code   # Sofar FC 0x63 reply: record [g][k] as big-endian registers
+0x3560C Sofar_Fn48_Handler code   # FC 0x48 (not analysed)
+0x35660 Sofar_Fn63_Handler code   # FC 0x63 (not analysed)
+0x3598A Sofar_Fn62_Handler code   # FC 0x62 (not analysed)
+0x35A50 Sofar_Fn62_Record code   # Sofar FC 0x62 reply: record b as big-endian registers
+0x35E34 Sofar_Fn45_Handler code   # FC 0x45 (not analysed)
+0x35E80 Sofar_Fn30_Handler code   # FC 0x30 (both ports)
+0x35EC8 Sofar_Fn32_Handler code   # FC 0x32 (second port only)
+0x35EFC Modbus_WriteRegs code   # likely: FC 0x10 register loop -> Modbus_WriteHoldingReg
+0x35FE8 Modbus_WriteHoldingReg code   # (reg, value, ...) registers 0x1200+; e.g. 0x1223 -> Sofar_ExecPassiveCmd(0x10F, v, src=1)
+0x36750 DspCmdQueue_Run code
+0x36800 Sofar_Fn38_Handler code   # FC 0x38 (not analysed)
+0x3684C Sofar_Fn40_Handler code   # FC 0x40 (not analysed)
+0x36914 Sofar_Fn41_Handler code   # FC 0x41 (not analysed)
+0x3695C Sofar_Fn44_Handler code   # FC 0x44 (not analysed)
+0x36998 Sofar_Fn49_Heartbeat code   # FC 0x49 heartbeat 22 01 22 02 -> Sofar_ExecPassiveCmd(0x2201,...)
+0x36A24 Sofar_Fn13_Handler code   # FC 0x13 (second port only)
+0x36C08 Sofar_Fn47_Handler code   # FC 0x47 (not analysed)
+0x36C50 Sofar_Fn42_PassiveCmd code   # FC 0x42 passive mode: cmd=frame[2..3], param=frame[4..5]; reply 2 data bytes
+0x36CF4 likely_Energy_SetDaily code   # FC51 block 0x6001: 31 daily u16, EEPROM 0xD0
+0x36DD8 likely_Energy_SetTotal code   # FC51 block 0x6003: u32 total
+0x36E44 likely_Energy_SetMonthly code   # FC51 block 0x6002: 12 monthly u32, EEPROM 0x10E
+0x36F20 likely_Energy_SetHourly code   # FC51 block 0x6000: 24 hourly u16
+0x36F8C likely_Energy_SetYearly code   # FC51 block 0x6004: 20 yearly u32
+0x37078 Sofar_Fn39_Handler code   # FC 0x39 (not analysed)
+0x370BC Sofar_Fn46_Handler code   # FC 0x46 (not analysed)
+0x370F4 Sofar_Fn43_Handler code   # FC 0x43 (not analysed)
+0x37128 Sofar_Fn36_Handler code   # FC 0x36 set g_unk_2007c0a3
+0x3715C Sofar_Fn01_Handler code   # FC 0x01 from 0x88: DSP link commands
+0x371C8 Sofar_Fn37_Handler code   # FC 0x37 read 100-byte block
+0x37240 Sofar_Fn35_Handler code   # FC 0x35 read g_unk_2007c0a3
+0x37298 maybe_TimingCfg_GetValue code   # BCD hh:mm of the timing records as binary
+0x3737C TouEdit_SplitValue code
+0x37564 FormatFixed code   # (buf, size, v, decimals) -> length
+0x376A8 OSInit code   # likely: called by main before the tasks are created
+0x376D8 OSIntCtxSw code   # port: ICSR = PENDSVSET
+0x376E8 OSIntEnter code
+0x3770C OSIntExit code
+0x377B8 OSMutexCreate code   # (prio, &err); OSTCBPrioTbl reserve
+0x3784C OSMutexPend code
+0x379CC OSMutexPost code
+0x37B44 OSSemCreate code
+0x37B8C OSSemPend code
+0x37C38 OSSemPost code   # OS_SEM_OVF = 0x32
+0x37C8A OSSemSet code   # likely: sets count when no task waits, else err 8
+0x37CCC OSStart code
+0x37D34 OS_CPU_StartWithSysTick code   # port: PendSV/SysTick priorities, SysTick reload from core clock, then OSStartHighRdy
+0x37D98 OSTaskCreate code
+0x37E38 OSTaskCreateExt code
+0x37EF4 OSTaskDel code   # OS_TASK_DEL_IDLE 61, OS_PRIO_SELF 0xFF (no callers)
+0x3803C OSTaskStkInit code   # xPSR 0x01000000
+0x38E1C OSTimeDly code   # INT16U ticks
+0x38E7C OSTimeDlyHMSM code   # OS_TIME_ZERO_DLY 0x54
+0x38F1C OSTimeTick code
+0x38FA8 OS_Dummy code
+0x38FAC OS_EventTO code
+0x38FF8 OS_EventTaskRdy code
+0x390C4 OS_EventTaskWait code
+0x39144 OS_EventWaitListInit code
+0x39170 OS_FlagInit code   # 14 OS_FLAG_GRP of 12 bytes
+0x391A4 OS_FlagUnlink code
+0x391C8 OS_InitEventList code   # 67 OS_EVENT of 16 bytes
+0x391FC OS_InitMisc code
+0x39250 OS_InitRdyList code
+0x39298 OS_InitTCBList code   # 21 OS_TCB of 0x34 bytes
+0x392E8 OS_InitTaskIdle code   # OSTaskCreateExt(OS_TaskIdle, prio 63)
+0x39320 OS_InitTaskStat code   # OSTaskCreateExt(OS_TaskStat, prio 62)
+0x39358 OS_MemInit code
+0x3939C OS_QInit code
+0x393CC OS_Sched code
+0x3944C OS_TCBInit code   # OS_NO_MORE_TCB 0x46
+0x395E0 Energy_Update code
+0x3997C Nop_3997c code   # empty function
+0x39980 Task09_MinuteJobs code
+0x39B7C EnergyStats_ResetBlk2 code   # EEPROM 0x2250
+0x39BF0 Timer3_Jobs code   # TIMER3 tick: watchdog, external watchdog, boot jumps
+0x39C04 Task09_PeriodicJobs code   # Task09 worker: RS485 reply flush, BMS polling per g_batteryType, ...
+0x3A324 EnergyStats_ResetBlk1 code   # EEPROM 0x2228
+0x3A394 maybe_EnergyStats_NewYear code
+0x3A480 EeRec1695_Save code
+0x3A4A4 EeRec10BE_Save code
+0x3A4C8 EeRec1684_Save code
+0x3A4EC RunTime_Tick code
+0x3A524 RunTime_Save code
+0x3A568 Pylon_FrameChecksum code   # two's complement of the ASCII byte sum (spec CHKSUM)
+0x3A598 UserPassword_Load code
+0x3A5D8 likely_Rec_CheckBad code
+0x3A5F0 UserPassword_Default code
+0x3A60C EnergyMode_Passive code   # storage mode 3
+0x3A620 EnergyMode_PassiveApply code
+0x3A6D0 Sofar_ExecPassiveCmd code   # cmds 0x100..0x10D (standby/discharge/charge/auto...), 0x10E/0x116 limit +-3000 W, 0x2201 heartbeat
+0x3AC5C likely_NightlyBootJump code   # after midnight window, state 0/6/7: jump to bootloader once a day
+0x3AD20 RunTime69_Tick code   # clone of RunTime_Tick
+0x3AD58 RunTime69_Save code   # save g_runTime69 to EEPROM 0x69 (clone of RunTime_Save)
+0x3AD9C RunClock_TickSecond code
+0x3ADD4 RunClock_Save code
+0x3AE14 maybe_SofarCan_RxCluster code
+0x3C87C Rs485_RxFrame code   # byte state machine into g_rs485RxBuf; accepts own address, 0x00, 0x88
+0x3CA8C Rs485_RxTimeoutTick code   # decrements g_rs485RxTimeout; resets the receive state machine at 0
+0x3CAB4 Rs485_HandleFrame code   # clear 200-byte reply, Modbus_SlaveDispatch, send on UART3, g_remoteAlive = 1
+0x3CB0C Rs485_CollectRx code
+0x3CB34 ILink_Req84 code   # cmd 0x84, answer checked for 0x83
+0x3CD74 ILink_Req82 code
+0x3CFB4 ILink_Req83 code
+0x3D1F4 likely_BatCan_Send606 code
+0x3D254 Bms26_Load code   # EEPROM 0x30 -> g_bms+0x26, <= 31 else 1 (saved with ModbusAddr_Save: firmware slip)
+0x3D298 BatType_Load code   # EEPROM 0x31 -> g_bms.type (u16, <= 6 else 6); read error -> FUN_00024f84
+0x3D2E4 BatType_Set code
+0x3D318 BatType_CopyName code
+0x3D33C Ee57Stamp_Load code
+0x3D370 Ee_Load13A0 code
+0x3D3D0 CtCalib_Load code
+0x3D460 CtDirection_Load code   # EEPROM 0x1311, <= 1 else 0
+0x3D49C AntiReflux_Load code
+0x3D71C Ee19B_Load code
+0x3D764 EnergyTotalBBase_Load code   # EEPROM 0x19F
+0x3D7AC likely_StorageCfg_Load code
+0x3DC8C EventRec_Read code
+0x3DCB4 CountryCode_Load code   # EEPROM 0x28, <= 129 else 0
+0x3DCEC LogicIf_Load code   # EEPROM 0x3A, 0x55/0xAA else 0xAA
+0x3DD34 likely_Pylon_LinkTest code
+0x3DDA4 EnergyTotalC_Load code   # EEPROM 0x1A3
+0x3DDEC EnergyTotalCBase_Load code   # EEPROM 0x1A7
+0x3DE34 EpsChangeoverTime_Load code   # EEPROM 0x38, <= 600 else 5
+0x3DE88 EpsMode_Load code   # EEPROM 0x35, 0x55/0xAA else FUN_000221c4
+0x3DECC Rs485_SendReadRegs code   # Modbus master FC3 on UART3
+0x3DF48 Ee_Load2A code   # EEPROM 0x2A, 10..15 else 10
+0x3DF90 EnergyCalib_Load code
+0x3DFF4 Energy_Load code   # loads g_energyStats from EEPROM 0x2200 + 40n
+0x3E47C EeRec10C3_Read code
+0x3E4A4 ForceChargeEn_Load code   # EEPROM 0x13BB, 0x55/0xAA else FUN_00025278
+0x3E4E8 File_ReadAll code
+0x3E520 Pcc_LoadAll code   # loads every g_pccCfg field (EEPROM 0x13BD..0x13FE, mirror +0x4000)
+0x3EDFC ILink_Exchange code   # one data exchange with the DSP over the internal link
+0x3FFA4 Ee_Load16 code   # EEPROM 0x16 (4 bytes), read error -> FUN_000256a4
+0x3FFCC Ee_Load2E code
+0x40024 ModbusAddr_Load code   # EEPROM 0x29, <= 99 else 1
+0x4005C Ee6D_Load code
+0x400A4 PfTime_Load code   # EEPROM 0x3B, <= 1000 else 0
+0x400EC CtpvScale_Load code
+0x4015C Bms34_Load code   # EEPROM 0x49 -> g_bms+0x34 (<= 2 else 0); read error -> FUN_000252dc
+0x401A8 Cmd104Value_Load code   # EEPROM 0x1398, read error -> FUN_000252f0
+0x401D0 likely_Energy_LoadDaily code
+0x40234 likely_PvEnergyTotal_Load code   # load likely_g_pvEnergyTotal from EEPROM 0x18F
+0x4027C likely_PvEnergyTotalBase_Load code   # EEPROM 0x193
+0x402C4 maybe_PvEnergyTodaySaved_Load code   # EEPROM 0x197
+0x4030C likely_Energy_LoadMonthly code
+0x40388 RunTime69_Load code   # load g_runTime69 from EEPROM 0x69
+0x403D0 RunClock_Load code
+0x40410 likely_Energy_LoadHourly code
+0x40490 likely_Energy_LoadYearly code
+0x4052C Pylon_GetAnalog code   # CID2 0x42 to battery i (0..7), address i+2; fixed 128-char reply; temp/current/voltage/cycles from battery 0, SOC+capacity per battery
+0x408C0 Pylon_GetChargeMgmt code   # CID2 0x92; stores charge current limit and -(discharge current limit); ignores voltage limits and status flags
+0x40B24 QvTime_Load code   # EEPROM 0x3D, <= 30 else FUN_00025304
+0x40B58 Uart1_GetByte code
+0x40BB4 Uart3_GetByte code
+0x40C10 Fc38Block_Load code   # EEPROM 0xB00 len, 0xB01 data
+0x40C6C Ee27_Load code
+0x40CA8 Rs485Cfg_Load code
+0x40D40 ProductSN_Load code
+0x40D80 Ee_Load33 code   # EEPROM 0x33, 0/0x55 else 0
+0x40DC4 PeakShave_Load code
+0x40E10 Modbus_Fn10_Handler code   # FC 0x10 (standard: write multiple registers; not analysed)
+0x40EBC EventLogRec_Read code
+0x40EE4 CountryUnlock_Load code   # load g_countryUnlockMin (EEPROM 0x71); nonzero sets g_stateFlags +4 bit 4
+0x40F40 Uart0_GetByte code
+0x40F9C ILink_ReadParam code
+0x41208 Sofar_Fn50_Handler code
+0x41488 Modbus_Fn03_ReadRegs code   # FC 0x03; regs 0x200..0x256 from g_mbInfoRegs; >=0x1001 -> Modbus_Fn03_ReadRegsExt
+0x417AC DeviceInfo_Fill code   # 32-byte info block
+0x41840 Modbus_Fn04_Handler code   # FC 0x04 (second port only)
+0x419EC Sofar_Fn60_Handler code
+0x41AB0 Ee_Load130A code   # EEPROM 0x130A, <= 1 else 1
+0x41AEC Ee_Load13BC code   # EEPROM 0x13BC, 0/1 else FUN_00025520
+0x41B2C Ee_Load2B code   # EEPROM 0x2B, <= 7 else 0
+0x41B64 Language_Load code   # EEPROM 0x1A, < 10 else 1 (English)
+0x427D4 likely_Energy_ShiftYears code
+0x427F8 Fc38Block_Default code
+0x42850 SofarFc36Value_Default code   # EEPROM 0x27 = 2
+0x42864 ILink_Req80 code   # 1 data byte
+0x42AA4 Uart2_FlushRx code   # zeroes g_uart2Ring.rxHead/rxTail (was Pylon_ResetRx)
+0x42AB4 Uart1_FlushRx code   # drop everything received on UART1 (clone of Uart2_FlushRx)
+0x42AC4 likely_IdleBootJump code
+0x42B08 ILink_Req40 code   # no data
+0x42D30 Rtc_ReadClockChecked code
+0x42DE8 Rtc_SyncEvery3 code
+0x42E1C Rtc_ReadRegs code   # I2C 0xD0/0xD1
+0x42E74 Rtc_WriteClock code   # g_unk_2007c0a6 -> RTC regs 0..6
+0x42E88 Rtc_ReadClock code
+0x42F14 Rtc_WriteRegs code   # I2C 0xD0
+0x42F58 maybe_AutotestCsv_OverFreq code
+0x43A6C AutotestCsv_Freq1 code
+0x44558 AutotestCsv_Freq2 code
+0x4506C AutotestCsv_Freq3 code
+0x45B58 likely_AutotestCsv_DateTime code
+0x45E1C AutotestCsv_Volt1 code
+0x4690C AutotestCsv_Volt2 code
+0x4740C likely_EventCsv_Add code
+0x47588 likely_AutotestCsv_Model code
+0x478A4 likely_AutotestCsv_EndLine code
+0x478F8 Log_ReadMonthFile code   # /20yy/Monthly/20yy-mm_SF.csv 31 PV values
+0x47A34 Log_ReadDayFile code   # /20yy/Daily/yy-mm-dd_SF.csv 24 PV values
+0x47B80 Log_ReadYearFile code   # /20yy/20yy_SF.csv 12 PV values
+0x47CC0 Log_ReadFields4 code   # n 4-digit fields of a file's first 512 bytes
+0x47D48 likely_AutotestCsv_Serial code
+0x48050 likely_AutotestCsv_Version code
+0x481E4 AutotestCsv_Append code   # append g_unk_2007e878 to /Italy/Autotest/NNNN.csv
+0x48318 likely_EnergyCsv_AddMonth code
+0x48678 maybe_EventCsv_Snapshot code
+0x48B18 likely_EnergyCsv_AddDay code
+0x48E8C likely_EnergyCsv_AddYear code
+0x491C0 Sd_Mount code
+0x49230 Sd_ReadCsd code   # SD CMD9 (CSD), sets the SD fault bit on error
+0x4927C CsvLine_Clear code   # clear g_csvLine (200 bytes)
+0x49294 SD_GetResponse code   # MMC_SD.c (ALIENTEK-style SD-over-SPI driver): wait for a response byte, 0xFFF tries
+0x492BA SD_Idle_Sta code   # MMC_SD.c: 80 idle clocks, CMD0 until R1 = 1 (200 tries)
+0x49304 SD_Init code   # MMC_SD.c: SPI setup, CMD0/CMD8/ACMD41/CMD58 -> SD_Type, 512-byte blocks
+0x494F0 SD_ReadSingleBlock code   # MMC_SD.c: CMD17 + 512 bytes
+0x49534 SD_ReceiveData code   # MMC_SD.c: wait 0xFE token, read len bytes, skip CRC
+0x495A0 SD_SendCommand code   # MMC_SD.c: send cmd|0x40, 32-bit arg, crc; R1 (200 tries); CS released
+0x49638 SD_SendCommand_NoDeassert code   # MMC_SD.c: as SD_SendCommand, CS kept low
+0x496AC LogPending_Flush code
+0x49700 SD_WriteSingleBlock code   # MMC_SD.c: CMD24 + 0xFE token + 512 bytes, wait busy
+0x497DC SPI_InitLegacy code   # legacy SPI block pins + SPCCR/SPCR (SD actually runs on SSP0)
+0x49818 SPI_SetSpeed code   # SSP0 CPSR by speed index 0..4 = 2, 4, 8, 16, 250 (also writes SPI SPCCR = 0xFE)
+0x49860 BatType_Save code   # writes g_bms type (u16) to EEPROM 0x31/0x4031 when it differs
+0x498F4 Ee_Save13A0 code   # EEPROM 0x13A0 (6 bytes, g_unk_2007c16c)
+0x49914 CtCalib_Save code   # EEPROM 0x13B1
+0x49948 CtDirection_Save code   # EEPROM 0x1311
+0x49968 AntiReflux_SaveAll code   # saves EEPROM 0x1301..0x1307 (reflux power/enable, hard reflux, meter control)
+0x49A1C EventCount_Add code
+0x49A7C CountryCode_Save code   # EEPROM 0x28
+0x49A9C LogicIf_Save code   # EEPROM 0x3A
+0x49ABC EpsChangeoverTime_Save code   # EEPROM 0x38
+0x49AEC EpsMode_Save code   # EEPROM 0x35
+0x49B0C StorageMode_SaveIfChanged code   # save g_storageMode to EEPROM 0x3E when it changed, then EnergyMode_Run
+0x49B4C Ee_Save2A code   # EEPROM 0x2A (g_unk_2007c0eb)
+0x49B6C EnergyCalib_Save code   # EEPROM 0x13B3 (8 bytes)
+0x49B8C EnergyStats_StampAll code
+0x49C8C EeRec10BE_Count code   # clone of EventCount_Add
+0x49CEC EventLog_Add code
+0x49D6C ForceChargeEn_Save code   # EEPROM 0x13BB
+0x49D8C Pcc_Save49 code   # g_pccCfg+0x49 -> EEPROM 0x13C8
+0x49DBC Pcc_SaveDeviceType code   # g_pccCfg+7 -> EEPROM 0x13BF
+0x49DEC Pcc_SaveFlags code   # g_pccCfg+0 -> EEPROM 0x13BD
+0x49E18 Pcc_Save01 code   # g_pccCfg+1 -> EEPROM 0x13CC
+0x49E48 Pcc_Save02 code   # g_pccCfg+2 -> EEPROM 0x13CD
+0x49E78 Pcc_SaveTime7 code   # +0x42 -> 0x13F8
+0x49F34 Pcc_SaveTime4 code   # +0x2D -> 0x13E6
+0x49FF0 Pcc_SaveTime5 code   # +0x34 -> 0x13EC (last byte to 0x13E1: firmware slip)
+0x4A0AC Pcc_SaveTime6 code   # +0x3B -> 0x13F2
+0x4A168 Pcc_Save2C code   # g_pccCfg+0x2C -> EEPROM 0x13CA
+0x4A198 Pcc_Save0F code   # g_pccCfg+0xF -> EEPROM 0x13CB
+0x4A1C8 Pcc_SaveTime0 code   # g_pccCfg+0x10 time stamp -> EEPROM 0x13CE
+0x4A284 Pcc_SaveTime1 code   # +0x17 -> 0x13D4
+0x4A340 Pcc_SaveTime2 code   # +0x1E -> 0x13DA
+0x4A3FC Pcc_SaveTime3 code   # +0x25 -> 0x13E0
+0x4A4B8 Pcc_SaveState code   # g_pccCfg+0xA -> EEPROM 0x13C9
+0x4A4E8 Pcc_SaveImportLimit code   # g_pccCfg+4 -> EEPROM 0x13C2
+0x4A518 Pcc_SaveLimitTime code   # g_pccCfg+5 -> EEPROM 0x13C4
+0x4A548 Pcc_SaveExportLimit code   # g_pccCfg+3 -> EEPROM 0x13C0
+0x4A578 Pcc_SaveProtectTime code   # g_pccCfg+6 -> EEPROM 0x13C6
+0x4A5A8 likely_EnergyLog_Tick code
+0x4AA18 CountryValid_Save code   # g_countryValid = 0xA5, EEPROM 0x37
+0x4AA3C Ee_Save2E code   # EEPROM 0x2E (g_unk_2007c0f6, u16)
+0x4AA6C ModbusAddr_Save code   # EEPROM 0x29 (+0x4029)
+0x4AA8C PfTime_Save code   # EEPROM 0x3B
+0x4AABC CtpvScale_Save code   # EEPROM 0x130B
+0x4AAF0 Bms34_Save code   # g_bms+0x34 -> EEPROM 0x49, write if changed
+0x4ABA0 likely_Energy_SaveYear code   # EEPROM 0x13F+4*(year-1)
+0x4ABF0 EeRec13F_Save code
+0x4AC24 EeRing_StepBack code
+0x4AC5C QvTime_Save code   # EEPROM 0x3D
+0x4AC7C EeB00_Save code
+0x4ACBC Ee_Save27 code   # EEPROM 0x27 (g_unk_2007c0a3)
+0x4ACDC Rs485Cfg_Save code   # EEPROM 0x1380 (+0x5380), 12 bytes
+0x4ACFC Ee_Save33 code   # EEPROM 0x33 (g_unk_2007c0f8)
+0x4AD1C PeakShave_Save code   # EEPROM 0x130D (4 bytes)
+0x4AD3C Ee_Save130A code   # EEPROM 0x130A (g_unk_2007c152)
+0x4AD5C Ee_Save13BC code   # EEPROM 0x13BC (g_unk_2007c17e)
+0x4AD7C Ee_Save2B code   # EEPROM 0x2B (g_unk_2007c0ec)
+0x4AD9C Language_Save code   # writes g_language to EEPROM 0x1A and 0x401A
+0x4ADBC likely_ILink_Hello code
+0x4B0EC ProductSN_Default code   # default product serial number
+0x4B130 ProductSN_Save code
+0x4B150 NVIC_SetPriorityEnable code   # sets NVIC/SHP priority (prio<<3) and enables IRQ
+0x4B20C LCD_BusWrite code   # LCD 8-bit data bus out (P4.29/28, P1.16/17/14/15/9/10)
+0x4B448 EnergyMode_4 code
+0x4B480 PeakShave_SendToDsp code   # send the peak shaving thresholds and the enable flag to the DSP (command 2)
+0x4B4CC likely_SoftClock_Tick code
+0x4B640 likely_AutoTest_NextStep code
+0x4B778 Clock_ToTimeT code
+0x4B89C SystemInfo_Refresh code   # every 6th call: SystemInfo_Page(4)
+0x4B8C0 SysTick_Handler code
+0x4B8D8 likely_Event_ScanAll code
+0x4C86C EnergyMode_0 code   # storage mode 0 (default branch)
+0x4CDF4 SystemInit code   # CMSIS (V1.x) + VTOR = 0x18000
+0x4CFF4 Sys_Reset code   # 0/1 = system reset request, 2 = core (VECTRESET)
+0x4D034 I2cRtc_Ack code
+0x4D07C I2cRtc_ReadByte code
+0x4D0CC I2cRtc_Nack code
+0x4D114 I2cRtc_WriteByte code
+0x4D1AC I2cRtc_Start code
+0x4D20C I2cRtc_Restart code
+0x4D21C I2cRtc_Stop code
+0x4D274 TIMER0_IRQHandler code
+0x4D27C TIMER1_IRQHandler code
+0x4D2F0 TIMER2_IRQHandler code
+0x4D308 TIMER3_IRQHandler code
+0x4D33C TIM_ClearIntPending code
+0x4D3B4 TIM_Cmd code   # NXP lpc17xx_timer.c
+0x4D41C TIM_ConfigMatch code   # NXP lpc17xx_timer.c
+0x4D518 converPtrToTimeNum code   # NXP lpc17xx_timer.c (static)
+0x4D554 converUSecToVal code   # NXP lpc17xx_timer.c (static)
+0x4D58C getPClock code   # NXP lpc17xx_timer.c (static)
+0x4D5D0 TIM_Init code   # NXP lpc17xx_timer.c
+0x4D704 TouEdit_FieldToReg code
+0x4D7AC TouEdit_WriteReg code
+0x4D8F4 EventLog_StampWrite code
+0x4D91C EventLog_Clear code
+0x4D944 EventLog_LoadHeader code
+0x4D98C EventLog_NewRecord code
+0x4D9F8 Clock_LoadAtStart code
+0x4DAB8 Clock_Default code
+0x4DAFC Tou_ActivePower code
+0x4DC7C Tou_RuleInactive code
+0x4DD34 Clock_SaveEeprom code
+0x4DD70 Clock_Set code
+0x4DDCC CountryUnlock_Save code   # save g_countryUnlockMin to EEPROM 0x71
+0x4DDFC RtcChip_Read code
+0x4DE1C Key_TimerIsr code   # TIMER0 tick: read the 4 key pins (P0 or P1 set) -> Key_Process
+0x4DE8C UART0_IRQHandler code
+0x4DE9C UART1_IRQHandler code
+0x4DEAC UART2_IRQHandler code
+0x4DEBC UART3_IRQHandler code
+0x4DF2C Uart2_Setup code   # UART2 9600 or 115200; drives P2.4 high
+0x4E010 Uart2_IntTransmit code   # NXP example UART_IntTransmit for UART2 + RS485 turnaround (P2.4 low)
+0x4E0B8 Uart2_Read code   # (UART2, buf, len)
+0x4E11C Uart2_Send code   # (UART2, buf, len)
+0x4E1A0 UART_CheckBusy code   # NXP lpc17xx_uart.c
+0x4E1B4 UART_FIFOConfig code   # NXP (call-sequence position)
+0x4E2D0 UART_FIFOConfigStructInit code   # NXP (call-sequence position)
+0x4E2E0 UART_GenIntHandler code   # shared UART ISR body; dispatches registered callbacks
+0x4E3FC UART_Init code   # NXP lpc17xx_uart.c (asserts lines 324-327)
+0x4E618 UART_IntConfig code   # NXP (UARTx, intType, state)
+0x4E73C Uart1_Setup code   # UART1 9600 8N1
+0x4E854 Uart1_IntTransmit code
+0x4E8E4 Uart1_Read code   # read from the UART1 ring (clone of Uart2_Read)
+0x4E948 Uart1_Send code
+0x4E9C4 Uart3_SetupFromSettings code   # UART3 baud/format from saved settings 0x10000EAC..EB2; clears P2.13 (likely RS485 port)
+0x4EAEC Uart3_IntTransmit code
+0x4EB94 Uart3_SetupDefault code   # UART3 9600 8N1; clears P2.13
+0x4EC58 Uart3_Send code
+0x4ECDC UART_Receive code   # NXP lpc17xx_uart.c
+0x4ED58 UART_ReceiveByte code
+0x4EDB8 UART_Send code   # NXP lpc17xx_uart.c
+0x4EE50 UART_SendByte code
+0x4EEB0 UART_SetupCbs code
+0x4EF08 UART_TxCmd code   # NXP (UARTx, ENABLE)
+0x4EFB0 Uart0_Setup code   # UART0 9600 8N1, RX int, callbacks
+0x4F0C8 Uart0_IntTransmit code
+0x4F164 Uart0_Send code
+0x4F1D8 DspUpg_RxAnswer code
+0x4F274 DspUpg_SendFile code   # send a DSP firmware file from the SD card
+0x4F630 DspUpg_Start code
+0x4F72C DspUpg_SendHex code
+0x4F8F8 ForceChargeTime_Save code
+0x4F958 LastDateStamp_SetNow code   # g_lastDateStamp = clock, save EEPROM 0x57
+0x4F978 EnergyMode_1 code
+0x4FA44 UserPassword_Save code
+0x4FA64 WDT_Feed code   # NXP WDT (modified)
+0x4FA8C Key_HoldAction code   # Back+OK held >= 200 ticks, then Up: clears byte 0x10000000
+0x4FA98 WDT_Init code
+0x4FB0C WDT_SetTimeOut code
+0x4FBF8 WDT_Start code
+0x4FC24 WDT_UpdateTimeOut code
+0x4FC40 Port2_RxTimeoutTick code   # like Rs485_RxTimeoutTick for g_unk_2007c1fd/fe
+0x4FC68 Uart0_HandleFrame code   # run the Modbus slave on the UART0 frame and answer
+0x4FCB4 Uart0_AtPoll code   # send the AT command when DSP parameter 0x39 bit 7 is set
+0x4FCD0 maybe_ExtWatchdog_Poll code   # P2.2 stuck for 720 calls -> P3.26 low pulse
+0x4FDBC Uart0_SendAt code   # send "AT+..." on UART0
+0x4FDF4 EnergyMode_Run code   # per-storage-mode dispatcher (clears state on change to mode 0)
+0x4FEA4 Ee19B_Save code
+0x4FEEC EnergyTotalBBase_Save code   # EEPROM 0x19F
+0x4FF34 EnergyTotalC_Save code   # EEPROM 0x1A3
+0x4FF7C EnergyTotalCBase_Save code   # EEPROM 0x1A7
+0x4FFC4 likely_PvEnergyTotal_Save code   # save likely_g_pvEnergyTotal to EEPROM 0x18F
+0x5000C likely_PvEnergyTotalBase_Save code   # EEPROM 0x193
+0x50054 maybe_PvEnergyTodaySaved_Save code   # EEPROM 0x197
+0x5009C likely_Energy_SaveHourly code   # EEPROM 0xA0+2*h
+0x500E8 DspParam30_Write code
+0x50110 ILink_WriteParam code
+0x5038C Sofar_Fn07_Handler code   # FC 0x07 (second port only)
+0x50412 Sofar_Fn51_Handler code   # FC 0x51 (not analysed)
+0x504AC Sofar_Fn21_Data code
+0x504E0 Sofar_Fn21_Handler code   # FC 0x21 (not analysed)
+0x5055C ILink_SendFrame2 code   # clone of InternalLink_SendFrame
+0x5062C InternalLink_SendFrame code   # UART1 frame 55 AA 01 len addr B2 id data CRC; sets P2.10
+0x506FC LCD_WriteCmd code   # LCD write cycle, A0 (P0.7) low = command
+0x50758 LCD_WriteData code   # LCD write cycle, A0 (P0.7) high = data
+0x507B4 __ARM_fpclassify code   # armlib m_ws:i.__ARM_fpclassify
+0x507DC NVIC_DisableIRQ2 code   # CMSIS NVIC_DisableIRQ
+0x50800 NVIC_EnableIRQ2 code   # CMSIS NVIC_EnableIRQ
+0x50822 CRC16_CCITT code   # reflected CRC-16 0x1021, init 0
+0x5089E InvertUint16 code   # bit-reverse a halfword
+0x508C8 InvertUint8 code   # bit-reverse a byte
+0x508F2 FUN_000508f2 code
+0x5090A BcdToBin code   # (u8 bcd): (b & 0xF) + (b >> 4) * 10
+0x5091E CRC16_CCITT_Seed code
+0x5097A MemFill code
+0x5098A BusFault_Handler code   # vector 5
+0x50990 can_SetBaudrate code   # NXP lpc17xx_can.c (static there), CHECK_PARAM at line 102; linked far from the rest of the file
+0x50A64 BitMask_PopLowest code
+0x50AA8 BatUpg_ResendMissing code
+0x50C7C BatUpg_GetState849 code
+0x50C88 likely_BatUpg_SendBlock code
+0x50D38 BatUpg_Begin code
+0x50D58 BatUpg_Setup code
+0x50E20 BatUpg_SendCmd7FD code
+0x50E74 BatUpg_SendBlockHdr code
+0x50F48 BatUpg_SendStart code
+0x51058 BatUpg_SetStatus code
+0x51078 BatUpg_WaitAnswer code
+0x510B8 BatUpg_RxMsg code
+0x52DB4 likely_SetupWizard_Next code
+0x52EC4 EnergyStats_RollOver code   # roll the energy statistic periods over (day / week / month / year)
+0x53710 check_failed code
+0x53714 check_fs code
+0x53790 chk_chr code
+0x537A4 CountryValid_Save2 code   # clone of CountryValid_Save
+0x537C8 Delay5us_b code
+0x537D2 clst2sect code
+0x537EC cmp_lfn code   # FatFs R0.13b
+0x53884 create_chain code
+0x539A4 create_name code   # FatFs R0.13b
+0x53C04 dbc_1st code
+0x53C10 dbc_2nd code   # FatFs R0.13b
+0x53C1C DebugMon_Handler code   # vector 12
+0x53C20 NMI_Handler code
+0x53C26 Delay1ms code
+0x53C32 Delay5us code
+0x53C3C dir_alloc code
+0x53C9C dir_clear code   # FatFs R0.13b
+0x53D00 dir_find code
+0x53DFC dir_next code
+0x53EC2 dir_read code
+0x53F94 dir_register code
+0x540D6 dir_sdi code
+0x54170 disk_initialize code   # FatFs diskio: SD_Init
+0x54190 disk_ioctl code   # FatFs diskio: sector/block size 512, sector count 0
+0x541D0 disk_read code   # FatFs diskio: SD_ReadSingleBlock per sector
+0x54218 disk_status code   # FatFs diskio
+0x54224 disk_write code   # FatFs diskio: SD_WriteSingleBlock per sector
+0x5426C LCD_TextCentered code   # string centred on a 30-character line
+0x542BE LCD_Text code   # string at column/row
+0x542E2 LCD_TextSel code   # string with character [sel] inverted (edit cursor)
+0x5432C LCD_Put16 code   # 16 pixels from 2 bytes
+0x54374 LCD_Put16Inv code   # 16 pixels from 2 bytes, inverted
+0x543CA LCD_Put24 code   # 24 pixels from 3 bytes
+0x54434 LCD_Put3 code   # 3 pixels -> one data byte (2 bits per pixel)
+0x54494 LCD_Put32 code   # 32 pixels from 4 bytes
+0x5451C LCD_Image24 code   # 24-px wide image, 41 rows
+0x54608 LCD_Icon63E33 code   # 24x37 icon g_icon_63E33
+0x54700 LCD_Icon6416C code   # 48x78 icon g_icon_6416C
+0x54800 LCD_Icon640F4 code   # 24x40 icon g_icon_640F4
+0x548F8 LCD_Bar56 code   # 56-px solid line
+0x549B8 LCD_PutGlyph code   # 8x16 bitmap g_glyph16[idx]
+0x54A8C LCD_PutChar code   # 8x16 glyph from g_font8x16 at text column/row
+0x54B78 LCD_PutCharInv code   # LCD_PutChar inverted
+0x54C64 LCD_PutGlyphInv code   # LCD_PutGlyph inverted
+0x54D38 LCD_Image32 code   # 32-px wide image, 15 rows
+0x54E0C LCD_Icon63F86 code   # 24x28 icon g_icon_63F86
+0x54F04 LCD_Icon640CE code   # 8x7 icon g_icon_640CE or blank
+0x54FD0 LCD_Icon640D5 code   # 8x7 icon g_icon_640D5 or blank
+0x550A8 LCD_Put8 code   # 8 pixels -> 3 data bytes
+0x550C6 LCD_Put8Inv code   # 8 pixels inverted
+0x550EC LCD_Fill code   # whole screen, alternating row bytes
+0x551B8 Eeprom_ReadRaw code   # (dst, eepromAddr, len): I2C read, device 0xA0/0xA1, 16-bit address, under g_mtx0
+0x55268 Meter_PollStep code   # meter polling step
+0x5540C Meter_CheckReply2 code   # clone of Meter_CheckReply
+0x55454 Meter_Probe code   # probe the RS485 meter (model id register 0x000B)
+0x5557C f_close code
+0x5559E f_findfirst code
+0x555C8 f_findnext code
+0x555FE f_lseek code
+0x55782 f_mkdir code
+0x55890 f_mount code
+0x558E4 f_open code
+0x55AC8 f_opendir code
+0x55B34 f_read code
+0x55CD2 f_readdir code
+0x55D20 f_stat code
+0x55D5E f_sync code
+0x55DFE f_write code
+0x55FE0 ff_oem2uni code
+0x5600C ff_uni2oem code
+0x5604C ff_wtoupper code
+0x560FC find_volume code
+0x56410 BatUpg_SendCmd7FF code
+0x56514 BatUpg_Start code
+0x565A4 follow_path code
+0x56644 gen_numname code
+0x56710 Ratio_Calc code   # per-10000 ratios
+0x567BC getUartNum code   # NXP UART driver: UART base -> 0..3
+0x567EC get_achar code
+0x56814 get_fat code
+0x568F4 get_fattime code   # FatFs user hook (Sofar): FAT timestamp from the RTC
+0x56948 get_fileinfo code
+0x56ABE get_ldnumber code
+0x56B0C HardFault_Handler code   # vector 3
+0x56B10 BinToBcd code
+0x56B2A BinToBcd16 code
+0x56B74 CountryValid_Load code
+0x56BAC maybe_Timing_CheckWindows code
+0x56EB0 Key_InjectBack code   # g_key = 0x30, restart Timer0
+0x56EC4 ld_clust code
+0x56EEA ld_dword code
+0x56F02 ld_word code
+0x56F10 main code   # hardware init, OSInit, 9 tasks (prio 5..13), 5 mutexes (prio 0..4), OSStart
+0x570D4 HexPairs_ToBytes code
+0x57108 MemManage_Handler code   # vector 4
+0x5710C mem_cmp code
+0x57130 mem_cpy code
+0x5714A mem_set code
+0x5715C move_window code
+0x57190 PowU32 code
+0x571AA pattern_matching code
+0x57270 pick_lfn code   # FatFs R0.13b
+0x572F8 Gpio_Init code
+0x575F8 put_fat code
+0x57730 put_lfn code
+0x577B0 put_utf code   # FatFs R0.13b
+0x577F2 remove_chain code
+0x5788C Rtc_LoadClock code
+0x578F8 maybe_Rtc_Reset code
+0x57904 Pcf8563_ReadTime code
+0x579AE maybe_Rtc_Init code
+0x579BC Rtc_SetFromClock code   # write g_clockBcd to the RTC
+0x579CC Rtc_SetTime code
+0x57A4A maybe_Rtc_InitRegs03 code   # RTC registers 0 / 3
+0x57A5E maybe_Rtc_InitRegs code   # RTC registers 0x11 / 0x81 / 0x40
+0x57A7A Rtc_LoadClockCall code
+0x57A82 Rtc_ClearReg0 code
+0x57A8E Rtc_ClearReg20 code
+0x57A9A Rtc_WriteReg code   # PCF8563-style 0xA2
+0x57ACA SumWords code
+0x57AE4 Days_Between code
+0x57B9C Hms_Less code
+0x57BF0 SSP0_Init code   # PCONP SSP0, P0.16 CS output, P0.15/17/18 SSP0 pins, PCLK = CCLK, CPSR 0xB4, 8-bit SPI master
+0x57C90 SPI_ReadWriteByte code   # SSP0 exchange one byte (wait while BSY)
+0x57CB0 st_clust code
+0x57CD4 st_dword code
+0x57CEC st_word code
+0x57CF8 strcat code   # C library
+0x57D12 sum_sfn code
+0x57D34 sync_fs code
+0x57DC4 BatUpg_SetVersionWord code
+0x57DDC sync_window code
+0x57E26 tchar2uni code
+0x57E74 Meter_ReplyFloatKw code
+0x57EE0 Meter_ReplyCtRatio2 code
+0x57F08 Timer0_Setup code
+0x57F68 Timer1_Setup code
+0x57FBC Timer3_Setup code
+0x58018 Wizard_NumToDigits code
+0x58768 Pct_Format code   # 1/10000 -> percent text
+0x588BC Energy_FormatKwh code
+0x58AF4 Hex8_ToText code
+0x58B2E uart_set_divisors code   # NXP UART driver (static)
+0x58BC4 UsageFault_Handler code   # vector 6
+0x58BC8 validate code
+0x58C04 maybe_TestValues_Load code
+0x58EC0 Timeout_Tick code
+0x58EE4 Timeout_Clear code
+0x58EEA Timeout_Enable code
+0x58EF0 Uart0Timeout_Init code
+0x58F10 EnergyMode_2 code
+0x59040 xmodemReceive code
+0x59264 FwUpdate_Xmodem code   # firmware update by XMODEM on UART0 (1 = ARM, 2 / 3 = DSP M / S)
+0x5938C FrameCheck code   # CRC16-CCITT or sum8
+0x593DE Crc16Ccitt code
+0x59420 Xm_FlushInput code
+0x59438 Xm_InByte code
+0x59462 Xm_GetByte code
+0x59478 Uart0_PutByte code
+0x5948C Xm_OutByte code
+0x59498 _get_lc_numeric code   # armlib c_w:locale$$code (called by __rt_lib_init_lc_numeric_1)
+0x594C4 _get_lc_ctype code   # armlib c_w:locale$$code (called by __rt_lib_init_lc_ctype_1)
+0x594F0 __aeabi_ddiv code   # C library
+0x597A0 __aeabi_d2uiz code   # C library
+0x597FA __aeabi_ui2d code   # C library
+0x59820 __aeabi_dmul code   # C library
+0x59974 __fpl_dnaninf code   # armlib fz_ws:x$fpl$dnaninf
+0x59A1C __aeabi_fadd code   # armlib fz_ws:x$fpl$fadd (was misnamed __aeabi_fdiv)
+0x59AE0 __aeabi_f2iz code   # C library
+0x59B18 __aeabi_ui2f code   # C library
+0x59B40 __aeabi_fmul code   # C library
+0x59C42 __fpl_fnaninf code   # armlib fz_ws:x$fpl$fnaninf
+
+# ---- RAM data ----
+0x2007C0C2 g_runClock data   # run-time counters: +0..+4 (EEPROM 0x65, big-endian), +6..+0xA (0x69), +0xE..+0x12 (0x6D), +0x16 u16 (0x71); followed by g_accessLevel and the passwords
+0x10000004 g_rs485RxTimeout data   # ticks; reloaded to 50 per received byte
+0x10000005 g_rs485RxState data   # receive state 0..6
+0x1000153C g_mbInfoRegs data   # uint16 Modbus info registers; reg r at 0x1000153C + 2*(r-0x200); [0] = reg 0x200 SOFAR_REG_RUNSTATE
+0x10001548 g_mbReg0206_GridV data   # SOFAR_REG_GRIDV
+0x1000154A g_mbReg0207_GridA data   # SOFAR_REG_GRIDA
+0x10001554 g_mbReg020C_GridFreq data   # SOFAR_REG_GRIDFREQ
+0x10001556 g_mbReg020D_BattW data   # SOFAR_REG_BATTW
+0x10001558 g_mbReg020E_BattV data   # SOFAR_REG_BATTV
+0x1000155A g_mbReg020F_BattA data   # SOFAR_REG_BATTA
+0x1000155C g_mbReg0210_BattSOC data   # SOFAR_REG_BATTSOC
+0x1000155E g_mbReg0211_BattTemp data   # SOFAR_REG_BATTTEMP
+0x10001560 g_mbReg0212_GridW data   # SOFAR_REG_GRIDW
+0x10001562 g_mbReg0213_LoadW data   # SOFAR_REG_LOADW
+0x10001564 g_mbReg0214_SysIOW data   # SOFAR_REG_SYSIOW
+0x10001566 g_mbReg0215_PVW data   # SOFAR_REG_PVW
+0x1000156C g_mbReg0218_PVDay data   # SOFAR_REG_PVDAY (computed in Modbus_Fn03_ReadRegs)
+0x1000156E g_mbReg0219_ExpDay data   # SOFAR_REG_EXPDAY (computed)
+0x10001570 g_mbReg021A_ImpDay data   # SOFAR_REG_IMPDAY (computed)
+0x10001572 g_mbReg021B_LoadDay data   # SOFAR_REG_LOADDAY (computed)
+0x10001594 g_mbReg022C_BattCycles data   # SOFAR_REG_BATTCYC
+0x100015A8 g_mbReg0236_PVA data   # SOFAR_REG_PVA
+0x100015AC g_mbReg0238_IntTemp data   # SOFAR_REG_INTTEMP
+0x100015AE g_mbReg0239_HSTemp data   # SOFAR_REG_HSTEMP
+0x100015E0 g_mbReg0252_PV1 data   # SOFAR_REG_PV1
+0x100015E6 g_mbReg0255_PV2 data   # SOFAR_REG_PV2
+0x100015C2 g_mbReg0243_RunMinutes data   # = hours*60 + minutes from g_runClock (computed)
+0x5A124 auchCRCHi data   # Modbus CRC high-byte table (const, flash)
+0x5A224 auchCRCLo data   # Modbus CRC low-byte table (const, flash)
+0x2007C186 g_oemTrina data   # u8 1 when g_productSN[0] == 'T' (4-line battery list AMASS/Trinabess/LG/Alpha)
+0x100014D6 g_invStatus data   # inverter status block from the DSP link (+0x00.. copy of info regs 0x200.., +0x42 state byte, +0x46 fault bits, +0x32 PV energy today)
+0x1000043C g_storageMode data   # work mode (EEPROM 0x3E): 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; must be 3 (Passive) for remote commands except 0x104/0x2201
+0x2007C14A g_sysFlags_2007c14a data   # bit5 set -> commands rejected (3/7); bit6 set -> discharge flagged
+0x10001518 g_stateByte_10001518 data   # = g_unk_100014d6[0x42]; bit7 blocks discharge, bit6 blocks charge; >>4 sent in FC42/49 replies
+0x2007C279 g_passiveMode data   # 0 standby, 1 discharge, 2 charge, 3 auto, 4 power set-points
+0x2007C27A g_passivePowerW data   # int16 charge/discharge power, 0..3000 W (out of range -> 3000)
+0x2007C27C g_autoOffsetW data   # int16 auto-mode offset, |v| < 10000 (cmd 0x103)
+0x2007C27E g_remoteAlive data   # set by heartbeat 0x2201 (0x2202/0x5555) and by every handled Modbus frame
+0x2007C280 g_cmd104Value data   # int16 from cmd 0x104 (< 9999 or 0xFFFF)
+0x1000086C g_cmdLatch32 data   # 32-bit set-point being assembled: odd cmd = high word, even cmd = low word
+0x2007C284 g_setpoint106 data   # cmd 0x105/0x106, +-10000; sets mode 4
+0x2007C288 g_setpoint108 data   # cmd 0x107/0x108, +-3000; mode 4; keeps 10A >= 108
+0x2007C28C g_setpoint10A data   # cmd 0x109/0x10A, +-3000; mode 4; keeps 108 <= 10A
+0x2007C290 g_setpoint10C data   # cmd 0x10B/0x10C, +-10000
+0x2007C294 g_setpoint10E data   # g_passive.sp10E (+0x1C): cmd 0x10D/0x10E, +-3000, min of pair with 0x110
+0x2007C298 g_setpoint110 data   # g_passive.sp110 (+0x20): cmd 0x10F/0x110, +-3000, max of pair
+0x2007C29C g_setpoint112 data   # g_passive.sp112 (+0x24): cmd 0x111/0x112, +-10000
+0x2007C2A0 g_setpoint114 data   # g_passive.sp114 (+0x28): cmd 0x113/0x114, +-3000, min of pair with 0x116
+0x2007C2A4 g_setpoint116 data   # g_passive.sp116 (+0x2C): cmd 0x115/0x116, +-3000, max of pair
+0x2007C2A8 g_setpoint118 data   # cmd 0x117/0x118, no range check
+0x2007C2AC g_setpoint11A data   # cmd 0x119/0x11A, no range check
+0x2007C2B0 g_passiveCtrlState data   # 3 after standby/charge/discharge, 0 after auto, 1 after set-points, 0..2 via cmd 0x11B
+0x2007C278 g_passive data   # PassiveCtrl_t; fields documented in src/app/passive_ctrl.c
+0x2007C148 g_sysFlags data   # SysFlags_t; byte +2 bit5 cmdBlocked, bit6 dischargeBlocked
+0x2007C1E0 maybe_g_dspCmdMode data   # command mode, << 2 into the link flags byte
+0x2007C1E2 g_dspChargePowerW data   # charge power command sent to the DSP (link request bytes 4-5)
+0x2007C1E4 g_dspDischargePowerW data   # discharge power command sent to the DSP (link request bytes 6-7)
+0x2007C1E6 g_dspPowerOffsetW data   # power offset sent to the DSP (link request bytes 8-9)
+0x4AB80 PassiveCmd104_Save code   # Eeprom_Write(&g_passive.cmd104Value, 0x1398 and backup 0x5398, 2)
+0x39538 OS_TaskIdle code
+0x39558 OS_TaskStat code
+0x63488 OSMapTbl data
+0x63490 OSUnMapTbl data
+0x2007C37C OSCtxSwCtr data
+0x2007C380 OSEventFreeList data
+0x2007C384 OSFlagFreeList data
+0x2007C38C OSIdleCtrMax data
+0x2007C390 OSIdleCtrRun data
+0x2007C394 OSStatRdy data
+0x2007C395 OSIntNesting data
+0x2007C396 OSIntExitY data
+0x2007C397 OSLockNesting data
+0x2007C398 OSPrioCur data
+0x2007C399 OSPrioHighRdy data
+0x2007C39A OSRdyGrp data
+0x2007C39B OSRdyTbl data
+0x2007C3A3 OSRunning data
+0x2007C3A4 OSTaskCtr data
+0x2007C3A8 OSIdleCtr data
+0x2007C3AC OSTCBCur data
+0x2007C3B0 OSTCBFreeList data
+0x2007C3B4 OSTCBHighRdy data
+0x2007C3B8 OSTCBList data
+0x2007C3C0 OSQFreeList data
+0x2007C3C4 OSTime data
+0x20081450 OSTCBPrioTbl data
+0x3810C Task05_Keys code   # key task: g_keyEvent -> g_key, Back+OK = next language, wakes Task06 (menus) for 1/2/4/8
+0x381B0 Task06_InternalLink code
+0x38724 Task07_Rs485 code   # Uart3_SetupFromSettings; runs Rs485_RxFrame when g_meterCtrl == 0xAA (external meter enabled)
+0x387E0 Task08_Supervisor code   # 150-tick period; wakes Task11; sets the Modbus echo flag from byte 0x10000EB8 == 'T'
+0x38C04 Task09_Calendar code   # day/month/year roll-over (0x2007C0AA..AC), periodic jobs on 0x100014B1 flag bits
+0x38D5C Task10_Uart0 code
+0x384C4 Task11_Indicators code   # drives P0.8/P0.9/P0.22 from the inverter state byte (likely LEDs)
+0x380B8 Task12_Poll code   # every 5 ticks; calls FUN_00024944 every 21st pass while 0x2007F49C == 0
+0x380E4 Task_Prio13 code   # stack top 0x10004D0C
+0x2007C3C8 g_mtx0 data   # OSMutexCreate(prio 0)
+0x2007C01C g_mtx1 data   # OSMutexCreate(prio 1)
+0x2007C028 g_mtxInternalLink data   # OSMutexCreate(prio 2); guards the UART1 internal-link senders 0x236FC..0x24244
+0x2007C024 g_mtx3 data   # OSMutexCreate(prio 3)
+0x2007C020 g_mtx4 data   # OSMutexCreate(prio 4)
+0x2007C030 g_semInternalLinkRx data   # likely: semaphore reset (OSSemSet 0) before each UART1 frame is sent
+0x2007C010 g_semTask05 data
+0x2007C014 g_semTask06 data
+0x2007C018 g_semTask08 data
+0x2007C02C g_semTask07 data
+0x2007C034 g_semTask11 data
+0x2007C038 g_semTask09 data
+0x2007C040 g_semTask10 data
+0x10004D38 g_rs485RxBuf data
+0x10004DCE g_rs485TxBuf data   # 200 bytes
+0x2007C0A5 g_modbusAddr data   # own RS485 slave address (menu "RS485 Address")
+0x2007C179 g_meterCtrl data   # u8 Meter Control: 0xAA = external meter enabled (Task07 then runs the RS485 meter frames), EEPROM 0x1307
+0x2007C200 g_modbusNoReply data   # set by Modbus_SlaveDispatch for unsupported function codes
+0x2007C03C g_semUart2Rx data   # posted per received UART2 byte; OSSemSet 0 before each request
+0x2007F49C g_bms data   # 1 = Pylontech RS485 on UART2 (115200); 0,2..5 via function pointer 0x2007F5A0 (likely CAN); 6 = other UART2 protocol
+0x2007C1BA g_pylonPollStep data   # 0..7: even = 0x42, odd = 0x92, battery = step >> 1 (max 4 modules)
+0x2007C150 g_bmsCommLost data   # likely: cleared by every valid Pylontech reply
+0x1000150C g_battTempC data   # (raw K*10 - 2731) / 10 from battery 0; copied to Modbus reg 0x211
+0x2007F4C8 g_battCurrent data   # battery 0 current * 10 (0.01 A)
+0x2007F4CA g_battVoltage data   # battery 0 voltage / 100 (0.1 V)
+0x10001536 g_battCycles data   # battery 0 cycle count
+0x1000152E g_battSocMin data   # minimum SOC over responding modules
+0x2007F0F8 g_uart2Ring data   # UartRing_t: 4 x u32 indices, 2 x 256-byte buffers (zeroed by Uart2_Setup)
+0x5A0EE g_hexDigits data   # "0123456789ABCDEF"
+0x100003FE g_uart2TxIntStat data   # NXP example TxIntStat for UART2
+0x4DECC Uart2_IntReceive code   # NXP example UART_IntReceive for UART2 + OSSemPost(g_semUart2Rx)
+0x4E00C Uart2_IntErr code   # empty error callback (one nop)
+0x10000404 g_uart2Ready data   # set at the end of Uart2_Setup
+0x2007F39E g_pylonTx data   # raw request fields: 7E 20 ADR 46 CID2 E0 02 ADR CHKhi CHKlo 0D
+0x2007F3DE g_pylonAscii data   # ASCII frame buffer (TX, then RX)
+0x2007F308 g_pylonRx data   # decoded reply: [0]'~' [1]VER [2]ADR [3]CID1 [4]RTN [5..6]LEN [7..]INFO
+0x2007F4E0 g_pylonBatt data   # PylonBatt_t[8], 18 bytes: +4 chg limit, +6 dischg limit, +0xA SOC, +0xC Ah, +0x10 failCount
+0x2007C1E8 g_bmsChgLimitActive data   # active charge current limit, 0.01 A (ramped 10 A per round, capped at g_bms.maxChgCurrent)
+0x2007C1EA g_bmsDischgLimitActive data   # active discharge current limit, 0.01 A
+0x2007C163 g_canStarted data   # set once the BMS CAN (CAN2) has been started (FUN_0001b104(LPC_CAN2, 0, 1))
+0x100003FF g_bmsFailCnt data   # passes without a valid BMS reply; fault at the threshold (60, or 10 for types 2/6)
+0x2007C1BE g_bmsUseCan data   # battery type 1: 1 = use the CAN driver (g_bmsOps.poll), 0 = poll Pylontech RS485
+0x2007C1BF g_bmsToggled data   # set on the pass where g_bmsUseCan was toggled (auto-detect CAN vs RS485)
+0x2007C1BB g_pylonBattIdx data   # module index of the current Pylontech request (= step / 2)
+0x2007C1BD g_remoteTimeoutCnt data   # passes since the last remote heartbeat (passive cmd 0x104 timeout)
+0x2007F588 g_bmsOps data   # BMS driver function table: +0x18 poll, +0x1C poll2
+0x10000406 g_bmsCapChangePending data   # capacity change pending on the internal link
+0x10000407 g_batTypeChangeReq data   # battery type change request
+0x10000408 g_batTypeRequested data   # requested battery type (u16)
+0x100052CC maybe_g_energyPending data   # energy amounts (8 x u32) not yet added to g_energyStats
+0x2007C14C g_energyStatsDate data   # date stamp of g_energyStats (today record)
+0x2007C0A6 g_clockBcd data   # BCD clock {sec, min, hour, wday, mday, month, year}
+0x2007C18C g_dspParam39 data   # DSP parameter 0x39 (first word); bit 7 tested by the event scan
+0x10000003 g_rs485ReplyLen data   # length of the RS485 Modbus reply (0xFF / 0 = none)
+0x2007C162 g_bmsCanFrameCnt data   # BMS CAN frame counter (> 10 -> restart CAN2)
+0x2007C0EC g_sofarFc46Value data   # u8 <= 7 set by FC 0x46, read by FC 0x45 (only stored); EEPROM 0x2B
+0x2007C188 g_uart0ActivityTimer data   # set to 30 on a UART0 frame (status icon)
+0x2007C189 g_rs485ActivityTimer data   # set to 30 on a RS485 frame (status icon)
+0x2007C06E g_autoTestTimer data   # auto test down-counter
+0x2007C06C g_autoTestStep data   # auto test step (state)
+0x2007C0A1 g_key data   # u8 current key for the menu code: 1 Back, 2 OK, 4 Up, 8 Down
+0x2007C04C g_menuSel data   # u8 selected line = index into g_menu
+0x10000EB8 g_productSN data   # 14 chars, EEPROM 0x0008 (+0x4008); default SE1ES0...; [0] 'T' -> g_oemTrina, 'Z' (0x5A) -> AZZURRO battery list
+0x100016BC g_pccCfg data   # G100-style PCC export/import limitation settings (EEPROM 0x13BD.., one byte per field); +0 bits: 0 limit on, 1 lock enable, 4 locked, 5 reset; +3 export %, +4 import %, +5 limit time s, +6 protect time s, +7 device type
+0x2007E868 g_uart0Timeout data   # Timeout_t
+0x2007C1BC g_task09Seconds data   # 0..30 counter
+0x10000421 g_sofarCanClusterCnt data   # cluster count seen on the Sofar CAN
+0x10000422 g_sofarCanClusterCntLast data   # g_sofarCanClusterCnt of the previous period
+0x100014B0 g_stateFlags data   # flags / counters block (+5 link / energy start-up bits, +6 / +7 auto test bits, +0x13.. counters)
+0x100008C8 g_menu data   # menu table, 20 bytes per level: +0 OK, +4 Back, +8 Up, +0xC Down handler, +0x10 ?
+0x3D5E8 BmsCan_Poll code   # g_bmsOps +0x18, called each Task09 pass for CAN battery types
+0x4B358 BmsCan_Poll2 code   # g_bmsOps +0x1C (battery type 6)
+0x51E6C BmsCan_OnRx code   # g_bmsOps +0x20, called from CAN_IRQHandler with each received message
+0x2007F474 g_canRxMsg data   # CAN_MSG_Type filled by CAN_IRQHandler before calling BmsCan_OnRx
+0x51570 BmsCan_RxType0 code
+0x51F40 BmsCan_RxPylon code   # CAN RX for types 1 (Pylontech) and 2 (0x71C battery, likely Darfon)
+0x51260 BmsCan_RxType3 code   # CAN RX for type 3 (not identified)
+0x52484 BmsCan_RxType4 code   # CAN RX for type 4 (General Lithium)
+0x52994 BmsCan_RxType5 code   # CAN RX for type 5 (not identified)
+0x51D48 BmsCan_RxType6 code   # CAN RX for type 6 (not identified)
+0x63314 g_bmsCanRxIndex data   # u16[7]: battery type -> index into g_bmsOps handlers +0x24
+0x10000405 g_pylonNameSeen data   # set when 0x35E "PYLON" seen (suppresses 0x35A -> type 4)
+0x1000041E g_batUpgradeAvail data   # likely: set for GTX ("GT") batteries (Update(BAT) menu)
+0x1000040A g_bmsMfrName data   # 8 bytes of the 0x35E manufacturer name
+0x10005120 g_batteryTypeSetting data   # battery type setting (menu / saved); applied by FUN_0003d318
+0x2007F4D0 g_pylonModuleAh data   # Pylontech module size selector: 0 = 50 Ah, 1 = 74 Ah, 2 = 100 Ah ("PYLON-AH")
+0x2007F570 g_pylonCan data   # last values from a Pylontech-protocol CAN battery (0x351/355/356/359)
+0x6333C g_canTestFrame data   # const CAN self-test frame: ID 0x305, data 00..07 (BmsCan_OnRx in test mode)
+0x2007C1D0 g_canIrqCount data   # u32, incremented on every CAN interrupt
+0x2007C1D4 g_canErrCount data   # u32, incremented when CAN2 SR.ES (error status) is set; controller then reset
+0x2007C000 SystemCoreClock data   # CMSIS system_LPC17xx.c core clock (Hz)
+0x6336C g_bmsCanPollCfg data   # const [7] {frames*, count u8, format u8 (1 = 29-bit), timeout u16} per CAN handler index, used by BmsCan_Poll
+0x63324 g_bmsPollFramesPylon data   # const 2 frames: 0x305 (8x 00), 0x71F (8x 00), for handler index 1,2
+0x63348 g_bmsPollFramesType3 data   # const 1 frame: ext ID 0x0CF200A0, ff 05 02 00 01 03 01 04 (handler index 3, 250 kbit/s)
+0x63354 g_bmsPollFramesStd data   # const 2 frames: 0x305 (8x 00), 0x71F (8x 00), for handler index 0,4,5,6
+0x2007C3CC SD_Type data   # SD card type: 0 MMC, 1 SDv1, 2 SDv2 (byte address), 4 SDHC (block address)
+0x10000878 Stat data   # FatFs diskio DSTATUS (STA_NOINIT = 1 until SD_Init succeeds; set again on a read/write error)
+0x1000087C FatFs data   # FatFs: FATFS *FatFs[FF_VOLUMES = 2]
+0x10000884 Fsid data   # FatFs: WORD mount id
+0x10005F94 LfnBuf data   # FatFs: static WCHAR LfnBuf[FF_MAX_LFN + 1] (FF_USE_LFN = 1)
+0x63590 LfnOfs data   # FatFs const: LFN character offsets in a directory entry
+0x6359D ExCvt data   # FatFs const: CP437 upper-case table for extended chars
+0x64340 uc437 data   # FatFs ffunicode.c const: CP437 -> Unicode
+0x64440 cvt1 data   # FatFs ffunicode.c const: ff_wtoupper table 1
+0x64632 cvt2 data   # FatFs ffunicode.c const: ff_wtoupper table 2
+0x10001668 g_taskAlive data   # u16 per-task alive counters (Task11 = [6])
+0x1000000F g_ledMode0 data   # LED P0.8 mode: 1 off, 2 blink, 3 on (state 2/5 on, 0/1 blink)
+0x10000010 g_ledMode1 data   # LED P0.22 mode: 1 off, 2 blink, 3 on (state 4/5 on, 0/3 blink)
+0x10000011 g_ledMode2 data   # LED P0.9 (fault) mode: on in states 6/7 or on any fault flag
+0x10000006 g_keyHoldCnt data   # u16 Back+OK hold time 0..250
+0x10000008 g_keyRepeatCnt data   # u16 key auto-repeat timer
+0x2007C0A0 g_keyEvent data   # u8 released key code (set by Key_Process, consumed by Task05)
+0x2007C06B g_keyPinsAlt data   # u8 hardware variant: 0 = keys on P0.23..26, else P1.18..21
+0x2007C0EA g_language data   # u8 display language 0..9 (index into the text tables)
+0x61856 g_font8x16 data   # 8x16 font: 74 x {rows[16], code}
+0x2007E150 g_lcdColOffset data   # LCD column offset (u8)
+0x61D73 g_glyph16 data   # 8x16 bitmaps [n][16]
+0x63E33 g_icon_63E33 data   # icon 24x37
+0x63F86 g_icon_63F86 data   # icon 24x28
+0x640CE g_icon_640CE data   # icon 8x7
+0x640D5 g_icon_640D5 data   # icon 8x7
+0x640F4 g_icon_640F4 data   # icon 24x40
+0x6416C g_icon_6416C data   # icon 48x78
+0x25F7C BatCapacity_Down code   # g_menu handler, installed by (no function) 0x29EA8
+0x25F94 BatCapacity_Up code   # g_menu handler, installed by (no function) 0x29EA8
+0x25FAC Menu_BackToSettings code
+0x25FFC BatParam_Apply code
+0x260A0 Msg_Success code
+0x26170 CountryList_Up code
+0x261D0 CountryList_Down code
+0x26230 EventPage_Back code
+0x2627C EventList_Pages code
+0x26B00 NumStep_Row2or6 code
+0x26B30 BatDischargeDepth_Up code   # g_menu handler, installed by (no function) 0x2A598
+0x26CB0 Menu_SystemInfoPages code   # System Information: four pages
+0x26F98 EpsChangeover_Down code   # g_menu handler, installed by FUN_0003133c
+0x26FB0 EpsChangeover_Up code   # g_menu handler, installed by FUN_0003133c
+0x27A28 FaultRecord_Back code   # clone of EventPage_Back
+0x27A74 FaultRecord_Pages code
+0x27C00 BatAmps_Up code   # g_menu handler, installed by (no function) 0x2A750
+0x27C18 BatOverVProt_Down code   # g_menu handler, installed by (no function) 0x2A874
+0x27C30 BatOverVProt_Up code   # g_menu handler, installed by (no function) 0x2A874
+0x27C48 BatMaxChargeA_Down code   # g_menu handler, installed by (no function) 0x2A99C
+0x27C60 BatMaxChargeA_Up code   # g_menu handler, installed by (no function) 0x2A99C
+0x27C78 BatMaxChargeV_Down code   # g_menu handler, installed by (no function) 0x2AAC0
+0x27C90 BatMaxChargeV_Up code   # g_menu handler, installed by (no function) 0x2AAC0
+0x27D58 BatMinDischargeV_Down code   # g_menu handler, installed by (no function) 0x2AC04
+0x27D70 BatMinDischargeV_Up code   # g_menu handler, installed by (no function) 0x2AC04
+0x27D88 BatLowVProt_Down code   # g_menu handler, installed by (no function) 0x2ADB8
+0x27DA0 BatLowVProt_Up code   # g_menu handler, installed by (no function) 0x2ADB8
+0x27DB8 maybe_TimeDigitEdit_Key code
+0x28608 Password_DigitDown code
+0x286A0 Password_DigitUp code
+0x28770 QvTime_DigitDown code
+0x294DC ForceChargeTime_Back2 code   # g_menu handler, installed by FUN_0002beb8
+0x295F0 WorkModeTiming_Back code   # g_menu handler, installed by (no function) 0x2961C, (no function) 0x2C870
+0x2961C TimingEdit_Open code
+0x299CC WorkModePassive_Back code   # g_menu handler, installed by (no function) 0x299CC
+0x299D4 WorkMode_SelectPassive code
+0x29B08 TouEdit_Open code
+0x29B8C Menu_PeakShaveThresh code   # Peak Shaving Mode -> Discharge Threshold editor
+0x29EA8 Menu_BatCapacity code   # Battery Capacity 1..999 Ah (+2)
+0x29F88 Menu_BackToSettingsList code
+0x2A524 BatteryParam_Back code   # g_menu handler, installed by FUN_00029fcc
+0x2A568 CtDir_Back code
+0x2A598 Menu_BatDischargeDepth code   # Discharge Depth 0..80 % (+0x14)
+0x2A70C BatDischargeDepth_Back code   # g_menu handler, installed by (no function) 0x2A598, (no function) 0x2BFA4
+0x2A750 Menu_BatMaxDischargeA code   # Max Discharge(A) x0.01 (+0xE)
+0x2A844 BatMaxDischargeA_Back code   # g_menu handler, installed by (no function) 0x2A750, (no function) 0x2C444
+0x2A874 Menu_BatOverVProt code   # Over(V)Protection x0.1 (+0xA)
+0x2A96C BatOverVProt_Back code   # g_menu handler, installed by (no function) 0x2A874, (no function) 0x2C4A8
+0x2A99C Menu_BatMaxChargeA code   # Max Charge(A) x0.01 (+8)
+0x2AA90 BatMaxChargeA_Back code   # g_menu handler, installed by (no function) 0x2A99C, (no function) 0x2C50C
+0x2AAC0 Menu_BatMaxChargeV code   # Max Charge(V) x0.1 (+6)
+0x2ABD4 BatMaxChargeV_Back code   # g_menu handler, installed by (no function) 0x2AAC0, (no function) 0x2C570
+0x2AC04 Menu_BatMinDischargeV code   # Min Discharge(V) x0.1 (+0xC)
+0x2AD88 BatMinDischargeV_Back code   # g_menu handler, installed by (no function) 0x2AC04, (no function) 0x2C6C4
+0x2ADB8 Menu_BatLowVProt code   # Low(V)Protection x0.1 (+0x10)
+0x2AF0C BatLowVProt_Back code   # g_menu handler, installed by (no function) 0x2ADB8, FUN_0002c778
+0x2B088 BatBrand_Back code   # g_menu handler, installed by FUN_0002af3c
+0x2B0CC Menu_BatEmptyV code   # Empty Discharged(V) x0.01 (+0x16)
+0x2B1DC BatEmptyV_Back code   # g_menu handler, installed by (no function) 0x2B0CC, (no function) 0x2CF48
+0x2B20C Menu_BatFullV code   # Full Charged(V) x0.01 (+0x18)
+0x2B31C BatFullV_Back code   # g_menu handler, installed by (no function) 0x2B20C, (no function) 0x2CFB4
+0x2B904 CountryNum_UpDown code
+0x2BA64 Menu_Settings_OkAutoTest code   # Settings -> Auto Test
+0x2BA9C Comm_BaudUpDown code   # Baudrate option editor Up/Down
+0x2BADC Control81S1_Apply code   # DSP parameter 0x32 read-modify-write
+0x2BC68 Bat_ApplyCapacity code   # Battery Capacity < 1000 Ah
+0x2BCCC Menu_BatteryParam_Ok code   # copies g_bms (0x44 B) to g_batteryTypeSetting, maps the line to the type code
+0x2BFA4 maybe_BatPctPair_Apply code
+0x2C044 EpsChangeover_Apply code   # Set EPS Changeover Time 1..600 s
+0x2C444 Bat_ApplyMaxDischargeA code   # Max Discharge(A) <= 70.00
+0x2C4A8 Bat_ApplyOverVProt code   # Over(V)Protection <= 59.3 V
+0x2C50C Bat_ApplyMaxChargeA code   # Max Charge(A) <= 65.00
+0x2C570 Bat_ApplyMaxChargeV code   # Max Charge(V) <= 58.9 V
+0x2C6C4 Bat_ApplyMinDischargeV code   # Min Discharge(V) 47.0..52.0 (types 0-5) / 43.5..54.0
+0x2C820 WorkMode_ApplyAuto code   # Work Mode -> Auto
+0x2C870 WorkMode_ApplyTiming code   # Work Mode -> Timing (apply)
+0x2CF48 Bat_ApplyEmptyV code   # Empty Discharged(V) 42.50..54.00
+0x2CFB4 Bat_ApplyFullV code   # Full Charged(V) 47.01..58.90
+0x2D020 Country_ApplyCode code
+0x2D1F8 Comm_ApplyAddr code   # Communication Addr. <= 99 (sets g_sysFlags+1 bit4 when changed)
+0x2D24C Comm_ApplyBaud code   # Baudrate 9600..115200 (default 57600)
+0x2D2C8 Comm_ApplyDataBits code   # Databits 5..8
+0x2D334 Comm_ApplyParity code   # Parity NONE/ODD/EVEN
+0x2D394 Comm_ApplyStopBits code   # Stopbits 1..2
+0x2D4D8 BatEmptyV_Down code   # g_menu handler, installed by (no function) 0x2B0CC
+0x2D4F0 BatEmptyV_Up code   # g_menu handler, installed by (no function) 0x2B0CC
+0x2D508 BatFullV_Down code   # g_menu handler, installed by (no function) 0x2B20C
+0x2D520 BatFullV_Up code   # g_menu handler, installed by (no function) 0x2B20C
+0x2D560 Wizard_CountryStep code   # wizard step 1, country list
+0x2E130 maybe_Wizard_BatteryTypeDown code
+0x2E390 maybe_Wizard_BatteryTypeUp code
+0x2E774 Country_ListOk code
+0x2F1FC Menu_SettingsList code
+0x2F830 EventList_Ok code   # g_menu handler, installed by FUN_0002707c
+0x2F880 Menu_Main_OkEventList code   # main menu item 1
+0x2F8B8 EventList_Ok2 code   # g_menu handler, installed by FUN_0002707c
+0x2F9BC Menu_EventList_Back code   # Back from Event List -> Menu_Main
+0x2FC38 Settings_OkMeterCtrl code   # password, then Meter Control
+0x3008C Home_Back code   # Back from the home screen: main menu
+0x300A0 Settings_OkEpsMode code   # g_menu handler, installed by FUN_000301bc
+0x308D8 Control81S1_Back code   # Back to the auto test menu
+0x30908 Menu_AntiRefluxFromTop code
+0x3096C Menu_AntiRefluxCtrl code   # Anti Reflux Control on/off
+0x30A6C Menu_RefluxPower code   # Reflux Power editor
+0x30B58 AutoTest_Begin code   # start the auto test
+0x30C04 AutoTest_Begin2 code   # the auto test screen from the second menu entry
+0x30CB0 Menu_Settings_OkBattery code   # OK on "Battery Parameter": push nav state, password -> Menu_BatteryParam
+0x30E50 Settings_OkCtCalib code   # password, then CT Calibration
+0x30EDC Menu_CtDirection code   # CT Direction
+0x31008 Menu_PasswordCtDir code
+0x310A8 Menu_ClearEvents code   # g_menu handler, installed by FUN_000301bc
+0x31104 ClearEvents_Back code   # g_menu handler, installed by (no function) 0x310A8
+0x31134 Settings_OkClearEnergy code   # password, then Clear Energy Data
+0x31204 EpsModeCtrl_Open code   # g_menu handler, installed by FUN_000300d8
+0x31298 EpsMode_Back code   # g_menu handler, installed by (no function) 0x31218
+0x3140C EpsChangeover_Back code   # g_menu handler, installed by (no function) 0x2C044, FUN_0003133c
+0x3143C TwoLineSettings_Back code   # g_menu handler, installed by FUN_000300d8
+0x3146C Settings_OkLogicIf code   # password, then Logic interface
+0x314EC LogicIf_Back code   # g_menu handler, installed by FUN_000311c0
+0x3151C Settings_OkSafetyParams code   # password, then Safety Param. Settings
+0x315A8 Settings_OkSetCountry code   # password, then Function To Set Country
+0x31634 CountryUnlock_Back code   # g_menu handler, installed by (no function) 0x26FC8
+0x31664 Settings_OkWorkMode code   # g_menu handler, installed by FUN_000301bc
+0x317E0 WorkMode_Back code
+0x31820 Menu_BackToMain2 code   # Back: pop the selection, main menu
+0x31850 ForceChargeEn_Back code   # g_menu handler, installed by (no function) 0x31AC0, FUN_0002c0ac
+0x318AC Menu_ForceChargeTime code   # Set ForceChargeTime (EEPROM 0x2020/0x2022)
+0x31AC0 Menu_ForceChargeEn code   # Set ForceCharge Enable
+0x31E5C Settings_OkPcc code   # PCC Limit Scheme Config
+0x3216C Menu_PccImportLimit code   # current import limit 1..100 % (g_pccCfg+4)
+0x32258 Menu_PccLimitTime code   # current limit time 1..255 s (g_pccCfg+5)
+0x32344 Menu_PccExportLimit code   # current export limit 1..100 % (g_pccCfg+3)
+0x32430 Menu_PccProtectTime code   # current protect time 1..255 s (g_pccCfg+6)
+0x3251C Menu_PccDeviceType code   # Device type (g_pccCfg+7)
+0x3261C Menu_PccLimitBit code   # PCC Limit bit (g_pccCfg+0 bit0)
+0x32714 Menu_PccLockEnable code   # Lock enable bit (g_pccCfg+0 bit1)
+0x32904 Menu_PccResetFlag code   # Reset flag bit
+0x32A08 Menu_HardAntiRefluxCtrl code   # Hard Anti Reflux Control on/off
+0x32B08 Menu_HardRefluxPower code   # Hard Reflux Power editor
+0x32BF4 Menu_PfTime code   # PF Time Setting editor (4 digits)
+0x32D54 PfTime_Back code   # g_menu handler, installed by (no function) 0x32BF4, FUN_0002c8ac
+0x32E1C Settings_OkCtpvScale code   # password, then CTpv Scale Factor
+0x32E9C Menu_QvTime code   # QV Time Setting editor (2 digits)
+0x32FF0 QvTime_Back code   # g_menu handler, installed by (no function) 0x32E9C, FUN_0002cb68
+0x33044 StartParams_Back code   # g_menu handler, installed by FUN_0002fcc4
+0x33074 Menu_SetTime code
+0x331B0 SetTime_Back code   # g_menu handler, installed by (no function) 0x33074
+0x336E8 AutoTestMenu_Back code   # g_menu handler, installed by FUN_0002b944
+0x33718 Menu_SetCountryLocked code
+0x338B8 Menu_BackToSettings2 code   # Back: pop the selection, settings menu
+0x338E8 Menu_Language code
+0x33A0C Language_Back code   # g_menu handler, installed by FUN_0002d180
+0x33AE0 Menu_CommAddr code
+0x33BEC Menu_CommBaud code
+0x33D20 Menu_CommDataBits code
+0x33DFC Menu_CommParity code
+0x33ED4 Menu_CommStopBits code
+0x33FB0 Settings_OkCommunication code   # g_menu handler, installed by FUN_000301bc
+0x33FE8 Communication_Back code   # g_menu handler, installed by FUN_00033a3c
+0x3447C CommParity_UpDown code   # g_menu handler, installed by (no function) 0x33DFC
+0x56EAC Menu_Nop code   # bx lr: key does nothing
+0x26B60 SystemInfo_Draw code
+0x26FC8 Menu_CountryUnlock code   # "Function To Set Country": unlock the country setting for 1440 minutes
+0x2BB40 AntiReflux_ApplyEnable code   # sets g_antiRefluxEn, sends limits to the DSP (internal link cmd 3)
+0x2BBD4 AntiReflux_ApplyPower code   # sets g_antiRefluxPower, sends limits
+0x2BE50 CtDir_Apply code   # CT Direction: internal link cmd 1, save g_ctDirection
+0x2C31C AntiReflux_ApplyHardEnable code   # sets g_hardRefluxEn, sends limits
+0x2C3B0 AntiReflux_ApplyHardPower code   # sets g_hardRefluxPower, sends limits
+0x2F484 Menu_LogicInterface code   # Logic interface on/off
+0x2FB8C Menu_MeterCtrl code   # Meter Control on/off
+0x30DB8 Menu_CtCalibration code   # CT Calibration editor
+0x31218 EpsMode_Ok code
+0x32858 Menu_PccLockFlagClear code   # Lock flag bit cleared
+0x32D84 Menu_CtpvScale code   # CTpv Scale Factor editor (2 decimals)
+0x2007C04E g_menuLast data   # u8 last line index of the current list
+0x2007C058 g_pwdDigits data   # u8[] password digits being entered (Menu_Password)
+0x2007C05C g_pwdCancelScreen data   # screen function after a wrong password / back (set before Menu_Password)
+0x2007C060 g_pwdOkScreen data   # screen function opened after the right password (set before Menu_Password)
+0x2007C0E7 g_countryCode data   # u8 country / grid standard, EEPROM 0x28 (+0x4028)
+0x10000EAC g_rs485Cfg data   # 12 bytes: Databits/Stopbits/Parity/Baudrate settings, EEPROM 0x1380 (+0x5380)
+0x20081C14 g_numEdit data   # number editor state: +0 max, +4 min, +8 value, +0xC decimals, +0xE col, +0xF row, +0x10 option texts, +0x14 unit string, +0x18 apply callback
+0x2007C172 g_antiRefluxPower data   # u16 Reflux Power (export limit, W), 0..3100, EEPROM 0x1301
+0x2007C174 g_antiRefluxEn data   # u8 Anti Reflux Control on/off, EEPROM 0x1303
+0x2007C176 g_hardRefluxPower data   # u16 Hard Reflux Power (W), 0..3100, EEPROM 0x1304
+0x2007C178 g_hardRefluxEn data   # u8 Hard Anti Reflux Control on/off, EEPROM 0x1306
+0x2007C154 g_ctpvScale data   # u16 CTpv Scale Factor x100 (1.00..5.00), EEPROM 0x130B
+0x2007C156 g_ctDirection data   # u8 CT Direction (0/1), EEPROM 0x1311
+0x2007C160 g_ctCalib data   # u16 CT Calibration, max 300, EEPROM 0x13B1
+0x2007C068 g_logicIf data   # u8 Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A
+0x2007C0F9 g_epsMode data   # u8 EPS Mode Control: 0xAA on, EEPROM 0x35
+0x2007C165 g_forceChargeEn data   # u8 Set ForceCharge Enable: 0xAA on, EEPROM 0x13BB
+0x2007C2C8 g_peakShave data   # struct { u16 chargeThresh, dischargeThresh; } Peak Shaving Mode thresholds (W, 100..2500), EEPROM 0x130D (4 bytes)
+0x10005E90 g_touSchedule data   # Time-of-use Mode: 4 records x 36 bytes, EEPROM 0x1200 + 36n (mirror 0x5200)
+0x2007C24A g_timingCfg data   # Timing Mode: 6 records x 6 bytes, first u16 of each saved at EEPROM 0x2010 + 2n
+0x2007C0E8 g_epsChangeoverTime data   # u16 Set EPS Changeover Time 1..600, EEPROM 0x38
+0x10005204 g_energyStats data   # energy counters [period][8] u32 (40-byte records): period 0 Today, 1 Week, 2 Month, 3 Year, 4 Lifetime; field 1 PV production, 2 PV self-use, 3 export, 5 load, 6 load self-use, 7 import (0, 4 unlabelled); EEPROM 0x2200 + 40n (+0x4000)
+0x2007C0ED g_energyCalib data   # u8[8] per-field scale factors in % applied to g_energyStats for display / Modbus; EEPROM 0x13B3 (8 bytes)
+0x62F88 g_energyPeriodNames data   # {idx, text[10]} x 6: Today, Week, Month, Year, Lifetime
+0x63064 g_energyRowLabels data   # {text[10], info, w} 48-byte rows; info low byte = g_energyStats field
+0x2007C0DA g_accessLevel data   # u8 set by the password check: 1 user, 2 / 3 higher levels
+0x2007C0DB g_userPassword data   # 4 digits, EEPROM 0x23 (+0x4023); accepted unless device flags disable it
+0x2007C0DF g_password2 data   # 4 digits for access level 2, set at start-up by FUN_00034674
+0x2007C0E3 g_password3 data   # 4 digits for access level 3, set at start-up by FUN_00034674
+0x100051D0 g_navSel data   # struct { u8 depth; u8 sel[]; } line-selection stack (max 9; Back restores g_menuSel)
+0x100051A4 g_navScr data   # struct { u8 depth; void (*scr[])(void); } screen stack (max 9; Back re-enters g_curScreen)
+0x2007C048 g_curScreen data   # current screen (installer function pointer); pushed on g_navScr by OK handlers
+0x2007CAD0 g_txtMainMenu data   # const char *[5][10]: Enter Setting, Event List, System Information, Software Update, Energy Statistic
+0x2007C2CC g_txtBaud data   # const char *[5]: 9600 .. 115200bps (Baudrate options)
+0x2007C2E0 g_txtParity data   # const char *[3]: NONE, ODD, EVEN (Parity options)
+0x2007C050 g_uiPeriodicFn data   # function run periodically by the UI task (auto test step, standby page...)
+0x2007C064 g_pfTime data   # u16 PF Time Setting 0..1000 (CEI 0-21 autotest menu), EEPROM 0x3B
+0x2007C066 g_qvTime data   # u8 QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D
+0x2007C228 g_digitEdit data   # u8 digits of the digit-by-digit editors (PF time: 4 digits at +0; QV time: 2 at +8)
+0x2007C230 g_digitEdit2 data   # u8 digits of the QV Time Setting editor (2 BCD digits)
+0x10005164 g_dspParamBuf data   # parameter buffer for the DSP parameter read/write (FUN_00023cbc / FUN_000240c4, id 0x32 = 81.S1)
+0x2007C212 g_ctrl81S1 data   # u8 Control 81.S1 choice
+0x2007C234 g_forceChargeTime data   # u16[4] Set ForceChargeTime fields, EEPROM 0x2020.. (FUN_0004f8f8)
+0x62270 g_forceChargeTimeEdit data   # const {u8 col, row; u16 min, max; u16 pad; const char *unit;}[4] editor descriptors
+0x2007C16C maybe_g_forceChargeState data   # 6 bytes, EEPROM 0x13A0 (force charge request state)
+0x2007C0EB g_sofarFc44Value data   # u8 10..15 set by Sofar FC 0x44 (only stored and echoed); EEPROM 0x2A
+0x2007C0F8 g_wizardDone data   # 0x55 = setup wizard done, EEPROM 0x33
+0x2007C0F6 g_sofarFc47Value data   # u16 <= 500 or 0xAAAA set by FC 0x47, read by FC 0x48 (only stored); EEPROM 0x2E
+0x2007C0A3 g_sofarFc36Value data   # u8 0..2 or 0xAA set by FC 0x36, read by FC 0x35 (only stored); EEPROM 0x27
+0x2007C152 maybe_g_nightlyJumpDone data   # 1 = the once-a-day bootloader jump is done; re-armed 00:00..00:04; EEPROM 0x130A
+0x2007C17E g_forceChargeDue data   # 1 after 43200 minutes (30 days) below 95 % SOC; EEPROM 0x13BC
+0x2007C0FB g_countryValid data   # u8 0xA5 = country code set, EEPROM 0x37
+0x2007C110 g_yearRecIdx data   # yearly record ring index 0..19, EEPROM 0x13E
+0x2007C102 g_versionEe16 data   # 4 version characters, EEPROM 0x16
+0x2007E088 g_txtSysInit data   # text table: System Initializing...
+0x256E0 MemAllEqual code   # (p, n, v): 1 if all n bytes equal v
+0x5A32C g_gbGlyphIdx data   # u16[]: GB2312 (rows A1..A9, B0..F7) -> index into g_font16x16
+0x5DFEC g_asciiGlyphIdx data   # u8[128]: ASCII -> index into g_font8x16
+0x5E06C g_font16x16 data   # 16x16 glyphs, 34 bytes each (rows[16][2] + 2)
+0x2007CE68 g_txtPccExport data   # text table: current export limit
+0x2007CE90 g_txtPccImport data   # text table: current import limit
+0x2007CEB8 g_txtPccLimitTime data   # text table: current limit time
+0x2007CEE0 g_txtPccProtectTime data   # text table: current protect time
+0x2007C878 g_optLimitBit data   # const char *[lang][2] option texts
+0x2007C918 g_optLockEnable data   # const char *[lang][2] option texts
+0x2007C8C8 g_optDeviceType data   # const char *[lang][2]: domestic / non-domestic
+0x2007C968 g_optResetFlag data   # const char *[lang][2] option texts
+0x2007CE18 g_txtPccLimitBit data   # text table: PCC Limit bit
+0x2007CF08 g_txtPccLockEnable data   # text table: Lock enable bit
+0x2007CE40 g_txtPccDeviceType data   # text table: Device type
+0x2007CF30 g_txtPccResetFlag data   # text table: Reset flag bit
+0x2007C9B8 g_optLockFlagClear data   # const char *[lang][2] option texts
+0x2007CF58 g_txtPccLockFlagClear data   # text table: Lock flag bit cleared
+0x2007CE18 g_txtPccItemsA data   # text tables x7 (PCC list items 1..7)
+0x2007CF30 g_txtPccItemsB data   # text tables x3 (PCC list items 8..10)
+0x2007D2A0 g_txtComm data   # text tables x5: Communication Addr., Baudrate, Databits, Parity, Stopbits
+0x1000001E g_pwdShown data   # u8[4] glyph indices of the password digits on screen (14 = blank)
+0x2007C04D g_homeSel data   # home screen selection
+0x2007DAC0 g_txtEventMenu data   # text tables x2: Current EventList, ...
+0x2007CBE8 g_txtAutoTest data   # text tables x5: Autotest Fast, Autotest STD, PF Time Setting, QV Time Setting, Control 81.S1
+0x2007C6C0 g_txtWorkMode data   # text tables x5: Auto, Time-of-use, Timing, Passive, Peak Shaving Mode
+0x2007CFA8 g_txtSettings data   # text tables x19: Menu_Settings items (Battery Parameter ...)
+0x2007CD50 g_txtAntiRefluxCtrl data   # text table: Anti Reflux Control
+0x2007CDA0 g_txtHardAntiRefluxCtrl data   # text table: Hard Anti Reflux Control
+0x2007CD78 g_txtRefluxPower data   # text table: Reflux Power
+0x2007CDC8 g_txtHardRefluxPower data   # text table: Hard Reflux Power
+0x2007C0B4 likely_g_lastDateStamp data   # BCD date/time of the last day roll-over, EEPROM 0x57
+0x10001684 g_eventLogState data   # event log EEPROM state {sum, val (ring index), time, ...}
+0x10001695 g_eeRec107D data   # EEPROM record ring state at 0x107D {sum, val, ...}
+0x100016A0 g_eeRec10BE data   # EEPROM record ring state at 0x10BE {sum, val, ...}
+0x2007C35C g_eventRingHead data   # first record of the event ring (0..99)
+0x5A111 g_dowMonthOffset data   # const u8[] day-of-week month offsets
+0x100003FC g_eventRecCount data   # number of valid event records
+0x10000E08 g_autoTestDspParams data   # DSP parameter block 0x30 (32 bytes) used by the auto test
+0x10000E28 g_rtcReadBuf data   # two RTC reads compared (14 bytes)
+0x10000FCC g_eventRecs data   # event records, 100 x 8 bytes (code, BCD date / time)
+0x59DCC k_fwSignature data   # "P01651951.1301.1325" (firmware signature)
+0x6365F k_txtStartAutoTest data   # "Start AutoTest..."
+0x62217 k_defaultLastDate data   # default for EEPROM 0x57
+0x10000FB4 g_energyStatsAtStart data   # g_energyStats values at the start of the delta period
+0x2007C0D0 g_runTime6D data   # run-time counter in g_runClock+0xE (EEPROM 0x6D)
+0x2007C118 likely_g_pvEnergyTotalPrev data   # previous total, used for the 50-unit jump check at start-up
+0x2007C11C g_energyTotalB data   # 32-bit total of the daily counter at status +0x52, EEPROM 0x19B
+0x2007C120 g_energyTotalBPrev data   # previous g_energyTotalB (start-up jump check)
+0x2007C124 g_energyTotalC data   # 32-bit total of the daily counter at status +0x54, EEPROM 0x1A3
+0x2007C128 g_energyTotalCPrev data   # previous g_energyTotalC (start-up jump check)
+0x2007C13C g_energyTotalBBase data   # g_energyTotalB before today, EEPROM 0x19F
+0x2007C140 g_energyTotalCBase data   # g_energyTotalC before today, EEPROM 0x1A7
+0x10000EC6 likely_g_energyHourly data   # u16[24]
+0x10000EF6 likely_g_energyDaily data   # u16[31]
+0x10000F34 likely_g_energyMonthly data   # u32[12]
+0x10000F64 likely_g_energyYearly data   # u32[20]
+0x2007C0C8 g_runTime69 data   # run-time counter in g_runClock+6 (EEPROM 0x69)
+0x2007C0D8 g_countryUnlockMin data   # country setting unlocked for this many minutes (1440 after "Function To Set Country"); EEPROM 0x71
+0x2007C114 likely_g_pvEnergyTotal data   # total PV energy (Modbus block 0x6003), EEPROM 0x18F; = today + g_pvEnergyTotalBase
+0x2007C12C likely_g_pvEnergyHoursSum data   # sum of today's hourly PV values
+0x2007C130 likely_g_pvEnergyMonthBase data   # PV energy of this month up to yesterday
+0x2007C134 likely_g_pvEnergyYearBase data   # PV energy of this year up to yesterday
+0x2007C138 likely_g_pvEnergyTotalBase data   # total PV energy before today, EEPROM 0x193
+0x2007C144 maybe_g_pvEnergyTodaySaved data   # today's PV energy at the last save, EEPROM 0x197
+0x10000E38 g_bcdScratch data   # BCD digits scratch (BinToBcd16 output for the CSV writers)
+0x2007C213 g_msgRow data   # text row of the status messages
+0x2007DF20 g_unk_2007df20 data
+0x63FDA k_iconC data   # 32-px status icon
+0x64016 k_iconA data   # 32-px status icon
+0x64052 k_iconB data   # 32-px status icon
+0x64092 k_iconBlank data   # 32-px status icon (blank)
+0x2007E151 g_iconBlink data
+0x63697 k_txtOk27S1 data   # "(OK) Test 27.S1"
+0x636A7 k_txtOk27S2 data   # "(OK) Test 27.S2"
+0x636B7 k_txtOk81oS1 data   # "(OK) Test 81>.s1"
+0x10000DC8 likely_g_autoTestVoltLimits data   # auto test voltage limits read from the DSP (big-endian u16)
+0x2007C074 likely_g_at59S2Value data   # auto test 59.S2: trip value (result page 2)
+0x2007C076 likely_g_at59S2Time data   # auto test 59.S2: trip time
+0x2007C078 likely_g_at27S1Value data   # auto test 27.S1: trip value (result page 3)
+0x2007C07A likely_g_at27S1Time data   # auto test 27.S1: trip time
+0x2007C07C likely_g_at27S2Value data   # auto test 27.S2: trip value (result page 4)
+0x2007C07E likely_g_at27S2Time data   # auto test 27.S2: trip time
+0x63687 k_txtOk59S2 data   # "(OK) Test 59.S2"
+0x636C8 k_txtOk81oS2 data   # "(OK) Test 81>.s2"
+0x636D9 k_txtOk81uS1 data   # "(OK) Test 81<.s1"
+0x636EA k_txtOk81uS2 data   # "(OK) Test 81<.s2"
+0x10000DE8 likely_g_autoTestFreqLimits data   # auto test frequency limits read from the DSP (big-endian u16)
+0x2007C070 likely_g_at59S1Value data   # auto test 59.S1: trip value (result page 1)
+0x2007C072 likely_g_at59S1Time data   # auto test 59.S1: trip time
+0x2007C080 likely_g_at81oS1Value data   # auto test 81>.S1: trip value (result page 5)
+0x2007C082 likely_g_at81oS1Time data   # auto test 81>.S1: trip time
+0x2007C084 likely_g_at81oS2Value data   # auto test 81>.S2: trip value (result page 6)
+0x2007C086 likely_g_at81oS2Time data   # auto test 81>.S2: trip time
+0x2007C088 likely_g_at81uS1Value data   # auto test 81<.S1: trip value (result page 8)
+0x2007C08A likely_g_at81uS1Time data   # auto test 81<.S1: trip time
+0x2007C08C likely_g_at81uS2Value data   # auto test 81<.S2: trip value (result page 9)
+0x2007C08E likely_g_at81uS2Time data   # auto test 81<.S2: trip time
+0x2007C090 likely_g_at81oS2bTime data   # auto test 81>.S2, second limit: trip time
+0x2007C092 likely_g_at81uS2bTime data   # auto test 81<.S2, second limit: trip time
+0x2007C094 likely_g_at81uS2bValue data   # auto test 81<.S2, second limit: trip value (result page 10)
+0x2007C096 likely_g_at81oS2bValue data   # auto test 81>.S2, second limit: trip value (result page 7)
+0x63795 k_txtFastAutoTestOk data   # "Fast AutoTest OK!"
+0x637A7 k_txtStdAutoTestOk data   # "STD AutoTest OK! "
+0x10000024 g_txtEvents data   # event texts [code - 1][language]
+0x100012EC g_activeEventRecs data   # event records of the active events (8 bytes each)
+0x2007C358 maybe_g_activeEvents data   # active event list state {count, idx}
+0x2007D430 g_txtSysInfo data   # system info / event list label texts [n][language]
+0x2007E060 g_txtNoEvents data   # "No Events!", " System Initializing... "
+0x100003FD g_eventListView data   # event list view (0 / 1)
+0x2007D408 g_txtEventHeader data   # "EventID   TrigTime"
+0x2007F0E8 g_dateGlyphs data   # date glyph line of an event record
+0x1000152C g_unk_1000152c data
+0x2007DEF8 g_unk_2007def8 data
+0x2007DF48 g_unk_2007df48 data
+0x2007DF70 g_unk_2007df70 data
+0x2007DF98 g_unk_2007df98 data
+0x2007DFC0 g_txtStatusMsgs data   # [0] "None", [1] "Communicate Fail", ...
+0x63BCC k_batLevelIcon0 data   # 24-px battery level icon
+0x63C47 k_batLevelIcon1 data   # 24-px battery level icon
+0x63CC2 k_batLevelIcon2 data   # 24-px battery level icon
+0x63D3D k_batLevelIcon3 data   # 24-px battery level icon
+0x63DB8 k_batLevelIcon4 data   # 24-px battery level icon
+0x2007CA08 g_unk_2007ca08 data
+0x2007C3D0 g_batNamesAzzurro data   # AZZURRO battery names [type][language]
+0x2007C408 g_batNamesDefault data   # default battery names [type][language]
+0x2007C440 g_batNamesTrina data   # Trina battery names [type][language]
+0x2007C158 g_phasePowerR data   # phase power R (signed)
+0x2007C15A g_phasePowerS data   # phase power S (signed)
+0x2007C15C g_phasePowerT data   # phase power T (signed)
+0x2007D660 g_txtCountries data   # country names
+0x2007D868 g_txtInvalidCountry data   # "Invalid Country Code!"
+0x2007E010 g_txtEnabled data   # "Enabled" / "Disabled"
+0x10001568 g_unk_10001568 data
+0x2007DE58 g_unk_2007de58 data
+0x1000147C g_activeEventCodes data   # active event codes (50 bytes, 0xAA = free)
+0x2007DE80 g_unk_2007de80 data
+0x2007DEA8 g_unk_2007dea8 data
+0x2007DED0 g_unk_2007ded0 data
+0x2007DCF0 g_txtInputPassword data   # "Input Password!"
+0x2007DD18 g_unk_2007dd18 data
+0x2007DE08 g_txtLeadLag data   # "Leading" / "Lagging"
+0x100016AC g_meterScale data   # meter {ratio, power}
+0x2007C17A g_meterPowerW data   # meter power (W) sent to the DSP
+0x2007C17D g_meterType data   # meter type 0x55 / 0x5A
+0x20080748 g_meterProto data   # meter protocol settings (addr, registers...)
+0x5A0FE k_bcdDaysInMonth data
+0x10000E48 g_fc38Data data   # data block stored by Sofar FC 0x38, EEPROM 0xB01
+0x2007C0A4 g_fc38Len data   # length of the FC 0x38 data block, EEPROM 0xB00
+0x100014CC g_dspTripFlags data   # trip flags from the DSP (events: second flag of Event_Raise)
+0x100015EC g_bmsAlarmMask data   # second flag set for the BMS events (Event_Raise)
+0x2007C168 g_eventMask168 data   # second flag set for the derating events
+0x2007C16A g_eventMask16A data   # second flag set for the communication events
+0x62E8C k_batTypes data   # battery types {code, name}
+0x62D74 k_txtDspM data   # "DSPM"
+0x62D79 k_txtDspS data   # "DSPS"
+0x2007C18E g_forceChargeActive data   # force charge running (due, enabled, inside the time window)
+0x2007C1B8 g_forceChargeReqNew data
+0x2007C1B9 g_forceChargeReqOld data
+0x2007C23C g_forceChargeStart data   # force charge start (BCD hhmm)
+0x2007C23E g_forceChargeEnd data   # force charge end (BCD hhmm)
+0x2007C26E g_forceChargeTimeEe data   # force charge start / end (BCD hh:mm) as saved, EEPROM 0x2020 / 0x2022
+0x2007C35D g_faultOutTimer data
+0x62D7E k_pathDspMHex data   # "/ES3000firmware/DSPM.hex"
+0x62D98 k_pathDspSHex data   # "/ES3000firmware/DSPS.hex"
+0x62DB2 k_pathDspMBin data   # "/ES3000firmware/DSPM.bin"
+0x62DCC k_pathDspSBin data   # "/ES3000firmware/DSPS.bin"
+0x2007D9F8 g_txtUpdateDsp2Fail data   # "Update DSP2 Fail!"
+0x2007DA20 g_txtUpdateDsp1Fail data   # "Update DSP1 Fail!"
+0x2007DA48 g_txtUpdateDsp2Ok data   # "Update DSP2 Success!"
+0x2007DA70 g_txtUpdateDsp1Ok data   # "Update DSP1 Success!"
+0x10000000 g_wdtFeedEnable data   # 0 = stop feeding the watchdog (reset)
+0x2007C247 g_wizardStep data   # setup wizard step (index into k_wizardSteps)
+0x2007C248 g_wizardNumStep data   # setup wizard numeric step (index into k_wizNumSteps)
+0x59DE0 k_fwVersion data   # "V360"
+0x2007DCC8 g_txtSuccess data   # "Success"
+0x2007DD40 g_txtFail data   # "Fail"
+0x2007E188 g_uart1Ring data   # UART1 ring buffers
+0x2007C1FD g_uart0RxTimeout data   # UART0 receive timeout counter
+0x2007C1FE g_uart0RxState data   # UART0 receive state
+0x2008075C OSEventTbl data   # uC/OS-II
+0x20080B9C OSFlagTbl data   # uC/OS-II
+0x20080C50 OSTaskStatStk data   # uC/OS-II
+0x20081050 OSTaskIdleStk data   # uC/OS-II
+0x20081550 OSTCBTbl data   # uC/OS-II
+0x200819C8 OSMemTbl data   # uC/OS-II
+0x20081AF4 OSQTbl data   # uC/OS-II
+0x2007C3BC OSMemFreeList data   # uC/OS-II
+0x2007C388 OSCPUUsage data   # uC/OS-II
+0x183DC OSTaskIdleHook code   # port hook
+0x18384 OS_TaskEntry code   # port: task entry trampoline (asm)
+0x2007C166 g_unk_2007c166 data
+0x62213 k_defaultUserPassword data
+0x622D1 k_pathInsulation data   # "/Insulation.txt"
+0x622A0 k_pathSafetyStart data   # "/SafetySTART.txt"
+0x622B1 k_pathSafetyVolt data   # "/SafetyVolt.txt"
+0x622C1 k_pathSafetyFreq data   # "/SafetyFreq.txt"
+0x2007DB10 g_txtEpsMode data   # EPS mode title / list
+0x2007C1F8 g_ilinkSendErrs data   # consecutive send errors (InternalLink_SendFrame)
+0x2007E46A g_ilinkTx data   # internal link tx frame
+0x2007C1F9 g_ilinkSendErrs2 data   # consecutive send errors (ILink_SendFrame2)
+0x2007D110 g_txtLogicIf data   # "Logic interface"
+0x2007D278 g_txtMeterCtrl data   # "Meter Control"
+0x2007D1B0 g_txtCtpvScale data   # "CTpv Scale Factor"
+0x2007DB38 g_txtEps data   # EPS texts ("Set EPS Changeover Time", ...)
+0x2007C580 g_txtBatMaxDischargeA data   # "Max Discharge(A)"
+0x2007C508 g_txtBatMaxChargeA data   # "Max Charge(A)", ...
+0x2007C530 g_txtBatOverVProt data   # "Over(V)Protection"
+0x2007C4B8 g_txtBatCapacity data   # "Battery Capacity"
+0x2007C5F8 g_txtBatEmptyV data   # "Empty Discharged(V)"
+0x2007C620 g_txtBatVoltLimits data   # "Empty Discharged(V)", "Full Charged(V)"
+0x2007C558 g_txtBatMaxChargeV data   # "Max Charge(V)"
+0x2007C5D0 g_txtBatMinDischargeV data   # "Min Discharge(V)"
+0x2007C5A8 g_txtBatLowVProt data   # "Low(V)Protection", "Min Discharge(V)", ...
+0x2007C4E0 g_txtBatDischargeDepth data   # "Discharge Depth"
+0x2007CD00 g_txtForceCharge data   # "Set ForceCharge Enable" / "... Time" texts
+0x28C58 maybe_PowerPage_DrawStandby code
+0x2007C0FC g_menuTimeout data   # menu timeout (ticks), 0 = stay
+0x2007D1D8 g_txtCtDirection data   # "CT Direction"
+0x2007CB98 g_txt81S1 data   # "Enable 81.S1", "Disable 81.S1"
+0x2007C2F0 g_listPage data
+0x2007C2F1 g_listPageShown data
+0x2007C22C g_pfTimeGlyphs data   # PF time editor glyphs
+0x2007C232 g_qvTimeGlyphs data   # QV time editor glyphs
+0x2007DD68 g_txtSuccess2 data   # "Success"
+0x62224 k_txtClearProd data   # "ClearProd"
+0x2007C108 g_versionDigits data   # two version numbers as ASCII digits (device info)
+0x62450 k_wizardSteps data   # setup wizard: {screen fn, title[11 languages]}
+0x10005114 g_dateEditDigits data   # date / time editor digits
+0x10000420 g_bmsUpdateStarted data   # BMS update running
+0x2007D890 g_txtSdFault data   # "SD Card Fault!", "Start Update"
+0x2007D8E0 g_txtBmsUpdate data   # "Start Update BMS", "Updating ARM...", ...
+0x2007D9D0 g_txtBmsUpdateOk2 data   # "Update BMS Success!"
+0x2007DA98 g_txtBmsUpdateOk data   # "Update BMS Success!"
+0x6223A k_pathArmHex data   # "/ES3000firmware/ARM.hex"
+0x62254 k_pathArmBin data   # "/ES3000firmware/ARM.bin"
+0x2007C0A2 g_armUpdateFlag data   # ARM update flag, EEPROM 0x2000 (0xA5 requested, 0xAA pending, 0x55 none)
+0x2007D8B8 g_txtStartUpdate data   # "Start Update", "Start Update BMS"
+0x2007D958 g_txtUpdating data   # "Start Update", "Updating ARM...", "Update ARM Fail!"
+0x2007D9A8 g_txtUpdateArmFail data   # "Update ARM Fail!", "Update BMS Fail!"
+0x2007C788 g_txtUpdate data   # "Update(PCS)", "Update(BMS)", TOU rules
+0x1000043D g_touEditIdx data   # index of the time-of-use record being edited
+0x10005F20 g_touEditRec data   # time-of-use record being edited (36 bytes)
+0x633A4 k_touEditFields data   # time-of-use editor fields {row, col, unit}
+0x10000560 g_txtTouOptions data   # time-of-use editor option texts
+0x10005F44 g_touEditDigits data   # time-of-use editor digits (hh mm hh mm pppp per row)
+0x2007C21F g_unk_2007c21f data
+0x2007CD50 g_txtAntiReflux data   # anti-reflux menu texts
+0x622F0 k_timingLabels data
+0x2007C17C g_unk_2007c17c data
+0x2007DDB8 g_txtSetDisable data   # "Set Disable!", "Battery Paras set complete!"
+0x637BC k_countries data   # country list {name, ...}
+0x2007E128 g_txtLanguages data   # language names
+0x2007D368 g_txtStartParams data   # "Set START Parameters", "Set Safety Voltage", ...
+0x2007C2EE g_textListPage data
+0x2007C2EF g_textListPageShown data
+0x6364D k_txtTestFail data   # "Testfail"
+0x2007D020 g_txtSetCountry data   # "Set Country"
+0x10000888 uart_data data   # NXP UART callbacks [4] x {Tx,Rx,AB,Err}
+0x2007C00C pfnModemCbs data   # NXP UART1 modem callback
+0x2007C1EC g_uart0TxIntStat data   # UART0 TX interrupt state
+0x10000001 g_uart1TxIntStat data
+0x10004E98 g_uart3Ring data   # UART3 ring buffers
+0x2007C1FA g_uart3TxIntStat data
+0x2007E4F8 g_uart0Ring data   # UART0 ring buffers
+0x4E7F0 UART1_IntErr code
+0x4E7F4 UART1_IntReceive code
+0x4F070 UART0_IntErr code
+0x4F074 UART0_IntReceive code
+0x4EA94 UART3_IntErr code
+0x4EA98 UART3_IntReceive code
+0x2007C008 g_timer1Cnt1 data   # TIMER1 interrupt counter (wraps at 15)
+0x2007C00A g_timer1Cnt2 data   # TIMER1 interrupt counter (wraps at 15)
+0x5A324 k_defaultClock data   # default BCD clock
+0x2007C09E g_clockMinSecEe data   # BCD min:sec saved at EEPROM 0x7FFC
+0x2007C187 g_rtcType data   # RTC type: 0 internal, 1 external chip
+0x2007C1FC g_uart0TxLen data   # UART0 reply length
+0x2007C2F4 g_sysInfoRefreshCnt data
+0x2007E708 g_uart0RxBuf data   # UART0 frame
+0x2007E79E g_uart0TxBuf data   # UART0 reply
+0x2007E878 g_csvLine data   # CSV / log line being built (length g_csvLen)
+0x180E2 __scatterload_null code   # armlib c_w:!!!scatter
+0x18108 __decompress code   # armlib c_w:!!dczerorl2
+0x18164 __scatterload_zeroinit code   # armlib c_w:!!handler_zi
+0x18186 _printf_p code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000002
+0x1818C _printf_f code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000003
+0x18192 _printf_e code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000004
+0x18198 _printf_g code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000005
+0x1819E _printf_a code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000006
+0x181A4 _printf_ll code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000007
+0x181AE _printf_i code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000008
+0x181B4 _printf_d code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000009
+0x181BA _printf_u code   # armlib c_w:.ARM.Collect$$_printf_percent$$0000000A
+0x181C0 _printf_o code   # armlib c_w:.ARM.Collect$$_printf_percent$$0000000B
+0x181C6 _printf_x code   # armlib c_w:.ARM.Collect$$_printf_percent$$0000000C
+0x181CC _printf_lli code   # armlib c_w:.ARM.Collect$$_printf_percent$$0000000D
+0x181D2 _printf_lld code   # armlib c_w:.ARM.Collect$$_printf_percent$$0000000E
+0x181D8 _printf_llu code   # armlib c_w:.ARM.Collect$$_printf_percent$$0000000F
+0x181DE _printf_llo code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000010
+0x181E4 _printf_llx code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000011
+0x181EA _printf_l code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000012
+0x181F4 _printf_c code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000013
+0x181FA _printf_s code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000014
+0x18200 _printf_lc code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000015
+0x18206 _printf_ls code   # armlib c_w:.ARM.Collect$$_printf_percent$$00000016
+0x1820C getenv code   # armlib c_w:.text
+0x18212 __rt_lib_init_heap_1 code   # armlib c_w:.ARM.Collect$$libinit$$00000005
+0x1821A __rt_lib_init_lc_common code   # armlib c_w:.ARM.Collect$$libinit$$0000000F
+0x18220 __rt_lib_init_lc_ctype_1 code   # armlib c_w:.ARM.Collect$$libinit$$00000012
+0x1822C __rt_lib_init_lc_numeric_1 code   # armlib c_w:.ARM.Collect$$libinit$$00000016
+0x18236 __rt_lib_init_return code   # armlib c_w:.ARM.Collect$$libinit$$00000033
+0x1823A __rt_lib_shutdown_return code   # armlib c_w:.ARM.Collect$$libshutdown$$00000012
+0x186AC _printf_int_dec code   # armlib c_w:.text
+0x189A8 _memcpy_lastbytes code   # armlib c_w:.text
+0x18A14 _memcpy_lastbytes_aligned code   # armlib c_w:.text
+0x18A44 _memset code   # armlib c_w:.text
+0x18A88 _memset_w code   # armlib c_w:.text
+0x18C80 __Heap_Alloc code   # armlib c_w:.text
+0x18C82 __Heap_Free code   # armlib c_w:.text
+0x18C84 __Heap_Realloc code   # armlib c_w:.text
+0x18C90 __use_no_heap code   # armlib c_w:.text
+0x18C92 __I$use$heap code   # armlib c_w:.text
+0x18C94 _terminate_user_alloc code   # armlib c_w:.text
+0x18C96 _init_user_alloc code   # armlib c_w:.text
+0x18CBA __Heap_Broken code   # armlib c_w:.text
+0x18D28 __Heap_DescSize code   # armlib c_w:.text
+0x18E02 _printf_charcount code   # armlib c_w:.text
+0x18E2C _printf_input_char code   # armlib c_w:.text
+0x18E66 _snputc code   # armlib c_w:.text
+0x18E76 _printf_cs_common code   # armlib c_w:.text
+0x18E8A _printf_char code   # armlib c_w:.text
+0x18E9A _printf_string code   # armlib c_w:.text
+0x18F60 _printf_longlong_dec code   # armlib c_w:.text
+0x18FDC _printf_longlong_oct_internal code   # armlib c_w:.text
+0x1901E _printf_int_oct$ll code   # armlib c_w:.text
+0x19036 _printf_ll_oct$int code   # armlib c_w:.text
+0x1904C _printf_hex_common code   # armlib c_w:.text
+0x190A2 _printf_int_hex$int$ll$ptr code   # armlib c_w:.text
+0x190BE _printf_ll_hex$int$ll$ptr code   # armlib c_w:.text
+0x190CA _printf_hex_ptr$int$ll$ptr code   # armlib c_w:.text
+0x191A6 __lib_sel_fp_printf code   # armlib c_w:.text
+0x19358 _printf_fp_dec_real code   # armlib c_w:.text
+0x195C4 _printf_fp_hex_real code   # armlib c_w:.text
+0x198C0 _printf_lcs_common code   # armlib c_w:.text
+0x198D4 _printf_wchar code   # armlib c_w:.text
+0x198E4 _printf_wstring code   # armlib c_w:.text
+0x19B16 __sig_exit code   # armlib c_w:.text
+0x19C7C _d2e_denorm_low code   # armlib c_w:CL$$btod_d2e_denorm_low
+0x19CC2 _d2e_norm_op1 code   # armlib c_w:CL$$btod_d2e_norm_op1
+0x18242 __rt_entry_li code   # armlib c_w:.ARM.Collect$$rtentry$$0000000A
+0x18246 __rt_entry_main code   # armlib c_w:.ARM.Collect$$rtentry$$0000000D
+0x1824E __rt_exit code   # armlib c_w:.ARM.Collect$$rtexit$$00000000
+0x18250 __rt_exit_ls code   # armlib c_w:.ARM.Collect$$rtexit$$00000003
+0x18254 __rt_exit_exit code   # armlib c_w:.ARM.Collect$$rtexit$$00000004
+0x594F6 ddiv_entry code   # armlib fz_ws:x$fpl$ddiv
+0x59A10 __fpl_dretinf code   # armlib fz_ws:x$fpl$dretinf
+0x59A2A _fadd1 code   # armlib fz_ws:x$fpl$fadd
+0x59CCE __fpl_fretinf code   # armlib fz_ws:x$fpl$fretinf
+0x59CD8 __aeabi_fsub code   # armlib fz_ws:x$fpl$fsub
+0x59CE6 _fsub1 code   # armlib fz_ws:x$fpl$fsub
+0x59DC2 _printf_fp_dec code   # armlib fz_ws:x$fpl$printf1
+0x59DC6 _printf_fp_hex code   # armlib fz_ws:x$fpl$printf2
+0x10000874 OSCriticalNesting data   # uC/OS port: critical section nesting count (BASEPRI), saved in each task frame
+0x18330 OS_SvcEnterCritical code   # SVC op 2
+0x18350 OS_SvcExitCritical code   # SVC op 3
+0x18370 OS_SvcSetPrivileged code   # SVC op 4: CONTROL = 0
+0x10007800 Heap_Mem data   # startup HEAP area (0x200)
+0x10007A00 Stack_Mem data   # startup STACK area (0x400; initial SP 0x10007E00)
+0x100053EE g_hexText data   # hex text being converted (DSP upgrade file)
+0x2007C098 g_autoTestCount data   # auto test counter, EEPROM 0x2C
+0x2007C1F4 g_ilinkReq81Errs data
+0x2007E398 g_ilinkRx data   # internal link rx frame
+0x2007C1F3 g_ilinkReq80Errs data
+0x2007C1F5 g_ilinkReq82Errs data
+0x2007C1F6 g_ilinkReq83Errs data
+0x2007C1F7 g_ilinkReq84Errs data
+0x2007C1F1 g_ilinkReq50Errs data
+0x2007C1F2 g_ilinkReq40Errs data
+0x10005F68 g_adcMv data   # ADC channels 0,1,2,3,5 in mV
+0x2007C2B4 g_passiveSnap data   # PassiveSnap_t (PassiveCtrl_Snapshot)
+0x2007C067 g_logicIfState data   # logic interface input state 0x55 / 0x66 (sent to the DSP)
+0x2007C1B6 g_pin29HighCnt data
+0x2007C1B7 g_pin29LowCnt data
+0x2007C069 likely_g_logicIfExportPct data   # logic interface (DRM) power limit 1 in % (100 = none), sent to the DSP
+0x2007C06A likely_g_logicIfImportPct data   # logic interface (DRM) power limit 2 in % (100 = none), sent to the DSP
+0x10005474 g_batUpgState data   # BMS firmware updater state block
+0x10005CD8 g_bmsFileInfo data   # FILINFO of the BMS update file
+0x2007C364 g_bmsFileSize data   # BMS update file size
+0x2007C368 g_bmsUpdatePct data   # BMS update progress (%)
+0x2007C36D g_bmsUpdatePctShown data   # BMS update progress last shown
+0x62E38 app/bat_upg.c:.constdata data   # BatUpg_FlashApp path template "/ES3000firmware/" [40]
+0x62DE6 k_bmsAppPattern data   # "GTX5000S_APP*.bin"
+0x62E0C k_bmsCorePattern data   # "GTX5000S_CORE*.bin"
+0x1000041F g_bmsUpdateRunning data   # BMS update running
+0x2007C36E g_bmsFileVersion data   # version from the BMS file name
+0x2007F5C8 g_batModules data   # per battery module data, 100 bytes each
+0x2007E164 i2cdat data   # NXP I2C driver I2C_CFG_T i2cdat[3] (static in the source)
+0x10000401 g_unk_10000401 data
+0x2007C350 g_logBr data   # f_read byte count
+0x2007ECC0 g_logFile data   # FatFs FIL for the CSV logs
+0x2007EEE8 g_logBuf data   # 512-byte log read buffer
+0x2007C34C g_fileBytesWritten data   # byte count of the last f_write
+0x2007EBA8 g_fileStat data   # FILINFO of the last f_stat (fsize used)
+0x10000425 g_unk_10000425 data
+0x50900 Uart0Timeout_Nop code
+0x50902 Uart0Timeout_Reinit code
+0x10005462 g_batUpgStatus data   # BMS updater status words
+0x2007C360 g_batUpgBmsVer data   # BMS version byte at the update start
+0x100053BC g_dspUpgPacket data   # DSP upgrade packet buffer (0x3A, len, address, data)
+0x2007C2F9 g_sdRootPath data
+0x2007E940 g_sdFatFs data   # FATFS of the SD card
+0x2007EB74 g_sdDir data   # DIR of the SD root
+0x2007C100 g_dspModelIdx data   # DSP model index (rated power)
+0x2007C1B3 g_storageModePrev data
+0x10005452 g_dspUpgRx data
+0x100050C0 g_dspCmdQueue data
+0x2007C1B4 g_nightlyJumpTicks data
+0x2007C1B2 g_unk_2007c1b2 data
+0x59EB4 k_daysInMonth data   # days per month (BCD)
+0x2007C0AD g_clockSaved data   # copy of the BCD clock taken when the date editor opens
+0x2007C2EC g_menuListPage data
+0x2007C2ED g_menuListPageShown data
+0x63712 k_txtTest59S2 data   # "Testing 59.S2...      "
+0x63729 k_txtTest27S1 data   # "Testing 27.S1...      "
+0x63740 k_txtTest27S2 data   # "Testing 27.S2..."
+0x63751 k_txtTest81oS1 data   # "Testing 81>S1..."
+0x63762 k_txtTest81oS2 data   # "Testing 81>S2..."
+0x63773 k_txtTest81uS1 data   # "Testing 81<S1..."
+0x63784 k_txtTest81uS2 data   # "Testing 81<S2..."
+0x100052F4 g_energyBlkCopy data   # EEPROM copy of the 5 energy blocks
+0x1000001C g_energySaveBusy data
+0x2007C36B g_bmsUpdModule data
+0x10000860 g_tmChgStart data   # Timing mode charge start (BCD hh:mm)
+0x10000862 g_tmChgEnd data
+0x10000864 g_tmDisStart data
+0x10000866 g_tmDisEnd data
+0x10000868 g_tmChgPower data
+0x1000086A g_tmDisPower data
+0x2007C184 g_tmNow data   # BCD hour << 8 | minute
+0x2007C478 g_txtBatBrands data   # battery brand names [n][2 languages]
+0x10001710 g_stkTask08 data   # Task08 stack (size assumed 512 words: the top is 0x10001F0C)
+0x10001F10 g_stkTask06 data   # Task06 stack, 1024 words
+0x10002F10 g_stkTask05 data   # Task05 stack, 256 words
+0x10003310 g_stkTask07 data   # Task07 stack, 256 words
+0x10003710 g_stkTask11 data   # Task11 stack, 128 words
+0x10003910 g_stkTask09 data   # Task09 stack, 512 words
+0x10004110 g_stkTask10 data   # Task10 stack, 256 words
+0x10004510 g_stkTask12 data   # Task12 stack, 256 words
+0x10004910 g_stkTask13 data   # Task13 stack, 256 words
+0x2007C0FA g_dspFlagsFA data   # flag byte from the DSP link answer (b5, epsOut)
+0x2007C35E g_dspParam39Logged data
+0x2007C490 g_txtBatParam data   # Battery Parameter list texts [n][10 languages]
+0x63244 k_wizNumSteps data   # setup wizard number steps {?, digits, unit text, decimals, direct} 16 bytes
+0x2007C218 g_wizDigits data
+0x2007C220 g_wizValue data
+0x2007C222 g_wizValue2 data
+0x100051E6 g_wizText data
+0x2007C240 g_wizNumText data
+0x2007C190 g_txtState data   # state texts for the SD log [state]
+0x2007C1C0 g_lastState data
+0x2007C15E g_bmsType0Hold data   # minutes left before g_bms.x1a is cleared (set to 10 by BMS type 0 / 4 frames)
+0x2007C379 g_dspUpgState data
+0x2007C374 g_dspUpgAddr data
+0x2007C378 g_dspUpgExtSent data
+0x2007C004 SystemFrequency data   # CMSIS V1.x core clock (Hz), set by SystemInit
+0x18000 __Vectors data   # vector table (start of the application image)
+0x2007C1FB g_uart0RxIdx data
+0x10000002 g_rs485RxIdx data
+0x1000042A g_unk_1000042a data
+0x10000400 g_unk_10000400 data
+0x2007C151 g_unk_2007c151 data
+0x10000426 g_batCanPollCnt data
+0x10000428 g_batCanPollIdx data   # CAN poll index
+0x10000418 g_batCanModule data   # battery module being polled on CAN
+0x10000414 g_batCanSubIdx data   # sub index of the CAN poll burst
+0x10000416 g_batCanReqId data   # CAN request id of the poll burst (0x605 / 0x705)
+0x1000042B g_batCanPollGroup data   # CAN poll group
+0x1000042C g_unk_1000042c data
+0x1000041A g_unk_1000041a data
+0x1000041C g_unk_1000041c data
+0x62E32 k_dspUpgEof data
+0x623F8 k_fctLabels data   # Set ForceChargeTime labels {text[10], row, col}
+0x2007C1EE g_ilinkReadErrs data   # ILink_ReadParam retry counter
+0x2007C1EF g_ilinkWriteErrs data   # ILink_WriteParam retry counter
+0x10000434 g_autoTestGridV data   # grid voltage at the auto test start
+0x10000436 g_autoTestGridF data   # grid frequency at the auto test start
+0x2007C2F8 g_csvLen data   # auto test CSV line length (g_unk_2007e878)
+0x2007C1FF g_uart0IdleCnt data
+0x20081C30 g_xmodemBuf data   # XMODEM packet buffer (1030 bytes)
+0x2007C354 g_logBusy data   # log / CSV writer guard (set while a record is written)
+0x2007C357 g_csvYearOpen data   # yearly energy CSV open
+0x10000423 g_bmsType3Mode data
+0x10000424 g_unk_10000424 data   # "AM" name seen once (type 4 handler)
+0x2007F8E8 g_sofarFn63Recs data   # [6][5] records of 92 bytes (Sofar FC 0x63)
+0x2007C202 g_mbLastWriteReg data   # last holding register written (0xFFFF after an error); the low half of a 32-bit pair must follow its high half
+0x2007E154 g_fwUpdateReq data   # firmware update request from Modbus {mode, value}
+0x2007E15C g_fwUpdatePending data   # firmware update pending (set by Modbus)
+0x2007C164 g_unk_2007c164 data
+0x100015F6 g_lastReadings data   # ring of the last four DSP readings (event CSV snapshot)
+0x59E04 k_mbTestRegs data   # u16[88] test values for the Modbus info registers (FUN_00058c04)
+0x6222E k_txtClearEvents data   # "ClearEvents" (event log text)
+0x2007C1C4 g_task08Seconds data   # second counter of Task08
+0x10000017 g_energyLoadErr data   # u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load)
+0x10004D10 g_energyBlk2Buf data   # EEPROM 0x2250 record buffer (40 bytes)
+0x1000001D g_energySnapValid data   # u8 set once g_unk_10000fb4 holds the counters of the last 15-minute log
+0x100050A8 g_energyDelta data   # u32[6] energy since the last 15-minute log (pv, sell, buy, load, charge, discharge)
+0x2007C1B0 g_lowVoltDebounce data   # low-voltage debounce counter (EnergyMode_0)
+0x2007C1B1 g_fullSocSeconds data   # seconds at 99 % SOC during a forced charge
+0x2007C2F2 g_infoPage data   # System Information page (0..6)
+0x2007C2F3 g_infoPageMax data   # last System Information page (5 or 6)
+0x6276C k_ev_GridOVP data   # event name "GridOVP"
+0x62774 k_ev_GridUVP data   # event name "GridUVP"
+0x6277C k_ev_GridOFP data   # event name "GridOFP"
+0x62792 k_ev_GridUFP data   # event name "GridUFP"
+0x6279A k_ev_BatOVP data   # event name "BatOVP"
+0x627A1 k_ev_VLvrtlow data   # event name "VLvrtlow"
+0x627AA k_ev_HW_LLCBus_OVP data   # event name "HW_LLCBus_OVP"
+0x627B8 k_ev_HW_Boost_OVP data   # event name "HW_Boost_OVP"
+0x627C5 k_ev_HwBuckBoostOCP data   # event name "HwBuckBoostOCP"
+0x627D4 k_ev_HwBatOCP data   # event name "HwBatOCP"
+0x627DD k_ev_HwAcOCP data   # event name "HwAcOCP"
+0x627E5 k_ev_HwADFaultIGrid data   # event name "HwADFaultIGrid"
+0x627F4 k_ev_HwADFaultDCI data   # event name "HwADFaultDCI"
+0x62801 k_ev_HwADFaultVGrid data   # event name "HwADFaultVGrid"
+0x62810 k_ev_MChip_Fault data   # event name "MChip_Fault"
+0x6281C k_ev_HwAuxPowerFault data   # event name "HwAuxPowerFault"
+0x6282C k_ev_LLCBusOVP data   # event name "LLCBusOVP"
+0x62836 k_ev_SwBusOVP data   # event name "SwBusOVP"
+0x6283F k_ev_BatOCP data   # event name "BatOCP"
+0x62846 k_ev_DciOCP data   # event name "DciOCP"
+0x6284D k_ev_SwOCPInstant data   # event name "SwOCPInstant"
+0x6285A k_ev_BuckOCP data   # event name "BuckOCP"
+0x62862 k_ev_AcRmsOCP data   # event name "AcRmsOCP"
+0x6286B k_ev_Overload data   # event name "Overload"
+0x6287C k_ev_MeterCommFault data   # event name "MeterCommFault"
+0x6288B k_ev_Inconsistency_VGrid data   # event name "Inconsistency_VGrid"
+0x6289F k_ev_Inconsistency_FGrid data   # event name "Inconsistency_FGrid"
+0x628B3 k_ev_Inconsistency_DCI data   # event name "Inconsistency_DCI"
+0x62784 k_ev_LiBat_Com_Err data   # event name "LiBat_Com_Err"
+0x628C5 k_ev_SpiCommLose data   # event name "SpiCommLose"
+0x628D1 k_ev_SciCommLose data   # event name "SciCommLose"
+0x628DD k_ev_RecoverRelayFail data   # event name "RecoverRelayFail"
+0x628EE k_ev_OverTemp_BAT data   # event name "OverTemp_BAT"
+0x628FB k_ev_OverTemp_HeatSink data   # event name "OverTemp_HeatSink"
+0x6290D k_ev_OverTemp_Env data   # event name "OverTemp_Env"
+0x6291A k_ev_unrecoverHwAcOCP data   # event name "unrecoverHwAcOCP"
+0x6292B k_ev_unrecoverBusOVP data   # event name "unrecoverBusOVP"
+0x6293B k_ev_unrecoverEPSBatOCP data   # event name "unrecoverEPSBatOCP"
+0x6294E k_ev_unrecoverOCPInstant data   # event name "unrecoverOCPInstant"
+0x62962 k_ev_unrecoverWRITEEEPROM data   # event name "unrecoverWRITEEEPROM"
+0x62977 k_ev_unrecoverREADEEPROM data   # event name "unrecoverREADEEPROM"
+0x6298B k_ev_unrecoverRelayFail data   # event name "unrecoverRelayFail"
+0x6299E k_ev_OverTempDerating data   # event name "OverTempDerating "
+0x629B0 k_ev_OverFreqDerating data   # event name "OverFreqDerating "
+0x629C2 k_ev_RemoteDerating data   # event name "RemoteDerating"
+0x629D1 k_ev_RemoteOff data   # event name "RemoteOff"
+0x629DB k_ev_BatLowVoltage data   # event name "BatLowVoltage"
+0x629E9 k_ev_BatLowVoltageShut data   # event name "BatLowVoltageShut"
+0x629FB k_ev_CLSRefluxLimitAlarm data   # event name "CLSRefluxLimitAlarm"
+0x62A0F k_ev_SwVerNotConsistent data   # event name "SwVerNotConsistent"
+0x62A22 k_ev_CommEEPROMfault data   # event name "CommEEPROMfault"
+0x62A32 k_ev_RTCFault data   # event name "RTCFault"
+0x62A3B k_ev_BatOCD data   # event name "BatOCD"
+0x62A42 k_ev_BatSCD data   # event name "BatSCD"
+0x62A49 k_ev_BatOV data   # event name "BatOV"
+0x62A4F k_ev_BatUV data   # event name "BatUV"
+0x62A55 k_ev_BatOTD data   # event name "BatOTD"
+0x62A5C k_ev_BatOTC data   # event name "BatOTC"
+0x62A63 k_ev_BatUTD data   # event name "BatUTD"
+0x62A6A k_ev_BatUTC data   # event name "BatUTC"
+0x2007C355 g_csvDayOpen data   # daily energy CSV open
+0x2007C356 g_csvMonthOpen data   # monthly energy CSV open
+0x41B9C AutoTest_Step code   # auto test step (g_uiPeriodicFn while the test runs)
+0x59DE5 k_bmsCompatVersion data   # "2.1.003" (compared with the BMS) followed by __DATE__
+0x2007C054 maybe_g_uiPeriodicFnPrev data   # copy of g_uiPeriodicFn
+0x6363C k_txtBreakEsc data   # "Break!(ESC) exit"
+0x10000872 g_meterProbeCnt data   # meter polling counter
+0x63671 k_txtOk59S1 data   # "(OK) Test 59.S1"
+0x10000430 g_autoTestFreqStep data   # auto test frequency step
+0x10000432 g_autoTestVoltStep data   # auto test voltage step (grid V / 20)
+0x10005DF0 g_autoTestDspParamsSaved data   # copy of the DSP parameter block 0x30 before the auto test
+0x2007D908 g_txtUpdatingDsp2 data   # "Updating DSP2..."
+0x2007D930 g_txtUpdatingDsp1 data   # "Updating DSP1..."
+0x10005F7C g_pccStatus data   # PCC status bytes
+0x10005F88 g_pccStatusSent data
+0x2007C37A g_pccLimitTimer data
+0x2007E4E2 g_pccTxBuf data   # PCC frame to the DSP
+0x636FB k_txtTesting59S1 data   # "Testing 59.S1..."
+0x10000438 g_autoTestDir data   # auto test: ramp direction toggle
+0x1000043A g_autoTestTicks data
+0x2007C1CC g_autoTestTicksCopy data   # copy of g_autoTestTicks
+0x2007C1ED g_ilinkSetIdx data   # rotating battery-limit set in the link request (0..2)
+0x2D538 Wizard_Step3 code
+0x2D54C Wizard_Step2 code
+0x2D574 Wizard_Step10 code
+0x2D588 Wizard_Step8 code
+0x2D59C Wizard_Step6 code
+0x2D5B0 Wizard_Step5 code
+0x2D5C4 Wizard_Step4 code
+0x2D5D8 Wizard_Step7 code
+0x2D5EC Wizard_Step9 code
+0x2E96C Wizard_Step11 code
+0x2E980 Wizard_Step12 code
