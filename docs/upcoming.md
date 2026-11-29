@@ -183,6 +183,9 @@ discharging; it is released at 3.245 V or above and 15 minutes after the last lo
   and when the battery sends no cell values for 10 seconds (older battery firmware, or a
   battery connected by RS485 only). In those cases the inverter behaves exactly like Sofar's
   firmware.
+- **Saving a new limit starts from scratch**: a block caused by the old limit is dropped
+  together with its waiting time. If the cell is over the new limit, it trips again within
+  seconds.
 - A restart of the inverter forgets a running block, not the settings. If the cell is still
   over the limit, it trips again with the first reading.
 

@@ -1230,10 +1230,18 @@ static void CE_ProtEdit_UpDown(void)
 
 static void CE_ProtEdit_Ok(void)
 {
+	/* A new limit starts from scratch: a block that the old limit caused is dropped together
+	 * with its waiting time. If the cell is over the new limit, the next readings trip again. */
 	if (s_protEditMax)
+	{
 		s_protMax = s_protEditVal;
+		s_protChgBlock = s_protChgCount = 0;
+	}
 	else
+	{
 		s_protMin = s_protEditVal;
+		s_protDisBlock = s_protDisCount = 0;
+	}
 	CE_Prot_Save();
 	NAV_POP_SEL();
 	CE_ProtMenu();
