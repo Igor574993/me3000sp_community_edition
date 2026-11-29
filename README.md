@@ -66,35 +66,21 @@ update works, the risks and what is not known.
 **Before anything else**
 
 1. **Find out which firmware version the inverter runs now** (system information menu: software
-   version, DSP1 and DSP2 version) and write it down.
+   version, DSP1 and DSP2 version, hardware version) and write it down.
 2. **Download that exact version first** and keep it on a second SD card. Vendor firmware
    packages of many versions are collected here:
    [firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR).
-   If an update goes wrong, for example when one of the DSPs is stubborn and does not take the
-   new firmware, flashing the version the inverter came from is what can bring it back.
-3. **Do not jump over versions.** If the inverter is below V2.90, update to V2.90 first, check
-   that it works, and go to V3.60 from there. Going straight from an older version to V3.60 is
-   likely to fail.
+   It is the way back if you want the old state again.
 
-So the whole route from an old version is: current version (saved) -> V2.90 -> vendor V3.60 ->
-Community Edition, with a check after each step. More in
-[docs/flashing.md](docs/flashing.md#before-you-start).
+**No intermediate versions are needed.** An inverter on V2.x can take the full release
+directly; this was done on a real inverter (V2.90 to the Community Edition in one update).
+Earlier advice to go up version by version was wrong: the trouble it tried to avoid came from
+the vendor's V3.60 package having no `ARM.hex` ([why that matters](docs/flashing.md#use-armhex)).
+Every package of this project has it.
 
-**Recommended route if the inverter is not on V3.60 yet: two steps.**
-
-1. Update to the vendor's own ("vanilla") V3.60 first: the files in
-   [`reference/firmware_V360/ES3000firmware`](reference/firmware_V360/ES3000firmware). Use
-   this copy, not the vendor's download: it has the same firmware plus `ARM.hex`, which the
-   vendor's V3.60 package lacks and which makes the ARM update much more reliable
-   ([why](docs/flashing.md#use-armhex)).
-2. Check that everything works as before: display, battery communication, charging and
-   discharging, the meter / CT readings, your settings.
-3. Only then install the Community Edition with the **community update** package.
-
-That way a problem can be told apart: if something is wrong after step 1, it is the vendor's
-V3.60 or the update itself, not the Community Edition; and step 3 then changes only the ARM
-firmware and leaves the DSPs alone. The full release does both at once and is there for those
-who want a single step.
+> **V1 hardware still on V2.x: do not install Sofar's official 3.x firmware.** It can leave you
+> with an almost black screen (the bug described [above](#fixed-dark-shifted-screen-on-v1-hardware)).
+> Go straight to the Community Edition **full release**, which has the fix.
 
 **1. Pick the package** from the [releases page](../../releases):
 
@@ -144,10 +130,11 @@ the vendor's official V3.60 package, use the V3.60 files of this project instead
 firmware, with the `ARM.hex` the official package does not have
 ([why](docs/flashing.md#use-armhex)).
 
-**A DSP line shows "Fail (8)"** (a data record was not acknowledged): start the update again.
-If it keeps failing on the second DSP, update the DSPs one per run: a card with `ARM.bin` and
-`DSPS.bin` only, then, if needed, one with `ARM.bin` and `DSPM.bin` only
-([background](docs/flashing.md#if-a-dsp-update-fails)).
+**One of the DSPs fails, the ARM part succeeds** (typical when coming from V2.x with the full
+release): the inverter restarts into the Community Edition while one DSP still has its old
+firmware. Leave the card as it is and **start the update again; repeat until both DSP lines
+report success**. Then check in the system information menu that both DSPs show the new
+version ([background](docs/flashing.md#if-a-dsp-update-fails)).
 
 **Going back to the vendor's firmware**: the same procedure with the vendor's package
 ([details](docs/flashing.md#going-back)).
@@ -186,7 +173,7 @@ More: [recovery without the application](docs/flashing.md#recovery-without-the-a
 |---|---|
 | Source vs original (vendor compiler) | 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent |
 | GCC image vs original (emulator) | same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical |
-| On hardware | installed and running on one inverter (V1 hardware); display fix confirmed there. Not a full function test |
+| On hardware | installed and running on one inverter (V1 hardware), also by a direct update from V2.90 with the full release; display fix confirmed there. Not a full function test |
 
 ## Legal
 

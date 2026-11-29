@@ -22,8 +22,8 @@ Files of the vendor, kept unchanged for reference. Nothing here is built by this
   stores them as `ARM.sym` next to it (not in git).
 - The `.hex` files hold the same content as the `.bin` files.
 
-They are also what an inverter on one of these versions needs as its way back, and the steps
-of an update from an old version (see `docs/flashing.md`, "Before you start").
+They are also what an inverter on one of these versions needs as its way back (see
+`docs/flashing.md`, "Before you start"). They are not needed as steps of an update.
 
 SHA-256 of the ARM images: V3.60 `6ae23c9e…448d130e`, V3.00 `e439a769…5773684f`, V2.90 `aa962e54…2a28f000`.
 

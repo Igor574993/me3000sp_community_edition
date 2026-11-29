@@ -52,12 +52,10 @@ FULL RELEASE - for an inverter on any firmware version other than V3.60
 
 Before anything else: note the firmware version the inverter runs now and keep the vendor
 package of exactly that version on a second SD card; it is the way back if an update fails.
-If the inverter is below V2.90, update to V2.90 first: going straight to V3.60 is likely to fail.
+No intermediate versions are needed: an inverter on V2.x can take this package directly.
 
-Recommended instead of this package: update to the vendor's own V3.60 first (ARM.bin, DSPM.bin,
-DSPS.bin of the vendor), check that everything works, then install the "update" package. A
-problem can then be told apart, and the last step changes only the ARM firmware. This package
-does both in one step.
+V1 hardware still on V2.x: do not install Sofar's official 3.x firmware. It can start with an
+almost black screen (wrong LCD panel type chosen at start-up). This package has that fixed.
 
 Contains the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
 forms) and the vendor's unchanged V3.60 DSP firmware (DSPM.bin, DSPS.bin). The ARM firmware is
@@ -72,6 +70,10 @@ Install
   2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
      Both DSPs are updated first, then the ARM part. Do not switch off during the update.
   3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
+  4. If one of the DSPs reported a failure (typical when coming from V2.x) while the ARM part
+     went through: start the update again with the same card, and repeat until both DSP lines
+     report success. Then check in the system information menu that both DSPs show the new
+     version.
 
 Go back
   Do the same with the vendor's firmware package.
