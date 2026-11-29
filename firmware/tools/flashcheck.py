@@ -106,6 +106,13 @@ def optimiser_check(opt, out):
     flagged = n = 0
     for fname in sorted(o0):
         f0, f1 = o0[fname], og.get(fname, {})
+        if "port__ce_" in fname:
+            # The Community Edition's own files are built -Os (gccbuild.flags_for): loops
+            # become library calls and equal functions are merged, which this comparison
+            # would report every time. They are new code, not decompiled code that may rely
+            # on the vendor compiler's habits, so they are not compared.
+            out.append("opt-skip %-31s built -Os, %d functions not compared" % (fname.split("__")[-1], len(f0)))
+            continue
         gone = {n_ for n_ in f0 if n_ not in f1}          # inlined (static) or unused at the shipped level
 
         def closure(name, key, seen=None):

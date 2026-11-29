@@ -35,6 +35,12 @@ if(ME3K_LAYOUT STREQUAL "islands")
 endif()
 
 add_executable(me3k.elf ${ISLAND_SOURCES} ${APP_SOURCES} ${PORT_SOURCES} ${GEN_SOURCES})
+# The Community Edition's own files are new code, not decompiled: build them for size
+# (a source option comes after the target options, so it wins). Same rule as tools/gccbuild.py.
+if(NOT ME3K_OPT STREQUAL "-O0")
+  file(GLOB CE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/port/ce_*.c)
+  set_source_files_properties(${CE_SOURCES} PROPERTIES COMPILE_OPTIONS "-Os")
+endif()
 target_include_directories(me3k.elf PRIVATE ${RE}/include ${RE}/include/nxp)
 target_compile_definitions(me3k.elf PRIVATE __MICROLIB)
 target_compile_options(me3k.elf PRIVATE

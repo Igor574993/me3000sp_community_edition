@@ -80,6 +80,14 @@ def compile_one(src, objdir, flags):
     return src, ok, r.stderr, False
 
 
+def flags_for(src, flags, opt):
+    """The Community Edition's own files (gcc/port/ce_*.c) are new code, not decompiled: they
+    are built for size. The last -O option wins. The -O0 build stays -O0 everywhere."""
+    if opt != "O0" and src.parent.name == "port" and src.name.startswith("ce_"):
+        return flags + ["-Os"]
+    return flags
+
+
 def main():
     av = sys.argv[1:]
     opt = av[av.index("--opt") + 1] if "--opt" in av else "O0"
@@ -91,7 +99,7 @@ def main():
     srcs = [s for s in sources() if not only or only.search(s.as_posix())]
     bad, warns, results = [], 0, []
     with cf.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as ex:
-        for src, ok, err, cached in ex.map(lambda s: compile_one(s, objdir, flags), srcs):
+        for src, ok, err, cached in ex.map(lambda s: compile_one(s, objdir, flags_for(s, flags, opt)), srcs):
             warns += err.count("warning:")
             if not ok:
                 first = next((l for l in err.splitlines() if "error" in l), err.strip()[:200])

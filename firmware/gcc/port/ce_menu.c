@@ -14,7 +14,7 @@
  *             refresh by themselves. Includes the lowest / highest cell voltage and
  *             temperature (frame 0x373), which the original firmware receives and ignores.
  *          2. Enable / Disable: the extra frames are only kept while this is on. Off by
- *             default; the choice is stored in the EEPROM.
+ *             default and, for now, off again after every restart (CE_PYL_PERSIST).
  *
  * The texts are English only for now. The main menu texts of the original are a table at a
  * fixed RAM address with five entries, so the sixth line gets its text here. */
@@ -385,6 +385,9 @@ static void CE_PwdMenu_Open(void)
  * stored in the EEPROM at CE_PYL_ADDR and 0x4000 higher, bytes 'C' 'E' <0 or 1> <same again>;
  * all are valid BCD and the vendor's V3.60 does not use the place. */
 #define CE_PYL_ADDR 0x3E10
+/* 0 for now: the switch is not stored, so the function is off after every restart until its
+ * stability on real hardware is known. 1 = keep it in the EEPROM as described above. */
+#define CE_PYL_PERSIST 0
 
 enum { PF_351, PF_355, PF_356, PF_359, PF_35C, PF_35F, PF_373, PF_374, PF_375, PF_379, PF_COUNT };
 static const uint16_t k_pylIds[PF_COUNT] = {
@@ -399,7 +402,7 @@ extern void (*g_uiPeriodicFn)(void);         /* Task08 calls it while a live scr
 extern struct { uint16_t batteryType; } g_bms;
 
 static volatile uint8_t s_pylOn;             /* the switch; 0 until CE_Init has read it */
-static uint8_t s_pylData[PF_COUNT][8];
+static volatile uint8_t s_pylData[PF_COUNT][8];   /* written by the CAN interrupt */
 static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since it was switched on */
 static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
 static volatile uint8_t s_pylAny;
@@ -407,6 +410,7 @@ static volatile uint8_t s_pylAny;
 /* Called once by Task06 after the settings are loaded: read the switch */
 void CE_Init(void)
 {
+#if CE_PYL_PERSIST
 	uint8_t r[4];
 	uint8_t k;
 
@@ -417,18 +421,21 @@ void CE_Init(void)
 			s_pylOn = r[2];
 			return;
 		}
+#endif
 }
 
 static void CE_Pyl_SetOn(uint8_t on)
 {
-	uint8_t r[4];
 	uint8_t i;
+#if CE_PYL_PERSIST
+	uint8_t r[4];
 
 	r[0] = 'C';
 	r[1] = 'E';
 	r[2] = r[3] = on;
 	Eeprom_Write(r, CE_PYL_ADDR, 4);
 	Eeprom_Write(r, CE_PYL_ADDR + 0x4000, 4);
+#endif
 	s_pylOn = 0;                             /* nothing is recorded while the table is reset */
 	for (i = 0; i < PF_COUNT; i++)
 		s_pylLen[i] = 0;
@@ -844,7 +851,12 @@ static void CE_PylMenu(void)
 	};
 
 	CE_List_Show(CE_PylMenu, s_pylOn ? itemsOn : itemsOff, 2, CE_PylMenu_Back);
-	LCD_DrawTextAligned(1, 0, 4, s_pylOn ? "Details are enabled" : "Details are disabled", 0);
+	LCD_DrawTextAligned(1, 0, 3, s_pylOn ? "Details are enabled" : "Details are disabled", 0);
+	LCD_DrawTextAligned(1, 0, 5, "Enable turns on extended", 0);
+	LCD_DrawTextAligned(1, 0, 6, "CAN data capture.", 0);
+#if !CE_PYL_PERSIST
+	LCD_DrawTextAligned(1, 0, 7, "Off again after a reboot.", 0);
+#endif
 }
 
 static void CE_PylMenu_Open(void)

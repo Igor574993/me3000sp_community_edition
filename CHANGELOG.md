@@ -17,9 +17,9 @@
   - **Pylontech Details**: three live pages with what a Pylontech battery reports on CAN:
     SOC, SOH, voltage, current, power, temperature, the lowest and highest cell voltage and
     cell temperature (frame 0x373, which the vendor's firmware receives and ignores), limits,
-    requests, errors and warnings. Off by default; switched on in the same menu, and the
-    choice is stored in the EEPROM at 0x3E10 (copy at 0x7E10). While off, nothing extra is
-    done with the battery's frames.
+    requests, errors and warnings. Off by default; switched on in the same menu. For now
+    the choice is not stored: it is off again after every restart, until the function has
+    proven stable on hardware. While off, nothing extra is done with the battery's frames.
 - All selection lists (main menu, settings and the lists below them): Up on the first line
   goes to the last line and Down on the last line to the first. Page viewers (events, energy
   statistics, system information, auto test results) are unchanged.

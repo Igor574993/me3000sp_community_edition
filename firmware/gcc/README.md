@@ -47,6 +47,9 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   `-ftrivial-auto-var-init=zero`: a local that is read before it is written is 0 instead of
   undefined, so the compiler can never invent a value or drop code for that reason (the
   original had a stack / register leftover there; known cases use the original's value).
+- **Optimisation**: `-Og` for the recovered source. The Community Edition's own files
+  (`gcc/port/ce_*.c`) are new code and are built `-Os`; `flashcheck`'s optimiser check does not
+  compare them (it reports them as `opt-skip`).
 - **Layouts**: `islands` (default) keeps 10 small blocks of original functions (EEPROM / RTC /
   LCD access, busy delays, the idle loop) at their V360 address with their V360 code, calls
   relocated: the emulator (`..\emulator`, unmodified) recognises them and runs the image with its
