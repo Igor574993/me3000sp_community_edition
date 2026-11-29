@@ -12,6 +12,10 @@
 - Main menu and settings list ("Enter Setting"): Up on the first line goes to the last line
   and Down on the last line to the first.
 
+### Fixed (bug of the original firmware)
+- Settings list: after a visit to its second page, the next page change did not clear the
+  screen, and line 9 of the first page stayed visible below the second page.
+
 ## 1.0
 
 Base: Sofar ME3000SP ARM firmware V360 (`reference/firmware_V360/ES3000firmware/ARM.bin`),

@@ -303,6 +303,7 @@ extern void Settings_OkLogicIf(void), Menu_Settings_OkAutoTest(void), Settings_O
 extern void Settings_OkCtpvScale(void), Menu_PasswordCtDir(void), Settings_OkSafetyParams(void), Settings_OkCtCalib(void);   /* 0x3151C 0x30E50 0x32E1C */
 extern void Menu_AntiRefluxFromTop(void), Settings_OkMeterCtrl(void), Settings_OkPcc(void);   /* 0x31E5C 0x2FC38 */
 void Menu_Settings(void);
+extern u8 g_listPage, g_listPageShown;
 
 #define SET_ITEM(t, okfn) \
 	g_menu[i].text = (t); \
@@ -356,6 +357,13 @@ void Menu_Settings(void)
 	SET_ITEM(g_txtSettings[17][g_language], Settings_OkPcc);     /* PCC Limit Scheme Config */
 	g_menuLast = i - 1;
 	g_curScreen = Menu_Settings;
+#ifndef __CC_ARM
+	/* Bug of the original, fixed in the Community Edition: the list is drawn here without
+	 * noting which page is on the screen. Menu_ListUpDown then compares with the page of an
+	 * earlier visit and does not clear the screen on a page change, so line 9 of the first page
+	 * stays visible under the eight lines of the second one. */
+	g_listPageShown = g_menuSel < 9 ? 0 : 1;
+#endif
 	page = g_menuSel / 9;
 	pages = (g_menuLast + 1) / 9;
 	k = page * 9;
