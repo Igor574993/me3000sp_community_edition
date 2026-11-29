@@ -114,7 +114,7 @@ When something is missing, the screen says what:
 | Message | Meaning |
 |---|---|
 | Battery type is not PYLON | another battery type is selected in the battery settings |
-| No data from the battery / No CAN frame received | nothing has arrived for 10 seconds: check the CAN cable |
+| No data from the battery / No CAN frame received | nothing has arrived for 10 seconds: check the CAN cable; if it is fine, the battery may need newer firmware |
 | No cell data from battery (update its firmware?) | the battery talks, but does not send the cell values. Older Pylontech firmware does not have them. It can also take a moment after switching on |
 
 ![No data](img/upcoming/pylontech_nodata.png)

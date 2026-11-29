@@ -658,7 +658,9 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		else
 		{
 			LCD_DrawTextAligned(1, 0, 4, "No CAN frame received.", 0);
-			LCD_DrawTextAligned(1, 0, 5, "Check the CAN cable.", 0);
+			LCD_DrawTextAligned(1, 0, 5, "Check the CAN cable. If", 0);
+			LCD_DrawTextAligned(1, 0, 6, "it is fine, the battery", 0);
+			LCD_DrawTextAligned(1, 0, 7, "may need newer firmware.", 0);
 		}
 		return;
 	}
