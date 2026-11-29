@@ -377,7 +377,8 @@ static void CE_PwdMenu_Open(void)
  *          3 full charge request
  *   0x35F  bytes 4..5 capacity in Ah (extension, not every battery)
  *   0x373  lowest cell mV, highest cell mV, lowest / highest cell temperature in kelvin
- *   0x374 / 0x375  text: which cell has the lowest / highest voltage
+ *   0x374 / 0x375  text: ID of the lowest / highest cell. A single US2000C sends "0101" in
+ *          both, so it probably names the module (stack 01, module 01), not the cell
  *   0x379  bytes 0..1 capacity in Ah (extension, not every battery)
  * A value whose frame has not arrived is shown as "--".
  *
@@ -743,9 +744,9 @@ static void CE_Pyl_Draw(void)
 		CE_RowNum(4, "Cell T min", have, (int32_t)U16(b, 4) - 273, 0, "C");
 		CE_RowNum(5, "Cell T max", have, (int32_t)U16(b, 6) - 273, 0, "C");
 		have = CE_Pyl_Get(PF_374, b);
-		CE_RowText8(6, "Min cell at", have, b);
+		CE_RowText8(6, "Min cell ID", have, b);
 		have = CE_Pyl_Get(PF_375, b);
-		CE_RowText8(7, "Max cell at", have, b);
+		CE_RowText8(7, "Max cell ID", have, b);
 		break;
 	default:
 		have = CE_Pyl_Get(PF_351, b);
