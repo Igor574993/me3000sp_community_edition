@@ -203,8 +203,8 @@ cell has to reach and the minutes still to wait.
 
 | Line | Meaning |
 |---|---|
-| `Resume: >3.245V and 14 min` | discharging is blocked; it resumes when the lowest cell is above 3.245 V and 14 more minutes have passed |
-| `Resume: <3.450V and 9 min` | charging is blocked; it resumes when the highest cell is below 3.450 V and 9 more minutes have passed |
+| `Resume: >3.245V, 14m` | discharging is blocked; it resumes when the lowest cell is above 3.245 V and 14 more minutes have passed |
+| `Resume: <3.450V, 9m` | charging is blocked; it resumes when the highest cell is below 3.450 V and 9 more minutes have passed |
 | `Resume: >3.245V` | the waiting time is over; only the voltage is missing |
 
 When the inverter is in standby because of the block, the state text itself changes to

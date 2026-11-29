@@ -1113,8 +1113,8 @@ void CE_Prot_Clamp(void)
 
 /* -- on the home screen (power flow page) --
  * While a block is active, text row 1 (free in the original, under the state text) says when
- * it ends:   Resume: >3.245V and 12 min     (lowest cell, discharging blocked)
- *            Resume: <3.450V and 12 min     (highest cell, charging blocked)
+ * it ends:   Resume: >3.245V, 12m     (lowest cell, discharging blocked)
+ *            Resume: <3.450V, 12m     (highest cell, charging blocked)
  * and, when the inverter is in standby because of it, the state text in row 0 becomes
  * "Standby (low cell)" / "Standby (high cell)". Both rows are given back when the block ends. */
 extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;   /* state 0 = standby; wait != 0: the
@@ -1163,9 +1163,9 @@ static void CE_Home_DrawProt(void)
 	*p++ = 'V';
 	if (left)
 	{
-		p = CE_Str(p, " and ");
+		p = CE_Str(p, ", ");   /* the display font has no '&' */
 		p = CE_Dec(p, (int32_t)left, 0);
-		p = CE_Str(p, " min");
+		p = CE_Str(p, "m");
 	}
 	*p = 0;
 	CE_LineCentered(1, line);
