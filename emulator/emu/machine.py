@@ -283,6 +283,10 @@ class Machine:
         if cpu.cycles >= self._deadline:
             cpu.irq_dirty = True        # end the slice so timers/interrupts are serviced
 
+    def _wdt_reset(self, reason):
+        self.reboot_pending = reason
+        self.cpu.irq_dirty = True       # end the slice: step_chunk does the reboot
+
     def reboot(self, reason):
         """Restart the control board (bootloader jump / SYSRESETREQ): new CPU and peripherals,
         same EEPROM, RTC, LCD glass, battery and plant settings; emulated time continues."""
@@ -323,7 +327,7 @@ class Machine:
         self.can2 = periph.Can(0x40048000, 'CAN2', clock)
         self.can2.irq = 25
         self.adc = periph.Adc()
-        self.wdt = periph.Wdt()
+        self.wdt = periph.Wdt(clock, self._wdt_reset)
         devs = [self.syscon, self.gpio, self.scs, self.adc, self.wdt, self.can1, self.can2,
                 periph.SspSd(0x40088000, self.sd, self.gpio, self.syscon, self._advance),
                 periph.Ssp(0x40030000, 'SSP1'),
@@ -342,7 +346,7 @@ class Machine:
             self.mem.map(d)
         for d in self.uart + self.timers + [self.can2]:
             self.scs.sources[d.irq] = d
-        self.timed = [self.scs] + self.uart + self.timers + [self.can2]
+        self.timed = [self.scs] + self.uart + self.timers + [self.can2, self.wdt]
 
         # external hardware (the DSP keeps its plant model and parameters across reboots)
         old = self.dsp

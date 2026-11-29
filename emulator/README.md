@@ -158,6 +158,10 @@ discharge). Event logs `/YYYY/Event/Ev_YY-MM-DD.csv` are written when events are
   stand-in bootloader at flash 0 that restarts the board (EEPROM, RTC, battery and plant settings
   kept; "reboots" in the Live tab). `likely_IdleBootJump` does the same if nothing is sent to the
   DSP for 240 x 0.25 s.
+* Watchdog: once the firmware has enabled and fed it, the board restarts in the same way when
+  no valid feed arrives within the time-out (1 s) or a feed sequence is broken. The firmware
+  uses this to reboot: at the end of "Software Update", with the hidden key combination
+  (Back+OK held, then Up) and for "Reboot Device" of the Community Edition it stops feeding.
 
 ## Limits
 * Firmware updates from the SD card (ARM/DSP/battery images) are not exercised.

@@ -668,11 +668,25 @@ class SspSd(Device):
 
 
 class Wdt(Device):
+    """Watchdog. Once enabled with reset (WDMOD bits 0 and 1) and fed for the first time, the
+    board is reset when no valid feed (0xAA, 0x55) arrives within the time-out, or at once when
+    a feed sequence is broken (0xAA followed by anything else). The firmware reboots this way:
+    it replaces its feed by two writes of 0, and the watchdog then runs out."""
     name = 'WDT'
 
-    def __init__(self):
+    def __init__(self, clock=None, on_reset=None):
         super().__init__(0x40000000)
         self.feeds = 0
+        self.clock = clock
+        self.on_reset = on_reset
+        self.armed = False          # enabled and fed once
+        self.seq = False            # 0xAA written, 0x55 expected
+        self.deadline = None
+
+    def _period(self):
+        """Time-out in CPU cycles: WDTC * 4 watchdog clocks (fixed prescaler of 4)."""
+        f = {0: 4_000_000, 1: CCLK // 4, 2: 32768}.get(self.regs.get(0x10, 0) & 3, 4_000_000)
+        return max(self.regs.get(0x04, 0xFF), 0xFF) * 4 * CCLK // f
 
     def read_reg(self, o):
         if o == 0x0C:
@@ -680,9 +694,34 @@ class Wdt(Device):
         return self.regs.get(o, 0)
 
     def write_reg(self, o, v):
-        if o == 0x08 and v == 0x55:
-            self.feeds += 1
+        if o == 0x08:
+            if v == 0xAA:
+                self.seq = True
+            elif self.seq and v == 0x55:
+                self.seq = False
+                self.feeds += 1
+                if self.regs.get(0x00, 0) & 3 == 3:
+                    self.armed = True
+                if self.armed and self.clock:
+                    self.deadline = self.clock() + self._period()
+            elif self.seq:
+                self.seq = False
+                if self.armed:
+                    self._reset('watchdog: broken feed sequence')
         self.regs[o] = v
+
+    def _reset(self, reason):
+        self.armed = False
+        self.deadline = None
+        if self.on_reset:
+            self.on_reset(reason)
+
+    def next_event(self):
+        return self.deadline
+
+    def tick(self, now):
+        if self.deadline is not None and now >= self.deadline:
+            self._reset('watchdog time-out')
 
 
 # ---------------------------------------------------------------------------------- SCS / NVIC
