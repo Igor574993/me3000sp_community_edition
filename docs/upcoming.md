@@ -149,9 +149,11 @@ The settings are behind the password and are kept over a restart.
 
 Take the default of 3.550 V for the highest cell:
 
-1. **Trip.** The battery reports its cell voltages about once a second. As soon as the highest
-   cell reads 3.550 V or more, the charge current the inverter is allowed to use is set to 0.
-   This takes a second or two, not the minute Sofar's own checks need.
+1. **Trip.** The battery reports its cell voltages about once a second. When the highest cell
+   reads 3.550 V or more **three times in a row**, the charge current the inverter is allowed
+   to use is set to 0. That is about three seconds, not the minute Sofar's own checks need.
+   A single odd reading does not trip it, and readings that cannot be a cell voltage (below
+   2.0 V, above 4.5 V) are ignored altogether.
 2. **While the cell stays high**, every new reading restarts a 15-minute timer.
 3. **Release needs two things at once:** the highest cell is at 3.450 V or below (0.100 V under
    the limit), **and** 15 minutes have passed since it was last at or above the limit.
@@ -213,7 +215,8 @@ real inverter shows Standby there.)
 ### Where to find it
 
 *Community Extras, Pylontech Protections.* While a block is active the menu shows
-"Blocked: charge" or "Blocked: discharge".
+"Blocked: charge" or "Blocked: discharge" and the reading that started it ("Tripped at
+3.142 V").
 
 Sofar's *Over(V)Protection* screen in the battery settings, which is the limit on the voltage
 of the whole battery, now says whether the per-cell protections are on and where to set them:

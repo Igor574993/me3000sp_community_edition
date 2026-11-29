@@ -933,6 +933,8 @@ static void CE_Pyl_Show(void)
  * "Blocked" means that the current limit passed to the DSPs is 0, which is the same thing the
  * battery does itself to end a charge: a path the DSPs handle in normal operation.
  *
+ * A block starts after PROT_CONFIRM readings in a row over the limit, and readings that
+ * cannot be cell voltages are ignored.
  * A block is released when the cell is PROT_RELEASE_MV back inside the limit AND
  * PROT_HOLD_TICKS have passed since it last tripped. Cell voltages jump back as soon as the
  * current stops, so without the hold time the inverter would toggle between charge and
@@ -955,6 +957,9 @@ static void CE_Pyl_Show(void)
 #define PROT_STEP         5
 #define PROT_RELEASE_MV   100
 #define PROT_HOLD_TICKS   (15UL * 60 * OS_TICKS_PER_SEC)
+#define PROT_CONFIRM      3                  /* readings in a row that start a block */
+#define PROT_PLAUSIBLE_LO 2000               /* mV: outside this a reading is not a cell voltage */
+#define PROT_PLAUSIBLE_HI 4500
 
 extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;   /* 0.01 A, sent to the DSPs */
 extern uint8_t g_ilinkSetIdx;                /* which value set the next DSP exchange carries */
@@ -964,6 +969,9 @@ static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFA
 static volatile uint8_t s_protChgBlock, s_protDisBlock;
 static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
 static volatile uint8_t s_protCellSeen;
+static volatile uint8_t s_protChgCount, s_protDisCount;      /* readings over the limit in a row */
+static volatile uint16_t s_protChgTripMv, s_protDisTripMv;   /* the reading that started the block */
+static volatile uint16_t s_protBadFrames;                    /* readings ignored as implausible */
 
 static uint8_t CE_Bcd(uint8_t v)
 {
@@ -1037,24 +1045,54 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 		s_protChgBlock = s_protDisBlock = 0;
 		return;
 	}
+	/* A reading that cannot be a cell voltage is not acted on. Seen on an inverter: right after
+	 * a restart the protection tripped with the lowest cell at 3.24 V and the limit at 3.15 V,
+	 * which only a wrong first reading explains (for example a frame of zeros while the battery
+	 * has no values yet). */
+	if (minMv < PROT_PLAUSIBLE_LO || maxMv > PROT_PLAUSIBLE_HI || minMv > maxMv)
+	{
+		s_protBadFrames++;
+		return;
+	}
+	/* A new block needs PROT_CONFIRM readings in a row (about one a second); a block that is
+	 * already active is kept by every single reading over the limit. */
 	if (maxMv >= s_protMax)
 	{
-		if (!s_protChgBlock)
-			g_ilinkSetIdx = 0;               /* the next exchange carries the charge limit */
-		s_protChgBlock = 1;
-		s_protChgTick = now;
-		g_bmsChgLimitActive = 0;
+		if (s_protChgBlock || ++s_protChgCount >= PROT_CONFIRM)
+		{
+			if (!s_protChgBlock)
+			{
+				g_ilinkSetIdx = 0;           /* the next exchange carries the charge limit */
+				s_protChgTripMv = maxMv;
+			}
+			s_protChgBlock = 1;
+			s_protChgTick = now;
+			g_bmsChgLimitActive = 0;
+		}
 	}
-	else if (s_protChgBlock && maxMv + PROT_RELEASE_MV <= s_protMax && now - s_protChgTick >= PROT_HOLD_TICKS)
-		s_protChgBlock = 0;
+	else
+	{
+		s_protChgCount = 0;
+		if (s_protChgBlock && maxMv + PROT_RELEASE_MV <= s_protMax && now - s_protChgTick >= PROT_HOLD_TICKS)
+			s_protChgBlock = 0;
+	}
 	if (minMv <= s_protMin)
 	{
-		s_protDisBlock = 1;
-		s_protDisTick = now;
-		g_bmsDischgLimitActive = 0;
+		if (s_protDisBlock || ++s_protDisCount >= PROT_CONFIRM)
+		{
+			if (!s_protDisBlock)
+				s_protDisTripMv = minMv;
+			s_protDisBlock = 1;
+			s_protDisTick = now;
+			g_bmsDischgLimitActive = 0;
+		}
 	}
-	else if (s_protDisBlock && minMv >= s_protMin + PROT_RELEASE_MV && now - s_protDisTick >= PROT_HOLD_TICKS)
-		s_protDisBlock = 0;
+	else
+	{
+		s_protDisCount = 0;
+		if (s_protDisBlock && minMv >= s_protMin + PROT_RELEASE_MV && now - s_protDisTick >= PROT_HOLD_TICKS)
+			s_protDisBlock = 0;
+	}
 }
 
 /* Hook in ILink_Exchange, before the limits are put into the frame for the DSPs: the original
@@ -1260,6 +1298,15 @@ static void CE_ProtMenu(void)
 		p = CE_Str(line, "Blocked: ");
 		p = CE_Str(p, s_protChgBlock ? "charge " : "");
 		CE_Line(7, line, CE_Str(p, s_protDisBlock ? "discharge" : ""));
+		/* the reading that started it */
+		p = CE_Str(line, "Tripped at ");
+		p = CE_Dec(p, s_protDisBlock ? s_protDisTripMv : s_protChgTripMv, 3);
+		CE_Line(8, line, CE_Str(p, " V"));
+	}
+	else if (s_protBadFrames)
+	{
+		p = CE_Dec(CE_Str(line, "Ignored bad readings: "), s_protBadFrames, 0);
+		CE_Line(8, line, p);
 	}
 }
 

@@ -30,7 +30,8 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     voltage* (default 3.550 V), discharging when the lowest cell reaches *Min cell voltage*
     (default 3.145 V). It acts when the battery's cell frame arrives, not once a minute, by
     setting the current limit passed to the DSPs to 0. A block is released when the cell is
-    0.100 V back inside the limit and 15 minutes have passed. Only for battery type PYLON and
+    0.100 V back inside the limit and 15 minutes have passed. A block starts after three
+    readings in a row over the limit; readings that cannot be cell voltages are ignored. Only for battery type PYLON and
     only while the battery sends cell data. Settings in the EEPROM at 0x3E10 (copy 0x7E10).
     While a block is active the home screen shows the resume condition ("Resume: >3.245V and
     12 min") and, in standby, "Standby (low cell)" / "Standby (high cell)". The low-cell
