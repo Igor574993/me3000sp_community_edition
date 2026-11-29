@@ -1,6 +1,7 @@
 # Flashing
 
-> Release 1.0 has **not been run on a real inverter** yet. Everything below about the boot
+> Release 1.0 has been installed and runs on **one real inverter** (V1 hardware); that is the
+> whole hardware experience so far. Everything below about the boot
 > loader is read from the application's side: the boot loader itself is not part of any
 > firmware package and has not been examined. Flash only if you accept that the device may need
 > a hardware tool to recover, and work on the inverter only as its manual allows.

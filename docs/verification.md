@@ -55,8 +55,11 @@ locals (`-ftrivial-auto-var-init=zero`).
 
 ## What is not proven
 
-- **Nothing has run on hardware.** The emulator models the LPC1768 peripherals, a DSP and a
-  battery as far as the firmware uses them; it is not the device.
+- **Hardware experience is one inverter** (V1 hardware): the image was installed from the SD
+  card and runs there. That is not a test of every function. The emulator models the LPC1768
+  peripherals, a DSP and a battery as far as the firmware uses them; it is not the device. It
+  did not show the LCD panel detection bug (a pin level that depends on time), which was
+  found on that inverter.
 - **Timing** is only compared where it was measured: the busy-wait delays (original code in the
   islands layout), the XMODEM byte wait (56 ms against 62 ms). Interrupt latency and task timing
   differ slightly because the code is different.

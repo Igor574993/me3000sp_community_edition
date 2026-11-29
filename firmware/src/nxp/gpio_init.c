@@ -95,6 +95,20 @@ void Gpio_Init(void)
 		LPC_GPIO1->FIODIR &= ~0x100000;
 		LPC_GPIO1->FIODIR &= ~0x200000;
 	}
+#ifndef __CC_ARM
+	/* Bug of the original, fixed in the Community Edition. P0.6 (LCD /RD) selects the LCD
+	 * panel variant. The original reads it about 3 us after switching it to input, with only
+	 * the internal pull-up raising the line. On V1 hardware the line is still low then and
+	 * the wrong variant is chosen: the picture sits 72 pixels to the right and the contrast
+	 * voltage is too high (screen almost black). Seen with the vendor's 3.x firmware and
+	 * with the first Community Edition build. Let the line settle first. */
+	{
+		extern void Delay1ms(void);
+		int i;
+		for (i = 0; i < 10; i++)
+			Delay1ms();
+	}
+#endif
 	if (LPC_GPIO0->FIOPIN & 0x40)
 		g_unk_2007c166 = 0;
 	else

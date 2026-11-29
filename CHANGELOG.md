@@ -3,7 +3,17 @@
 ## 1.0
 
 Base: Sofar ME3000SP ARM firmware V360 (`reference/firmware_V360/ES3000firmware/ARM.bin`),
-rebuilt from the recovered source with the Arm GNU Toolchain 14.2.Rel1. No change in function.
+rebuilt from the recovered source with the Arm GNU Toolchain 14.2.Rel1. No change in function
+apart from the display fix below.
+
+### Fixed (bug of the original firmware)
+- **Dark, shifted screen on V1 hardware.** The firmware chooses between two LCD panels by
+  reading pin P0.6 at start-up, a few microseconds after switching it to input. On V1 hardware
+  the line has not reached its level by then and the wrong panel is chosen: the picture sits
+  72 pixels to the right and the contrast voltage is too high (screen almost black, readable
+  only from a steep angle). This happens with the vendor's 3.x firmware. The Community Edition
+  waits 10 ms before reading the pin (`firmware/src/nxp/gpio_init.c`). Confirmed on a real
+  inverter.
 
 ### Added
 - Boot screen: "ME3000SP Community Edition" and, bottom right, the version and build date.
@@ -35,7 +45,9 @@ The full table with reasons is in `firmware/gcc/README.md`.
   interrupt vector layout.
 - The code that bit-bangs the EEPROM and clock chip, drives the LCD bus and the busy-wait delays
   is the original machine code ("islands" layout), so those timings are unchanged.
-- Not tested on hardware at the time of release.
+- Installed and running on one real inverter (V1 hardware). The first 1.0 build, without the
+  display fix, was not tested on hardware when it was published; the packages were replaced
+  with the fixed image on 2026-11-29.
 
 ### Packages
 - Both packages hold the ARM image twice, as `ARM.hex` and `ARM.bin` (the same bytes). The

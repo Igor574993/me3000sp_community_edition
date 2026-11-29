@@ -142,7 +142,17 @@ The GCC image identifies itself on the boot screen ("System Initializing..."): t
   more stack (measured task stack use stays below a third of every stack).
 - Timing: software delays are the original code in the islands image; loop-count timeouts
   compiled by GCC are within 10 % (XMODEM byte wait 56 ms vs 62 ms).
-- Not run on hardware.
+- Hardware: installed and running on one inverter (V1 hardware).
+
+## Bug of the original, fixed
+- **LCD panel detection** (`Gpio_Init`, 0x572F8): P0.6 (LCD /RD) is switched to input and read
+  about 3 us later, with only the internal pull-up raising the line; the result
+  (`g_unk_2007c166`) selects the panel variant in `LCD_InitController` (column offset 0 or 24,
+  contrast voltage 0x118 or 0x137, bias 2 or 3). On V1 hardware the pin still reads low, so
+  the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
+  vendor's 3.x firmware and with the first GCC build. The GCC build waits 10 ms (`Delay1ms` x
+  10) before the read, under `#ifndef __CC_ARM`; the armcc build is unchanged. Confirmed on
+  the inverter.
 
 ## Before flashing
 What the application and the boot loader share (the boot loader itself is not in the firmware

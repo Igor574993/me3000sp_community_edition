@@ -10,15 +10,29 @@ same source also builds with the free Arm GNU Toolchain into a complete image th
 the original.
 
 > **Unofficial. Not made, tested or supported by Sofar.** Release 1.0 has been compared with the
-> original in an emulator in many ways, but **has not yet been run on a real inverter**. Flashing
-> can leave the device unusable and may void the warranty. Read [docs/flashing.md](docs/flashing.md)
-> before you do anything with hardware.
+> original in an emulator in many ways and **runs on one real inverter (V1 hardware)**; that is
+> one device, not a test of every function. Flashing can leave the device unusable and may void
+> the warranty. Read [docs/flashing.md](docs/flashing.md) before you do anything with hardware.
+
+## Fixed: dark, shifted screen on V1 hardware
+
+On inverters with V1 hardware the vendor's 3.x firmware can start with an **almost black
+screen**: the text is only visible from a steep angle and the picture sits about a third of the
+screen to the right, with its right part cut off.
+
+This is a bug in Sofar's firmware, and the Community Edition fixes it. The firmware supports two
+LCD panels and decides which one is fitted by reading one pin at start-up. It reads the pin a
+few microseconds after switching it to input, before the line has reached its level. On V1
+hardware it then picks the wrong panel: a column offset of 72 pixels and a contrast voltage
+that is too high. The Community Edition waits 10 ms before it reads the pin. Confirmed on a
+real inverter: the same device shows a normal screen with the fixed image.
 
 ## What release 1.0 is
 
-The V360 firmware, recompiled, with no change in function:
+The V360 firmware, recompiled, with one bug of the original fixed:
 
 - the original V360 behaviour, from the recovered source,
+- the LCD panel detection fixed (see above),
 - the undefined-behaviour bugs of the original fixed so that a modern compiler produces the
   code the original relied on (list in [CHANGELOG.md](CHANGELOG.md)),
 - a boot screen line "ME3000SP Community Edition" with the version and build date.
@@ -172,7 +186,7 @@ More: [recovery without the application](docs/flashing.md#recovery-without-the-a
 |---|---|
 | Source vs original (vendor compiler) | 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent |
 | GCC image vs original (emulator) | same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical |
-| On hardware | **not yet tested** |
+| On hardware | installed and running on one inverter (V1 hardware); display fix confirmed there. Not a full function test |
 
 ## Legal
 
