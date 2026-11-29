@@ -24,7 +24,7 @@ This is a bug in Sofar's firmware, and the Community Edition fixes it. The firmw
 LCD panels and decides which one is fitted by reading one pin at start-up. It reads the pin a
 few microseconds after switching it to input, before the line has reached its level. On V1
 hardware it then picks the wrong panel: a column offset of 72 pixels and a contrast voltage
-that is too high. The Community Edition waits 10 ms before it reads the pin. Confirmed on a
+that is too high. The Community Edition waits 50 ms before it reads the pin. Confirmed on a
 real inverter: the same device shows a normal screen with the fixed image.
 
 ## What release 1.0 is

@@ -12,7 +12,7 @@ apart from the display fix below.
   the line has not reached its level by then and the wrong panel is chosen: the picture sits
   72 pixels to the right and the contrast voltage is too high (screen almost black, readable
   only from a steep angle). This happens with the vendor's 3.x firmware. The Community Edition
-  waits 10 ms before reading the pin (`firmware/src/nxp/gpio_init.c`). Confirmed on a real
+  waits 50 ms before reading the pin (`firmware/src/nxp/gpio_init.c`). Confirmed on a real
   inverter.
 
 ### Added

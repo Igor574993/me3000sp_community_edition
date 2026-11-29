@@ -105,7 +105,7 @@ void Gpio_Init(void)
 	{
 		extern void Delay1ms(void);
 		int i;
-		for (i = 0; i < 10; i++)
+		for (i = 0; i < 50; i++)
 			Delay1ms();
 	}
 #endif
