@@ -133,8 +133,24 @@ u8 ILink_Exchange(void)
 	Uart1_FlushRx();
 	GPIO2->FIOSET |= 1 << 10;
 	if (g_invStatus.w46.b.f6) {
+#ifndef __CC_ARM
+		/* Changed in the Community Edition. The original answers a battery communication fault
+		 * (no frame from the BMS for 60 s, 10 s for some types) by sending the configured
+		 * Max Charge (A) / Max Discharge (A) to the DSPs in place of the battery's own limits:
+		 * a battery that had asked for 10 A or 0 A is offered 65 A the moment it falls silent.
+		 * A battery with a BMS that does not answer is now given 0 A until it answers again.
+		 * Type 6 (no BMS protocol) keeps the original behaviour. */
+		if (g_bms.w0 != 6) {
+			g_bmsChgLimitActive = 0;
+			g_bmsDischgLimitActive = 0;
+		} else {
+			g_bmsChgLimitActive = g_bms.w8;
+			g_bmsDischgLimitActive = g_bms.we;
+		}
+#else
 		g_bmsChgLimitActive = g_bms.w8;
 		g_bmsDischgLimitActive = g_bms.we;
+#endif
 	}
 #ifndef __CC_ARM
 	CE_Prot_Clamp();   /* Community Edition: cell voltage protections (gcc/port/ce_menu.c) */
