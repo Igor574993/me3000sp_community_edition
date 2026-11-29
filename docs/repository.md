@@ -1,9 +1,10 @@
 # Repository layout
 
 ```
-README.md  CHANGELOG.md
+README.md  CHANGELOG.md          front page for users (what it is, how to install it), changes
 build.cmd  build.sh              build + static checks + package into release/
-docs/                            project documentation (this folder)
+docs/                            project documentation (this folder); developers.md is the entry
+                                 point for developers, flashing.md the guide for users
 reference/
     firmware_V360/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (2025-01-15, V360)
     firmware_v290/ES3000firmware/    vendor firmware V290 (2021): for reference only, nothing here uses it
@@ -32,6 +33,7 @@ release/                         build output: full and update package, not in g
 
 | Question | Place |
 |---|---|
+| Where do I start as a developer? | `docs/developers.md` |
 | How do I build / flash / release? | `docs/building.md`, `docs/flashing.md`, `docs/releasing.md` |
 | How sure is it that the image behaves like the original? | `docs/verification.md`, `firmware/gcc/EQUIVIMG_STATUS.md` |
 | How does the device work (tasks, menus, settings, EEPROM, batteries, protocols)? | `firmware/docs/` |

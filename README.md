@@ -4,10 +4,10 @@ Open, rebuildable firmware for the control board of the **Sofar ME3000SP** batte
 inverter (the ARM / LPC1768 side: display, menus, settings, battery and meter communication,
 logging).
 
-The source was recovered from the vendor's V360 `ARM.bin` by a *matching decompilation*: compiled
-with the vendor's compiler it reproduces the original machine code function by function. The
-same source also builds with the free Arm GNU Toolchain into a complete image that can replace
-the original.
+It is Sofar's V3.60 firmware, rebuilt from recovered source, with a display bug of the
+original fixed. This page is for owners who want to install it. If you want to build it, change
+it, run it in the emulator or read how it was reverse engineered, go to
+**[For developers](docs/developers.md)**.
 
 > **Unofficial. Not made, tested or supported by Sofar.** Release 1.0 has been compared with the
 > original in an emulator in many ways and **runs on one real inverter (V1 hardware)**; that is
@@ -38,25 +38,6 @@ The V360 firmware, recompiled, with one bug of the original fixed:
 - a boot screen line "ME3000SP Community Edition" with the version and build date.
 
 It is the base for future changes, not a feature release.
-
-## Quick start
-
-Needs Python 3 (standard library only) and the
-[Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) 14.2.Rel1
-(`arm-none-eabi-gcc` on PATH, or its `bin` folder in the environment variable `ARM_GCC_BIN`).
-
-```
-build.cmd            (Windows)        ./build.sh           (Linux, macOS, Git Bash)
-```
-
-This builds the image, runs the static checks and writes the two release packages into
-`release/`.
-
-Try it without hardware:
-
-```
-python emulator/gui.py --image release/ME3000SP_CE_v1.0_update/ES3000firmware/ARM.bin
-```
 
 ## How to update the firmware
 
@@ -145,37 +126,18 @@ More: [recovery without the application](docs/flashing.md#recovery-without-the-a
 (SWD probe, serial loader), [what was verified and what was not](docs/verification.md),
 [changes in this release](CHANGELOG.md).
 
-## What is in the repository
-
-| Folder | Content |
-|---|---|
-| [`firmware/`](firmware/) | The ARM source (`src/`), the GCC port and linker files (`gcc/`), and every script to build, check and analyse it (`tools/`) |
-| [`emulator/`](emulator/) | LPC1768 emulator in pure Python with the front panel (LCD, keys, LEDs), a simulated DSP and battery; runs the original and the rebuilt image |
-| [`reference/`](reference/) | The original V360 firmware files and the vendor documents the work is based on; older versions (V290, V300) for reference only. See [reference/README.md](reference/README.md) |
-| [`docs/`](docs/) | Project documentation |
-| `release/` | Created by the build; not in git |
-
-## Documentation
+## More for users
 
 | | |
 |---|---|
-| [docs/building.md](docs/building.md) | Tools, build commands, layouts, version number |
 | [docs/flashing.md](docs/flashing.md) | How the update works, what to put on the SD card, risks, recovery |
-| [docs/verification.md](docs/verification.md) | How the rebuilt image was compared with the original, and what is not proven |
-| [docs/releasing.md](docs/releasing.md) | Steps to publish a new version |
-| [docs/repository.md](docs/repository.md) | Layout in detail and where each kind of information lives |
-| [firmware/docs/](firmware/docs/) | What was learned about the device: architecture, menus, settings, EEPROM map, battery types, protocols |
-| [firmware/README.md](firmware/README.md) | The matching decompilation: method, tools, compiler rules |
-| [firmware/gcc/README.md](firmware/gcc/README.md) | The free-toolchain build in depth |
-| [emulator/README.md](emulator/README.md) | The emulator |
+| [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
+| [reference/manuals](reference/manuals) | The vendor's user manual |
 
-## Status
+## For developers
 
-| | |
-|---|---|
-| Source vs original (vendor compiler) | 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent |
-| GCC image vs original (emulator) | same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical |
-| On hardware | installed and running on one inverter (V1 hardware), also by a direct update from V2.90 with the full release; display fix confirmed there. Not a full function test |
+Building from source, the emulator, how the firmware was reverse engineered, how the rebuilt
+image was checked against the original: **[docs/developers.md](docs/developers.md)**.
 
 ## Legal
 

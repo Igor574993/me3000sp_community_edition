@@ -3,7 +3,7 @@
 1. **Version**: set `ME3K_CE_VERSION` in `firmware/gcc/version.h`.
 2. **Changelog**: add the version to `CHANGELOG.md`.
 3. **Checks**: run the list "After every source change" in [verification.md](verification.md).
-   Update the numbers in `README.md`, `docs/verification.md` and
+   Update the numbers in `docs/developers.md` ("Status"), `docs/verification.md` and
    `firmware/gcc/EQUIVIMG_STATUS.md` if they changed.
 4. **Build and package**:
    ```
