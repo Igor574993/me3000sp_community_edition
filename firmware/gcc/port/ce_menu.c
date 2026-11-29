@@ -969,6 +969,7 @@ extern uint8_t g_ilinkSetIdx;                /* which value set the next DSP exc
 
 static volatile uint8_t s_protOn;
 static volatile uint8_t s_idleForReset;      /* a restart is coming: 0 A to the DSPs */
+static volatile uint8_t s_pauseOn;           /* Pause Battery Current: 0 A to the DSPs */
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
 static volatile uint8_t s_protChgBlock, s_protDisBlock;
 static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
@@ -1147,6 +1148,75 @@ static void CE_EvLogMenu_Open(void)
 	CE_EvLogMenu();
 }
 
+/* ---- Pause Battery Current ----
+ *
+ * A switch that sets the charge and the discharge current limit sent to the DSPs to 0 A,
+ * whatever the work mode or an external controller asks for (it acts in CE_Prot_Clamp, the
+ * last step before the limits go to the DSPs, like a cell protection block). Meant for the
+ * moment before a breaker is switched. It is not an isolation: the battery terminals and
+ * the AC side stay live.
+ * The state is kept in the EEPROM, so that a restart of the controller (the vendor's
+ * firmware restarts it once a night in standby) does not switch the current back on behind
+ * the user's back. The home screen says that it is paused.
+ *   'C' 'E'  on  0x35  0 0 0  0x35 + on        (every byte valid BCD) */
+#define CE_PAUSE_ADDR 0x3E30
+
+static void CE_Pause_Load(void)
+{
+	uint8_t r[8];
+	uint8_t k;
+
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_PAUSE_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+		    && r[2] <= 1 && r[3] == 0x35 && r[7] == 0x35 + r[2])
+		{
+			s_pauseOn = r[2];
+			return;
+		}
+}
+
+static void CE_PauseMenu(void);
+
+static void CE_Pause_Toggle(void)
+{
+	uint8_t r[8] = { 'C', 'E', 0, 0x35, 0, 0, 0, 0 };
+
+	s_pauseOn = !s_pauseOn;                 /* acts with the next exchange with the DSPs (1 s) */
+	r[2] = s_pauseOn;
+	r[7] = 0x35 + s_pauseOn;
+	Eeprom_Write(r, CE_PAUSE_ADDR, 8);
+	Eeprom_Write(r, CE_PAUSE_ADDR + 0x4000, 8);
+	CE_PauseMenu();
+}
+
+static void CE_PauseMenu_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_PauseMenu(void)
+{
+	static const CeItem_t itemsOff[] = { { "Pause", CE_Pause_Toggle } };
+	static const CeItem_t itemsOn[] = { { "Resume", CE_Pause_Toggle } };
+	char line[PYL_COLS + 1];
+
+	CE_List_Show(CE_PauseMenu, s_pauseOn ? itemsOn : itemsOff, 1, CE_PauseMenu_Back);
+	CE_Line(2, line, CE_Str(line, s_pauseOn ? "Battery current is PAUSED" : "Battery current is normal"));
+	CE_Line(4, line, CE_Str(line, "Charge and discharge go to"));
+	CE_Line(5, line, CE_Str(line, "0 A in every work mode,"));
+	CE_Line(6, line, CE_Str(line, "e.g. to switch breakers."));
+	CE_Line(7, line, CE_Str(line, "Battery, AC stay live."));
+	CE_Line(8, line, CE_Str(line, "Stays on after a restart."));
+}
+
+static void CE_PauseMenu_Open(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	CE_PauseMenu();
+}
+
 /* Called once by Task06 after the settings are loaded */
 void CE_Init(void)
 {
@@ -1156,6 +1226,7 @@ void CE_Init(void)
 
 	CE_Timing_RepairAfterUpdate();
 	CE_EvLog_Load();
+	CE_Pause_Load();
 	for (k = 0; k < 2; k++)
 	{
 		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
@@ -1265,7 +1336,7 @@ void CE_BatteryIdleBeforeReset(void)
  * applied again here every time. */
 void CE_Prot_Clamp(void)
 {
-	if (s_idleForReset)                          /* see CE_BatteryIdleBeforeReset */
+	if (s_idleForReset || s_pauseOn)             /* see CE_BatteryIdleBeforeReset, Pause Battery Current */
 	{
 		g_bmsChgLimitActive = 0;
 		g_bmsDischgLimitActive = 0;
@@ -1323,6 +1394,12 @@ static void CE_Home_DrawProt(void)
 	uint8_t low = s_protDisBlock, high = s_protChgBlock;
 	uint32_t since, left;
 
+	if (s_pauseOn)                           /* Pause Battery Current comes first */
+	{
+		CE_LineCentered(1, "PAUSED (Comm.Extras)");   /* 20 characters: the row is shared with the icons */
+		shown = 1;
+		return;
+	}
 	if (!low && !high)
 	{
 		if (shown)
@@ -1356,10 +1433,15 @@ int CE_Home_StatusText(void)
 {
 	uint8_t low = s_protDisBlock, high = s_protChgBlock;
 
-	if (!low && !high)
+	if (!low && !high && !s_pauseOn)
 		return 0;
 	if (g_invStatus.state != 0 || g_invStatus.wait != 0 || !((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
 		return 0;
+	if (s_pauseOn)
+	{
+		LCD_DrawTextAligned(1, 0, 0, "Standby (paused)   ", 0);
+		return 1;
+	}
 	LCD_DrawTextAligned(1, 0, 0, low ? "Standby (low cell) " : "Standby (high cell)", 0);
 	return 1;
 }
@@ -1683,6 +1765,7 @@ static void CE_Extras_Back(void)
 static void CE_Extras(void)
 {
 	static const CeItem_t items[] = {
+		{ "Pause Battery Current", CE_PauseMenu_Open },
 		{ "Easy Password Entry", CE_PwdMenu_Open },
 		{ "Pylontech Details", CE_Pyl_Show },
 		{ "Pylontech Protections", CE_ProtMenu_FromExtras },
