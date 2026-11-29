@@ -1032,6 +1032,117 @@ static void CE_Timing_RepairAfterUpdate(void)
 	g_timingCfg[0].val = (uint16_t)(b[0] | (b[1] << 8));
 }
 
+/* ---- SD Card Event Log ----
+ *
+ * The original has a writer for an event log on the SD card (event_csv_add.c and
+ * event_csv_snap.c: /20yy/Event/Ev_yy-mm-dd.csv, one line per event and state change with the
+ * readings of that moment), but a guard that is tested the wrong way round keeps it from ever
+ * running. The Community Edition makes it a setting, off by default, kept in the EEPROM:
+ *   'C' 'E'  on  0x34  0 0 0  0x34 + on        (every byte valid BCD, like the other records)
+ * Rules of the hook (CE_EventLog_Enter, called by the writer):
+ * - only with a card present, and only from the supervisor and calendar tasks (priority 8, 9,
+ *   or one of them raised to a mutex priority 0..4). The menu and RS485 tasks could interrupt
+ *   those two in the middle of a card access, FatFs is built without locking;
+ * - the scheduler is locked while the line is written, so that no other task starts a card
+ *   access in the middle of this one. Interrupts stay on. */
+#define CE_EVLOG_ADDR 0x3E20
+
+extern uint8_t OSLockNesting, OSPrioCur, OSIntNesting;
+extern void OS_Sched(void);
+extern void OS_Svc(int op);                  /* 2 = enter critical, 3 = leave */
+
+static volatile uint8_t s_evLogOn;
+static volatile uint16_t s_evLogLines;       /* lines written since the start */
+
+static void CE_EvLog_Load(void)
+{
+	uint8_t r[8];
+	uint8_t k;
+
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_EVLOG_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+		    && r[2] <= 1 && r[3] == 0x34 && r[7] == 0x34 + r[2])
+		{
+			s_evLogOn = r[2];
+			return;
+		}
+}
+
+static void CE_EvLog_Save(void)
+{
+	uint8_t r[8] = { 'C', 'E', 0, 0x34, 0, 0, 0, 0 };
+
+	r[2] = s_evLogOn;
+	r[7] = 0x34 + s_evLogOn;
+	Eeprom_Write(r, CE_EVLOG_ADDR, 8);
+	Eeprom_Write(r, CE_EVLOG_ADDR + 0x4000, 8);
+}
+
+static int CE_EvLog_NoCard(void);          /* defined below, after g_invStatus */
+
+/* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
+int CE_EventLog_Enter(void)
+{
+	if (!s_evLogOn || OSIntNesting || CE_EvLog_NoCard())
+		return 0;
+	if (OSPrioCur >= 5 && OSPrioCur < 8)
+		return 0;
+	OS_Svc(2);
+	OSLockNesting++;
+	OS_Svc(3);
+	s_evLogLines++;
+	return 1;
+}
+
+void CE_EventLog_Leave(void)
+{
+	OS_Svc(2);
+	if (OSLockNesting)
+		OSLockNesting--;
+	OS_Svc(3);
+	OS_Sched();
+}
+
+static void CE_EvLogMenu(void);
+
+static void CE_EvLog_Toggle(void)
+{
+	s_evLogOn = !s_evLogOn;
+	CE_EvLog_Save();
+	CE_EvLogMenu();
+}
+
+static void CE_EvLogMenu_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_EvLogMenu(void)
+{
+	static const CeItem_t itemsOff[] = { { "Enable", CE_EvLog_Toggle } };
+	static const CeItem_t itemsOn[] = { { "Disable", CE_EvLog_Toggle } };
+	char line[PYL_COLS + 1];
+
+	CE_List_Show(CE_EvLogMenu, s_evLogOn ? itemsOn : itemsOff, 1, CE_EvLogMenu_Back);
+	CE_Line(2, line, CE_Str(line, s_evLogOn ? "Event log is ON" : "Event log is OFF"));
+	CE_Line(4, line, CE_Str(line, "Events and state changes"));
+	CE_Line(5, line, CE_Str(line, "go to the SD card, one"));
+	CE_Line(6, line, CE_Str(line, "file per day in the"));
+	CE_Line(7, line, CE_Str(line, "folder Event of the year"));
+	if (CE_EvLog_NoCard())
+		CE_Line(8, line, CE_Str(line, "No SD card found"));
+	else if (s_evLogOn)
+		CE_Line(8, line, CE_Dec(CE_Str(line, "Lines since start: "), s_evLogLines, 0));
+}
+
+static void CE_EvLogMenu_Open(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	CE_EvLogMenu();
+}
+
 /* Called once by Task06 after the settings are loaded */
 void CE_Init(void)
 {
@@ -1040,6 +1151,7 @@ void CE_Init(void)
 	uint16_t mx, mn;
 
 	CE_Timing_RepairAfterUpdate();
+	CE_EvLog_Load();
 	for (k = 0; k < 2; k++)
 	{
 		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
@@ -1144,6 +1256,12 @@ void CE_Prot_Clamp(void)
  * "Standby (low cell)" / "Standby (high cell)". Both rows are given back when the block ends. */
 extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;   /* state 0 = standby; wait != 0: the
                                                  original shows a countdown there */
+
+/* SD Card Event Log: bit 7 of the status byte 0x46 = no SD card */
+static int CE_EvLog_NoCard(void)
+{
+	return (((const volatile uint8_t *)&g_invStatus)[0x46] >> 7) & 1;
+}
 
 static void CE_LineCentered(uint8_t row, const char *s)
 {
@@ -1534,6 +1652,7 @@ static void CE_Extras(void)
 		{ "Easy Password Entry", CE_PwdMenu_Open },
 		{ "Pylontech Details", CE_Pyl_Show },
 		{ "Pylontech Protections", CE_ProtMenu_FromExtras },
+		{ "SD Card Event Log", CE_EvLogMenu_Open },
 		{ "Build Information", CE_BuildInfo },
 		{ "Reboot Device", CE_Reboot_Ask },
 	};

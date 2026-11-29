@@ -15,6 +15,7 @@ on a real inverter; the others have only run in the emulator so far.
 | [Easy Password Entry](#easy-password-entry) | enter the password once, then just press OK |
 | [Pylontech Details](#pylontech-details) | cell voltages, temperatures, limits and alarms of a Pylontech battery |
 | [Pylontech Protections](#pylontech-protections) | optional: stop charging or discharging by the highest / lowest cell voltage |
+| [SD Card Event Log](#sd-card-event-log) | optional: a file per day with every event and state change |
 | [Cell voltage on the home screen](#cell-voltage-on-the-home-screen) | highest or lowest cell under the battery symbol |
 | [Timing mode: a refused entry is explained](#timing-mode-a-refused-entry-is-explained) | why the entries were not saved, and back to the editor to correct them |
 | [Lists wrap around](#lists-wrap-around) | Up on the first line goes to the last one |
@@ -231,6 +232,41 @@ inverter yet. How the inverter behaves with a charge limit of 0 A while PV is av
 known from the normal end of a charge, where the battery sends the same limit; watch it on
 the first day anyway.
 
+## SD Card Event Log
+
+*Community Extras, SD Card Event Log. Off by default. Tried in the emulator only.*
+
+Sofar's firmware contains a writer for an event log on the SD card, but it never runs: the
+check at its start is the wrong way round. (If your card has no `Event` folder, that is why.)
+The Community Edition makes it a setting.
+
+When it is on, the inverter writes one file per day, `/20yy/Event/Ev_yy-mm-dd.csv`. Every
+event (for example a battery communication error), the end of an event and every change of
+the inverter state (Wait, Check, Charge, Discharge, ...) gets a line with the time and the
+readings of that moment: grid voltage and frequency, output current, bus voltages, battery
+voltage and current, temperatures, SOC, and the battery's charge and discharge limits. An
+event is followed by the three readings before it.
+
+```
+PSN,SE1ES050E31001,Vg,Fg,Io,Vbus,Vmid,Ibb,Vbat,Ibat,Tinv,Tbat,SOC,DCI,Ibcl,Ibdl
+12:13:19,LiBat_Com_Err,2300,5000,347,0,0,0,0,0,35,25,64,0,5000,5000
+,,2300,5000,347,0,0,0,0,0,35,25,64,0,5000,5000
+,,2300,5000,347,0,0,0,0,0,35,25,64,0,5000,5000
+,,2300,5000,347,0,0,0,0,0,35,25,64,0,5000,5000
+12:13:38,exit_LiBat_Com_Err,2300,5000,347,0,0,0,4810,0,35,25,64,0,0,0
+12:14:00,Discharge,2300,5000,0,0,0,0,4800,-1666,35,25,64,0,5000,5000
+```
+
+![SD Card Event Log, off](img/upcoming/event_log_off.png)
+![SD Card Event Log, on](img/upcoming/event_log_on.png)
+
+Why it is off by default: this code has never run on anyone's inverter. One fault in it is
+fixed (the first line of a day was written over the file header). The card is shared with
+the energy statistics files, and the firmware has no lock for the card, so the log is only
+written from the two background tasks that cannot interrupt each other's card access, and
+only while a card is present. Events caused from the menu or over RS485 (clearing the event
+list, for example) are not logged.
+
 ## Cell voltage on the home screen
 
 With a Pylontech battery that sends the cell values, the home screen shows one of them under
@@ -283,6 +319,20 @@ last digit discards the entries without a message, and so does the menu time-out
   overwritten value when it starts and restores it from the second copy.
   Found with photos of the stored values before and after an update, and confirmed fixed on
   an inverter. If you set minute 55 yourself, nothing is changed.
+- **A silent battery was offered the full current** (Sofar's firmware). When a battery with a
+  BMS stops answering, the original replaces the battery's own current limits by the
+  configured *Max Charge (A)* / *Max Discharge (A)* after 60 seconds: a battery that had asked
+  for 10 A is offered 65 A the moment it falls silent. The Community Edition sends 0 A until
+  the battery answers again. Seen and tried in the emulator only.
+- **Reading the log files over RS485 damaged them** (Sofar's firmware). Sofar's function 0x60
+  returns the day, month or year file of the energy statistics. It opened the file in a mode
+  that empties it, and returned no data. Tried in the emulator.
+- **Two Modbus frames could stop Modbus** (Sofar's firmware). Functions 0x38 and 0x37 store
+  and read back a 100-byte block; a full or over-long block made the read-back write far
+  beyond its buffer, and the inverter stopped answering on RS485 until a restart. Tried in
+  the emulator.
+- **A cut-off update file hung the update** (Sofar's firmware). A DSP or battery firmware file
+  that ends too early made the controller wait forever. It now reports a failure.
 - **Settings list, leftover line** (a bug of Sofar's firmware). After a visit to the second
   page of the settings list, the next change of page did not clear the screen, and line 9 of
   the first page stayed visible below the second page.

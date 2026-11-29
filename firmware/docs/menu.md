@@ -48,8 +48,9 @@ Screen_Home (0x2B34C)
         1 Pylontech Details -> CE_Pyl_Show (3 pages, live)
         2 Pylontech Protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
           (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
-        3 Build Information -> CE_BuildInfo
-        4 Reboot Device  -> confirm -> CE_Reboot_Do
+        3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
+        4 Build Information -> CE_BuildInfo
+        5 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        FUN_00030cb0 [pw] -> Menu_BatteryParam (0x29FCC, brand list)

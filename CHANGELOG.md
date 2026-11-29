@@ -35,6 +35,12 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     only while the battery sends cell data. Settings in the EEPROM at 0x3E10 (copy 0x7E10).
     While a block is active the home screen shows the resume condition ("Resume: >3.245V, 12m") and, in standby, "Standby (low cell)" / "Standby (high cell)". The low-cell
     cut-off has been tried on an inverter; the rest in the emulator.
+  - **SD Card Event Log** (optional, off by default): events, their end and every change of
+    the inverter state are written to the SD card with the readings of that moment
+    (`/20yy/Event/Ev_yy-mm-dd.csv`; an event also gets the three readings before it). The
+    writer is the vendor's own; in the original a guard that is tested the wrong way round
+    keeps it from ever running, and its first line of a day would have gone over the file
+    header. Setting in the EEPROM at 0x3E20 (copy 0x7E20). Tried in the emulator only.
 - Timing mode editor: when the entries are refused, the screen says why (a time that is not a
   time, power above 3000 W, start equal to end, overlapping windows) and OK returns to the
   editor with the entries kept and the cursor on the field to correct. Back leaves without saving. The original shows a
@@ -56,7 +62,26 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
   value from the backup copy when it finds this pattern (minutes 55 in the main copy, the same
   hour and other valid minutes in the backup). Seen and confirmed on an inverter.
 
+### Changed
+- **Battery communication fault**: when a battery with a BMS stops answering (60 s, 10 s for
+  some types) the original sends the configured *Max Charge (A)* / *Max Discharge (A)* to the
+  DSPs in place of the battery's own limits, so a battery that had asked for 10 A or 0 A is
+  offered 65 A the moment it falls silent. The Community Edition sends 0 A until the battery
+  answers again. Seen and tried in the emulator only.
+- The image is about 8 KB smaller: the C library's `mktime` (which drags in a time-zone parser
+  that can never run here) is replaced by a small one with the same result
+  (`firmware/gcc/port/mktime.c`).
+
 ### Fixed (bug of the original firmware)
+- **Modbus functions 0x38 / 0x37** (store and read back a 100-byte block): a block of exactly
+  100 bytes, or a longer one (the frame can carry 119), made the read-back write 65,000 bytes of
+  0xFF over the RAM; Modbus stopped answering until a restart. Longer blocks are now refused
+  and the read-back fills only what is left. Reproduced and tried in the emulator.
+- **Sofar function 0x60** (read the day, month or year log from the SD card): the files were
+  opened with "create always", which emptied them, and no data came back. They are now opened
+  for reading. Reproduced and tried in the emulator.
+- **Update from the SD card**: a cut-off DSP or battery update file made the controller hang in
+  the update (the file reader waited for bytes that never come). It now ends with an error.
 - Settings list: after a visit to its second page, the next page change did not clear the
   screen, and line 9 of the first page stayed visible below the second page.
 
