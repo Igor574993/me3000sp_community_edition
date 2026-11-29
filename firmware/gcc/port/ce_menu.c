@@ -9,6 +9,12 @@
  *             screen then opens with it filled in: OK accepts, Back leaves, Up/Down start a
  *             new entry.
  *          2. Forget Password: removes the stored password.
+ *     3. Pylontech Details
+ *          1. Show Details: what a Pylontech battery reports on CAN, on three pages that
+ *             refresh by themselves. Includes the lowest / highest cell voltage and
+ *             temperature (frame 0x373), which the original firmware receives and ignores.
+ *          2. Enable / Disable: the extra frames are only kept while this is on. Off by
+ *             default; the choice is stored in the EEPROM.
  *
  * The texts are English only for now. The main menu texts of the original are a table at a
  * fixed RAM address with five entries, so the sixth line gets its text here. */
@@ -357,6 +363,497 @@ static void CE_PwdMenu_Open(void)
 	CE_PwdMenu();
 }
 
+/* ---- Pylontech Details ----
+ *
+ * The battery broadcasts these frames on CAN2 (little-endian words). The original firmware
+ * uses 0x351, 0x355, 0x356, 0x359 and 0x35E and drops the others. Layouts as in
+ * github.com/ArminJo/JK-BMSToPylontechCAN (Pylontech_CAN.h):
+ *   0x351  charge voltage 0.1 V, charge current limit 0.1 A, discharge current limit 0.1 A,
+ *          discharge voltage 0.1 V
+ *   0x355  SOC %, SOH %
+ *   0x356  voltage 0.01 V, current 0.1 A (signed), temperature 0.1 deg C (signed)
+ *   0x359  error bits (bytes 0, 1), warning bits (bytes 2, 3), module count, 'P', 'N'
+ *   0x35C  bit 7 charge enable, 6 discharge enable, 5 force charge I, 4 force charge II,
+ *          3 full charge request
+ *   0x35F  bytes 4..5 capacity in Ah (extension, not every battery)
+ *   0x373  lowest cell mV, highest cell mV, lowest / highest cell temperature in kelvin
+ *   0x374 / 0x375  text: which cell has the lowest / highest voltage
+ *   0x379  bytes 0..1 capacity in Ah (extension, not every battery)
+ * A value whose frame has not arrived is shown as "--".
+ *
+ * The frames are only kept while the function is switched on (off by default). The switch is
+ * stored in the EEPROM at CE_PYL_ADDR and 0x4000 higher, bytes 'C' 'E' <0 or 1> <same again>;
+ * all are valid BCD and the vendor's V3.60 does not use the place. */
+#define CE_PYL_ADDR 0x3E10
+
+enum { PF_351, PF_355, PF_356, PF_359, PF_35C, PF_35F, PF_373, PF_374, PF_375, PF_379, PF_COUNT };
+static const uint16_t k_pylIds[PF_COUNT] = {
+	0x351, 0x355, 0x356, 0x359, 0x35C, 0x35F, 0x373, 0x374, 0x375, 0x379
+};
+
+#define PYL_PAGES   3
+#define PYL_STALE   1000                     /* OS ticks (10 s) without a frame: no data */
+#define PYL_COLS    26                       /* full characters per LCD line */
+
+extern void (*g_uiPeriodicFn)(void);         /* Task08 calls it while a live screen is open */
+extern struct { uint16_t batteryType; } g_bms;
+
+static volatile uint8_t s_pylOn;             /* the switch; 0 until CE_Init has read it */
+static uint8_t s_pylData[PF_COUNT][8];
+static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since it was switched on */
+static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
+static volatile uint8_t s_pylAny;
+
+/* Called once by Task06 after the settings are loaded: read the switch */
+void CE_Init(void)
+{
+	uint8_t r[4];
+	uint8_t k;
+
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_PYL_ADDR + k * 0x4000, 4) == 0 && r[0] == 'C' && r[1] == 'E'
+		    && r[2] <= 1 && r[3] == r[2])
+		{
+			s_pylOn = r[2];
+			return;
+		}
+}
+
+static void CE_Pyl_SetOn(uint8_t on)
+{
+	uint8_t r[4];
+	uint8_t i;
+
+	r[0] = 'C';
+	r[1] = 'E';
+	r[2] = r[3] = on;
+	Eeprom_Write(r, CE_PYL_ADDR, 4);
+	Eeprom_Write(r, CE_PYL_ADDR + 0x4000, 4);
+	s_pylOn = 0;                             /* nothing is recorded while the table is reset */
+	for (i = 0; i < PF_COUNT; i++)
+		s_pylLen[i] = 0;
+	s_pylAny = 0;
+	s_pylOn = on;
+}
+
+/* Hook in BmsCan_OnRx (CAN interrupt): keep the last copy of the frames listed above */
+void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len)
+{
+	uint8_t i, b[8];
+
+	if (!s_pylOn)
+		return;
+	for (i = 0; i < PF_COUNT && k_pylIds[i] != id; i++)
+		;
+	if (i == PF_COUNT)
+		return;
+	b[0] = d0[0]; b[1] = d0[1]; b[2] = d0[2]; b[3] = d0[3];
+	b[4] = d4[0]; b[5] = d4[1]; b[6] = d4[2]; b[7] = d4[3];
+	if (len > 8)
+		len = 8;
+	while (len < 8)                          /* bytes the frame does not have read as 0 */
+		b[len++] = 0;
+	for (len = 0; len < 8; len++)
+		s_pylData[i][len] = b[len];
+	s_pylLen[i] = 8;
+	s_pylTick = OSTime;
+	s_pylAny = 1;
+}
+
+/* one frame, read twice so that a frame arriving meanwhile cannot mix two messages */
+static int CE_Pyl_Get(uint8_t f, uint8_t *b)
+{
+	uint8_t c[8];
+	uint8_t i, again;
+
+	for (i = 0; i < 8; i++)
+		b[i] = 0;
+	if (s_pylLen[f] == 0)
+		return 0;
+	do
+	{
+		for (i = 0; i < 8; i++)
+			b[i] = s_pylData[f][i];
+		for (i = 0; i < 8; i++)
+			c[i] = s_pylData[f][i];
+		again = 0;
+		for (i = 0; i < 8; i++)
+			if (b[i] != c[i])
+				again = 1;
+	} while (again);
+	return 1;
+}
+
+#define U16(b, i) ((uint16_t)((b)[i] | ((b)[(i) + 1] << 8)))
+#define S16(b, i) ((int16_t)U16(b, i))
+
+static char *CE_Str(char *p, const char *s)
+{
+	while (*s)
+		*p++ = *s++;
+	return p;
+}
+
+/* signed decimal with dec digits after the point (v is in units of 10^-dec) */
+static char *CE_Dec(char *p, int32_t v, uint8_t dec)
+{
+	char tmp[12];
+	uint32_t u;
+	uint8_t n = 0;
+
+	if (v < 0)
+	{
+		*p++ = '-';
+		u = (uint32_t)-v;
+	}
+	else
+		u = (uint32_t)v;
+	do
+	{
+		tmp[n++] = (char)('0' + u % 10);
+		u /= 10;
+	} while (u || n <= dec);
+	while (n)
+	{
+		if (n == dec)
+			*p++ = '.';
+		*p++ = tmp[--n];
+	}
+	return p;
+}
+
+/* draw "label" at column 0 and val at column 13, padded to the line end */
+static void CE_Row(uint8_t row, const char *label, const char *val)
+{
+	char line[PYL_COLS + 1];
+	uint8_t i = 0;
+
+	while (*label && i < 13)
+		line[i++] = *label++;
+	while (i < 13)
+		line[i++] = ' ';
+	while (*val && i < PYL_COLS)
+		line[i++] = *val++;
+	while (i < PYL_COLS)
+		line[i++] = ' ';
+	line[i] = 0;
+	LCD_DrawText(0, row, line, 0);
+}
+
+/* one value with unit, or "--" when its frame is missing */
+static void CE_RowNum(uint8_t row, const char *label, int have, int32_t v, uint8_t dec, const char *unit)
+{
+	char val[20];
+	char *p = val;
+
+	if (have)
+	{
+		p = CE_Dec(p, v, dec);
+		*p++ = ' ';
+		p = CE_Str(p, unit);
+	}
+	else
+		p = CE_Str(p, "--");
+	*p = 0;
+	CE_Row(row, label, val);
+}
+
+/* the set bits of an error / warning word as short names */
+static void CE_RowFlags(uint8_t row, const char *label, int have, uint8_t lo, uint8_t hi)
+{
+	char val[40];
+	char *p = val;
+
+	if (!have)
+		p = CE_Str(p, "--");
+	else
+	{
+		if (lo & 0x02) p = CE_Str(p, "OV ");      /* cell over-voltage */
+		if (lo & 0x04) p = CE_Str(p, "UV ");      /* cell under-voltage */
+		if (lo & 0x08) p = CE_Str(p, "OT ");      /* over-temperature */
+		if (lo & 0x10) p = CE_Str(p, "UT ");      /* under-temperature */
+		if (lo & 0x80) p = CE_Str(p, "DOC ");     /* discharge over-current */
+		if (hi & 0x01) p = CE_Str(p, "COC ");     /* charge over-current */
+		if (hi & 0x80) p = CE_Str(p, "SYS ");     /* system */
+		if (p == val)
+			p = CE_Str(p, "none");
+	}
+	*p = 0;
+	CE_Row(row, label, val);
+}
+
+static void CE_RowText8(uint8_t row, const char *label, int have, const uint8_t *b)
+{
+	char val[9];
+	uint8_t i;
+
+	if (!have)
+	{
+		CE_Row(row, label, "--");
+		return;
+	}
+	for (i = 0; i < 8; i++)
+		val[i] = b[i] >= 0x20 && b[i] < 0x7F ? (char)b[i] : ' ';
+	val[8] = 0;
+	CE_Row(row, label, val);
+}
+
+/* pad the text in line (ending at p) with blanks up to column col */
+static char *CE_Pad(char *line, char *p, uint8_t col)
+{
+	while (p < line + col)
+		*p++ = ' ';
+	return p;
+}
+
+/* draw a whole line (ending at p), padded or cut to the line width */
+static void CE_Line(uint8_t row, char *line, char *p)
+{
+	if (p > line + PYL_COLS)
+		p = line + PYL_COLS;
+	p = CE_Pad(line, p, PYL_COLS);
+	*p = 0;
+	LCD_DrawText(0, row, line, 0);
+}
+
+static uint8_t s_pylShown;                   /* on the screen: 0 nothing, 1 data, 2.. a message */
+
+static void CE_Pyl_Draw(void)
+{
+	uint8_t b[8], c[8];
+	char head[PYL_COLS + 1];
+	char line[48];
+	char val[20];
+	char *p;
+	const char *msg = 0;
+	int have, have2;
+	uint8_t page = g_menuSel, kind = 1;
+
+	if (!s_pylOn)
+	{
+		msg = "Pylontech Details is off";
+		kind = 2;
+	}
+	else if (g_bms.batteryType != 1)
+	{
+		msg = "Battery type is not PYLON";
+		kind = 3;
+	}
+	else if (!s_pylAny || OSTime - s_pylTick > PYL_STALE)
+	{
+		msg = "No data from the battery";
+		kind = 4;
+	}
+	if (s_pylShown != kind)
+		LCD_Clear();
+	s_pylShown = kind;
+	if (msg)
+	{
+		LCD_DrawTextAligned(1, 0, 3, msg, 0);
+		return;
+	}
+	p = CE_Str(head, "Pylontech Details   ");
+	*p++ = (char)('1' + page);
+	p = CE_Str(p, " of ");
+	*p++ = (char)('0' + PYL_PAGES);
+	*p = 0;
+	LCD_DrawText(0, 0, head, 0);
+	switch (page)
+	{
+	case 0:                                  /* overview: everything important on one page */
+		have = CE_Pyl_Get(PF_355, b);
+		p = CE_Str(line, "SOC ");
+		p = have ? CE_Str(CE_Dec(p, U16(b, 0), 0), " %") : CE_Str(p, "--");
+		p = CE_Pad(line, p, 14);
+		p = CE_Str(p, "SOH ");
+		p = have ? CE_Str(CE_Dec(p, U16(b, 2), 0), " %") : CE_Str(p, "--");
+		CE_Line(1, line, p);
+		have = CE_Pyl_Get(PF_356, b);
+		p = line;
+		if (have)
+		{
+			p = CE_Str(CE_Dec(p, U16(b, 0), 2), " V");
+			p = CE_Pad(line, p, 9);
+			p = CE_Str(CE_Dec(p, S16(b, 2), 1), " A");
+			p = CE_Pad(line, p, 18);
+			/* 0.01 V x 0.1 A = mW */
+			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 0) * S16(b, 2) / 1000, 0), " W");
+		}
+		else
+			p = CE_Str(p, "Voltage / current --");
+		CE_Line(2, line, p);
+		p = CE_Str(line, "Temperature   ");
+		p = have ? CE_Str(CE_Dec(p, S16(b, 4), 1), " C") : CE_Str(p, "--");
+		CE_Line(3, line, p);
+		have = CE_Pyl_Get(PF_373, b);
+		p = CE_Str(line, "Cells  ");
+		if (have)
+		{
+			p = CE_Str(CE_Dec(p, U16(b, 0), 3), " .. ");
+			p = CE_Str(CE_Dec(p, U16(b, 2), 3), " V");
+		}
+		else
+			p = CE_Str(p, "--");
+		CE_Line(4, line, p);
+		p = CE_Str(line, "Cell T ");
+		if (have)
+		{
+			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 4) - 273, 0), " .. ");
+			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 6) - 273, 0), " C");
+		}
+		else
+			p = CE_Str(p, "--");
+		CE_Line(5, line, p);
+		have = CE_Pyl_Get(PF_35C, b);
+		p = CE_Str(line, "Charge ");
+		p = CE_Str(p, !have ? "--" : b[0] & 0x80 ? "on" : "off");
+		p = CE_Pad(line, p, 12);
+		p = CE_Str(p, "Discharge ");
+		p = CE_Str(p, !have ? "--" : b[0] & 0x40 ? "on" : "off");
+		CE_Line(6, line, p);
+		have = CE_Pyl_Get(PF_359, b);
+		p = CE_Str(line, "Modules ");
+		p = have ? CE_Dec(p, b[4], 0) : CE_Str(p, "--");
+		p = CE_Pad(line, p, 12);
+		have2 = CE_Pyl_Get(PF_35F, c);
+		if (have2)
+			p = CE_Str(CE_Dec(CE_Str(p, "Cap. "), U16(c, 4), 0), " Ah");
+		else if (CE_Pyl_Get(PF_379, c))
+			p = CE_Str(CE_Dec(CE_Str(p, "Cap. "), U16(c, 0), 0), " Ah");
+		CE_Line(7, line, p);
+		p = CE_Str(line, "Errors ");
+		p = CE_Str(p, !have ? "--" : (b[0] | b[1]) ? "YES" : "none");
+		p = CE_Pad(line, p, 12);
+		p = CE_Str(p, "Warnings ");
+		p = CE_Str(p, !have ? "--" : (b[2] | b[3]) ? "YES" : "none");
+		CE_Line(8, line, p);
+		break;
+	case 1:
+		have = CE_Pyl_Get(PF_373, b);
+		CE_RowNum(1, "Cell min", have, U16(b, 0), 3, "V");
+		CE_RowNum(2, "Cell max", have, U16(b, 2), 3, "V");
+		CE_RowNum(3, "Cell diff", have, (int32_t)U16(b, 2) - U16(b, 0), 0, "mV");
+		CE_RowNum(4, "Cell T min", have, (int32_t)U16(b, 4) - 273, 0, "C");
+		CE_RowNum(5, "Cell T max", have, (int32_t)U16(b, 6) - 273, 0, "C");
+		have = CE_Pyl_Get(PF_374, b);
+		CE_RowText8(6, "Min cell at", have, b);
+		have = CE_Pyl_Get(PF_375, b);
+		CE_RowText8(7, "Max cell at", have, b);
+		break;
+	default:
+		have = CE_Pyl_Get(PF_351, b);
+		CE_RowNum(1, "Charge to", have, U16(b, 0), 1, "V");
+		CE_RowNum(2, "Charge max", have, S16(b, 2), 1, "A");
+		CE_RowNum(3, "Disch. max", have, S16(b, 4), 1, "A");
+		CE_RowNum(4, "Disch. to", have && U16(b, 6), U16(b, 6), 1, "V");
+		have = CE_Pyl_Get(PF_35C, b);
+		p = val;
+		if (!have)
+			p = CE_Str(p, "--");
+		else
+		{
+			p = CE_Str(p, b[0] & 0x80 ? "chg " : "");
+			p = CE_Str(p, b[0] & 0x40 ? "dis " : "");
+			if (!(b[0] & 0xC0))
+				p = CE_Str(p, "none");
+		}
+		*p = 0;
+		CE_Row(5, "Enabled", val);
+		p = val;
+		if (!have)
+			p = CE_Str(p, "--");
+		else
+		{
+			p = CE_Str(p, b[0] & 0x20 ? "frc1 " : "");
+			p = CE_Str(p, b[0] & 0x10 ? "frc2 " : "");
+			p = CE_Str(p, b[0] & 0x08 ? "full" : "");
+			if (!(b[0] & 0x38))
+				p = CE_Str(p, "none");
+		}
+		*p = 0;
+		CE_Row(6, "Requests", val);
+		have = CE_Pyl_Get(PF_359, b);
+		CE_RowFlags(7, "Errors", have, b[0], b[1]);
+		CE_RowFlags(8, "Warnings", have, b[2], b[3]);
+		break;
+	}
+}
+
+static void CE_Pyl_UpDown(void)
+{
+	if (g_key == 4)
+		g_menuSel = g_menuSel ? g_menuSel - 1 : PYL_PAGES - 1;
+	else if (g_key == 8)
+		g_menuSel = g_menuSel + 1 < PYL_PAGES ? g_menuSel + 1 : 0;
+	s_pylShown = 0;                          /* other page: clear first */
+	CE_Pyl_Draw();
+}
+
+static void CE_PylMenu(void);
+
+static void CE_Pyl_Back(void)
+{
+	g_sysFlags.inMenu = 0;
+	g_uiPeriodicFn = 0;
+	NAV_POP_SEL();
+	CE_PylMenu();
+}
+
+static void CE_Pyl_Show(void)
+{
+	uint8_t i;
+
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	g_menuLast = PYL_PAGES - 1;
+	for (i = 0; i < PYL_PAGES; i++)
+	{
+		g_menu[i].back = CE_Pyl_Back;
+		g_menu[i].ok = CE_Pyl_Draw;
+		g_menu[i].down = g_menu[i].up = CE_Pyl_UpDown;
+	}
+	s_pylShown = 0;
+	CE_Pyl_Draw();
+	/* live refresh: Task08 calls g_uiPeriodicFn while this flag of the original is set (as
+	 * on the home screen); Screen_Home resets both when the menu times out */
+	g_uiPeriodicFn = CE_Pyl_Draw;
+	g_sysFlags.inMenu = 1;
+}
+
+static void CE_Pyl_Toggle(void)
+{
+	CE_Pyl_SetOn(!s_pylOn);
+	CE_PylMenu();
+}
+
+static void CE_PylMenu_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_PylMenu(void)
+{
+	static const CeItem_t itemsOff[] = {
+		{ "Show Details", CE_Pyl_Show },
+		{ "Enable", CE_Pyl_Toggle },
+	};
+	static const CeItem_t itemsOn[] = {
+		{ "Show Details", CE_Pyl_Show },
+		{ "Disable", CE_Pyl_Toggle },
+	};
+
+	CE_List_Show(CE_PylMenu, s_pylOn ? itemsOn : itemsOff, 2, CE_PylMenu_Back);
+	LCD_DrawTextAligned(1, 0, 4, s_pylOn ? "Details are enabled" : "Details are disabled", 0);
+}
+
+static void CE_PylMenu_Open(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	CE_PylMenu();
+}
+
 /* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)
@@ -370,6 +867,7 @@ static void CE_Extras(void)
 	static const CeItem_t items[] = {
 		{ "Reboot Device", CE_Reboot_Ask },
 		{ "Easy Password Entry", CE_PwdMenu_Open },
+		{ "Pylontech Details", CE_PylMenu_Open },
 	};
 
 	CE_List_Show(CE_Extras, items, sizeof items / sizeof items[0], CE_Extras_Back);

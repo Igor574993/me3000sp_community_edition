@@ -76,7 +76,7 @@ SECTIONS
     *(.data .data.*)
     . = ALIGN(4);
     __data_end = .;
-  } > RAM1F AT > FLASH_INIT_A
+  } > RAM1F AT > FLASH_LIB
   __data_lma = LOADADDR(.data);
 
   .bss (NOLOAD) :

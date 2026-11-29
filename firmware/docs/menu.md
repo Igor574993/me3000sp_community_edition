@@ -46,6 +46,9 @@ Screen_Home (0x2B34C)
         1 Easy Password Entry -> CE_PwdMenu
             0 Remember Password -> Menu_Password -> CE_Pwd_Store
             1 Forget Password
+        2 Pylontech Details -> CE_PylMenu
+            0 Show Details -> CE_Pyl_Show (3 pages, live)
+            1 Enable / Disable
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        FUN_00030cb0 [pw] -> Menu_BatteryParam (0x29FCC, brand list)

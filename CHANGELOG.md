@@ -14,6 +14,12 @@
     Only a password the inverter accepts is stored. It is kept in the EEPROM at 0x3E00 (copy
     at 0x7E00), a place the vendor's V3.60 does not use, so a downgrade ignores it. Anyone at
     the front panel can then pass the password screens.
+  - **Pylontech Details**: three live pages with what a Pylontech battery reports on CAN:
+    SOC, SOH, voltage, current, power, temperature, the lowest and highest cell voltage and
+    cell temperature (frame 0x373, which the vendor's firmware receives and ignores), limits,
+    requests, errors and warnings. Off by default; switched on in the same menu, and the
+    choice is stored in the EEPROM at 0x3E10 (copy at 0x7E10). While off, nothing extra is
+    done with the battery's frames.
 - All selection lists (main menu, settings and the lists below them): Up on the first line
   goes to the last line and Down on the last line to the first. Page viewers (events, energy
   statistics, system information, auto test results) are unchanged.

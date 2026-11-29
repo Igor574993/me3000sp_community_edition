@@ -149,8 +149,16 @@ extern const CanTestFrame_t g_canTestFrame;      /* 0x6333C */
 extern OS_EVENT            *g_semUart2Rx;        /* 0x2007C03C */
 
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
+#ifndef __CC_ARM
+extern void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len);
+#endif
 void BmsCan_OnRx(BmsCanMsg_t msg)
 {
+#ifndef __CC_ARM
+	/* Community Edition: keep the battery's frames for "Pylontech Details" when that is
+	 * switched on (gcc/port/ce_menu.c) */
+	CE_Pyl_Record(msg.id, msg.d0, msg.d4, msg.len);
+#endif
 	if (g_bmsOps.testMode == 0)
 	{
 		if (g_bms.batteryType >= 7)
