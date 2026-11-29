@@ -233,7 +233,7 @@ check with a general failure text and throws the entries away; the old values si
 in force.
 
 Now the screen says what is wrong, and OK takes you back to the editor with your entries as
-you typed them and the cursor on the field to correct.
+you typed them and the cursor on the field to correct. Back leaves without saving.
 
 ![Refused timing entry](img/upcoming/timing_refused.png)
 

@@ -1204,11 +1204,11 @@ static void CE_ProtMenu_FromExtras(void)
  *
  * The original checks the two windows when OK is pressed on the last digit. If the check
  * fails it shows a general failure text, and the entries are gone when the editor is opened
- * again. Here the reason is named and OK / Back return to the editor with the entries as
- * typed and the cursor on the field to correct. */
+ * again. Here the reason is named; OK returns to the editor with the entries as typed and the
+ * cursor on the field to correct, Back leaves without saving. */
 extern uint8_t maybe_Timing_CheckWindows(void);   /* builds the six values from the digits, 1 = accepted */
 extern uint16_t g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd, g_tmChgPower, g_tmDisPower;
-extern void TimingEdit_Open(void), TouEdit_DrawRows(void);
+extern void TimingEdit_Open(void), TouEdit_DrawRows(void), WorkModeTiming_Back(void);
 
 static uint8_t s_timingKeep;                 /* TimingEdit_Open: do not reload the digits */
 static uint8_t s_timingField;                /* 0..5: the field the cursor goes to */
@@ -1280,13 +1280,15 @@ void CE_Timing_Failed(void)
 		s_timingField = 3;
 	}
 	g_menuSel = 0;
-	g_menu[0].back = g_menu[0].ok = CE_Timing_Retry;
+	g_menu[0].ok = CE_Timing_Retry;
+	g_menu[0].back = WorkModeTiming_Back;    /* as after the original's message: leave, nothing saved */
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
 	LCD_DrawText(0, 1, "Not saved:", 0);
 	LCD_DrawText(0, 3, l1, 0);
 	LCD_DrawText(0, 4, l2, 0);
-	LCD_DrawText(0, 7, "OK: correct the entries", 0);
+	LCD_DrawText(0, 6, "OK: correct the entries", 0);
+	LCD_DrawText(0, 7, "Back: cancel", 0);
 }
 
 /* ---- Build Information ---- */

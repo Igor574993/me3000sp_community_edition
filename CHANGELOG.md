@@ -35,7 +35,7 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     Tested in the emulator only.
 - Timing mode editor: when the entries are refused, the screen says why (a time that is not a
   time, power above 3000 W, start equal to end, overlapping windows) and OK returns to the
-  editor with the entries kept and the cursor on the field to correct. The original shows a
+  editor with the entries kept and the cursor on the field to correct. Back leaves without saving. The original shows a
   general failure text and drops the entries.
 - Home screen, under the battery arrow: the highest cell voltage while the battery is charged
   ("H3.45V"), the lowest otherwise ("L3.21V"). Only with a Pylontech battery that sends
