@@ -14,8 +14,10 @@ usage: release.py [--check] [--layout islands|plain]
    ME3000SP_CE_v<version>_update     only for an inverter already on V3.60 (Sofar's or ours)
        ES3000firmware\ARM.bin        the Community Edition; the DSPs are not touched
 
-   Each also holds README.txt and SHA256SUMS.txt. ARM.sym (symbols of the image, for the
-   emulator) is written next to the packages.
+   Each also holds README.txt and SHA256SUMS.txt.
+
+   ME3000SP_CE_v<version>_emulator.zip   ARM.bin + ARM.sym (its symbols) for the emulator;
+                                         not for the SD card
 
 The version comes from gcc/version.h (ME3K_CE_VERSION); the build date on the boot screen is the
 compile date. Standard library only; one build, no loops.
@@ -144,7 +146,14 @@ def main():
             for f in files + ["SHA256SUMS.txt"]:
                 z.write(out / f, f)
         print("%-6s  %s  (%s)" % (kind, zpath, ", ".join(content)))
-    shutil.copy(built / "ARM.sym", rel / ("ME3000SP_CE_v%s.sym" % ver))
+    old = rel / ("ME3000SP_CE_v%s.sym" % ver)
+    if old.exists():
+        old.unlink()
+    zpath = rel / ("ME3000SP_CE_v%s_emulator.zip" % ver)      # not for the SD card
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("ARM.bin", image)
+        z.write(built / "ARM.sym", "ARM.sym")
+    print("%-6s  %s  (ARM.bin, ARM.sym)" % ("emu", zpath))
     return 0
 
 
