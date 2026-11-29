@@ -48,7 +48,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 ## Community Edition
 | EEPROM | len | Meaning |
 |---|---|---|
-| 0x3E00 (copy 0x7E00) | 8 | remembered password: 'C' 'E', four digits 0..9, digit sum / 10, digit sum % 10. All zero = none. Written by "Remember Password" / "Forget Password" (`gcc/port/ce_menu.c`). Not used by the vendor's V3.60 |
+| 0x3E00 (copy 0x7E00) | 8 | remembered password: 'C' 'E', four digits 0..9, digit sum / 10, digit sum % 10. All zero = none. Written by Easy Password Entry (`gcc/port/ce_menu.c`). Not used by the vendor's V3.60 |
 
 ## Next
 - Decode the energy counters (Energy Statistic screen `FUN_00020428`, which uses float helpers)

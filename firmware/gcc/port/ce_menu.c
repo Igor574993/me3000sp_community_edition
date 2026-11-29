@@ -4,9 +4,11 @@
  *   goes to the last one and the other way round). Hooked into Menu_Main and MainMenu_UpDown.
  * - "Community Extras": a list of functions the vendor's firmware does not have.
  *     1. Reboot Device: asks for confirmation, then restarts the ARM controller.
- *     2. Remember Password: asks for the password once and stores it. Every password screen
- *        then opens with it filled in: OK accepts, Back leaves, Up/Down start a new entry.
- *     3. Forget Password: removes the stored password.
+ *     2. Easy Password Entry
+ *          1. Remember Password: asks for the password once and stores it. Every password
+ *             screen then opens with it filled in: OK accepts, Back leaves, Up/Down start a
+ *             new entry.
+ *          2. Forget Password: removes the stored password.
  *
  * The texts are English only for now. The main menu texts of the original are a table at a
  * fixed RAM address with five entries, so the sixth line gets its text here. */
@@ -29,15 +31,8 @@ extern void EnergyStats_StampAll(void);
 extern void Key_HoldAction(void);        /* stops the watchdog feed: the device resets */
 
 static const char k_txtExtras[] = "Community Extras";
-static const char *const k_txtExtrasList[] = {
-	"Reboot Device",
-	"Remember Password",
-	"Forget Password",
-};
-#define EXTRAS_LINES (sizeof k_txtExtrasList / sizeof k_txtExtrasList[0])
 
 static void CE_Extras(void);
-static void CE_Pwd_Remember(void), CE_Pwd_Forget(void);
 static uint8_t s_pwdAsking;              /* "Remember Password" is open: never fill in */
 
 /* ---- list helpers (lists of up to 9 lines: one page) ---- */
@@ -158,7 +153,6 @@ static uint8_t s_pwd[4];
 static uint8_t s_pwdState;               /* 0 not read yet, 1 none stored, 2 stored */
 static uint8_t s_pwdPrefilled;           /* the password screen shows the stored password */
 static uint8_t s_pwdNoPrefill;           /* open the next password screen empty */
-static uint8_t s_pwdAsking;              /* "Remember Password" is open: never fill in */
 
 static int CE_Pwd_Decode(const uint8_t *r)
 {
@@ -299,21 +293,69 @@ static void CE_Pwd_Forget(void)
 		CE_Msg("No password stored");
 }
 
-/* ---- Community Extras list ---- */
+/* ---- lists of the Community Edition: one page, texts in g_menu[].text ---- */
 
-static void CE_Extras_Draw(void)
+typedef struct { const char *text; Fn_t ok; } CeItem_t;
+
+static void CE_List_Draw(void)
 {
 	uint8_t i;
 
 	for (i = 0; i <= g_menuLast; i++)
-		Menu_DrawLine(i + 1, i, k_txtExtrasList[i], g_menuSel == i ? 1 : 0);
+		Menu_DrawLine(i + 1, i, g_menu[i].text, g_menuSel == i ? 1 : 0);
 }
 
-static void CE_Extras_UpDown(void)
+static void CE_List_UpDown(void)
 {
 	CE_ListStep();
-	CE_Extras_Draw();
+	CE_List_Draw();
 }
+
+/* install and draw a list; self is the screen function (Menu_Back returns to it) */
+static void CE_List_Show(Fn_t self, const CeItem_t *items, uint8_t n, Fn_t back)
+{
+	uint8_t i;
+
+	g_curScreen = self;
+	s_pwdAsking = 0;
+	g_menuLast = n - 1;
+	for (i = 0; i < n; i++)
+	{
+		g_menu[i].text = items[i].text;
+		g_menu[i].back = back;
+		g_menu[i].ok = items[i].ok;
+		g_menu[i].down = g_menu[i].up = CE_List_UpDown;
+	}
+	LCD_Clear();
+	CE_List_Draw();
+}
+
+/* ---- Easy Password Entry ---- */
+
+static void CE_PwdMenu_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_PwdMenu(void)
+{
+	static const CeItem_t items[] = {
+		{ "Remember Password", CE_Pwd_Remember },
+		{ "Forget Password", CE_Pwd_Forget },
+	};
+
+	CE_List_Show(CE_PwdMenu, items, sizeof items / sizeof items[0], CE_PwdMenu_Back);
+}
+
+static void CE_PwdMenu_Open(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	CE_PwdMenu();
+}
+
+/* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)
 {
@@ -323,24 +365,12 @@ static void CE_Extras_Back(void)
 
 static void CE_Extras(void)
 {
-	static const Fn_t ok[EXTRAS_LINES] = {
-		CE_Reboot_Ask,
-		CE_Pwd_Remember,
-		CE_Pwd_Forget,
+	static const CeItem_t items[] = {
+		{ "Reboot Device", CE_Reboot_Ask },
+		{ "Easy Password Entry", CE_PwdMenu_Open },
 	};
-	uint8_t i;
 
-	g_curScreen = CE_Extras;                 /* Menu_Back returns here */
-	s_pwdAsking = 0;
-	g_menuLast = EXTRAS_LINES - 1;
-	for (i = 0; i < EXTRAS_LINES; i++)
-	{
-		g_menu[i].back = CE_Extras_Back;
-		g_menu[i].ok = ok[i];
-		g_menu[i].down = g_menu[i].up = CE_Extras_UpDown;
-	}
-	LCD_Clear();
-	CE_Extras_Draw();
+	CE_List_Show(CE_Extras, items, sizeof items / sizeof items[0], CE_Extras_Back);
 }
 
 /* ---- wrap-around in the lists of the original ---- */
