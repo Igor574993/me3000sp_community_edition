@@ -321,7 +321,11 @@ void Menu_Settings(void)
 	g_menu[i].text = g_txtSettings[0][g_language];
 	g_menu[i].back = Menu_BackToMain2;
 	g_menu[i].ok = Menu_Settings_OkBattery;
+#ifndef __CC_ARM
+	g_menu[i].up = Menu_ListUpDown;   /* Community Edition: Up on the first line wraps to the last */
+#else
 	g_menu[i].up = Menu_Nop;
+#endif
 	g_menu[i++].down = Menu_ListUpDown;
 	SET_ITEM(g_txtSettings[1][g_language], Settings_OkClearEnergy);      /* Clear Energy Data */
 	SET_ITEM(g_txtSettings[2][g_language], Menu_ClearEvents);      /* Clear Events */
@@ -799,10 +803,18 @@ void Menu_ListUpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+#ifndef __CC_ARM
+		else
+			g_menuSel = g_menuLast;   /* Community Edition: wrap around */
+#endif
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+#ifndef __CC_ARM
+		else
+			g_menuSel = 0;
+#endif
 		break;
 	default:
 		break;

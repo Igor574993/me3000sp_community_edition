@@ -9,8 +9,8 @@
     vendor's firmware does after a software update (save the energy counters, stop feeding
     the watchdog). In addition it holds the EEPROM lock, so the reset cannot fall into an
     EEPROM write.
-- Main menu: Up on the first line goes to the last line and Down on the last line to the
-  first.
+- Main menu and settings list ("Enter Setting"): Up on the first line goes to the last line
+  and Down on the last line to the first.
 
 ## 1.0
 
