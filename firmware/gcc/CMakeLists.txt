@@ -55,6 +55,7 @@ set_target_properties(me3k.elf PROPERTIES LINK_DEPENDS
 add_custom_command(TARGET me3k.elf POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -O binary --gap-fill 0xFF me3k.elf ARM.bin
     COMMAND ${PYTHON} ${RE}/tools/elfsym.py me3k.elf ARM.sym ${CMAKE_NM}
+    COMMAND ${PYTHON} ${RE}/tools/bin2hex.py ARM.bin ARM.hex
     COMMAND ${CMAKE_SIZE} me3k.elf
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     COMMENT "ARM.bin")

@@ -147,6 +147,8 @@ def link(objs, outdir, layout):
     subprocess.run([objcopy, "-O", "binary", "--gap-fill", "0xFF", str(elf), str(binf)], check=True)
     import elfsym                    # ARM.sym: lets the emulator place its hooks in this image
     elfsym.write(elf, outdir / "ARM.sym", str(GCC_BIN / ("arm-none-eabi-nm" + EXE)))
+    import bin2hex                   # ARM.hex: same image as Intel hex; the inverter prefers it over ARM.bin
+    (outdir / "ARM.hex").write_bytes(bin2hex.arm_hex(binf.read_bytes()))
     r = subprocess.run([SIZE, "-A", str(elf)], capture_output=True, text=True)
     sec = {}
     for line in r.stdout.splitlines():

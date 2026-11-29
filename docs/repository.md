@@ -7,6 +7,7 @@ docs/                            project documentation (this folder)
 reference/
     firmware_V360/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (2025-01-15, V360)
     firmware_v290/ES3000firmware/    vendor firmware V290 (2021): for reference only, nothing here uses it
+    firmware_v300/ES3000firmware/    vendor firmware V300 (2021): for reference only
     manuals/                         user manual, Pylontech RS485 protocol
     README.md                        what each folder is for
 firmware/

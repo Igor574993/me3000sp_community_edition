@@ -44,7 +44,7 @@ Without `--check` (`firmware\t release`) only step 1 and 3 run.
 Run tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool> args`.
 
 ```
-.\t gccbuild --opt Og --link                 # gcc\build\Og\islands\ARM.bin, ARM.sym, me3k.elf, me3k.map
+.\t gccbuild --opt Og --link                 # gcc\build\Og\islands\ARM.bin, ARM.hex, ARM.sym, me3k.elf, me3k.map
 .\t gccbuild --opt Og --link --layout plain  # GCC code only
 .\t gccbuild --opt O0                        # compile only; needed by flashcheck
 .\t gcc_gen                                  # regenerate gcc\gen after config\symbols.txt changed
@@ -58,6 +58,11 @@ cd firmware
 cmake -S gcc -B gcc/build/cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=gcc/arm-none-eabi.cmake
 cmake --build gcc/build/cmake
 ```
+
+Every link writes the image twice: `ARM.bin` and `ARM.hex` (the same bytes as Intel hex, made
+by `tools/bin2hex.py`). The release packages contain both, because the inverter takes
+`ARM.hex` first and updates from it much more reliably (see [flashing.md](flashing.md#use-armhex)).
+`.\t bin2hex --check` proves the conversion against the vendor's own hex files.
 
 ## Layouts
 

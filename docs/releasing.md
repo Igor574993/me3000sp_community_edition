@@ -11,8 +11,8 @@
    ```
    Result:
    ```
-   release/ME3000SP_CE_v<version>_full.zip      full release: ARM.bin + the vendor's V3.60 DSPM.bin, DSPS.bin
-   release/ME3000SP_CE_v<version>_update.zip    community update: ARM.bin only
+   release/ME3000SP_CE_v<version>_full.zip      full release: ARM.hex, ARM.bin + the vendor's V3.60 DSPM.bin, DSPS.bin
+   release/ME3000SP_CE_v<version>_update.zip    community update: ARM.hex, ARM.bin
    release/ME3000SP_CE_v<version>_full/         the same, unpacked: ES3000firmware/, README.txt, SHA256SUMS.txt
    release/ME3000SP_CE_v<version>_update/
    release/ME3000SP_CE_v<version>_emulator.zip  ARM.bin + ARM.sym (symbols) for the emulator; not for the SD card

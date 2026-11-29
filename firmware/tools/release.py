@@ -8,11 +8,16 @@ usage: release.py [--check] [--layout islands|plain]
 3. writes two packages into ..\release\ (folder + zip each):
 
    ME3000SP_CE_v<version>_full       for an inverter on any other firmware than V3.60
-       ES3000firmware\ARM.bin        the Community Edition
+       ES3000firmware\ARM.hex        the Community Edition as Intel hex (the inverter takes this one)
+       ES3000firmware\ARM.bin        the same image as a binary
        ES3000firmware\DSPM.bin       the vendor's V360 DSP firmware, unchanged
        ES3000firmware\DSPS.bin       (from reference\firmware_V360)
    ME3000SP_CE_v<version>_update     only for an inverter already on V3.60 (Sofar's or ours)
-       ES3000firmware\ARM.bin        the Community Edition; the DSPs are not touched
+       ES3000firmware\ARM.hex        the Community Edition; the DSPs are not touched
+       ES3000firmware\ARM.bin
+
+   ARM.hex is made from ARM.bin by bin2hex.py (same bytes). The inverter looks for ARM.hex first;
+   on a real inverter the update from the hex file proved much more reliable than from the .bin.
 
    Each also holds README.txt and SHA256SUMS.txt.
 
@@ -45,19 +50,25 @@ may void the warranty. Read docs/flashing.md of the project first.
 FULL = """
 FULL RELEASE - for an inverter on any firmware version other than V3.60
 
+Before anything else: note the firmware version the inverter runs now and keep the vendor
+package of exactly that version on a second SD card; it is the way back if an update fails.
+If the inverter is below V2.90, update to V2.90 first: going straight to V3.60 is likely to fail.
+
 Recommended instead of this package: update to the vendor's own V3.60 first (ARM.bin, DSPM.bin,
 DSPS.bin of the vendor), check that everything works, then install the "update" package. A
 problem can then be told apart, and the last step changes only the ARM firmware. This package
 does both in one step.
 
-Contains the Community Edition ARM firmware and the vendor's unchanged V3.60 DSP firmware
-(DSPM.bin, DSPS.bin). The ARM firmware is built for the V3.60 DSPs, so all three are updated
-together. If the inverter is already on V3.60 (Sofar's or a Community Edition), use the
+Contains the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
+forms) and the vendor's unchanged V3.60 DSP firmware (DSPM.bin, DSPS.bin). The ARM firmware is
+built for the V3.60 DSPs, so all three are updated together. If the inverter is already on V3.60 (Sofar's or a Community Edition), use the
 "update" package instead: it leaves the DSPs alone.
 
 Install
-  1. Copy the folder ES3000firmware with its three files to the root of the SD card.
-     No ARM.hex, DSPM.hex or DSPS.hex in it: .hex files are preferred over .bin.
+  1. Copy the folder ES3000firmware with its four files to the root of the SD card.
+     Keep ARM.hex: the inverter takes it before ARM.bin, and the update from the hex file has
+     proved much more reliable. Nothing else in the folder (no DSPM.hex / DSPS.hex, no files
+     of another version).
   2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
      Both DSPs are updated first, then the ARM part. Do not switch off during the update.
   3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
@@ -69,18 +80,19 @@ Go back
 UPDATE = """
 COMMUNITY UPDATE - only for an inverter that is already on V3.60 (Sofar's or a Community Edition)
 
-Contains only the Community Edition ARM firmware. The DSPs are not touched; they must already
-run V3.60. On any other version use the "full" package.
+Contains only the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
+forms). The DSPs are not touched; they must already run V3.60. On any other version use the "full" package.
 
 Install
-  1. Copy the folder ES3000firmware (with only ARM.bin in it) to the root of the SD card.
-     No ARM.hex and no DSPM / DSPS files in it.
+  1. Copy the folder ES3000firmware (with ARM.hex and ARM.bin in it) to the root of the SD card.
+     Keep ARM.hex: the inverter takes it before ARM.bin, and the update from the hex file has
+     proved much more reliable. No DSPM / DSPS files in the folder.
   2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
      The two "DSP update fail (3)" lines only mean that no DSP file was found.
   3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
 
 Go back
-  Do the same with the original ARM.bin (V3.60).
+  Do the same with the V3.60 ARM.hex and ARM.bin of the project (reference/firmware_V360).
 """
 
 
@@ -129,7 +141,9 @@ def main():
     for n, want in DSP_SHA256.items():
         if hashlib.sha256(dsp[n]).hexdigest() != want:
             raise SystemExit("release: reference %s is not the V360 file" % n)
-    packages = [("full", FULL, {"ARM.bin": image, **dsp}), ("update", UPDATE, {"ARM.bin": image})]
+    import bin2hex
+    arm = {"ARM.hex": bin2hex.arm_hex(image), "ARM.bin": image}
+    packages = [("full", FULL, {**arm, **dsp}), ("update", UPDATE, arm)]
     print("--- release")
     print("version %s, layout %s, ARM.bin %d bytes, sha256 %s" % (ver, layout, len(image), sha))
     for kind, text, content in packages:

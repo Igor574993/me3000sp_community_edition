@@ -38,7 +38,10 @@ The full table with reasons is in `firmware/gcc/README.md`.
 - Not tested on hardware at the time of release.
 
 ### Packages
-- `ME3000SP_CE_v1.0_full.zip`: Community Edition `ARM.bin` with the vendor's unchanged V3.60
+- Both packages hold the ARM image twice, as `ARM.hex` and `ARM.bin` (the same bytes). The
+  inverter takes the hex file first; on a real inverter the update from it proved much more
+  reliable than from the binary.
+- `ME3000SP_CE_v1.0_full.zip`: Community Edition `ARM.hex` / `ARM.bin` with the vendor's unchanged V3.60
   `DSPM.bin` and `DSPS.bin`. For inverters on any firmware version other than V3.60.
-- `ME3000SP_CE_v1.0_update.zip`: Community Edition `ARM.bin` only. For inverters already on
+- `ME3000SP_CE_v1.0_update.zip`: Community Edition `ARM.hex` / `ARM.bin` only. For inverters already on
   V3.60 (Sofar's or a Community Edition).
