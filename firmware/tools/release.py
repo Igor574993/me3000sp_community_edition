@@ -54,8 +54,10 @@ Before anything else: note the firmware version the inverter runs now and keep t
 package of exactly that version on a second SD card; it is the way back if an update fails.
 No intermediate versions are needed: an inverter on V2.x can take this package directly.
 
-V1 hardware still on V2.x: do not install Sofar's official 3.x firmware. It can start with an
-almost black screen (wrong LCD panel type chosen at start-up). This package has that fixed.
+Still on V2.x: do not install Sofar's official 3.x firmware. On V1 hardware it can start with an
+almost black screen (wrong LCD panel type chosen at start-up), and the hardware version is not
+easy to find out: the firmware does not show it. This package has the bug fixed and is right
+for either hardware.
 
 Contains the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
 forms) and the vendor's unchanged V3.60 DSP firmware (DSPM.bin, DSPS.bin). The ARM firmware is

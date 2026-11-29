@@ -57,11 +57,12 @@ the jump.
 | any version other than V3.60 | Community Edition, **full release** |
 | V3.60 (Sofar's or a Community Edition) | Community Edition, **community update** |
 
-**4. V1 hardware on V2.x: do not install Sofar's official 3.x firmware.** On V1 hardware (see
-"Hardware Version" in the system information menu) the vendor's 3.x firmware can start with an
-almost black screen: it picks the wrong LCD panel type at start-up (details in the
-[README](../README.md#fixed-dark-shifted-screen-on-v1-hardware)). The Community Edition has
-this fixed. Go from V2.x straight to the Community Edition full release.
+**4. On V2.x: do not install Sofar's official 3.x firmware.** On V1 hardware the vendor's 3.x
+firmware can start with an almost black screen: it picks the wrong LCD panel type at start-up
+(details in the [README](../README.md#fixed-dark-shifted-screen-on-v1-hardware)). The hardware
+version is not easy to find out: the firmware does not show it. So treat every inverter that
+is still on V2.x as if it could be V1 hardware and go straight to the Community Edition full
+release. It has the fix and is right for either hardware.
 
 ## Two packages
 

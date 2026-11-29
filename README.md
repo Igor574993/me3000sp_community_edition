@@ -66,7 +66,7 @@ update works, the risks and what is not known.
 **Before anything else**
 
 1. **Find out which firmware version the inverter runs now** (system information menu: software
-   version, DSP1 and DSP2 version, hardware version) and write it down.
+   version, DSP1 and DSP2 version) and write it down.
 2. **Download that exact version first** and keep it on a second SD card. Vendor firmware
    packages of many versions are collected here:
    [firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR).
@@ -78,9 +78,11 @@ Earlier advice to go up version by version was wrong: the trouble it tried to av
 the vendor's V3.60 package having no `ARM.hex` ([why that matters](docs/flashing.md#use-armhex)).
 Every package of this project has it.
 
-> **V1 hardware still on V2.x: do not install Sofar's official 3.x firmware.** It can leave you
-> with an almost black screen (the bug described [above](#fixed-dark-shifted-screen-on-v1-hardware)).
-> Go straight to the Community Edition **full release**, which has the fix.
+> **Still on V2.x: do not install Sofar's official 3.x firmware.** On V1 hardware it can leave
+> you with an almost black screen (the bug described
+> [above](#fixed-dark-shifted-screen-on-v1-hardware)), and the hardware version is not easy to
+> find out: the firmware does not show it. So do not try: go straight to the Community Edition
+> **full release**, which has the fix and is right for either hardware.
 
 **1. Pick the package** from the [releases page](../../releases):
 
