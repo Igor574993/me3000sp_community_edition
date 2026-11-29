@@ -44,7 +44,25 @@ Try it without hardware:
 python emulator/gui.py --image release/ME3000SP_CE_v1.0_update/ES3000firmware/ARM.bin
 ```
 
-## Which package to flash
+## How to update the firmware
+
+Read [docs/flashing.md](docs/flashing.md) once before the first update: it explains how the
+update works, the risks and what is not known.
+
+**Recommended route if the inverter is not on V3.60 yet: two steps.**
+
+1. Update to the vendor's own ("vanilla") V3.60 first: the three files in
+   [`reference/firmware_V360/ES3000firmware`](reference/firmware_V360/ES3000firmware).
+2. Check that everything works as before: display, battery communication, charging and
+   discharging, the meter / CT readings, your settings.
+3. Only then install the Community Edition with the **community update** package.
+
+That way a problem can be told apart: if something is wrong after step 1, it is the vendor's
+V3.60 or the update itself, not the Community Edition; and step 3 then changes only the ARM
+firmware and leaves the DSPs alone. The full release does both at once and is there for those
+who want a single step.
+
+**1. Pick the package** from the [releases page](../../releases):
 
 | Inverter is on | Package | Content |
 |---|---|---|
@@ -52,7 +70,49 @@ python emulator/gui.py --image release/ME3000SP_CE_v1.0_update/ES3000firmware/AR
 | V3.60 already (Sofar's or a Community Edition) | `ME3000SP_CE_v1.0_update.zip` (**community update**) | Community Edition `ARM.bin` only; the DSPs are not touched |
 
 The ARM firmware is built for the V3.60 DSP firmware, so never put the ARM part alone on an
-inverter whose DSPs run another version. Details: [docs/flashing.md](docs/flashing.md).
+inverter whose DSPs run another version ([why](docs/flashing.md#two-packages)).
+
+**2. Prepare the SD card.** Format it as FAT32. Unzip the package and copy its `ES3000firmware`
+folder to the root of the card. Nothing else in that folder (no `.hex` files, no files of another
+version).
+
+**3. Start the update.** Put the card into the inverter, open the software update menu (see the
+[user manual](reference/manuals)) and choose "Start Update". Do not switch off while it runs.
+
+**4. What you should see** ([details](docs/flashing.md#installing)):
+
+- full release: a result line for each DSP, then the "updating" text for the ARM part;
+- community update: "fail (3)" for each DSP, which only means that no DSP file is on the card,
+  then the "updating" text for the ARM part;
+- about 5 seconds later the inverter restarts, the boot loader programs the ARM firmware, and
+  the boot screen shows "ME3000SP Community Edition" with the version.
+
+### If the update fails
+
+**The screen stays dead after the restart**
+
+1. Switch the inverter off completely, **battery and AC**, and leave it off for a
+   **full 5 minutes**. Then switch it on again. This alone often brings it back.
+
+   > **Wait the whole 5 minutes.** A short power cycle does not help: it has been observed
+   > that after a brief off-and-on the screen stays dead and the device looks permanently
+   > bricked, while the same device started normally after 5 minutes without power.
+
+2. If the screen is still dead: take the card out, format it as FAT32 on a PC, copy the
+   `ES3000firmware` folder again, put it back and restart the inverter. The inverter is known to
+   corrupt the card now and then, and it does not start with a corrupted card.
+
+**A DSP line shows "Fail (8)"** (a data record was not acknowledged): start the update again.
+If it keeps failing on the second DSP, update the DSPs one per run: a card with `ARM.bin` and
+`DSPS.bin` only, then, if needed, one with `ARM.bin` and `DSPM.bin` only
+([background](docs/flashing.md#if-a-dsp-update-fails)).
+
+**Going back to the vendor's firmware**: the same procedure with the vendor's package
+([details](docs/flashing.md#going-back)).
+
+More: [recovery without the application](docs/flashing.md#recovery-without-the-application)
+(SWD probe, serial loader), [what was verified and what was not](docs/verification.md),
+[changes in this release](CHANGELOG.md).
 
 ## What is in the repository
 

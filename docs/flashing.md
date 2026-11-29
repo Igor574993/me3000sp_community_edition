@@ -41,6 +41,28 @@ The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
 | **Full release** `ME3000SP_CE_v<version>_full.zip` | `ARM.bin` (Community Edition), `DSPM.bin`, `DSPS.bin` (the vendor's V3.60 files, unchanged) | the inverter is on any firmware version **other than V3.60** |
 | **Community update** `ME3000SP_CE_v<version>_update.zip` | `ARM.bin` (Community Edition) only | the inverter is **already on V3.60**, Sofar's or a Community Edition |
 
+### Recommended: vendor V3.60 first, then the Community Edition
+
+If the inverter is on another version than V3.60, the recommended route is two steps instead of
+the full release:
+
+1. Update to the vendor's own ("vanilla") V3.60: `ARM.bin`, `DSPM.bin` and `DSPS.bin` from
+   `reference/firmware_V360/ES3000firmware`, installed as described below.
+2. Run the inverter and check that everything works as before: display and menus, battery
+   communication, charging and discharging, meter / CT readings, your settings.
+3. Then install the Community Edition with the **community update** package.
+
+Why:
+
+- A problem can be told apart. Anything wrong after step 1 comes from the vendor's V3.60 or from
+  the update procedure, not from the Community Edition.
+- Step 3 changes only the ARM firmware. The DSPs, which run the power stage, are left alone, and
+  going back is one more ARM-only update with the vendor's `ARM.bin`.
+- You have seen the vendor's V3.60 work on your inverter before you compare anything with it.
+
+The full release does both in one step. It installs the same DSP files, so the end result is
+the same; what is lost is the check in between.
+
 - Do not use the community update on another version: the new ARM firmware would then talk to
   DSPs of a different version.
 - On V3.60 the full release is not needed: it would only rewrite the DSPs with what they
@@ -65,12 +87,52 @@ The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
    If the ARM line shows a failure, no ARM file was found and the ARM firmware is unchanged.
 5. After the restart the boot screen shows "ME3000SP Community Edition" and the version.
 
-## If device appears dead after flash:
+## If the device appears dead after the update
 
-1. Take an SD card out of inverter to PC.
-2. Format it in Fat32.
-3. Copy firmware, repeat flash process.
-4. Inverter is known to sometimes corrupt SD card, and will not boot in such condition.
+1. Switch the inverter off completely, **battery and AC**, and leave it off for a
+   **full 5 minutes**, then switch it on again. This really helps: in practice it is the step
+   that most often brings the device back.
+
+   > **Do not shorten the wait.** It has been demonstrated on a real inverter that a short
+   > power cycle does not help: the screen stays dead and the device appears permanently
+   > bricked. The same device started normally after it had been without battery and AC for
+   > 5 minutes. Do not conclude that the inverter is bricked before you have done this.
+
+2. If the screen is still dead: take the SD card out and format it as FAT32 on a PC.
+3. Copy the `ES3000firmware` folder to the card again, put the card back and restart the
+   inverter (off and on, battery and AC).
+
+The inverter is known to corrupt the SD card now and then, and it does not start with a
+corrupted card: that is why a freshly formatted card is part of the recovery.
+
+If neither helps, see "Recovery without the application" below.
+
+## If a DSP update fails
+
+The result line of a DSP shows a code:
+
+| Code | Meaning |
+|---|---|
+| 3 | no file for this DSP on the card (expected with the community update), or the file cannot be read |
+| 4 | the DSP did not answer the start of the update |
+| 5, 6, 7 | the DSP answered, but the handshake before the data failed |
+| 8 | a data record was not acknowledged after four tries |
+
+A failed DSP update can be started again; the ARM part is handled separately afterwards.
+
+**"Fail (8)" on the second DSP.** Reading the update code (the same in the vendor's V2.90 and
+V3.60 and in the Community Edition) shows a weakness that fits this symptom. With `.bin` files
+the firmware does not read the first DSP's last answer and does not clear its receive buffer
+before it starts on the second DSP, so that leftover answer can be taken for the second DSP's
+first reply. From then on the firmware is one answer out of step and sends each record while the
+DSP is still busy with the one before. This is a diagnosis from the code, not confirmed by
+measurement.
+
+Workaround: update the DSPs one per run, so that nothing is left over from the other one.
+
+1. A card with `ARM.bin` and `DSPS.bin` only: the first DSP reports "fail (3)" (no file), the
+   second one is updated.
+2. If the first DSP still needs the update: a card with `ARM.bin` and `DSPM.bin` only.
 
 ### About the DSP part of the full release
 

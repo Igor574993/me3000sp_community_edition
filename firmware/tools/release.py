@@ -45,6 +45,11 @@ may void the warranty. Read docs/flashing.md of the project first.
 FULL = """
 FULL RELEASE - for an inverter on any firmware version other than V3.60
 
+Recommended instead of this package: update to the vendor's own V3.60 first (ARM.bin, DSPM.bin,
+DSPS.bin of the vendor), check that everything works, then install the "update" package. A
+problem can then be told apart, and the last step changes only the ARM firmware. This package
+does both in one step.
+
 Contains the Community Edition ARM firmware and the vendor's unchanged V3.60 DSP firmware
 (DSPM.bin, DSPS.bin). The ARM firmware is built for the V3.60 DSPs, so all three are updated
 together. If the inverter is already on V3.60 (Sofar's or a Community Edition), use the
