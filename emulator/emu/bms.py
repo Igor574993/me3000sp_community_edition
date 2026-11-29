@@ -82,6 +82,11 @@ class PylonCan:
             flags |= 0x20      # charge immediately
         self.can.send_frame(0x35C, bytes((flags, 0)))
         self.can.send_frame(0x35E, b'PYLON   ')
+        # lowest / highest cell voltage (mV) and temperature (K): sent by recent battery
+        # firmware; the vendor's inverter firmware ignores it, the Community Edition shows it
+        cell = b.voltage * 1000 / 15
+        self.can.send_frame(0x373, struct.pack('<HHHH', int(cell) - 12, int(cell) + 9,
+                                               int(b.temp) - 1 + 273, int(b.temp) + 1 + 273))
 
 
 def _ascii_hex(data):
