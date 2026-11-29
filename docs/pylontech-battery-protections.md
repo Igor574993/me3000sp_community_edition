@@ -233,20 +233,22 @@ second one a cell is far above the 3.65 V that such a cell should not exceed.
 
 ### Why one module is protected and several are not
 
-**One module.** When its highest cell gets close to the limit, the battery lowers the charge
-current limit it sends, down to 0. The inverter follows within a few seconds, the charge
-stops, the cell voltage relaxes. The protocol works as intended.
+**One module.** When its highest cell reaches the limit, the battery declares itself full: it
+reports **100 % SOC** and lowers the charge current limit it sends to 0. The inverter follows
+within a few seconds, the charge stops, the cell voltage relaxes. The protocol works as
+intended.
 
-**Two or more modules.** The modules are connected in parallel and speak to the inverter with
-one voice: one charge voltage, one current limit for the whole group. Now take two modules,
-A balanced and B drifted:
+**Two or more modules.** The modules are connected in parallel, and on CAN the master module
+speaks for all of them with one voice: **one SOC, one charge voltage, one current limit for
+the whole group**. Take two modules, A balanced and B drifted:
 
-1. Both charge. B's leading cell reaches its limit while A is at 90 % and still wants current.
-2. The group still reports a charge current limit above zero, because A can take it. The
-   inverter sees nothing wrong: stack voltage normal, SOC below 100 %, current allowed.
-3. The inverter keeps the common voltage up and keeps charging. B is on the same busbars, so
-   its leading cell is held at high voltage, or pushed higher, for as long as A needs to
-   finish. That can be an hour or more.
+1. Both charge. B's leading cell reaches its limit. B on its own would now say "100 %, stop".
+2. A is at 70 %. The master reports a value for the group, for example **85 %**, and a charge
+   current limit above zero, because A can still take current.
+3. The inverter sees nothing wrong: stack voltage normal, SOC 85 %, current allowed. It keeps
+   the common voltage up and keeps charging. B is on the same busbars, so its leading cell is
+   held at high voltage, or pushed higher, for as long as A needs to finish. That can be an
+   hour or more.
 4. In the end B's own protection opens its switch, or reports an over-voltage alarm. The
    inverter logs nothing for type PYLON (see [Alarms](#alarms-from-the-battery)) and changes
    nothing.
@@ -255,9 +257,19 @@ The cell has then spent a long time above its limit. Repeated over several such 
 ages the cell or damages it, and the damaged cell drifts further, which makes the next time
 worse.
 
-The inverter has everything it would need to prevent this: since recent battery firmware the
-battery sends the **highest cell voltage** of the whole group (frame 0x373). Sofar's firmware
-throws it away.
+**What the firmware does with the SOC, checked in the code:**
+
+- On CAN it takes the single SOC value of frame 0x355 as it comes. It has no SOC per module
+  there, so it cannot know that one module is already full.
+- On RS485, where it does ask each module, it uses the **lowest** SOC of the modules, never
+  the highest. That is the right choice for ending a discharge and the wrong one for ending a
+  charge.
+- And in neither case does the SOC end a charge: there is no "stop at 100 %" rule
+  ([End of charge](#end-of-charge)). Only the current limit does, and that is the group's.
+
+The inverter has what it would need to prevent this: since recent battery firmware the battery
+sends the **highest cell voltage** of the whole group (frame 0x373). Sofar's firmware throws
+it away.
 
 ### What makes it worse
 
@@ -302,9 +314,11 @@ Any such change will be optional at first and documented here, with what was tes
 
 - Everything here is read from the recovered source of the ARM firmware, which reproduces
   Sofar's V3.60 machine code. The thresholds are the literal numbers in that code.
-- The section on cell drift combines what the code does (certain) with how parallel Pylontech
-  modules behave (reported from systems in use, and consistent with the code, but not measured
-  by this project). The voltages in its table are an example, not a recording.
+- The section on cell drift combines what the code does (certain: one SOC on CAN, the lowest
+  on RS485, no SOC rule for the end of charge) with how a group of Pylontech modules reports
+  itself (from systems in use; how exactly the master forms the group SOC and limit is not
+  documented here and was not measured). The voltages and percentages are an example, not a
+  recording.
 - It has not been measured on a running inverter. The timing (energy manager once a minute,
   battery supervision once a second) follows from which software-clock flag starts each job,
   not from a measurement.
