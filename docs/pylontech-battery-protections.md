@@ -17,6 +17,11 @@ has not changed**. The Community Edition only displays more of what the battery 
   limits for the whole battery. It does not look at single cells.
 - **Several things the battery says are ignored**: its "charge / discharge allowed" flags, its
   requests to be charged, its discharge voltage limit, and the cell voltages.
+- **This is a real weakness with two or more modules**: after weeks without a full charge the
+  cells drift apart, and on the next full charge a single cell can be held far above its
+  limit while the stack looks normal. See
+  [The major weakness](#the-major-weakness-cell-drift-with-more-than-one-battery). The
+  Community Edition is going to improve these protections.
 
 The battery's own BMS remains the last line of defence. It disconnects by itself when a cell
 leaves its safe range, whatever the inverter does.
@@ -194,24 +199,112 @@ it first:
 | Timing, Passive, Peak Shaving | the low-battery floor is checked first and has priority over the mode's own charge and discharge commands; the Discharge Depth flag stays in force |
 | Time-of-use | while a time-of-use rule is active the mode only charges or holds, and the checks are not run; outside the rules it behaves like Auto |
 
-## What this means in practice
+## The major weakness: cell drift with more than one battery
+
+This is the flaw that matters in practice. It shows up in systems with **two or more
+Pylontech modules** that are **not charged to 100 % for weeks or months**, typically over the
+winter, when the PV never fills the battery.
+
+### Why cells drift
+
+A module has 15 cells in series. They are never exactly equal: each loses a slightly different
+amount of charge by itself. The battery evens this out (balancing), but only near the top of
+the charge, when the cells are almost full. A battery that cycles between 20 % and 80 % for
+months never gets there. The cells slowly move apart, and nobody notices, because in the
+middle of the charge range a lithium iron phosphate cell shows almost the same voltage
+whether it is at 40 % or at 70 %.
+
+The difference only becomes visible at the very top, where the voltage of a full cell rises
+steeply.
+
+### What happens on the first full charge
+
+The inverter charges until the **stack** reaches the charge voltage, about 53.2 V. For 15
+cells that is 3.55 V per cell *on average*. With equal cells this is fine. With drifted cells
+the same stack voltage looks like this:
+
+| | 14 cells | 1 cell (the one that is ahead) | Stack |
+|---|---|---|---|
+| Balanced module | 3.55 V | 3.55 V | 53.2 V |
+| Drifted module | 3.53 V | **3.78 V** | 53.2 V |
+
+Both modules show 53.2 V. Both look healthy to the inverter, which sees only the stack. In the
+second one a cell is far above the 3.65 V that such a cell should not exceed.
+
+### Why one module is protected and several are not
+
+**One module.** When its highest cell gets close to the limit, the battery lowers the charge
+current limit it sends, down to 0. The inverter follows within a few seconds, the charge
+stops, the cell voltage relaxes. The protocol works as intended.
+
+**Two or more modules.** The modules are connected in parallel and speak to the inverter with
+one voice: one charge voltage, one current limit for the whole group. Now take two modules,
+A balanced and B drifted:
+
+1. Both charge. B's leading cell reaches its limit while A is at 90 % and still wants current.
+2. The group still reports a charge current limit above zero, because A can take it. The
+   inverter sees nothing wrong: stack voltage normal, SOC below 100 %, current allowed.
+3. The inverter keeps the common voltage up and keeps charging. B is on the same busbars, so
+   its leading cell is held at high voltage, or pushed higher, for as long as A needs to
+   finish. That can be an hour or more.
+4. In the end B's own protection opens its switch, or reports an over-voltage alarm. The
+   inverter logs nothing for type PYLON (see [Alarms](#alarms-from-the-battery)) and changes
+   nothing.
+
+The cell has then spent a long time above its limit. Repeated over several such charges, this
+ages the cell or damages it, and the damaged cell drifts further, which makes the next time
+worse.
+
+The inverter has everything it would need to prevent this: since recent battery firmware the
+battery sends the **highest cell voltage** of the whole group (frame 0x373). Sofar's firmware
+throws it away.
+
+### What makes it worse
+
+- **The one-minute step** of the energy manager and the **10 A per second** ramp of the
+  current limit: reactions are slow exactly where the cell voltage rises fastest.
+- **No reaction to alarms**: a battery that reports over-voltage is charged on.
+- **Charge requests are ignored**: the battery cannot ask for the regular full charge that
+  would keep its cells balanced. On standard Sofar units the scheduled full charge is switched
+  off altogether.
+
+### What you can do today
+
+- Let the battery reach 100 % regularly, and let it stay there for a while, so that it can
+  balance. In winter that may mean charging it from the grid from time to time.
+- Watch the spread between the lowest and the highest cell. The Community Edition shows it on
+  the *Pylontech Details* pages ("Cell diff") and the highest cell on the home screen while
+  charging. A few tens of millivolts are normal; a spread that grows quickly near the end of a
+  charge is the sign of drift.
+
+### What the Community Edition will do about it
+
+**Improving these protections is the next goal of the Community Edition.** Planned, and not
+in any release yet:
+
+- end the charge by the **highest cell**, not only by the stack voltage: reduce the charge
+  current, and then the charge voltage, as the highest cell approaches its limit, the way
+  Victron's systems do with Pylontech batteries,
+- end the discharge by the **lowest cell** as well as by SOC,
+- **react to the battery's alarms and requests** that are ignored today,
+- react faster than once a minute where it matters.
+
+Any such change will be optional at first and documented here, with what was tested and how.
+
+## What else this means in practice
 
 - The Discharge Depth is a real, enforced limit, and the 15 % / 46.6 V floor below it is a
   sensible backstop.
 - At the top, the inverter trusts the battery completely. That is the design of the Pylontech
-  protocol, and it works as long as the battery lowers its current limit in time.
-- The weak spot is **cell imbalance**: the inverter reacts to the whole stack while the
-  battery's protection reacts to the worst cell. A cell that runs ahead at the end of a charge
-  can push the battery into its over-voltage alarm or make it disconnect, with the inverter
-  still charging at the allowed current until the limit arrives.
-- The cell values are now available in the firmware (frame 0x373, shown by Pylontech
-  Details). They could be used for a gentler end of charge and discharge. That would be a new
-  function and is not part of any release.
+  protocol, and with a single module it works.
 
 ## How sure is this
 
 - Everything here is read from the recovered source of the ARM firmware, which reproduces
   Sofar's V3.60 machine code. The thresholds are the literal numbers in that code.
+- The section on cell drift combines what the code does (certain) with how parallel Pylontech
+  modules behave (reported from systems in use, and consistent with the code, but not measured
+  by this project). The voltages in its table are an example, not a recording.
 - It has not been measured on a running inverter. The timing (energy manager once a minute,
   battery supervision once a second) follows from which software-clock flag starts each job,
   not from a measurement.
