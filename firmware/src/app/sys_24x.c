@@ -401,6 +401,23 @@ extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
 extern void SoftDelay(u16 n);
 
+#ifndef __CC_ARM
+/* Community Edition: an update package without DSP files is the normal case (the community
+ * update holds only the ARM image). The original then shows "Update DSP1 Fail!(3)" and
+ * "Update DSP2 Fail!(3)", which reads like an error. When neither the .hex nor the .bin of a
+ * DSP is on the card, say that it was skipped; every real failure keeps its message and
+ * number (3 then means: the file is there but could not be read). */
+typedef struct { u8 b[0x118]; } FILINFO_t;
+extern int f_stat(const char *path, FILINFO_t *fno);
+
+static int Dsp_NoFileOnCard(const char *hex, const char *bin)
+{
+	FILINFO_t fno;
+
+	return f_stat(hex, &fno) != 0 && f_stat(bin, &fno) != 0;
+}
+#endif
+
 /* 0x2458C - update both DSPs from the SD card (.hex, else .bin) and show the results */
 void Dsp_UpdateBothFromSd(void)
 {
@@ -410,6 +427,15 @@ void Dsp_UpdateBothFromSd(void)
 	Uart1_Setup();
 	GPIO2->FIOCLR |= 1 << 10;
 	Sd_Mount();
+#ifndef __CC_ARM
+	if (Dsp_NoFileOnCard(k_pathDspMHex, k_pathDspMBin))
+	{
+		LCD_DrawText(0, row, "                           ", 0);
+		LCD_DrawTextAligned(1, 0, row, "DSP1 skipped (no file)", 0);
+	}
+	else
+	{
+#endif
 	r = DspUpg_SendFile(k_txtDspM, k_pathDspMHex, 0);
 	if (r == 3)
 		r = DspUpg_SendFile(k_txtDspM, k_pathDspMBin, 1);
@@ -421,9 +447,20 @@ void Dsp_UpdateBothFromSd(void)
 	}
 	else
 		LCD_DrawTextAligned(1, 0, row, g_txtUpdateDsp1Ok[g_language], 0);
+#ifndef __CC_ARM
+	}
+#endif
 	row++;
 	SoftDelay(100);
 	GPIO2->FIOSET |= 1 << 10;
+#ifndef __CC_ARM
+	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))
+	{
+		LCD_DrawText(0, row, "                           ", 0);
+		LCD_DrawTextAligned(1, 0, row, "DSP2 skipped (no file)", 0);
+		return;
+	}
+#endif
 	r = DspUpg_SendFile(k_txtDspS, k_pathDspSHex, 0);
 	if (r == 3)
 		r = DspUpg_SendFile(k_txtDspS, k_pathDspSBin, 1);
