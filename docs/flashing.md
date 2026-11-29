@@ -20,7 +20,8 @@ The application does **not** program itself. "Start Update" in the menu does thi
 1. Initialises the SD card.
 2. Tries to update the two DSPs from `DSPM` / `DSPS` files in `/ES3000firmware/` (`.hex` first,
    then `.bin`). The application sends these to the DSPs itself. With no such file it sends
-   nothing and shows a DSP update failure with code 3 ("file not found") for each DSP.
+   nothing and shows a DSP update failure with code 3 ("file not found") for each DSP
+   (a Community Edition from 1.1 on shows "DSP1 skipped (no file)" instead).
 3. Looks for `/ES3000firmware/ARM.hex`, then `/ES3000firmware/ARM.bin`. It only checks that one
    of them can be opened; it does not look at the content.
 4. If found: writes the byte 0xAA to EEPROM addresses 0x2000 and 0x6000 and lets the device
@@ -160,7 +161,7 @@ The result line of a DSP shows a code:
 
 | Code | Meaning |
 |---|---|
-| 3 | no file for this DSP on the card (expected with the community update), or the file cannot be read |
+| 3 | no file for this DSP on the card (expected with the community update), or the file cannot be read. When the running firmware is a Community Edition 1.1 or later, a missing file is shown as "DSP1 skipped (no file)" / "DSP2 skipped (no file)" and code 3 only means that the file cannot be read |
 | 4 | the DSP did not answer the start of the update |
 | 5, 6, 7 | the DSP answered, but the handshake before the data failed |
 | 8 | a data record was not acknowledged after four tries |
@@ -177,8 +178,8 @@ inverter in operation with the DSPs on different versions.
 
 If the same DSP keeps failing after several tries, update the DSPs one per run:
 
-1. A card with `ARM.hex`, `ARM.bin` and `DSPS.bin` only: the first DSP reports "fail (3)" (no
-   file), the second one is updated.
+1. A card with `ARM.hex`, `ARM.bin` and `DSPS.bin` only: the first DSP reports "fail (3)" or
+   "skipped (no file)", the second one is updated.
 2. If the first DSP still needs the update: a card with `ARM.hex`, `ARM.bin` and `DSPM.bin`
    only.
 

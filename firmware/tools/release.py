@@ -92,7 +92,7 @@ Install
      Keep ARM.hex: the inverter takes it before ARM.bin, and the update from the hex file has
      proved much more reliable. No DSPM / DSPS files in the folder.
   2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
-     The two "DSP update fail (3)" lines only mean that no DSP file was found.
+     Two lines "DSP update fail (3)" or "DSP skipped (no file)" only mean that no DSP file was found.
   3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
 
 Go back

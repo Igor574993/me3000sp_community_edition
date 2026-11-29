@@ -25,6 +25,8 @@ released package yet:
   a Pylontech battery, also on the home screen,
 - optional **Pylontech Protections**: stop charging or discharging by the highest / lowest
   cell voltage ([why this matters](docs/pylontech-battery-protections.md)),
+- **Pause Battery Current**: set charging and discharging to 0 A from the menu, for example
+  before switching breakers; the battery is also set to 0 A before a software update,
 - an optional **SD Card Event Log**: a file per day with every event and state change (the
   vendor's firmware has this writer, but it never runs),
 - fixes for faults of the vendor's firmware: a battery that stops answering was offered the

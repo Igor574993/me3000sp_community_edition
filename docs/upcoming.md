@@ -11,6 +11,7 @@ on a real inverter; the others have only run in the emulator so far.
 | | |
 |---|---|
 | [Community Extras menu](#community-extras-menu) | a new main menu line for everything the vendor's firmware does not have |
+| [Pause Battery Current](#pause-battery-current) | set charging and discharging to 0 A from the menu, for example before switching breakers |
 | [Build Information](#build-information) | which version is running, when it was built, the DSP versions |
 | [Reboot Device](#reboot-device) | restart the inverter's controller from the menu |
 | [Easy Password Entry](#easy-password-entry) | enter the password once, then just press OK |
@@ -30,6 +31,34 @@ The main menu has a sixth line. Everything this project adds to the menus is beh
 
 ![Main menu with Community Extras](img/upcoming/main_menu.png)
 ![Community Extras](img/upcoming/extras.png)
+
+## Pause Battery Current
+
+*Community Extras, first line. Tried in the emulator only.*
+
+A switch that stops the battery current: *Pause* sets the charge and the discharge current
+to 0 A, *Resume* gives control back. It works in every work mode and also against an
+external controller on RS485, because it acts at the last step before the limits go to the
+power stage (the same way a [cell protection block](#pylontech-protections) does). It takes
+effect within about a second.
+
+It is meant for the moment before you switch a breaker or a battery switch: no current, no
+arc. Wait until the home screen shows 0.00 kW at the battery before you switch.
+
+![Pause Battery Current, normal](img/upcoming/pause_off.png)
+![Pause Battery Current, paused](img/upcoming/pause_on.png)
+
+What it is not: an isolation. The battery terminals and the AC side stay live, and the
+inverter stays connected to the grid. In backup (EPS) operation a pause drops the load.
+
+The pause **stays on after a restart** of the controller. Sofar's firmware restarts the
+controller once a night while it is in standby, which is exactly the state a pause produces;
+without this the current would come back by itself. So that a pause is not forgotten, the
+home screen says so:
+
+![Home screen while paused](img/upcoming/pause_home.png)
+
+In standby the state text reads "Standby (paused)".
 
 ## Build Information
 
@@ -53,7 +82,8 @@ display or the communication is stuck, without switching the inverter off.
 
 ![Reboot confirmation](img/upcoming/reboot_confirm.png)
 
-It asks first. On OK the firmware saves the energy counters and restarts the same way the
+It asks first. On OK the firmware sets the battery current to 0 A (see
+[Software update](#software-update)), saves the energy counters and restarts the same way the
 vendor's firmware does at the end of a software update. In addition it makes sure that no
 write to the settings memory is in progress at that moment.
 
@@ -267,6 +297,24 @@ the energy statistics files, and the firmware has no lock for the card, so the l
 written from the two background tasks that cannot interrupt each other's card access, and
 only while a card is present. Events caused from the menu or over RS485 (clearing the event
 list, for example) are not logged.
+
+## Software update
+
+*Both changes show from the next update on: the firmware that is running starts the update,
+so the first update to this version still looks and behaves like before. Tried in the
+emulator only.*
+
+- **The battery is set to 0 A before the update.** During an update the controller is away
+  for a while (the boot loader programs the flash, then the firmware starts again). Sofar's
+  firmware leaves the power stage running with its last values for that time: the battery
+  keeps charging or discharging with nobody passing on what the BMS says. The Community
+  Edition sends 0 A for charging and discharging before it hands over to the boot loader.
+  After the restart the limits follow the battery again by themselves. Reboot Device does
+  the same.
+- **"DSP1 skipped (no file)"** and **"DSP2 skipped (no file)"** replace the two lines
+  "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)" when the card holds no DSP files. With the
+  community update that is the normal case and nothing has failed. A DSP file that is on the
+  card but cannot be read still gives the failure line with code 3.
 
 ## Cell voltage on the home screen
 

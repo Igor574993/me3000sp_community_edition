@@ -42,15 +42,16 @@ Screen_Home (0x2B34C)
     3 Software Update    -> Menu_Password -> FUN_0002c9d0
     4 Energy Statistic   -> Menu_EnergyStat (0x2F740)
     5 Community Extras   -> CE_Extras (Community Edition only, gcc/port/ce_menu.c)
-        0 Easy Password Entry -> CE_PwdMenu
+        0 Pause Battery Current -> CE_PauseMenu (Pause / Resume)
+        1 Easy Password Entry -> CE_PwdMenu
             0 Remember Password -> Menu_Password -> CE_Pwd_Store
             1 Forget Password
-        1 Pylontech Details -> CE_Pyl_Show (3 pages, live)
-        2 Pylontech Protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
+        2 Pylontech Details -> CE_Pyl_Show (3 pages, live)
+        3 Pylontech Protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
           (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
-        3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
-        4 Build Information -> CE_BuildInfo
-        5 Reboot Device  -> confirm -> CE_Reboot_Do
+        4 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
+        5 Build Information -> CE_BuildInfo
+        6 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        FUN_00030cb0 [pw] -> Menu_BatteryParam (0x29FCC, brand list)

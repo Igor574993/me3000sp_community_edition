@@ -46,7 +46,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   never run without an environment. Same seconds for the same date.
 - **Free space**: the application code, then the C library and the `.data` init image, must
   end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
-  ("free below the constants"); about 7.5 KB at version 1.1.
+  ("free below the constants"); about 4.7 KB at version 1.1.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and

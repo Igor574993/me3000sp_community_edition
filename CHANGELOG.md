@@ -36,6 +36,14 @@ version 1.1; no 1.1 package has been published yet.
     only while the battery sends cell data. Settings in the EEPROM at 0x3E10 (copy 0x7E10).
     While a block is active the home screen shows the resume condition ("Resume: >3.245V, 12m") and, in standby, "Standby (low cell)" / "Standby (high cell)". The low-cell
     cut-off has been tried on an inverter; the rest in the emulator.
+  - **Pause Battery Current** (first line of the menu): sets the charge and the discharge
+    current limit sent to the DSPs to 0 A in every work mode, also against an external
+    controller, until *Resume* is chosen. Meant for the moment before a breaker is switched.
+    It is not an isolation: the battery terminals and the AC side stay live. The state is kept
+    in the EEPROM at 0x3E30 (copy 0x7E30), because the vendor's firmware restarts the
+    controller once a night in standby and the current must not come back by itself; the home
+    screen shows "PAUSED (Comm.Extras)" and, in standby, "Standby (paused)". Tried in the
+    emulator only.
   - **SD Card Event Log** (optional, off by default): events, their end and every change of
     the inverter state are written to the SD card with the readings of that moment
     (`/20yy/Event/Ev_yy-mm-dd.csv`; an event also gets the three readings before it). The
@@ -64,6 +72,16 @@ version 1.1; no 1.1 package has been published yet.
   hour and other valid minutes in the backup). Seen and confirmed on an inverter.
 
 ### Changed
+- **Software update and Reboot Device: the battery is set to 0 A first.** While the boot
+  loader programs the flash, the ARM controller is away and the DSPs go on with the last values
+  they were given: the battery kept charging or discharging with nobody passing on what the
+  BMS says. Before the restart the current limits are now sent as 0 A (three times); after the
+  restart they follow the battery again. The first update *to* this version still behaves the
+  old way, because the old firmware is the one that starts it. Tried in the emulator only.
+- **Software update without DSP files** shows "DSP1 skipped (no file)" / "DSP2 skipped (no
+  file)" in place of "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)". A package with only the
+  ARM image is the normal case of the Community Edition. A DSP file that is on the card but
+  cannot be read still gives the failure with code 3. Also only from the next update on.
 - **Battery communication fault**: when a battery with a BMS stops answering (60 s, 10 s for
   some types) the original sends the configured *Max Charge (A)* / *Max Discharge (A)* to the
   DSPs in place of the battery's own limits, so a battery that had asked for 10 A or 0 A is
