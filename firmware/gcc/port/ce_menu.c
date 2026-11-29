@@ -4,6 +4,9 @@
  *   goes to the last one and the other way round). Hooked into Menu_Main and MainMenu_UpDown.
  * - "Community Extras": a list of functions the vendor's firmware does not have.
  *     1. Reboot Device: asks for confirmation, then restarts the ARM controller.
+ *     2. Remember Password: asks for the password once and stores it. Every password screen
+ *        then opens with it filled in: OK accepts, Back leaves, Up/Down start a new entry.
+ *     3. Forget Password: removes the stored password.
  *
  * The texts are English only for now. The main menu texts of the original are a table at a
  * fixed RAM address with five entries, so the sixth line gets its text here. */
@@ -28,10 +31,14 @@ extern void Key_HoldAction(void);        /* stops the watchdog feed: the device 
 static const char k_txtExtras[] = "Community Extras";
 static const char *const k_txtExtrasList[] = {
 	"Reboot Device",
+	"Remember Password",
+	"Forget Password",
 };
 #define EXTRAS_LINES (sizeof k_txtExtrasList / sizeof k_txtExtrasList[0])
 
 static void CE_Extras(void);
+static void CE_Pwd_Remember(void), CE_Pwd_Forget(void);
+static uint8_t s_pwdAsking;              /* "Remember Password" is open: never fill in */
 
 /* ---- list helpers (lists of up to 9 lines: one page) ---- */
 
@@ -79,6 +86,7 @@ static void CE_MainMenu_OkExtras(void)
 void CE_MainMenu_Extend(void)
 {
 	g_menuLast = MAIN_LINES_ORIG;
+	s_pwdAsking = 0;                         /* also after the menu time-out */
 	g_menu[0].up = MainMenu_UpDown;                      /* wrap to the last line */
 	g_menu[MAIN_LINES_ORIG - 1].down = MainMenu_UpDown;
 	g_menu[MAIN_LINES_ORIG].back = Screen_Home;
@@ -129,6 +137,168 @@ static void CE_Reboot_Ask(void)
 	LCD_DrawTextAligned(1, 0, 6, "Back: cancel", 0);
 }
 
+/* ---- Remember Password ----
+ *
+ * The password is kept in the EEPROM at CE_PWD_ADDR and, like the settings of the original,
+ * a second time 0x4000 higher. The vendor's firmware V3.60 does not use these addresses (its
+ * EEPROM map is in firmware/docs/eeprom_map.md), so the record is simply ignored after a
+ * downgrade. Record, 8 bytes, every byte valid BCD because the EEPROM read routine of the
+ * original flags other values:
+ *   'C' 'E'  d0 d1 d2 d3  (sum of the digits) / 10, % 10
+ * Note: whoever stands at the front panel can then pass every password screen. */
+#define CE_PWD_ADDR 0x3E00
+
+extern uint8_t g_pwdDigits[4], g_pwdShown[4];
+extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
+extern void Msg_InputPassword(void), Menu_Password(void);
+extern uint8_t Eeprom_Read(void *dst, uint16_t addr, uint16_t len);
+extern uint8_t Eeprom_Write(const void *src, uint16_t addr, uint16_t len);
+
+static uint8_t s_pwd[4];
+static uint8_t s_pwdState;               /* 0 not read yet, 1 none stored, 2 stored */
+static uint8_t s_pwdPrefilled;           /* the password screen shows the stored password */
+static uint8_t s_pwdNoPrefill;           /* open the next password screen empty */
+static uint8_t s_pwdAsking;              /* "Remember Password" is open: never fill in */
+
+static int CE_Pwd_Decode(const uint8_t *r)
+{
+	uint8_t i, sum = 0;
+
+	if (r[0] != 'C' || r[1] != 'E')
+		return 0;
+	for (i = 0; i < 4; i++)
+	{
+		if (r[2 + i] > 9)
+			return 0;
+		sum += r[2 + i];
+	}
+	return r[6] == sum / 10 && r[7] == sum % 10;
+}
+
+static void CE_Pwd_Load(void)
+{
+	uint8_t r[8];
+	uint8_t i, k;
+
+	if (s_pwdState)
+		return;
+	s_pwdState = 1;
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_PWD_ADDR + k * 0x4000, 8) == 0 && CE_Pwd_Decode(r))
+		{
+			for (i = 0; i < 4; i++)
+				s_pwd[i] = r[2 + i];
+			s_pwdState = 2;
+			return;
+		}
+}
+
+static void CE_Pwd_Save(int store)
+{
+	uint8_t r[8] = {0};
+	uint8_t i, sum = 0;
+
+	if (store)
+	{
+		r[0] = 'C';
+		r[1] = 'E';
+		for (i = 0; i < 4; i++)
+		{
+			r[2 + i] = s_pwd[i];
+			sum += s_pwd[i];
+		}
+		r[6] = sum / 10;
+		r[7] = sum % 10;
+	}
+	Eeprom_Write(r, CE_PWD_ADDR, 8);
+	Eeprom_Write(r, CE_PWD_ADDR + 0x4000, 8);
+	s_pwdState = store ? 2 : 1;
+}
+
+/* Hook in Menu_Password, after it has blanked the four digits and before it draws them */
+void CE_Pwd_Prefill(void)
+{
+	uint8_t i;
+
+	s_pwdPrefilled = 0;
+	if (s_pwdNoPrefill || s_pwdAsking)
+		return;
+	CE_Pwd_Load();
+	if (s_pwdState != 2)
+		return;
+	for (i = 0; i < 4; i++)
+		g_pwdDigits[i] = g_pwdShown[i] = s_pwd[i];
+	g_menuSel = 3;                           /* on the last digit: OK checks the password */
+	s_pwdPrefilled = 1;
+}
+
+/* Hook in Password_Back: 1 = the stored password is shown, leave the screen (the original
+ * would start the entry again, which would fill it in again) */
+int CE_Pwd_BackLeaves(void)
+{
+	if (!s_pwdPrefilled)
+		return 0;
+	s_pwdPrefilled = 0;
+	return 1;
+}
+
+/* Hook in Password_DigitUp / Password_DigitDown: the first Up/Down on a filled-in password
+ * starts an empty entry at the first digit (the key then counts there as usual) */
+void CE_Pwd_EditKey(void)
+{
+	if (!s_pwdPrefilled)
+		return;
+	s_pwdNoPrefill = 1;
+	Menu_Password();
+	s_pwdNoPrefill = 0;
+}
+
+static void CE_Msg(const char *text)
+{
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = g_menu[0].ok = Menu_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	LCD_DrawTextAligned(1, 0, 3, text, 0);
+}
+
+/* the password screen accepted the entry: keep it */
+static void CE_Pwd_Store(void)
+{
+	uint8_t i;
+
+	for (i = 0; i < 4; i++)
+		s_pwd[i] = g_pwdDigits[i];
+	CE_Pwd_Save(1);
+	CE_Msg("Password saved");
+}
+
+static void CE_Pwd_Remember(void)
+{
+	NAV_PUSH_SEL();
+	NAV_PUSH_SCR(g_curScreen);
+	g_menuSel = g_menuLast = 0;
+	Msg_InputPassword();
+	g_pwdCancelScreen = Menu_Back;
+	g_pwdOkScreen = CE_Pwd_Store;
+	s_pwdAsking = 1;                         /* ask, do not show the old one */
+	Menu_Password();
+}
+
+static void CE_Pwd_Forget(void)
+{
+	NAV_PUSH_SEL();
+	NAV_PUSH_SCR(g_curScreen);
+	CE_Pwd_Load();
+	if (s_pwdState == 2)
+	{
+		CE_Pwd_Save(0);
+		CE_Msg("Password removed");
+	}
+	else
+		CE_Msg("No password stored");
+}
+
 /* ---- Community Extras list ---- */
 
 static void CE_Extras_Draw(void)
@@ -155,9 +325,13 @@ static void CE_Extras(void)
 {
 	static const Fn_t ok[EXTRAS_LINES] = {
 		CE_Reboot_Ask,
+		CE_Pwd_Remember,
+		CE_Pwd_Forget,
 	};
 	uint8_t i;
 
+	g_curScreen = CE_Extras;                 /* Menu_Back returns here */
+	s_pwdAsking = 0;
 	g_menuLast = EXTRAS_LINES - 1;
 	for (i = 0; i < EXTRAS_LINES; i++)
 	{

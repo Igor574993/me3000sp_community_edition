@@ -148,8 +148,19 @@ extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
 extern void Menu_Password(void);
 
 /* 0x285E8 - password screen Back: leave on the first digit, else re-enter */
+#ifndef __CC_ARM
+extern int CE_Pwd_BackLeaves(void);
+#endif
 void Password_Back(void)
 {
+#ifndef __CC_ARM
+	/* Community Edition: with the remembered password on the screen, Back leaves */
+	if (CE_Pwd_BackLeaves())
+	{
+		g_pwdCancelScreen();
+		return;
+	}
+#endif
 	if (g_menuSel == 0)
 		g_pwdCancelScreen();
 	else

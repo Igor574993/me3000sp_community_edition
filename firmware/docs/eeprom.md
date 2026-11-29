@@ -45,6 +45,11 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x2010 + 2n | 2 | `g_timingCfg[n]` (n < 6) | Timing Mode |
 | 0x2020, 0x2022 | 2 | | Set ForceChargeTime |
 
+## Community Edition
+| EEPROM | len | Meaning |
+|---|---|---|
+| 0x3E00 (copy 0x7E00) | 8 | remembered password: 'C' 'E', four digits 0..9, digit sum / 10, digit sum % 10. All zero = none. Written by "Remember Password" / "Forget Password" (`gcc/port/ce_menu.c`). Not used by the vendor's V3.60 |
+
 ## Next
 - Decode the energy counters (Energy Statistic screen `FUN_00020428`, which uses float helpers)
   and the time records.

@@ -9,6 +9,11 @@
     vendor's firmware does after a software update (save the energy counters, stop feeding
     the watchdog). In addition it holds the EEPROM lock, so the reset cannot fall into an
     EEPROM write.
+  - **Remember Password** / **Forget Password**: enter the password once; every password
+    screen then opens with it filled in (OK accepts, Back leaves, Up/Down start a new entry).
+    Only a password the inverter accepts is stored. It is kept in the EEPROM at 0x3E00 (copy
+    at 0x7E00), a place the vendor's V3.60 does not use, so a downgrade ignores it. Anyone at
+    the front panel can then pass the password screens.
 - All selection lists (main menu, settings and the lists below them): Up on the first line
   goes to the last line and Down on the last line to the first. Page viewers (events, energy
   statistics, system information, auto test results) are unchanged.

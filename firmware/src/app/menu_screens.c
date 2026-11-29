@@ -62,6 +62,9 @@ extern void Password_Back(void), Menu_PasswordCheck(void), Password_DigitUp(void
 extern void LCD_PutGlyph(u8 col, u8 row, u8 idx), LCD_PutGlyphInv(u8 col, u8 row, u8 idx);
 extern void Menu_EnergyStat_Back(void), EnergyStat_UpDown(void), Energy_DrawPage(u8 page);
 
+#ifndef __CC_ARM
+extern void CE_Pwd_Prefill(void), CE_Pwd_EditKey(void);
+#endif
 /* password prompt: 4 digits at text columns 11..14, row 4 */
 void Menu_Password(void)
 {
@@ -80,6 +83,9 @@ void Menu_Password(void)
 		g_pwdShown[j] = 14;
 	for (i = 0; i < 4; i++)
 		g_pwdDigits[i] = 10;
+#ifndef __CC_ARM
+	CE_Pwd_Prefill();   /* Community Edition: show the remembered password (gcc/port/ce_menu.c) */
+#endif
 	for (j = 0; j < 4; j++) {
 		if (j == g_menuSel)
 			LCD_PutGlyphInv(j + 11, row, g_pwdShown[j]);
@@ -94,6 +100,9 @@ void Password_DigitDown(void)
 	u8 row = 4;
 	u8 j;
 
+#ifndef __CC_ARM
+	CE_Pwd_EditKey();   /* Community Edition: a remembered password on the screen is dropped first */
+#endif
 	if (g_pwdDigits[g_menuSel] == 10)
 		g_pwdDigits[g_menuSel] = 0;
 	else if (g_pwdDigits[g_menuSel] > 0)
@@ -115,6 +124,9 @@ void Password_DigitUp(void)
 	u8 row = 4;
 	u8 j;
 
+#ifndef __CC_ARM
+	CE_Pwd_EditKey();
+#endif
 	if (g_pwdDigits[g_menuSel] == 10)
 		g_pwdDigits[g_menuSel] = 0;
 	else if (g_pwdDigits[g_menuSel] < 9)
