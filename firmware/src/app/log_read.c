@@ -45,7 +45,14 @@ u8 Log_ReadMonthFile(u8 *q, u8 *out)
 	path[17] = path[4];
 	path[19] = '0' + (q[1] >> 4);
 	path[20] = (q[1] & 0xF) + '0';
+#ifndef __CC_ARM
+	/* Bug of the original, fixed in the Community Edition: mode 10 is FA_CREATE_ALWAYS |
+	 * FA_WRITE. It emptied the log file that was asked for, and the reads below were refused
+	 * because the file was not open for reading. 1 = FA_READ. */
+	res = f_open(&g_logFile, path, 1);
+#else
 	res = f_open(&g_logFile, path, 10);
+#endif
 	if (res)
 		goto end;
 	for (i = 0; i < 31; i++) {
@@ -91,7 +98,14 @@ u8 Log_ReadDayFile(u8 *q, u8 *out)
 	path[16] = (q[1] & 0xF) + '0';
 	path[18] = '0' + (q[2] >> 4);
 	path[19] = (q[2] & 0xF) + '0';
+#ifndef __CC_ARM
+	/* Bug of the original, fixed in the Community Edition: mode 10 is FA_CREATE_ALWAYS |
+	 * FA_WRITE. It emptied the log file that was asked for, and the reads below were refused
+	 * because the file was not open for reading. 1 = FA_READ. */
+	res = f_open(&g_logFile, path, 1);
+#else
 	res = f_open(&g_logFile, path, 10);
+#endif
 	if (res)
 		goto end;
 	for (i = 0; i < 24; i++) {
@@ -133,7 +147,14 @@ u8 Log_ReadYearFile(u8 *q, u8 *out)
 	path[4] = (q[0] & 0xF) + '0';
 	path[8] = path[3];
 	path[9] = path[4];
+#ifndef __CC_ARM
+	/* Bug of the original, fixed in the Community Edition: mode 10 is FA_CREATE_ALWAYS |
+	 * FA_WRITE. It emptied the log file that was asked for, and the reads below were refused
+	 * because the file was not open for reading. 1 = FA_READ. */
+	res = f_open(&g_logFile, path, 1);
+#else
 	res = f_open(&g_logFile, path, 10);
+#endif
 	if (res)
 		goto end;
 	for (i = 0; i < 12; i++) {
