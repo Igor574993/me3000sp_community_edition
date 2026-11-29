@@ -483,6 +483,10 @@ void TimingEdit_Next(void)
 	TouEdit_DrawRows();
 }
 
+#ifndef __CC_ARM
+extern void CE_Timing_Failed(void);
+extern int CE_Timing_KeepDigits(void);
+#endif
 /* Work Mode Set -> Timing Mode */
 void WorkMode_ApplyTiming(void)
 {
@@ -490,7 +494,16 @@ void WorkMode_ApplyTiming(void)
 	if (!WorkMode_Set(2))
 		Msg_SetOk();
 	else
+#ifndef __CC_ARM
+	{
+		/* Community Edition: say why, and go back to the editor with the entries kept
+		 * (gcc/port/ce_menu.c). The original shows a general failure text and drops them. */
+		CE_Timing_Failed();
+		return;
+	}
+#else
 		Msg_SetDisabled();
+#endif
 	g_menu[0].back = WorkModeTiming_Back;
 	g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
 }
@@ -950,6 +963,9 @@ extern void WorkMode_ApplyTiming(void);
 void TimingEdit_Open(void)
 {
 	u8 i, j;
+#ifndef __CC_ARM
+	if (!CE_Timing_KeepDigits())   /* Community Edition: back from a refused entry, keep the digits */
+#endif
 	for (i = 0; i < 6; i++)
 	{
 		if (i % 3 == 2)

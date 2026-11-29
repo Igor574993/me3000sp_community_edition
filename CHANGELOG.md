@@ -33,6 +33,10 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     0.100 V back inside the limit and 15 minutes have passed. Only for battery type PYLON and
     only while the battery sends cell data. Settings in the EEPROM at 0x3E10 (copy 0x7E10).
     Tested in the emulator only.
+- Timing mode editor: when the entries are refused, the screen says why (a time that is not a
+  time, power above 3000 W, start equal to end, overlapping windows) and OK returns to the
+  editor with the entries kept and the cursor on the field to correct. The original shows a
+  general failure text and drops the entries.
 - Home screen, under the battery arrow: the highest cell voltage while the battery is charged
   ("H3.45V"), the lowest otherwise ("L3.21V"). Only with a Pylontech battery that sends
   the cell data; nothing is shown without.

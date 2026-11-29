@@ -1200,6 +1200,95 @@ static void CE_ProtMenu_FromExtras(void)
 	Menu_Password();
 }
 
+/* ---- Timing mode editor: a refused entry ----
+ *
+ * The original checks the two windows when OK is pressed on the last digit. If the check
+ * fails it shows a general failure text, and the entries are gone when the editor is opened
+ * again. Here the reason is named and OK / Back return to the editor with the entries as
+ * typed and the cursor on the field to correct. */
+extern uint8_t maybe_Timing_CheckWindows(void);   /* builds the six values from the digits, 1 = accepted */
+extern uint16_t g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd, g_tmChgPower, g_tmDisPower;
+extern void TimingEdit_Open(void), TouEdit_DrawRows(void);
+
+static uint8_t s_timingKeep;                 /* TimingEdit_Open: do not reload the digits */
+static uint8_t s_timingField;                /* 0..5: the field the cursor goes to */
+
+int CE_Timing_KeepDigits(void)
+{
+	return s_timingKeep;
+}
+
+static int CE_BcdTimeBad(uint16_t hhmm)
+{
+	return (hhmm >> 8) > 0x23 || (hhmm & 0xFF) > 0x59 || (hhmm & 0x0F) > 9 || ((hhmm >> 8) & 0x0F) > 9;
+}
+
+static void CE_Timing_Retry(void)
+{
+	s_timingKeep = 1;
+	TimingEdit_Open();
+	s_timingKeep = 0;
+	g_menuSel = (uint8_t)(s_timingField * 4);
+	TouEdit_DrawRows();
+}
+
+/* Hook in WorkMode_ApplyTiming, when WorkMode_Set(2) has refused */
+void CE_Timing_Failed(void)
+{
+	const char *l1, *l2 = "";
+
+	s_timingField = 0;
+	if (maybe_Timing_CheckWindows())
+	{
+		/* the values are fine and have been stored; switching the mode failed afterwards */
+		l1 = "The times are stored, but";
+		l2 = "the mode was not switched.";
+	}
+	else if (CE_BcdTimeBad(g_tmChgStart) || CE_BcdTimeBad(g_tmChgEnd))
+	{
+		l1 = "A charge time is not a";
+		l2 = "time (00:00 .. 23:59).";
+		s_timingField = CE_BcdTimeBad(g_tmChgStart) ? 0 : 1;
+	}
+	else if (CE_BcdTimeBad(g_tmDisStart) || CE_BcdTimeBad(g_tmDisEnd))
+	{
+		l1 = "A discharge time is not a";
+		l2 = "time (00:00 .. 23:59).";
+		s_timingField = CE_BcdTimeBad(g_tmDisStart) ? 3 : 4;
+	}
+	else if (g_tmChgPower > 3000 || g_tmDisPower > 3000)
+	{
+		l1 = "Power is above 3000 W.";
+		s_timingField = g_tmChgPower > 3000 ? 2 : 5;
+	}
+	else if (g_tmChgStart == g_tmChgEnd)
+	{
+		l1 = "Charge start and end must";
+		l2 = "be different times.";
+		s_timingField = 1;
+	}
+	else if (g_tmDisStart == g_tmDisEnd)
+	{
+		l1 = "Discharge start and end";
+		l2 = "must be different times.";
+		s_timingField = 4;
+	}
+	else
+	{
+		l1 = "The charge and discharge";
+		l2 = "times overlap.";
+		s_timingField = 3;
+	}
+	g_menuSel = 0;
+	g_menu[0].back = g_menu[0].ok = CE_Timing_Retry;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	LCD_DrawText(0, 1, "Not saved:", 0);
+	LCD_DrawText(0, 3, l1, 0);
+	LCD_DrawText(0, 4, l2, 0);
+	LCD_DrawText(0, 7, "OK: correct the entries", 0);
+}
+
 /* ---- Build Information ---- */
 
 extern void CE_BuildDate(char *out);         /* ce_banner.c */

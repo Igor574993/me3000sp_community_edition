@@ -16,6 +16,7 @@ on a real inverter; the others have only run in the emulator so far.
 | [Pylontech Details](#pylontech-details) | cell voltages, temperatures, limits and alarms of a Pylontech battery |
 | [Pylontech Protections](#pylontech-protections) | optional: stop charging or discharging by the highest / lowest cell voltage |
 | [Cell voltage on the home screen](#cell-voltage-on-the-home-screen) | highest or lowest cell under the battery symbol |
+| [Timing mode: a refused entry is explained](#timing-mode-a-refused-entry-is-explained) | why the entries were not saved, and back to the editor to correct them |
 | [Lists wrap around](#lists-wrap-around) | Up on the first line goes to the last one |
 | [Fixed](#fixed) | a leftover line in the settings list |
 
@@ -223,6 +224,29 @@ the last line goes to the first: the main menu, the settings list and the lists 
 The picture of the main menu above was taken after one press of Up.
 
 Screens that page through data (events, energy statistics, system information) are unchanged.
+
+## Timing mode: a refused entry is explained
+
+The Timing mode editor (*Work Mode Set, Timing Mode*) saves its six values only when OK is
+pressed on the last digit, and only if they pass a check. Sofar's firmware answers a failed
+check with a general failure text and throws the entries away; the old values silently stay
+in force.
+
+Now the screen says what is wrong, and OK takes you back to the editor with your entries as
+you typed them and the cursor on the field to correct.
+
+![Refused timing entry](img/upcoming/timing_refused.png)
+
+| Message | Meaning |
+|---|---|
+| A charge / discharge time is not a time | hours above 23 or minutes above 59 |
+| Power is above 3000 W | |
+| Start and end must be different times | a window cannot be switched off by giving it the same start and end; that rule is Sofar's and unchanged |
+| The charge and discharge times overlap | one window starts or ends inside the other. A window whose start is later than its end runs past midnight |
+| The times are stored, but the mode was not switched | the values were accepted; the inverter did not take the change of work mode |
+
+Two things about this editor that are unchanged and easy to trip over: leaving it before the
+last digit discards the entries without a message, and so does the menu time-out.
 
 ## Fixed
 
