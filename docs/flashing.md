@@ -65,6 +65,13 @@ The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
    If the ARM line shows a failure, no ARM file was found and the ARM firmware is unchanged.
 5. After the restart the boot screen shows "ME3000SP Community Edition" and the version.
 
+## If device appears dead after flash:
+
+1. Take an SD card out of inverter to PC.
+2. Format it in Fat32.
+3. Copy firmware, repeat flash process.
+4. Inverter is known to sometimes corrupt SD card, and will not boot in such condition.
+
 ### About the DSP part of the full release
 
 - The DSP files are the vendor's, byte for byte (`reference/firmware_V360`; the build checks
