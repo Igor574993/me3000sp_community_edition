@@ -145,6 +145,7 @@ More: [recovery without the application](docs/flashing.md#recovery-without-the-a
 | [docs/flashing.md](docs/flashing.md) | How the update works, what to put on the SD card, risks, recovery |
 | [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
 | [docs/upcoming.md](docs/upcoming.md) | Coming in the next release, with screenshots: Community Extras menu, Pylontech cell details, easy password entry |
+| [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery |
 | [reference/manuals](reference/manuals) | The vendor's user manual |
 
 ## For developers

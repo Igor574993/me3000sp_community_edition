@@ -1,8 +1,8 @@
 # Battery types and auto-detection (firmware V360)
 
 **Menu names per type code (authoritative, from `Menu_BatteryParam` / `Menu_BatteryParam_Ok`,
-session 4):** the default list maps line -> `g_batteryTypeSetting`: AMASS -> 0, PYLON -> **2**,
-LG Smart -> **1**, Alpha.ESS -> 3, General Lithium -> 4, Dowell -> 5, DEFAULT -> 6. Variants by
+session 4):** the default list maps line -> `g_batteryTypeSetting`: AMASS -> 0, PYLON -> **1**,
+LG Smart -> **2**, Alpha.ESS -> 3, General Lithium -> 4, Dowell -> 5, DEFAULT -> 6. Variants by
 `g_productSN[0]`: 'Z' (0x5A, AZZURRO/ZCS): AZZURRO ZSX 0, PYLON 2, LG Smart 1, Alpha.ESS 4,
 WECO 5, Dowell 6; 'T' (`g_oemTrina`): AMASS 0, Trinabess 1, LG Smart 4, Alpha.ESS 6. So the
 type code is a *protocol* number (1 and 2 share the Pylontech-style CAN handler), and the
