@@ -10,6 +10,7 @@ on a real inverter; the others have only run in the emulator so far.
 | | |
 |---|---|
 | [Community Extras menu](#community-extras-menu) | a new main menu line for everything the vendor's firmware does not have |
+| [Build Information](#build-information) | which version is running, when it was built, the DSP versions |
 | [Reboot Device](#reboot-device) | restart the inverter's controller from the menu |
 | [Easy Password Entry](#easy-password-entry) | enter the password once, then just press OK |
 | [Pylontech Details](#pylontech-details) | cell voltages, temperatures, limits and alarms of a Pylontech battery |
@@ -27,7 +28,21 @@ The main menu has a sixth line. Everything this project adds to the menus is beh
 ![Main menu with Community Extras](img/upcoming/main_menu.png)
 ![Community Extras](img/upcoming/extras.png)
 
+## Build Information
+
+Shows what is running: the Community Edition version and its build date, the Sofar version it
+is built from, and the firmware versions the two DSPs report.
+
+![Build Information](img/upcoming/build_info.png)
+
+If a DSP reports a version other than the one this firmware is based on, the screen adds
+"DSP version differs!". That is the case after an update in which a DSP did not take its new
+firmware (see [If a DSP update fails](flashing.md#if-a-dsp-update-fails)).
+
 ## Reboot Device
+
+The last line of the menu, so that it is not the first thing under the OK key.
+
 
 Restarts the ARM controller, the part of the inverter that runs the display, the menus and
 the communication. Useful after a setting that only takes effect at start-up, or when the

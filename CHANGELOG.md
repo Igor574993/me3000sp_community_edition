@@ -11,6 +11,9 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     vendor's firmware does after a software update (save the energy counters, stop feeding
     the watchdog). In addition it holds the EEPROM lock, so the reset cannot fall into an
     EEPROM write.
+  - **Build Information**: Community Edition version and build date, the Sofar version it is
+    based on, the versions the two DSPs report (with a note if they differ).
+  - Reboot Device is the last line of the menu.
   - **Easy Password Entry**, with **Remember Password** and **Forget Password**: enter the password once; every password
     screen then opens with it filled in (OK accepts, Back leaves, Up/Down start a new entry).
     Only a password the inverter accepts is stored. It is kept in the EEPROM at 0x3E00 (copy

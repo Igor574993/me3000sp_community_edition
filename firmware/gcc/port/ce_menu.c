@@ -3,7 +3,9 @@
  * - Main menu: a sixth line "Community Extras", and Up/Down wrap around (Up on the first line
  *   goes to the last one and the other way round). Hooked into Menu_Main and MainMenu_UpDown.
  * - "Community Extras": a list of functions the vendor's firmware does not have.
- *     1. Reboot Device: asks for confirmation, then restarts the ARM controller.
+ *     Build Information: version, build date, the vendor version it is based on, the versions
+ *        of the two DSPs.
+ *     Reboot Device (last line): asks for confirmation, then restarts the ARM controller.
  *     2. Easy Password Entry
  *          1. Remember Password: asks for the password once and stores it. Every password
  *             screen then opens with it filled in: OK accepts, Back leaves, Up/Down start a
@@ -17,6 +19,7 @@
  */
 #include "menu.h"
 #include "ucos_ii.h"
+#include "../version.h"
 
 #define MAIN_LINES_ORIG 5
 
@@ -39,6 +42,11 @@ static void CE_Extras(void);
 static uint8_t s_pwdAsking;              /* "Remember Password" is open: never fill in */
 
 /* ---- list helpers (lists of up to 9 lines: one page) ---- */
+
+static int MemCmp4(const uint8_t *a, const uint8_t *b)
+{
+	return a[0] != b[0] || a[1] != b[1] || a[2] != b[2] || a[3] != b[3];
+}
 
 static void CE_ListStep(void)
 {
@@ -1192,6 +1200,58 @@ static void CE_ProtMenu_FromExtras(void)
 	Menu_Password();
 }
 
+/* ---- Build Information ---- */
+
+extern void CE_BuildDate(char *out);         /* ce_banner.c */
+extern const uint8_t k_fwVersion[4];         /* "V360": the vendor version this is built from */
+extern uint8_t g_versionDigits[8];           /* versions the two DSPs report at start-up, 4 + 4 characters */
+
+/* "V360" -> "V3.60"; anything that is not such a text -> "--" (no answer from the DSP yet) */
+static char *CE_VerText(char *p, const uint8_t *v)
+{
+	uint8_t i;
+
+	for (i = 0; i < 4; i++)
+		if (v[i] < 0x21 || v[i] > 0x7E)
+			return CE_Str(p, "--");
+	*p++ = (char)v[0];
+	*p++ = (char)v[1];
+	*p++ = '.';
+	*p++ = (char)v[2];
+	*p++ = (char)v[3];
+	return p;
+}
+
+static void CE_BuildInfo_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_BuildInfo(void)
+{
+	char line[PYL_COLS + 2];
+	char date[12];
+	char *p;
+
+	NAV_PUSH_SEL();
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = g_menu[0].ok = CE_BuildInfo_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	LCD_DrawText(0, 0, "Build Information", 0);
+	LCD_DrawText(0, 2, ME3K_CE_NAME, 0);
+	CE_Line(3, line, CE_Str(CE_Str(line, "Version      "), ME3K_CE_VERSION));
+	CE_BuildDate(date);
+	CE_Line(4, line, CE_Str(CE_Str(line, "Built on     "), date));
+	CE_Line(5, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
+	p = CE_VerText(CE_Str(line, "DSP versions "), g_versionDigits);
+	CE_Line(6, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
+	if (g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
+	    && (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4)))
+		LCD_DrawText(0, 8, "DSP version differs!", 0);
+}
+
 /* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)
@@ -1203,10 +1263,11 @@ static void CE_Extras_Back(void)
 static void CE_Extras(void)
 {
 	static const CeItem_t items[] = {
-		{ "Reboot Device", CE_Reboot_Ask },
 		{ "Easy Password Entry", CE_PwdMenu_Open },
 		{ "Pylontech Details", CE_Pyl_Show },
 		{ "Pylontech Protections", CE_ProtMenu_FromExtras },
+		{ "Build Information", CE_BuildInfo },
+		{ "Reboot Device", CE_Reboot_Ask },
 	};
 
 	CE_List_Show(CE_Extras, items, sizeof items / sizeof items[0], CE_Extras_Back);
