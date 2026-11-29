@@ -47,10 +47,9 @@ the ARM and both DSPs back on one version that is known to have worked on this d
 
 **3. No intermediate versions.** An inverter on V2.x can take the Community Edition full
 release directly. This was done on a real inverter: V2.90 to the Community Edition in one
-update. Earlier versions of this guide told you to go up in steps (V2.90, then the vendor's
-V3.60, then the Community Edition). That was wrong: the failures it tried to avoid came from
-the vendor's V3.60 package having no `ARM.hex` (see "Use ARM.hex" below), not from the size of
-the jump.
+update. Update failures seen with the vendor's V3.60 package come from that package having no
+`ARM.hex` (see "Use ARM.hex" below), not from the size of the jump. Every package of this
+project contains it.
 
 | Inverter is on | Install |
 |---|---|

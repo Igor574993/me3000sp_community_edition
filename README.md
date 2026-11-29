@@ -55,9 +55,8 @@ update works, the risks and what is not known.
 
 **No intermediate versions are needed.** An inverter on V2.x can take the full release
 directly; this was done on a real inverter (V2.90 to the Community Edition in one update).
-Earlier advice to go up version by version was wrong: the trouble it tried to avoid came from
-the vendor's V3.60 package having no `ARM.hex` ([why that matters](docs/flashing.md#use-armhex)).
-Every package of this project has it.
+Every package of this project contains `ARM.hex`, which the vendor's V3.60 package lacks
+([why that matters](docs/flashing.md#use-armhex)).
 
 > **Still on V2.x: do not install Sofar's official 3.x firmware.** On V1 hardware it can leave
 > you with an almost black screen (the bug described
