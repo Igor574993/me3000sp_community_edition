@@ -183,10 +183,12 @@ void maybe_MenuList_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;

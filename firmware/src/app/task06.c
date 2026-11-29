@@ -58,6 +58,9 @@ extern void Settings_LoadAll(void);   /* 0x34674 */
 extern void Wizard_DateStep(void), Key_InjectBack(void);   /* 0x2E994 0x56EB0 */
 extern int FwUpdate_Xmodem(void);   /* 0x59264 */
 extern void WDT_Feed(void);
+#ifndef __CC_ARM
+extern int CE_MenuEdgeKey(u8 sel);
+#endif
 extern void Timer0Irq_DisablePriv(void), Screen_Home(void), Timer0Irq_EnablePriv(void);
 
 /* NO BIN MATCH, SAME EFFECT (Task06_InternalLink): same size; registers of tmo / r swapped (original tmo r5, r r6) and one bic-r1 bit clear */
@@ -153,6 +156,12 @@ void Task06_InternalLink(void *pdata)
 				sel = g_menuSel;
 				if (sel >= 64)
 					sel = 63;
+#ifndef __CC_ARM
+				/* Community Edition: Up on the first / Down on the last line of a list whose
+				 * handler for that key is Menu_Nop: wrap around (gcc/port/ce_menu.c) */
+				if (CE_MenuEdgeKey(sel))
+					g_key = 0;
+#endif
 				switch (g_key) {
 				case 1: g_menu[sel].back(); break;
 				case 2: g_menu[sel].ok(); break;

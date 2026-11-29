@@ -381,10 +381,12 @@ void EventListMenu_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -577,10 +579,12 @@ void WorkModeMenu_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -599,10 +603,12 @@ void TwoLineMenu_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -620,10 +626,12 @@ void AutoTestMenu_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -786,6 +794,13 @@ void Ctrl81S1_UpDown(void)
 			g_menuSel = 0;
 			g_ctrl81S1 = 0x0F;
 		}
+#ifndef __CC_ARM
+		else                              /* Community Edition: wrap around */
+		{
+			g_menuSel = 1;
+			g_ctrl81S1 = 0x0A;
+		}
+#endif
 		break;
 	case 8:
 		if (g_menuSel == 0)
@@ -793,6 +808,13 @@ void Ctrl81S1_UpDown(void)
 			g_menuSel = 1;
 			g_ctrl81S1 = 0x0A;
 		}
+#ifndef __CC_ARM
+		else
+		{
+			g_menuSel = 0;
+			g_ctrl81S1 = 0x0F;
+		}
+#endif
 		break;
 	default:
 		break;
@@ -929,10 +951,12 @@ void TextList_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -972,10 +996,12 @@ void CommMenu_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -1000,6 +1026,7 @@ void TextList_UpDownClear(void)
 				LCD_Clear();
 			g_menuSel--;
 		}
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
@@ -1008,6 +1035,7 @@ void TextList_UpDownClear(void)
 				LCD_Clear();
 			g_menuSel++;
 		}
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -1084,10 +1112,12 @@ void LanguageList_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -1162,10 +1192,12 @@ void StartParams_UpDown(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;
@@ -1184,10 +1216,12 @@ void TextList_UpDownPage(void)
 	case 4:
 		if (g_menuSel > 0)
 			g_menuSel--;
+		CE_WRAP_TO_LAST
 		break;
 	case 8:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
+		CE_WRAP_TO_FIRST
 		break;
 	default:
 		break;

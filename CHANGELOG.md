@@ -9,8 +9,9 @@
     vendor's firmware does after a software update (save the energy counters, stop feeding
     the watchdog). In addition it holds the EEPROM lock, so the reset cannot fall into an
     EEPROM write.
-- Main menu and settings list ("Enter Setting"): Up on the first line goes to the last line
-  and Down on the last line to the first.
+- All selection lists (main menu, settings and the lists below them): Up on the first line
+  goes to the last line and Down on the last line to the first. Page viewers (events, energy
+  statistics, system information, auto test results) are unchanged.
 
 ### Fixed (bug of the original firmware)
 - Settings list: after a visit to its second page, the next page change did not clear the

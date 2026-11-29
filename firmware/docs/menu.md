@@ -23,6 +23,15 @@ Found 2026-11-27 (session 4) from Task06, `tools\menumap.py` and the decompresse
   use arrays of these tables (stride 40 bytes). `table.py <addr> "x:T" -n N` prints them, and
   dis/menumap show `txt"English"` next to such addresses.
 
+## Community Edition: wrap-around (GCC build only)
+- Up on the first line of a selection list goes to the last line, Down on the last line to the
+  first. The list key handlers do it themselves (`CE_WRAP_TO_LAST` / `CE_WRAP_TO_FIRST` in
+  `include/menu.h`, empty for the vendor's compiler).
+- Most lists give their first line `Menu_Nop` for Up and their last line `Menu_Nop` for Down.
+  Task06 therefore asks `CE_MenuEdgeKey` (`gcc/port/ce_menu.c`) first: for such a key on a list
+  that uses one of the wrapping handlers it runs that handler instead.
+- A new list wraps when its handler has the two macros and is in `k_wrapHandlers`.
+
 ## Tree (V360, from `menumap.py --tree`)
 ```
 Screen_Home (0x2B34C)

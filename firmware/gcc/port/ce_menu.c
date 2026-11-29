@@ -13,6 +13,7 @@
 #define MAIN_LINES_ORIG 5
 
 extern const char *g_txtMainMenu[][10];
+extern void OSMutexPend(OS_EVENT *pevent, uint16_t timeout, uint8_t *err);
 extern OS_EVENT *g_mtx0;                 /* serialises the EEPROM access */
 extern uint8_t g_energySaveBusy;         /* an energy block is being saved */
 
@@ -166,4 +167,46 @@ static void CE_Extras(void)
 	}
 	LCD_Clear();
 	CE_Extras_Draw();
+}
+
+/* ---- wrap-around in the lists of the original ---- */
+
+/* The list key handlers that wrap around (CE_WRAP_TO_LAST / CE_WRAP_TO_FIRST in their source) */
+extern void EventListMenu_UpDown(void), WorkModeMenu_UpDown(void), TwoLineMenu_UpDown(void);
+extern void AutoTestMenu_UpDown(void), StartParams_UpDown(void), LanguageList_UpDown(void);
+extern void TextList_UpDown(void), CommMenu_UpDown(void), TextList_UpDownPage(void);
+extern void TextList_UpDownClear(void), maybe_MenuList_UpDown(void), Ctrl81S1_UpDown(void);
+extern void Menu_ListUpDown(void);
+
+static const Fn_t k_wrapHandlers[] = {
+	EventListMenu_UpDown, WorkModeMenu_UpDown, TwoLineMenu_UpDown, AutoTestMenu_UpDown,
+	StartParams_UpDown, LanguageList_UpDown, TextList_UpDown, CommMenu_UpDown,
+	TextList_UpDownPage, TextList_UpDownClear, maybe_MenuList_UpDown, Ctrl81S1_UpDown,
+	Menu_ListUpDown, MainMenu_UpDown,
+};
+
+/* Called by Task06 before it runs the handler of a key. Most lists of the original give
+ * their first line Menu_Nop for Up and their last line Menu_Nop for Down. When such a key
+ * arrives and the list uses one of the handlers above, run that handler instead (it is the one
+ * the line has for the other direction) and report the key as done. */
+int CE_MenuEdgeKey(uint8_t sel)
+{
+	Fn_t h;
+	unsigned i;
+
+	if (g_menuLast == 0 || g_menuLast > 63)
+		return 0;
+	if (g_key == 4 && sel == 0 && g_menu[sel].up == Menu_Nop)
+		h = g_menu[sel].down;
+	else if (g_key == 8 && sel == g_menuLast && g_menu[sel].down == Menu_Nop)
+		h = g_menu[sel].up;
+	else
+		return 0;
+	for (i = 0; i < sizeof k_wrapHandlers / sizeof k_wrapHandlers[0]; i++)
+		if (h == k_wrapHandlers[i])
+		{
+			h();
+			return 1;
+		}
+	return 0;
 }
