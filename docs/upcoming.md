@@ -76,8 +76,8 @@ themselves. Up / Down change the page.
 
 | Page | Content |
 |---|---|
-| 1 Overview | SOC and SOH, voltage, current, power, temperature, lowest .. highest cell voltage and cell temperature, charge / discharge allowed, number of modules, errors and warnings |
-| 2 Cells | lowest and highest cell voltage and their difference, lowest and highest cell temperature, and the ID the battery gives for each |
+| 1 Overview | SOC and SOH, voltage, current, power, temperature, lowest .. highest cell voltage and cell temperature, charge / discharge allowed, errors and warnings |
+| 2 Cells | lowest and highest cell voltage and their difference, lowest and highest cell temperature, the ID the battery gives for each, number of modules |
 | 3 Limits and flags | what the battery asks for: charge voltage and current limit, discharge current limit and voltage, enable flags, charge requests, errors and warnings by name |
 
 Short names on page 3: OV / UV cell over- / under-voltage, OT / UT over- / under-temperature,

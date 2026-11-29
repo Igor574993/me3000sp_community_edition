@@ -491,18 +491,29 @@ static char *CE_DecW(char *p, int32_t v, uint8_t dec, uint8_t width)
 	return p;
 }
 
-/* draw "label" at column 0 and val at column 13, padded to the line end */
-static void CE_Row(uint8_t row, const char *label, const char *val)
+/* The label / value pages use one grid: label from column 0, the value right-aligned in
+ * columns 12..18, its unit from column 20. A text longer than the value field starts at
+ * column 12. */
+#define ROW_VAL_COL   12
+#define ROW_VAL_WIDTH 7
+
+static void CE_Row(uint8_t row, const char *label, const char *val, const char *unit)
 {
 	char line[PYL_COLS + 1];
-	uint8_t i = 0;
+	uint8_t i = 0, n = 0;
 
-	while (*label && i < 13)
+	while (val[n])
+		n++;
+	while (*label && i < ROW_VAL_COL)
 		line[i++] = *label++;
-	while (i < 13)
+	while (i < ROW_VAL_COL + (n < ROW_VAL_WIDTH ? ROW_VAL_WIDTH - n : 0))
 		line[i++] = ' ';
 	while (*val && i < PYL_COLS)
 		line[i++] = *val++;
+	if (*unit && i < PYL_COLS)
+		line[i++] = ' ';
+	while (*unit && i < PYL_COLS)
+		line[i++] = *unit++;
 	while (i < PYL_COLS)
 		line[i++] = ' ';
 	line[i] = 0;
@@ -512,19 +523,13 @@ static void CE_Row(uint8_t row, const char *label, const char *val)
 /* one value with unit, or "--" when its frame is missing */
 static void CE_RowNum(uint8_t row, const char *label, int have, int32_t v, uint8_t dec, const char *unit)
 {
-	char val[20];
-	char *p = val;
+	char val[16];
 
 	if (have)
-	{
-		p = CE_Dec(p, v, dec);
-		*p++ = ' ';
-		p = CE_Str(p, unit);
-	}
+		*CE_Dec(val, v, dec) = 0;
 	else
-		p = CE_Str(p, "--");
-	*p = 0;
-	CE_Row(row, label, val);
+		*CE_Str(val, "--") = 0;
+	CE_Row(row, label, val, have ? unit : "");
 }
 
 /* the set bits of an error / warning word as short names */
@@ -548,23 +553,39 @@ static void CE_RowFlags(uint8_t row, const char *label, int have, uint8_t lo, ui
 			p = CE_Str(p, "none");
 	}
 	*p = 0;
-	CE_Row(row, label, val);
+	CE_Row(row, label, val, "");
 }
 
 static void CE_RowText8(uint8_t row, const char *label, int have, const uint8_t *b)
 {
 	char val[9];
-	uint8_t i;
+	uint8_t i, n = 0;
 
 	if (!have)
 	{
-		CE_Row(row, label, "--");
+		CE_Row(row, label, "--", "");
 		return;
 	}
 	for (i = 0; i < 8; i++)
+	{
 		val[i] = b[i] >= 0x20 && b[i] < 0x7F ? (char)b[i] : ' ';
-	val[8] = 0;
-	CE_Row(row, label, val);
+		if (val[i] != ' ')
+			n = i + 1;
+	}
+	val[n] = 0;                              /* without the blanks at the end */
+	CE_Row(row, label, val, "");
+}
+
+/* a text right-aligned in a field of width characters */
+static char *CE_StrW(char *p, const char *s, uint8_t width)
+{
+	uint8_t n = 0;
+
+	while (s[n])
+		n++;
+	for (; n < width; width--)
+		*p++ = ' ';
+	return CE_Str(p, s);
 }
 
 /* pad the text in line (ending at p) with blanks up to column col */
@@ -589,13 +610,13 @@ static uint8_t s_pylShown;                   /* on the screen: 0 nothing, 1 data
 
 static void CE_Pyl_DrawPage(uint8_t page)
 {
-	uint8_t b[8], c[8];
+	uint8_t b[8];
 	char head[PYL_COLS + 1];
 	char line[48];
 	char val[20];
 	char *p;
 	const char *msg = 0;
-	int have, have2;
+	int have;
 	uint8_t kind = 1;
 
 	if (g_bms.batteryType != 1)
@@ -635,72 +656,69 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	LCD_DrawText(0, 0, head, 0);
 	switch (page)
 	{
-	case 0:                                  /* overview: everything important on one page */
+	case 0:
+		/* Overview. Columns: label 0, value right-aligned in 7..12, unit 14; second value of
+		 * a line right-aligned up to column 23 with its unit in 25, or a text up to 25:
+		 *   SOC        65 %  SOH  99 %
+		 *   Voltage 48.28 V
+		 *   Current   9.3 A     449 W
+		 *   Temp.    25.0 C
+		 *   Cell V  3.206 ..   3.227 V
+		 *   Cell T     24 ..      26 C
+		 *   Charge     on  Disch.  on
+		 *   Errors   none  Warn. none */
 		have = CE_Pyl_Get(PF_355, b);
-		p = CE_Str(line, "SOC ");
-		p = have ? CE_Str(CE_Dec(p, U16(b, 0), 0), " %") : CE_Str(p, "--");
-		p = CE_Pad(line, p, 14);
-		p = CE_Str(p, "SOH ");
-		p = have ? CE_Str(CE_Dec(p, U16(b, 2), 0), " %") : CE_Str(p, "--");
+		p = CE_Str(line, "SOC    ");
+		p = have ? CE_Str(CE_DecW(p, U16(b, 0), 0, 6), " %") : CE_StrW(p, "--", 6);
+		p = CE_Str(CE_Pad(line, p, 17), "SOH ");
+		p = have ? CE_Str(CE_DecW(p, U16(b, 2), 0, 3), " %") : CE_StrW(p, "--", 3);
 		CE_Line(1, line, p);
 		have = CE_Pyl_Get(PF_356, b);
-		p = line;
+		p = CE_Str(line, "Voltage");
+		p = have ? CE_Str(CE_DecW(p, U16(b, 0), 2, 6), " V") : CE_StrW(p, "--", 6);
+		CE_Line(2, line, p);
+		p = CE_Str(line, "Current");
 		if (have)
 		{
-			p = CE_Str(CE_Dec(p, U16(b, 0), 2), " V");
-			p = CE_Pad(line, p, 9);
-			p = CE_Str(CE_Dec(p, S16(b, 2), 1), " A");
-			p = CE_Pad(line, p, 18);
+			p = CE_Str(CE_DecW(p, S16(b, 2), 1, 6), " A");
+			p = CE_Pad(line, p, 17);
 			/* 0.01 V x 0.1 A = mW */
-			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 0) * S16(b, 2) / 1000, 0), " W");
+			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 0) * S16(b, 2) / 1000, 0, 7), " W");
 		}
 		else
-			p = CE_Str(p, "Voltage / current --");
-		CE_Line(2, line, p);
-		p = CE_Str(line, "Temperature   ");
-		p = have ? CE_Str(CE_Dec(p, S16(b, 4), 1), " C") : CE_Str(p, "--");
+			p = CE_StrW(p, "--", 6);
 		CE_Line(3, line, p);
+		p = CE_Str(line, "Temp.  ");
+		p = have ? CE_Str(CE_DecW(p, S16(b, 4), 1, 6), " C") : CE_StrW(p, "--", 6);
+		CE_Line(4, line, p);
 		have = CE_Pyl_Get(PF_373, b);
 		if (have)
 		{
-			/* the two lines in the same columns:  Cell V 3.215 .. 3.236 V
-			 *                                     Cell T    24 ..    26 C */
 			p = CE_Str(line, "Cell V ");
-			p = CE_Str(CE_DecW(p, U16(b, 0), 3, 5), " .. ");
-			p = CE_Str(CE_DecW(p, U16(b, 2), 3, 5), " V");
-			CE_Line(4, line, p);
-			p = CE_Str(line, "Cell T ");
-			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 4) - 273, 0, 5), " .. ");
-			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 6) - 273, 0, 5), " C");
+			p = CE_Str(CE_DecW(p, U16(b, 0), 3, 6), " ..");
+			p = CE_Str(CE_DecW(p, U16(b, 2), 3, 8), " V");
 			CE_Line(5, line, p);
+			p = CE_Str(line, "Cell T ");
+			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 4) - 273, 0, 6), " ..");
+			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 6) - 273, 0, 8), " C");
+			CE_Line(6, line, p);
 		}
 		else                                 /* the battery does not send frame 0x373 */
 		{
-			CE_Line(4, line, CE_Str(line, "No cell data from battery"));
-			CE_Line(5, line, CE_Str(line, "(update its firmware?)"));
+			CE_Line(5, line, CE_Str(line, "No cell data from battery"));
+			CE_Line(6, line, CE_Str(line, "(update its firmware?)"));
 		}
 		have = CE_Pyl_Get(PF_35C, b);
 		p = CE_Str(line, "Charge ");
-		p = CE_Str(p, !have ? "--" : b[0] & 0x80 ? "on" : "off");
-		p = CE_Pad(line, p, 12);
-		p = CE_Str(p, "Discharge ");
-		p = CE_Str(p, !have ? "--" : b[0] & 0x40 ? "on" : "off");
-		CE_Line(6, line, p);
-		have = CE_Pyl_Get(PF_359, b);
-		p = CE_Str(line, "Modules ");
-		p = have ? CE_Dec(p, b[4], 0) : CE_Str(p, "--");
-		p = CE_Pad(line, p, 12);
-		have2 = CE_Pyl_Get(PF_35F, c);
-		if (have2)
-			p = CE_Str(CE_Dec(CE_Str(p, "Cap. "), U16(c, 4), 0), " Ah");
-		else if (CE_Pyl_Get(PF_379, c))
-			p = CE_Str(CE_Dec(CE_Str(p, "Cap. "), U16(c, 0), 0), " Ah");
+		p = CE_StrW(p, !have ? "--" : b[0] & 0x80 ? "on" : "off", 6);
+		p = CE_Str(CE_Pad(line, p, 15), "Disch. ");
+		p = CE_StrW(p, !have ? "--" : b[0] & 0x40 ? "on" : "off", 4);
 		CE_Line(7, line, p);
+		have = CE_Pyl_Get(PF_359, b);
 		p = CE_Str(line, "Errors ");
-		p = CE_Str(p, !have ? "--" : (b[0] | b[1]) ? "YES" : "none");
-		p = CE_Pad(line, p, 12);
-		p = CE_Str(p, "Warnings ");
-		p = CE_Str(p, !have ? "--" : (b[2] | b[3]) ? "YES" : "none");
+		p = CE_StrW(p, !have ? "--" : (b[0] | b[1]) ? "YES" : "none", 6);
+		p = CE_Str(CE_Pad(line, p, 15), "Warn.  ");
+		p = CE_StrW(p, !have ? "--" : (b[2] | b[3]) ? "YES" : "none", 4);
 		CE_Line(8, line, p);
 		break;
 	case 1:
@@ -717,6 +735,8 @@ static void CE_Pyl_DrawPage(uint8_t page)
 
 			for (i = 0; i < 7; i++)
 				CE_Line(i + 1, line, CE_Str(line, k_noCells[i]));
+			have = CE_Pyl_Get(PF_359, b);
+			CE_RowNum(8, "Modules", have, b[4], 0, "");
 			break;
 		}
 		CE_RowNum(1, "Cell min", have, U16(b, 0), 3, "V");
@@ -728,6 +748,8 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		CE_RowText8(6, "Min cell ID", have, b);
 		have = CE_Pyl_Get(PF_375, b);
 		CE_RowText8(7, "Max cell ID", have, b);
+		have = CE_Pyl_Get(PF_359, b);
+		CE_RowNum(8, "Modules", have, b[4], 0, "");
 		break;
 	default:
 		have = CE_Pyl_Get(PF_351, b);
@@ -741,13 +763,15 @@ static void CE_Pyl_DrawPage(uint8_t page)
 			p = CE_Str(p, "--");
 		else
 		{
-			p = CE_Str(p, b[0] & 0x80 ? "chg " : "");
-			p = CE_Str(p, b[0] & 0x40 ? "dis " : "");
+			p = CE_Str(p, b[0] & 0x80 ? "chg" : "");
+			if ((b[0] & 0xC0) == 0xC0)
+				*p++ = ' ';
+			p = CE_Str(p, b[0] & 0x40 ? "dis" : "");
 			if (!(b[0] & 0xC0))
 				p = CE_Str(p, "none");
 		}
 		*p = 0;
-		CE_Row(5, "Enabled", val);
+		CE_Row(5, "Enabled", val, "");
 		p = val;
 		if (!have)
 			p = CE_Str(p, "--");
@@ -760,7 +784,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 				p = CE_Str(p, "none");
 		}
 		*p = 0;
-		CE_Row(6, "Requests", val);
+		CE_Row(6, "Requests", val, "");
 		have = CE_Pyl_Get(PF_359, b);
 		CE_RowFlags(7, "Errors", have, b[0], b[1]);
 		CE_RowFlags(8, "Warnings", have, b[2], b[3]);
