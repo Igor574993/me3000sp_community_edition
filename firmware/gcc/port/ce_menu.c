@@ -478,6 +478,19 @@ static char *CE_Dec(char *p, int32_t v, uint8_t dec)
 	return p;
 }
 
+/* the same, right-aligned in a field of width characters */
+static char *CE_DecW(char *p, int32_t v, uint8_t dec, uint8_t width)
+{
+	char tmp[14];
+	uint8_t n = (uint8_t)(CE_Dec(tmp, v, dec) - tmp), i;
+
+	for (i = n; i < width; i++)
+		*p++ = ' ';
+	for (i = 0; i < n; i++)
+		*p++ = tmp[i];
+	return p;
+}
+
 /* draw "label" at column 0 and val at column 13, padded to the line end */
 static void CE_Row(uint8_t row, const char *label, const char *val)
 {
@@ -650,13 +663,15 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		have = CE_Pyl_Get(PF_373, b);
 		if (have)
 		{
-			p = CE_Str(line, "Cells  ");
-			p = CE_Str(CE_Dec(p, U16(b, 0), 3), " .. ");
-			p = CE_Str(CE_Dec(p, U16(b, 2), 3), " V");
+			/* the two lines in the same columns:  Cell V 3.215 .. 3.236 V
+			 *                                     Cell T    24 ..    26 C */
+			p = CE_Str(line, "Cell V ");
+			p = CE_Str(CE_DecW(p, U16(b, 0), 3, 5), " .. ");
+			p = CE_Str(CE_DecW(p, U16(b, 2), 3, 5), " V");
 			CE_Line(4, line, p);
 			p = CE_Str(line, "Cell T ");
-			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 4) - 273, 0), " .. ");
-			p = CE_Str(CE_Dec(p, (int32_t)U16(b, 6) - 273, 0), " C");
+			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 4) - 273, 0, 5), " .. ");
+			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 6) - 273, 0, 5), " C");
 			CE_Line(5, line, p);
 		}
 		else                                 /* the battery does not send frame 0x373 */
