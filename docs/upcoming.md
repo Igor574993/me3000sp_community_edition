@@ -192,6 +192,24 @@ every quarter of an hour until the sun is gone or the house uses the power. That
 deliberate for this first version: simple and predictable. A later version may reduce the
 current gradually near the limit instead of switching it off.
 
+### On the home screen
+
+While a block is active, the line under the state text says when it ends: the voltage the
+cell has to reach and the minutes still to wait.
+
+![Home screen during a block](img/upcoming/protections_home.png)
+
+| Line | Meaning |
+|---|---|
+| `Resume: >3.245V and 14 min` | discharging is blocked; it resumes when the lowest cell is above 3.245 V and 14 more minutes have passed |
+| `Resume: <3.450V and 9 min` | charging is blocked; it resumes when the highest cell is below 3.450 V and 9 more minutes have passed |
+| `Resume: >3.245V` | the waiting time is over; only the voltage is missing |
+
+When the inverter is in standby because of the block, the state text itself changes to
+"Standby (low cell)" or "Standby (high cell)". If both blocks are active, the low cell is
+shown. (In the screenshot the emulator's simple inverter model reports "Charge" at 0 kW; a
+real inverter shows Standby there.)
+
 ### Where to find it
 
 *Community Extras, Pylontech Protections.* While a block is active the menu shows

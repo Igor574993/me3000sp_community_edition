@@ -806,6 +806,8 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	}
 }
 
+static void CE_Home_DrawProt(void);
+
 /* Hook in Home_Draw (power flow page): one line under the battery arrow with the cell that
  * matters at the moment: the highest cell voltage while the battery is charged, the lowest
  * otherwise. Only with a Pylontech battery that sends frame 0x373; nothing is drawn without.
@@ -835,6 +837,7 @@ void CE_Home_DrawCell(void)
 		LCD_DrawText(4, 7, "      ", 0);
 		shown = 0;
 	}
+	CE_Home_DrawProt();
 }
 
 static void CE_Pyl_Draw(void)
@@ -1066,6 +1069,77 @@ void CE_Prot_Clamp(void)
 		g_bmsChgLimitActive = 0;
 	if (s_protDisBlock)
 		g_bmsDischgLimitActive = 0;
+}
+
+/* -- on the home screen (power flow page) --
+ * While a block is active, text row 1 (free in the original, under the state text) says when
+ * it ends:   Resume: >3.245V and 12 min     (lowest cell, discharging blocked)
+ *            Resume: <3.450V and 12 min     (highest cell, charging blocked)
+ * and, when the inverter is in standby because of it, the state text in row 0 becomes
+ * "Standby (low cell)" / "Standby (high cell)". Both rows are given back when the block ends. */
+extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;   /* state 0 = standby; wait != 0: the
+                                                 original shows a countdown there */
+
+static void CE_LineCentered(uint8_t row, const char *s)
+{
+	char line[PYL_COLS + 1];
+	uint8_t n = 0, i = 0, pad;
+
+	while (s[n])
+		n++;
+	pad = n < PYL_COLS ? (PYL_COLS - n) / 2 : 0;
+	while (i < pad)
+		line[i++] = ' ';
+	while (*s && i < PYL_COLS)
+		line[i++] = *s++;
+	while (i < PYL_COLS)
+		line[i++] = ' ';
+	line[i] = 0;
+	LCD_DrawText(0, row, line, 0);
+}
+
+static void CE_Home_DrawProt(void)
+{
+	static uint8_t shown;                    /* bit 0: row 1 is ours, bit 1: row 0 is ours */
+	char line[40];
+	char *p;
+	uint8_t low = s_protDisBlock, high = s_protChgBlock;
+	uint32_t since, left;
+
+	if (!low && !high)
+	{
+		if (shown & 1)
+			CE_LineCentered(1, "");
+		if (shown & 2)
+			CE_LineCentered(0, "");          /* the original redraws its state text next time */
+		shown = 0;
+		return;
+	}
+	/* the low cell first: it is the one that leaves the house without battery power */
+	since = OSTime - (low ? s_protDisTick : s_protChgTick);
+	left = since < PROT_HOLD_TICKS ? (PROT_HOLD_TICKS - since + 60UL * OS_TICKS_PER_SEC - 1) / (60UL * OS_TICKS_PER_SEC) : 0;
+	p = CE_Str(line, low ? "Resume: >" : "Resume: <");
+	p = CE_Dec(p, low ? s_protMin + PROT_RELEASE_MV : s_protMax - PROT_RELEASE_MV, 3);
+	*p++ = 'V';
+	if (left)
+	{
+		p = CE_Str(p, " and ");
+		p = CE_Dec(p, (int32_t)left, 0);
+		p = CE_Str(p, " min");
+	}
+	*p = 0;
+	CE_LineCentered(1, line);
+	shown |= 1;
+	if (g_invStatus.state == 0 && g_invStatus.wait == 0)
+	{
+		CE_LineCentered(0, low ? "Standby (low cell)" : "Standby (high cell)");
+		shown |= 2;
+	}
+	else if (shown & 2)
+	{
+		CE_LineCentered(0, "");
+		shown &= (uint8_t)~2;
+	}
 }
 
 /* -- the menu -- */

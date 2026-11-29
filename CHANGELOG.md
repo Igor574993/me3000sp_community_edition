@@ -32,7 +32,9 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     setting the current limit passed to the DSPs to 0. A block is released when the cell is
     0.100 V back inside the limit and 15 minutes have passed. Only for battery type PYLON and
     only while the battery sends cell data. Settings in the EEPROM at 0x3E10 (copy 0x7E10).
-    Tested in the emulator only.
+    While a block is active the home screen shows the resume condition ("Resume: >3.245V and
+    12 min") and, in standby, "Standby (low cell)" / "Standby (high cell)". The low-cell
+    cut-off has been tried on an inverter; the rest in the emulator.
 - Timing mode editor: when the entries are refused, the screen says why (a time that is not a
   time, power above 3000 W, start equal to end, overlapping windows) and OK returns to the
   editor with the entries kept and the cursor on the field to correct. Back leaves without saving. The original shows a
