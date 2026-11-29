@@ -304,8 +304,9 @@ in any release yet:
 Any such change will be optional at first and documented here, with what was tested and how.
 
 **First step, in the source but not released and not yet tried on an inverter:
-"Pylontech Protections"** (Community Extras, and "Community Protections" in the battery
-settings of type PYLON). Off by default.
+"Pylontech Protections"** (in Community Extras). Off by default. The *Over(V)Protection*
+screen in the battery settings, which is Sofar's limit on the stack voltage, now says whether
+the per-cell protections are on and where to set them.
 
 | Setting | Default | Effect |
 |---|---|---|

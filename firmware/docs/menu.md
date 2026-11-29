@@ -48,7 +48,7 @@ Screen_Home (0x2B34C)
             1 Forget Password
         2 Pylontech Details -> CE_Pyl_Show (3 pages, live)
         3 Pylontech Protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
-          (also line "Community Protections" in the Battery Parameter list of type PYLON)
+          (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        FUN_00030cb0 [pw] -> Menu_BatteryParam (0x29FCC, brand list)

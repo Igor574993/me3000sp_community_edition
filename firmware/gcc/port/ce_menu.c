@@ -10,7 +10,7 @@
  *             new entry.
  *          2. Forget Password: removes the stored password.
  *     4. Pylontech Protections: optional limits on the highest and the lowest cell voltage
- *        (see the section further down). Also reached from the battery settings of type PYLON.
+ *        (see the section further down).
  *     3. Pylontech Details: what a Pylontech battery reports on CAN, on three pages that
  *        refresh by themselves. Includes the lowest / highest cell voltage and temperature
  *        (frame 0x373), which the original firmware receives and ignores.
@@ -1062,24 +1062,10 @@ void CE_Prot_Clamp(void)
 
 /* -- the menu -- */
 
-static uint8_t s_protFromBattery;            /* opened from the battery settings list */
-static Fn_t s_protPrevScreen;
 static uint8_t s_protEditMax;                /* the editor shows: 1 max, 0 min */
 static uint16_t s_protEditVal;
 
-extern void Menu_BackToSettingsList(void);
 static void CE_ProtMenu(void);
-
-static void CE_ProtMenu_Back(void)
-{
-	if (s_protFromBattery)
-	{
-		g_curScreen = s_protPrevScreen;
-		Menu_BackToSettingsList();           /* pops the list position, redraws the list */
-	}
-	else
-		Menu_Back();                         /* Community Extras */
-}
 
 static void CE_Prot_Toggle(void)
 {
@@ -1161,7 +1147,7 @@ static void CE_ProtMenu(void)
 	char line[PYL_COLS + 1];
 	char *p;
 
-	CE_List_Show(CE_ProtMenu, s_protOn ? itemsOn : itemsOff, 3, CE_ProtMenu_Back);
+	CE_List_Show(CE_ProtMenu, s_protOn ? itemsOn : itemsOff, 3, Menu_Back);
 	CE_Line(4, line, CE_Str(line, s_protOn ? "Protections are ON" : "Protections are OFF"));
 	p = CE_Str(CE_DecW(CE_Str(line, "Max "), s_protMax, 3, 5), " V  Min ");
 	CE_Line(5, line, CE_Str(CE_DecW(p, s_protMin, 3, 5), " V"));
@@ -1177,19 +1163,19 @@ static void CE_ProtMenu(void)
 	}
 }
 
-/* from the battery settings list of type PYLON (already behind the password) */
-void CE_ProtMenu_FromBattery(void)
+/* Hook in Menu_BatOverVProt (the vendor's "Over(V)Protection" setting of the battery, a limit
+ * on the stack voltage): for type PYLON say that per-cell limits exist and where they are */
+void CE_Prot_DrawHint(void)
 {
-	NAV_PUSH_SEL();
-	s_protFromBattery = 1;
-	s_protPrevScreen = g_curScreen;
-	g_menuSel = 0;
-	CE_ProtMenu();
+	if (g_bms.batteryType != 1)
+		return;
+	LCD_DrawText(0, 6, s_protOn ? "Per-cell protections: ON" : "Per-cell protections: off", 0);
+	LCD_DrawText(0, 7, "Set in Community Extras,", 0);
+	LCD_DrawText(0, 8, "Pylontech Protections", 0);
 }
 
 static void CE_ProtMenu_AfterPassword(void)
 {
-	s_protFromBattery = 0;
 	g_menuSel = 0;
 	CE_ProtMenu();
 }

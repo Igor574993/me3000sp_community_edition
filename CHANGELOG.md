@@ -22,8 +22,8 @@ Described with screenshots in [docs/upcoming.md](docs/upcoming.md).
     requests, errors and warnings. If the battery sends no cell data, the screen says so
     and suggests a battery firmware update; other battery types and a silent CAN bus get a
     message of their own. Confirmed with a US2000C on a real inverter.
-  - **Pylontech Protections** (optional, off by default; also under *Battery Parameter* as
-    "Community Protections"): charging is blocked when the highest cell reaches *Max cell
+  - **Pylontech Protections** (optional, off by default; the vendor's *Over(V)Protection*
+    screen of a PYLON battery says whether they are on and where to find them): charging is blocked when the highest cell reaches *Max cell
     voltage* (default 3.550 V), discharging when the lowest cell reaches *Min cell voltage*
     (default 3.145 V). It acts when the battery's cell frame arrives, not once a minute, by
     setting the current limit passed to the DSPs to 0. A block is released when the cell is
