@@ -82,7 +82,7 @@ and places its shortcuts by function name.
 `firmware/gcc/version.h`:
 
 ```c
-#define ME3K_CE_VERSION "1.1"
+#define ME3K_CE_VERSION "1.2"
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 ```
 

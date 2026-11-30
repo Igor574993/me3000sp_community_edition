@@ -22,7 +22,7 @@ The control board has two programs in the LPC1768 flash:
 
 The application does **not** program itself. The update is started from the front panel:
 main menu, *Software Update*, password **0715**, then OK on the first line, *Update(PCS)*
-(PCS, power conversion system, is the inverter itself; a Community Edition after 1.1 calls
+(PCS, power conversion system, is the inverter itself; a Community Edition from 1.2 on calls
 the line *Update(This Inverter)*). The second line, *Update(BAT)*, is the firmware update of
 a battery and has nothing to do with this. The screen then shows "Start Update" and the application does this:
 
@@ -137,7 +137,7 @@ The installed versions are shown in the inverter's system information menu.
    - no `DSPM.hex` / `DSPS.hex` and no files of another version.
 3. Start the update on the inverter: Back opens the main menu; choose *Software Update*,
    enter the password **0715** (Up / Down set a digit, OK moves to the next), and press OK on
-   the first line, *Update(PCS)* (*Update(This Inverter)* in a Community Edition after 1.1).
+   the first line, *Update(PCS)* (*Update(This Inverter)* in a Community Edition from 1.2 on).
    The user manual in `reference/manuals` describes the same menu.
 4. Expected on the screen:
    - **The question "Community Edition update"** (only when a Community Edition 1.1 or later
@@ -228,8 +228,8 @@ that one of the two DSPs reports a failure while the ARM update goes through. Th
 firmware.
 
 After such an update the home screen can show **"Communicate Fail"** where the state should
-be: the controller cannot talk to the DSP whose update failed. The menus still work. (A
-Community Edition after 1.1 adds the line "Run firmware update again" below it.)
+be: the controller gets no answer from the DSPs. The update menu can still be reached. (A
+Community Edition from 1.2 on adds the line "Run firmware update again" below it.)
 
 **Just start the update again**, with the same card, and repeat until both DSP lines report
 success. Each run also rewrites the ARM part, which does no harm. Afterwards check in the

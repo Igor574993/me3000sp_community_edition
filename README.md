@@ -170,7 +170,7 @@ That zip is not for the SD card.
 | [docs/flashing.md](docs/flashing.md) | How the update works, what to put on the SD card, risks, recovery |
 | [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
 | [docs/whats-new-1.1.md](docs/whats-new-1.1.md) | What release 1.1 adds, with screenshots: Community Extras menu, Pause Battery Current, Pylontech cell details and protections, SD card event log, easy password entry, the update screens, fixes |
-| [docs/upcoming.md](docs/upcoming.md) | What is in the source for the release after 1.1 |
+| [docs/upcoming.md](docs/upcoming.md) | What is in the source for the next release, 1.2 |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, and what the Community Edition adds |
 | [reference/manuals](reference/manuals) | The vendor's user manual |
 

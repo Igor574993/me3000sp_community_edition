@@ -125,9 +125,9 @@ Reviewed, no change needed:
 
 ## Version (Community Edition)
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
-"ME3000SP Community Edition", the bottom-right corner for example "v1.1 2026-11-30" (version,
+"ME3000SP Community Edition", the bottom-right corner for example "v1.2 2026-11-30" (version,
 build date).
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.1"`: edit this one line to release
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.2"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.

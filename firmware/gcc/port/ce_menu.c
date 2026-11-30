@@ -1570,9 +1570,10 @@ static void CE_Home_DrawProt(void)
 
 	/* The row above reads "Communicate Fail" while the DSPs do not answer. Seen on an inverter:
 	 * that is how it starts after an update in which a DSP did not take its file, and running
-	 * the update once more is the cure. Say so, but only once the link has been down for a few
-	 * refreshes (about 6 s), so that it does not flash up at every start. It comes before the
-	 * other texts of this row: nothing else matters while the DSPs are silent. */
+	 * the update once more is the cure. Say so after a few refreshes (measured in the emulator:
+	 * 2 s after "Communicate Fail"). The flag is the one the row above uses; it belongs to the
+	 * handshake at start-up, so a DSP that falls silent later does not bring up either line.
+	 * It comes before the other texts of this row: nothing else matters in that state. */
 	if (!((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
 	{
 		if (linkDown < 4)
