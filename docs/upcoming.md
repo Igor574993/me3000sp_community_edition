@@ -77,8 +77,9 @@ The first line of this list that applies is shown:
 - **The texts that were there before come first**: "Run firmware update again", "PAUSED
   (Comm.Extras)", and "Resume: ..." of a cell block. One reason is shown at a time, so behind a
   cell block there may be another one that appears when the block ends.
-- **In Auto and Peak Shaving mode** only the first four can appear. Standby without a reason is
-  normal there: no surplus to store and no load to supply.
+- **In Auto and Peak Shaving mode** it is usually one of the first four, or nothing. Standby
+  without a reason is normal there: no surplus to store and no load to supply. (The charging
+  lines can appear there only while Sofar's low-battery rule asks for a charge.)
 - **The battery's limits** are the ones in its CAN frame 0x351, which Sofar's firmware obeys
   anyway. They must be at most 10 seconds old, and a frame Sofar's firmware would reject is not
   believed. Only for battery type PYLON on CAN.
