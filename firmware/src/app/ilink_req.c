@@ -6,6 +6,7 @@
  * done (g_sysFlags.b1.done = 1) and 0xFF is returned, else the counter value is returned (the
  * caller, LINK_LOCKED in ilink_locked.c, retries). 0 = acknowledged. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -68,7 +69,7 @@ u8 name(u8 *data) \
 	Uart1_Send(LPC_UART1, g_ilinkTx, len); \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
-		if (err == 10) { \
+		if (err == OS_TIMEOUT) { \
 			g_sysFlags.b0.rxok = 0; \
 			cnt++; \
 			if (cnt >= 3) { \
@@ -156,7 +157,7 @@ u8 name(void) \
 	Uart1_Send(LPC_UART1, g_ilinkTx, len); \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
-		if (err == 10) { \
+		if (err == OS_TIMEOUT) { \
 			g_sysFlags.b0.rxok = 0; \
 			cnt++; \
 			if (cnt >= 3) { \
@@ -267,7 +268,7 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 		len = 0x24;
 	for (i = 0; i < len + 4; i++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
-		if (err == 10) {
+		if (err == OS_TIMEOUT) {
 			g_sysFlags.b0.rxok = 0;
 			g_ilinkReadErrs++;
 			if (g_ilinkReadErrs >= 3) {
@@ -363,7 +364,7 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 		return 0xFF;
 	for (i = 0; i < 7; i++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
-		if (err == 10) {
+		if (err == OS_TIMEOUT) {
 			g_sysFlags.b0.rxok = 0;
 			g_ilinkWriteErrs++;
 			if (g_ilinkWriteErrs >= 3) {
@@ -480,7 +481,7 @@ void likely_ILink_Hello(void)
 	Uart1_Send(LPC_UART1, g_ilinkTx, len);
 	for (len = 0; len < 0x2F; len++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
-		if (err == 10) {
+		if (err == OS_TIMEOUT) {
 			g_sysFlags.b0.rxok = 0;
 			return;
 		}

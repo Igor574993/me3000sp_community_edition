@@ -90,7 +90,7 @@ int BmsCan_Poll(void)
 		g_bmsOps.txMsg.dataB[3] = cfg.frames[i].data[7];
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
-		if ((err == 10) && (cfg.timeout > 30))            /* OS_TIMEOUT */
+		if ((err == OS_TIMEOUT) && (cfg.timeout > 30))            /* OS_TIMEOUT */
 		{
 			return 0;
 		}
@@ -120,7 +120,7 @@ int BmsCan_Poll2(void)
 		g_bmsOps.txMsg.dataB[3] = g_canTestFrame[i].data[7];
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, 120, &err);
-		if (err == 10)                                     /* OS_TIMEOUT */
+		if (err == OS_TIMEOUT)                                     /* OS_TIMEOUT */
 		{
 			g_bmsOps.testMode = 0;
 			return 0;

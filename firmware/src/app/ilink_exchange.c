@@ -251,7 +251,7 @@ u8 ILink_Exchange(void)
 	Uart1_Send(UART1, g_ilinkTx, len);
 	for (len = 0; len < 0x8A; len++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
-		if (err == 10) {
+		if (err == OS_TIMEOUT) {
 			g_sysFlags.linkOk = 0;
 			g_sysFlags.busy = 0;
 			return 1;

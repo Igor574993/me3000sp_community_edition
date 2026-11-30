@@ -3,6 +3,7 @@
  * (g_semUart2Rx is posted by the CAN receive handler); for id 0x705 the first frame is repeated
  * twice more with 250-tick waits while no answer comes. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -48,10 +49,10 @@ void likely_BatCan_SendBurst(u8 a, u8 b, u32 id)
 		msg.dataA[1] = i;
 		CAN_SendMsg(LPC_CAN2, &msg);
 		OSSemPend(g_semUart2Rx, 10, &err);
-		if (err == 10 && i == 0 && id == 0x705) {
+		if (err == OS_TIMEOUT && i == 0 && id == 0x705) {
 			CAN_SendMsg(LPC_CAN2, &msg);
 			OSSemPend(g_semUart2Rx, 250, &err);
-			if (err == 10) {
+			if (err == OS_TIMEOUT) {
 				CAN_SendMsg(LPC_CAN2, &msg);
 				OSSemPend(g_semUart2Rx, 250, &err);
 			}

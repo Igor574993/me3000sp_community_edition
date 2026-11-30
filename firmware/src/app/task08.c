@@ -75,7 +75,7 @@ void Task08_Supervisor(void *pdata)
 			g_oemTrina = 1;
 		else
 			g_oemTrina = 0;
-		if (err == 10 && g_clockBcd[0] == 0) {
+		if (err == OS_TIMEOUT && g_clockBcd[0] == 0) {
 			if (g_rtcType == 0) {
 				Rtc_StopOsc();
 				SoftDelay(100);
@@ -89,7 +89,7 @@ void Task08_Supervisor(void *pdata)
 			}
 		}
 		if (g_invStatus.b46.rtcRetry) {
-			if (err != 10) {
+			if (err != OS_TIMEOUT) {
 				g_invStatus.b46.rtcRetry = 0;
 				if (g_rtcType == 0)
 					Rtc_WriteClock();
@@ -97,7 +97,7 @@ void Task08_Supervisor(void *pdata)
 					Rtc_SetFromClock();
 				tmo = 150;
 			}
-		} else if (err == 10) {
+		} else if (err == OS_TIMEOUT) {
 			if (g_rtcType == 0) {
 				Rtc_StopOsc();
 				SoftDelay(100);

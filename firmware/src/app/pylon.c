@@ -4,6 +4,7 @@
  * the reply is read back into g_pylonAscii and decoded into g_pylonRx. */
 #include "lpc17xx_uart.h"
 #include "LPC17xx.h"
+#include "me3k_enums.h"
 
 typedef struct os_event OS_EVENT;
 extern void OSSemSet(OS_EVENT *pevent, uint16_t cnt, uint8_t *err);
@@ -316,7 +317,7 @@ uint8_t likely_Pylon_LinkTest(void)
 	Uart2_Send((LPC_UART_TypeDef *)LPC_UART2, g_pylonTx, 8);
 	for (i = 0; i < 8; i++) {
 		OSSemPend(g_semUart2Rx, tmo, &err);
-		if (err == 10)
+		if (err == OS_TIMEOUT)
 			return 0;
 	}
 	g_bmsCommLost = 0;

@@ -99,7 +99,7 @@ void Task06_InternalLink(void *pdata)
 	while (g_sysFlags.f2_3) {
 		OSSemPend(g_semTask06, tmo, &err);
 		OSSemSet(g_semTask06, 0, &err2);
-		if (err != 10) {
+		if (err != OS_TIMEOUT) {
 		GPIO1->FIOCLR = LCD_BL;
 		if (g_sysFlags.keyWake)
 			g_sysFlags.keyWake = 0;
@@ -137,7 +137,7 @@ void Task06_InternalLink(void *pdata)
 				}
 			}
 		}
-		if (err == 10) {
+		if (err == OS_TIMEOUT) {
 			if (g_sysFlags.keyWake) {
 				g_sysFlags.f2_4 = 0;
 				Timer0Irq_DisablePriv();
