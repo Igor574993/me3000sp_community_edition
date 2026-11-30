@@ -72,6 +72,36 @@ Harness change for this run: a pointer to an odd flash address is compared as te
 starts there (files built -Os keep their string literals unaligned); before, five functions
 that only pass such a literal to a callee were reported.
 
+## Run for release 1.1 (2026-11-30, the released image)
+
+1,247 functions: 1,147 SAME, 100 DIFFERENT. From 1.1 a DIFFERENT is no longer a finding by
+itself, because the source differs from Sofar's on purpose; every one was assigned:
+
+- **32 changed on purpose** by the Community Edition (see `CHANGELOG.md`): `ArmUpdate_Start`,
+  `DspUpg_SendFile` (two row numbers), `ILink_Exchange`, `BmsCan_OnRx`, `Gpio_Init`,
+  `Home_Draw`, `LCD_Icon640CE`, `Log_ReadDayFile` / `Log_ReadMonthFile` / `Log_ReadYearFile`,
+  `Sofar_Fn37_Handler` / `Sofar_Fn38_Handler`, `likely_EventCsv_Add`,
+  `maybe_EventCsv_Snapshot`, `Password_Back` / `Password_DigitUp` / `Password_DigitDown`,
+  `TimingEdit_Open`, `WorkMode_ApplyTiming`, and the 13 list handlers that wrap around
+  (`MainMenu_UpDown`, `TextList_UpDown`, `TextList_UpDownClear`, `TextList_UpDownPage`,
+  `EventListMenu_UpDown`, `WorkModeMenu_UpDown`, `TwoLineMenu_UpDown`, `AutoTestMenu_UpDown`,
+  `StartParams_UpDown`, `LanguageList_UpDown`, `CommMenu_UpDown`, `Ctrl81S1_UpDown`,
+  `maybe_MenuList_UpDown`).
+- **54 in the groups above** (named there, or `Menu_*` screens).
+- **14 others, looked at one by one.** Seven were SAME in a second run of the same image, so
+  the first verdict came from the random inputs: `DateEdit_Ok`, `EnergyStats_RollOver`,
+  `NumEdit_StepOption`, `RunTime69_Load`, `f_open`, `pattern_matching`, `validate`.
+  `f_read` (stock FatFs through fuzzed pointers) and `likely_Wizard_NumScreen` (text from a
+  fuzzed pointer table) belong to the harness limits above. The five `BatUpg_*` functions
+  (`BatUpg_Setup`, `BatUpg_SendStart`, `BatUpg_SendBlockHdr`, `BatUpg_SendCmd7FD`,
+  `BatUpg_SendCmd7FF`; source unchanged since 1.0) differ in one bit, bit 29 of the CAN
+  identifier word, which the code only carries along (the unused top bits of a bit-field
+  word). The harness itself sets that bit: a fuzzed input word that looks like a code address
+  gets `0x20000000` added when it is read as a word (the rule "fuzzed values do not point into
+  the code area"). The original reads the identifier as one word, the GCC code reads the same
+  bytes one and two at a time, so only the original's copy is altered. Checked in the machine
+  code of `BatUpg_Setup` on both sides: every field is inserted with the bits around it kept; the other four report the same byte of the same word.
+
 ## Harness fixes made while triaging (tools/equivimg.py)
 Argument registers extended to the DWARF parameter types (also for stub calls); return values of
 stubs cut to the callee's return type (from protocheck and DWARF, so macro-made functions too);

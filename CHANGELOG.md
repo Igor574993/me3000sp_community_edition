@@ -2,8 +2,23 @@
 
 ## Unreleased
 
-Described with screenshots in [docs/upcoming.md](docs/upcoming.md). The source carries the
-version 1.1; no 1.1 package has been published yet.
+Nothing yet.
+
+## 1.1 (2026-11-30)
+
+Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
+
+### Package
+- **One package for every inverter**, `ME3000SP_CE_v1.1.zip`: the Community Edition as
+  `ARM.hex` and `ARM.bin` (the same bytes) with the vendor's unchanged V3.60 `DSPM.bin` and
+  `DSPS.bin`. The separate package without the DSP files is gone: an inverter that already
+  runs a Community Edition 1.1 or later with both DSPs on V3.60 recognises the image by its
+  marker and offers to skip the DSP update itself (below). On an inverter with Sofar's V3.60
+  or Community Edition 1.0 the DSPs are rewritten with the V3.60 firmware they already hold.
+- Hardware: release 1.0 and test builds of 1.1 have run on one inverter (V1 hardware). Used
+  there: the display fix, the Timing mode fix, Pylontech Details, the low-cell cut-off of
+  Pylontech Protections, Pause Battery Current. Everything else in this list has run in the
+  emulator only, as noted at each entry.
 
 ### Added
 - Main menu line 6, **Community Extras**: functions the vendor's firmware does not have.

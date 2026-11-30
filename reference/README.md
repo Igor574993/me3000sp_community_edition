@@ -12,7 +12,7 @@ Files of the vendor, kept unchanged for reference. Nothing here is built by this
 ## About the V2.90 and V3.00 files
 
 - The Community Edition is V3.60. Do not mix: the ARM firmware and the DSP firmware of one
-  version belong together (see `docs/flashing.md`, "Two packages").
+  version belong together (see `docs/flashing.md`, "The package").
 - The source, the symbol names and every address in the documentation describe V3.60. They do
   not apply to V2.90 or V3.00, whose code is laid out differently.
 - The emulator can open the V2.90 and V3.00 `ARM.bin` to look at their screens and menus. It warns when it

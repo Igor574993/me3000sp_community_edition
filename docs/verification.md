@@ -86,6 +86,9 @@ the start-up, the home screen, the periodic tasks, the battery and DSP handling 
    and the EEPROM must be identical. `iocompare --ref`: identical.
 5. Stack depth of the affected paths before and after.
 
+The complete run of `equivimg` for the released 1.1 image (1,247 functions, 100 flagged:
+32 changed on purpose, the rest harness limits) is in `firmware/gcc/EQUIVIMG_STATUS.md`.
+
 State of the files listed at 1.1: 30 files, no warning from the optimiser-dependent checks;
 69 functions compared with Sofar's code, 64 the same, 4 flagged as before the change (each
 explained in `firmware/gcc/EQUIVIMG_STATUS.md`), 1 newly flagged and explained there

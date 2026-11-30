@@ -3,11 +3,11 @@
 How the ME3000SP decides when to stop charging and discharging a Pylontech battery.
 
 Most of this page describes **Sofar's V3.60 behaviour. Release 1.0 of the Community Edition
-behaves exactly the same.** The source for the next release (1.1, not published as a package
-yet) changes three things, each marked "Community Edition 1.1" where it applies:
+behaves exactly the same.** Release 1.1 changes three things, each marked "Community Edition
+1.1" where it applies:
 
 - it shows what the battery sends, including the cell voltages
-  ([Pylontech Details](upcoming.md#pylontech-details)),
+  ([Pylontech Details](whats-new-1.1.md#pylontech-details)),
 - optional [Pylontech Protections](#what-the-community-edition-does-about-it): charging and
   discharging can be stopped by the highest and the lowest cell voltage (off by default),
 - a battery that stops answering is given 0 A where Sofar's firmware gives it the full
@@ -311,9 +311,9 @@ it away.
 
 ### What the Community Edition does about it
 
-**Community Edition 1.1 (in the source, no package published yet): "Pylontech Protections"**,
-in the Community Extras menu. Off by default. Described for users, with screenshots, in
-[upcoming.md](upcoming.md#pylontech-protections). The *Over(V)Protection* screen in the
+**Community Edition 1.1: "Pylontech Protections"**, in the Community Extras menu. Off by
+default. Described for users, with screenshots, in
+[whats-new-1.1.md](whats-new-1.1.md#pylontech-protections). The *Over(V)Protection* screen in the
 battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
 protections are on and where to set them.
 

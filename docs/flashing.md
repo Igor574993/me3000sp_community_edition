@@ -1,7 +1,7 @@
 # Flashing
 
-> Release 1.0 has been installed and runs on **one real inverter** (V1 hardware); that is the
-> whole hardware experience so far. Everything below about the boot
+> Release 1.0 and test builds of 1.1 have been installed and run on **one real inverter** (V1
+> hardware); that is the whole hardware experience so far. Everything below about the boot
 > loader is read from the application's side: the boot loader itself is not part of any
 > firmware package and has not been examined. Flash only if you accept that the device may need
 > a hardware tool to recover, and work on the inverter only as its manual allows.
@@ -69,70 +69,72 @@ Vendor packages of many versions are collected here:
 This is the way back: flashing the complete package of the version the inverter came from puts
 the ARM and both DSPs back on one version that is known to have worked on this device.
 
-**3. No intermediate versions.** An inverter on V2.x can take the Community Edition full
-release directly. This was done on a real inverter: V2.90 to the Community Edition in one
+**3. No intermediate versions.** An inverter on V2.x can take the Community Edition
+directly. This was done on a real inverter: V2.90 to the Community Edition in one
 update. Update failures seen with the vendor's V3.60 package come from that package having no
-`ARM.hex` (see "Use ARM.hex" below), not from the size of the jump. Every package of this
+`ARM.hex` (see "Use ARM.hex" below), not from the size of the jump. The package of this
 project contains it.
-
-| Inverter is on | Install |
-|---|---|
-| any version other than V3.60 | Community Edition, **full release** |
-| V3.60 (Sofar's or a Community Edition) | Community Edition, **community update** |
 
 **4. On V2.x: do not install Sofar's official 3.x firmware.** On V1 hardware the vendor's 3.x
 firmware can start with an almost black screen: it picks the wrong LCD panel type at start-up
 (details in the [README](../README.md#fixed-dark-shifted-screen-on-v1-hardware)). The hardware
 version is not easy to find out: the firmware does not show it. So treat every inverter that
-is still on V2.x as if it could be V1 hardware and go straight to the Community Edition full
-release. It has the fix and is right for either hardware.
+is still on V2.x as if it could be V1 hardware and go straight to the Community Edition. It
+has the fix and is right for either hardware.
 
-## Two packages
+## The package
 
 The inverter has three processors: the ARM control board and two DSPs (`DSPM`, `DSPS`) that
 run the power stage. The ARM firmware and the DSP firmware of one vendor version belong
 together: they talk over an internal serial link whose messages can change between versions.
 The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
 
-| Package | Content of `ES3000firmware/` | Use it when |
-|---|---|---|
-| **Full release** `ME3000SP_CE_v<version>_full.zip` | `ARM.hex` and `ARM.bin` (Community Edition, the same image in two forms), `DSPM.bin`, `DSPS.bin` (the vendor's V3.60 files, unchanged) | the inverter is on any firmware version **other than V3.60** |
-| **Community update** `ME3000SP_CE_v<version>_update.zip` | `ARM.hex` and `ARM.bin` (Community Edition) only | the inverter is **already on V3.60**, Sofar's or a Community Edition |
+That is why there is one package, `ME3000SP_CE_v<version>.zip`, for every inverter. Its
+`ES3000firmware` folder holds:
 
-- Do not use the community update on another version: the new ARM firmware would then talk to
-  DSPs of a different version.
-- On V3.60 the full release is not needed: it would only rewrite the DSPs with what they
-  already have, and every DSP update carries a risk of its own (below). An inverter that
-  already runs a Community Edition 1.1 or later notices this by itself and offers to skip the
-  DSP part of a full release; Sofar's V3.60 and Community Edition 1.0 do not, so for them the
-  community update remains the right package.
-- The installed version is shown in the inverter's system information menu.
+| File | What |
+|---|---|
+| `ARM.hex`, `ARM.bin` | the Community Edition, the same image in two forms |
+| `DSPM.bin`, `DSPS.bin` | the vendor's V3.60 DSP firmware, unchanged |
+
+What happens to the DSP files depends on the firmware that is running when you start the
+update:
+
+- **A Community Edition 1.1 or later, with both DSPs on V3.60:** it recognises the new image
+  by the marker at its end and tells you that no DSP update is needed. "Skip DSP update" is
+  the default; the DSPs are then left alone and the update takes seconds.
+- **Anything else** (Sofar's firmware of any version, Community Edition 1.0, or a DSP that is
+  not on V3.60): both DSPs are updated first, then the ARM part. On an inverter that is
+  already on V3.60 this writes into the DSPs what they already hold; it takes several minutes
+  and can fail like any DSP update (see "If a DSP update fails": start the update again).
+
+The installed versions are shown in the inverter's system information menu.
 
 ## Installing
 
 1. Take an SD card that the inverter already accepts.
-2. Unzip the package and copy its `ES3000firmware` folder to the root of the card. Nothing else
-   in that folder:
+2. Unzip the package and copy its `ES3000firmware` folder with its four files to the root of
+   the card. Nothing else in that folder:
    - keep both `ARM.hex` and `ARM.bin` (the same image in two forms; the inverter takes the
      hex, see "Use ARM.hex" below),
-   - no `DSPM.hex` / `DSPS.hex` and no files of another version,
-   - with the community update, no `DSPM.*` / `DSPS.*` at all.
+   - no `DSPM.hex` / `DSPS.hex` and no files of another version.
 3. Start the update from the inverter's software update menu (see the user manual in
    `reference/manuals`).
 4. Expected on the screen:
-   - full release: a result line for each DSP, then the "updating" text for the ARM part. Do
-     not switch off while the DSPs are being updated. If one DSP line reports a failure and
-     the ARM part goes through, start the update again after the restart (see "If a DSP
-     update fails").
-   - community update: a failure line with code 3 for each DSP (no DSP file found, nothing
-     sent), then the "updating" text for the ARM part. When the firmware that is running is a
-     Community Edition 1.1 or later, the lines read "DSP1 skipped (no file)" / "DSP2 skipped
-     (no file)". "Start Update" then stays alone for 3 to 20 seconds while the battery
-     current is brought to zero.
+   - **The question "Community Edition update"** (only when a Community Edition 1.1 or later
+     is running and both DSPs are on V3.60): it shows the installed and the new version and
+     says that no DSP update is needed. Leave "Skip DSP update" selected and press OK; "Force
+     DSP update" does the full update; Back cancels.
+   - **The update screen:** a result line for each DSP, then the "updating" text for the ARM
+     part. Do not switch off while the DSPs are being updated. If one DSP line reports a
+     failure and the ARM part goes through, start the update again after the restart (see "If
+     a DSP update fails"). After the question with "Skip", the two lines read "DSP1 skipped
+     (up to date)" / "DSP2 skipped (up to date)", and "Start Update" stays alone for 3 to 20
+     seconds first, while the battery current is brought to zero.
 
-   A Community Edition 1.1 or later also shows two hints on this screen: at the bottom what
-   to do if the screen stays dead after the restart, and after a DSP failure the advice to
-   run the same update again. Neither stops the update.
+   A Community Edition 1.1 or later also shows two hints on the update screen: at the bottom
+   what to do if the screen stays dead after the restart, and after a DSP failure the advice
+   to run the same update again. Neither stops the update.
 
    If the ARM line shows a failure, no ARM file was found and the ARM firmware is unchanged.
 5. After the restart the boot screen shows "ME3000SP Community Edition" and the version.
@@ -197,14 +199,13 @@ The result line of a DSP shows a code:
 
 | Code | Meaning |
 |---|---|
-| 3 | no file for this DSP on the card (expected with the community update), or the file cannot be read. When the running firmware is a Community Edition 1.1 or later, a missing file is shown as "DSP1 skipped (no file)" / "DSP2 skipped (no file)" and code 3 only means that the file cannot be read |
+| 3 | no file for this DSP on the card, or the file cannot be read. When the running firmware is a Community Edition 1.1 or later, a missing file is shown as "DSP1 skipped (no file)" / "DSP2 skipped (no file)" and code 3 means that the file is there but cannot be read |
 | 4 | the DSP did not answer the start of the update |
 | 5, 6, 7 | the DSP answered, but the handshake before the data failed |
 | 8 | a data record was not acknowledged after four tries |
 
-**The usual case: one DSP fails, the ARM part succeeds.** Coming from V2.x with the full
-release, it is typical that one of the two DSPs reports a failure while the ARM update goes
-through. The inverter then restarts into the Community Edition with one DSP still on its old
+**The usual case: one DSP fails, the ARM part succeeds.** Coming from V2.x, it is typical
+that one of the two DSPs reports a failure while the ARM update goes through. The inverter then restarts into the Community Edition with one DSP still on its old
 firmware.
 
 **Just start the update again**, with the same card, and repeat until both DSP lines report
@@ -227,7 +228,7 @@ the second DSP's first reply. From then on the firmware is one answer out of ste
 each record while the DSP is still busy with the one before. This is a diagnosis from the
 code, not confirmed by measurement.
 
-### About the DSP part of the full release
+### About the DSP part
 
 - The DSP files are the vendor's, byte for byte (`reference/firmware_V360`; the build checks
   their SHA-256).

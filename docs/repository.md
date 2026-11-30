@@ -27,7 +27,7 @@ firmware/
 emulator/
     emu/        CPU, memory, peripherals, LCD, SD card, DSP and battery models
     gui.py  headless.py  selftest.py  sd_experiments.py
-release/                         build output: full, update and emulator package, not in git
+release/                         build output: the release package, not in git
 ```
 
 ## Where to find what

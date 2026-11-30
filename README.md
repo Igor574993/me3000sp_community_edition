@@ -4,20 +4,22 @@ Open, rebuildable firmware for the control board of the **Sofar ME3000SP** batte
 inverter (the ARM / LPC1768 side: display, menus, settings, battery and meter communication,
 logging).
 
-It is Sofar's V3.60 firmware, rebuilt from recovered source, with a display bug of the
-original fixed. This page is for owners who want to install it. If you want to build it, change
-it, run it in the emulator or read how it was reverse engineered, go to
-**[For developers](docs/developers.md)**.
+It is Sofar's V3.60 firmware, rebuilt from recovered source, with faults of the original fixed
+and with functions the original does not have. This page is for owners who want to install it.
+If you want to build it, change it, run it in the emulator or read how it was reverse
+engineered, go to **[For developers](docs/developers.md)**.
 
-> **Unofficial. Not made, tested or supported by Sofar.** Release 1.0 has been compared with the
-> original in an emulator in many ways and **runs on one real inverter (V1 hardware)**; that is
-> one device, not a test of every function. Flashing can leave the device unusable and may void
-> the warranty. Read [docs/flashing.md](docs/flashing.md) before you do anything with hardware.
+> **Unofficial. Not made, tested or supported by Sofar.** The firmware has been compared with
+> the original in an emulator in many ways. On hardware it runs on **one real inverter (V1
+> hardware)**: release 1.0 and test builds of 1.1. That is one device, not a test of every
+> function, and several functions of 1.1 have only run in the emulator
+> ([which ones](docs/whats-new-1.1.md)). Flashing can leave the device unusable and may void
+> the warranty. Read [docs/flashing.md](docs/flashing.md) before you do anything with
+> hardware.
 
-## Coming in the next release
+## New in release 1.1
 
-**[See what is coming, with screenshots](docs/upcoming.md).** Already in the source, not in a
-released package yet:
+**[What is new, with screenshots](docs/whats-new-1.1.md).**
 
 - a **Community Extras** menu, with **Reboot Device** and **Easy Password Entry** (enter the
   password once, then just press OK),
@@ -30,12 +32,16 @@ released package yet:
   update of the ARM firmware,
 - an optional **SD Card Event Log**: a file per day with every event and state change (the
   vendor's firmware has this writer, but it never runs),
+- **faster updates between Community Editions**: the inverter recognises a Community Edition
+  file and offers to skip the DSP update when the DSPs are already up to date; the update
+  screen says what to do if the screen stays dead afterwards,
 - fixes for faults of the vendor's firmware: a battery that stops answering was offered the
   full current, two Modbus frames could stop Modbus, reading the log files over RS485 damaged
-  them, a cut-off update file hung the update,
+  them, a cut-off update file hung the update, the Timing mode start time changed after every
+  update,
 - lists that wrap around from the first line to the last.
 
-[![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/upcoming.md)
+[![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/whats-new-1.1.md)
 
 ## Fixed: dark, shifted screen on V1 hardware
 
@@ -50,17 +56,17 @@ hardware it then picks the wrong panel: a column offset of 72 pixels and a contr
 that is too high. The Community Edition waits 50 ms before it reads the pin. Confirmed on a
 real inverter: the same device shows a normal screen with the fixed image.
 
-## What release 1.0 is
+## What it is
 
-The V360 firmware, recompiled, with one bug of the original fixed:
+Release 1.0 was the V360 firmware recompiled with one bug fixed: the base for everything that
+follows. Release 1.1 adds the functions listed above. Both contain:
 
-- the original V360 behaviour, from the recovered source,
+- the original V360 behaviour, from the recovered source, wherever the
+  [changelog](CHANGELOG.md) does not list a change,
 - the LCD panel detection fixed (see above),
 - the undefined-behaviour bugs of the original fixed so that a modern compiler produces the
-  code the original relied on (list in [CHANGELOG.md](CHANGELOG.md)),
+  code the original relied on,
 - a boot screen line "ME3000SP Community Edition" with the version and build date.
-
-It is the base for future changes, not a feature release.
 
 ## How to update the firmware
 
@@ -76,30 +82,26 @@ update works, the risks and what is not known.
    [firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR).
    It is the way back if you want the old state again.
 
-**No intermediate versions are needed.** An inverter on V2.x can take the full release
-directly; this was done on a real inverter (V2.90 to the Community Edition in one update).
-Every package of this project contains `ARM.hex`, which the vendor's V3.60 package lacks
+**No intermediate versions are needed.** An inverter on V2.x can take the package directly;
+this was done on a real inverter (V2.90 to the Community Edition in one update). The package
+contains `ARM.hex`, which the vendor's V3.60 package lacks
 ([why that matters](docs/flashing.md#use-armhex)).
 
 > **Still on V2.x: do not install Sofar's official 3.x firmware.** On V1 hardware it can leave
 > you with an almost black screen (the bug described
 > [above](#fixed-dark-shifted-screen-on-v1-hardware)), and the hardware version is not easy to
-> find out: the firmware does not show it. So do not try: go straight to the Community Edition
-> **full release**, which has the fix and is right for either hardware.
+> find out: the firmware does not show it. So do not try: go straight to the Community
+> Edition, which has the fix and is right for either hardware.
 
-**1. Pick the package** from the [releases page](../../releases):
-
-| Inverter is on | Package | Content |
-|---|---|---|
-| any firmware other than V3.60 | `ME3000SP_CE_v1.0_full.zip` (**full release**) | Community Edition `ARM.hex` / `ARM.bin` + the vendor's unchanged V3.60 `DSPM.bin` and `DSPS.bin` |
-| V3.60 already (Sofar's or a Community Edition) | `ME3000SP_CE_v1.0_update.zip` (**community update**) | Community Edition `ARM.hex` / `ARM.bin` only; the DSPs are not touched |
-
-The ARM firmware is built for the V3.60 DSP firmware, so never put the ARM part alone on an
-inverter whose DSPs run another version ([why](docs/flashing.md#two-packages)).
+**1. Get the package** from the [releases page](../../releases): `ME3000SP_CE_v1.1.zip`. There
+is one package, the same for every inverter. It holds the Community Edition `ARM.hex` /
+`ARM.bin` and the vendor's unchanged V3.60 `DSPM.bin` and `DSPS.bin`: the ARM firmware is
+built for the V3.60 DSP firmware, so the two come together
+([why](docs/flashing.md#the-package)).
 
 **2. Prepare the SD card.** Format it as FAT32. Unzip the package and copy its `ES3000firmware`
-folder to the root of the card: `ARM.hex` and `ARM.bin` (the same image in two forms; keep
-both), plus the two DSP files in the full release. Nothing else in that folder (no files of
+folder with its four files to the root of the card: `ARM.hex` and `ARM.bin` (the same image in
+two forms; keep both), `DSPM.bin` and `DSPS.bin`. Nothing else in that folder (no files of
 another version).
 
 **3. Start the update.** Put the card into the inverter, open the software update menu (see the
@@ -107,10 +109,11 @@ another version).
 
 **4. What you should see** ([details](docs/flashing.md#installing)):
 
-- full release: a result line for each DSP, then the "updating" text for the ARM part;
-- community update: "fail (3)" for each DSP, which only means that no DSP file is on the card,
-  then the "updating" text for the ARM part (when the firmware that is running is already a
-  Community Edition 1.1 or later, the two lines read "skipped (no file)");
+- a result line for each DSP, then the "updating" text for the ARM part. The DSP part takes
+  several minutes;
+- if the inverter already runs a Community Edition 1.1 or later and both DSPs are on V3.60:
+  first a screen saying that no DSP update is needed, with "Skip DSP update" selected. Press
+  OK; the DSP lines then read "skipped (up to date)" and the update takes seconds;
 - about 5 seconds later the inverter restarts, the boot loader programs the ARM firmware, and
   the boot screen shows "ME3000SP Community Edition" with the version.
 
@@ -136,8 +139,8 @@ the vendor's official V3.60 package, use the V3.60 files of this project instead
 firmware, with the `ARM.hex` the official package does not have
 ([why](docs/flashing.md#use-armhex)).
 
-**One of the DSPs fails, the ARM part succeeds** (typical when coming from V2.x with the full
-release): the inverter restarts into the Community Edition while one DSP still has its old
+**One of the DSPs fails, the ARM part succeeds** (typical when coming from V2.x): the
+inverter restarts into the Community Edition while one DSP still has its old
 firmware. Leave the card as it is and **start the update again; repeat until both DSP lines
 report success**. Then check in the system information menu that both DSPs show the new
 version ([background](docs/flashing.md#if-a-dsp-update-fails)).
@@ -155,7 +158,8 @@ More: [recovery without the application](docs/flashing.md#recovery-without-the-a
 |---|---|
 | [docs/flashing.md](docs/flashing.md) | How the update works, what to put on the SD card, risks, recovery |
 | [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
-| [docs/upcoming.md](docs/upcoming.md) | Coming in the next release, with screenshots: Community Extras menu, Pause Battery Current, Pylontech cell details and protections, SD card event log, easy password entry, fixes |
+| [docs/whats-new-1.1.md](docs/whats-new-1.1.md) | What release 1.1 adds, with screenshots: Community Extras menu, Pause Battery Current, Pylontech cell details and protections, SD card event log, easy password entry, the update screens, fixes |
+| [docs/upcoming.md](docs/upcoming.md) | What is in the source for the release after 1.1 |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, and what the Community Edition adds |
 | [reference/manuals](reference/manuals) | The vendor's user manual |
 

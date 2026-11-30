@@ -32,14 +32,11 @@ Both run `firmware/tools/release.py --check`:
 
 1. build the image (`-Og`, layout `islands`),
 2. build once more at `-O0` and run the static checks (`flashcheck`, `uninitcheck`),
-3. write the two packages into `release/`: `ME3000SP_CE_v<version>_full.zip` (ARM image plus
-   the vendor's V3.60 DSP files, for inverters on another version) and
-   `ME3000SP_CE_v<version>_update.zip` (ARM image only, for inverters already on V3.60).
-   See [flashing.md](flashing.md) for which one to use. A third zip,
-   `ME3000SP_CE_v<version>_emulator.zip`, holds the image with its symbol file for the
-   emulator; it is not for the SD card.
+3. write the package into `release/`: `ME3000SP_CE_v<version>.zip` and the same unpacked,
+   with the ARM image (`ARM.hex`, `ARM.bin`) and the vendor's V3.60 DSP files. It is the one
+   package for every inverter; see [flashing.md](flashing.md#the-package).
 
-The build replaces what is in `release/`.
+The build replaces the packages of earlier builds in `release/`.
 
 Without `--check` (`firmware\t release`) only step 1 and 3 run.
 

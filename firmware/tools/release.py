@@ -5,24 +5,20 @@ usage: release.py [--check] [--layout islands|plain]
 1. builds the image with the free toolchain (gccbuild --opt Og --link),
 2. with --check also runs the static pre-flash checks (-O0 build, flashcheck, uninitcheck) and
    stops if one of them fails,
-3. writes two packages into ..\release\ (folder + zip each):
+3. writes one package into ..\release\ (folder + zip):
 
-   ME3000SP_CE_v<version>_full       for an inverter on any other firmware than V3.60
+   ME3000SP_CE_v<version>            for every inverter
        ES3000firmware\ARM.hex        the Community Edition as Intel hex (the inverter takes this one)
        ES3000firmware\ARM.bin        the same image as a binary
        ES3000firmware\DSPM.bin       the vendor's V360 DSP firmware, unchanged
        ES3000firmware\DSPS.bin       (from reference\firmware_V360)
-   ME3000SP_CE_v<version>_update     only for an inverter already on V3.60 (Sofar's or ours)
-       ES3000firmware\ARM.hex        the Community Edition; the DSPs are not touched
-       ES3000firmware\ARM.bin
+       README.txt, SHA256SUMS.txt
 
    ARM.hex is made from ARM.bin by bin2hex.py (same bytes). The inverter looks for ARM.hex first;
    on a real inverter the update from the hex file proved much more reliable than from the .bin.
 
-   Each also holds README.txt and SHA256SUMS.txt.
-
-   ME3000SP_CE_v<version>_emulator.zip   ARM.bin + ARM.sym (its symbols) for the emulator;
-                                         not for the SD card
+   An inverter that already runs a Community Edition (1.1 or later) with both DSPs on V3.60
+   recognises the image by the marker at its end and offers to leave the DSP update out.
 
 The version comes from gcc/version.h (ME3K_CE_VERSION); the build date on the boot screen is the
 compile date. Standard library only; one build, no loops.
@@ -47,8 +43,12 @@ Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at y
 may void the warranty. Read docs/flashing.md of the project first.
 """
 
-FULL = """
-FULL RELEASE - for an inverter on any firmware version other than V3.60
+PACKAGE = """
+One package for every inverter, whatever firmware it runs now.
+
+Contains the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
+forms) and the vendor's unchanged V3.60 DSP firmware (DSPM.bin, DSPS.bin). The ARM firmware is
+built for the V3.60 DSPs, so the DSPs must run V3.60 too.
 
 Before anything else: note the firmware version the inverter runs now and keep the vendor
 package of exactly that version on a second SD card; it is the way back if an update fails.
@@ -59,18 +59,17 @@ almost black screen (wrong LCD panel type chosen at start-up), and the hardware 
 easy to find out: the firmware does not show it. This package has the bug fixed and is right
 for either hardware.
 
-Contains the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
-forms) and the vendor's unchanged V3.60 DSP firmware (DSPM.bin, DSPS.bin). The ARM firmware is
-built for the V3.60 DSPs, so all three are updated together. If the inverter is already on V3.60 (Sofar's or a Community Edition), use the
-"update" package instead: it leaves the DSPs alone.
-
 Install
   1. Copy the folder ES3000firmware with its four files to the root of the SD card.
      Keep ARM.hex: the inverter takes it before ARM.bin, and the update from the hex file has
      proved much more reliable. Nothing else in the folder (no DSPM.hex / DSPS.hex, no files
      of another version).
   2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
-     Both DSPs are updated first, then the ARM part. Do not switch off during the update.
+     - The inverter already runs a Community Edition 1.1 or later and both DSPs are on V3.60:
+       a screen says that no DSP update is needed. "Skip DSP update" is selected; press OK.
+       Only the ARM part is updated then, which takes seconds.
+     - In every other case both DSPs are updated first, then the ARM part. This takes several
+       minutes. Do not switch off during the update.
   3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
   4. If one of the DSPs reported a failure (typical when coming from V2.x) while the ARM part
      went through: start the update again with the same card, and repeat until both DSP lines
@@ -84,29 +83,6 @@ If the screen stays dead after the update
 
 Go back
   Do the same with the vendor's firmware package.
-"""
-
-UPDATE = """
-COMMUNITY UPDATE - only for an inverter that is already on V3.60 (Sofar's or a Community Edition)
-
-Contains only the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
-forms). The DSPs are not touched; they must already run V3.60. On any other version use the "full" package.
-
-Install
-  1. Copy the folder ES3000firmware (with ARM.hex and ARM.bin in it) to the root of the SD card.
-     Keep ARM.hex: the inverter takes it before ARM.bin, and the update from the hex file has
-     proved much more reliable. No DSPM / DSPS files in the folder.
-  2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
-     Two lines "DSP update fail (3)" or "DSP skipped (no file)" only mean that no DSP file was found.
-  3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
-
-If the screen stays dead after the update
-  Switch off BOTH the AC and the battery, wait a full 5 minutes, then switch on again. A short
-  off-and-on does not help. If it is still dead: format the SD card (FAT32) on a PC, copy the
-  folder ES3000firmware again and restart the inverter. More in docs/flashing.md.
-
-Go back
-  Do the same with the V3.60 ARM.hex and ARM.bin of the project (reference/firmware_V360).
 """
 
 
@@ -157,36 +133,30 @@ def main():
             raise SystemExit("release: reference %s is not the V360 file" % n)
     import bin2hex
     arm = {"ARM.hex": bin2hex.arm_hex(image), "ARM.bin": image}
-    packages = [("full", FULL, {**arm, **dsp}), ("update", UPDATE, arm)]
+    content = {**arm, **dsp}
     print("--- release")
     print("version %s, layout %s, ARM.bin %d bytes, sha256 %s" % (ver, layout, len(image), sha))
-    for kind, text, content in packages:
-        tag = "ME3000SP_CE_v%s_%s" % (ver, kind)
-        out = rel / tag
-        if out.exists():
-            shutil.rmtree(out)
-        (out / "ES3000firmware").mkdir(parents=True)
-        files = []
-        for n, data in content.items():
-            (out / "ES3000firmware" / n).write_bytes(data)
-            files.append("ES3000firmware/" + n)
-        (out / "README.txt").write_text((HEAD + text).format(ver=ver, name=name), newline="\n")
-        files.append("README.txt")
-        sums = "".join("%s  %s\n" % (hashlib.sha256((out / f).read_bytes()).hexdigest(), f) for f in files)
-        (out / "SHA256SUMS.txt").write_text(sums, newline="\n")
-        zpath = rel / (tag + ".zip")
-        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in files + ["SHA256SUMS.txt"]:
-                z.write(out / f, f)
-        print("%-6s  %s  (%s)" % (kind, zpath, ", ".join(content)))
-    old = rel / ("ME3000SP_CE_v%s.sym" % ver)
-    if old.exists():
-        old.unlink()
-    zpath = rel / ("ME3000SP_CE_v%s_emulator.zip" % ver)      # not for the SD card
+    for old in rel.glob("ME3000SP_CE_v*"):                    # packages of earlier builds and layouts
+        if old.is_dir():
+            shutil.rmtree(old)
+        else:
+            old.unlink()
+    tag = "ME3000SP_CE_v%s" % ver
+    out = rel / tag
+    (out / "ES3000firmware").mkdir(parents=True)
+    files = []
+    for n, data in content.items():
+        (out / "ES3000firmware" / n).write_bytes(data)
+        files.append("ES3000firmware/" + n)
+    (out / "README.txt").write_text((HEAD + PACKAGE).format(ver=ver, name=name), newline="\n")
+    files.append("README.txt")
+    sums = "".join("%s  %s\n" % (hashlib.sha256((out / f).read_bytes()).hexdigest(), f) for f in files)
+    (out / "SHA256SUMS.txt").write_text(sums, newline="\n")
+    zpath = rel / (tag + ".zip")
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("ARM.bin", image)
-        z.write(built / "ARM.sym", "ARM.sym")
-    print("%-6s  %s  (ARM.bin, ARM.sym)" % ("emu", zpath))
+        for f in files + ["SHA256SUMS.txt"]:
+            z.write(out / f, f)
+    print("package  %s  (%s)" % (zpath, ", ".join(content)))
     return 0
 
 
