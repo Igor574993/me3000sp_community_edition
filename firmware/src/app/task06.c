@@ -4,6 +4,7 @@
  * menu line (back / ok / up / down), and on timeout return to the home screen and switch the
  * LCD backlight (P1.4) off. Also drives a pending firmware update (g_fwUpdatePending). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -106,10 +107,10 @@ void Task06_InternalLink(void *pdata)
 		if (sel >= 64)
 			sel = 63;
 		switch (g_key) {
-		case 1: g_menu[sel].back(); break;
-		case 2: g_menu[sel].ok(); break;
-		case 4: g_menu[sel].up(); break;
-		case 8: g_menu[sel].down(); break;
+		case KEY_BACK: g_menu[sel].back(); break;
+		case KEY_OK: g_menu[sel].ok(); break;
+		case KEY_UP: g_menu[sel].up(); break;
+		case KEY_DOWN: g_menu[sel].down(); break;
 		default: break;
 		}
 		g_key = 0;
@@ -167,10 +168,10 @@ void Task06_InternalLink(void *pdata)
 					g_key = 0;
 #endif
 				switch (g_key) {
-				case 1: g_menu[sel].back(); break;
-				case 2: g_menu[sel].ok(); break;
-				case 4: g_menu[sel].up(); break;
-				case 8: g_menu[sel].down(); break;
+				case KEY_BACK: g_menu[sel].back(); break;
+				case KEY_OK: g_menu[sel].ok(); break;
+				case KEY_UP: g_menu[sel].up(); break;
+				case KEY_DOWN: g_menu[sel].down(); break;
 				default: break;
 				}
 			}

@@ -227,11 +227,11 @@ void EnergyStat_UpDown(void)
 {
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		break;
@@ -249,13 +249,13 @@ void Menu_UpDownWrap(void)
 {
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		else
 			g_menuSel = g_menuLast;
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		else
@@ -284,11 +284,11 @@ void EventList_Pages(void)
 	}
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		break;
@@ -314,11 +314,11 @@ void FaultRecord_Pages(void)
 	}
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		break;
@@ -347,10 +347,10 @@ void CountryNum_UpDown(void)
 	u8 row = 3;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		NumEdit_Step(12, row + 1, 0, "");
 		break;
-	case 8:
+	case KEY_DOWN:
 		NumEdit_Step(12, row + 1, 1, "");
 		break;
 	default:
@@ -538,10 +538,10 @@ void Menu_UpDownForward(void)
 {
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		maybe_SystemInfo_Page(2);
 		break;
-	case 8:
+	case KEY_DOWN:
 		maybe_SystemInfo_Page(1);
 		break;
 	default:

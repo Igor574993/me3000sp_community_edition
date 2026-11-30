@@ -460,8 +460,8 @@ void Comm_BaudUpDown(void)
 	u8 row = 3;
 
 	switch (g_key) {
-	case 4: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtBaud); break;
-	case 8: NumEdit_StepOption(9, row + 1, 1, (const char *)g_txtBaud); break;
+	case KEY_UP: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtBaud); break;
+	case KEY_DOWN: NumEdit_StepOption(9, row + 1, 1, (const char *)g_txtBaud); break;
 	default: break;
 	}
 }
@@ -756,8 +756,8 @@ void CommParity_UpDown(void)
 	u8 row = 3;
 
 	switch (g_key) {
-	case 4: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtParity); break;
-	case 8: NumEdit_StepOption(9, row + 1, 1, (const char *)g_txtParity); break;
+	case KEY_UP: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtParity); break;
+	case KEY_DOWN: NumEdit_StepOption(9, row + 1, 1, (const char *)g_txtParity); break;
 	default: break;
 	}
 }
@@ -847,11 +847,11 @@ void TouEdit_Back(void)
 /* 0x2935C - TOU slot editor Up/Down; on field 0 it switches between the slots */
 void TouEdit_UpDown(void)
 {
-	if (g_key == 4)
+	if (g_key == KEY_UP)
 	{
 		TOU_STEP(0)
 	}
-	else if (g_key == 8)
+	else if (g_key == KEY_DOWN)
 	{
 		TOU_STEP(1)
 	}

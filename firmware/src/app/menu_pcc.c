@@ -1,5 +1,6 @@
 /* PCC Limit Scheme Config editor screens (0x3216C..0x324FF, partly). */
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 
@@ -180,12 +181,12 @@ void maybe_MenuList_UpDown(void)
 	u8 k, row = 3, page, pages;
 
 	switch (g_key) {
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST

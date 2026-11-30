@@ -2,6 +2,7 @@
  * (0x1E39C). The result pages are in autotest_pages.c. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -77,11 +78,11 @@ void AutoTest_PageUpDown(void)
 	u8 s;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		break;
@@ -97,11 +98,11 @@ void AutoTest_RunUpDown(void)
 {
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		break;

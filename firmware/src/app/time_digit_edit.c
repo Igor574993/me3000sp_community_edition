@@ -3,6 +3,7 @@
  * units 0..3 after a 2, minute tens 0..5); a power digit after a leading 3 is forced to 0 */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 
@@ -14,12 +15,12 @@ extern void TouEdit_DrawRows(void);
 
 #define DIGIT_UPDOWN(hi) \
 	switch (g_key) { \
-	case 4: \
+	case KEY_UP: \
 		D[S]++; \
 		if (D[S] > (hi)) \
 			D[S] = 0; \
 		break; \
-	case 8: \
+	case KEY_DOWN: \
 		D[S]--; \
 		if (D[S] < 0) \
 			D[S] = (hi); \
@@ -29,10 +30,10 @@ extern void TouEdit_DrawRows(void);
 	}
 #define DIGIT_ZERO() \
 	switch (g_key) { \
-	case 4: \
+	case KEY_UP: \
 		D[S] = 0; \
 		break; \
-	case 8: \
+	case KEY_DOWN: \
 		D[S] = 0; \
 		break; \
 	default: \
@@ -45,12 +46,12 @@ void maybe_TimeDigitEdit_Key(void)
 {
 	if (S == 0 || S == 4 || S == 12 || S == 16) {
 		switch (g_key) {
-		case 4:
+		case KEY_UP:
 			D[S]++;
 			if (D[S] > 2)
 				D[S] = 0;
 			break;
-		case 8:
+		case KEY_DOWN:
 			if (D[S] < 1)
 				D[S] = 2;
 			else
@@ -61,7 +62,7 @@ void maybe_TimeDigitEdit_Key(void)
 		}
 	} else if (S == 1 || S == 5 || S == 13 || S == 17) {
 		switch (g_key) {
-		case 4:
+		case KEY_UP:
 			if ((u8)D[S - 1] == 0 || (u8)D[S - 1] == 1) {
 				D[S]++;
 				if (D[S] > 9)
@@ -72,7 +73,7 @@ void maybe_TimeDigitEdit_Key(void)
 					D[S] = 0;
 			}
 			break;
-		case 8:
+		case KEY_DOWN:
 			if ((u8)D[S - 1] == 0 || (u8)D[S - 1] == 1) {
 				D[S]--;
 				if (D[S] < 0)
@@ -88,12 +89,12 @@ void maybe_TimeDigitEdit_Key(void)
 		}
 	} else if (S == 2 || S == 6 || S == 14 || S == 18) {
 		switch (g_key) {
-		case 4:
+		case KEY_UP:
 			D[S]++;
 			if (D[S] > 5)
 				D[S] = 0;
 			break;
-		case 8:
+		case KEY_DOWN:
 			if (D[S] < 1)
 				D[S] = 5;
 			else

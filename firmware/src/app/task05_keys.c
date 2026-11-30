@@ -3,6 +3,7 @@
  * language (0..9, saved to EEPROM) and then acts as Back. Keys 1/2/4/8 wake Task06, which runs
  * the handler of the current menu level (g_menu). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);
@@ -34,16 +35,16 @@ void Task05_Keys(void *pdata)
 		g_taskAlive[0]++;
 		g_key = g_keyEvent;
 		g_keyEvent = 0;
-		if (g_key == 3)                    /* Back + OK: next language */
+		if (g_key == KEY_BACK_OK)                    /* Back + OK: next language */
 		{
 			if (++g_language >= 10)
 			{
 				g_language = 0;
 			}
 			Language_Save();
-			g_key = 1;
+			g_key = KEY_BACK;
 		}
-		if ((g_key == 1) || (g_key == 2) || (g_key == 4) || (g_key == 8))
+		if ((g_key == KEY_BACK) || (g_key == KEY_OK) || (g_key == KEY_UP) || (g_key == KEY_DOWN))
 		{
 			OSSemPost(g_semTask06);
 		}

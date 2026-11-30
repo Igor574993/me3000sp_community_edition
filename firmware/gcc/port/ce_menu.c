@@ -61,10 +61,10 @@ static void CE_ListStep(void)
 {
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		g_menuSel = g_menuSel > 0 ? g_menuSel - 1 : g_menuLast;
 		break;
-	case 8:
+	case KEY_DOWN:
 		g_menuSel = g_menuSel < g_menuLast ? g_menuSel + 1 : 0;
 		break;
 	default:
@@ -909,9 +909,9 @@ int CE_Home_DrawPage(void)
 
 static void CE_Pyl_UpDown(void)
 {
-	if (g_key == 4)
+	if (g_key == KEY_UP)
 		g_menuSel = g_menuSel ? g_menuSel - 1 : PYL_PAGES - 1;
-	else if (g_key == 8)
+	else if (g_key == KEY_DOWN)
 		g_menuSel = g_menuSel + 1 < PYL_PAGES ? g_menuSel + 1 : 0;
 	s_pylShown = 0;                          /* other page: clear first */
 	CE_Pyl_Draw();
@@ -1892,9 +1892,9 @@ static void CE_ProtEdit_UpDown(void)
 	uint16_t lo = s_protEditMax ? PROT_MAX_LO : PROT_MIN_LO;
 	uint16_t hi = s_protEditMax ? PROT_MAX_HI : PROT_MIN_HI;
 
-	if (g_key == 4 && s_protEditVal + PROT_STEP <= hi)
+	if (g_key == KEY_UP && s_protEditVal + PROT_STEP <= hi)
 		s_protEditVal += PROT_STEP;
-	else if (g_key == 8 && s_protEditVal >= lo + PROT_STEP)
+	else if (g_key == KEY_DOWN && s_protEditVal >= lo + PROT_STEP)
 		s_protEditVal -= PROT_STEP;
 	CE_ProtEdit_Draw();
 }
@@ -2438,9 +2438,9 @@ int CE_MenuEdgeKey(uint8_t sel)
 
 	if (g_menuLast == 0 || g_menuLast > 63)
 		return 0;
-	if (g_key == 4 && sel == 0 && g_menu[sel].up == Menu_Nop)
+	if (g_key == KEY_UP && sel == 0 && g_menu[sel].up == Menu_Nop)
 		h = g_menu[sel].down;
-	else if (g_key == 8 && sel == g_menuLast && g_menu[sel].down == Menu_Nop)
+	else if (g_key == KEY_DOWN && sel == g_menuLast && g_menu[sel].down == Menu_Nop)
 		h = g_menu[sel].up;
 	else
 		return 0;

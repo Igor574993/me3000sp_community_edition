@@ -5,6 +5,7 @@
  * P0.7 = A0 (0 command, 1 data), P0.6 = /RD (held high), P1.0 = /CS, P1.8 = /WR. */
 #include "LPC17xx.h"
 #include "menu.h"
+#include "me3k_enums.h"
 
 void LCD_BusWrite(uint8_t d)
 {
@@ -773,8 +774,8 @@ void NumEdit_OkOption(void)
 void NumEdit_UpDownOption(void)
 {
 	switch (g_key) {
-	case 4: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 0, g_numEdit.options); break;
-	case 8: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 1, g_numEdit.options); break;
+	case KEY_UP: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 0, g_numEdit.options); break;
+	case KEY_DOWN: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 1, g_numEdit.options); break;
 	default: break;
 	}
 }
@@ -796,8 +797,8 @@ void NumEdit_Back(void)
 void NumEdit_UpDown(void)
 {
 	switch (g_key) {
-	case 4: NumEdit_Step(g_numEdit.col, g_numEdit.row, 0, g_numEdit.unit); break;
-	case 8: NumEdit_Step(g_numEdit.col, g_numEdit.row, 1, g_numEdit.unit); break;
+	case KEY_UP: NumEdit_Step(g_numEdit.col, g_numEdit.row, 0, g_numEdit.unit); break;
+	case KEY_DOWN: NumEdit_Step(g_numEdit.col, g_numEdit.row, 1, g_numEdit.unit); break;
 	default: break;
 	}
 }

@@ -474,14 +474,14 @@ void Task09_PeriodicJobs(void)
 			{
 				if (g_stateFlags.f7_1 == 0)
 				{
-					g_key = 8;
+					g_key = KEY_DOWN;
 					g_menuSel = 1;
 					g_menu.fn30();
 				}
 				else
 				{
 					g_menu.fnA4();
-					g_key = 1;
+					g_key = KEY_BACK;
 					OSSemPost(g_semTask06);
 				}
 			}

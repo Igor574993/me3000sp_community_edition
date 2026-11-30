@@ -1,5 +1,6 @@
 /* Menu screens (installers): fill g_menu for the screen's lines and draw it. docs\menu.md. */
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 
@@ -390,12 +391,12 @@ void EventListMenu_UpDown(void)
 
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -588,12 +589,12 @@ void WorkModeMenu_UpDown(void)
 
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -612,12 +613,12 @@ void TwoLineMenu_UpDown(void)
 
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -635,12 +636,12 @@ void AutoTestMenu_UpDown(void)
 
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -667,11 +668,11 @@ void MainMenu_UpDown(void)
 #endif
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		break;
@@ -800,7 +801,7 @@ void Ctrl81S1_UpDown(void)
 	u8 i, row, page, last;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel == 1)
 		{
 			g_menuSel = 0;
@@ -814,7 +815,7 @@ void Ctrl81S1_UpDown(void)
 		}
 #endif
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel == 0)
 		{
 			g_menuSel = 1;
@@ -842,7 +843,7 @@ void Menu_ListUpDown(void)
 	u8 k, row, page, pages;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 #ifndef __CC_ARM
@@ -850,7 +851,7 @@ void Menu_ListUpDown(void)
 			g_menuSel = g_menuLast;   /* Community Edition: wrap around */
 #endif
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 #ifndef __CC_ARM
@@ -960,12 +961,12 @@ void TextList_UpDown(void)
 	u8 k, row, page, pages;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -1005,12 +1006,12 @@ void CommMenu_UpDown(void)
 	u8 k, row, page, pages;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -1031,7 +1032,7 @@ void TextList_UpDownClear(void)
 	u8 k, row, page, pages;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 		{
 			if (g_menuSel % 9 == 0)
@@ -1040,7 +1041,7 @@ void TextList_UpDownClear(void)
 		}
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 		{
 			if (g_menuSel % 9 == 8)
@@ -1138,12 +1139,12 @@ void LanguageList_UpDown(void)
 	u8 k, row, page, pages;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -1218,12 +1219,12 @@ void StartParams_UpDown(void)
 	u8 i, row, page, last;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
@@ -1242,12 +1243,12 @@ void TextList_UpDownPage(void)
 	u8 k, row = 3, page, pages;
 	switch (g_key)
 	{
-	case 4:
+	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
 		CE_WRAP_TO_LAST
 		break;
-	case 8:
+	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
 		CE_WRAP_TO_FIRST
