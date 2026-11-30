@@ -47,14 +47,14 @@ void LCD_Reset(void)
 	LCD_Clear();
 }
 
-extern u8 g_unk_2007c166, g_lcdColOffset;
+extern u8 g_lcdPanelType, g_lcdColOffset;
 extern void LCD_WriteCmd(u8 c), LCD_WriteData(u8 d);
 extern void DelayLoop(uint32_t n);   /* 0x1D0CE */
 
 /* 0x25548 - LCD controller init sequence */
 void LCD_InitController(void)
 {
-	if (g_unk_2007c166 == 0)
+	if (g_lcdPanelType == 0)
 		g_lcdColOffset = 0;
 	else
 		g_lcdColOffset = 24;
@@ -71,7 +71,7 @@ void LCD_InitController(void)
 	LCD_WriteCmd(0xe1);
 	DelayLoop(0xc8);
 	LCD_WriteCmd(0x11);
-	if (g_unk_2007c166 == 0)
+	if (g_lcdPanelType == 0)
 	{
 	LCD_WriteCmd(0xc0);
 	LCD_WriteData(0x18);

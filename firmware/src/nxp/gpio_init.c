@@ -1,8 +1,8 @@
 /* 0x572F8 - pin functions (two key pin layouts, g_keyPinsAlt), pull modes off, GPIO directions
- * and initial levels; g_unk_2007c166 = !P0.6 */
+ * and initial levels; g_lcdPanelType (LCD panel variant) = !P0.6 */
 #include "LPC17xx.h"
 
-extern uint8_t g_keyPinsAlt, g_unk_2007c166;
+extern uint8_t g_keyPinsAlt, g_lcdPanelType;
 
 void Gpio_Init(void)
 {
@@ -110,9 +110,9 @@ void Gpio_Init(void)
 	}
 #endif
 	if (LPC_GPIO0->FIOPIN & 0x40)
-		g_unk_2007c166 = 0;
+		g_lcdPanelType = 0;
 	else
-		g_unk_2007c166 = 1;
+		g_lcdPanelType = 1;
 	LPC_GPIO0->FIODIR |= 0x40;
 	LPC_GPIO0->FIODIR &= ~0x200000;
 }

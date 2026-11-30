@@ -1761,7 +1761,7 @@
 0x2007C388 OSCPUUsage data   # uC/OS-II
 0x183DC OSTaskIdleHook code   # port hook
 0x18384 OS_TaskEntry code   # port: task entry trampoline (asm)
-0x2007C166 g_unk_2007c166 data
+0x2007C166 g_lcdPanelType data   # LCD panel variant, read from pin P0.6 at start-up: 0 = column offset 0, 1 = column offset 24 and other contrast settings; Modbus register 0x1264
 0x62213 k_defaultUserPassword data
 0x622D1 k_pathInsulation data   # "/Insulation.txt"
 0x622A0 k_pathSafetyStart data   # "/SafetySTART.txt"

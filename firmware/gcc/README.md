@@ -165,7 +165,7 @@ The GCC image identifies itself on the boot screen ("System Initializing..."): t
 ## Bug of the original, fixed
 - **LCD panel detection** (`Gpio_Init`, 0x572F8): P0.6 (LCD /RD) is switched to input and read
   about 3 us later, with only the internal pull-up raising the line; the result
-  (`g_unk_2007c166`) selects the panel variant in `LCD_InitController` (column offset 0 or 24,
+  (`g_lcdPanelType`) selects the panel variant in `LCD_InitController` (column offset 0 or 24,
   contrast voltage 0x118 or 0x137, bias 2 or 3). On V1 hardware the pin still reads low, so
   the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
   vendor's 3.x firmware and with the first GCC build. The GCC build waits 50 ms (`Delay1ms` x

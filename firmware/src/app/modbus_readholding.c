@@ -14,7 +14,7 @@ typedef struct {
 	u16 w38;                 /* +0x38 */
 } PassiveRd_t;
 extern PassiveRd_t g_passive;
-extern u8 g_storageMode, g_epsMode, g_logicIf, g_ctDirection, g_forceChargeEn, g_unk_2007c166;
+extern u8 g_storageMode, g_epsMode, g_logicIf, g_ctDirection, g_forceChargeEn, g_lcdPanelType;
 extern int16_t g_ctCalib;
 extern u8 g_energyCalib[8];
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
@@ -187,7 +187,7 @@ u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 		*val = g_forceChargeTimeEe.b;
 		break;
 	case 0x1264:
-		*val = g_unk_2007c166;
+		*val = g_lcdPanelType;
 		break;
 	case 0x1400:
 	case 0x1401:
