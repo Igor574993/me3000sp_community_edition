@@ -21,14 +21,14 @@ extern int xmodemReceive(u8 *buf, int n);
  * bootloader), 2 / 3 = DSP 'M' / 'S' (start the DSP updater, then receive the file) */
 /* NO BIN MATCH, SAME EFFECT (FwUpdate_Xmodem): bic-r1 bit-clear shape of g_stateFlags (3 instructions) */
 #ifndef __CC_ARM
-extern void CE_BatteryIdleBeforeReset(void);
+extern void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row);
 #endif
 int FwUpdate_Xmodem(void)
 {
 	int r;
 	if (g_fwUpdateReq.mode == 1) {
 #ifndef __CC_ARM
-		CE_BatteryIdleBeforeReset();   /* Community Edition: 0 A before the boot loader takes over */
+		CE_BatteryIdleBeforeReset(0, 0);   /* Community Edition: 0 A before the boot loader takes over */
 #endif
 		g_armUpdateFlag = 0xA5;
 		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);

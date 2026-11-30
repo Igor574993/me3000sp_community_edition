@@ -87,9 +87,13 @@ version 1.1; no 1.1 package has been published yet.
 - **Software update and Reboot Device: the battery is set to 0 A first.** While the boot
   loader programs the flash, the ARM controller is away and the DSPs go on with the last values
   they were given: the battery kept charging or discharging with nobody passing on what the
-  BMS says. Before the restart the current limits are now sent as 0 A (three times); after the
-  restart they follow the battery again. The first update *to* this version still behaves the
-  old way, because the old firmware is the one that starts it. Tried in the emulator only.
+  BMS says. Before the restart the current limits are now sent as 0 A, and the firmware waits
+  (3 to 20 s) until the DSPs report a battery power of zero; the screen shows "Stopping battery
+  current" and then "Battery current is zero". After the restart the limits follow the battery
+  again. The first update *to* this version still behaves the old way, because the old firmware
+  is the one that starts it. A first version of this did nothing on an inverter: "Start
+  Update" sets its update flag first, and no frame goes to the DSPs while that flag is set.
+  The corrected version has been tried in the emulator only.
 - **Software update without DSP files** shows "DSP1 skipped (no file)" / "DSP2 skipped (no
   file)" in place of "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)". A package with only the
   ARM image is the normal case of the Community Edition. A DSP file that is on the card but

@@ -308,9 +308,10 @@ emulator only.*
   for a while (the boot loader programs the flash, then the firmware starts again). Sofar's
   firmware leaves the power stage running with its last values for that time: the battery
   keeps charging or discharging with nobody passing on what the BMS says. The Community
-  Edition sends 0 A for charging and discharging before it hands over to the boot loader.
-  After the restart the limits follow the battery again by themselves. Reboot Device does
-  the same.
+  Edition sends 0 A for charging and discharging before it hands over to the boot loader
+  and waits until the battery power is really zero (3 to 20 seconds; the top line of the
+  screen says "Stopping battery current", then "Battery current is zero"). After the restart
+  the limits follow the battery again by themselves. Reboot Device does the same.
 - **"DSP1 skipped (no file)"** and **"DSP2 skipped (no file)"** replace the two lines
   "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)" when the card holds no DSP files. With the
   community update that is the normal case and nothing has failed. A DSP file that is on the

@@ -114,7 +114,7 @@ static void CE_Reboot_Back(void)
  * loader runs as after power-on).
  * In addition the EEPROM mutex is taken first and never given back, so the reset cannot fall
  * into an EEPROM write of another task. */
-void CE_BatteryIdleBeforeReset(void);
+void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row);
 
 static void CE_Reboot_Do(void)
 {
@@ -125,7 +125,7 @@ static void CE_Reboot_Do(void)
 	LCD_DrawTextAligned(1, 0, 3, "Rebooting...", 0);
 	for (i = 0; i < 200 && g_energySaveBusy; i++)        /* let a running save finish (max 2 s) */
 		OSTimeDly(1);
-	CE_BatteryIdleBeforeReset();
+	CE_BatteryIdleBeforeReset(1, 5);
 	EnergyStats_StampAll();
 	OSMutexPend(g_mtx0, 0, &err);
 	Key_HoldAction();
@@ -1319,16 +1319,47 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
  * Used by Software Update (SD card and serial), and by Reboot Device. */
 extern uint8_t ILink_Exchange(void);
 
-void CE_BatteryIdleBeforeReset(void)
-{
-	uint8_t i;
+static int16_t CE_BatteryPowerW(void);      /* defined below, after g_invStatus */
+extern uint8_t g_stateFlagsBytes[] __asm__("g_stateFlags");   /* 0x100014B0, as bytes */
 
+/* wait != 0: stay until the DSPs report a battery power of (almost) zero (at least 3 s, at
+ * most 20 s) and say so on LCD row `row`, so that the restart does not rely on the DSPs
+ * acting on the first frame. While this task sleeps, the calendar task goes on exchanging
+ * with the DSPs once a second (with 0 A, see CE_Prot_Clamp) and refreshes the readings.
+ * The serial update passes wait = 0: the tool at the other end has its own time-outs. */
+void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
+{
+	uint8_t i, calm = 0;
+	int16_t w;
+	volatile uint8_t *busy = (volatile uint8_t *)g_stateFlagsBytes + 5;
+	uint8_t wasBusy = *busy & 0x08;
+
+	/* "Start Update" sets the update flag (state byte 5, bit 3) before anything else, and
+	 * ILink_Exchange does nothing while it is set: the first version of this function sent
+	 * its 0 A into the void. The flag is taken away for the time this function talks to the
+	 * DSPs and put back afterwards. (It also switches off the 60 s idle restart; that
+	 * restart is held off anyway by every frame sent to the DSPs.) */
+	*busy &= (uint8_t)~0x08;
 	s_idleForReset = 1;
 	for (i = 0; i < 3; i++)
 	{
 		ILink_Exchange();
 		OSTimeDly(20);
 	}
+	if (!wait)
+	{
+		*busy |= wasBusy;
+		return;
+	}
+	LCD_DrawTextAligned(1, 0, row, "Stopping battery current", 0);
+	for (i = 0; i < 20 && (calm < 2 || i < 3); i++)
+	{
+		OSTimeDly(OS_TICKS_PER_SEC);
+		w = CE_BatteryPowerW();
+		calm = (w > -50 && w < 50) ? (uint8_t)(calm < 200 ? calm + 1 : calm) : 0;   /* two readings in a row */
+	}
+	LCD_DrawTextAligned(1, 0, row, calm >= 2 ? "Battery current is zero " : "Battery current not zero", 0);
+	*busy |= wasBusy;
 }
 
 /* Hook in ILink_Exchange, before the limits are put into the frame for the DSPs: the original
@@ -1361,6 +1392,12 @@ void CE_Prot_Clamp(void)
  * "Standby (low cell)" / "Standby (high cell)". Both rows are given back when the block ends. */
 extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;   /* state 0 = standby; wait != 0: the
                                                  original shows a countdown there */
+
+/* battery power as the DSPs report it, W, + = charging (status word 0x5C) */
+static int16_t CE_BatteryPowerW(void)
+{
+	return *(const volatile int16_t *)((const volatile uint8_t *)&g_invStatus + 0x5C);
+}
 
 /* SD Card Event Log: bit 7 of the status byte 0x46 = no SD card */
 static int CE_EvLog_NoCard(void)
