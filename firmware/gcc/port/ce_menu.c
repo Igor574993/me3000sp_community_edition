@@ -2301,10 +2301,10 @@ static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
 	int isHex = 1, ok;
 
 	Sd_Mount();
-	if (f_open(&fil, k_pathArmHex, 1) != 0)
+	if (f_open(&fil, k_pathArmHex, FA_READ) != 0)
 	{
 		isHex = 0;
-		if (f_open(&fil, k_pathArmBin, 1) != 0)
+		if (f_open(&fil, k_pathArmBin, FA_READ) != 0)
 			return 0;
 	}
 	size = fil.fsize;

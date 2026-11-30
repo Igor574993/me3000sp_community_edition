@@ -3,6 +3,7 @@
  * (6-digit fields, 3 decimals) and make sure the next day's row exists */
 #include <stdint.h>
 #include <string.h>
+#include "me3k_enums.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -67,7 +68,7 @@ int likely_EnergyCsv_AddMonth(Energy6_t e)
 	mon = BcdToBin(g_clockBcd[4]) - 1;
 	res = f_stat(path, &g_fileStat);
 	if (res == 0) {
-		res = f_open(&g_logFile, path, 3);
+		res = f_open(&g_logFile, path, FA_READ | FA_WRITE);
 		if (res == 0)
 			g_csvMonthOpen = 1;
 		else
@@ -76,10 +77,10 @@ int likely_EnergyCsv_AddMonth(Energy6_t e)
 		memcpy(dir, path, 4);
 		dir[4] = path[4];
 		res = f_mkdir(dir);
-		if (res == 0 || res == 8) {
+		if (res == FR_OK || res == FR_EXIST) {
 			memcpy(dir, path, 13);
 			res = f_mkdir(dir);
-			if (res == 0 || res == 8)
+			if (res == FR_OK || res == FR_EXIST)
 				made = 1;
 			else
 				goto end;
@@ -88,7 +89,7 @@ int likely_EnergyCsv_AddMonth(Energy6_t e)
 		}
 	}
 	if (made) {
-		res = f_open(&g_logFile, path, 10);
+		res = f_open(&g_logFile, path, FA_WRITE | FA_CREATE_ALWAYS);
 		if (res == 0) {
 			g_csvMonthOpen = 1;
 			res = f_write(&g_logFile, head, hlen, &g_fileBytesWritten);

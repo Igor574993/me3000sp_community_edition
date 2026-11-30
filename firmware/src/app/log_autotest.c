@@ -3,6 +3,7 @@
  * FatFs result. */
 #include <stdint.h>
 #include <string.h>
+#include "me3k_enums.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -44,17 +45,17 @@ int AutotestCsv_Append(void)
 	path[19] = (g_bcdScratch[0] & 0xF) + '0';
 	res = f_stat(path, &g_fileStat);
 	if (res == 0) {
-		res = f_open(&g_logFile, path, 3);
+		res = f_open(&g_logFile, path, FA_READ | FA_WRITE);
 		if (res)
 			return res;
 	} else {
 		memcpy(dir, path, 6);
 		res = f_mkdir(dir);
-		if (res == 0 || res == 8) {
+		if (res == FR_OK || res == FR_EXIST) {
 			memcpy(dir, path, 15);
 			res = f_mkdir(dir);
-			if (res == 0 || res == 8) {
-				res = f_open(&g_logFile, path, 10);
+			if (res == FR_OK || res == FR_EXIST) {
+				res = f_open(&g_logFile, path, FA_WRITE | FA_CREATE_ALWAYS);
 				if (res)
 					return res;
 			} else {

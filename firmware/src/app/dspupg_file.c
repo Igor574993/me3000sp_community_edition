@@ -76,7 +76,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 	sum = ByteSum(&pkt[2], 9);
 	pkt[11] = sum;
 	pkt[12] = sum >> 8;
-	res = f_open(&file, path, 1);
+	res = f_open(&file, path, FA_READ);
 	if (res)
 		return 3;
 	Uart1_Send(UART1, pkt, 13);

@@ -96,9 +96,9 @@ void ArmUpdate_Start(void)
 #else
 	g_msgRow = 5;
 #endif
-	res = f_open(&fil, k_pathArmHex, 1);
+	res = f_open(&fil, k_pathArmHex, FA_READ);
 	if (res != 0)
-		res = f_open(&fil, k_pathArmBin, 1);
+		res = f_open(&fil, k_pathArmBin, FA_READ);
 	if (res == 0)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtUpdating[g_language], 0);

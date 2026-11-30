@@ -68,7 +68,7 @@ u8 BatUpg_FlashApp(void)
 		goto fail;
 	}
 	MemCopy(&path[16], g_bmsFileInfo.fname, 25);
-	res = f_open(&fil, path, 1);
+	res = f_open(&fil, path, FA_READ);
 	if (res) {
 		r = 3;
 		goto fail;
@@ -153,7 +153,7 @@ u8 BatUpg_FlashCore(void)
 		goto fail;
 	}
 	MemCopy(&path[16], info.fname, 25);
-	res = f_open(&fil, path, 1);
+	res = f_open(&fil, path, FA_READ);
 	if (res) {
 		r = 3;
 		goto fail;

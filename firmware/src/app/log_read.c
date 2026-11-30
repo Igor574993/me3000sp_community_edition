@@ -2,6 +2,7 @@
  * followed by fixed-width records; the value field of each record is returned big-endian. */
 #include <stdint.h>
 #include <string.h>
+#include "me3k_enums.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -49,9 +50,9 @@ u8 Log_ReadMonthFile(u8 *q, u8 *out)
 	/* Bug of the original, fixed in the Community Edition: mode 10 is FA_CREATE_ALWAYS |
 	 * FA_WRITE. It emptied the log file that was asked for, and the reads below were refused
 	 * because the file was not open for reading. 1 = FA_READ. */
-	res = f_open(&g_logFile, path, 1);
+	res = f_open(&g_logFile, path, FA_READ);
 #else
-	res = f_open(&g_logFile, path, 10);
+	res = f_open(&g_logFile, path, FA_WRITE | FA_CREATE_ALWAYS);
 #endif
 	if (res)
 		goto end;
@@ -102,9 +103,9 @@ u8 Log_ReadDayFile(u8 *q, u8 *out)
 	/* Bug of the original, fixed in the Community Edition: mode 10 is FA_CREATE_ALWAYS |
 	 * FA_WRITE. It emptied the log file that was asked for, and the reads below were refused
 	 * because the file was not open for reading. 1 = FA_READ. */
-	res = f_open(&g_logFile, path, 1);
+	res = f_open(&g_logFile, path, FA_READ);
 #else
-	res = f_open(&g_logFile, path, 10);
+	res = f_open(&g_logFile, path, FA_WRITE | FA_CREATE_ALWAYS);
 #endif
 	if (res)
 		goto end;
@@ -151,9 +152,9 @@ u8 Log_ReadYearFile(u8 *q, u8 *out)
 	/* Bug of the original, fixed in the Community Edition: mode 10 is FA_CREATE_ALWAYS |
 	 * FA_WRITE. It emptied the log file that was asked for, and the reads below were refused
 	 * because the file was not open for reading. 1 = FA_READ. */
-	res = f_open(&g_logFile, path, 1);
+	res = f_open(&g_logFile, path, FA_READ);
 #else
-	res = f_open(&g_logFile, path, 10);
+	res = f_open(&g_logFile, path, FA_WRITE | FA_CREATE_ALWAYS);
 #endif
 	if (res)
 		goto end;
@@ -185,7 +186,7 @@ u8 Log_ReadFields4(u8 *out, const char *path, u8 n)
 	u8 i;
 	int res;
 	u16 v = 0;
-	res = f_open(&g_logFile, path, 1);
+	res = f_open(&g_logFile, path, FA_READ);
 	if (res)
 		return 1;
 	res = f_read(&g_logFile, g_logBuf, 512, &g_logBr);
