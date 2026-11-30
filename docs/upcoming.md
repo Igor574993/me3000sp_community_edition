@@ -18,10 +18,11 @@ on a real inverter; the others have only run in the emulator so far.
 | [Pylontech Details](#pylontech-details) | cell voltages, temperatures, limits and alarms of a Pylontech battery |
 | [Pylontech Protections](#pylontech-protections) | optional: stop charging or discharging by the highest / lowest cell voltage |
 | [SD Card Event Log](#sd-card-event-log) | optional: a file per day with every event and state change |
+| [Software update](#software-update) | the battery is set to 0 A first; missing DSP files are "skipped", not "failed" |
 | [Cell voltage on the home screen](#cell-voltage-on-the-home-screen) | highest or lowest cell under the battery symbol |
 | [Timing mode: a refused entry is explained](#timing-mode-a-refused-entry-is-explained) | why the entries were not saved, and back to the editor to correct them |
 | [Lists wrap around](#lists-wrap-around) | Up on the first line goes to the last one |
-| [Fixed](#fixed) | a leftover line in the settings list |
+| [Fixed](#fixed) | faults of Sofar's firmware and boot loader: the Timing mode start time after an update, a silent battery, two Modbus faults, a hanging update, a leftover line |
 
 All new texts are English only for now.
 
@@ -34,7 +35,8 @@ The main menu has a sixth line. Everything this project adds to the menus is beh
 
 ## Pause Battery Current
 
-*Community Extras, first line. Tried in the emulator only.*
+*Community Extras, first line. On hardware: pausing and resuming have been used on an
+inverter. The two EPS rules below came out of that test and have run in the emulator only.*
 
 A switch that stops the battery current: *Pause* sets the charge and the discharge current
 to 0 A, *Resume* gives control back. It works in every work mode and also against an
@@ -93,17 +95,18 @@ firmware (see [If a DSP update fails](flashing.md#if-a-dsp-update-fails)).
 
 The last line of the menu, so that it is not the first thing under the OK key.
 
-
 Restarts the ARM controller, the part of the inverter that runs the display, the menus and
 the communication. Useful after a setting that only takes effect at start-up, or when the
 display or the communication is stuck, without switching the inverter off.
 
 ![Reboot confirmation](img/upcoming/reboot_confirm.png)
 
-It asks first. On OK the firmware sets the battery current to 0 A (see
-[Software update](#software-update)), saves the energy counters and restarts the same way the
-vendor's firmware does at the end of a software update. In addition it makes sure that no
-write to the settings memory is in progress at that moment.
+It asks first. On OK the firmware sets the battery current to 0 A and waits until the
+battery power is zero (see [Software update](#software-update)), saves the energy counters
+and restarts the same way the vendor's firmware does at the end of a software update. In
+addition it makes sure that no write to the settings memory is in progress at that moment.
+In EPS operation the 0 A step is left out and the question carries a warning that the backup
+may drop out.
 
 Not tried on hardware yet.
 
@@ -237,7 +240,12 @@ discharging; it is released at 3.245 V or above and 15 minutes after the last lo
   together with its waiting time. If the cell is over the new limit, it trips again within
   seconds.
 - A restart of the inverter forgets a running block, not the settings. If the cell is still
-  over the limit, it trips again with the first reading.
+  over the limit, it trips again within a few seconds.
+- **Backup (EPS) operation.** While discharging is blocked, the power stage is told that EPS
+  is disabled, so a grid failure does not start backup operation on a cell that is already
+  low. If backup operation is already running when the cell gets low, the discharge is
+  **not** stopped (see [Pause Battery Current](#pause-battery-current)); there the battery's
+  own BMS and Sofar's off-grid Discharge Depth protect the battery, as in Sofar's firmware.
 
 ### What to expect
 
@@ -275,11 +283,14 @@ of the whole battery, now says whether the per-cell protections are on and where
 
 ![Hint on the Over(V)Protection screen](img/upcoming/protections_hint.png)
 
-**Tested in the emulator only.** There, charging stopped within 1.5 seconds of a cell reported
-at 3.560 V and stayed stopped after the cell was back at 3.400 V. It has not run on an
-inverter yet. How the inverter behaves with a charge limit of 0 A while PV is available is
-known from the normal end of a charge, where the battery sends the same limit; watch it on
-the first day anyway.
+**How far it is tested.** The low-cell cut-off has been used on an inverter with one US2000C
+(a false trip right after a restart seen there is the reason for the three readings in a
+row and for ignoring impossible values). The high-cell side has run in the emulator only:
+with a cell reported at 3.560 V the charge limit sent to the power stage was 0 A about 2.5
+seconds after the first such reading, and with the cell back at 3.400 V charging came back
+after 15 minutes. How the inverter behaves with a charge limit of 0 A while PV is available
+is known from the normal end of a charge, where the battery sends the same limit; watch it
+on the first day anyway.
 
 ## SD Card Event Log
 
@@ -416,8 +427,8 @@ last digit discards the entries without a message, and so does the menu time-out
 - The Community Edition's own code is in `firmware/gcc/port/ce_menu.c`, built `-Os`.
 - Flash space: unused code is now left out at link time, and 30 files with non-critical
   pages and reports (auto test, System Information, Energy Statistic, Event List, PCC menu)
-  are built `-Os`; everything else stays at `-Og`. Together with a smaller `mktime` the free
-  space went from about 280 bytes to 23 KB. How the files were chosen and checked:
+  are built `-Os`; everything else stays at `-Og`. With a smaller `mktime` on top, about
+  22 KB are free now. How the files were chosen and checked:
   [verification.md](verification.md), "Files built for size".
 - The emulator now models the watchdog (the firmware reboots through it) and its Pylontech
   battery sends the cell frame 0x373.

@@ -26,11 +26,12 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 `tools\gcc_gen.py` (run by both after `config\symbols.txt` changes) writes `gcc\gen\`.
 
 ## How the image is put together
-- **Sources**: every `src\**\*.c` unchanged, plus `gcc\compat.h` (forced include: maps the few
+- **Sources**: every `src\**\*.c`, plus `gcc\compat.h` (forced include: maps the few
   armcc keywords - `__svc`, `__nop`, `__inline`, `__declspec(noreturn)`, `__dsb`/`__isb`) and
-  `gcc\port\` (startup, uC/OS port assembly in GNU syntax, `_sbrk`). The armcc build of `src\`
-  is unaffected (`verify.py` still MATCHes); the few source changes for GCC are guarded with
-  `#ifndef __CC_ARM` or are macros that expand to nothing for armcc.
+  `gcc\port\` (startup, uC/OS port assembly in GNU syntax, `_sbrk`, `mktime`, and the Community
+  Edition's own code `ce_*.c`). At release 1.0 the armcc build of `src\` was unaffected
+  (`verify.py` MATCHed): the source changes for GCC were guarded with `#ifndef __CC_ARM` or
+  were macros that expand to nothing for armcc. From 1.1 new changes are no longer guarded.
 - **Flash**: vector table at 0x18000 (same entries, by name); GCC code below 0x59DCA; the
   original constant data 0x59DCA..0x6D238 byte for byte at its original address (fonts, menu
   texts, tables - pointers between them stay valid; the 13 code pointers in it, the battery
@@ -49,14 +50,14 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Free space**: the application code, then the C library and the `.data` init image, must
   end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
   ("free below the constants", summed over all regions, and the part of it that is one block
-  at the end); about 23 KB at version 1.1.
+  at the end); about 22 KB in the 1.1 source.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
   `-ftrivial-auto-var-init=zero`: a local that is read before it is written is 0 instead of
   undefined, so the compiler can never invent a value or drop code for that reason (the
   original had a stack / register leftover there; known cases use the original's value).
-- **Optimisation**: `-Og` for the recovered source. The Community Edition's own files
+- **Optimisation per file**: `-Og` for the recovered source. The Community Edition's own files
   (`gcc/port/ce_*.c`) are new code and are built `-Os`; `flashcheck`'s optimiser check does not
   compare them (it reports them as `opt-skip`). From 1.1 the files listed in `gcc/size_opt.txt`
   (non-critical pages and reports of the recovered source) are built `-Os` as well; they stay
@@ -89,8 +90,9 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 | `stackcheck.py` | static stack depth per task (pessimistic for function pointers) |
 
 ## Source fixes for GCC and undefined behaviour (behaviour of the original kept)
-All guarded with `#ifndef __CC_ARM` / `#ifdef __CC_ARM` or done so that armcc output is
-unchanged (`verify.py` still MATCH / NEAR / SAME for every file). Found with
+The fixes of release 1.0. All are guarded with `#ifndef __CC_ARM` / `#ifdef __CC_ARM` or done
+so that armcc output is unchanged (at 1.0 `verify.py` was MATCH / NEAR / SAME for every
+file). Found with
 `-Wall -Wextra -Warray-bounds=2 -Wmaybe-uninitialized -Wformat-overflow=2 ...` at `-O2`, the
 tools above and a look at the original machine code for each case.
 
@@ -121,8 +123,9 @@ Reviewed, no change needed:
 
 ## Version (Community Edition)
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
-"ME3000SP Community Edition", the bottom-right corner "v1.0 2026-11-29" (version, build date).
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.0"`: edit this one line to release
+"ME3000SP Community Edition", the bottom-right corner for example "v1.1 2026-11-30" (version,
+build date).
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.1"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.
@@ -131,19 +134,29 @@ The GCC image identifies itself on the boot screen ("System Initializing..."): t
   CMake/Ninja touch `gcc/port/ce_banner.c` (or do a clean build) to refresh the date.
 - Code: `CE_DrawBootBanner()` in `gcc/port/ce_banner.c`, called from the boot message in
   `src/app/lcd.c` under `#ifndef __CC_ARM`, so the armcc build (byte-exact check) is unchanged.
-- This is a deliberate difference from V360: `tools/emucompare.py` shows it on the boot screen only.
+- This is a deliberate difference from V360. In release 1.0 it is the only one
+  `tools/emucompare.py` shows; the differences of the 1.1 source are in `CHANGELOG.md`.
 
 ## Known weaknesses of the original, kept on purpose
 - **DSP update can hang** (`DspUpg_Start`, 0x4F630): after the DSP accepted the start frame, the
   firmware sends the id and waits for the answer with `OSSemPend(g_semInternalLinkRx, tmo, &err)`
   where `tmo` is never assigned. In the original it is r8, which is 0 on that path (Task06 ->
-  FUN_00059264 -> Dsp_Update -> DspUpg_Start never write r8, uC/OS starts tasks with r8 = 0), and
+  FwUpdate_Xmodem -> Dsp_Update -> DspUpg_Start never write r8, uC/OS starts tasks with r8 = 0), and
   0 means "no timeout". If the DSP falls silent at exactly that point, the UI task (Task06) blocks
   for good and the front panel freezes. Other DSP link waits use 100 ticks, so this is most likely
   an oversight in the original. The GCC build keeps 0 (decided 2026-11-29: behave like the
   original); a finite timeout would make the update fail with error 4 instead.
 
-## Status (2026-11-29, after the pre-flash review)
+## Status of the 1.1 source (2026-11-30)
+- Image 348,728 bytes (it ends with the pinned constants, so the size does not change). App
+  code 228,905 bytes with the Community Edition's functions, library 6.5 KB (own `mktime`),
+  22,197 bytes free below the constants.
+- `flashcheck.py` clean, `uninitcheck.py` 0 open. Compared with the build before each change,
+  not with Sofar's image: see `docs/verification.md`.
+- `mktime` is our own from 1.1 (UTC, no time zone); its day count was checked for the years
+  1970 to 2099.
+
+## Status of release 1.0 (2026-11-29, after the pre-flash review)
 - Image: `gcc/build/Og/islands/ARM.bin`, 348,728 bytes. App code 228 KB, library 15.6 KB.
 - armcc side unchanged: 1377 exact + 17 NEAR + 30 SAME of 1424 functions.
 - `flashcheck.py`: all clean (vectors, assembly port + SVC table, islands, optimiser check, no
@@ -170,7 +183,7 @@ The GCC image identifies itself on the boot screen ("System Initializing..."): t
   the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
   vendor's 3.x firmware and with the first GCC build. The GCC build waits 50 ms (`Delay1ms` x
   50; the first fixed build used 10 ms, which was enough on the inverter) before the read, under `#ifndef __CC_ARM`; the armcc build is unchanged. Confirmed on
-  the inverter.
+  the inverter. The value can be read over RS485: Modbus holding register 0x1264.
 
 ## Before flashing
 What the application and the boot loader share (the boot loader itself is not in the firmware
@@ -179,7 +192,8 @@ package, so what it checks is unknown):
   `/ES3000firmware/ARM.hex` first and `ARM.bin` second (the packages therefore ship `ARM.hex` next to `ARM.bin`; no stale `ARM.hex` of another version on the card), writes
   0xAA to EEPROM 0x2000 / 0x6000 and lets the watchdog reset the device; the boot loader does the
   rest. Before that it tries to update both DSPs from `DSPM` / `DSPS` `.hex` / `.bin` in the same
-  folder: leave those files out unless a DSP update is wanted.
+  folder: leave those files out unless a DSP update is wanted. (From 1.1, with no DSP file on
+  the card, the battery current is set to 0 A first: `CE_BatteryIdleBeforeReset`.)
 - A running application writes 0x55 to EEPROM 0x2000 early at start-up ("image valid").
   Presumably an image that never gets that far leaves 0xAA there and the boot loader flashes
   again from the card at the next reset - not confirmed.

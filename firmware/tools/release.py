@@ -77,6 +77,11 @@ Install
      report success. Then check in the system information menu that both DSPs show the new
      version.
 
+If the screen stays dead after the update
+  Switch off BOTH the AC and the battery, wait a full 5 minutes, then switch on again. A short
+  off-and-on does not help. If it is still dead: format the SD card (FAT32) on a PC, copy the
+  folder ES3000firmware again and restart the inverter. More in docs/flashing.md.
+
 Go back
   Do the same with the vendor's firmware package.
 """
@@ -94,6 +99,11 @@ Install
   2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
      Two lines "DSP update fail (3)" or "DSP skipped (no file)" only mean that no DSP file was found.
   3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
+
+If the screen stays dead after the update
+  Switch off BOTH the AC and the battery, wait a full 5 minutes, then switch on again. A short
+  off-and-on does not help. If it is still dead: format the SD card (FAT32) on a PC, copy the
+  folder ES3000firmware again and restart the inverter. More in docs/flashing.md.
 
 Go back
   Do the same with the V3.60 ARM.hex and ARM.bin of the project (reference/firmware_V360).

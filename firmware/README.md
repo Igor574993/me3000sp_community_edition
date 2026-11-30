@@ -2,6 +2,9 @@
 
 > This document describes the byte-matching work up to release 1.0 (tag `v1.0`). From 1.1 the
 > source is no longer kept byte-identical with Sofar's image; check out `v1.0` to repeat it.
+> The folders `wip\` (functions not matched yet), `build\` and the Ghidra project
+> `ghidra_project\` mentioned below are local working folders and are not in git; at 1.0 no
+> function was left in `wip\`.
 
 Target: `..\reference\firmware_V360\ES3000firmware\ARM.bin` (V360, 354,508 bytes,
 SHA-256 `6AE23C9E…448D130E`). NXP LPC17xx (Cortex-M3), linked at **0x18000** behind a bootloader.
@@ -253,7 +256,7 @@ comment directly above its definition saying what differs (the comment is the st
   - `case X: ...; break;` inside an if/else chain: an explicit `break` jumps straight to the
     switch end, the else-chain end goes through an extra `b`.
   - A lone `nop` before a `for` can be `__nop()` or a self-assignment (`n = n;`).
-  - `while (f() == 1) break;` gives `b body; b exit; body: ...; beq` (FUN_00059420).
+  - `while (f() == 1) break;` gives `b body; b exit; body: ...; beq` (Xm_FlushInput).
   - Unaligned 4/6/7-byte `memcpy` with a constant length is inlined as ldr/ldrh/ldrb.
   - armlib: the C library, fplib and `__ARM_fpclassify` are matched as library sections
     (tools/armlib.py), not written as C.
@@ -326,7 +329,7 @@ comment directly above its definition saying what differs (the comment is the st
   (0x59xxx..0x63xxx). Declare them `extern const char k_unk_XXXXX[];`.
 - `x >> 4` of a u8 global gives ASRS; LSRS comes from `(x & 0xF0) >> 4` (folded) or `(unsigned)x >> 4`.
 - `v = v * 10` with a u16 local stored as a word (`str`) and read with `ldrh`: stack u16 locals
-  are stored with `str` (address-taken `u16 v` passed to FUN_00056b2a).
+  are stored with `str` (address-taken `u16 v` passed to BinToBcd16).
 - `a <<= 8` on a u16 local gives `and.w r, 0xFFFF, r, lsl #8`; `(p[0] << 8) | p[1]` loads p[1] first.
 - A local holding the result, declared first, keeps r0 free: `int r; ... r = x << 3; return r;`.
 - When the decompile does not match, generate candidate variants (see tools/variants.py) rather
@@ -349,10 +352,10 @@ comment directly above its definition saying what differs (the comment is the st
     needs braces: `if (x) { APPEND(c); }`); BCD high digit with lsr is
     `'0' + ((unsigned)b >> 4)`, `b / 16` and `b >> 4` give asr.
   - A caller without narrowing after a call whose callee has no uxtb either: the two files
-    disagree on the prototype (FUN_00022588 returns int in eeprom_verify.c, Eeprom_Write declares
+    disagree on the prototype (Eeprom_VerifyWrite returns int in eeprom_verify.c, Eeprom_Write declares
     it u8); keep them in separate files.
   - A value spilled to the stack although r10 is free, loaded before a call and returned after
-    it: needs a `volatile` local plus a separate result variable (FUN_00022588; still 2 swapped
+    it: needs a `volatile` local plus a separate result variable (Eeprom_VerifyWrite; still 2 swapped
     instructions).
 - Session 10 rules:
   - Scalars that live on the stack although registers look free (`str r0,[sp,#n]` then a reload
@@ -384,7 +387,7 @@ comment directly above its definition saying what differs (the comment is the st
   those objects may come from another armcc build (Keil rebuilds only changed files). Only
   5.06u7 is installed; testing needs another 5.0x build.
 - Firmware slips, kept as found: several default / loader functions save with the wrong save
-  function (Bms26_Load, FUN_000252f0, FUN_00025304, FUN_00025520).
+  function (Bms26_Load, Cmd104Value_Default, QvTime_Default, Ee_Default13A0).
 
 ## Limits
 MDK-Lite cannot link images over 32 KB, and its objects are in an Arm-only wrapped format, so

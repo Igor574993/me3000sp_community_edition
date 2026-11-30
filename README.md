@@ -26,7 +26,8 @@ released package yet:
 - optional **Pylontech Protections**: stop charging or discharging by the highest / lowest
   cell voltage ([why this matters](docs/pylontech-battery-protections.md)),
 - **Pause Battery Current**: set charging and discharging to 0 A from the menu, for example
-  before switching breakers; the battery is also set to 0 A before a software update,
+  before switching breakers; the battery is also set to 0 A before a reboot and before an
+  update of the ARM firmware,
 - an optional **SD Card Event Log**: a file per day with every event and state change (the
   vendor's firmware has this writer, but it never runs),
 - fixes for faults of the vendor's firmware: a battery that stops answering was offered the
@@ -108,7 +109,8 @@ another version).
 
 - full release: a result line for each DSP, then the "updating" text for the ARM part;
 - community update: "fail (3)" for each DSP, which only means that no DSP file is on the card,
-  then the "updating" text for the ARM part;
+  then the "updating" text for the ARM part (when the firmware that is running is already a
+  Community Edition 1.1 or later, the two lines read "skipped (no file)");
 - about 5 seconds later the inverter restarts, the boot loader programs the ARM firmware, and
   the boot screen shows "ME3000SP Community Edition" with the version.
 
@@ -116,8 +118,8 @@ another version).
 
 **The screen stays dead after the restart**
 
-1. Switch the inverter off completely, **battery and AC**, and leave it off for a
-   **full 5 minutes**. Then switch it on again. This alone often brings it back.
+1. Switch the inverter off completely, **BOTH the AC and the battery**, and leave it off for
+   a **full 5 minutes**. Then switch it on again. This alone often brings it back.
 
    > **Wait the whole 5 minutes.** A short power cycle does not help: it has been observed
    > that after a brief off-and-on the screen stays dead and the device looks permanently
@@ -153,8 +155,8 @@ More: [recovery without the application](docs/flashing.md#recovery-without-the-a
 |---|---|
 | [docs/flashing.md](docs/flashing.md) | How the update works, what to put on the SD card, risks, recovery |
 | [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
-| [docs/upcoming.md](docs/upcoming.md) | Coming in the next release, with screenshots: Community Extras menu, Pylontech cell details, easy password entry |
-| [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery |
+| [docs/upcoming.md](docs/upcoming.md) | Coming in the next release, with screenshots: Community Extras menu, Pause Battery Current, Pylontech cell details and protections, SD card event log, easy password entry, fixes |
+| [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, and what the Community Edition adds |
 | [reference/manuals](reference/manuals) | The vendor's user manual |
 
 ## For developers

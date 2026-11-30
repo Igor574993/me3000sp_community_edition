@@ -14,8 +14,9 @@ reference/
 firmware/
     src/        app/ (Sofar application), nxp/ (LPC17xx drivers), ucos2/, fatfs/, startup/, armlib/
     include/    headers
-    gcc/        free-toolchain build: linker script, start-up and RTOS port (port/), generated
-                linker fragments (gen/), version.h, compat.h, CMake files
+    gcc/        free-toolchain build: linker script, start-up, RTOS port and the Community
+                Edition's own code (port/, ce_*.c), generated linker fragments (gen/), version.h,
+                compat.h, size_opt.txt (files built -Os), CMake files
     config/     symbols.txt (every name with its original address), name lists, reviewed-case lists,
                 caches of the equivalence tests
     tools/      all scripts (Python, standard library)
@@ -26,7 +27,7 @@ firmware/
 emulator/
     emu/        CPU, memory, peripherals, LCD, SD card, DSP and battery models
     gui.py  headless.py  selftest.py  sd_experiments.py
-release/                         build output: full and update package, not in git
+release/                         build output: full, update and emulator package, not in git
 ```
 
 ## Where to find what
@@ -52,14 +53,15 @@ project itself is not in git.
 | `Me3kSetup` | once, before analysis of a new project: memory blocks, Thumb mode, functions from the vector table |
 | `Me3kFixSwitches` | once, after analysis: recovers the switch jump tables |
 | `Me3kXrefs` | writes `out/xrefs.tsv` (data references, used by `strings`) |
-| `Me3kApplySymbols`, `Me3kExport`, `Me3kInsns` | run by `.	 ghidra_sync`: push `config/symbols.txt` into Ghidra, write `out/functions.csv` and `out/instructions.tsv` |
+| `Me3kApplySymbols`, `Me3kExport`, `Me3kInsns` | run by `.\t ghidra_sync`: push `config/symbols.txt` into Ghidra, write `out/functions.csv` and `out/instructions.tsv` |
 
 ## Names in the source
 
-- Every function and global carries its address in the original image (in `config/symbols.txt`
-  and as a comment at `extern` declarations).
+- Every function and global of the recovered source carries its address in the original image
+  (in `config/symbols.txt` and as a comment at `extern` declarations). The Community Edition's
+  own code (`gcc/port/ce_*.c`, names starting with `CE_`) has no such address.
 - `likely_` / `maybe_` prefixes mark names that are inferred, not confirmed.
-- `g_unk_<addr>` / `k_unk_<addr>` are data whose meaning is not known yet (27 left).
+- `g_unk_<addr>` / `k_unk_<addr>` are data whose meaning is not known yet (26 left).
 
 ## Paths between the folders
 

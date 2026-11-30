@@ -1,7 +1,8 @@
 # ME3000SP ARM firmware - architecture (V360)
 
-Identified 2026-11-27 from `main` (`0x56F10`), the µC/OS-II kernel and call chains. Task purposes
-are inferred from what each task initialises and calls; names marked *likely* are not yet confirmed.
+From `main` (`0x56F10`), the µC/OS-II kernel and the recovered source of each task. The task
+names date from the first survey (2026-11-27) and were kept; the roles below are what the code
+does. Names marked *likely* are not confirmed.
 
 ## Platform
 - NXP LPC17xx (Cortex-M3), image linked at `0x18000` behind a bootloader.
@@ -14,7 +15,8 @@ are inferred from what each task initialises and calls; names marked *likely* ar
 ## Start-up
 `Reset_Handler` -> Arm C library `__main`/`__scatterload` -> `main`:
 1. reads and clears the reset source (`RSID`, `0x400FC180`), hardware set-up, reads configuration
-   straps from GPIO port 0 (`0x2009C014` bits 19, 20, 21 -> `0x2007C06B`, `0x2007C187`);
+   straps from GPIO port 0 (`0x2009C014` bits 19, 20, 21 -> `g_keyPinsAlt` `0x2007C06B`,
+   `g_rtcType` `0x2007C187`) and the LCD panel variant from P0.6 (`g_lcdPanelType`);
 2. `OSInit`, then 9 tasks with `OSTaskCreate`;
 3. 5 mutexes with priority-inheritance priorities 0..4 (`g_mtx0`, `g_mtx1`, `g_mtxInternalLink`, `g_mtx3`, `g_mtx4`);
 4. `OSStart` (SysTick from the core clock, PendSV lowest priority).
@@ -23,24 +25,24 @@ are inferred from what each task initialises and calls; names marked *likely* ar
 | Prio | Task | Role |
 |---|---|---|
 | 5 | `Task05_Keys` | **front-panel keys**: key event -> `g_key`, Back+OK = next language, wakes Task06 for keys 1/2/4/8 (see front_panel.md) |
-| 6 | `Task06_InternalLink` | UART1 internal link (Sofar `55 AA` frames, command `0xB2`) - likely to the DSP(s); also sets up UART2 |
-| 7 | `Task07_Rs485` | **RS485 Modbus slave on UART3** (baud/format from saved settings) |
-| 8 | `Task08_Supervisor` | 150-tick supervision loop; wakes Task11 |
-| 9 | `Task09_Calendar` | date roll-over and periodic jobs flagged in `0x100014B1` |
-| 10 | `Task10_Uart0` | UART0 link (9600 8N1); comm fault after 200 failures - *likely* the WiFi logger stick or BMS |
+| 6 | `Task06_InternalLink` | **the front-panel task** (the name is from the first survey): at start-up it sets up UART1 (internal link to the DSPs), UART2 and the battery CAN and loads the settings; then it runs the menu handler for every key (`g_menu[g_menuSel]`, see menu.md). Firmware updates started from the menu run in it |
+| 7 | `Task07_Rs485` | **RS485 on UART3** (baud/format from saved settings): the Modbus slave (`Rs485_RxFrame`) runs while Meter Control is off (`g_meterCtrl == 0xAA`); also the logic interface inputs |
+| 8 | `Task08_Supervisor` | 150-tick loop: redraws the home screen or the open live screen, `likely_EnergyLog_Tick` (energy CSV files on the SD card), the "clear" jobs; wakes Task11 |
+| 9 | `Task09_Calendar` | software clock and date roll-over; once a second `Task09_PeriodicJobs` (the exchange with the DSPs `ILink_Exchange`, battery polling and supervision), once a minute `Task09_MinuteJobs` (the energy manager `EnergyMode_Run`) |
+| 10 | `Task10_Uart0` | UART0 (9600 8N1): a second Modbus port (PC link; *likely* where the logger stick connects) |
 | 11 | `Task11_Indicators` | **the three LEDs** (P0.8, P0.22, P0.9 = fault) from the inverter state (see front_panel.md) |
-| 12 | `Task12_Poll` | 5-tick polling loop |
-| 13 | `Task_Prio13` -> `Task13_Body` | not yet identified |
+| 12 | `Task12_Poll` | 5-tick loop; `likely_BatCan_PollStep` every 21st pass while the battery type is 0 |
+| 13 | `Task_Prio13` | every 100 ticks: polls the external energy meter (`Meter_PollStep`) and, with Meter Control on (`g_meterCtrl == 0x55`), its reply timeout |
 
-Each task increments its own counter in `0x10001668`..`0x10001674` (likely a watchdog check).
+Each task increments its own counter in `g_taskAlive` (`0x10001668`..`0x10001674`).
 
 ## Serial ports
 | UART | Use | Evidence |
 |---|---|---|
-| UART0 | Task10 link, 9600 8N1 | `Task10_Uart0` |
-| UART1 | internal link, 9600 8N1, `55 AA` frames | `InternalLink_SendFrame` |
-| UART2 | 9600 or 115200; drives P2.4 | set up by Task06 |
-| UART3 | **RS485 Modbus slave**, settings from EEPROM, drives P2.13 | `Task07_Rs485` -> `Rs485_RxFrame` -> `Rs485_HandleFrame` -> `Modbus_SlaveDispatch` |
+| UART0 | second Modbus port (PC link, *likely* the logger stick), 9600 8N1 | `Task10_Uart0` |
+| UART1 | internal link to the DSPs, 9600 8N1, `55 AA` frames | `InternalLink_SendFrame`, `ILink_Exchange` |
+| UART2 | battery RS485: 115200 for battery type 1 (Pylontech), otherwise 9600; drives P2.4 | `Uart2_Setup`, set up by Task06, used by Task09 |
+| UART3 | **RS485 Modbus slave**, or the external meter; settings from EEPROM, drives P2.13 | `Task07_Rs485` -> `Rs485_RxFrame` -> `Rs485_HandleFrame` -> `Modbus_SlaveDispatch` |
 
 ## RS485 Modbus path
 `Rs485_RxFrame` (byte state machine, 50-tick inter-byte timeout via `Rs485_RxTimeoutTick`) accepts
@@ -52,3 +54,11 @@ see `docs/passive_commands.md`.
 ## Persistent settings
 `Eeprom_Write(src, addr, len)`: 64-byte pages, 3 retries, verify. Settings are written twice,
 `addr` and `addr + 0x4000` (e.g. passive cmd 0x104 value at `0x1398` / `0x5398`).
+
+## Community Edition
+Everything the Community Edition adds is in `gcc/port/` (`ce_menu.c`, `ce_banner.c`), called
+from a few places of the recovered source: Task06 (`CE_Init`, `CE_MenuEdgeKey`), the main menu
+and the home screen (`CE_MainMenu_*`, `CE_Home_*`), the password screen (`CE_Pwd_*`), the
+Pylontech CAN handler (`CE_Pyl_Record`), the exchange with the DSPs (`CE_Prot_Clamp`,
+`CE_EpsModeForDsp`), the event log writer (`CE_EventLog_Enter` / `_Leave`) and the update start
+(`CE_BatteryIdleBeforeReset`).

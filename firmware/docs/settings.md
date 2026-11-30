@@ -20,18 +20,18 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 | Set Communication -> Addr. | `g_modbusAddr` | 0x29 | 1..99 |
 | -> Baudrate / Parity / Databits / Stopbits | `g_rs485Cfg` (+0 baud u32, +4 parity 0..2, +5 databits-5, +6 stopbits-1) | 0x1380 (12 B) | 9600, 19200, 38400, ... |
 | Set Language | `g_language` | 0x1A | 0 Chinese, 1 English, 2 Italian, 3 German, ... |
-| Set EPS Mode | `g_epsMode` (0xAA on) | 0x35 | on/off |
+| Set EPS Mode | `g_epsMode` (0x55 on, 0xAA off) | 0x35 | on/off |
 | Set EPS Changeover Time | `g_epsChangeoverTime` (u16) | 0x38 | 1..600 |
-| Logic interface | `g_logicIf` (0xAA on / 0x55 off) | 0x3A | on/off |
+| Logic interface | `g_logicIf` (0x55 on / 0xAA off) | 0x3A | on/off |
 | Work Mode Set | `g_storageMode` | 0x3E | 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving |
 | -> Time-of-use rules | `g_touSchedule` (4 x 36 B: From, To, SOC, Charge, Effective date, Weekday) | 0x1200 + 36n | |
 | -> Timing Mode | `g_timingCfg` (6 x 6 B) | 0x2010 + 2n | |
 | -> Peak Shaving: Charge / Discharge Threshold | `g_peakShave` {u16 chargeThresh, dischargeThresh} | 0x130D (4 B) | 100..2500 W; then WorkMode_Set(4) |
-| Set ForceCharge Enable / Time | `g_forceChargeEn` (0xAA on); `g_forceChargeTime` u16[4] (editor table `g_forceChargeTimeEdit`) | 0x13BB; time 0x2020.. | |
+| Set ForceCharge Enable / Time | `g_forceChargeEn` (0x55 on, 0xAA off); `g_forceChargeTime` u16[4] (editor table `g_forceChargeTimeEdit`) | 0x13BB; time 0x2020.. | |
 | CTpv Scale Factor | `g_ctpvScale` (x100) | 0x130B | 1.00..5.00 |
 | CT Direction | `g_ctDirection` (also sent to the DSP: internal link cmd 1) | 0x1311 | 0/1 |
 | CT Calibration | `g_ctCalib` | 0x13B1 | 0..300 |
-| Meter Control | `g_meterCtrl` (0xAA = external meter; Task07 then runs the RS485 meter frames) | 0x1307 | on/off |
+| Meter Control | `g_meterCtrl` (0x55 = external meter: Task13 polls it on RS485; 0xAA = off: Task07 runs the Modbus slave on that port) | 0x1307 | on/off |
 | Anti Reflux Control / Reflux Power | `g_antiRefluxEn`, `g_antiRefluxPower` (u16 W) | 0x1303, 0x1301 | power 0..3100; every change sends both limits to the DSP (internal link cmd 3: power BE, `AA AA` = off) |
 | Hard Anti Reflux Control / Hard Reflux Power | `g_hardRefluxEn`, `g_hardRefluxPower` | 0x1306, 0x1304 | 0..3100 |
 | PCC Limit Scheme Config (UK G100-style) | `g_pccCfg` | 0x13BD.. (one byte per field) | see below |

@@ -11,9 +11,10 @@ Found 2026-11-27 (session 4) from Task06, `tools\menumap.py` and the decompresse
   `g_menuSel`, pages of 9 lines, redraws from `g_menu[].text`); unused keys are `Menu_Nop` (`bx lr`).
 - A **screen function** ("installer") sets `g_menuSel = 0`, `g_menuLast = lines - 1`, fills
   `g_menu[0..last]`, clears and draws the screen (`LCD_Clear`, `Menu_DrawLine`, `LCD_DrawText`).
-- **Navigation stack**: an OK handler pushes `g_menuSel` on `g_navSelStack` and `g_curScreen` on
-  `g_navScrStack` (each max 9, depths `g_navSelDepth` / `g_navScrDepth`), then opens the next
-  screen. Back pops them. Task06 resets both depths at start-up and on the menu timeout.
+- **Navigation stack**: an OK handler pushes `g_menuSel` on `g_navSel` and `g_curScreen` on
+  `g_navScr` (each a struct of a depth byte and up to 9 entries), then opens the next
+  screen. Back (`Menu_Back`) pops them. Task06 resets both depths at start-up and on the menu
+  timeout.
 - **Password gate**: the handler stores the target screen in `g_pwdOkScreen` (and a fallback in
   `g_pwdCancelScreen`), then calls `Menu_Password` (0x28518; digits in `g_pwdDigits`, drawn with
   `LCD_PutGlyph`).
@@ -39,7 +40,7 @@ Screen_Home (0x2B34C)
     0 Enter Setting      -> Menu_Settings (0x301BC)
     1 Event List         -> Menu_EventList (0x2707C)
     2 System Information -> Menu_SystemInfo (0x341D0)
-    3 Software Update    -> Menu_Password -> FUN_0002c9d0
+    3 Software Update    -> Menu_Password -> Menu_PasswordCheck -> "Start Update" (ArmUpdate_Start)
     4 Energy Statistic   -> Menu_EnergyStat (0x2F740)
     5 Community Extras   -> CE_Extras (Community Edition only, gcc/port/ce_menu.c)
         0 Pause Battery Current -> CE_PauseMenu (Pause / Resume)
@@ -54,32 +55,29 @@ Screen_Home (0x2B34C)
         6 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
-   Battery Parameter        FUN_00030cb0 [pw] -> Menu_BatteryParam (0x29FCC, brand list)
+   Battery Parameter        Menu_Settings_OkBattery [pw] -> Menu_BatteryParam (0x29FCC, brand list)
    Clear Energy Data        Settings_OkClearEnergy [pw] -> (action)
    Clear Events             Menu_ClearEvents
-   Set Country              FUN_00033718
-   Set Communication        Settings_OkCommunication -> FUN_00033a3c "Communication Addr."
+   Set Country              Menu_SetCountryLocked
+   Set Communication        Settings_OkCommunication -> Menu_Communication "Communication Addr."
    Function To Set Country  Settings_OkSetCountry -> Menu_CountryUnlock
-   Set Language             FUN_000338e8
-   Set Time                 FUN_00033074
-   Set EPS Mode             Settings_OkEpsMode -> FUN_000300d8 "EPS Mode Control"
-   Logic interface          Settings_OkLogicIf -> FUN_0002f484
+   Set Language             Menu_Language
+   Set Time                 Menu_SetTime
+   Set EPS Mode             Settings_OkEpsMode -> Menu_TwoLineSettings "EPS Mode Control"
+   Logic interface          Settings_OkLogicIf -> Menu_LogicInterface
    Auto Test                Menu_Settings_OkAutoTest -> Menu_AutoTest   (only for g_countryCode 1, 15, 23, 32)
-   Work Mode Set            Settings_OkWorkMode -> FUN_0003169c "Auto Mode"
-   CTpv Scale Factor        Settings_OkCtpvScale -> FUN_00032d84
-   CT Direction             FUN_00031008 -> FUN_00030edc
+   Work Mode Set            Settings_OkWorkMode -> Menu_WorkMode "Auto Mode"
+   CTpv Scale Factor        Settings_OkCtpvScale -> Menu_CtpvScale
+   CT Direction             Menu_PasswordCtDir -> Menu_CtDirection
    Safety Param. Settings   Settings_OkSafetyParams [pw] -> (action)
-   CT Calibration           Settings_OkCtCalib -> FUN_00030db8
-   Anti Reflux (literal)    FUN_00030908 -> FUN_00029cf0   (g_countryCode 2 or 27, instead of Meter Control)
+   CT Calibration           Settings_OkCtCalib -> Menu_CtCalibration
+   Anti Reflux (literal)    Menu_AntiRefluxFromTop -> Menu_AntiReflux   (g_countryCode 2 or 27, instead of Meter Control)
    Meter Control            Settings_OkMeterCtrl -> Menu_MeterCtrl (all other countries)
-   PCC Limit Scheme Config  Settings_OkPcc -> FUN_00031bc0
+   PCC Limit Scheme Config  Settings_OkPcc -> Menu_Pcc
 ```
 (Menu_Settings, matched in src\app\menu_screens.c, shows the exact conditions. Down on the
 "Anti Reflux" line is Menu_Nop in the firmware.)
 
-## Next
-- Each leaf screen edits a setting: find the global it shows and what its OK handler writes
-  (`Eeprom_Write`, Modbus registers, `g_batteryTypeSetting` ...). That names most configuration
-  globals. Start with Menu_BatteryParam, Set Communication, Work Mode Set, Set EPS Mode.
-- `FUN_00027bcc` (Menu_DrawLine) and `LCD_DrawText` (0x2B410, fonts 0x5DFEC / 0x5E06C) are the
-  next drawing code to match.
+## Open
+- Many leaf screens are named after their position (`Menu_TwoLineSettings`, `Menu_Communication`);
+  `settings.md` and `settings_map.md` list what each editor stores.

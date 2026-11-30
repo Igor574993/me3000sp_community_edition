@@ -29,7 +29,7 @@ This builds the image, runs the static checks and writes the release packages in
 Try the result without hardware:
 
 ```
-python emulator/gui.py --image release/ME3000SP_CE_v1.0_update/ES3000firmware/ARM.bin
+python emulator/gui.py --image release/ME3000SP_CE_v<version>_update/ES3000firmware/ARM.bin
 ```
 
 Single build steps, the CMake build, the two image layouts and the version number are in
@@ -136,7 +136,7 @@ Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool>
 | | |
 |---|---|
 | Source vs original (vendor compiler) | at release 1.0 (tag `v1.0`): 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent. From 1.1 this is no longer maintained: the source is allowed to differ from Sofar's image |
-| GCC image vs original (emulator) | same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical |
+| GCC image vs original (emulator) | release 1.0: same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical. The 1.1 source differs from the original on purpose (see the [changelog](../CHANGELOG.md)); there each change is compared with the build before it |
 | On hardware | installed and running on one inverter (V1 hardware), also by a direct update from V2.90 with the full release; display fix confirmed there. Not a full function test |
 
 What these checks prove and what they do not: [verification.md](verification.md).

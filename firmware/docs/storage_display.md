@@ -20,49 +20,49 @@ ff.c were dropped by the linker and verify lists them as UNLINKED). It was ident
   are formatted with sprintf and written with f_write.
 - `tools\libmatch.py` placed all of them in one run. Use it for any other library code.
 
-Survey notes below.
-
-Found with `tools\strings.py` (strings + the function that holds or references them) and
-`tools\wordrefs.py` (functions whose literal pools hold a peripheral / global address).
-
 ## SD card (SPI mode)
-- SPI on **SSP0** (`0x40088000`). `FUN_00057bf0` = SSP0 + pin setup (PCONP, PINSEL, GPIO0),
-  `FUN_00057c90` = exchange one byte (7 callers, all in the SD layer below).
-- SD layer `0x49294..0x49857` (MMC/SD over SPI, the ChaN / NXP example style):
-  - `FUN_00049304` = card init: CS = **P0.16** (FIOSET/FIOCLR bit 16), CMD0, CMD8 (0x1AA, CRC 0x87),
+- SPI on **SSP0** (`0x40088000`). `SSP0_Init` = SSP0 + pin setup (PCONP, PINSEL, GPIO0),
+  `SPI_ReadWriteByte` = exchange one byte (7 callers, all in the SD layer below).
+- SD layer `0x49294..0x49857`:
+  - `SD_Init` = card init: CS = **P0.16** (FIOSET/FIOCLR bit 16), CMD0, CMD8 (0x1AA, CRC 0x87),
     ACMD41 loop (CMD55 0x37 + CMD41 0x29, 400 tries, HCS bit 0x40000000), CMD58 (0x3A) OCR ->
-    card type in `0x2007xxxx` (`g_mtx0+4` is a wrong neighbour name: 1 = MMC, 2 = SDv2 byte-addressed,
-    4 = SDHC), CMD59 (0x3B) CRC off, CMD16 (0x10) block length 512. `FUN_00049818(n)` sets the SPI clock
+    card type in `SD_Type` (0 = MMC, 1 = SD v1, 2 = SD v2 byte-addressed, 4 = SDHC), CMD59
+    (0x3B) CRC off, CMD16 (0x10) block length 512. `SPI_SetSpeed(n)` sets the SPI clock
     (4 during init, 1 afterwards).
-  - `FUN_000495a0` / `FUN_00049638` = send a command (two variants), `FUN_000492ba` = wait ready,
-    `FUN_00049534`, `FUN_00049700` = block read / write (to confirm).
-  - `FUN_000497dc` touches the legacy SPI block (`0x40020000`) and GPIO0: probably disables it / sets
-    the pins, since the SD bus is SSP0.
+  - `SD_SendCommand` / `SD_SendCommand_NoDeassert` = send a command (two variants),
+    `SD_Idle_Sta` = wait ready, `SD_ReceiveData` = receive a data block,
+    `SD_ReadSingleBlock` / `SD_WriteSingleBlock` = one 512-byte sector.
+  - `SPI_InitLegacy` touches the legacy SPI block (`0x40020000`) and GPIO0.
 
 ## File system (FatFs)
-- `"FAT32"` at `0x53788` inside `FUN_00053714` (FatFs `check_fs` / mount). The FatFs core is around
-  `0x53000..0x56600`: `FUN_0005559e(dir, fno, path, pattern)` = `f_findfirst` (used with
-  `"0:/ES3000firmware"`, `"GTX5000S_APP*.bin"`), `FUN_0005557c` is probably `f_close` / `f_closedir`,
-  `FUN_000558e4`, `FUN_000555fe`, `FUN_00055d20` = open / read / lseek (to confirm). Identify the
-  FatFs release (R0.11+ because of `f_findfirst`) before writing code: then most of it is
-  reference source.
-- Drive `"0:/"` is used by `FUN_00027164` (USB/SD menu: firmware updates) and `FUN_000272c8`
-  (`/ES3000firmware/ARM.bin`: the inverter's own firmware update).
+- FatFs R0.13a, see above. `f_findfirst` is used with `"0:/ES3000firmware"` and
+  `"GTX5000S_APP*.bin"` / `"GTX5000S_CORE*.bin"` (battery firmware files).
+- Drive `"0:/"` is used by `Menu_StartBmsUpdate` (battery firmware update) and `ArmUpdate_Start`
+  (`/ES3000firmware/ARM.hex`, then `ARM.bin`: the inverter's own firmware update, see
+  `docs/flashing.md`).
+- The firmware has no lock for the card, although several tasks call FatFs (the menu task,
+  the RS485 task, the background tasks).
 
 ## Log files (CSV on the card)
 Filename templates (the date digits are overwritten at run time):
 
-| Template | Function(s) |
-|---|---|
-| `/2013/Daily/13-11-11_SF.csv` | `FUN_00047a34`, `FUN_00048b18` |
-| `/2013/Monthly/2013-11_SF.csv` | `FUN_000478f8`, `FUN_00048318` |
-| `/2013/2013_SF.csv` (yearly) | `FUN_00047b80`, `FUN_00048e8c` |
-| `/2013/Event/Ev_13-01-01.csv` (+ `"%d,%d,..."` row formats) | `FUN_00048678` |
-| `/Italy/Autotest/0001.csv` | `FUN_000481e4` |
+| Template | Reader (Sofar function 0x60 on RS485) | Writer |
+|---|---|---|
+| `/2013/Daily/13-11-11_SF.csv` | `Log_ReadDayFile` | `likely_EnergyCsv_AddDay` |
+| `/2013/Monthly/2013-11_SF.csv` | `Log_ReadMonthFile` | `likely_EnergyCsv_AddMonth` |
+| `/2013/2013_SF.csv` (yearly) | `Log_ReadYearFile` | `likely_EnergyCsv_AddYear` |
+| `/2013/Event/Ev_13-01-01.csv` (+ `"%d,%d,..."` row formats) | | `likely_EventCsv_Add`, `maybe_EventCsv_Snapshot` |
+| `/Italy/Autotest/0001.csv` | | `AutotestCsv_Append` |
+
+- The three readers open the file with "create always" in V360, which empties it, and return
+  no data (fixed in the Community Edition from 1.1: opened for reading).
+- The event log is never written by V360: the guard at the start of `likely_EventCsv_Add` is
+  tested the wrong way round. The Community Edition from 1.1 makes it a setting (Community
+  Extras, SD Card Event Log, off by default).
 
 Safety reports (text files): `/SafetySTART.txt` `SafetyStart_LoadAndSend`, `/SafetyVolt.txt` `SafetyVolt_LoadAndSend`,
-`/SafetyFreq.txt` `SafetyFreq_LoadAndSend`, `/Insulation.txt` `FUN_00027b30`. DSP firmware update:
-`/ES3000firmware/DSPM.bin`, `DSPS.bin` in `FUN_0002458c`.
+`/SafetyFreq.txt` `SafetyFreq_LoadAndSend`, `/Insulation.txt` `Insulation_LoadAndSend`. DSP firmware update:
+`/ES3000firmware/DSPM.hex` / `DSPS.hex`, then `DSPM.bin` / `DSPS.bin`, in `Dsp_UpdateBothFromSd`.
 
 ## LCD (parallel 8080-style bus, bit-banged on GPIO)
 Matched: `src\app\lcd.c` (one source file, although its functions are spread over 0x4B20C,
@@ -85,19 +85,23 @@ Matched: `src\app\lcd.c` (one source file, although its functions are spread ove
 - Also matched (all in lcd.c, 27 functions): `LCD_TextSel` (string with one inverted character =
   edit cursor), `LCD_PutCharInv`, `LCD_PutGlyph` / `LCD_PutGlyphInv` (8x16 bitmaps
   `g_glyph16[idx*16+row]` at 0x61D73: the digits of the password screen; glyph 13 fills a row in
-  FUN_0001d1bc), `LCD_Put24` / `LCD_Put32` / `LCD_Put8Inv`, `LCD_Image24` / `LCD_Image32` and
+  LCD_FillRow13), `LCD_Put24` / `LCD_Put32` / `LCD_Put8Inv`, `LCD_Image24` / `LCD_Image32` and
   fixed icons `LCD_Icon*` (bitmaps 0x63E33.. 0x6416C), `LCD_Bar56`, `LCD_Fill(a, b)` (whole
   screen, rows alternate bytes a / b). Every drawer sets a window: columns `g_lcdColOffset + x ..
   g_lcdColOffset + 0x4F` (80 x 3 = 240 pixels), rows `y .. 0x9F` (160 rows).
 - Ends at 0x551B7; 0x551B8 is an I2C EEPROM read (device 0xA0/0xA1), a different file.
 - Text routine `LCD_DrawText` (0x2B410) and the menu line drawer are in docs\menu.md.
-- `FUN_0002b410` (51 callers) draws text: font tables at `0x5DFEC` / `0x5E06C` / `0x61856`, calls
-  the command/data writers and FatFs-area helpers `FUN_00054374` / `FUN_0005432c` (to check).
-- `FUN_0002762c` (20 callers) is a wrapper of it (used for `"%s(%d%%)"` progress lines).
-- Menu / screen code with format strings is in `0x1F000..0x2C000` (for example `FUN_0002176c`:
-  battery settings screen, `"BMS:%d.%02dA SET:%d.%02dA"`). Multilingual text tables at
+- `LCD_DrawText` (51 callers) draws text: font tables at `0x5DFEC` / `0x5E06C` / `0x61856`, calls
+  the command/data writers and `LCD_Put16` / `LCD_Put16Inv`.
+- `LCD_DrawTextAligned` (20 callers) is a wrapper of it (used for `"%s(%d%%)"` progress lines).
+- Menu / screen code with format strings is in `0x1F000..0x2C000` (for example
+  `maybe_SystemInfo_Page`, `"BMS:%d.%02dA SET:%d.%02dA"`). Multilingual text tables at
   `0x66000..0x6C000` (English, Italian, German, French, Spanish, Polish, Czech ...).
 
 ## Other
-- `FUN_0004d034..0x4d26f`: bit-banged I2C on **P0.27 (SDA) / P0.28 (SCL)** with delay
-  `Delay5us`: probably the RTC or an EEPROM.
+- `0x4D034..0x4D26F` (`I2cRtc_*`): bit-banged I2C on **P0.27 (SDA) / P0.28 (SCL)** with delay
+  `Delay5us`, used for the external clock chip. The EEPROM routines (`I2cEe_*`, `0x21F3C..`)
+  are a second copy of the same code.
+- The LCD panel variant (`g_lcdPanelType`, read from P0.6 in `Gpio_Init`) selects the column
+  offset (`g_lcdColOffset` 0 or 24) and the contrast settings in `LCD_InitController`. The
+  original reads the pin too early; see `gcc/README.md`, "Bug of the original, fixed".

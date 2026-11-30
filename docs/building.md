@@ -7,7 +7,7 @@
 | Python 3 | everything | standard library only, no packages |
 | Arm GNU Toolchain 14.2.Rel1 (`arm-none-eabi-gcc`) | the image | on PATH, or its `bin` folder in `ARM_GCC_BIN`; the default Windows install folder is found without either |
 | CMake + Ninja | optional | second way to build the same sources |
-| ARM Compiler 5.06u7 (Keil MDK) | optional | only for the byte-matching proof (`verify`); set `ME3K_ARMCC_BIN` and `ME3K_KEIL_MAPPINGS` if it is not in `C:\Tools` |
+| ARM Compiler 5.06u7 (Keil MDK) | optional | only for the byte-matching proof (`verify`) of the `v1.0` source; set `ME3K_ARMCC_BIN` and `ME3K_KEIL_MAPPINGS` if it is not in `C:\Tools` |
 | Ghidra 12 + JDK 25 | optional | only to refresh the disassembly exports in `firmware/out` |
 
 Use the same compiler version as the release. All checks were made with 14.2.Rel1; another
@@ -35,7 +35,11 @@ Both run `firmware/tools/release.py --check`:
 3. write the two packages into `release/`: `ME3000SP_CE_v<version>_full.zip` (ARM image plus
    the vendor's V3.60 DSP files, for inverters on another version) and
    `ME3000SP_CE_v<version>_update.zip` (ARM image only, for inverters already on V3.60).
-   See [flashing.md](flashing.md) for which one to use.
+   See [flashing.md](flashing.md) for which one to use. A third zip,
+   `ME3000SP_CE_v<version>_emulator.zip`, holds the image with its symbol file for the
+   emulator; it is not for the SD card.
+
+The build replaces what is in `release/`.
 
 Without `--check` (`firmware\t release`) only step 1 and 3 run.
 
@@ -79,7 +83,7 @@ and places its shortcuts by function name.
 `firmware/gcc/version.h`:
 
 ```c
-#define ME3K_CE_VERSION "1.0"
+#define ME3K_CE_VERSION "1.1"
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 ```
 
@@ -108,7 +112,7 @@ Sofar's image.** In practice:
 ### Size
 
 The code must end below the constant data that is pinned at its original address, so flash
-space is limited (about 23 KB free at 1.1; `gccbuild --link` prints the figure).
+space is limited (about 22 KB free in the 1.1 source; `gccbuild --link` prints the figure).
 
 - The linker drops functions nothing refers to (`--gc-sections`).
 - The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are
@@ -123,4 +127,5 @@ space is limited (about 23 KB free at 1.1; `gccbuild --link` prints the figure).
 
 - GCC removes code that depends on an uninitialised variable **without a warning**. After every
   source change run the checks in [verification.md](verification.md).
-- The image must not be larger than the original (354,508 bytes); the build stops otherwise.
+- The code must fit below the constants: the link fails otherwise. The image must not be
+  larger than the original (354,508 bytes): `flashcheck` reports that.

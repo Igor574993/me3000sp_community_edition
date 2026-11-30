@@ -2,8 +2,11 @@
 
 Firmware V360. **Everything below is from code that is matched byte-for-byte** (`src/app/pylon.c`,
 `uart2.c`, `bms_limits.c`, `task09.c`, helpers), compared with the Pylontech low-voltage RS485
-protocol V3.3 (`RS485-protocol-pylon-low-voltage-V3.3-20180821.pdf`) and
-[python-pylontech](https://github.com/Frankkkkk/python-pylontech) (`firmware/ref/python-pylontech`).
+protocol V3.3 (`reference/manuals/RS485-protocol-pylon-low-voltage-V3.3-20180821.pdf`) and
+[python-pylontech](https://github.com/Frankkkkk/python-pylontech).
+What the firmware does with the values (end of charge and discharge, the weak points, and what
+the Community Edition adds) is in `docs/pylontech-battery-protections.md` at the top of the
+repository.
 
 > The user manual (V3.0) cables Pylontech US2000 PLUS / US2000B to the inverter's **CAN** port;
 > the RS485 master below is the alternative path. Battery-type values, auto-detection and the
@@ -17,7 +20,7 @@ protocol V3.3 (`RS485-protocol-pylon-low-voltage-V3.3-20180821.pdf`) and
 - Each pass of `Task09_PeriodicJobs`: if something has cleared `g_bmsCommLost` since the previous
   pass (i.e. CAN BMS frames are arriving), it uses CAN (`g_bmsUseCan = 1`); otherwise it polls
   RS485. After `threshold / 2` passes without any valid reply, it **toggles** between CAN and RS485.
-- Other types: 0, 2, 3, 4, 5 use the CAN driver only; 6 uses `FUN_0003dd34` (UART2) plus `g_bmsOps.poll2`.
+- Other types: 0, 2, 3, 4, 5 use the CAN driver only; 6 uses `likely_Pylon_LinkTest` (UART2) plus `g_bmsOps.poll2`.
 
 ## RS485 link (UART2)
 - Half-duplex: **P2.4** high while transmitting (`Uart2_Send`), low again when the TX ring empties
@@ -85,7 +88,10 @@ A battery asking for 0 A is therefore ramped down over several polling passes.
 ## Communication loss
 - `g_bmsFailCnt` counts passes with no valid reply; threshold **60** passes (10 for types 2 and 6).
 - At `threshold`: `g_sysFlags.bmsCommOk = 0`, status block `+0x46` bit 6 (**BMS comm fault**) set,
-  `FUN_0001b070()` called. Below it, `FUN_0001b070()` is called every 5th failed pass.
+  `BmsCan_Reinit()` called. Below it, `BmsCan_Reinit()` is called every 5th failed pass.
 - For CAN types, after more than 10 failed passes the limits are forced to **5 A / 5 A** when the
   battery voltage (status `+0x56`) is near the configured limits (`g_bms` `+0x06` / `+0x0C`).
 - Other battery types (no BMS): limits = configured maxima, no fault.
+- With the fault set, `ILink_Exchange` sends the configured maxima to the DSPs, no longer the
+  battery's limits. Community Edition from 1.1: 0 A, except in EPS operation that is already
+  running.

@@ -42,8 +42,8 @@ version 1.1; no 1.1 package has been published yet.
     It is not an isolation: the battery terminals and the AC side stay live. The state is kept
     in the EEPROM at 0x3E30 (copy 0x7E30), because the vendor's firmware restarts the
     controller once a night in standby and the current must not come back by itself; the home
-    screen shows "PAUSED (Comm.Extras)" and, in standby, "Standby (paused)". Tried in the
-    emulator only.
+    screen shows "PAUSED (Comm.Extras)" and, in standby, "Standby (paused)". Pausing and
+    resuming have been used on an inverter.
   - **SD Card Event Log** (optional, off by default): events, their end and every change of
     the inverter state are written to the SD card with the readings of that moment
     (`/20yy/Event/Ev_yy-mm-dd.csv`; an event also gets the three readings before it). The
@@ -77,11 +77,15 @@ version 1.1; no 1.1 package has been published yet.
 - Unused code is left out at link time (`--gc-sections`), and 30 non-critical files of the
   recovered source are built `-Os` (`firmware/gcc/size_opt.txt`: auto test, System
   Information, Energy Statistic, Event List, PCC menu, Sofar function 0x63). Free flash went
-  from 4.7 KB to 23 KB. Checked against the build before: identical screens on 247 steps
+  from 4.7 KB to 23 KB (about 22 KB are left with what has been added since). Checked against
+  the build before: identical screens on 247 steps
   through those pages, identical EEPROM and SD card contents, identical values written to all
   664 hardware registers; details in `docs/verification.md`.
 - `iocompare` / `emucompare` can compare with any earlier build (`--ref`); `iocompare` uses a
   fixed clock, so its runs are repeatable.
+- `g_unk_2007c166` is named `g_lcdPanelType`: the LCD panel variant read from pin P0.6 at
+  start-up (the value the display fix of 1.0 is about); Modbus holding register 0x1264
+  returns it.
 
 ### Changed
 - **No EPS while the discharge current is held at 0 A.** Seen on an inverter: with Pause

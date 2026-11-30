@@ -73,7 +73,7 @@ Everything else - menus, settings, the internal-link protocol code, Modbus, BMS 
 UART/CAN drivers, timers, the RTOS - is the original machine code.
 
 ## DSP stub (internal link, UART1 9600 8N1)
-Frame layout from the matched code in `firmware\src\app\ilink_*.c` and `FUN_0003edfc`:
+Frame layout from the matched code in `firmware\src\app\ilink_*.c` and `ILink_Exchange`:
 `55 AA 01 len day cmd data... sum16`, answer `01 n cmd ... sum16`.
 
 | cmd | answer |
@@ -85,9 +85,9 @@ Frame layout from the matched code in `firmware\src\app\ilink_*.c` and `FUN_0003
 | 0xB2 | passive/remote commands, logged, no answer |
 
 The power model follows the **energy-manager command** the ARM sends in every realtime poll
-(`g_unk_2007c1e0` in frame byte 8 bits 3:2, set-points in the rotating block: charge W
-`c1e2`, discharge W `c1e4`, auto offset `c1e6`), whatever work mode produced it (Auto, Time of
-use, Timing, Passive, Peak shaving):
+(`maybe_g_dspCmdMode` in frame byte 8 bits 3:2, set-points in the rotating block: charge W
+`g_dspChargePowerW`, discharge W `g_dspDischargePowerW`, auto offset `g_dspPowerOffsetW`),
+whatever work mode produced it (Auto, Time of use, Timing, Passive, Peak shaving):
 
 | command | stub |
 |---|---|
@@ -111,8 +111,9 @@ The Live data tab shows the work mode and the current command to the DSP.
 ## Pylontech battery stub
 * **CAN** (CAN2, 500 kbit/s), every second: 0x351 (charge voltage, charge/discharge current
   limits), 0x355 (SOC/SOH), 0x356 (voltage/current/temperature), 0x359 (alarms, module count,
-  "PN"), 0x35C, 0x35E "PYLON". The firmware auto-detects the battery type from 0x35E/0x359
-  (blank EEPROM -> type 1 Pylontech).
+  "PN"), 0x35C, 0x35E "PYLON", 0x373 (lowest / highest cell voltage and temperature; Sofar's
+  firmware ignores it, the Community Edition shows and uses it). The firmware auto-detects the
+  battery type from 0x35E/0x359 (blank EEPROM -> type 1 Pylontech).
 * **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92
   (charge management) for modules at address 2.. . The firmware falls back to RS485 when CAN goes
   quiet (untick "Talks CAN" in the GUI; it switches after ~30 polling passes).
@@ -121,8 +122,8 @@ The Live data tab shows the work mode and the current command to the DSP.
 First boot (blank EEPROM): "Set system time" -> country -> battery type (PYLON) -> Success.
 Later boots: "System Initializing..." for a few seconds (the firmware's own countdown in Task09),
 then the home screen with the power flow. Back opens the main menu (Enter Setting, Event List,
-System Information, Software Update, Energy Statistic); Down on the home screen pages through the
-live values. LEDs (Task11 logic): P0.8 = Charge, P0.22 = Discharge, P0.9 = Fault (red); keys:
+System Information, Software Update, Energy Statistic; a Community Edition image from 1.1 adds
+Community Extras); Down on the home screen pages through the live values. LEDs (Task11 logic): P0.8 = Charge, P0.22 = Discharge, P0.9 = Fault (red); keys:
 Back P0.25, OK P0.24, Up P0.26, Down P0.23 (shown under the buttons).
 
 **Passwords** (shown in the GUI's password hint, read live from RAM): user `0001`
@@ -144,7 +145,9 @@ What the firmware writes (V360): `likely_EnergyLog_Tick` (Task08, once a second)
 CSV `/YYYY/Daily/YY-MM-DD_SF.csv` at minute%15 = 8 second 10, the monthly
 `/YYYY/Monthly/YYYY-MM_SF.csv` at minute%15 = 10 second 20 and the yearly `/YYYY/YYYY_SF.CSV` at
 minute%15 = 12 second 40 (each a fixed-width table: hour/day/month, pv, sell, buy, load, charge,
-discharge). Event logs `/YYYY/Event/Ev_YY-MM-DD.csv` are written when events are recorded.
+discharge). The event log `/YYYY/Event/Ev_YY-MM-DD.csv` is never written by V360: the guard at
+the start of its writer is tested the wrong way round. A Community Edition image from 1.1
+writes it when "SD Card Event Log" is switched on in Community Extras.
 
 ## Battery communication loss and the daily restart
 * Untick "Battery connected" (or both CAN and RS485): the firmware counts failed BMS polling
@@ -164,14 +167,19 @@ discharge). Event logs `/YYYY/Event/Ev_YY-MM-DD.csv` are written when events are
   (Back+OK held, then Up) and for "Reboot Device" of the Community Edition it stops feeding.
 
 ## Limits
-* Firmware updates from the SD card (ARM/DSP/battery images) are not exercised.
-* UART0 (logger stick link) and UART3 (RS485 Modbus slave) are not connected to anything;
-  bridging UART3 to a TCP port would make the Modbus slave reachable from SofarCtrl-style tools.
+* Firmware updates from the SD card: the boot loader is a stand-in that only restarts the
+  board, so "Start Update" runs up to the restart and nothing is programmed. The simulated
+  DSPs and battery do not answer the update protocols.
+* UART0 (logger stick link) is not connected to anything. UART3 (RS485 Modbus slave) is not
+  bridged to the outside: a script can feed request bytes (`m.uart[3].feed`) and read the
+  replies (`m.modbus_tx`); bridging it to a TCP port would make the Modbus slave reachable
+  from SofarCtrl-style tools.
 * Timing is approximate (1 instruction = 1 cycle at 96 MHz; device register reads inside one
   scheduler slice see the slice start time).
 * The DSP model is a stub: values are plausible, not a simulation of the power stage.
 
-This directory only reads files from `..\re` (symbol names for traces); it does not modify them.
+This directory only reads files from `..\firmware` (`config\symbols.txt`: symbol names for
+traces) and `..\reference` (the V360 image); it does not modify them.
 
 ## Other firmware versions
 

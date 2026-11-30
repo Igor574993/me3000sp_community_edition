@@ -23,9 +23,9 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x0028 | 1 | `g_countryCode` | country / grid standard (Set Country, "Invalid Country Code!") |
 | 0x0029 | 1 | `g_modbusAddr` | RS485 Modbus address (Set Communication -> Communication Addr.) |
 | 0x0031 | 2 | `g_bms` +0 | battery type code (u16, `BatType_Save`) |
-| 0x0035 | 1 | `g_epsMode` | Set EPS Mode (0xAA on) |
+| 0x0035 | 1 | `g_epsMode` | Set EPS Mode (0x55 on, 0xAA off) |
 | 0x0038 | 2 | `g_epsChangeoverTime` | Set EPS Changeover Time, 1..600 |
-| 0x003A | 1 | `g_logicIf` | Logic interface (0xAA on / 0x55 off) |
+| 0x003A | 1 | `g_logicIf` | Logic interface (0x55 on / 0xAA off) |
 | 0x003E | 1 | `g_storageMode` | work mode 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving |
 | 0x0049 | 2 | `g_pylonModuleAh` | Pylontech module size (Ah) |
 | 0x0050, 0x0057 | 7 | `0x2007C0A6`, `+0xE` | date/time records (Set Time) |
@@ -33,14 +33,14 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x1200 + 36n | 36 | `g_touSchedule[n]` (n < 4) | Time-of-use rules (From, To, SOC, Charge, Effective date, Weekday) |
 | 0x1301 / 0x1303 | 2 / 1 | `g_antiRefluxPower` / `g_antiRefluxEn` | Reflux Power (W, 0..3100) / Anti Reflux Control |
 | 0x1304 / 0x1306 | 2 / 1 | `g_hardRefluxPower` / `g_hardRefluxEn` | Hard Reflux Power / Hard Anti Reflux Control |
-| 0x1307 | 1 | `g_meterCtrl` | Meter Control (0xAA = external meter) |
+| 0x1307 | 1 | `g_meterCtrl` | Meter Control (0x55 = external meter, 0xAA = off) |
 | 0x130B | 2 | `g_ctpvScale` | CTpv Scale Factor x100 |
-| 0x130D | 4 | `g_peakShaveThresh` | Peak Shaving discharge threshold 100..2500 |
+| 0x130D | 4 | `g_peakShave` | Peak Shaving charge / discharge threshold (2 x u16, 100..2500 W) |
 | 0x1311 | 1 | `g_ctDirection` | CT Direction |
 | 0x1380 | 12 | `g_rs485Cfg` | serial port: +0 baud, +4 parity, +5 databits-5, +6 stopbits-1 |
 | 0x1398 | 2 | `g_cmd104Value` | passive-mode command 104 value (`PassiveCmd104_Save`) |
 | 0x13B1 | 2 | `g_ctCalib` | CT Calibration |
-| 0x13BB | 1 | `g_forceChargeEn` | Set ForceCharge Enable (0xAA on) |
+| 0x13BB | 1 | `g_forceChargeEn` | Set ForceCharge Enable (0x55 on, 0xAA off) |
 | 0x13BD..0x13FE | 1 each | `g_pccCfg+n` | PCC limitation scheme (G100-style), see docs\settings.md |
 | 0x2010 + 2n | 2 | `g_timingCfg[n]` (n < 6) | Timing Mode. **The vendor's boot loader writes 0x55 to 0x2010 after a firmware update** (minutes of Charge Start); the Community Edition restores it from 0x6010 at start-up (`CE_Timing_RepairAfterUpdate`) |
 | 0x2020, 0x2022 | 2 | | Set ForceChargeTime |
@@ -53,8 +53,8 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x3E20 (copy 0x7E20) | 8 | SD Card Event Log: 'C' 'E', on (0/1), 0x34, 0, 0, 0, 0x34 + on. Anything else = off. Written by Community Extras, SD Card Event Log |
 | 0x3E30 (copy 0x7E30) | 8 | Pause Battery Current: 'C' 'E', paused (0/1), 0x35, 0, 0, 0, 0x35 + paused. Anything else = not paused. Written by Community Extras, Pause Battery Current |
 
-## Next
-- Decode the energy counters (Energy Statistic screen `FUN_00020428`, which uses float helpers)
-  and the time records.
+## Open
+- The energy counters (Energy Statistic screen `Energy_DrawPage`) and the time records are
+  not described here; `eeprom_map.md` lists their slots.
 - Unknown 1-byte slots 0x27, 0x2A, 0x2B, 0x33, 0x37, 0x3D, 0x130A, 0x13BC, 0x650, 0xB00/0xB01
   (100-byte list), 0x1000/0x107D/0x10BE (5-byte records, no mirror).

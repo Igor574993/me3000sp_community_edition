@@ -1,9 +1,17 @@
 # Pylontech battery protections
 
-How the ME3000SP decides when to stop charging and discharging a Pylontech battery, as the
-firmware does it today. This describes **Sofar's V3.60 behaviour, which the Community Edition
-has not changed**. The Community Edition only displays more of what the battery sends
-([Pylontech Details](upcoming.md#pylontech-details)).
+How the ME3000SP decides when to stop charging and discharging a Pylontech battery.
+
+Most of this page describes **Sofar's V3.60 behaviour. Release 1.0 of the Community Edition
+behaves exactly the same.** The source for the next release (1.1, not published as a package
+yet) changes three things, each marked "Community Edition 1.1" where it applies:
+
+- it shows what the battery sends, including the cell voltages
+  ([Pylontech Details](upcoming.md#pylontech-details)),
+- optional [Pylontech Protections](#what-the-community-edition-does-about-it): charging and
+  discharging can be stopped by the highest and the lowest cell voltage (off by default),
+- a battery that stops answering is given 0 A where Sofar's firmware gives it the full
+  configured current ([When the battery stops talking](#when-the-battery-stops-talking)).
 
 ## In short
 
@@ -21,7 +29,7 @@ has not changed**. The Community Edition only displays more of what the battery 
   cells drift apart, and on the next full charge a single cell can be held far above its
   limit while the stack looks normal. See
   [The major weakness](#the-major-weakness-cell-drift-with-more-than-one-battery). The
-  Community Edition is going to improve these protections.
+  Community Edition 1.1 has a first, optional protection against it.
 
 The battery's own BMS remains the last line of defence. It disconnects by itself when a cell
 leaves its safe range, whatever the inverter does.
@@ -47,7 +55,7 @@ what the data it receives is evidently for, not something read from its code.
 | 0x359 | protection and alarm flags, number of modules | logged as events and shown on the fault LED. **No effect on charging or discharging.** Module count gives the capacity |
 | 0x35C | charge enable, discharge enable, force charge request I and II, full charge request | **ignored completely** |
 | 0x35E | manufacturer name "PYLON" | battery type detection |
-| 0x373 | lowest / highest cell voltage and temperature | **ignored** (the Community Edition displays it) |
+| 0x373 | lowest / highest cell voltage and temperature | **ignored**. Community Edition 1.1: displayed, and used by the optional Pylontech Protections |
 
 A frame 0x351 whose charge voltage is outside 30.0 .. 62.0 V is discarded as invalid.
 
@@ -102,7 +110,8 @@ no discharge at all. The inverter follows it (see [Current limits](#current-limi
 - Anything faster than the one-minute step of the energy manager, apart from the current limit.
 - The **lowest cell voltage**. A stack whose total voltage and SOC look fine while one cell is
   low is not noticed by the inverter. The battery protects that cell itself, first by its
-  current limit and finally by disconnecting.
+  current limit and finally by disconnecting. (Community Edition 1.1: the optional *Min cell
+  voltage* of Pylontech Protections uses it.)
 
 ## End of charge
 
@@ -132,7 +141,8 @@ allows.
 - The **highest cell voltage**. Charging continues at the allowed current while one cell runs
   ahead of the others; the battery has to pull its current limit down in time. Victron's
   systems, for comparison, lower the charge voltage themselves when the highest cell gets close
-  to its limit.
+  to its limit. (Community Edition 1.1: the optional *Max cell voltage* of Pylontech
+  Protections uses it.)
 - The battery's **over-voltage alarm**: for battery type PYLON the firmware does not even
   record this flag (it does for the other battery types that share the same code).
 
@@ -188,12 +198,14 @@ sent to the DSPs. Over- and under-temperature are recorded for both the "error" 
   *Max Discharge (A)* settings, no longer the battery's values. Whether the DSPs still run the
   battery in that state is their decision and not known from this firmware. In the emulator: a
   battery that reported 10 A and then went silent was offered 65 A after 60 seconds.
-- **Community Edition from 1.1:** with the fault set, 0 A is sent for charging and discharging
-  until the battery answers again (battery types with a BMS). In backup (EPS) operation this
-  means the load is dropped when the battery has been silent for a minute, where the vendor's
-  firmware would have carried on without the battery's limits: together with the 0 A the
-  DSPs are told that EPS is disabled, because EPS against a limit of 0 A ended in a permanent
-  fault on an inverter. Tried in the emulator only.
+- **Community Edition 1.1:** with the fault set, 0 A is sent for charging and discharging
+  until the battery answers again (battery types with a BMS). Together with the 0 A the DSPs
+  are told that EPS is disabled, because EPS against a limit of 0 A ended in a permanent fault
+  on an inverter; so without the grid the inverter waits and does not start backup operation
+  on a battery it cannot hear.
+  **Exception: backup (EPS) operation that is already running.** There the 0 A is not sent
+  and the limits are handled as in Sofar's firmware (the configured maxima), so that the
+  house is not cut off. Tried in the emulator only.
 
 ## Work modes
 
@@ -282,7 +294,8 @@ it away.
 
 - **The one-minute step** of the energy manager and the **10 A per second** ramp of the
   current limit: reactions are slow exactly where the cell voltage rises fastest.
-- **No reaction to alarms**: a battery that reports over-voltage is charged on.
+- **No reaction to alarms**: a battery that reports over-voltage is charged on (still so in
+  the Community Edition).
 - **Charge requests are ignored**: the battery cannot ask for the regular full charge that
   would keep its cells balanced. On standard Sofar units the scheduled full charge is switched
   off altogether.
@@ -296,32 +309,22 @@ it away.
   charging. A few tens of millivolts are normal; a spread that grows quickly near the end of a
   charge is the sign of drift.
 
-### What the Community Edition will do about it
+### What the Community Edition does about it
 
-**Improving these protections is the next goal of the Community Edition.** Planned, and not
-in any release yet:
-
-- end the charge by the **highest cell**, not only by the stack voltage: reduce the charge
-  current, and then the charge voltage, as the highest cell approaches its limit, the way
-  Victron's systems do with Pylontech batteries,
-- end the discharge by the **lowest cell** as well as by SOC,
-- **react to the battery's alarms and requests** that are ignored today,
-- react faster than once a minute where it matters.
-
-Any such change will be optional at first and documented here, with what was tested and how.
-
-**First step, in the source but not released and not yet tried on an inverter:
-"Pylontech Protections"** (in Community Extras). Off by default. The *Over(V)Protection*
-screen in the battery settings, which is Sofar's limit on the stack voltage, now says whether
-the per-cell protections are on and where to set them.
+**Community Edition 1.1 (in the source, no package published yet): "Pylontech Protections"**,
+in the Community Extras menu. Off by default. Described for users, with screenshots, in
+[upcoming.md](upcoming.md#pylontech-protections). The *Over(V)Protection* screen in the
+battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
+protections are on and where to set them.
 
 | Setting | Default | Effect |
 |---|---|---|
 | Max cell voltage | 3.550 V (3.400 .. 3.650) | when the highest cell reaches it, charging is blocked |
 | Min cell voltage | 3.145 V (2.900 .. 3.300) | when the lowest cell reaches it, discharging is blocked |
 
-- It acts as soon as the battery's cell frame arrives (about once a second), not in the
-  once-a-minute energy manager.
+- It acts when the battery's cell frame arrives (about once a second), not in the
+  once-a-minute energy manager. A block starts after three readings in a row at or beyond the
+  limit; readings that cannot be a cell voltage (below 2.0 V, above 4.5 V) are ignored.
 - "Blocked" means the current limit passed to the DSPs is set to 0. That is the same signal
   the battery itself uses to end a charge, so the DSPs handle it in normal operation.
 - A block is released when the cell is 0.100 V back inside the limit **and** 15 minutes have
@@ -329,8 +332,23 @@ the per-cell protections are on and where to set them.
   inverter would switch between charging and standby at the top.
 - It stands aside completely when it is switched off, when the battery type is not PYLON, and
   when the battery sends no cell data (older battery firmware, or RS485 instead of CAN).
-- In the emulator, charging stopped within 1.5 seconds of a cell reported at 3.560 V and
-  stayed stopped after the cell was back at 3.400 V.
+- While discharging is blocked, the DSPs are also told that EPS is disabled. In backup (EPS)
+  operation that is already running, a low cell does **not** stop the discharge: there the
+  battery's own BMS and Sofar's off-grid Discharge Depth remain the protection, as before.
+- Tested: the low-cell cut-off has been used on an inverter with one US2000C. The high-cell
+  side has run in the emulator only: with a cell reported at 3.560 V the charge limit sent to
+  the DSPs was 0 A about 2.5 seconds after the first such reading, and with the cell back at
+  3.400 V charging came back after 15 minutes.
+
+**Still planned, not in the source:**
+
+- reduce the charge current, and then the charge voltage, gradually as the highest cell
+  approaches its limit, the way Victron's systems do with Pylontech batteries (today the
+  charge is switched off and, 15 minutes later, on again),
+- **react to the battery's alarms and requests** that are ignored today,
+- shorten the once-a-minute step of Sofar's own rules where it matters.
+
+Any such change will be optional at first and documented here, with what was tested and how.
 
 ## What else this means in practice
 
@@ -341,8 +359,9 @@ the per-cell protections are on and where to set them.
 
 ## How sure is this
 
-- Everything here is read from the recovered source of the ARM firmware, which reproduces
-  Sofar's V3.60 machine code. The thresholds are the literal numbers in that code.
+- Everything about Sofar's behaviour is read from the recovered source of the ARM firmware,
+  which at release 1.0 reproduces Sofar's V3.60 machine code. The thresholds are the literal
+  numbers in that code.
 - The section on cell drift combines what the code does (certain: one SOC on CAN, the lowest
   on RS485, no SOC rule for the end of charge) with how a group of Pylontech modules reports
   itself (from systems in use; how exactly the master forms the group SOC and limit is not
@@ -369,6 +388,7 @@ the per-cell protections are on and where to set them.
 | Communication supervision | `task09.c` (`Task09_PeriodicJobs`) |
 | Data to the DSPs | `ilink_exchange.c` |
 | Battery events | `event_scan.c` |
+| Community Edition 1.1: Pylontech Protections, 0 A for a silent battery, the EPS rule | `firmware/gcc/port/ce_menu.c` (`CE_Prot_OnCells`, `CE_Prot_Clamp`, `CE_EpsModeForDsp`), called from `bmscan.c` and `ilink_exchange.c` |
 
 More detail on the protocol itself: [`firmware/docs/pylontech.md`](../firmware/docs/pylontech.md)
 and [`firmware/docs/battery_types.md`](../firmware/docs/battery_types.md).

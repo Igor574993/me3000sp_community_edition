@@ -39,12 +39,12 @@ The menu index is **not** the firmware value. Evidence per value:
 | 3 | not identified (own CAN handler `0x51260`) | - | - |
 | 4 | **General Lithium** (any other name in `0x35E`, SOFAR BMS CAN protocol) | `0x35E` with another name -> 4 | medium |
 | 5 | not identified (own CAN handler `0x52994`) | - | - |
-| 6 | not identified; uses UART2 (`FUN_0003dd34`) + `g_bmsOps.poll2` | Task09 | - |
+| 6 | not identified; uses UART2 (`likely_Pylon_LinkTest`) + `g_bmsOps.poll2` | Task09 | - |
 | other | no BMS (lead acid "DEFAULT" most likely) | Task09 "else": limits = configured maxima, no comm fault | low |
 
 ## Auto-detection
 The requested type (`0x10000408`) is written **only** by the CAN receive handlers; Task09 applies a
-change (`g_batTypeChangeReq` request -> `FUN_0003d318`, `FUN_00028e40`) and the setting lives at
+change (`g_batTypeChangeReq` request -> `BatType_CopyName`, `BatSet_SendToDsp`) and the setting lives at
 `0x10005120`. So connecting a battery that announces itself on CAN switches the inverter to the
 matching type. CAN messages from the expected battery clear `g_bmsCommLost` (no comm fault).
 
@@ -93,7 +93,7 @@ matching type. CAN messages from the expected battery clear `g_bmsCommLost` (no 
   ignores the return anyway). The semaphore is only posted in test mode or by UART2 RX, so the wait
   works as a 10-tick gap between frames.
 - `BmsCan_Poll2` (`0x4B358`, `g_bmsOps.poll2`): **the only thing that sets `testMode`**. Task09
-  calls it only for **battery type 6**, after the UART2 exchange (`FUN_0003dd34`), when
+  calls it only for **battery type 6**, after the UART2 exchange (`likely_Pylon_LinkTest`), when
   `g_dspParam39 & 0x80` and not `g_sofarFc46Value & 1`. It sets `testMode` = 1, sends
   `g_canTestFrame` (`0x305`, `00 01 .. 07`, 11-bit) and waits 120 ticks. If `BmsCan_OnRx` receives
   the same frame back (ID 0x305 + that data), it posts the semaphore: `g_bmsCommLost` = 0 and the
@@ -101,11 +101,11 @@ matching type. CAN messages from the expected battery clear `g_bmsCommLost` (no 
   is cleared again in both cases. So for type 6 the CAN link is checked by having the other end
   **echo** the 0x305 test frame. All other frames are ignored during that window.
 
-## Battery firmware update over CAN (not decompiled)
-`FUN_0001aa80` / `FUN_0001ac38` (both called from `FUN_00027164`) flash a **GTX5000S** battery from
+## Battery firmware update over CAN
+`BatUpg_FlashApp` / `BatUpg_FlashCore` (both called from `Menu_StartBmsUpdate`) flash a **GTX5000S** battery from
 the storage card: `0:/ES3000firmware/GTX5000S_APP*.bin` and `GTX5000S_CORE*.bin` respectively, with a
-`"%s(%d%%)"` progress display. The CAN senders behind them (`FUN_00050aa8`, `FUN_00050e20`,
-`FUN_00050e74`, `FUN_00050f48`, `FUN_00056410`) use 29-bit IDs built from bit fields of
+`"%s(%d%%)"` progress display. The CAN senders behind them (`BatUpg_ResendMissing`, `BatUpg_SendCmd7FD`,
+`BatUpg_SendBlockHdr`, `BatUpg_SendStart`, `BatUpg_SendCmd7FF`) use 29-bit IDs built from bit fields of
 `maybe_g_energyPending+0x1A8+0x85C`: an 11-bit field at bits 16..26 (0x7FE, 0x7FD, ...) and a 5-bit node
 number at bits 8..12. This is the only other user of `g_bmsOps.txMsg`.
 

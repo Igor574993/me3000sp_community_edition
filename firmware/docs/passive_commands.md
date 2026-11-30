@@ -21,10 +21,10 @@ State lives in `g_passive` (`PassiveCtrl_t` at `0x2007C278`).
 | `0x0101` discharge | W | mode 1, ctrlState 3, power = value if 0..3000 **else 3000**. Returns 3 if status bit 7 or sysFlags bit 6 is set, **but the mode is still applied** |
 | `0x0102` charge | W | mode 2, as discharge; returns 3 if status bit 6 is set (mode still applied) |
 | `0x0103` auto | `0x5555` or offset | mode 3, ctrlState 0, power 0; offset = 0 for `0x5555`, else value if \|value\| < 10000, else result 4 |
-| `0x0104` **remote timeout** | < 9999 | `cmd104Value = value`, saved to EEPROM (`0x1398` + backup `0x5398`). Allowed in any mode. Used by `Task09_PeriodicJobs`: in Passive mode, if no heartbeat / handled Modbus frame (`remoteAlive`) arrives for `cmd104Value` task-9 passes, the inverter **falls back to standby** (`mode = 0`), or calls `FUN_000250f4` when setting byte `0x10000EBB == 'F'`. `0xFFFF` disables the timeout. (Command parsing also tests `value == 0xFFFF`, which a signed 16-bit value can never equal; `-1` passes the `< 9999` test instead and is stored as `0xFFFF`.) |
+| `0x0104` **remote timeout** | < 9999 | `cmd104Value = value`, saved to EEPROM (`0x1398` + backup `0x5398`). Allowed in any mode. Used by `Task09_PeriodicJobs`: in Passive mode, if no heartbeat / handled Modbus frame (`remoteAlive`) arrives for `cmd104Value` task-9 passes, the inverter **falls back to standby** (`mode = 0`), or calls `WorkMode_Set` when setting byte `0x10000EBB == 'F'`. `0xFFFF` disables the timeout. (Command parsing also tests `value == 0xFFFF`, which a signed 16-bit value can never equal; `-1` passes the `< 9999` test instead and is stored as `0xFFFF`.) |
 | odd `0x105`..`0x119` | high word | `g_cmdLatch32 = value << 16` |
 | even `0x106`..`0x11A` | low word | `g_cmdLatch32 |= (uint16_t)value`, range check, store - table below |
-| `0x011B` | 0..2 | `ctrlState = value` (calls `FUN_0001cd4c` when changing to 2); else 3 |
+| `0x011B` | 0..2 | `ctrlState = value` (calls `PassiveCtrl_Snapshot` when changing to 2); else 3 |
 | `0x2201` heartbeat | `0x2202` or `0x5555` | `remoteAlive = 1`; else 4 |
 
 Unknown commands return 4.
@@ -49,7 +49,7 @@ Out-of-range set-points return 3 and are not stored.
 ## Result codes (Modbus path, src = 0)
 | Code | Meaning |
 |---|---|
-| 0 | OK. Also logged: `FUN_0004fdf4()`, then a 7-byte record (`0x2007C1E2`, `0x2007C1E4`, `0x2007C1E6` as big-endian 16-bit, then flags) to `FUN_0002430c(0, rec, 7)` |
+| 0 | OK. Then the energy manager runs at once (`EnergyMode_Run()`) and a 7-byte record (`0x2007C1E2`, `0x2007C1E4`, `0x2007C1E6` as big-endian 16-bit, then flags) is sent to the DSPs with `InternalLink_SendLocked(0, rec, 7)` |
 | 1 | not in Passive mode |
 | 3 | blocked, or set-point out of range |
 | 4 | invalid value or unknown command |
