@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -154,7 +155,7 @@ void Settings_LoadAll(void)
 		Ee_Load13BC();
 		Pcc_ResetRam();
 		Pcc_LoadAll();
-		if (g_storageMode == 3) {
+		if (g_storageMode == WORKMODE_PASSIVE) {
 			g_sysFlags.b.f2_5 = 0;
 			g_sysFlags.b.f2_6 = 0;
 			maybe_g_dspCmdMode = 1;

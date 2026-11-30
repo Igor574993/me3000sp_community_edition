@@ -470,7 +470,7 @@ void Comm_BaudUpDown(void)
 void WorkMode_ApplyAuto(void)
 {
 	g_menuSel = 0;
-	if (!WorkMode_Set(0))
+	if (!WorkMode_Set(WORKMODE_AUTO))
 		Msg_SetOk();
 	else
 		Msg_SetDisabled();
@@ -492,7 +492,7 @@ extern int CE_Timing_KeepDigits(void);
 void WorkMode_ApplyTiming(void)
 {
 	g_menuSel = 0;
-	if (!WorkMode_Set(2))
+	if (!WorkMode_Set(WORKMODE_TIMING))
 		Msg_SetOk();
 	else
 #ifndef __CC_ARM
@@ -515,7 +515,7 @@ void WorkMode_ApplyTou(void)
 	g_menuSel = 0;
 	g_menu[0].ok = g_menu[0].back = Menu_WorkMode;
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
-	if (!WorkMode_Set(1))
+	if (!WorkMode_Set(WORKMODE_TIME_OF_USE))
 		Msg_SetOk();
 	else
 		Menu_WorkMode();
@@ -686,7 +686,7 @@ void PeakShave_Apply(void)
 	} else {
 		g_peakShave.dischargeThresh = g_numEdit.value;
 		if (!PeakShave_SendToDsp(1)) {
-			WorkMode_Set(4);
+			WorkMode_Set(WORKMODE_PEAK_SHAVING);
 			Msg_SetOk();
 		} else {
 			Msg_SetDisabled();

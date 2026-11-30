@@ -1632,7 +1632,7 @@ static uint8_t CE_Force_Find(void)
 	uint16_t soc = STAT_U16(0x58), volt = STAT_U16(0x56);
 	char *p = s_reasonLine;
 
-	if (g_bms.batteryType != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == 1 && g_unk_2007c1b2 == 0))
+	if (g_bms.batteryType != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == WORKMODE_TIME_OF_USE && g_unk_2007c1b2 == 0))
 		return 0;
 	if (*(volatile uint16_t *)&maybe_g_forceChargeState[1])
 	{
@@ -1675,7 +1675,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	uint16_t soc = STAT_U16(0x58);           /* the SOC Sofar's rules use */
 	uint16_t depth = BMS_U16(0x14);          /* Discharge Depth (on-grid), % */
 	uint8_t chg = cmd == 3 || (gridChg && chgW);                  /* charging is asked for */
-	uint8_t touHold = mode == 1 && g_unk_2007c1b2 == 0;           /* a time-of-use rule is active */
+	uint8_t touHold = mode == WORKMODE_TIME_OF_USE && g_unk_2007c1b2 == 0;           /* a time-of-use rule is active */
 	uint16_t limChg = 1, limDis = 1;
 	uint32_t now = OSTime;
 	uint8_t lim = (uint8_t)CE_Reason_Limits(&limChg, &limDis);
@@ -1703,18 +1703,18 @@ static const char *CE_Reason_Find(uint8_t held)
 		r = "Max Charge(A) is 0";
 	else if (CE_Force_Find())
 		r = s_reasonLine;
-	else if (mode == 2 && cmd == 1)
+	else if (mode == WORKMODE_TIMING && cmd == 1)
 		r = "Timing: outside windows";
-	else if (mode == 2 && ((cmd == 2 && disW == 0) || (cmd == 3 && chgW == 0)))
+	else if (mode == WORKMODE_TIMING && ((cmd == 2 && disW == 0) || (cmd == 3 && chgW == 0)))
 		r = "Timing: power is 0 W";
 	else if (touHold && noDis && !gridChg)
 		r = "Time-of-use rule: hold";
-	else if (mode == 3 && cmd == 1)
+	else if (mode == WORKMODE_PASSIVE && cmd == 1)
 		r = "Passive: standby command";
 
 	/* power is asked for, nothing above is in the way, and still standby after two minutes of
 	 * looking (a pause in the refreshes of this screen starts them again) */
-	if (r || held || now - lastTick > 5 * OS_TICKS_PER_SEC || (mode != 2 && mode != 3) || gridChg
+	if (r || held || now - lastTick > 5 * OS_TICKS_PER_SEC || (mode != WORKMODE_TIMING && mode != WORKMODE_PASSIVE) || gridChg
 	    || !((cmd == 2 && disW && !noDis) || (cmd == 3 && chgW)))
 		readyTick = now;
 	else if (now - readyTick >= READY_TICKS)

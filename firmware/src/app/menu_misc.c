@@ -1,6 +1,7 @@
 /* Small menu handlers (Back from pages). */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 #define u8 uint8_t
 
 extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
@@ -187,7 +188,7 @@ void WorkMode_SelectPassive(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 	LCD_Clear();
-	WorkMode_Set(3);
+	WorkMode_Set(WORKMODE_PASSIVE);
 	Msg_SetOk();
 }
 
@@ -514,7 +515,7 @@ extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 void EpsMode_Ok(void)
 {
 	g_menuSel = g_menuLast = 0;
-	if (g_storageMode == 3)
+	if (g_storageMode == WORKMODE_PASSIVE)
 	{
 		LCD_Clear();
 		LCD_DrawText(0, 3, g_txtSetDisable[g_language], 0);

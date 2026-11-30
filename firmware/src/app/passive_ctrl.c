@@ -3,6 +3,7 @@
  * (src != 0, likely the WiFi/remote path) which gets an alternative set of result codes.
  * See docs/passive_commands.md. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 typedef struct
 {
@@ -82,7 +83,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 
 	if ((cmd != 0x104) && (cmd != 0x2201))
 	{
-		if (g_storageMode != 3)
+		if (g_storageMode != WORKMODE_PASSIVE)
 		{
 			ret = 1;
 			return ret;

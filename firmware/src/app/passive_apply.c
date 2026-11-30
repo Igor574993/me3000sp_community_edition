@@ -2,6 +2,7 @@
  * manager: maybe_g_dspCmdMode = 1 standby / 2 discharge / 3 charge / 0 auto, power to
  * g_dspDischargePowerW (discharge) or g_dspChargePowerW (charge), auto offset to g_dspPowerOffsetW. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -16,7 +17,7 @@ extern void PassiveCtrl_Apply(void);
 
 void EnergyMode_PassiveApply(void)
 {
-	if (g_storageMode != 3 || g_sysFlags.b2.hold)
+	if (g_storageMode != WORKMODE_PASSIVE || g_sysFlags.b2.hold)
 		return;
 	PassiveCtrl_Apply();
 	switch (g_passive.mode) {

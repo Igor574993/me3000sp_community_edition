@@ -499,7 +499,7 @@ void Task09_PeriodicJobs(void)
 	}
 
 	/* Passive mode remote-control timeout (passive command 0x104). */
-	if (g_storageMode == 3)
+	if (g_storageMode == WORKMODE_PASSIVE)
 	{
 		if ((g_passive.remoteAlive == 1) || (g_passive.cmd104Value == 0xFFFF))
 		{

@@ -1,5 +1,6 @@
 /* Energy manager entry and Task07 (RS485 Modbus master / meter / DRM inputs). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -26,19 +27,19 @@ void EnergyMode_Run(void)
 {
 	g_ceEnergyRan = 1;
 	if (!g_stateFlags.b6.inhibit) {
-		if (g_storageMode != g_storageModePrev && g_storageMode == 0) {
+		if (g_storageMode != g_storageModePrev && g_storageMode == WORKMODE_AUTO) {
 			g_sysFlags.b2.hold = 0;
 			g_sysFlags.b2.f6 = 0;
 			g_dspPowerOffsetW = g_dspChargePowerW = g_dspDischargePowerW = maybe_g_dspCmdMode = 0;
 		}
 		g_storageModePrev = g_storageMode;
-		if (g_storageMode == 1)
+		if (g_storageMode == WORKMODE_TIME_OF_USE)
 			EnergyMode_1();
-		else if (g_storageMode == 2)
+		else if (g_storageMode == WORKMODE_TIMING)
 			EnergyMode_2();
-		else if (g_storageMode == 3)
+		else if (g_storageMode == WORKMODE_PASSIVE)
 			EnergyMode_Passive();
-		else if (g_storageMode == 4)
+		else if (g_storageMode == WORKMODE_PEAK_SHAVING)
 			EnergyMode_4();
 		else
 			EnergyMode_0();

@@ -3,6 +3,7 @@
  * mode (0x3E, <= 4) and the 4 time-of-use slots (0x1200 + 36 i); bad values are reset and
  * written back to both copies */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -83,13 +84,13 @@ void likely_StorageCfg_Load(void)
 	}
 	if (Eeprom_Read(&mode, 0x3E, 1)) {
 		if (Eeprom_Read(&mode, 0x403E, 1)) {
-			g_storageMode = 0;
+			g_storageMode = WORKMODE_AUTO;
 			StorageMode_SaveIfChanged();
 		}
 	} else {
 		g_storageMode = mode;
-		if (g_storageMode > 4) {
-			g_storageMode = 0;
+		if (g_storageMode > WORKMODE_PEAK_SHAVING) {
+			g_storageMode = WORKMODE_AUTO;
 			StorageMode_SaveIfChanged();
 		}
 	}

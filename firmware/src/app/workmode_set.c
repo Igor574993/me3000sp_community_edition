@@ -2,6 +2,7 @@
  * enabled), 2 Timing (store the 6 timing values when they check out), 3 Passive, 4 Peak Shaving.
  * Returns 1 when refused. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -24,7 +25,7 @@ u8 WorkMode_Set(u8 mode)
 {
 	u8 i;
 	u8 err = 0;
-	if (mode == 0) { } else if (mode == 1) {
+	if (mode == WORKMODE_AUTO) { } else if (mode == WORKMODE_TIME_OF_USE) {
 		err = 1;
 		for (i = 0; i < 4; i++) {
 			if (g_touSchedule[i].en)
@@ -32,7 +33,7 @@ u8 WorkMode_Set(u8 mode)
 			Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36, 36);
 			Eeprom_Write(&g_touSchedule[i], (u16)(0x1200 + i * 36) + 0x4000, 36);
 		}
-	} else if (mode == 2) {
+	} else if (mode == WORKMODE_TIMING) {
 		if (maybe_Timing_CheckWindows()) {
 			g_timingCfg[0].val = g_tmChgStart;
 			g_timingCfg[1].val = g_tmChgEnd;
@@ -47,18 +48,18 @@ u8 WorkMode_Set(u8 mode)
 		} else {
 			err = 1;
 		}
-	} else if (mode == 3) {
-		if (g_storageMode != 3) {
+	} else if (mode == WORKMODE_PASSIVE) {
+		if (g_storageMode != WORKMODE_PASSIVE) {
 			g_passive.unk00 = g_storageMode;
 			g_passive.mode = 0;
 		}
-	} else if (mode == 4) {
+	} else if (mode == WORKMODE_PEAK_SHAVING) {
 		PeakShave_Save();
 	} else {
 		err = 1;
 		return 1;
 	}
-	if (mode != 4 && PeakShave_SendToDsp(0))
+	if (mode != WORKMODE_PEAK_SHAVING && PeakShave_SendToDsp(0))
 		err = 1;
 	if (!err) {
 		g_storageMode = mode;
