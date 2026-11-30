@@ -5,7 +5,8 @@ usage: release.py [--check] [--layout islands|plain]
 1. builds the image with the free toolchain (gccbuild --opt Og --link),
 2. with --check also runs the static pre-flash checks (-O0 build, flashcheck, uninitcheck) and
    stops if one of them fails,
-3. writes one package into ..\release\ (folder + zip):
+3. writes the firmware package into ..\release\ (folder + zip), and next to it the emulator
+   as a zip of its own:
 
    ME3000SP_CE_v<version>            for every inverter
        ES3000firmware\ARM.hex        the Community Edition as Intel hex (the inverter takes this one)
@@ -19,6 +20,10 @@ usage: release.py [--check] [--layout islands|plain]
 
    An inverter that already runs a Community Edition (1.1 or later) with both DSPs on V3.60
    recognises the image by the marker at its end and offers to leave the DSP update out.
+
+   ME3000SP_CE_v<version>_emulator.zip   not for the SD card: the emulator (..\emulator: gui.py,
+       headless.py, emu\) with this image and its symbols (firmware\ARM.bin, ARM.sym) and a
+       start script, to try the firmware on a PC without an inverter. Needs Python 3 only.
 
 The version comes from gcc/version.h (ME3K_CE_VERSION); the build date on the boot screen is the
 compile date. Standard library only; one build, no loops.
@@ -84,6 +89,52 @@ If the screen stays dead after the update
 Go back
   Do the same with the vendor's firmware package.
 """
+
+
+EMU_README = """ME3000SP Community Edition v{ver} - emulator
+
+Runs the Community Edition firmware on a PC, without an inverter: the front panel (display,
+the four keys, the three LEDs), with a simulated power stage and a simulated Pylontech battery.
+Nothing here goes onto the SD card of an inverter; the firmware package is the other zip.
+
+Needs Python 3 (standard library only; the window uses tkinter, which the Windows and macOS
+installers of python.org include; on Linux install the package python3-tk).
+
+Start
+  Windows:        run.cmd            (or:  python gui.py --image firmware\\ARM.bin)
+  Linux, macOS:   sh run.sh          (or:  python3 gui.py --image firmware/ARM.bin)
+  Without a window:  python headless.py 15 --image firmware/ARM.bin --png screen.png
+
+Keys: arrows = Up / Down, Enter = OK, Esc = Back. The first key after a while only switches the
+backlight on. The first start runs the set-up wizard of the firmware (time, country, battery
+type); its settings are kept in eeprom.bin next to the scripts.
+Passwords: 0001 for the user menus (Up OK Up OK Up OK Up Up OK), 0715 for Software Update.
+
+What it is and what it is not: README.md. In short: the firmware is the real machine code, the
+inverter around it is a model. Do not judge from the emulator how a real inverter behaves.
+
+The emulator with its tests and the source of the firmware are in the project repository.
+"""
+
+EMU_FILES = ("gui.py", "headless.py", "README.md")
+
+
+def emulator_zip(rel, ver, image, sym):
+    """<release>/ME3000SP_CE_v<ver>_emulator.zip: the emulator with this image, ready to start."""
+    emu = ROOT / "emulator"
+    top = "ME3000SP_CE_v%s_emulator/" % ver
+    zpath = rel / ("ME3000SP_CE_v%s_emulator.zip" % ver)
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in EMU_FILES:
+            z.write(emu / n, top + n)
+        for f in sorted((emu / "emu").glob("*.py")):          # the sources only: no caches, no local state
+            z.write(f, top + "emu/" + f.name)
+        z.writestr(top + "firmware/ARM.bin", image)
+        z.write(sym, top + "firmware/ARM.sym")
+        z.writestr(top + "run.cmd", "@echo off\r\ncd /d \"%~dp0\"\r\npython gui.py --image firmware\\ARM.bin %*\r\n")
+        z.writestr(top + "run.sh", "#!/bin/sh\ncd \"$(dirname \"$0\")\"\nexec python3 gui.py --image firmware/ARM.bin \"$@\"\n")
+        z.writestr(top + "README.txt", EMU_README.format(ver=ver))
+    return zpath
 
 
 def version():
@@ -157,6 +208,8 @@ def main():
         for f in files + ["SHA256SUMS.txt"]:
             z.write(out / f, f)
     print("package  %s  (%s)" % (zpath, ", ".join(content)))
+    zpath = emulator_zip(rel, ver, image, built / "ARM.sym")
+    print("emulator %s  (the emulator with ARM.bin and ARM.sym; not for the SD card)" % zpath)
     return 0
 
 

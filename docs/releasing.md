@@ -14,10 +14,12 @@
    ```
    Result:
    ```
-   release/ME3000SP_CE_v<version>.zip      the package: ARM.hex, ARM.bin + the vendor's V3.60 DSPM.bin, DSPS.bin
-   release/ME3000SP_CE_v<version>/         the same, unpacked: ES3000firmware/, README.txt, SHA256SUMS.txt
+   release/ME3000SP_CE_v<version>.zip            the firmware package: ARM.hex, ARM.bin + the vendor's V3.60 DSPM.bin, DSPS.bin
+   release/ME3000SP_CE_v<version>/               the same, unpacked: ES3000firmware/, README.txt, SHA256SUMS.txt
+   release/ME3000SP_CE_v<version>_emulator.zip   the emulator with this image and its symbols, ready to start; not for the SD card
    ```
-   There is one package for every inverter: see "The package" in [flashing.md](flashing.md).
+   There is one firmware package for every inverter: see "The package" in
+   [flashing.md](flashing.md).
 5. **Try the packaged image** in the emulator:
    ```
    python emulator/gui.py --image release/ME3000SP_CE_v<version>/ES3000firmware/ARM.bin
@@ -28,15 +30,16 @@
    git commit -am "Release <version>"
    git tag v<version>
    git push origin main v<version>
-   gh release create v<version> release/ME3000SP_CE_v<version>.zip --title "ME3000SP Community Edition <version>" --notes-file <notes>
+   gh release create v<version> release/ME3000SP_CE_v<version>.zip release/ME3000SP_CE_v<version>_emulator.zip --title "ME3000SP Community Edition <version>" --notes-file <notes>
    ```
    Say in the release notes what is new and whether the image has run on hardware.
 
 Notes:
-- `release/` is not in git; the zip is attached to the GitHub release.
-- The packaged image runs in the emulator as it is (the islands layout keeps the functions the
-  emulator replaces at their V360 addresses). A build of your own also writes `ARM.sym` next
-  to `ARM.bin`; with it the emulator shows names in traces.
+- `release/` is not in git; the two zips are attached to the GitHub release.
+- The emulator zip holds `emulator/gui.py`, `headless.py`, `emu/` and the emulator's README,
+  the image with its symbol file (`firmware/ARM.bin`, `ARM.sym`) and a start script (`run.cmd`,
+  `run.sh`). It runs from any folder with Python 3 alone and contains none of the vendor's
+  files. Try it once from a folder outside the repository before publishing.
 - The boot screen shows the compile date, so the image is reproducible only on the same day
   with the same compiler version. The published zip is the reference; its SHA-256 is in
   `SHA256SUMS.txt`.

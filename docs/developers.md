@@ -24,7 +24,8 @@ Needs Python 3 (standard library only) and the
 build.cmd            (Windows)        ./build.sh           (Linux, macOS, Git Bash)
 ```
 
-This builds the image, runs the static checks and writes the release package into `release/`.
+This builds the image, runs the static checks and writes the release package and the
+emulator zip into `release/`.
 
 Try the result without hardware:
 

@@ -15,6 +15,8 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   runs a Community Edition 1.1 or later with both DSPs on V3.60 recognises the image by its
   marker and offers to skip the DSP update itself (below). On an inverter with Sofar's V3.60
   or Community Edition 1.0 the DSPs are rewritten with the V3.60 firmware they already hold.
+- `ME3000SP_CE_v1.1_emulator.zip` (not for the SD card): the emulator with this image and its
+  symbols, with a start script, to try the firmware on a PC with Python 3.
 - Hardware: release 1.0 and test builds of 1.1 have run on one inverter (V1 hardware). Used
   there: the display fix, the Timing mode fix, Pylontech Details, the low-cell cut-off of
   Pylontech Protections, Pause Battery Current. Everything else in this list has run in the

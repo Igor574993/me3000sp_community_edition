@@ -152,6 +152,15 @@ More: [recovery without the application](docs/flashing.md#recovery-without-the-a
 (SWD probe, serial loader), [what was verified and what was not](docs/verification.md),
 [changes in this release](CHANGELOG.md).
 
+## Try it without an inverter
+
+The [releases page](../../releases) also has `ME3000SP_CE_v1.1_emulator.zip`: the emulator of
+this project with the 1.1 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
+`sh run.sh`; it needs Python 3 and nothing else. It shows the front panel (display, keys, LEDs)
+with a simulated power stage and battery, so you can walk through the menus before you decide
+to flash. It is a model, not the inverter: do not judge from it how a real device behaves.
+That zip is not for the SD card.
+
 ## More for users
 
 | | |
