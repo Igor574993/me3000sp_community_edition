@@ -5,6 +5,7 @@
  * Returns 0 = done, 3 = file error, 4 = no start answer, 5 / 6 / 7 = handshake failed,
  * 8 = record not acknowledged (4 tries). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -100,9 +101,9 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 			Uart1_Send(UART1, k_dspUpgEof, 6);
 			if (DspUpg_RxAnswer() != 0) {
 				if (path[0x13] == 'S')
-					LCD_DrawTextAligned(1, 0, DSP2_ROW, g_txtUpdatingDsp2[g_language], 0);
+					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP2_ROW, g_txtUpdatingDsp2[g_language], 0);
 				else
-					LCD_DrawTextAligned(1, 0, DSP1_ROW, g_txtUpdatingDsp1[g_language], 0);
+					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP1_ROW, g_txtUpdatingDsp1[g_language], 0);
 				g_fileStat = file.fsize;
 				remain = g_fileStat;
 				addr = 0x3E8000;

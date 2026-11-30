@@ -252,30 +252,30 @@ void Menu_PccStatus(void)
 	g_menu[0].down = Menu_Nop;
 	LCD_DrawText(0, 0, ((const char *(*)[10])g_txtPccLockFlagClear)[1][g_language], 0);
 	if (PCC_B(0xA) == 0) {
-		LCD_DrawTextAligned(1, 0, 3, "Normal state", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Normal state", 0);
 	} else if (PCC_B(0xA) == 1) {
-		LCD_DrawTextAligned(1, 0, 3, "Critical state", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Critical state", 0);
 	} else if (PCC_B(0xA) == 2) {
-		LCD_DrawTextAligned(1, 0, 3, "Low power state", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Low power state", 0);
 	} else if (PCC_B(0xA) == 3) {
-		LCD_DrawTextAligned(1, 0, 3, "Fault state", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Fault state", 0);
 		if (PCC_B(0xB) & 1)
-			LCD_DrawTextAligned(1, 0, 4, "Communication fault", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "Communication fault", 0);
 		else if ((PCC_B(0xB) & 2) == 2)
-			LCD_DrawTextAligned(1, 0, 4, "Internal fault", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "Internal fault", 0);
 		else
-			LCD_DrawTextAligned(1, 0, 4, "External fault", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "External fault", 0);
 	} else {
-		LCD_DrawTextAligned(1, 0, 3, "Status error", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Status error", 0);
 	}
 	if (PCC_B(0) & 0x10)
-		LCD_DrawTextAligned(1, 0, 5, "Lock Status", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "Lock Status", 0);
 	else
-		LCD_DrawTextAligned(1, 0, 5, "               ", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "               ", 0);
 	if (PCC_B(0x2C) < 4 && PCC_B(7) == 0) {
 		sprintf(buf, "Resettable number:%d", 3 - PCC_B(0x2C));
-		LCD_DrawTextAligned(1, 0, 6, buf, 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, buf, 0);
 	} else {
-		LCD_DrawTextAligned(1, 0, 6, "No  reset  times\t  ", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "No  reset  times\t  ", 0);
 	}
 }

@@ -705,7 +705,7 @@ void CountryList_Up(void)
 	u8 row = 3;
 	maybe_NumEdit_StepCodes(12, row + 1, 1, "");
 	LCD_DrawText(0, row, "                           ", 0);
-	LCD_DrawTextAligned(1, 0, row, g_txtCountries[g_numEdit.value], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
 
 /* 0x2A524: clone of Menu_BackToSettingsList (tools/clonegen.py) */
@@ -744,7 +744,7 @@ void CountryList_Down(void)
 	u8 row = 3;
 	maybe_NumEdit_StepCodes(12, row + 1, 0, "");
 	LCD_DrawText(0, row, "                           ", 0);
-	LCD_DrawTextAligned(1, 0, row, g_txtCountries[g_numEdit.value], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
 
 extern u8 g_countryCode;
@@ -770,7 +770,7 @@ void Menu_SetCountry(void)
 	g_numEdit.value = g_countryCode;
 	NumEdit_Step(12, row + 1, 4, "");
 	LCD_DrawText(0, row, "                           ", 0);
-	LCD_DrawTextAligned(1, 0, row, g_txtCountries[g_numEdit.value], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
 extern u8 g_ctrl81S1;
 extern const char *g_txt81S1[][10];   /* 0x2007CB98 "Enable 81.S1" / "Disable 81.S1" */

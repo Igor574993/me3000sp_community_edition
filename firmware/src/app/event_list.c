@@ -1,6 +1,7 @@
 /* Event list pages (0x1D688): 8 events per page "NN: ID xxx <text>" from the event records. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -42,7 +43,7 @@ void EventList_Draw(void)
 	LCD_Clear();
 	if (g_eventRecCount == 0)
 	{
-		LCD_DrawTextAligned(1, 0, 3, g_txtNoEvents[g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, g_txtNoEvents[g_language], 0);
 		return;
 	}
 	OSMutexPend(g_mtx3, 0, &err);
@@ -120,7 +121,7 @@ void EventList_DrawActive(void)
 	LCD_Clear();
 	if (maybe_g_activeEvents.count == 0)
 	{
-		LCD_DrawTextAligned(1, 0, 3, g_txtNoEvents[g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, g_txtNoEvents[g_language], 0);
 		return;
 	}
 	LCD_DrawText(0, 0, g_txtSysInfo[g_language], 0);

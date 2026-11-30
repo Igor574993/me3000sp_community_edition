@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -35,7 +36,7 @@ void Msg_InputPassword(void)
 {
 	u8 row = 3;
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, row, g_txtInputPassword[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInputPassword[g_language], 0);
 }
 
 extern u16 g_pfTime;
@@ -136,7 +137,7 @@ void Msg_SetOk(void)
 {
 	u8 row = 3;
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, row, g_txtSuccess[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSuccess[g_language], 0);
 }
 
 /* 0x21EE0: clone of Msg_InputPassword (tools/clonegen.py) */
@@ -145,6 +146,6 @@ void Msg_SetDisabled(void)
 {
 	u8 row = 3;
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, row, g_txtFail[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtFail[g_language], 0);
 }
 

@@ -1274,10 +1274,10 @@ void Menu_PeakShaveThresh(void)
 	g_numEdit.apply = PeakShave_Apply;
 	g_numEdit.dec = 0;
 	LCD_DrawText(0, 0, g_txtWorkMode[4][g_language], 0);
-	LCD_DrawTextAligned(1, 0, g_numEdit.row + 2, g_unk_2007ca08[4][g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_numEdit.row + 2, g_unk_2007ca08[4][g_language], 0);
 	g_numEdit.value = g_peakShave.dischargeThresh;
 	NumEdit_Step(g_numEdit.col, g_numEdit.row + 3, 6, g_numEdit.unit);
-	LCD_DrawTextAligned(1, 0, g_numEdit.row - 1, g_unk_2007ca08[3][g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_numEdit.row - 1, g_unk_2007ca08[3][g_language], 0);
 	g_numEdit.value = g_peakShave.chargeThresh;
 	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
 }

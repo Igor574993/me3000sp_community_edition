@@ -131,7 +131,7 @@ static void CE_Reboot_Do(void)
 	uint8_t i;
 
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, 3, "Rebooting...", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Rebooting...", 0);
 	for (i = 0; i < 200 && g_energySaveBusy; i++)        /* let a running save finish (max 2 s) */
 		OSTimeDly(1);
 	CE_BatteryIdleBeforeReset(1, 5);
@@ -150,14 +150,14 @@ static void CE_Reboot_Ask(void)
 	g_menu[0].ok = CE_Reboot_Do;
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, 2, "Reboot Device?", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, "Reboot Device?", 0);
 	if (CE_InEps())                          /* the DSPs go on alone while the controller restarts */
 	{
-		LCD_DrawTextAligned(1, 0, 3, "EPS operation is running:", 0);
-		LCD_DrawTextAligned(1, 0, 4, "the backup may drop out", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "EPS operation is running:", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "the backup may drop out", 0);
 	}
-	LCD_DrawTextAligned(1, 0, 5, "OK: reboot", 0);
-	LCD_DrawTextAligned(1, 0, 6, "Back: cancel", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "OK: reboot", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "Back: cancel", 0);
 }
 
 /* ---- Remember Password ----
@@ -281,7 +281,7 @@ static void CE_Msg(const char *text)
 	g_menu[0].back = g_menu[0].ok = Menu_Back;
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, 3, text, 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, text, 0);
 }
 
 /* the password screen accepted the entry: keep it */
@@ -375,7 +375,7 @@ static void CE_PwdMenu(void)
 
 	CE_List_Show(CE_PwdMenu, items, sizeof items / sizeof items[0], CE_PwdMenu_Back);
 	CE_Pwd_Load();                           /* status line below the list */
-	LCD_DrawTextAligned(1, 0, 4, s_pwdState == 2 ? "Password is remembered" : "No password remembered", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, s_pwdState == 2 ? "Password is remembered" : "No password remembered", 0);
 }
 
 static void CE_PwdMenu_Open(void)
@@ -675,19 +675,19 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	s_pylShown = kind;
 	if (msg)
 	{
-		LCD_DrawTextAligned(1, 0, 2, msg, 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, msg, 0);
 		if (kind == 3)
 		{
-			LCD_DrawTextAligned(1, 0, 4, "This screen needs battery", 0);
-			LCD_DrawTextAligned(1, 0, 5, "type PYLON (Settings,", 0);
-			LCD_DrawTextAligned(1, 0, 6, "Battery Parameter).", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "This screen needs battery", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "type PYLON (Settings,", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "Battery Parameter).", 0);
 		}
 		else
 		{
-			LCD_DrawTextAligned(1, 0, 4, "No CAN frame received.", 0);
-			LCD_DrawTextAligned(1, 0, 5, "Check the CAN cable. If", 0);
-			LCD_DrawTextAligned(1, 0, 6, "it is fine, the battery", 0);
-			LCD_DrawTextAligned(1, 0, 7, "may need newer firmware.", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "No CAN frame received.", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "Check the CAN cable. If", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "it is fine, the battery", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 7, "may need newer firmware.", 0);
 		}
 		return;
 	}
@@ -1389,17 +1389,17 @@ static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
  * update would be one more way to leave the inverter half updated. */
 void CE_Update_DrawHint(void)
 {
-	LCD_DrawTextAligned(1, 0, 6, "Screen dead after update?", 0);
-	LCD_DrawTextAligned(1, 0, 7, "Turn off BOTH AC and BAT,", 0);
-	LCD_DrawTextAligned(1, 0, 8, "wait 5 minutes, turn on.", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "Screen dead after update?", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 7, "Turn off BOTH AC and BAT,", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 8, "wait 5 minutes, turn on.", 0);
 }
 
 /* After the DSP part, when a DSP reported a failure (not when its file was just missing) */
 void CE_Update_DspFailNote(void)
 {
 	LCD_DrawText(0, 0, "                           ", 0);   /* "Start Update" has done its job */
-	LCD_DrawTextAligned(1, 0, 0, "DSP failures are common:", 0);
-	LCD_DrawTextAligned(1, 0, 1, "run the same update again", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "DSP failures are common:", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, "run the same update again", 0);
 }
 
 #define CE_NO_ROW 9                          /* row >= this: say nothing on the screen */
@@ -1431,7 +1431,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 		return;
 	}
 	if (row < CE_NO_ROW)
-		LCD_DrawTextAligned(1, 0, row, "Stopping battery current", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, "Stopping battery current", 0);
 	for (i = 0; i < 20 && (calm < 2 || i < 3); i++)
 	{
 		OSTimeDly(OS_TICKS_PER_SEC);
@@ -1439,7 +1439,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 		calm = (w > -50 && w < 50) ? (uint8_t)(calm < 200 ? calm + 1 : calm) : 0;   /* two readings in a row */
 	}
 	if (row < CE_NO_ROW)
-		LCD_DrawTextAligned(1, 0, row, calm >= 2 ? "Battery current is zero " : "Battery current not zero", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, calm >= 2 ? "Battery current is zero " : "Battery current not zero", 0);
 	CE_LinkQuiet(busy, wasBusy);
 }
 
@@ -1836,9 +1836,9 @@ int CE_Home_StatusText(void)
 			return 0;
 		}
 		if (own != state + 1)
-			LCD_DrawTextAligned(1, 0, 0, "                   ", 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "                   ", 0);
 		own = (uint8_t)(state + 1);
-		LCD_DrawTextAligned(1, 0, 0, g_txtEps[state ? state + 2 : 1][g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[state ? state + 2 : 1][g_language], 0);
 		return 1;
 	}
 	own = 0;
@@ -1846,10 +1846,10 @@ int CE_Home_StatusText(void)
 		return 0;
 	if (s_pauseOn)
 	{
-		LCD_DrawTextAligned(1, 0, 0, "Standby (paused)   ", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "Standby (paused)   ", 0);
 		return 1;
 	}
-	LCD_DrawTextAligned(1, 0, 0, low ? "Standby (low cell) " : "Standby (high cell)", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, low ? "Standby (low cell) " : "Standby (high cell)", 0);
 	return 1;
 }
 

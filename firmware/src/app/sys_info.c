@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -25,7 +26,7 @@ void SystemInfo_Draw(void)
 	if (g_accessLevel >= 2)
 	{
 		sprintf(buf, "%s(%d)", g_txtMainMenu[2][g_language], col);
-		LCD_DrawTextAligned(1, 0, 0, buf, 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, buf, 0);
 		MemZero(buf, 0x1C);
 		Info_DrawFwVersion(buf);
 		Info_LabelValue(g_txtSysInfo[13][g_language], buf, col, row++);

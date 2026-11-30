@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdio.h>
+#include "me3k_enums.h"
 #define u8 uint8_t
 extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
 
@@ -13,16 +14,16 @@ void Info_LabelValue(const char *label, const char *val, u8 flag, u8 n)
 	if (flag)
 	{
 		sprintf(buf, "%s:", label);
-		LCD_DrawTextAligned(0, 0, row, buf, 0);
+		LCD_DrawTextAligned(ALIGN_LEFT, 0, row, buf, 0);
 		sprintf(buf, "%s", val);
-		LCD_DrawTextAligned(2, 0, row + 1, buf, 0);
+		LCD_DrawTextAligned(ALIGN_RIGHT, 0, row + 1, buf, 0);
 	}
 	else
 	{
 		sprintf(buf, "%s:", label);
-		LCD_DrawTextAligned(0, 0, row, buf, 0);
+		LCD_DrawTextAligned(ALIGN_LEFT, 0, row, buf, 0);
 		sprintf(buf, "%s", val);
-		LCD_DrawTextAligned(2, 0, row + 1, buf, 0);
+		LCD_DrawTextAligned(ALIGN_RIGHT, 0, row + 1, buf, 0);
 	}
 }
 

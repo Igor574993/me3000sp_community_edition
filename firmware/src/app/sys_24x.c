@@ -460,7 +460,7 @@ void Dsp_UpdateBothFromSd(void)
 	if (Dsp_NoFileOnCard(k_pathDspMHex, k_pathDspMBin))
 	{
 		LCD_DrawText(0, row, "                           ", 0);
-		LCD_DrawTextAligned(1, 0, row, CE_Update_SkipDsp() ? "DSP1 skipped (up to date)" : "DSP1 skipped (no file)", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, CE_Update_SkipDsp() ? "DSP1 skipped (up to date)" : "DSP1 skipped (no file)", 0);
 	}
 	else
 	{
@@ -472,13 +472,13 @@ void Dsp_UpdateBothFromSd(void)
 	if (r)
 	{
 		sprintf(buf, "%s(%1d)", g_txtUpdateDsp1Fail[g_language], r);
-		LCD_DrawTextAligned(1, 0, row, buf, 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, buf, 0);
 #ifndef __CC_ARM
 		s_dspUpdateFailed = 1;
 #endif
 	}
 	else
-		LCD_DrawTextAligned(1, 0, row, g_txtUpdateDsp1Ok[g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtUpdateDsp1Ok[g_language], 0);
 #ifndef __CC_ARM
 	}
 #endif
@@ -489,7 +489,7 @@ void Dsp_UpdateBothFromSd(void)
 	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))
 	{
 		LCD_DrawText(0, row, "                           ", 0);
-		LCD_DrawTextAligned(1, 0, row, CE_Update_SkipDsp() ? "DSP2 skipped (up to date)" : "DSP2 skipped (no file)", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, CE_Update_SkipDsp() ? "DSP2 skipped (up to date)" : "DSP2 skipped (no file)", 0);
 		return;
 	}
 #endif
@@ -500,11 +500,11 @@ void Dsp_UpdateBothFromSd(void)
 	if (r)
 	{
 		sprintf(buf, "%s(%1d)", g_txtUpdateDsp2Fail[g_language], r);
-		LCD_DrawTextAligned(1, 0, row, buf, 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, buf, 0);
 #ifndef __CC_ARM
 		s_dspUpdateFailed = 1;
 #endif
 	}
 	else
-		LCD_DrawTextAligned(1, 0, row, g_txtUpdateDsp2Ok[g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtUpdateDsp2Ok[g_language], 0);
 }

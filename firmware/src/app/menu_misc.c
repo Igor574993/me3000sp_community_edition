@@ -95,7 +95,7 @@ void Msg_Success(void)
 {
 	u8 row = 3;
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, row, g_txtSuccess2[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSuccess2[g_language], 0);
 	g_stateFlags.b4.f1 = 1;
 }
 
@@ -500,7 +500,7 @@ void Menu_PasswordCtDir(void)
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
 	LCD_Clear();
-	LCD_DrawTextAligned(1, 0, 3, g_txtInputPassword[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, g_txtInputPassword[g_language], 0);
 	g_pwdCancelScreen = Menu_Back;
 	g_pwdOkScreen = Menu_CtDirection;
 	Menu_Password();

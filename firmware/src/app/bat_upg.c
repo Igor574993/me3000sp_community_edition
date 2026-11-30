@@ -2,6 +2,7 @@
  * sent over CAN2 (docs/battery_types.md "BMS firmware update"). Return codes: 0 ok,
  * 1 no file, 2 bad name, 3 open, 4 stat, 5 empty, 6 start refused, 7 / 8 finish refused. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -96,7 +97,7 @@ u8 BatUpg_FlashApp(void)
 		if (g_bmsUpdatePctShown != g_bmsUpdatePct) {
 			g_bmsUpdatePctShown = g_bmsUpdatePct;
 			__2sprintf(text, "%s(%d%%)", g_txtUpdating[1][g_language], g_bmsUpdatePct);
-			LCD_DrawTextAligned(1, 0, 2, text, 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, text, 0);
 		}
 		SoftDelay(400);
 	}
@@ -181,7 +182,7 @@ u8 BatUpg_FlashCore(void)
 		if (g_bmsUpdatePctShown != g_bmsUpdatePct) {
 			g_bmsUpdatePctShown = g_bmsUpdatePct;
 			__2sprintf(text, "%s(%d%%)", g_txtUpdating[1][g_language], g_bmsUpdatePct);
-			LCD_DrawTextAligned(1, 0, 2, text, 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, text, 0);
 		}
 		SoftDelay(400);
 	}

@@ -48,7 +48,7 @@ void Country_ListOk(void)
 	else
 	{
 		LCD_Clear();
-		LCD_DrawTextAligned(1, 0, row, g_txtInvalidCountry[g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInvalidCountry[g_language], 0);
 	}
 }
 extern u8 g_productSN;
@@ -141,7 +141,7 @@ void likely_SetupWizard_Next(void)
 		steps = 3;
 	if (++g_wizardStep >= steps) {
 		LCD_Clear();
-		LCD_DrawTextAligned(1, 0, 3, g_txtSysInit[3][g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, g_txtSysInit[3][g_language], 0);
 		g_bms.x14 = g_bms.x12;
 		MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
 		while (tries) {
@@ -193,11 +193,11 @@ void maybe_Wizard_BatteryType(void)
 	LCD_Clear();
 	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0);
 	if (g_oemTrina == 1)
-		LCD_DrawTextAligned(1, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0);
 	else if (g_productSN == 0x5A)
-		LCD_DrawTextAligned(1, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0);
 	else
-		LCD_DrawTextAligned(1, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0);
 }
 
 
@@ -206,11 +206,11 @@ void maybe_Wizard_BatteryType(void)
 	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0); \
 	LCD_DrawText(0, 3, "                           ", 0); \
 	if (g_oemTrina == 1) \
-		LCD_DrawTextAligned(1, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
 	else if (g_productSN == 0x5A) \
-		LCD_DrawTextAligned(1, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
 	else \
-		LCD_DrawTextAligned(1, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0)
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0)
 
 /* 0x2E130 - setup wizard battery type list: Down (next entry in the list order of the model) */
 void maybe_Wizard_BatteryTypeDown(void)
@@ -327,7 +327,7 @@ void Country_ApplyCode(void)
 				Msg_SetOk();
 			} else {
 				LCD_Clear();
-				LCD_DrawTextAligned(1, 0, row, g_txtInvalidCountry[g_language], 0);
+				LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInvalidCountry[g_language], 0);
 			}
 			g_menuSel = 0;
 			g_menu[0].back = Menu_BackToSettings2;
@@ -340,7 +340,7 @@ void Country_ApplyCode(void)
 				likely_SetupWizard_Next();
 			} else {
 				LCD_Clear();
-				LCD_DrawTextAligned(1, 0, row, g_txtInvalidCountry[g_language], 0);
+				LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInvalidCountry[g_language], 0);
 				g_menuSel = 0;
 				g_menu[0].back = Wizard_CountryStep;
 				g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;

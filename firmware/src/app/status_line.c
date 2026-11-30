@@ -30,15 +30,15 @@ void Home_DrawStatus(void)
 	if (CE_Home_StatusText())
 		return;
 #endif
-	LCD_DrawTextAligned(1, 0, 0, "                   ", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "                   ", 0);
 	if (!g_sysFlags.b0.linkOk) {
-		LCD_DrawTextAligned(1, 0, 0, g_txtStatusMsgs[1][g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtStatusMsgs[1][g_language], 0);
 		return;
 	}
 	switch (g_invStatus.state) {
 	case INVSTATE_STANDBY:
 		if (g_invStatus.x40 == 0) {
-			LCD_DrawTextAligned(1, 0, 0, g_txtEps[1][g_language], 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[1][g_language], 0);
 		} else {
 			g_bcdScratch[0] = g_invStatus.x40;
 			g_bcdScratch[1] = g_invStatus.x40 >> 8;
@@ -59,19 +59,19 @@ void Home_DrawStatus(void)
 					buf[i + 1] = ' ';
 			}
 			buf[i + 2] = (g_rtcReadBuf[0] & 0xF) + '0';
-			LCD_DrawTextAligned(1, 0, 0, buf, 0);
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, buf, 0);
 		}
 		break;
-	case INVSTATE_CHECK_CHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[3][g_language], 0); break;
-	case INVSTATE_CHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[4][g_language], 0); break;
-	case INVSTATE_CHECK_DISCHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[5][g_language], 0); break;
-	case INVSTATE_DISCHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[6][g_language], 0); break;
-	case INVSTATE_EPS: LCD_DrawTextAligned(1, 0, 0, g_txtEps[7][g_language], 0); break;
-	case INVSTATE_FAULT: LCD_DrawTextAligned(1, 0, 0, g_txtEps[8][g_language], 0); break;
-	case INVSTATE_PERMANENT: LCD_DrawTextAligned(1, 0, 0, g_txtEps[9][g_language], 0); break;
+	case INVSTATE_CHECK_CHARGE: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[3][g_language], 0); break;
+	case INVSTATE_CHARGE: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[4][g_language], 0); break;
+	case INVSTATE_CHECK_DISCHARGE: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[5][g_language], 0); break;
+	case INVSTATE_DISCHARGE: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[6][g_language], 0); break;
+	case INVSTATE_EPS: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[7][g_language], 0); break;
+	case INVSTATE_FAULT: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[8][g_language], 0); break;
+	case INVSTATE_PERMANENT: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[9][g_language], 0); break;
 	}
 	if ((g_dspParam39 & 0x80) == 0x80)
-		LCD_DrawTextAligned(1, 0, 1, "*", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, "*", 0);
 	else
-		LCD_DrawTextAligned(1, 0, 1, " ", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, " ", 0);
 }

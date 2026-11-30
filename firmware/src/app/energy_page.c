@@ -1,6 +1,7 @@
 /* 0x20428 - energy statistic page (0 today .. 5): the calibrated counters of the period (plus
  * today's for the longer periods), the self-consumption ratios (Ratio_Calc) and ten label rows */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -88,7 +89,7 @@ void Energy_DrawPage(u8 page)
 	Pct_Format(r.pct2, s[9]);
 	Energy_FormatKwh(maybe_g_energyPending[5], s[10]);
 	Hex8_ToText(g_energyStatsDate, s[11]);
-	LCD_DrawTextAligned(1, 0, 0, g_energyPeriodNames[page].text[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_energyPeriodNames[page].text[g_language], 0);
 	for (i = 0; i < 10; i++) {
 		LCD_DrawText(g_energyRowLabels[i].col, g_energyRowLabels[i].row, g_energyRowLabels[i].text[g_language], 0);
 		LCD_Text(g_energyRowLabels[i].vcol, g_energyRowLabels[i].row, " \t\t   ");

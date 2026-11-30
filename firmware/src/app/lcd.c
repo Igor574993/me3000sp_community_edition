@@ -867,7 +867,7 @@ void Msg_SysInit(void)
 {
 	u8 row = 3;
 
-	LCD_DrawTextAligned(1, 0, row, g_txtSysInit[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSysInit[g_language], 0);
 #ifndef __CC_ARM
 	CE_DrawBootBanner();
 #endif

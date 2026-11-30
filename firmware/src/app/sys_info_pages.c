@@ -78,7 +78,7 @@ void maybe_SystemInfo_Page(u8 key)
 		sprintf(buf, "%s(%d)", g_txtMainMenu[2][g_language], g_infoPage + 1);
 	else
 		sprintf(buf, "%s(%d)", g_txtSysInfo[10][g_language], g_infoPage - 3);
-	LCD_DrawTextAligned(1, 0, 0, buf, 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, buf, 0);
 	switch (g_infoPage) {
 	case 0:
 		MemZero(buf, 28);

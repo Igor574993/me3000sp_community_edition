@@ -1,6 +1,7 @@
 /* Battery (BMS) firmware update from the SD card. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -56,10 +57,10 @@ void Menu_StartBmsUpdate(void)
 	SoftDelay(50);
 	if (g_invStatus.b46.sdFault)
 	{
-		LCD_DrawTextAligned(1, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
 		return;
 	}
-	LCD_DrawTextAligned(1, 0, g_msgRow, g_txtBmsUpdate[0][g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdate[0][g_language], 0);
 	GPIO0->FIOCLR = 1 << 22;
 	GPIO0->FIOCLR = 1 << 8;
 	GPIO0->FIOCLR = 1 << 9;
@@ -71,8 +72,8 @@ void Menu_StartBmsUpdate(void)
 	g_bmsUpdateStarted = 0;
 	if (err)
 	{
-		LCD_DrawTextAligned(1, 0, g_msgRow, g_txtBmsUpdateOk2[g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdateOk2[g_language], 0);
 		return;
 	}
-	LCD_DrawTextAligned(1, 0, g_msgRow, g_txtBmsUpdateOk[g_language], 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdateOk[g_language], 0);
 }

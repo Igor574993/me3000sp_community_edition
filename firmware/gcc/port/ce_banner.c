@@ -5,6 +5,7 @@
  * home screen); nothing waits for the banner. */
 #include <stdint.h>
 #include "../version.h"
+#include "me3k_enums.h"
 
 extern void LCD_DrawTextAligned(uint8_t mode, uint8_t col, uint8_t row, const char *s, uint8_t inv);
 
@@ -46,6 +47,6 @@ void CE_DrawBootBanner(void)
 		buf[n++] = *v++;
 	buf[n++] = ' ';
 	CE_BuildDate(buf + n);
-	LCD_DrawTextAligned(1, 0, 5, ME3K_CE_NAME, 0);
-	LCD_DrawTextAligned(2, 0, 8, buf, 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, ME3K_CE_NAME, 0);
+	LCD_DrawTextAligned(ALIGN_RIGHT, 0, 8, buf, 0);
 }
