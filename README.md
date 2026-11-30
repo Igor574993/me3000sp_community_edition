@@ -43,6 +43,17 @@ engineered, go to **[For developers](docs/developers.md)**.
 
 [![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/whats-new-1.1.md)
 
+## Coming in the next release (1.2)
+
+**[See what is coming, with screenshots](docs/upcoming.md).** Already in the source, not in a
+released package yet, tried in the emulator only so far:
+
+- the update menu says **Update(This Inverter)** in place of the cryptic *Update(PCS)*,
+- **"Run firmware update again"** on the home screen under "Communicate Fail", the state an
+  inverter can start in after a failed DSP update.
+
+[![Run firmware update again](docs/img/upcoming/comm_fail_hint.png)](docs/upcoming.md)
+
 ## Fixed: dark, shifted screen on V1 hardware
 
 On inverters with V1 hardware the vendor's 3.x firmware can start with an **almost black
