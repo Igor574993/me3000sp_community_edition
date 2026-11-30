@@ -1566,7 +1566,26 @@ static void CE_Home_DrawProt(void)
 	char *p;
 	uint8_t low = s_protDisBlock && !CE_InEps(), high = s_protChgBlock;   /* in EPS operation the low-cell block is not applied */
 	uint32_t since, left;
+	static uint8_t linkDown;                 /* refreshes in a row without the link to the DSPs */
 
+	/* The row above reads "Communicate Fail" while the DSPs do not answer. Seen on an inverter:
+	 * that is how it starts after an update in which a DSP did not take its file, and running
+	 * the update once more is the cure. Say so, but only once the link has been down for a few
+	 * refreshes (about 6 s), so that it does not flash up at every start. It comes before the
+	 * other texts of this row: nothing else matters while the DSPs are silent. */
+	if (!((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
+	{
+		if (linkDown < 4)
+			linkDown++;
+		if (linkDown >= 4)
+		{
+			CE_LineCentered(1, "Run firmware update again");
+			shown = 1;
+			return;
+		}
+	}
+	else
+		linkDown = 0;
 	if (s_pauseOn)                           /* Pause Battery Current comes first */
 	{
 		CE_LineCentered(1, "PAUSED (Comm.Extras)");   /* 20 characters: the row is shared with the icons */

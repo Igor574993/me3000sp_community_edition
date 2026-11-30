@@ -1086,6 +1086,16 @@ void Menu_Update(void)
 		g_menu[j].down = g_menu[j].up = TextList_UpDownClear;
 	}
 	MENU_DRAW_LIST(g_txtUpdate);
+#ifndef __CC_ARM
+	/* Community Edition: "PCS" (power conversion system) is the inverter itself; say so. Only
+	 * where the English text is shown (languages 1 and 4..9 share it); Chinese, Italian and
+	 * German keep the vendor's text. The list handlers redraw from g_menu[].text. */
+	if (g_txtUpdate[0][g_language] == g_txtUpdate[0][1])
+	{
+		g_menu[0].text = "Update(This Inverter)";
+		Menu_DrawLine(1, 0, g_menu[0].text, g_menuSel == 0 ? 1 : 0);
+	}
+#endif
 }
 extern const char *g_txtAntiReflux[][10];   /* 0x2007CD50 anti-reflux menu: [0..3] items, [4] "Meter Control" */
 extern void Settings_OkMeterCtrl(void), Menu_AntiRefluxCtrl(void), Menu_RefluxPower(void);   /* 0x2FC38 */

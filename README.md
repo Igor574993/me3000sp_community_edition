@@ -105,8 +105,8 @@ two forms; keep both), `DSPM.bin` and `DSPS.bin`. Nothing else in that folder (n
 another version).
 
 **3. Start the update.** Put the card into the inverter. Press Back for the main menu, choose
-*Software Update*, enter the password **0715** and press OK on *Update(PCS)*. Do not switch
-off while it runs.
+*Software Update*, enter the password **0715** and press OK on the first line, *Update(PCS)*
+(PCS is the inverter itself). Do not switch off while it runs.
 
 **4. What you should see** ([details](docs/flashing.md#installing)):
 
@@ -144,7 +144,8 @@ firmware, with the `ARM.hex` the official package does not have
 inverter restarts into the Community Edition while one DSP still has its old
 firmware. Leave the card as it is and **start the update again; repeat until both DSP lines
 report success**. Then check in the system information menu that both DSPs show the new
-version ([background](docs/flashing.md#if-a-dsp-update-fails)).
+version ([background](docs/flashing.md#if-a-dsp-update-fails)). If the home screen shows
+"Communicate Fail" after such an update, that is the same case: run the update again.
 
 **Going back to the vendor's firmware**: the same procedure with the vendor's package
 ([details](docs/flashing.md#going-back)).

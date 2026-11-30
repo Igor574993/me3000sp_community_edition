@@ -21,9 +21,10 @@ The control board has two programs in the LPC1768 flash:
 | 0x18000.. | application = `ARM.bin` | the boot loader |
 
 The application does **not** program itself. The update is started from the front panel:
-main menu, *Software Update*, password **0715**, then OK on the first line, *Update(PCS)*.
-(The second line, *Update(BAT)*, is the firmware update of a battery and has nothing to do
-with this.) The screen then shows "Start Update" and the application does this:
+main menu, *Software Update*, password **0715**, then OK on the first line, *Update(PCS)*
+(PCS, power conversion system, is the inverter itself; a Community Edition after 1.1 calls
+the line *Update(This Inverter)*). The second line, *Update(BAT)*, is the firmware update of
+a battery and has nothing to do with this. The screen then shows "Start Update" and the application does this:
 
 1. Checks the SD card and initialises it again if it was marked as faulty. If the card
    cannot be used, it shows "SD Card Fault!" and stops there: nothing has been changed and
@@ -136,7 +137,8 @@ The installed versions are shown in the inverter's system information menu.
    - no `DSPM.hex` / `DSPS.hex` and no files of another version.
 3. Start the update on the inverter: Back opens the main menu; choose *Software Update*,
    enter the password **0715** (Up / Down set a digit, OK moves to the next), and press OK on
-   *Update(PCS)*. The user manual in `reference/manuals` describes the same menu.
+   the first line, *Update(PCS)* (*Update(This Inverter)* in a Community Edition after 1.1).
+   The user manual in `reference/manuals` describes the same menu.
 4. Expected on the screen:
    - **The question "Community Edition update"** (only when a Community Edition 1.1 or later
      is running and both DSPs are on V3.60): it shows the installed and the new version and
@@ -224,6 +226,10 @@ The result line of a DSP shows a code:
 **The usual case: one DSP fails, the ARM part succeeds.** Coming from V2.x, it is typical
 that one of the two DSPs reports a failure while the ARM update goes through. The inverter then restarts into the Community Edition with one DSP still on its old
 firmware.
+
+After such an update the home screen can show **"Communicate Fail"** where the state should
+be: the controller cannot talk to the DSP whose update failed. The menus still work. (A
+Community Edition after 1.1 adds the line "Run firmware update again" below it.)
 
 **Just start the update again**, with the same card, and repeat until both DSP lines report
 success. Each run also rewrites the ARM part, which does no harm. Afterwards check in the

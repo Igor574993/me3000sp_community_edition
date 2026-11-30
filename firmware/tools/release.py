@@ -70,7 +70,7 @@ Install
      proved much more reliable. Nothing else in the folder (no DSPM.hex / DSPS.hex, no files
      of another version).
   2. On the inverter: Back opens the main menu; choose "Software Update", enter the password
-     0715 and press OK on "Update(PCS)".
+     0715 and press OK on the first line, "Update(PCS)" or "Update(This Inverter)".
      - The inverter already runs a Community Edition 1.1 or later and both DSPs are on V3.60:
        a screen says that no DSP update is needed. "Skip DSP update" is selected; press OK.
        Only the ARM part is updated then, which takes seconds.
@@ -80,7 +80,8 @@ Install
   4. If one of the DSPs reported a failure (typical when coming from V2.x) while the ARM part
      went through: start the update again with the same card, and repeat until both DSP lines
      report success. Then check in the system information menu that both DSPs show the new
-     version.
+     version. If the home screen shows "Communicate Fail" after an update, that is the same
+     case: run the update again.
 
 If the screen stays dead after the update
   Switch off BOTH the AC and the battery, wait a full 5 minutes, then switch on again. A short

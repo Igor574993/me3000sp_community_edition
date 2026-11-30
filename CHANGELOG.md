@@ -2,7 +2,17 @@
 
 ## Unreleased
 
-Nothing yet.
+Described with screenshots in [docs/upcoming.md](docs/upcoming.md). The source still carries
+the version 1.1.
+
+### Changed
+- **The update menu entry "Update(PCS)" reads "Update(This Inverter)".** PCS (power conversion
+  system) is the inverter itself. Only where the English text is shown; Chinese, Italian and
+  German keep the vendor's text. Tried in the emulator only.
+- **Home screen: "Run firmware update again" under "Communicate Fail".** Seen on an inverter:
+  after an update in which a DSP did not take its file it starts with "Communicate Fail". The
+  line below now names the cure. It appears after about six seconds without an answer from
+  the DSPs and goes away when they answer. Tried in the emulator only.
 
 ## 1.1 (2026-11-30)
 
