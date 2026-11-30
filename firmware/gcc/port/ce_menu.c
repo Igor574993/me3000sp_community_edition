@@ -1366,7 +1366,7 @@ static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
 /* ---- Software Update screen: two hints, text only ----
  *
  * Rows of that screen:  0      "Start Update"
- *                       1, 2   battery current line (no DSP files), or the note after a DSP failure
+ *                       1, 2   the note after a DSP failure, otherwise empty
  *                       3, 4   DSP1, DSP2 (the vendor's rows, also used by its progress texts)
  *                       5      ARM
  *                       6..8   what to do when the screen stays dead after the restart
@@ -1389,6 +1389,8 @@ void CE_Update_DspFailNote(void)
 	LCD_DrawTextAligned(1, 0, 1, "DSP failures are common:", 0);
 	LCD_DrawTextAligned(1, 0, 2, "run the same update again", 0);
 }
+
+#define CE_NO_ROW 9                          /* row >= this: say nothing on the screen */
 
 void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 {
@@ -1416,14 +1418,16 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 		CE_LinkQuiet(busy, wasBusy);
 		return;
 	}
-	LCD_DrawTextAligned(1, 0, row, "Stopping battery current", 0);
+	if (row < CE_NO_ROW)
+		LCD_DrawTextAligned(1, 0, row, "Stopping battery current", 0);
 	for (i = 0; i < 20 && (calm < 2 || i < 3); i++)
 	{
 		OSTimeDly(OS_TICKS_PER_SEC);
 		w = CE_BatteryPowerW();
 		calm = (w > -50 && w < 50) ? (uint8_t)(calm < 200 ? calm + 1 : calm) : 0;   /* two readings in a row */
 	}
-	LCD_DrawTextAligned(1, 0, row, calm >= 2 ? "Battery current is zero " : "Battery current not zero", 0);
+	if (row < CE_NO_ROW)
+		LCD_DrawTextAligned(1, 0, row, calm >= 2 ? "Battery current is zero " : "Battery current not zero", 0);
 	CE_LinkQuiet(busy, wasBusy);
 }
 

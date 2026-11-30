@@ -71,9 +71,10 @@ void ArmUpdate_Start(void)
 	 * vendor's firmware, with nothing new on the link to the DSPs before it, and the DSPs stop
 	 * the power stage themselves while they are programmed. */
 	CE_Update_DrawHint();   /* rows 6..8: what to do when the screen stays dead after the restart */
-	if (!Dsp_AnyFileOnCard())
-		CE_BatteryIdleBeforeReset(1, 1);
 	g_msgRow = 0;           /* "Start Update" on the top row: rows 1 and 2 are the Community Edition's */
+	LCD_DrawTextAligned(1, 0, g_msgRow, g_txtStartUpdate[g_language], 0);   /* already now: the wait below shows nothing itself */
+	if (!Dsp_AnyFileOnCard())
+		CE_BatteryIdleBeforeReset(1, 0xFF);   /* 0xFF: no text about the battery current on this screen */
 #endif
 	EnergyStats_StampAll();
 	LCD_DrawTextAligned(1, 0, g_msgRow, g_txtStartUpdate[g_language], 0);

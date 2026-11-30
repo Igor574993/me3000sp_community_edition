@@ -119,7 +119,8 @@ The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
    - community update: a failure line with code 3 for each DSP (no DSP file found, nothing
      sent), then the "updating" text for the ARM part. When the firmware that is running is a
      Community Edition 1.1 or later, the lines read "DSP1 skipped (no file)" / "DSP2 skipped
-     (no file)", and the second line first shows "Stopping battery current".
+     (no file)". "Start Update" then stays alone for 3 to 20 seconds while the battery
+     current is brought to zero.
 
    A Community Edition 1.1 or later also shows two hints on this screen: at the bottom what
    to do if the screen stays dead after the restart, and after a DSP failure the advice to

@@ -341,8 +341,8 @@ emulator only.*
   firmware leaves the power stage running with its last values for that time: the battery
   keeps charging or discharging with nobody passing on what the BMS says. The Community
   Edition sends 0 A for charging and discharging before it hands over to the boot loader
-  and waits until the battery power is really zero (3 to 20 seconds; the second line of the
-  screen says "Stopping battery current", then "Battery current is zero"). After the restart
+  and waits until the battery power is really zero (3 to 20 seconds, during which the update
+  screen shows "Start Update" and nothing else new). After the restart
   the limits follow the battery again by themselves. Reboot Device does the same.
   Two exceptions: with DSP files on the card this step is left out, so that a DSP update runs
   exactly as in Sofar's firmware (the DSPs stop the power stage themselves while they are
