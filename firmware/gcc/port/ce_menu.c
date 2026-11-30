@@ -1575,6 +1575,8 @@ static void CE_LineCentered(uint8_t row, const char *s)
  * home screen. All other causes were silent: Sofar's rules, the battery's own limits, the work
  * mode. CE_Reason_Update finds the first one that applies, only in plain standby (state 0, no
  * countdown, link to the DSPs up), and CE_Home_DrawProt shows it on the row below the state.
+ * One kind also appears while charging or discharging: Sofar doing that on its own initiative
+ * (CE_Force_Find).
  * Display only: it reads, and changes nothing that goes to the DSPs.
  * The limits are taken from the battery's frame 0x351 and not from the active limits, because
  * the pause and the cell protection set those to 0 as well. Like the original, a frame whose
@@ -1583,7 +1585,7 @@ extern uint8_t g_storageMode;                /* 0 Auto, 1 Time-of-use, 2 Timing,
 extern uint8_t maybe_g_dspCmdMode;           /* 0 auto, 1 standby, 2 discharge, 3 charge */
 extern uint8_t g_unk_2007c1b2;               /* 0 while a time-of-use rule is active */
 extern uint16_t g_dspChargePowerW, g_dspDischargePowerW;
-extern const char *g_txtEps[][10];           /* [1] "Standby" */
+extern const char *g_txtEps[][10];           /* [1] "Standby", [3..6] the texts of states 1..4 */
 
 #define READY_TICKS (120UL * OS_TICKS_PER_SEC)
 
@@ -1604,6 +1606,60 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
 		return 0;
 	*chg = U16(b, 2);
 	*dis = U16(b, 4);
+	return 1;
+}
+
+/* Sofar charging (or discharging) a PYLON battery on its own initiative, EnergyMode_0:
+ * - the low-battery rule: starts at 15 % SOC or below 46.6 V, 500 W, also from the grid, and
+ *   goes on until 19 % SOC or above 49.6 V (OEM variant Trina: the two voltages only);
+ * - after 24 hours in standby or fault, for about five minutes of running: 200 W charge, or
+ *   200 W discharge above 94 % SOC. The selected work mode is bypassed meanwhile.
+ * The "charge" flag is set by a time-of-use rule and by the scheduled ForceCharge as well.
+ * 0 = none of it; 1 = charging, 2 = discharging, the text is in s_reasonLine. */
+extern uint16_t maybe_g_forceChargeState[3];  /* [1] != 0: the 24 hour charge is on */
+extern uint8_t g_forceChargeActive;          /* scheduled ForceCharge ("Z" serial numbers) */
+extern uint8_t g_oemTrina;
+
+#define FORCE_SOC_ON   15                    /* the literal numbers of EnergyMode_0 */
+#define FORCE_SOC_OFF  19
+#define FORCE_VOLT_ON  466                   /* 0.1 V */
+#define FORCE_VOLT_OFF 496
+
+static uint8_t CE_Force_Find(void)
+{
+	uint8_t gridChg = (((const volatile uint8_t *)&g_sysFlags)[2] >> 5) & 1;
+	uint16_t soc = STAT_U16(0x58), volt = STAT_U16(0x56);
+	char *p = s_reasonLine;
+
+	if (g_bms.batteryType != 1 || g_forceChargeActive || (g_storageMode == 1 && g_unk_2007c1b2 == 0))
+		return 0;
+	if (*(volatile uint16_t *)&maybe_g_forceChargeState[1])
+	{
+		if (gridChg)
+		{
+			*CE_Str(p, "24h standby: charging") = 0;
+			return 1;
+		}
+		if (maybe_g_dspCmdMode == 2)
+		{
+			*CE_Str(p, "24h standby: discharging") = 0;
+			return 2;
+		}
+		return 0;
+	}
+	if (!gridChg)
+		return 0;
+	if (soc <= FORCE_SOC_ON && g_oemTrina != 1)
+		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg: SOC "), soc, 0), "%");
+	else if (volt < FORCE_VOLT_ON)
+		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg: "), volt, 1), "V");
+	else if (volt > FORCE_VOLT_OFF || (soc >= FORCE_SOC_OFF && g_oemTrina != 1))
+		p = CE_Str(p, "Force chrg: ending");  /* with the next once-a-minute step */
+	else if (g_oemTrina != 1)
+		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg until SOC "), FORCE_SOC_OFF, 0), "%");
+	else
+		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg until "), FORCE_VOLT_OFF, 1), "V");
+	*p = 0;
 	return 1;
 }
 
@@ -1644,6 +1700,8 @@ static const char *CE_Reason_Find(uint8_t held)
 		r = "Max Discharge(A) is 0";
 	else if (chg && BMS_U16(0x08) == 0)
 		r = "Max Charge(A) is 0";
+	else if (CE_Force_Find())
+		r = s_reasonLine;
 	else if (mode == 2 && cmd == 1)
 		r = "Timing: outside windows";
 	else if (mode == 2 && ((cmd == 2 && disW == 0) || (cmd == 3 && chgW == 0)))
@@ -1668,9 +1726,18 @@ static const char *CE_Reason_Find(uint8_t held)
 static void CE_Reason_Update(uint8_t held)
 {
 	const char *r = 0;
+	uint16_t state = g_invStatus.state;
 
-	if (g_invStatus.state == 0 && g_invStatus.wait == 0 && ((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
-		r = CE_Reason_Find(held);
+	if ((*(volatile uint8_t *)&g_sysFlags >> 5) & 1)         /* link to the DSPs up */
+	{
+		if (state == 0 && g_invStatus.wait == 0)
+			r = CE_Reason_Find(held);
+		else if (state >= 1 && state <= 4 && g_ceEnergyRan)   /* (check) charge 1, 2; discharge 3, 4 */
+		{
+			if (CE_Force_Find() == (state <= 2 ? 1 : 2))
+				r = s_reasonLine;
+		}
+	}
 	s_reason = r != 0;
 	if (r && r != s_reasonLine)
 		*CE_Str(s_reasonLine, r) = 0;
@@ -1749,22 +1816,28 @@ int CE_Home_StatusText(void)
 {
 	uint8_t low = s_protDisBlock && !CE_InEps(), high = s_protChgBlock;   /* in EPS operation the low-cell block is not applied */
 
-	static uint8_t own;                      /* row 0 shows "Standby" drawn here */
+	static uint8_t own;                      /* row 0 shows a state text drawn here: state + 1 */
+	uint16_t state = g_invStatus.state;
 
 	CE_Reason_Update(low || high || s_pauseOn);
 	if (!low && !high && !s_pauseOn)
 	{
-		/* With a reason, draw "Standby" here: the original would also clear one character of
+		/* With a reason, draw the state here: the original would also clear one character of
 		 * the row below with every refresh, and the reason would flicker. */
 		if (!s_reason)
 		{
 			own = 0;
 			return 0;
 		}
-		if (!own)
+		if (state > 4)                       /* a fault since the reason was found */
+		{
+			s_reason = own = 0;
+			return 0;
+		}
+		if (own != state + 1)
 			LCD_DrawTextAligned(1, 0, 0, "                   ", 0);
-		own = 1;
-		LCD_DrawTextAligned(1, 0, 0, g_txtEps[1][g_language], 0);
+		own = (uint8_t)(state + 1);
+		LCD_DrawTextAligned(1, 0, 0, g_txtEps[state ? state + 2 : 1][g_language], 0);
 		return 1;
 	}
 	own = 0;

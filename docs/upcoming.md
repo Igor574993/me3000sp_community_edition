@@ -15,8 +15,9 @@ in the [changelog](../CHANGELOG.md).
 | ["Run firmware update again"](#run-firmware-update-again-under-communicate-fail) | a hint on the home screen when the DSPs do not answer |
 | [Why it is in standby](#why-it-is-in-standby) | the home screen gives the reason for a standby |
 
-The screenshots are from the emulator. A build with all of this runs on an inverter; not every
-line and message has been seen there.
+The screenshots are from the emulator. A build with these changes runs on an inverter; not
+every line and message has been seen there, and the force charge and 24 hour lines have only
+run in the emulator.
 
 An inverter on 1.1 that is given a 1.2 package recognises it as a Community Edition image and
 offers to skip the DSP update, as described for 1.1.
@@ -69,6 +70,11 @@ The first line of this list that applies is shown:
 | `Battery: no charging` | the same below 99 % SOC |
 | `Max Discharge(A) is 0` | a discharge is asked for, and that battery setting is 0 |
 | `Max Charge(A) is 0` | charging is asked for, and that battery setting is 0 |
+| `24h standby: charging` / `24h standby: discharging` | Sofar's standstill charge: after 24 hours in standby or fault it charges with 200 W for about five minutes of running (discharges above 94 % SOC). The selected work mode is bypassed meanwhile |
+| `Force chrg: SOC 14%` | Sofar's low-battery rule charges with 500 W, also from the grid: SOC 15 % or less |
+| `Force chrg: 46.4V` | the same rule, because the battery voltage is below 46.6 V |
+| `Force chrg until SOC 19%` | the same rule between 15 % and 19 %: once started it goes on until 19 % (or above 49.6 V) |
+| `Force chrg: ending` | the same rule, its end is reached; it stops with the next once-a-minute step |
 | `Timing: outside windows` | Timing mode, the clock is in neither window |
 | `Timing: power is 0 W` | Timing mode, inside a window whose power is 0 |
 | `Time-of-use rule: hold` | a time-of-use rule with 0 W is active |
@@ -76,18 +82,22 @@ The first line of this list that applies is shown:
 | `Ready, inverter waiting` | Timing or Passive mode asks for power, nothing above is in the way, and it has been in standby for two minutes: the power stage itself is not starting |
 
 - **Only in plain standby**: not during the "Wait ... s" countdown, and not while charging,
-  discharging, in EPS operation or with a fault.
+  discharging, in EPS operation or with a fault. **The force charge and 24 hour lines are the
+  exception**: they also appear while the inverter charges (or, for the 24 hour line,
+  discharges), because "why is it charging from the grid?" is the real question there.
 - **The texts that were there before come first**: "Run firmware update again", "PAUSED
   (Comm.Extras)", and "Resume: ..." of a cell block. One reason is shown at a time, so behind a
   cell block there may be another one that appears when the block ends.
 - **In Auto and Peak Shaving mode** it is usually one of the first four, or nothing. Standby
-  without a reason is normal there: no surplus to store and no load to supply. (The charging
-  lines can appear there only while Sofar's low-battery rule asks for a charge.)
+  without a reason is normal there: no surplus to store and no load to supply. (The battery's
+  charging lines can appear there only while one of Sofar's own charges is on.)
 - **The battery's limits** are the ones in its CAN frame 0x351, which Sofar's firmware obeys
   anyway. They must be at most 10 seconds old, and a frame Sofar's firmware would reject is not
   believed. Only for battery type PYLON on CAN.
-- **Not covered: Sofar's low-battery rule** (15 % SOC or 46.6 V). It asks for a charge of 500 W,
-  so it normally is not a standby.
+- **The force charge and 24 hour lines** are for battery type PYLON only; other types have other
+  limits. A charge from a time-of-use rule or from the scheduled ForceCharge (serial numbers
+  starting with Z) is not shown as one of them. On the Trina variant (serial numbers starting
+  with T) the rule knows only the voltages, and the line reads `Force chrg until 49.6V`.
 - **Display only.** Nothing that goes to the power stage or the battery changes.
 - English only, also when another language is selected; the state above it stays in that
   language.

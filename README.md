@@ -52,7 +52,7 @@ yet:
 - **"Run firmware update again"** on the home screen under "Communicate Fail", the state an
   inverter can start in after a failed DSP update,
 - **the reason for a standby** on the home screen: Discharge Depth reached, battery full, outside
-  the Timing windows and so on.
+  the Timing windows and so on; and the reason when Sofar's firmware charges on its own.
 
 [![Standby with its reason](docs/img/upcoming/standby_reason.png)](docs/upcoming.md#why-it-is-in-standby)
 

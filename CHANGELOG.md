@@ -16,9 +16,11 @@ version 1.2; no 1.2 package has been published yet.
 - **Home screen: the reason for a standby**, on the line below the state: battery silent, start-up,
   Discharge Depth, the battery's own limits, Max Charge / Max Discharge (A) at 0, Timing,
   Time-of-use and Passive, or "Ready, inverter waiting" when the power stage does not start.
+  Also, in standby and while charging: Sofar's low-battery rule ("Force chrg: ...") and its
+  charge after 24 hours of standstill ("24h standby: ..."), which were both silent.
   The list with the conditions is in `docs/upcoming.md`. Display only; the texts for Pause and
   the cell protections come first as before. All texts tried in the emulator; a build with
-  them runs on an inverter.
+  them, except the force charge and 24 hour lines, runs on an inverter.
 - Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
   but undefined behaviour); they now use a declaration without a size. No change in function.
 
