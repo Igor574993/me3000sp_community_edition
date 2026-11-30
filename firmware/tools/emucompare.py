@@ -94,7 +94,8 @@ def main():
     for k in ("seconds", "keys", "eeprom", "timeout"):
         if "--" + k in av:
             a[k] = av[av.index("--" + k) + 1]
-    procs = [run("orig", ORIG, a), run("new", image, a)]
+    ref = Path(av[av.index("--ref") + 1]).resolve() if "--ref" in av else ORIG   # --ref IMAGE: compare with another build
+    procs = [run("orig", ref, a), run("new", image, a)]
     for p, d in procs:
         try:
             p.wait(timeout=float(a["timeout"]))

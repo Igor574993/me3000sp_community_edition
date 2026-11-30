@@ -53,7 +53,7 @@ target_compile_options(me3k.elf PRIVATE
 target_link_options(me3k.elf PRIVATE
     -mcpu=cortex-m3 -mthumb -nostartfiles -specs=nano.specs -specs=nosys.specs
     -L${GEN}/${ME3K_LAYOUT} -L${CMAKE_CURRENT_SOURCE_DIR} -T${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld ${LAYOUT_LINK}
-    -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/me3k.map -Wl,--no-warn-rwx-segments)
+    -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/me3k.map -Wl,--no-warn-rwx-segments -Wl,--gc-sections)
 target_link_libraries(me3k.elf PRIVATE -Wl,--start-group c m gcc nosys -Wl,--end-group)
 set_target_properties(me3k.elf PROPERTIES LINK_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld;${GEN}/symbols.ld;${GEN}/init_sections.ld;${GEN}/${ME3K_LAYOUT}/layout_memory.ld;${GEN}/${ME3K_LAYOUT}/layout_text.ld;${GEN}/${ME3K_LAYOUT}/layout_alias.ld")

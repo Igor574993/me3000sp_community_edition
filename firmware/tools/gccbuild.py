@@ -141,7 +141,7 @@ def link(objs, outdir, layout):
         extra = ["-Wl,--enable-non-contiguous-regions", "-Wl,--allow-multiple-definition"]
     cmd = [GCC, "-mcpu=cortex-m3", "-mthumb", "-nostartfiles", "-specs=nano.specs", "-specs=nosys.specs",
            "-L" + str(RE / "gcc" / "gen" / layout), "-L" + str(RE / "gcc"), "-T", str(RE / "gcc" / "me3k.ld")] + extra + [
-           "-Wl,-Map=" + str(mp), "-Wl,--no-warn-rwx-segments", "-Wl,--cref",
+           "-Wl,-Map=" + str(mp), "-Wl,--no-warn-rwx-segments", "-Wl,--cref", "-Wl,--gc-sections",
            "-o", str(elf)] + [str(o) for o in objs] + ["-Wl,--start-group", "-lc", "-lm", "-lgcc", "-lnosys",
                                                       "-Wl,--end-group"]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, cwd=str(RE / "gcc"))

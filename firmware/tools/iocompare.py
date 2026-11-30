@@ -11,7 +11,8 @@ the images (other machine code), so periodic traffic can be a frame longer on on
 common prefix must be equal. Reported: registers written by only one image, the first difference
 per register, and for the DSP link (UART1) the frames (55 AA ...) of both sides.
 
-usage: iocompare.py IMAGE [--seconds 30] [--keys "down,ok"] [--sd] [--show ADDR]
+usage: iocompare.py IMAGE [--seconds 30] [--keys "down,ok"] [--sd] [--show ADDR] [--ref IMAGE]
+(--ref: compare with another image in place of the original, e.g. the previous build)
 Output: summary on stdout, details in build/iocompare.txt. Guardrails: bounded emulated time,
 step cap, log cap per run.
 """
@@ -63,6 +64,11 @@ def run_image(image, tag, seconds, keys, sd=False):
             if (EMU / "sdcard.img").exists():
                 shutil.copy(EMU / "sdcard.img", sdimg)
         m = Machine(str(image), str(ee), log=None, sd_image=str(sdimg) if sdimg else None, sd_inserted=bool(sdimg))
+        # the same clock for every run (the emulated clock chip starts from the host time
+        # otherwise, and the SD card writers act on the time of day): 12:07:30, so that with
+        # --seconds 60 and more the energy CSV writers at 12:08:10 are part of the run
+        import time as _time
+        m.rtc.offset = _time.mktime((2026, 6, 15, 12, 7, 30, 0, 0, -1)) - m.rtc.t0
         log = []
         io_write = m.mem.io_write
 
@@ -116,7 +122,8 @@ def main():
     image = Path(av[0]).resolve()
     OUT.mkdir(parents=True, exist_ok=True)
     sd = "--sd" in av
-    a = per_reg(run_image(ORIG, "orig", seconds, keys, sd))
+    ref = Path(av[av.index("--ref") + 1]).resolve() if "--ref" in av else ORIG
+    a = per_reg(run_image(ref, "orig", seconds, keys, sd))
     b = per_reg(run_image(image, "new", seconds, keys, sd))
     out, bad, same, shorter = [], 0, 0, 0
     for addr in sorted(set(a) | set(b)):
