@@ -1,5 +1,6 @@
 /* Task12 and Task13 (priorities 12 and 13), 0x380B8 / 0x380E4. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -16,7 +17,7 @@ void Task12_Poll(void *pdata)
 	u8 n = 0;
 	pdata = pdata;
 	while (1) {
-		if (g_bms.type == 0) {
+		if (g_bms.type == BATTYPE_AMASS) {
 			if (n++ > 20) {
 				n = 0;
 				likely_BatCan_PollStep();

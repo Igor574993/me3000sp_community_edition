@@ -3,6 +3,7 @@
  * charge power request. Lead-acid (type 0/2/4) uses the voltage / depth limits of g_bms, Pylon
  * (1) the SOC, type 3 the BMS force-charge bit. Returns bit 5. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -55,7 +56,7 @@ u8 EnergyMode_0(void)
 	else if (p > 1500)
 		p = 1500;
 	g_dspPowerOffsetW = 0;
-	if (g_bms.type == 1) {
+	if (g_bms.type == BATTYPE_PYLON) {
 		if (maybe_g_forceChargeState[1] != 0) {
 			if (g_invStatus.soc > 94) {
 				ALLOW_BOTH();
@@ -87,7 +88,7 @@ u8 EnergyMode_0(void)
 			}
 			maybe_g_dspCmdMode = 0;
 		}
-	} else if (g_bms.type == 3) {
+	} else if (g_bms.type == BATTYPE_ALPHA) {
 		if (g_bms.perm & 4) {
 			STOP_BOTH();
 			g_dspChargePowerW = 500;
@@ -96,7 +97,7 @@ u8 EnergyMode_0(void)
 			g_dspChargePowerW = 0;
 		}
 		maybe_g_dspCmdMode = 0;
-	} else if (g_bms.type == 0) {
+	} else if (g_bms.type == BATTYPE_AMASS) {
 		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
 			STOP_BOTH();
@@ -111,7 +112,7 @@ u8 EnergyMode_0(void)
 			g_sysFlags.b2.noChg = 1;
 		}
 		maybe_g_dspCmdMode = 0;
-	} else if (g_bms.type == 4 || g_bms.type == 2) {
+	} else if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_LG) {
 		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
 			STOP_BOTH();

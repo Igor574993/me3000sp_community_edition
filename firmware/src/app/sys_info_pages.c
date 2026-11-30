@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 #define u16 uint16_t
@@ -43,8 +44,8 @@ void maybe_SystemInfo_Page(u8 key)
 	u8 row = 1;
 	int a, b, c, d;
 
-	if (g_bms.type == 0 || g_bms.type == 1 || g_bms.type == 3 || g_bms.type == 2 || g_bms.type == 4
-	    || g_bms.type == 5)
+	if (g_bms.type == BATTYPE_AMASS || g_bms.type == BATTYPE_PYLON || g_bms.type == BATTYPE_ALPHA || g_bms.type == BATTYPE_LG || g_bms.type == BATTYPE_GENERAL
+	    || g_bms.type == BATTYPE_DOWELL)
 		g_infoPageMax = 5;
 	else
 		g_infoPageMax = 6;
@@ -133,7 +134,7 @@ void maybe_SystemInfo_Page(u8 key)
 		MemZero(buf, 28);
 		Bat_FormatName(buf);
 		LINE(g_txtBatParam[0]);
-		if (g_bms.type != 2) {
+		if (g_bms.type != BATTYPE_LG) {
 			sprintf(buf, "%dAh", g_bms.capacity);
 			LINE(g_txtBatParam[1]);
 		}
@@ -172,8 +173,8 @@ void maybe_SystemInfo_Page(u8 key)
 		LINE(g_txtBatMaxChargeA[5]);
 		break;
 	case 6:
-		if (g_bms.type == 0 || g_bms.type == 1 || g_bms.type == 3 || g_bms.type == 2 || g_bms.type == 4
-		    || g_bms.type == 5) {
+		if (g_bms.type == BATTYPE_AMASS || g_bms.type == BATTYPE_PYLON || g_bms.type == BATTYPE_ALPHA || g_bms.type == BATTYPE_LG || g_bms.type == BATTYPE_GENERAL
+		    || g_bms.type == BATTYPE_DOWELL) {
 			Nop_1d1d8();
 			Nop_1d1d8();
 			Nop_1d1d8();

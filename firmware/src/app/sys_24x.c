@@ -1,5 +1,6 @@
 /* More setting defaults (0x24F54..0x2503F) and the firmware stamp writer. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -32,7 +33,7 @@ extern void CtDirection_Save(void), AntiReflux_SaveAll(void), CountryCode_Save(v
 /* 0x24F84 - battery type 6 */
 void BatType_Default6(void)
 {
-	g_bms.type = 6;
+	g_bms.type = BATTYPE_DEFAULT;
 	BatType_Save();
 }
 
@@ -273,7 +274,7 @@ void ForceCharge_Request(void)
 	int now = (g_clockBcd[2] << 8) | (g_clockBcd[1] & 0xFF);   /* BCD hhmm */
 	g_forceChargeStart = g_forceChargeTimeEe.start;
 	g_forceChargeEnd = g_forceChargeTimeEe.end;
-	if (g_bms.type == 4 || g_bms.type == 1)
+	if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_PYLON)
 	{
 		if (g_invStatus.f58 < 95)
 		{

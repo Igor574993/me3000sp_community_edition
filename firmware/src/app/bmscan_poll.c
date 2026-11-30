@@ -2,6 +2,7 @@
  * pass for CAN battery types) and the CAN link test (g_bmsOps.poll2, battery type 6).
  * The two are far apart in the image (0x3D5E8 / 0x4B358), so they were in different files. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 typedef struct OS_EVENT OS_EVENT;
 
@@ -66,7 +67,7 @@ int BmsCan_Poll(void)
 	{
 		return 0;
 	}
-	if (g_bms.batteryType >= 7)
+	if (g_bms.batteryType >= BATTYPE_COUNT)
 	{
 		return 0;
 	}

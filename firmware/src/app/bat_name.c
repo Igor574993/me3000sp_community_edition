@@ -2,6 +2,7 @@
  * information screen. */
 #include <stdint.h>
 #include <stdio.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -32,13 +33,13 @@ void Bat_FormatName(char *out)
 	u8 i;
 	u8 a = 0, b = 0, c = 0;
 	char ver[12];
-	if (g_bms.type == 0 && g_batUpgradeAvail == 1)
+	if (g_bms.type == BATTYPE_AMASS && g_batUpgradeAvail == 1)
 	{
 		sprintf(ver, " %c%02d%02d%02d", g_bms.b40, g_bms.b41, g_bms.b42, g_bms.b43);
 	}
 	else
 	{
-		if (g_bms.type == 0)
+		if (g_bms.type == BATTYPE_AMASS)
 		{
 			a = g_bms.f3a / 10000;
 			b = g_bms.f3a % 10000 / 1000;
@@ -55,7 +56,7 @@ void Bat_FormatName(char *out)
 		else
 			sprintf(ver, "");
 	}
-	if (g_bms.type == 0)
+	if (g_bms.type == BATTYPE_AMASS)
 	{
 		g_bmsMfrName[8] = 0;
 		if (g_productSN[0] == 'Z')
@@ -70,7 +71,7 @@ void Bat_FormatName(char *out)
 			sprintf(out, "%s%s", g_bmsMfrName, ver);
 		}
 	}
-	else if (g_bms.type == 4)
+	else if (g_bms.type == BATTYPE_GENERAL)
 	{
 		g_bmsMfrName[8] = 0;
 		sprintf(out, "%s%s", g_bmsMfrName, ver);

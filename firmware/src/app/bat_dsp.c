@@ -1,6 +1,7 @@
 /* 0x23D7C: read the battery parameter block from the DSP (parameter 0x3B, 19 big-endian u16)
  * into g_bms and derive the battery type from the brand table. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -50,7 +51,7 @@ u8 maybe_BatType_FromDsp(u8 keep)
 			MemCopy16((u8 *)&g_bms + i * 2, t, 2);
 		}
 		g_bms.f24 = g_bms.type;
-		g_bms.type = 1;
+		g_bms.type = BATTYPE_PYLON;
 		for (j = 0; j < 7; j++)
 		{
 			if (k_batTypes[j].code == g_bms.f24)
@@ -60,7 +61,7 @@ u8 maybe_BatType_FromDsp(u8 keep)
 			}
 		}
 		BatType_Save();
-		if (g_bms.type != oldType || g_bms.type != 4)
+		if (g_bms.type != oldType || g_bms.type != BATTYPE_GENERAL)
 		{
 			Uart2_Setup();
 			BmsCan_Init();

@@ -1,0 +1,110 @@
+/* Names for the numbers that are used in many files.
+ *
+ * Constants only, on purpose: the variables keep their types (u8 / u16). An enum TYPE would
+ * change the size of objects that lie at fixed RAM addresses and in the EEPROM: this compiler
+ * makes an enum one byte when its values fit, and the battery type, for example, is two bytes.
+ * Introducing these names did not change the image: it is byte-identical before and after. */
+#ifndef ME3K_ENUMS_H
+#define ME3K_ENUMS_H
+
+/* Battery type: g_bms.batteryType (.type / .w0 in some files, the same member),
+ * g_batteryTypeSetting.type, g_batTypeRequested. EEPROM 0x31. It selects the protocol. The
+ * names are the ones the firmware displays; on units with a "Z" serial number 0 is shown as
+ * AZZURRO ZSX and 4 as WECO, with a "T" serial number 1 as Trinabess. The line numbers in the
+ * battery type menu are a different numbering (line 2 is LG Smart, line 3 is PYLON). */
+enum {
+	BATTYPE_AMASS   = 0,   /* Sofar protocol on CAN; also GTX5000S */
+	BATTYPE_PYLON   = 1,   /* Pylontech: CAN, or RS485 on UART2 */
+	BATTYPE_LG      = 2,   /* CAN, shares the Pylontech handler; detected by frame 0x71C */
+	BATTYPE_ALPHA   = 3,   /* Alpha.ESS: 29-bit CAN frames, 250 kbit/s */
+	BATTYPE_GENERAL = 4,   /* General Lithium: CAN */
+	BATTYPE_DOWELL  = 5,   /* CAN */
+	BATTYPE_DEFAULT = 6,   /* settings by hand, for example lead acid */
+	BATTYPE_COUNT   = 7
+};
+
+/* Inverter state as the DSPs report it: g_invStatus.state (.w0 in autotest_step.c) */
+enum {
+	INVSTATE_STANDBY         = 0,   /* "Standby", or "Wait ... s" while a countdown runs */
+	INVSTATE_CHECK_CHARGE    = 1,
+	INVSTATE_CHARGE          = 2,
+	INVSTATE_CHECK_DISCHARGE = 3,
+	INVSTATE_DISCHARGE       = 4,
+	INVSTATE_EPS             = 5,
+	INVSTATE_FAULT           = 6,
+	INVSTATE_PERMANENT       = 7
+};
+
+/* Work mode: g_storageMode, argument of WorkMode_Set. EEPROM 0x3E. */
+enum {
+	WORKMODE_AUTO         = 0,
+	WORKMODE_TIME_OF_USE  = 1,
+	WORKMODE_TIMING       = 2,
+	WORKMODE_PASSIVE      = 3,
+	WORKMODE_PEAK_SHAVING = 4
+};
+
+/* What the energy manager tells the DSPs to do: maybe_g_dspCmdMode */
+enum {
+	DSPCMD_AUTO      = 0,
+	DSPCMD_STANDBY   = 1,
+	DSPCMD_DISCHARGE = 2,
+	DSPCMD_CHARGE    = 3
+};
+
+/* Front-panel keys: g_key. One bit per key. */
+enum {
+	KEY_BACK    = 1,
+	KEY_OK      = 2,
+	KEY_BACK_OK = 3,   /* both: next language */
+	KEY_UP      = 4,
+	KEY_DOWN    = 8
+};
+
+/* On / off settings kept as 0x55 / 0xAA: g_meterCtrl, g_epsMode, g_logicIf, g_forceChargeEn.
+ * ONLY these four. The same two numbers mean other things elsewhere: in g_armUpdateFlag 0xAA is
+ * "update pending", g_logicIfState and g_meterType have their own values, and frames start
+ * with 55 AA. */
+enum {
+	SETTING_ON  = 0x55,
+	SETTING_OFF = 0xAA
+};
+
+/* First argument of LCD_DrawTextAligned */
+enum {
+	ALIGN_LEFT   = 0,   /* at the column given */
+	ALIGN_CENTER = 1,
+	ALIGN_RIGHT  = 2
+};
+
+/* Which password was entered last: g_accessLevel */
+enum {
+	ACCESS_USER   = 1,
+	ACCESS_LEVEL2 = 2,
+	ACCESS_LEVEL3 = 3
+};
+
+/* Results of DspUpg_SendFile (0 = done). The number is shown on the update screen. The functions
+ * in dspupg_hex.c have result codes of their own. */
+enum {
+	DSPUPG_ERR_FILE        = 3,   /* no file, or it cannot be read */
+	DSPUPG_ERR_NO_ANSWER   = 4,   /* no answer to the start frame */
+	DSPUPG_ERR_HANDSHAKE_5 = 5,   /* the DSP answered, but the handshake failed */
+	DSPUPG_ERR_HANDSHAKE_6 = 6,
+	DSPUPG_ERR_HANDSHAKE_7 = 7,
+	DSPUPG_ERR_RECORD      = 8    /* a record was not acknowledged (4 tries) */
+};
+
+/* Constants of the RTOS and of FatFs, for the files that do not include their headers (the same
+ * values as in ucos_ii.h and fatfs/ff.h; not for files that include ff.h). */
+#ifndef OS_TIMEOUT
+#define OS_TIMEOUT          10
+#endif
+#ifndef FA_READ
+#define FA_READ             0x01
+#define FA_WRITE            0x02
+#define FA_CREATE_ALWAYS    0x08
+enum { FR_OK = 0, FR_EXIST = 8 };
+#endif
+
+#endif

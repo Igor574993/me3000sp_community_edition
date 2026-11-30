@@ -1,6 +1,7 @@
 /* Battery parameter editor screens (Battery Parameter menu, user defined battery). */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -216,8 +217,8 @@ void Menu_BatMinDischargeV(void)
 	BAT_KEYS2(1, BatMinDischargeV_Back, Bat_ApplyMinDischargeV, BatMinDischargeV_Up, BatMinDischargeV_Down)
 	BAT_KEYS2(2, BatMinDischargeV_Back, Bat_ApplyMinDischargeV, BatMinDischargeV_Up, BatMinDischargeV_Down)
 	LCD_Clear();
-	if (g_batteryTypeSetting.type == 0 || g_batteryTypeSetting.type == 1 || g_batteryTypeSetting.type == 3
-		|| g_batteryTypeSetting.type == 2 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 5)
+	if (g_batteryTypeSetting.type == BATTYPE_AMASS || g_batteryTypeSetting.type == BATTYPE_PYLON || g_batteryTypeSetting.type == BATTYPE_ALPHA
+		|| g_batteryTypeSetting.type == BATTYPE_LG || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_DOWELL)
 	{
 		if (g_batteryTypeSetting.maxChargeV - 1 > 520)
 			g_numEdit.max = 520;
@@ -258,8 +259,8 @@ void Menu_BatLowVProt(void)
 	BAT_KEYS2(1, BatLowVProt_Back, Bat_ApplyLowVProt, BatLowVProt_Up, BatLowVProt_Down)
 	BAT_KEYS2(2, BatLowVProt_Back, Bat_ApplyLowVProt, BatLowVProt_Up, BatLowVProt_Down)
 	LCD_Clear();
-	if (g_batteryTypeSetting.type == 0 || g_batteryTypeSetting.type == 1 || g_batteryTypeSetting.type == 3
-		|| g_batteryTypeSetting.type == 2 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 5)
+	if (g_batteryTypeSetting.type == BATTYPE_AMASS || g_batteryTypeSetting.type == BATTYPE_PYLON || g_batteryTypeSetting.type == BATTYPE_ALPHA
+		|| g_batteryTypeSetting.type == BATTYPE_LG || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_DOWELL)
 	{
 		if (g_batteryTypeSetting.minDischargeV - 1 > 540)
 			g_numEdit.max = 540;
@@ -297,7 +298,7 @@ void Menu_BatDischargeDepth(void)
 	BAT_KEYS2(2, BatDischargeDepth_Back, maybe_BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
 	LCD_Clear();
 	g_numEdit.max = 90;
-	if (g_batteryTypeSetting.type == 1)
+	if (g_batteryTypeSetting.type == BATTYPE_PYLON)
 	{
 		if (g_oemTrina == 1)
 			g_numEdit.max = 90;
@@ -368,41 +369,41 @@ void Menu_BatteryParam_Ok(void)
 	MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
 	if (g_oemTrina == 1) {
 		if (g_menuSel == 0)
-			g_batteryTypeSetting.type = 0;
+			g_batteryTypeSetting.type = BATTYPE_AMASS;
 		else if (g_menuSel == 1)
-			g_batteryTypeSetting.type = 1;
+			g_batteryTypeSetting.type = BATTYPE_PYLON;
 		else if (g_menuSel == 2)
-			g_batteryTypeSetting.type = 4;
+			g_batteryTypeSetting.type = BATTYPE_GENERAL;
 		else
-			g_batteryTypeSetting.type = 6;
+			g_batteryTypeSetting.type = BATTYPE_DEFAULT;
 	} else if (g_productSN == 0x5A) {
 		if (g_menuSel == 0)
-			g_batteryTypeSetting.type = 0;
+			g_batteryTypeSetting.type = BATTYPE_AMASS;
 		else if (g_menuSel == 1)
-			g_batteryTypeSetting.type = 2;
+			g_batteryTypeSetting.type = BATTYPE_LG;
 		else if (g_menuSel == 2)
-			g_batteryTypeSetting.type = 1;
+			g_batteryTypeSetting.type = BATTYPE_PYLON;
 		else if (g_menuSel == 3)
-			g_batteryTypeSetting.type = 4;
+			g_batteryTypeSetting.type = BATTYPE_GENERAL;
 		else if (g_menuSel == 4)
-			g_batteryTypeSetting.type = 5;
+			g_batteryTypeSetting.type = BATTYPE_DOWELL;
 		else
-			g_batteryTypeSetting.type = 6;
+			g_batteryTypeSetting.type = BATTYPE_DEFAULT;
 	} else {
 		if (g_menuSel == 0)
-			g_batteryTypeSetting.type = 0;
+			g_batteryTypeSetting.type = BATTYPE_AMASS;
 		else if (g_menuSel == 1)
-			g_batteryTypeSetting.type = 2;
+			g_batteryTypeSetting.type = BATTYPE_LG;
 		else if (g_menuSel == 2)
-			g_batteryTypeSetting.type = 1;
+			g_batteryTypeSetting.type = BATTYPE_PYLON;
 		else if (g_menuSel == 3)
-			g_batteryTypeSetting.type = 3;
+			g_batteryTypeSetting.type = BATTYPE_ALPHA;
 		else if (g_menuSel == 4)
-			g_batteryTypeSetting.type = 4;
+			g_batteryTypeSetting.type = BATTYPE_GENERAL;
 		else if (g_menuSel == 5)
-			g_batteryTypeSetting.type = 5;
+			g_batteryTypeSetting.type = BATTYPE_DOWELL;
 		else
-			g_batteryTypeSetting.type = 6;
+			g_batteryTypeSetting.type = BATTYPE_DEFAULT;
 	}
 	BatType_CopyName();
 	for (i = 0; i < 7; i++) {
@@ -430,14 +431,14 @@ void Menu_BatteryParamList(void)
 	i = 0;
 	g_menu[i].ok = Menu_BatteryParam;
 	g_menu[i++].text = g_txtBatParam[0][g_language];
-	if (!(g_batteryTypeSetting.type == 0 || g_batteryTypeSetting.type == 1 || g_batteryTypeSetting.type == 3
-		|| g_batteryTypeSetting.type == 2 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 5)) {
+	if (!(g_batteryTypeSetting.type == BATTYPE_AMASS || g_batteryTypeSetting.type == BATTYPE_PYLON || g_batteryTypeSetting.type == BATTYPE_ALPHA
+		|| g_batteryTypeSetting.type == BATTYPE_LG || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_DOWELL)) {
 		g_menu[i].ok = Menu_BatCapacity;
 		g_menu[i++].text = g_txtBatParam[1][g_language];
 	}
 	g_menu[i].ok = Menu_BatDischargeDepth;
 	g_menu[i++].text = g_txtBatParam[2][g_language];
-	if (g_batteryTypeSetting.type == 1) {
+	if (g_batteryTypeSetting.type == BATTYPE_PYLON) {
 		g_menu[i].ok = Menu_BatBrand;
 		g_menu[i++].text = ((const char *(*)[10])g_txtBatVoltLimits)[1][g_language];
 	}
@@ -472,8 +473,8 @@ void maybe_Menu_BatteryParamListFull(void)
 	i = 0;
 	g_menu[i].ok = Menu_BatteryParam;
 	g_menu[i++].text = g_txtBatParam[0][g_language];
-	if (!(g_batteryTypeSetting.type == 0 || g_batteryTypeSetting.type == 1 || g_batteryTypeSetting.type == 3
-		|| g_batteryTypeSetting.type == 2 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 5)) {
+	if (!(g_batteryTypeSetting.type == BATTYPE_AMASS || g_batteryTypeSetting.type == BATTYPE_PYLON || g_batteryTypeSetting.type == BATTYPE_ALPHA
+		|| g_batteryTypeSetting.type == BATTYPE_LG || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_DOWELL)) {
 		g_menu[i].ok = Menu_BatCapacity;
 		g_menu[i++].text = g_txtBatParam[1][g_language];
 	}
@@ -481,8 +482,8 @@ void maybe_Menu_BatteryParamListFull(void)
 	g_menu[i++].text = g_txtBatParam[2][g_language];
 	g_menu[i].ok = Menu_BatMaxChargeA;
 	g_menu[i++].text = g_txtBatParam[3][g_language];
-	if (!(g_batteryTypeSetting.type == 3 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 0
-		|| g_batteryTypeSetting.type == 2)) {
+	if (!(g_batteryTypeSetting.type == BATTYPE_ALPHA || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_AMASS
+		|| g_batteryTypeSetting.type == BATTYPE_LG)) {
 		g_menu[i].ok = Menu_BatOverVProt;
 		g_menu[i++].text = g_txtBatParam[4][g_language];
 		g_menu[i].ok = Menu_BatMaxChargeV;
@@ -490,29 +491,29 @@ void maybe_Menu_BatteryParamListFull(void)
 	}
 	g_menu[i].ok = Menu_BatMaxDischargeA;
 	g_menu[i++].text = g_txtBatParam[6][g_language];
-	if (!(g_batteryTypeSetting.type == 0 || g_batteryTypeSetting.type == 1 || g_batteryTypeSetting.type == 3
-		|| g_batteryTypeSetting.type == 2 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 5)) {
+	if (!(g_batteryTypeSetting.type == BATTYPE_AMASS || g_batteryTypeSetting.type == BATTYPE_PYLON || g_batteryTypeSetting.type == BATTYPE_ALPHA
+		|| g_batteryTypeSetting.type == BATTYPE_LG || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_DOWELL)) {
 		g_menu[i].ok = Menu_BatLowVProt;
 		g_menu[i++].text = C5A8[0][g_language];
 	}
-	if (!(g_batteryTypeSetting.type == 3 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 0
-		|| g_batteryTypeSetting.type == 2)) {
+	if (!(g_batteryTypeSetting.type == BATTYPE_ALPHA || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_AMASS
+		|| g_batteryTypeSetting.type == BATTYPE_LG)) {
 		g_menu[i].ok = Menu_BatMinDischargeV;
 		g_menu[i++].text = C5A8[1][g_language];
 	}
-	if (!(g_batteryTypeSetting.type == 0 || g_batteryTypeSetting.type == 1 || g_batteryTypeSetting.type == 3
-		|| g_batteryTypeSetting.type == 2 || g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 5)) {
+	if (!(g_batteryTypeSetting.type == BATTYPE_AMASS || g_batteryTypeSetting.type == BATTYPE_PYLON || g_batteryTypeSetting.type == BATTYPE_ALPHA
+		|| g_batteryTypeSetting.type == BATTYPE_LG || g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_DOWELL)) {
 		g_menu[i].ok = Menu_BatEmptyV;
 		g_menu[i++].text = C5A8[2][g_language];
 		g_menu[i].ok = Menu_BatFullV;
 		g_menu[i++].text = C5A8[3][g_language];
 	}
-	if (g_batteryTypeSetting.type == 1) {
+	if (g_batteryTypeSetting.type == BATTYPE_PYLON) {
 		g_menu[i].ok = Menu_BatBrand;
 		g_menu[i++].text = C5A8[4][g_language];
 	}
-	if (g_batteryTypeSetting.type == 0 || (g_productSN == 'Z'
-		&& (g_batteryTypeSetting.type == 4 || g_batteryTypeSetting.type == 1))) {
+	if (g_batteryTypeSetting.type == BATTYPE_AMASS || (g_productSN == 'Z'
+		&& (g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_PYLON))) {
 		g_menu[i].text = g_txtForceCharge[0][g_language];
 		g_menu[i++].ok = Menu_ForceChargeEn;
 		g_menu[i].text = g_txtForceCharge[1][g_language];

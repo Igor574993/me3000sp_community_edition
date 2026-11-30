@@ -12,6 +12,7 @@
  * capacity local is uint16_t. The shift forms of the Modbus-bit writes ("(x & m) >> n",
  * "(unsigned int)x >> n", "(uint8_t)x >> n") each pick a different r0/r1 assignment. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
@@ -161,7 +162,7 @@ void BmsCan_OnRx(BmsCanMsg_t msg)
 #endif
 	if (g_bmsOps.testMode == 0)
 	{
-		if (g_bms.batteryType >= 7)
+		if (g_bms.batteryType >= BATTYPE_COUNT)
 		{
 			return;
 		}
@@ -196,7 +197,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		g_bms.a0 = (uint8_t)g_pylonCan.alarm.w[0] >> 7;
 		g_bms.b0 = g_pylonCan.alarm.w[0] >> 8;
 		g_bms.moduleCount = msg.d4[0];
-		if (g_bms.batteryType != 1)
+		if (g_bms.batteryType != BATTYPE_PYLON)
 		{
 			g_bms.a2 = (uint8_t)g_pylonCan.alarm.w[0] >> 1;
 		}
@@ -272,7 +273,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		if ((msg.d4[1] == 'P') && (msg.d4[2] == 'N'))
 		{
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 1;
+			g_batTypeRequested = BATTYPE_PYLON;
 			g_pylonNameSeen = 1;
 		}
 		break;
@@ -327,13 +328,13 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 			break;
 		}
 		g_batTypeChangeReq = 1;
-		g_batTypeRequested = 4;
+		g_batTypeRequested = BATTYPE_GENERAL;
 		break;
 	case 0x71C:     /* battery type 2 */
-		if (g_bms.batteryType != 2)
+		if (g_bms.batteryType != BATTYPE_LG)
 		{
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 2;
+			g_batTypeRequested = BATTYPE_LG;
 		}
 		if (g_bmsCapChangePending == 0)
 		{
@@ -367,17 +368,17 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		if ((msg.d0[0] == 'P') && (msg.d0[1] == 'Y') && (msg.d0[2] == 'L') && (msg.d0[3] == 'O') &&
 		    (msg.d4[0] == 'N'))
 		{
-			if (g_bms.batteryType != 1)
+			if (g_bms.batteryType != BATTYPE_PYLON)
 			{
 				g_batTypeChangeReq = 1;
 				g_pylonNameSeen = 1;
-				g_batTypeRequested = 1;
+				g_batTypeRequested = BATTYPE_PYLON;
 			}
 		}
 		else if ((msg.d0[0] == 'G') && (msg.d0[1] == 'T'))
 		{
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 0;
+			g_batTypeRequested = BATTYPE_AMASS;
 			g_batUpgradeAvail = 1;
 		}
 		else
@@ -408,40 +409,40 @@ void BmsCan_RxType6(BmsCanMsg_t m)
 		if (m.d4[1] == 'P' && m.d4[2] == 'N') {
 			g_batTypeChangeReq = 1;
 			g_pylonNameSeen = 1;
-			g_batTypeRequested = 1;
+			g_batTypeRequested = BATTYPE_PYLON;
 		}
 		g_unk_10000425 = 1;
 		break;
 	case 0x71C:
 		g_batTypeChangeReq = 1;
-		g_batTypeRequested = 2;
+		g_batTypeRequested = BATTYPE_LG;
 		break;
 	case 0x35E:
 		if (m.d0[0] == 'P' && m.d0[1] == 'Y' && m.d0[2] == 'L' && m.d0[3] == 'O' && m.d4[0] == 'N') {
 			g_batTypeChangeReq = 1;
 			g_pylonNameSeen = 1;
-			g_batTypeRequested = 1;
+			g_batTypeRequested = BATTYPE_PYLON;
 			break;
 		} else if (m.d0[0] == 'A' && m.d0[1] == 'M') {
 			if (g_unk_10000425) {
 				g_batTypeChangeReq = 1;
-				g_batTypeRequested = 0;
+				g_batTypeRequested = BATTYPE_AMASS;
 				g_unk_10000401 = 1;
 				g_pylonNameSeen = 0;
 				g_unk_10000425 = 0;
 			} else {
 				g_batTypeChangeReq = 1;
-				g_batTypeRequested = 4;
+				g_batTypeRequested = BATTYPE_GENERAL;
 			}
 		} else if (m.d0[0] == 'G' && m.d0[1] == 'T') {
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 0;
+			g_batTypeRequested = BATTYPE_AMASS;
 			g_batUpgradeAvail = 1;
 			g_unk_10000401 = 1;
 			g_pylonNameSeen = 0;
 		} else {
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 4;
+			g_batTypeRequested = BATTYPE_GENERAL;
 		}
 		break;
 	default:

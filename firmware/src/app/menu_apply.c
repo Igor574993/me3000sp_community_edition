@@ -2,6 +2,7 @@
  * it, store it into the setting, save, show the result, reinstall the screen's keys.
  * docs\settings.md has the setting <-> RAM <-> EEPROM table. */
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -157,7 +158,7 @@ extern void BatMaxChargeV_Back(void);   /* 0x2ABD4 */
 extern void BatMinDischargeV_Back(void);   /* 0x2AD88 */
 extern void BatLowVProt_Back(void);   /* 0x2AF0C */
 
-#define BAT_KNOWN_TYPE(t) ((t) == 0 || (t) == 1 || (t) == 3 || (t) == 2 || (t) == 4 || (t) == 5)
+#define BAT_KNOWN_TYPE(t) ((t) == BATTYPE_AMASS || (t) == BATTYPE_PYLON || (t) == BATTYPE_ALPHA || (t) == BATTYPE_LG || (t) == BATTYPE_GENERAL || (t) == BATTYPE_DOWELL)
 
 /* Max Charge(V) <= 58.9 V (both branches are the same in the original) */
 void Bat_ApplyMaxChargeV(void)

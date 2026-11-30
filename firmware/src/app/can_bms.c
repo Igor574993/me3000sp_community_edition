@@ -3,6 +3,7 @@
  * 0x1B0D4..0x1B549): the CAN2 interrupt handler for the battery (BMS) port and the setup of the
  * BMS CAN driver table. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 /* CAN_MSG_Type as this (v2.x-era) driver lays it out: dataB at +0xA, 20 bytes in all. */
 typedef struct
@@ -66,7 +67,7 @@ void BmsCan_Init(void)
 {
 	BmsCan_InitOps();
 	g_bms.unk1C = 0;
-	if (g_bms.batteryType == 3)
+	if (g_bms.batteryType == BATTYPE_ALPHA)
 	{
 		CAN_Init(LPC_CAN2, 250000);
 	}
@@ -89,7 +90,7 @@ void BmsCan_Init(void)
 /* 0x0001B070: the same without resetting the ops table (re-init after a battery type change). */
 void BmsCan_Reinit(void)
 {
-	if (g_bms.batteryType == 3)
+	if (g_bms.batteryType == BATTYPE_ALPHA)
 	{
 		CAN_Init(LPC_CAN2, 250000);
 	}

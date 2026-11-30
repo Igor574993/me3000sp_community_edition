@@ -1,6 +1,7 @@
 /* Country (safety standard) selection. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -135,8 +136,8 @@ void likely_SetupWizard_Next(void)
 	u8 r;
 	u8 steps = 13;
 	tries = 3;
-	if (g_bms.type == 0 || g_bms.type == 1 || g_bms.type == 3 || g_bms.type == 2 || g_bms.type == 4
-		|| g_bms.type == 5)
+	if (g_bms.type == BATTYPE_AMASS || g_bms.type == BATTYPE_PYLON || g_bms.type == BATTYPE_ALPHA || g_bms.type == BATTYPE_LG || g_bms.type == BATTYPE_GENERAL
+		|| g_bms.type == BATTYPE_DOWELL)
 		steps = 3;
 	if (++g_wizardStep >= steps) {
 		LCD_Clear();

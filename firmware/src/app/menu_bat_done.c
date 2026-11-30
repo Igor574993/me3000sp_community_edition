@@ -1,6 +1,7 @@
 /* Battery parameter screens: leaving them, and the "Battery Paras set complete!" confirmation. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -32,7 +33,7 @@ void BatParam_Apply(void)
 		LCD_DrawText(0, 3, g_txtSetDisable[1][g_language], 0);
 	else
 		Msg_SetDisabled();
-	if (g_bms.type == 0)
+	if (g_bms.type == BATTYPE_AMASS)
 		g_unk_10000401 = 1;
 	Bms34_Save();
 	g_wizardDone = 0x55;

@@ -7,6 +7,7 @@
  * Uses the NXP driver library v2.x callback API (UART_SetupCbs). Functions are in address order. */
 #include "lpc17xx_uart.h"
 #include "LPC17xx.h"
+#include "me3k_enums.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -76,7 +77,7 @@ void Uart2_Setup(void)
 	uint32_t i;
 
 	UARTConfigStruct.Baud_rate = 9600;
-	if (g_bms.batteryType == 1)
+	if (g_bms.batteryType == BATTYPE_PYLON)
 	{
 		UARTConfigStruct.Baud_rate = 115200;
 	}

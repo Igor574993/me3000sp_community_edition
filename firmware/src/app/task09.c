@@ -3,6 +3,7 @@
  * Many globals are not identified yet and keep their address as name. */
 #include "LPC17xx.h"
 #include <stdint.h>
+#include "me3k_enums.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 typedef struct
@@ -263,11 +264,11 @@ void Task09_PeriodicJobs(void)
 	{
 		g_bmsFailCnt = 0;
 	}
-	else if ((g_bms.batteryType == 2) || (g_bms.batteryType == 3) || (g_bms.batteryType == 4) ||
-	         (g_bms.batteryType == 0) || (g_bms.batteryType == 5))
+	else if ((g_bms.batteryType == BATTYPE_LG) || (g_bms.batteryType == BATTYPE_ALPHA) || (g_bms.batteryType == BATTYPE_GENERAL) ||
+	         (g_bms.batteryType == BATTYPE_AMASS) || (g_bms.batteryType == BATTYPE_DOWELL))
 	{
 		g_bmsOps.poll();
-		if (g_bms.batteryType == 2)
+		if (g_bms.batteryType == BATTYPE_LG)
 		{
 			thr = 10;
 		}
@@ -286,7 +287,7 @@ void Task09_PeriodicJobs(void)
 			}
 		}
 	}
-	else if (g_bms.batteryType == 1)
+	else if (g_bms.batteryType == BATTYPE_PYLON)
 	{
 		/* Pylontech: use CAN if something already cleared g_bmsCommLost since the last pass,
 		 * otherwise poll the modules over RS485 (UART2). */
@@ -352,7 +353,7 @@ void Task09_PeriodicJobs(void)
 			}
 		}
 	}
-	else if ((g_bms.batteryType == 6) && (g_dspParam39 & 0x80) && ((g_sofarFc46Value & 1) == 0))
+	else if ((g_bms.batteryType == BATTYPE_DEFAULT) && (g_dspParam39 & 0x80) && ((g_sofarFc46Value & 1) == 0))
 	{
 		if (likely_Pylon_LinkTest() == 0)
 		{

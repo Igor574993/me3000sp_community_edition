@@ -3,6 +3,7 @@
  * second (g_bmsCanFrameCnt, reset by Task09); above that the CAN2 receive interrupt is switched
  * off. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 typedef struct
 {
@@ -172,12 +173,12 @@ g_bms.a6 = m.d0[1] & 1;
 		if (m.d0[0] == 'P' && m.d0[1] == 'Y' && m.d0[2] == 'L' && m.d0[3] == 'O' && m.d4[0] == 'N') {
 			g_batTypeChangeReq = 1;
 			g_pylonNameSeen = 1;
-			g_batTypeRequested = 1;
+			g_batTypeRequested = BATTYPE_PYLON;
 			break;
 		} else if (m.d0[0] == 'A' && m.d0[1] == 'M') {
 			if (g_unk_10000424) {
 				g_batTypeChangeReq = 1;
-				g_batTypeRequested = 0;
+				g_batTypeRequested = BATTYPE_AMASS;
 				g_unk_10000401 = 1;
 				g_pylonNameSeen = 0;
 				g_unk_10000424 = 0;
@@ -185,7 +186,7 @@ g_bms.a6 = m.d0[1] & 1;
 			}
 		} else if (m.d0[0] == 'G' && m.d0[1] == 'T') {
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 0;
+			g_batTypeRequested = BATTYPE_AMASS;
 			g_batUpgradeAvail = 1;
 			g_unk_10000401 = 1;
 			g_pylonNameSeen = 0;
@@ -213,14 +214,14 @@ g_bms.a6 = m.d0[1] & 1;
 	case 0x359:
 		if (m.d4[1] == 'P' && m.d4[2] == 'N') {
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 1;
+			g_batTypeRequested = BATTYPE_PYLON;
 			g_pylonNameSeen = 1;
 		}
 		g_unk_10000424 = 1;
 		break;
 	case 0x71C:
 		g_batTypeChangeReq = 1;
-		g_batTypeRequested = 2;
+		g_batTypeRequested = BATTYPE_LG;
 		break;
 	default:
 		bad = 1;

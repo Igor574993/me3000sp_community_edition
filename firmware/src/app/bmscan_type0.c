@@ -3,6 +3,7 @@
  * cluster receivers. Charge / discharge current limits are released only when the permission
  * word (0x30F) allows it and no protection flag is set. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -217,17 +218,17 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 		if (m.d0[0] == 'P' && m.d0[1] == 'Y' && m.d0[2] == 'L' && m.d0[3] == 'O' && m.d4[0] == 'N') {
 			g_batTypeChangeReq = 1;
 			g_pylonNameSeen = 1;
-			g_batTypeRequested = 1;
+			g_batTypeRequested = BATTYPE_PYLON;
 			break;
 		}
 		if (m.d0[0] == 'G' && m.d0[1] == 'T') {
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 0;
+			g_batTypeRequested = BATTYPE_AMASS;
 			g_batUpgradeAvail = 1;
 			g_pylonNameSeen = 0;
 		} else if (m.d0[0] != 'A' && m.d0[1] != 'M') {
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 4;
+			g_batTypeRequested = BATTYPE_GENERAL;
 			g_batUpgradeAvail = 0;
 			g_pylonNameSeen = 0;
 			break;
@@ -275,7 +276,7 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 	case 0x359:
 		if (m.d4[1] == 'P' && m.d4[2] == 'N') {
 			g_batTypeChangeReq = 1;
-			g_batTypeRequested = 1;
+			g_batTypeRequested = BATTYPE_PYLON;
 			break;
 		}
 		g_bms.x40[0] = m.d0[0];
@@ -302,7 +303,7 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 		break;
 	case 0x71C:
 		g_batTypeChangeReq = 1;
-		g_batTypeRequested = 2;
+		g_batTypeRequested = BATTYPE_LG;
 		break;
 	default:
 		bad = 1;

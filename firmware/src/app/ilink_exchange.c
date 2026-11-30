@@ -5,6 +5,7 @@
  * readings; on the first exchange after start-up loads / rolls over the energy counters.
  * Returns 0 = ok, 1 = link off, busy, timeout or bad frame. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -143,7 +144,7 @@ u8 ILink_Exchange(void)
 		 * a battery that had asked for 10 A or 0 A is offered 65 A the moment it falls silent.
 		 * A battery with a BMS that does not answer is now given 0 A until it answers again.
 		 * Type 6 (no BMS protocol) keeps the original behaviour. */
-		if (g_bms.w0 != 6 && !CE_InEps()) {   /* not in EPS operation, see CE_InEps */
+		if (g_bms.w0 != BATTYPE_DEFAULT && !CE_InEps()) {   /* not in EPS operation, see CE_InEps */
 			g_bmsChgLimitActive = 0;
 			g_bmsDischgLimitActive = 0;
 			CE_NoteDischargeZero();   /* and no EPS in that state, see CE_EpsModeForDsp */
@@ -428,14 +429,14 @@ u8 ILink_Exchange(void)
 	MemCopy16(&g_invStatus, g_mbInfoRegs, 12);
 	MemCopy16((u8 *)&g_invStatus + 0x42, (u8 *)g_mbInfoRegs + 0x56, 2);
 	MemCopy16(g_energyStats, (u8 *)g_mbInfoRegs + 0x8C, 32);
-	if (g_bms.w0 != 0 && g_bms.w0 != 1 && g_bms.w0 != 3 && g_bms.w0 != 2 && g_bms.w0 != 4 && g_bms.w0 != 5) {
+	if (g_bms.w0 != BATTYPE_AMASS && g_bms.w0 != BATTYPE_PYLON && g_bms.w0 != BATTYPE_ALPHA && g_bms.w0 != BATTYPE_LG && g_bms.w0 != BATTYPE_GENERAL && g_bms.w0 != BATTYPE_DOWELL) {
 		g_invStatus.w58 = g_mbInfoRegs[16];
 		g_mbInfoRegs[17] = w22;
 		g_invStatus.w36 = (int16_t)g_mbInfoRegs[17];
 	} else {
 		g_mbInfoRegs[17] = g_invStatus.w36;
 	}
-	if (g_bms.w0 == 0) {
+	if (g_bms.w0 == BATTYPE_AMASS) {
 		g_mbInfoRegs[44] = g_bms.w22;
 		g_invStatus.w60 = g_mbInfoRegs[44];
 	} else if (g_bms.w22 == 0) {

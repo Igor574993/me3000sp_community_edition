@@ -20,6 +20,7 @@
 #include "menu.h"
 #include "ucos_ii.h"
 #include "../version.h"
+#include "me3k_enums.h"
 
 #define MAIN_LINES_ORIG 5
 
@@ -659,7 +660,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	int have;
 	uint8_t kind = 1;
 
-	if (g_bms.batteryType != 1)
+	if (g_bms.batteryType != BATTYPE_PYLON)
 	{
 		msg = "Battery type is not PYLON";
 		kind = 3;
@@ -849,7 +850,7 @@ void CE_Home_DrawCell(void)
 	char *p;
 	int charging;
 
-	if (g_bms.batteryType == 1 && s_pylAny && OSTime - s_pylTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+	if (g_bms.batteryType == BATTYPE_PYLON && s_pylAny && OSTime - s_pylTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
 	{
 		charging = CE_Pyl_Get(PF_356, c) && S16(c, 2) > 0;
 		p = CE_Str(line, charging ? "H" : "L");
@@ -883,7 +884,7 @@ static void CE_Pyl_Draw(void)
  * known when the home screen opens after power-on (and can be changed in the settings). */
 int CE_Home_DrawPage(void)
 {
-	uint8_t want = g_bms.batteryType == 1 ? HOME_PAGES_ORIG + PYL_PAGES - 1 : HOME_PAGES_ORIG - 1;
+	uint8_t want = g_bms.batteryType == BATTYPE_PYLON ? HOME_PAGES_ORIG + PYL_PAGES - 1 : HOME_PAGES_ORIG - 1;
 	uint8_t i;
 
 	if (!g_sysFlags.inHome)
@@ -1283,7 +1284,7 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 
 	s_protCellTick = now;
 	s_protCellSeen = 1;
-	if (!s_protOn || g_bms.batteryType != 1)
+	if (!s_protOn || g_bms.batteryType != BATTYPE_PYLON)
 	{
 		s_protChgBlock = s_protDisBlock = 0;
 		return;
@@ -1503,7 +1504,7 @@ void CE_Prot_Clamp(void)
 			forced = 1;
 		}
 	}
-	else if (!s_protOn || g_bms.batteryType != 1 || !s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
+	else if (!s_protOn || g_bms.batteryType != BATTYPE_PYLON || !s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
 	{
 		s_protChgBlock = s_protDisBlock = 0;     /* no cell data: the function stands aside */
 	}
@@ -1599,7 +1600,7 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
 	uint8_t b[8];
 	uint16_t v;
 
-	if (g_bms.batteryType != 1 || !CE_Pyl_Get(PF_351, b) || OSTime - s_pyl351Tick > PYL_STALE)
+	if (g_bms.batteryType != BATTYPE_PYLON || !CE_Pyl_Get(PF_351, b) || OSTime - s_pyl351Tick > PYL_STALE)
 		return 0;
 	v = U16(b, 0);
 	if (v < 300 || v > 620)
@@ -1631,7 +1632,7 @@ static uint8_t CE_Force_Find(void)
 	uint16_t soc = STAT_U16(0x58), volt = STAT_U16(0x56);
 	char *p = s_reasonLine;
 
-	if (g_bms.batteryType != 1 || g_forceChargeActive || (g_storageMode == 1 && g_unk_2007c1b2 == 0))
+	if (g_bms.batteryType != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == 1 && g_unk_2007c1b2 == 0))
 		return 0;
 	if (*(volatile uint16_t *)&maybe_g_forceChargeState[1])
 	{
@@ -1681,7 +1682,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	const char *r = 0;
 	char *p;
 
-	if ((STAT_U16(0x46) & 0x40) && g_bms.batteryType != 6)
+	if ((STAT_U16(0x46) & 0x40) && g_bms.batteryType != BATTYPE_DEFAULT)
 		r = "No data from battery";
 	else if (!g_ceEnergyRan)                 /* Sofar's rules run once a minute */
 		r = "Starting: up to 1 minute";
@@ -1967,7 +1968,7 @@ static void CE_ProtMenu(void)
 	CE_Line(4, line, CE_Str(line, s_protOn ? "Protections are ON" : "Protections are OFF"));
 	p = CE_Str(CE_DecW(CE_Str(line, "Max "), s_protMax, 3, 5), " V  Min ");
 	CE_Line(5, line, CE_Str(CE_DecW(p, s_protMin, 3, 5), " V"));
-	if (g_bms.batteryType != 1)
+	if (g_bms.batteryType != BATTYPE_PYLON)
 		CE_Line(7, line, CE_Str(line, "Battery type is not PYLON"));
 	else if (!s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
 		CE_Line(7, line, CE_Str(line, "No cell data: not active"));
@@ -1992,7 +1993,7 @@ static void CE_ProtMenu(void)
  * on the stack voltage): for type PYLON say that per-cell limits exist and where they are */
 void CE_Prot_DrawHint(void)
 {
-	if (g_bms.batteryType != 1)
+	if (g_bms.batteryType != BATTYPE_PYLON)
 		return;
 	LCD_DrawText(0, 6, s_protOn ? "Per-cell protections: ON" : "Per-cell protections: off", 0);
 	LCD_DrawText(0, 7, "Set in Community Extras,", 0);

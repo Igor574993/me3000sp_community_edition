@@ -2,6 +2,7 @@
  * the mirror A + 0x4000; if that is bad too, store the default and save it. */
 #include <stdint.h>
 #include <string.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -153,7 +154,7 @@ extern void Bms34_Default(void);
 extern void BatType_Save(void);
 extern void Bms34_Save(void);
 
-EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default6(), (g_bms.type = 6, BatType_Save()))
+EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default6(), (g_bms.type = BATTYPE_DEFAULT, BatType_Save()))
 EE_LOAD16_2(Bms34_Load, g_bms.f34, 0x49, 2, Bms34_Default(), (g_bms.f34 = 0, Bms34_Save()))
 /* ---- Pcc_LoadAll (0x3E520): load g_pccCfg from EEPROM 0x13BD..0x13FE ---- */
 typedef struct { u8 b[7]; } PccTime_t;
