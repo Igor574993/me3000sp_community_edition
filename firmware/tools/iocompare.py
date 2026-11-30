@@ -69,6 +69,12 @@ def run_image(image, tag, seconds, keys, sd=False):
         # --seconds 60 and more the energy CSV writers at 12:08:10 are part of the run
         import time as _time
         m.rtc.offset = _time.mktime((2026, 6, 15, 12, 7, 30, 0, 0, -1)) - m.rtc.t0
+        # The simulated PV power follows the HOST's time of day in steps of a minute, and the
+        # battery current follows the PV: two runs a few seconds apart can differ in the battery
+        # current word of the frames to the DSPs. Pin the PV to the model's value for 12:07.
+        import math as _math
+        mdl = m.dsp.model
+        mdl.pv_override = int(mdl.pv_peak_w * _math.sin(_math.pi * (12 + 7 / 60.0 - 6) / 14.0))
         log = []
         io_write = m.mem.io_write
 

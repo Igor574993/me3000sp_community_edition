@@ -44,6 +44,8 @@ from 1.1 on differs in three places, none of them in the hand-over to the boot l
   (3 to 20 seconds). With a DSP file on the card nothing is added, and the DSP update starts
   as in the original.
 - A missing DSP file is reported as "skipped (no file)", not as failure 3.
+- The screen carries two hints (dead screen after the restart; run the update again after a
+  DSP failure). They are text only: nothing waits for a key.
 - A DSP file that ends too early ends the DSP update with a failure; the original waits
   forever.
 
@@ -117,7 +119,11 @@ The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
    - community update: a failure line with code 3 for each DSP (no DSP file found, nothing
      sent), then the "updating" text for the ARM part. When the firmware that is running is a
      Community Edition 1.1 or later, the lines read "DSP1 skipped (no file)" / "DSP2 skipped
-     (no file)", and the top line first shows "Stopping battery current".
+     (no file)", and the second line first shows "Stopping battery current".
+
+   A Community Edition 1.1 or later also shows two hints on this screen: at the bottom what
+   to do if the screen stays dead after the restart, and after a DSP failure the advice to
+   run the same update again. Neither stops the update.
 
    If the ARM line shows a failure, no ARM file was found and the ARM firmware is unchanged.
 5. After the restart the boot screen shows "ME3000SP Community Edition" and the version.

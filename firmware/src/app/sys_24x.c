@@ -423,6 +423,15 @@ int Dsp_AnyFileOnCard(void)
 	Sd_Mount();
 	return !Dsp_NoFileOnCard(k_pathDspMHex, k_pathDspMBin) || !Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin);
 }
+
+/* 1 when the last Dsp_UpdateBothFromSd ended with a failure line for a DSP (a missing file is
+ * not one). Only read for the note on the update screen; the update does not depend on it. */
+static u8 s_dspUpdateFailed;
+
+int Dsp_UpdateFailed(void)
+{
+	return s_dspUpdateFailed;
+}
 #endif
 
 /* 0x2458C - update both DSPs from the SD card (.hex, else .bin) and show the results */
@@ -435,6 +444,7 @@ void Dsp_UpdateBothFromSd(void)
 	GPIO2->FIOCLR |= 1 << 10;
 	Sd_Mount();
 #ifndef __CC_ARM
+	s_dspUpdateFailed = 0;
 	if (Dsp_NoFileOnCard(k_pathDspMHex, k_pathDspMBin))
 	{
 		LCD_DrawText(0, row, "                           ", 0);
@@ -451,6 +461,9 @@ void Dsp_UpdateBothFromSd(void)
 	{
 		sprintf(buf, "%s(%1d)", g_txtUpdateDsp1Fail[g_language], r);
 		LCD_DrawTextAligned(1, 0, row, buf, 0);
+#ifndef __CC_ARM
+		s_dspUpdateFailed = 1;
+#endif
 	}
 	else
 		LCD_DrawTextAligned(1, 0, row, g_txtUpdateDsp1Ok[g_language], 0);
@@ -476,6 +489,9 @@ void Dsp_UpdateBothFromSd(void)
 	{
 		sprintf(buf, "%s(%1d)", g_txtUpdateDsp2Fail[g_language], r);
 		LCD_DrawTextAligned(1, 0, row, buf, 0);
+#ifndef __CC_ARM
+		s_dspUpdateFailed = 1;
+#endif
 	}
 	else
 		LCD_DrawTextAligned(1, 0, row, g_txtUpdateDsp2Ok[g_language], 0);

@@ -18,7 +18,7 @@ on a real inverter; the others have only run in the emulator so far.
 | [Pylontech Details](#pylontech-details) | cell voltages, temperatures, limits and alarms of a Pylontech battery |
 | [Pylontech Protections](#pylontech-protections) | optional: stop charging or discharging by the highest / lowest cell voltage |
 | [SD Card Event Log](#sd-card-event-log) | optional: a file per day with every event and state change |
-| [Software update](#software-update) | the battery is set to 0 A first; missing DSP files are "skipped", not "failed" |
+| [Software update](#software-update) | the battery is set to 0 A first; missing DSP files are "skipped", not "failed"; the screen says what to do if it stays dead afterwards |
 | [Cell voltage on the home screen](#cell-voltage-on-the-home-screen) | highest or lowest cell under the battery symbol |
 | [Timing mode: a refused entry is explained](#timing-mode-a-refused-entry-is-explained) | why the entries were not saved, and back to the editor to correct them |
 | [Lists wrap around](#lists-wrap-around) | Up on the first line goes to the last one |
@@ -329,16 +329,19 @@ list, for example) are not logged.
 
 ## Software update
 
-*Both changes show from the next update on: the firmware that is running starts the update,
+*These changes show from the next update on: the firmware that is running starts the update,
 so the first update to this version still looks and behaves like before. Tried in the
 emulator only.*
+
+![Update without DSP files](img/upcoming/update_hint.png)
+![Update with a DSP failure](img/upcoming/update_dsp_fail.png)
 
 - **The battery is set to 0 A before the update.** During an update the controller is away
   for a while (the boot loader programs the flash, then the firmware starts again). Sofar's
   firmware leaves the power stage running with its last values for that time: the battery
   keeps charging or discharging with nobody passing on what the BMS says. The Community
   Edition sends 0 A for charging and discharging before it hands over to the boot loader
-  and waits until the battery power is really zero (3 to 20 seconds; the top line of the
+  and waits until the battery power is really zero (3 to 20 seconds; the second line of the
   screen says "Stopping battery current", then "Battery current is zero"). After the restart
   the limits follow the battery again by themselves. Reboot Device does the same.
   Two exceptions: with DSP files on the card this step is left out, so that a DSP update runs
@@ -348,6 +351,16 @@ emulator only.*
   "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)" when the card holds no DSP files. With the
   community update that is the normal case and nothing has failed. A DSP file that is on the
   card but cannot be read still gives the failure line with code 3.
+- **What to do if the screen stays dead**, on the update screen itself, where you are looking
+  at that moment: "Screen dead after update? Turn off BOTH AC and BAT, wait 5 minutes, turn
+  on." It is shown from the start of the update to the restart. The background is in
+  [flashing.md](flashing.md#if-the-screen-is-dead-after-the-update).
+- **After a DSP failure** (a real one, not a skipped file) two more lines appear: "DSP
+  failures are common: run the same update again". The update does not stop or wait there:
+  the ARM part follows as before, and you start the update again after the restart
+  ([If a DSP update fails](flashing.md#if-a-dsp-update-fails)).
+- To make room, "Start Update" moved to the top line. The lines for DSP1, DSP2 and ARM are
+  where they were.
 
 ## Cell voltage on the home screen
 

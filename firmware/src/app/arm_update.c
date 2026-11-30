@@ -42,7 +42,8 @@ extern void Eeprom_Write(const void *src, uint16_t addr, uint16_t len);
 /* NOT 1:1 (ArmUpdate_Start): 6 bytes: the two g_stateFlags +5 bit-3 clears use bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value, same byte; both paths continue at movw r0,#5000; bl SoftDelay, which overwrites r0 and does not read r1) */
 #ifndef __CC_ARM
 extern void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row);
-extern int Dsp_AnyFileOnCard(void);
+extern int Dsp_AnyFileOnCard(void), Dsp_UpdateFailed(void);
+extern void CE_Update_DrawHint(void), CE_Update_DspFailNote(void);
 #endif
 void ArmUpdate_Start(void)
 {
@@ -69,8 +70,10 @@ void ArmUpdate_Start(void)
 	 * (gcc/port/ce_menu.c). Not when a DSP update follows: that part then runs exactly as in the
 	 * vendor's firmware, with nothing new on the link to the DSPs before it, and the DSPs stop
 	 * the power stage themselves while they are programmed. */
+	CE_Update_DrawHint();   /* rows 6..8: what to do when the screen stays dead after the restart */
 	if (!Dsp_AnyFileOnCard())
-		CE_BatteryIdleBeforeReset(1, 0);
+		CE_BatteryIdleBeforeReset(1, 1);
+	g_msgRow = 0;           /* "Start Update" on the top row: rows 1 and 2 are the Community Edition's */
 #endif
 	EnergyStats_StampAll();
 	LCD_DrawTextAligned(1, 0, g_msgRow, g_txtStartUpdate[g_language], 0);
@@ -78,6 +81,13 @@ void ArmUpdate_Start(void)
 	GPIO0->FIOCLR = 1 << 22;
 	GPIO0->FIOCLR = 1 << 9;
 	Dsp_UpdateBothFromSd();
+#ifndef __CC_ARM
+	/* Text only, no wait: a DSP that did not take its file is a common sight (see
+	 * docs/flashing.md), and the cure is to run the same update once more. The ARM part goes
+	 * on exactly as before. */
+	if (Dsp_UpdateFailed())
+		CE_Update_DspFailNote();
+#endif
 	SoftDelay(100);
 	g_msgRow = 5;
 	res = f_open(&fil, k_pathArmHex, 1);

@@ -41,6 +41,8 @@ Screen_Home (0x2B34C)
     1 Event List         -> Menu_EventList (0x2707C)
     2 System Information -> Menu_SystemInfo (0x341D0)
     3 Software Update    -> Menu_Password -> Menu_PasswordCheck -> "Start Update" (ArmUpdate_Start)
+          (Community Edition: rows 1, 2 and 6..8 of the update screen carry its hints,
+           CE_Update_DrawHint / CE_Update_DspFailNote in gcc/port/ce_menu.c)
     4 Energy Statistic   -> Menu_EnergyStat (0x2F740)
     5 Community Extras   -> CE_Extras (Community Edition only, gcc/port/ce_menu.c)
         0 Pause Battery Current -> CE_PauseMenu (Pause / Resume)

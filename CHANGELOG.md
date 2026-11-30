@@ -82,7 +82,9 @@ version 1.1; no 1.1 package has been published yet.
   through those pages, identical EEPROM and SD card contents, identical values written to all
   664 hardware registers; details in `docs/verification.md`.
 - `iocompare` / `emucompare` can compare with any earlier build (`--ref`); `iocompare` uses a
-  fixed clock, so its runs are repeatable.
+  fixed clock and a fixed PV power, so its runs are repeatable. (The emulator's PV follows the
+  host's time of day in steps of a minute; before, two runs a few seconds apart could differ
+  in the battery current sent to the DSPs.)
 - `g_unk_2007c166` is named `g_lcdPanelType`: the LCD panel variant read from pin P0.6 at
   start-up (the value the display fix of 1.0 is about); Modbus holding register 0x1264
   returns it.
@@ -117,6 +119,13 @@ version 1.1; no 1.1 package has been published yet.
   is the one that starts it. A first version of this did nothing on an inverter: "Start
   Update" sets its update flag first, and no frame goes to the DSPs while that flag is set.
   The corrected version has been tried in the emulator only.
+- **Software update screen: two hints.** From the start of the update the bottom three lines
+  read "Screen dead after update? Turn off BOTH AC and BAT, wait 5 minutes, turn on." (seen
+  on an inverter: a short off-and-on did not bring the screen back, five minutes without any
+  power did). After a DSP failure, lines 2 and 3 read "DSP failures are common: run the same
+  update again". Text only: nothing waits for a key and the update sequence is unchanged; the
+  DSP file sender is the same machine code as before, and in the emulator the bytes sent to
+  both DSPs are identical with V3.60. "Start Update" moved to the top line to make room.
 - **Software update without DSP files** shows "DSP1 skipped (no file)" / "DSP2 skipped (no
   file)" in place of "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)". A package with only the
   ARM image is the normal case of the Community Edition. A DSP file that is on the card but

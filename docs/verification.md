@@ -58,9 +58,12 @@ locals (`-ftrivial-auto-var-init=zero`).
 `iocompare` and `emucompare` compare with Sofar's image by default. Since the Community
 Edition behaves differently on purpose in more and more places, the useful comparison from
 1.1 on is with the previous build (`--ref`): a change that is not meant to alter behaviour
-must give identical results. `iocompare` runs both images with the same fixed clock, so two
-runs of the same image are identical to the last register write. `equivimg` still compares
-each function with Sofar's code; compare its verdicts with those of the previous build.
+must give identical results. `iocompare` runs both images with the same fixed clock and the
+same fixed PV power, so two runs of the same image are identical to the last register write.
+`emucompare` does not: the emulator takes the time and the PV power from the host's clock, so
+a screen or a power value can differ when a minute has passed between the two runs; run it
+again before looking for a cause. `equivimg` still compares each function with Sofar's code;
+compare its verdicts with those of the previous build.
 
 `build.cmd` / `build.sh` run the first GCC steps (`gccbuild` twice, `flashcheck`, `uninitcheck`).
 
