@@ -339,8 +339,12 @@ protections are on and where to set them.
 - It stands aside completely when it is switched off, when the battery type is not PYLON, and
   when the battery sends no cell data (older battery firmware, or RS485 instead of CAN).
 - While discharging is blocked, the DSPs are also told that EPS is disabled. In backup (EPS)
-  operation that is already running, a low cell does **not** stop the discharge: there the
-  battery's own BMS and Sofar's off-grid Discharge Depth remain the protection, as before.
+  operation that is already running, a low cell does **not** stop the discharge. What is left
+  there is the battery's own discharge current limit and its BMS, which disconnects as a last
+  resort. Sofar's *EPS (off-grid)* Discharge Depth is stored in the DSPs; the ARM firmware does
+  not use it for a Pylontech battery, and whether the DSPs act on it is not known. A battery that
+  stops answering in backup operation is given the configured *Max Charge (A)* /
+  *Max Discharge (A)* ([When the battery stops talking](#when-the-battery-stops-talking)).
 - Tested: the low-cell cut-off has been used on an inverter with one US2000C. The high-cell
   side has run in the emulator only: with a cell reported at 3.560 V the charge limit sent to
   the DSPs was 0 A about 2.5 seconds after the first such reading, and with the cell back at

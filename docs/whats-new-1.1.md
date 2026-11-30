@@ -244,8 +244,12 @@ discharging; it is released at 3.245 V or above and 15 minutes after the last lo
 - **Backup (EPS) operation.** While discharging is blocked, the power stage is told that EPS
   is disabled, so a grid failure does not start backup operation on a cell that is already
   low. If backup operation is already running when the cell gets low, the discharge is
-  **not** stopped (see [Pause Battery Current](#pause-battery-current)); there the battery's
-  own BMS and Sofar's off-grid Discharge Depth protect the battery, as in Sofar's firmware.
+  **not** stopped (see [Pause Battery Current](#pause-battery-current)). What is left there is
+  the battery's own discharge current limit and its BMS, which disconnects as a last resort.
+  Sofar's *EPS (off-grid)* Discharge Depth is stored in the DSPs; the ARM firmware does not use
+  it for a Pylontech battery, and whether the DSPs act on it is not known. A battery that stops
+  answering in backup operation is given the configured *Max Charge (A)* / *Max Discharge (A)*,
+  as in Sofar's firmware.
 
 ### What to expect
 

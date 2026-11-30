@@ -41,6 +41,8 @@ version 1.2; no 1.2 package has been published yet.
 ### Fixed (documentation)
 - `firmware/docs/battery_types.md`: type 2 is LG Smart, 3 Alpha.ESS, 5 Dowell, 6 DEFAULT (they
   were given as unknown or as Darfon), and on Z units 1 is PYLON and 2 LG Smart.
+- Backup (EPS) operation: the pages said that Sofar's off-grid Discharge Depth protects a
+  Pylontech battery there. The ARM firmware does not use it for that battery type.
 - The Discharge Depth block of a Pylontech battery ends at 100 − depth (20 % with a depth of
   80 %), not at 22 %.
 
@@ -174,8 +176,10 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   report EPS operation (the house runs from the battery), Pause Battery Current is refused, a
   reboot or update does not send its 0 A first, a low-cell block is not applied and a silent
   battery is handled as in the vendor's firmware. Reboot Device shows a warning in that
-  state. The battery's own BMS and the vendor's off-grid discharge depth protect the battery
-  there, as before. Tried in the emulator only.
+  state. What protects the battery there is its own discharge current limit and its BMS; the
+  vendor's off-grid discharge depth is not used by the ARM firmware for a Pylontech battery
+  (it is stored in the DSPs, and whether they act on it is not known). A silent battery is
+  given the configured maximum currents there. Tried in the emulator only.
 - **Software update with DSP files on the card: the 0 A step is left out**, so that the DSP
   update runs exactly as in the vendor's firmware (in the emulator the bytes on the link to
   the DSPs after the update is started are identical for V3.60 and this build). The DSPs stop the
