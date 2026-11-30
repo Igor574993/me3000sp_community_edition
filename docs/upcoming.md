@@ -13,8 +13,9 @@ in the [changelog](../CHANGELOG.md).
 |---|---|
 | ["Update(This Inverter)"](#updatethis-inverter) | the menu entry that starts a firmware update says what it updates |
 | ["Run firmware update again"](#run-firmware-update-again-under-communicate-fail) | a hint on the home screen when the DSPs do not answer |
+| [Why it is in standby](#why-it-is-in-standby) | the home screen gives the reason for a standby |
 
-The screenshots are from the emulator; both changes have only run there so far.
+The screenshots are from the emulator; all changes have only run there so far.
 
 An inverter on 1.1 that is given a 1.2 package recognises it as a Community Edition image and
 offers to skip the DSP update, as described for 1.1.
@@ -41,3 +42,48 @@ The line appears about two seconds after "Communicate Fail" and goes away when t
 Both lines belong to the connection made at start-up: in the emulator neither shows up during
 a normal start, nor when the DSPs fall silent for up to 20 seconds later on. "Communicate Fail"
 can have other causes than a failed update; the hint names the most likely one.
+
+## Why it is in standby
+
+A standby that the Community Edition causes itself (Pause, cell protection) says so on the home
+screen. Every other cause was silent: the inverter just showed "Standby". Now the line below
+gives the reason.
+
+This came from an inverter in Timing mode, inside its discharge window: the low-cell
+protection had stopped the discharge and said so. After a firmware update it stayed in standby
+without a word. A restart forgets a cell block, and what remained was Sofar's Discharge Depth
+rule at 17 % SOC, which shows nothing.
+
+The first line of this list that applies is shown:
+
+| Line on the home screen | When |
+|---|---|
+| `No data from battery` | battery communication fault (about a minute without an answer) |
+| `Starting: up to 1 minute` | the energy manager has not run since the start; Sofar's rules run once a minute |
+| `DOD limit: SOC 17% < 20%` | discharging is blocked by *Discharge Depth (on-grid)*; the second number is 100 minus the depth |
+| `Battery: no discharging` | the battery itself sets its discharge current limit to 0 A |
+| `Battery full (100%)` | charging is asked for, the battery's charge limit is 0 A, SOC 99 % or more |
+| `Battery: no charging` | the same below 99 % SOC |
+| `Max Discharge(A) is 0` | a discharge is asked for, and that battery setting is 0 |
+| `Max Charge(A) is 0` | charging is asked for, and that battery setting is 0 |
+| `Timing: outside windows` | Timing mode, the clock is in neither window |
+| `Timing: power is 0 W` | Timing mode, inside a window whose power is 0 |
+| `Time-of-use rule: hold` | a time-of-use rule with 0 W is active |
+| `Passive: standby command` | Passive mode, standby was commanded or no command has come yet |
+| `Ready, inverter waiting` | Timing or Passive mode asks for power, nothing above is in the way, and it has been in standby for two minutes: the power stage itself is not starting |
+
+- **Only in plain standby**: not during the "Wait ... s" countdown, and not while charging,
+  discharging, in EPS operation or with a fault.
+- **The texts that were there before come first**: "Run firmware update again", "PAUSED
+  (Comm.Extras)", and "Resume: ..." of a cell block. One reason is shown at a time, so behind a
+  cell block there may be another one that appears when the block ends.
+- **In Auto and Peak Shaving mode** only the first four can appear. Standby without a reason is
+  normal there: no surplus to store and no load to supply.
+- **The battery's limits** are the ones in its CAN frame 0x351, which Sofar's firmware obeys
+  anyway. They must be at most 10 seconds old, and a frame Sofar's firmware would reject is not
+  believed. Only for battery type PYLON on CAN.
+- **Not covered: Sofar's low-battery rule** (15 % SOC or 46.6 V). It asks for a charge of 500 W,
+  so it normally is not a standby.
+- **Display only.** Nothing that goes to the power stage or the battery changes.
+- English only, also when another language is selected; the state above it stays in that
+  language.

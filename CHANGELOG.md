@@ -13,6 +13,17 @@ version 1.2; no 1.2 package has been published yet.
   after an update in which a DSP did not take its file it starts with "Communicate Fail". The
   line below now names the cure. It appears about two seconds after "Communicate Fail" and
   goes away when the DSPs answer. Tried in the emulator only.
+- **Home screen: the reason for a standby**, on the line below the state: battery silent, start-up,
+  Discharge Depth, the battery's own limits, Max Charge / Max Discharge (A) at 0, Timing,
+  Time-of-use and Passive, or "Ready, inverter waiting" when the power stage does not start.
+  The list with the conditions is in `docs/upcoming.md`. Display only; the texts for Pause and
+  the cell protections come first as before. Tried in the emulator only.
+- Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
+  but undefined behaviour); they now use a declaration without a size. No change in function.
+
+### Fixed (documentation)
+- The Discharge Depth block of a Pylontech battery ends at 100 − depth (20 % with a depth of
+  80 %), not at 22 %.
 
 ## 1.1 (2026-11-30)
 

@@ -21,8 +21,10 @@ extern void EnergyMode_0(void), EnergyMode_1(void), EnergyMode_2(void), EnergyMo
 
 /* 0x4FDF4 - run the energy management of the selected storage mode; entering mode 0 clears
  * the passive set-points */
+extern u8 g_ceEnergyRan;   /* gcc/port/ce_menu.c: only for the text on the home screen */
 void EnergyMode_Run(void)
 {
+	g_ceEnergyRan = 1;
 	if (!g_stateFlags.b6.inhibit) {
 		if (g_storageMode != g_storageModePrev && g_storageMode == 0) {
 			g_sysFlags.b2.hold = 0;

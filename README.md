@@ -50,7 +50,9 @@ released package yet, tried in the emulator only so far:
 
 - the update menu says **Update(This Inverter)** in place of the cryptic *Update(PCS)*,
 - **"Run firmware update again"** on the home screen under "Communicate Fail", the state an
-  inverter can start in after a failed DSP update.
+  inverter can start in after a failed DSP update,
+- **the reason for a standby** on the home screen: Discharge Depth reached, battery full, outside
+  the Timing windows and so on.
 
 [![Run firmware update again](docs/img/upcoming/comm_fail_hint.png)](docs/upcoming.md)
 

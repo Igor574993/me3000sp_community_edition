@@ -74,10 +74,16 @@ it is crossed. A single 50 Ah module at its full 50 A changes by 1 to 2 % SOC in
 | Condition | Result |
 |---|---|
 | SOC **below** 100 − depth | discharging is blocked |
-| SOC **above** 101 − depth | discharging is allowed again |
+| SOC **100 − depth or above** | discharging is allowed again |
 
 With a depth of 80 % discharging stops when the SOC falls below 20 % and is released again at
-22 %. Charging stays possible the whole time.
+20 %. Charging stays possible the whole time.
+
+There is no gap between the two values for a Pylontech battery, so the block can come and go
+around the limit. The code has a release value of its own (above 101 − depth), but it never
+gets to matter: the "back to normal" line of the next section also clears this block, every
+minute from 19 % SOC up, and the depth rule then only sets it again below 100 − depth.
+(Measured in the emulator with V3.60's rule, depth 80 %: blocked at 17 %, free at 20 %.)
 
 This limit does not apply while the inverter supplies the EPS (backup) output; there the
 separate *EPS (off-grid)* depth is meant to apply. That depth is stored with the battery

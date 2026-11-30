@@ -414,10 +414,18 @@ static const uint16_t k_pylIds[PF_COUNT] = {
 
 extern void (*g_uiPeriodicFn)(void);         /* Task08 calls it while a live screen is open */
 extern struct { uint16_t batteryType; } g_bms;
+/* The same objects as halfwords, with no declared size: for members far behind the few that
+ * the declarations here name (reading past a declared end is undefined behaviour). Both start
+ * at an even address. The argument of the macros is the byte offset of the member. */
+extern const volatile uint16_t g_bmsHw[] __asm__("g_bms");
+extern const volatile uint16_t g_invStatusHw[] __asm__("g_invStatus");
+#define BMS_U16(o)  (g_bmsHw[(o) / 2])
+#define STAT_U16(o) (g_invStatusHw[(o) / 2])
 
 static volatile uint8_t s_pylData[PF_COUNT][8];   /* written by the CAN interrupt */
 static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since power-on */
 static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
+static volatile uint32_t s_pyl351Tick;       /* OSTime of the last 0x351 (current limits) */
 static volatile uint8_t s_pylAny;
 
 #define U16(b, i) ((uint16_t)((b)[i] | ((b)[(i) + 1] << 8)))
@@ -445,6 +453,8 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 	s_pylLen[i] = 8;
 	s_pylTick = OSTime;
 	s_pylAny = 1;
+	if (i == PF_351)
+		s_pyl351Tick = s_pylTick;
 	if (i == PF_373)
 		CE_Prot_OnCells(U16(b, 0), U16(b, 2));
 }
@@ -1532,13 +1542,13 @@ int CE_InEps(void)
 /* battery power as the DSPs report it, W, + = charging (status word 0x5C) */
 static int16_t CE_BatteryPowerW(void)
 {
-	return *(const volatile int16_t *)((const volatile uint8_t *)&g_invStatus + 0x5C);
+	return (int16_t)STAT_U16(0x5C);
 }
 
 /* SD Card Event Log: bit 7 of the status byte 0x46 = no SD card */
 static int CE_EvLog_NoCard(void)
 {
-	return (((const volatile uint8_t *)&g_invStatus)[0x46] >> 7) & 1;
+	return (STAT_U16(0x46) >> 7) & 1;
 }
 
 static void CE_LineCentered(uint8_t row, const char *s)
@@ -1557,6 +1567,113 @@ static void CE_LineCentered(uint8_t row, const char *s)
 		line[i++] = ' ';
 	line[i] = 0;
 	LCD_DrawText(0, row, line, 0);
+}
+
+/* ---- why the inverter is in standby ----
+ *
+ * A standby that the Community Edition causes itself (pause, cell protection) says so on the
+ * home screen. All other causes were silent: Sofar's rules, the battery's own limits, the work
+ * mode. CE_Reason_Update finds the first one that applies, only in plain standby (state 0, no
+ * countdown, link to the DSPs up), and CE_Home_DrawProt shows it on the row below the state.
+ * Display only: it reads, and changes nothing that goes to the DSPs.
+ * The limits are taken from the battery's frame 0x351 and not from the active limits, because
+ * the pause and the cell protection set those to 0 as well. Like the original, a frame whose
+ * charge voltage is outside 30.0 .. 62.0 V is not believed. */
+extern uint8_t g_storageMode;                /* 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving */
+extern uint8_t maybe_g_dspCmdMode;           /* 0 auto, 1 standby, 2 discharge, 3 charge */
+extern uint8_t g_unk_2007c1b2;               /* 0 while a time-of-use rule is active */
+extern uint16_t g_dspChargePowerW, g_dspDischargePowerW;
+extern const char *g_txtEps[][10];           /* [1] "Standby" */
+
+#define READY_TICKS (120UL * OS_TICKS_PER_SEC)
+
+uint8_t g_ceEnergyRan;                       /* set by EnergyMode_Run (src/app/task07_energy.c) */
+static uint8_t s_reason;                     /* s_reasonLine holds a reason */
+static char s_reasonLine[40];
+
+/* the battery's current limits, 0.1 A; 0 = not known (no PYLON, no fresh or valid frame) */
+static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
+{
+	uint8_t b[8];
+	uint16_t v;
+
+	if (g_bms.batteryType != 1 || !CE_Pyl_Get(PF_351, b) || OSTime - s_pyl351Tick > PYL_STALE)
+		return 0;
+	v = U16(b, 0);
+	if (v < 300 || v > 620)
+		return 0;
+	*chg = U16(b, 2);
+	*dis = U16(b, 4);
+	return 1;
+}
+
+/* held = the Community Edition itself holds the battery (pause, cell block) */
+static const char *CE_Reason_Find(uint8_t held)
+{
+	static uint32_t readyTick, lastTick;
+	uint8_t flags = ((const volatile uint8_t *)&g_sysFlags)[2];
+	uint8_t gridChg = (flags >> 5) & 1, noDis = (flags >> 6) & 1;
+	uint8_t mode = g_storageMode, cmd = maybe_g_dspCmdMode;
+	uint16_t chgW = g_dspChargePowerW, disW = g_dspDischargePowerW;
+	uint16_t soc = STAT_U16(0x58);           /* the SOC Sofar's rules use */
+	uint16_t depth = BMS_U16(0x14);          /* Discharge Depth (on-grid), % */
+	uint8_t chg = cmd == 3 || (gridChg && chgW);                  /* charging is asked for */
+	uint8_t touHold = mode == 1 && g_unk_2007c1b2 == 0;           /* a time-of-use rule is active */
+	uint16_t limChg = 1, limDis = 1;
+	uint32_t now = OSTime;
+	uint8_t lim = (uint8_t)CE_Reason_Limits(&limChg, &limDis);
+	const char *r = 0;
+	char *p;
+
+	if ((STAT_U16(0x46) & 0x40) && g_bms.batteryType != 6)
+		r = "No data from battery";
+	else if (!g_ceEnergyRan)                 /* Sofar's rules run once a minute */
+		r = "Starting: up to 1 minute";
+	else if (noDis && !gridChg && cmd != 3 && !touHold && depth <= 100 && soc < 100 - depth)
+	{
+		p = CE_Dec(CE_Str(s_reasonLine, "DOD limit: SOC "), soc, 0);
+		p = CE_Dec(CE_Str(p, "% < "), 100 - depth, 0);
+		*CE_Str(p, "%") = 0;
+		r = s_reasonLine;
+	}
+	else if (lim && limDis == 0 && !chg)
+		r = "Battery: no discharging";
+	else if (lim && limChg == 0 && chg)
+		r = soc >= 99 ? "Battery full (100%)" : "Battery: no charging";
+	else if (cmd == 2 && BMS_U16(0x0E) == 0)
+		r = "Max Discharge(A) is 0";
+	else if (chg && BMS_U16(0x08) == 0)
+		r = "Max Charge(A) is 0";
+	else if (mode == 2 && cmd == 1)
+		r = "Timing: outside windows";
+	else if (mode == 2 && ((cmd == 2 && disW == 0) || (cmd == 3 && chgW == 0)))
+		r = "Timing: power is 0 W";
+	else if (touHold && noDis && !gridChg)
+		r = "Time-of-use rule: hold";
+	else if (mode == 3 && cmd == 1)
+		r = "Passive: standby command";
+
+	/* power is asked for, nothing above is in the way, and still standby after two minutes of
+	 * looking (a pause in the refreshes of this screen starts them again) */
+	if (r || held || now - lastTick > 5 * OS_TICKS_PER_SEC || (mode != 2 && mode != 3) || gridChg
+	    || !((cmd == 2 && disW && !noDis) || (cmd == 3 && chgW)))
+		readyTick = now;
+	else if (now - readyTick >= READY_TICKS)
+		r = "Ready, inverter waiting";
+	lastTick = now;
+	return r;
+}
+
+/* called with every refresh of the status line, before the rows are drawn */
+static void CE_Reason_Update(uint8_t held)
+{
+	const char *r = 0;
+
+	if (g_invStatus.state == 0 && g_invStatus.wait == 0 && ((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
+		r = CE_Reason_Find(held);
+	s_reason = r != 0;
+	if (r && r != s_reasonLine)
+		*CE_Str(s_reasonLine, r) = 0;
 }
 
 static void CE_Home_DrawProt(void)
@@ -1595,6 +1712,12 @@ static void CE_Home_DrawProt(void)
 	}
 	if (!low && !high)
 	{
+		if (s_reason)                        /* why it is in standby, see CE_Reason_Find */
+		{
+			CE_LineCentered(1, s_reasonLine);
+			shown = 1;
+			return;
+		}
 		if (shown)
 			CE_LineCentered(1, "");
 		shown = 0;
@@ -1626,8 +1749,25 @@ int CE_Home_StatusText(void)
 {
 	uint8_t low = s_protDisBlock && !CE_InEps(), high = s_protChgBlock;   /* in EPS operation the low-cell block is not applied */
 
+	static uint8_t own;                      /* row 0 shows "Standby" drawn here */
+
+	CE_Reason_Update(low || high || s_pauseOn);
 	if (!low && !high && !s_pauseOn)
-		return 0;
+	{
+		/* With a reason, draw "Standby" here: the original would also clear one character of
+		 * the row below with every refresh, and the reason would flicker. */
+		if (!s_reason)
+		{
+			own = 0;
+			return 0;
+		}
+		if (!own)
+			LCD_DrawTextAligned(1, 0, 0, "                   ", 0);
+		own = 1;
+		LCD_DrawTextAligned(1, 0, 0, g_txtEps[1][g_language], 0);
+		return 1;
+	}
+	own = 0;
 	if (g_invStatus.state != 0 || g_invStatus.wait != 0 || !((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
 		return 0;
 	if (s_pauseOn)
@@ -2162,7 +2302,7 @@ void CE_Update_Start(void)
 	uint8_t dsp[4];
 
 	s_updSkipDsp = 0;
-	if (!(((volatile uint8_t *)&g_invStatus)[0x46] & 0x80)       /* card present (if not, the update says so) */
+	if (!(STAT_U16(0x46) & 0x80)       /* card present (if not, the update says so) */
 	    && CE_Update_ReadMarker(s_updNewVer, dsp)
 	    && Dsp_AnyFileOnCard()
 	    && (*(volatile uint8_t *)&g_sysFlags & 0x04)             /* the DSPs answered the last exchange */
