@@ -40,7 +40,7 @@ Screen_Home (0x2B34C)
     0 Enter Setting      -> Menu_Settings (0x301BC)
     1 Event List         -> Menu_EventList (0x2707C)
     2 System Information -> Menu_SystemInfo (0x341D0)
-    3 Software Update    -> Menu_Password -> Menu_PasswordCheck -> Menu_Update: Update(PCS) (ArmUpdate_Start), Update(BMS)
+    3 Software Update    -> Menu_Password -> Menu_PasswordCheck -> Menu_Update: Update(PCS) (ArmUpdate_Start), Update(BAT) (Menu_StartBmsUpdate)
           (Community Edition: OK on Update(PCS) is CE_Update_Start; it shows the question
            "skip / force DSP update" when the file on the card is a Community Edition image
            and the DSPs already run its DSP version, else it calls ArmUpdate_Start at once)

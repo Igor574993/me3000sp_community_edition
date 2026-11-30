@@ -191,7 +191,8 @@ build date).
 ## Before flashing
 What the application and the boot loader share (the boot loader itself is not in the firmware
 package, so what it checks is unknown):
-- The application does not validate the update file. "Start Update" needs the SD card, looks for
+- The application does not validate the update file. The update (menu "Software Update",
+  "Update(PCS)"; it shows "Start Update") needs the SD card, looks for
   `/ES3000firmware/ARM.hex` first and `ARM.bin` second (the packages therefore ship `ARM.hex` next to `ARM.bin`; no stale `ARM.hex` of another version on the card), writes
   0xAA to EEPROM 0x2000 / 0x6000 and lets the watchdog reset the device; the boot loader does the
   rest. Before that it tries to update both DSPs from `DSPM` / `DSPS` `.hex` / `.bin` in the same

@@ -104,8 +104,9 @@ folder with its four files to the root of the card: `ARM.hex` and `ARM.bin` (the
 two forms; keep both), `DSPM.bin` and `DSPS.bin`. Nothing else in that folder (no files of
 another version).
 
-**3. Start the update.** Put the card into the inverter, open the software update menu (see the
-[user manual](reference/manuals)) and choose "Start Update". Do not switch off while it runs.
+**3. Start the update.** Put the card into the inverter. Press Back for the main menu, choose
+*Software Update*, enter the password **0715** and press OK on *Update(PCS)*. Do not switch
+off while it runs.
 
 **4. What you should see** ([details](docs/flashing.md#installing)):
 

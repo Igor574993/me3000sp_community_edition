@@ -138,7 +138,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   there, as before. Tried in the emulator only.
 - **Software update with DSP files on the card: the 0 A step is left out**, so that the DSP
   update runs exactly as in the vendor's firmware (in the emulator the bytes on the link to
-  the DSPs after "Start Update" are identical for V3.60 and this build). The DSPs stop the
+  the DSPs after the update is started are identical for V3.60 and this build). The DSPs stop the
   power stage themselves while they are programmed.
 - **Software update and Reboot Device: the battery is set to 0 A first.** While the boot
   loader programs the flash, the ARM controller is away and the DSPs go on with the last values

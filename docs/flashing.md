@@ -20,39 +20,55 @@ The control board has two programs in the LPC1768 flash:
 | 0x00000..0x17FFF | boot loader (factory programmed) | nothing; never part of an update |
 | 0x18000.. | application = `ARM.bin` | the boot loader |
 
-The application does **not** program itself. "Start Update" in the menu does this:
+The application does **not** program itself. The update is started from the front panel:
+main menu, *Software Update*, password **0715**, then OK on the first line, *Update(PCS)*.
+(The second line, *Update(BAT)*, is the firmware update of a battery and has nothing to do
+with this.) The screen then shows "Start Update" and the application does this:
 
-1. Initialises the SD card.
+1. Checks the SD card and initialises it again if it was marked as faulty. If the card
+   cannot be used, it shows "SD Card Fault!" and stops there: nothing has been changed and
+   there is no restart.
 2. Tries to update the two DSPs from `DSPM` / `DSPS` files in `/ES3000firmware/` (`.hex` first,
-   then `.bin`). The application sends these to the DSPs itself. With no such file it sends
-   nothing and shows a DSP update failure with code 3 ("file not found") for each DSP
-   (a Community Edition from 1.1 on shows "DSP1 skipped (no file)" instead).
+   then `.bin`), first DSP1, then DSP2. The application sends these to the DSPs itself and
+   shows a result line for each ("Update DSP1 Success!" or "Update DSP1 Fail!" with a code).
+   With no such file it sends nothing and shows the failure with code 3 ("file not found")
+   for that DSP.
 3. Looks for `/ES3000firmware/ARM.hex`, then `/ES3000firmware/ARM.bin`. It only checks that one
    of them can be opened; it does not look at the content.
-4. If found: writes the byte 0xAA to EEPROM addresses 0x2000 and 0x6000. In either case the
-   device restarts about 5 seconds later. The boot loader sees the mark, reads the file and
-   programs the application area.
+4. If found: shows "Updating ARM..." and writes the byte 0xAA to EEPROM addresses 0x2000 and
+   0x6000. If not: shows "Update ARM Fail!". In either case the device restarts about
+   5 seconds later. After the restart the boot loader sees the mark, reads the file and programs the
+   application area.
 5. A running application writes 0x55 to EEPROM 0x2000 early at start-up.
+
+While steps 1 to 4 run, the normal exchange with the DSPs is paused; it runs again in the
+last 5 seconds before the restart.
 
 Release 1.0 of the Community Edition does steps 1 to 5 exactly like the original, so going
 back to the original firmware works the same way as installing this one. A Community Edition
-from 1.1 on differs in three places, none of them in the hand-over to the boot loader (steps
-3 to 5):
+from 1.1 on differs in the following places, none of them in the hand-over to the boot loader
+(steps 3 to 5):
 
-- Between step 1 and 2, **only when the card holds no DSP file** and the inverter is not in
-  EPS operation, it sets the battery current to 0 A and waits until the battery power is zero
-  (3 to 20 seconds). With a DSP file on the card nothing is added, and the DSP update starts
-  as in the original.
-- A missing DSP file is reported as "skipped (no file)", not as failure 3.
-- Before step 1, when the ARM file on the card is itself a Community Edition image (it ends
-  with the marker `FWR_COMM_ED_v<version> DSP_<version>`), the card holds DSP files, and both
-  DSPs already run that DSP version: a screen offers to skip the DSP update (the default) or
-  to force it. With skip, step 2 treats the DSP files as absent. A vendor image has no marker,
+- **Before step 1, a question** when all of this is true: the ARM file on the card is itself
+  a Community Edition image (it ends with the marker `FWR_COMM_ED_v<version>
+  DSP_<version>`), the card holds at least one DSP file, and both DSPs answer and already run
+  the DSP version the marker names. The screen offers to skip the DSP update (the default) or
+  to force it; Back returns to the menu with nothing started. A vendor image has no marker,
   so going back to the vendor's firmware is never shortened.
-- The screen carries two hints (dead screen after the restart; run the update again after a
-  DSP failure). They are text only: nothing waits for a key.
-- A DSP file that ends too early ends the DSP update with a failure; the original waits
-  forever.
+- **Step 2 with "skip":** the DSP files are treated as absent; the lines read "DSP1 skipped
+  (up to date)" / "DSP2 skipped (up to date)".
+- **Step 2 without a DSP file:** the line reads "DSP1 skipped (no file)" / "DSP2 skipped (no
+  file)", not failure 3.
+- **Between step 1 and 2, when no DSP update follows** (skip was chosen, or the card holds no
+  DSP file) and the inverter is not in EPS operation: the battery current is set to 0 A and
+  the firmware waits until the battery power is zero (3 to 20 seconds). When a DSP update
+  follows, nothing is sent to the DSPs before it, and it starts as in the original.
+- **Two hints on the screen** (what to do if the screen stays dead after the restart; after a
+  DSP failure, to run the same update again). They are text only: nothing waits for a key.
+  "Start Update" is on the top line and the DSP1, DSP2 and ARM lines are one line higher than
+  in the original.
+- **A DSP file that ends too early** ends that DSP's update with a failure; the original
+  waits forever.
 
 ## Before you start
 
@@ -118,8 +134,9 @@ The installed versions are shown in the inverter's system information menu.
    - keep both `ARM.hex` and `ARM.bin` (the same image in two forms; the inverter takes the
      hex, see "Use ARM.hex" below),
    - no `DSPM.hex` / `DSPS.hex` and no files of another version.
-3. Start the update from the inverter's software update menu (see the user manual in
-   `reference/manuals`).
+3. Start the update on the inverter: Back opens the main menu; choose *Software Update*,
+   enter the password **0715** (Up / Down set a digit, OK moves to the next), and press OK on
+   *Update(PCS)*. The user manual in `reference/manuals` describes the same menu.
 4. Expected on the screen:
    - **The question "Community Edition update"** (only when a Community Edition 1.1 or later
      is running and both DSPs are on V3.60): it shows the installed and the new version and
@@ -238,14 +255,24 @@ code, not confirmed by measurement.
   a failure where the original hangs.
 - The emulated DSPs do not implement the update protocol, so a DSP update cannot be run in the
   emulator. What was compared there is its start: with DSP files on the card, the bytes sent
-  to the DSPs after "Start Update" are identical for Sofar's V3.60 image and the Community
-  Edition 1.1 source.
+  to the DSPs after the update is started are identical for Sofar's V3.60 image and the
+  Community Edition 1.1.
 
 ## Going back
 
 - To the vendor's V3.60 ARM firmware: the same procedure with `ARM.hex` and `ARM.bin` from
   `reference/firmware_V360/ES3000firmware` (no DSP files on the card).
 - To another vendor version: the vendor's complete package (ARM and DSP files together).
+
+A vendor image is never mistaken for a Community Edition image, so the question about skipping
+the DSP update does not appear and the DSP files on the card are installed.
+
+The vendor's firmware does not know the Community Edition's own settings (Pause Battery
+Current, Pylontech Protections, the remembered password, the SD card event log) and ignores
+them. In particular **a pause ends with the update**: the battery current comes back by
+itself (seen in the emulator: V3.60 started with the pause setting in the memory uses the
+battery's normal limits). The settings stay where they are, in a part of the settings memory
+the vendor's V3.60 does not use, and a later Community Edition finds them again.
 
 Keep the vendor package on a second SD card before you start.
 

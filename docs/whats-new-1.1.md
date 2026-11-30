@@ -342,11 +342,12 @@ emulator only.*
   keeps charging or discharging with nobody passing on what the BMS says. The Community
   Edition sends 0 A for charging and discharging before it hands over to the boot loader
   and waits until the battery power is really zero (3 to 20 seconds, during which the update
-  screen shows "Start Update" and nothing else new). After the restart
+  screen shows "Start Update" and the hint at the bottom). After the restart
   the limits follow the battery again by themselves. Reboot Device does the same.
-  Two exceptions: with DSP files on the card this step is left out, so that a DSP update runs
-  exactly as in Sofar's firmware (the DSPs stop the power stage themselves while they are
-  programmed); and in EPS operation nothing is changed (see Pause Battery Current).
+  Two exceptions: when a DSP update follows (DSP files on the card, and not skipped) this step
+  is left out, so that the DSP update runs exactly as in Sofar's firmware (the DSPs stop the
+  power stage themselves while they are programmed); and in EPS operation nothing is changed
+  (see Pause Battery Current).
 - **From one Community Edition to the next, the DSP update can be skipped.** A DSP update
   takes minutes and is the part of an update that most often fails, and between two Community
   Editions it writes into the DSPs what they already hold. Every Community Edition image now

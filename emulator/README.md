@@ -168,7 +168,7 @@ writes it when "SD Card Event Log" is switched on in Community Extras.
 
 ## Limits
 * Firmware updates from the SD card: the boot loader is a stand-in that only restarts the
-  board, so "Start Update" runs up to the restart and nothing is programmed. The simulated
+  board, so a software update ("Update(PCS)") runs up to the restart and nothing is programmed. The simulated
   DSPs and battery do not answer the update protocols.
 * UART0 (logger stick link) is not connected to anything. UART3 (RS485 Modbus slave) is not
   bridged to the outside: a script can feed request bytes (`m.uart[3].feed`) and read the

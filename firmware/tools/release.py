@@ -69,7 +69,8 @@ Install
      Keep ARM.hex: the inverter takes it before ARM.bin, and the update from the hex file has
      proved much more reliable. Nothing else in the folder (no DSPM.hex / DSPS.hex, no files
      of another version).
-  2. On the inverter: open the software update menu (see the user manual) and choose "Start Update".
+  2. On the inverter: Back opens the main menu; choose "Software Update", enter the password
+     0715 and press OK on "Update(PCS)".
      - The inverter already runs a Community Edition 1.1 or later and both DSPs are on V3.60:
        a screen says that no DSP update is needed. "Skip DSP update" is selected; press OK.
        Only the ARM part is updated then, which takes seconds.
