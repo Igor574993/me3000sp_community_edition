@@ -1,0 +1,58 @@
+# Files of the recovered source that are built for size (-Os) instead of -Og.
+# Read by tools/gccbuild.py and gcc/CMakeLists.txt; one file name per line, relative to src/app.
+#
+# What may be listed here: code that only runs when the user opens a certain page or a bus
+# device asks for certain data, and that only shows or reports things. A fault in it must not
+# be able to stop the start-up, the home screen, the periodic tasks, the battery and DSP
+# handling, or the way to "Software Update" (keys, main menu, password, update code, SD card,
+# EEPROM). Not listed for that reason, although they would gain: lcd.c, menu_screens.c,
+# menu_apply.c, menu_bat.c, menu_main.c, numedit.c, the wizard (country.c, date_edit.c,
+# wiz_num.c), ilink_*.c, the battery CAN handlers, FatFs.
+#
+# Before adding a file: docs/verification.md, "Files built for size".
+
+# auto test (Italy, CEI 0-21): screens, sequence, report on the SD card
+autotest_csv_43a6c.c
+autotest_csv_44558.c
+autotest_csv_4506c.c
+autotest_csv_45e1c.c
+autotest_csv_4690c.c
+autotest_csv_dt.c
+autotest_csv_eol.c
+autotest_csv_model.c
+autotest_csv_overfreq.c
+autotest_csv_sn.c
+autotest_csv_ver.c
+autotest_detail.c
+autotest_exit.c
+autotest_pages.c
+autotest_run.c
+autotest_screen.c
+autotest_start.c
+autotest_step.c
+log_autotest.c
+sys_21x.c
+
+# System Information pages
+sys_info.c
+sys_info_pages.c
+bat_name.c
+
+# Energy Statistic pages
+energy_page.c
+pct_format.c
+
+# Event List pages
+event_list.c
+
+# PCC limit menu
+menu_pcc.c
+
+# home screen, third page (CT powers) and the CT direction screen
+info_power.c
+
+# Timing mode editor: Up / Down on a digit
+time_digit_edit.c
+
+# Sofar function 0x63 (module data of a Sofar battery, on request)
+sofar_fn63.c

@@ -409,10 +409,14 @@ class Runner:
             return ("fn", t, v)
         if v & 1 and CODE_LO <= v < CODE_HI and (v - 1) in self.side.taken:
             return ("fn", self.side.taken[v - 1], v)
-        if 0x18000 <= v < 0x80000 and not v & 1 and not (0x59DCA <= v < 0x6D238):
+        if 0x18000 <= v < 0x80000 and not (0x59DCA <= v < 0x6D238):
             f = mem.flash
             e = f.find(b"\0", v, v + 256)
-            return ("rom", bytes(f[v:e if e >= 0 else v + 256]), v)
+            s = bytes(f[v:e if e >= 0 else v + 256])
+            # an odd address is a pointer to code unless a text starts there: files built -Os
+            # keep their string literals unaligned
+            if not v & 1 or (e >= 0 and s and is_text(s)):
+                return ("rom", s, v)
         return v
 
     def run(self, lo, hi, seed, inp, sites=None):

@@ -85,7 +85,25 @@ def flags_for(src, flags, opt):
     are built for size. The last -O option wins. The -O0 build stays -O0 everywhere."""
     if opt != "O0" and src.parent.name == "port" and src.name.startswith("ce_"):
         return flags + ["-Os"]
+    if opt != "O0" and src.parent.name == "app" and src.name in size_opt_files():
+        return flags + ["-Os"]         # selected non-critical files, see gcc/size_opt.txt
     return flags
+
+
+_size_opt = None
+
+
+def size_opt_files():
+    """File names (src/app) listed in gcc/size_opt.txt."""
+    global _size_opt
+    if _size_opt is None:
+        p = RE / "gcc" / "size_opt.txt"
+        _size_opt = {l.strip() for l in p.read_text().splitlines()
+                     if l.strip() and not l.startswith("#")} if p.exists() else set()
+        missing = [n for n in _size_opt if not (RE / "src" / "app" / n).exists()]
+        if missing:
+            raise SystemExit("gcc/size_opt.txt: no such file in src/app: " + ", ".join(sorted(missing)))
+    return _size_opt
 
 
 def main():
@@ -167,13 +185,17 @@ def link(objs, outdir, layout):
     isl_b = sum(v[0] for k, v in sec.items() if k.startswith(".me3k_island_"))
     code = sum(v[0] for v in texts)
     text_end = max(v[1] + v[0] for v in texts if v[0])
-    # free = what is left below the pinned constants after everything that lives there: the
-    # application code, the C library behind it and the .data init image behind that
+    # free = the space below the pinned constants minus everything that lives there: vector
+    # table, application code, islands, C library, and the load images of .data and of the
+    # RAM init sections. It is the sum over all regions (the linker fills the regions between
+    # the islands function by function); "at the end" is the one block after the last byte.
+    in_flash = sum(v[0] for v in sec.values() if 0x18000 <= v[1] < 0x59DCA)
+    images = sec[".data"][0] + sum(v[0] for k, v in sec.items() if k.startswith(".me3k_init_"))
     flash_end = max(v[1] + v[0] for v in sec.values() if v[0] and 0x18000 <= v[1] < 0x59DCA)
-    print("linked %s/%s: app code %d bytes in %d regions (last ends 0x%05X, %d free below the constants), "
-          "islands %d, lib %d, .data %d, .bss %d, image %d bytes"
+    print("linked %s/%s: app code %d bytes in %d regions (last ends 0x%05X, %d free below the constants, "
+          "%d of them at the end), islands %d, lib %d, .data %d, .bss %d, image %d bytes"
           % (layout, elf.name, code, sum(1 for v in texts if v[0]), text_end,
-             0x59DCA - flash_end - sec[".data"][0], isl_b,
+             0x59DCA - 0x18000 - in_flash - images, max(0, 0x59DCA - flash_end - sec[".data"][0]), isl_b,
              sec[".text_lib"][0], sec[".data"][0], sec[".bss"][0], binf.stat().st_size))
     for l in r.stderr.splitlines():
         print(l)
