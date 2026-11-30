@@ -466,7 +466,7 @@ void Dsp_UpdateBothFromSd(void)
 	{
 #endif
 	r = DspUpg_SendFile(k_txtDspM, k_pathDspMHex, 0);
-	if (r == 3)
+	if (r == DSPUPG_ERR_FILE)
 		r = DspUpg_SendFile(k_txtDspM, k_pathDspMBin, 1);
 	LCD_DrawText(0, row, "                           ", 0);
 	if (r)
@@ -494,7 +494,7 @@ void Dsp_UpdateBothFromSd(void)
 	}
 #endif
 	r = DspUpg_SendFile(k_txtDspS, k_pathDspSHex, 0);
-	if (r == 3)
+	if (r == DSPUPG_ERR_FILE)
 		r = DspUpg_SendFile(k_txtDspS, k_pathDspSBin, 1);
 	LCD_DrawText(0, row, "                           ", 0);
 	if (r)

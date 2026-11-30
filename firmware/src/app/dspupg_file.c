@@ -78,7 +78,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 	pkt[12] = sum >> 8;
 	res = f_open(&file, path, FA_READ);
 	if (res)
-		return 3;
+		return DSPUPG_ERR_FILE;
 	Uart1_Send(UART1, pkt, 13);
 	while (retry < 3) {
 		if (DspUpg_RxAnswer() == 1) {
@@ -88,7 +88,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 		retry++;
 		if (retry >= 3) {
 			f_close(&file);
-			return 4;
+			return DSPUPG_ERR_NO_ANSWER;
 		}
 		Uart1_Send(UART1, pkt, 13);
 	}
@@ -149,7 +149,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 							rr = File_ReadAll(&file, g_dspUpgPacket + 5, n);
 							if (rr == 1) {
 								f_close(&file);
-								return 3;
+								return DSPUPG_ERR_FILE;
 							}
 							remain -= n;
 							addr += 16;
@@ -178,7 +178,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 							retry++;
 							if (retry > 3) {
 								f_close(&file);
-								return 8;
+								return DSPUPG_ERR_RECORD;
 							}
 						}
 					} else {
@@ -187,7 +187,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 						rr = File_ReadAll(&file, g_hexText, 3);
 						if (rr == 1) {
 							f_close(&file);
-							return 3;
+							return DSPUPG_ERR_FILE;
 						}
 						HexCharsToNibbles(1, 2);
 						g_dspUpgPacket[0] = g_hexText[0];
@@ -195,7 +195,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 						rr = File_ReadAll(&file, g_hexText + 3, (g_dspUpgPacket[1] + 5) * 2);
 						if (rr == 1) {
 							f_close(&file);
-							return 3;
+							return DSPUPG_ERR_FILE;
 						}
 						HexCharsToNibbles(3, (g_dspUpgPacket[1] + 4) * 2);
 						HexPairs_ToBytes(2, 3, g_dspUpgPacket[1] + 4);
@@ -214,7 +214,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 							retry++;
 							if (retry > 3) {
 								f_close(&file);
-								return 8;
+								return DSPUPG_ERR_RECORD;
 							}
 						}
 					}
@@ -223,13 +223,13 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 				return 0;
 			} else {
 				f_close(&file);
-				return 7;
+				return DSPUPG_ERR_HANDSHAKE_7;
 			}
 		}
 	} else {
 		f_close(&file);
-		return 5;
+		return DSPUPG_ERR_HANDSHAKE_5;
 	}
 	f_close(&file);
-	return 6;
+	return DSPUPG_ERR_HANDSHAKE_6;
 }
