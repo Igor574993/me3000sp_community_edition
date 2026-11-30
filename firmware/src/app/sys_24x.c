@@ -410,10 +410,17 @@ extern void SoftDelay(u16 n);
 typedef struct { u8 b[0x118]; } FILINFO_t;
 extern int f_stat(const char *path, FILINFO_t *fno);
 
+extern int CE_Update_SkipDsp(void);   /* gcc/port/ce_menu.c: this update leaves the DSPs alone */
+
+/* 1 when neither file of a DSP is on the card, and also when the user chose to skip the DSP
+ * update (Community Edition to Community Edition, DSPs already on the right version): the
+ * files are then treated as absent, so that this is the same path as a card without them. */
 static int Dsp_NoFileOnCard(const char *hex, const char *bin)
 {
 	FILINFO_t fno;
 
+	if (CE_Update_SkipDsp())
+		return 1;
 	return f_stat(hex, &fno) != 0 && f_stat(bin, &fno) != 0;
 }
 
@@ -452,7 +459,7 @@ void Dsp_UpdateBothFromSd(void)
 	if (Dsp_NoFileOnCard(k_pathDspMHex, k_pathDspMBin))
 	{
 		LCD_DrawText(0, row, "                           ", 0);
-		LCD_DrawTextAligned(1, 0, row, "DSP1 skipped (no file)", 0);
+		LCD_DrawTextAligned(1, 0, row, CE_Update_SkipDsp() ? "DSP1 skipped (up to date)" : "DSP1 skipped (no file)", 0);
 	}
 	else
 	{
@@ -481,7 +488,7 @@ void Dsp_UpdateBothFromSd(void)
 	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))
 	{
 		LCD_DrawText(0, row, "                           ", 0);
-		LCD_DrawTextAligned(1, 0, row, "DSP2 skipped (no file)", 0);
+		LCD_DrawTextAligned(1, 0, row, CE_Update_SkipDsp() ? "DSP2 skipped (up to date)" : "DSP2 skipped (no file)", 0);
 		return;
 	}
 #endif

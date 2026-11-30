@@ -173,6 +173,9 @@ def link(objs, outdir, layout):
     subprocess.run([objcopy, "-O", "binary", "--gap-fill", "0xFF", str(elf), str(binf)], check=True)
     import elfsym                    # ARM.sym: lets the emulator place its hooks in this image
     elfsym.write(elf, outdir / "ARM.sym", str(GCC_BIN / ("arm-none-eabi-nm" + EXE)))
+    tail = binf.read_bytes()[-32:]   # the Community Edition marker must be the end of the file
+    if not tail.startswith(b"FWR_COMM_ED_v") or b" DSP_" not in tail:
+        raise SystemExit("ARM.bin does not end with the Community Edition marker (gcc/version.h): %r" % tail)
     import bin2hex                   # ARM.hex: same image as Intel hex; the inverter prefers it over ARM.bin
     (outdir / "ARM.hex").write_bytes(bin2hex.arm_hex(binf.read_bytes()))
     r = subprocess.run([SIZE, "-A", str(elf)], capture_output=True, text=True)

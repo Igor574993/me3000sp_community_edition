@@ -50,6 +50,20 @@ version 1.1; no 1.1 package has been published yet.
     writer is the vendor's own; in the original a guard that is tested the wrong way round
     keeps it from ever running, and its first line of a day would have gone over the file
     header. Setting in the EEPROM at 0x3E20 (copy 0x7E20). Tried in the emulator only.
+- **Marker at the end of every image**: the last 32 bytes of `ARM.bin` (and so the last 32
+  data bytes of `ARM.hex`) read `FWR_COMM_ED_v<version> DSP_<DSP version>`, for this version
+  `FWR_COMM_ED_v1.1 DSP_V360`, padded with zero bytes. It tells a person and the firmware that
+  a file is a Community Edition image, and which DSP firmware it is built for. The image grows
+  by 40 bytes (348,768).
+- **Update from one Community Edition to another: the DSP update can be skipped.** When
+  "Update(PCS)" is chosen and the ARM file on the card ends with the marker, the card holds
+  DSP files, and both DSPs answer and report the DSP version the marker names, a screen says
+  so ("installed v1.1, new v1.x; both DSPs run V3.60: no DSP update is needed") and offers
+  *Skip DSP update* (the default) or *Force DSP update*; Back cancels. With skip, the DSP part
+  behaves as if the card held no DSP files (the lines read "DSP1 / DSP2 skipped (up to
+  date)"), and the battery is set to 0 A first as in every update without DSP files. In every
+  other case (a vendor image, a DSP on another version or silent, no DSP files) there is no
+  question and the update does what it always did. Tried in the emulator only.
 - Timing mode editor: when the entries are refused, the screen says why (a time that is not a
   time, power above 3000 W, start equal to end, overlapping windows) and OK returns to the
   editor with the entries kept and the cursor on the field to correct. Back leaves without saving. The original shows a
@@ -77,7 +91,7 @@ version 1.1; no 1.1 package has been published yet.
 - Unused code is left out at link time (`--gc-sections`), and 30 non-critical files of the
   recovered source are built `-Os` (`firmware/gcc/size_opt.txt`: auto test, System
   Information, Energy Statistic, Event List, PCC menu, Sofar function 0x63). Free flash went
-  from 4.7 KB to 23 KB (about 22 KB are left with what has been added since). Checked against
+  from 4.7 KB to 23 KB (about 20 KB are left with what has been added since). Checked against
   the build before: identical screens on 247 steps
   through those pages, identical EEPROM and SD card contents, identical values written to all
   664 hardware registers; details in `docs/verification.md`.

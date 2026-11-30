@@ -1059,6 +1059,9 @@ void TextList_UpDownClear(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 extern void ArmUpdate_Start(void), Menu_StartBmsUpdate(void);   /* 0x272C8 */
+#ifndef __CC_ARM
+extern void CE_Update_Start(void);
+#endif
 extern const char *g_txtUpdate[][10];   /* 0x2007C788 "Update(PCS)", "Update(BMS)" */
 
 /* 0x27440 - Update menu: Update(PCS) / Update(BMS) */
@@ -1069,7 +1072,11 @@ void Menu_Update(void)
 	g_menuSel = 0;
 	LCD_Clear();
 	g_menu[0].text = g_txtUpdate[0][g_language];
+#ifndef __CC_ARM
+	g_menu[0].ok = CE_Update_Start;   /* Community Edition: may ask first whether the DSP update is needed (gcc/port/ce_menu.c) */
+#else
 	g_menu[0].ok = ArmUpdate_Start;
+#endif
 	g_menu[1].text = g_txtUpdate[1][g_language];
 	g_menu[1].ok = Menu_StartBmsUpdate;
 	g_curScreen = Menu_Update;

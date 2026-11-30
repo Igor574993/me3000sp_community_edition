@@ -36,7 +36,9 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   original constant data 0x59DCA..0x6D238 byte for byte at its original address (fonts, menu
   texts, tables - pointers between them stay valid; the 13 code pointers in it, the battery
   wizard table, are relocated symbols). The C library and the RAM init images sit in the free end
-  of the code area, so the image ends with the constants: 348,728 bytes, shorter than the
+  of the code area, so the image ends right after the constants, with the 32-byte Community
+  Edition marker at 0x6D240 (`gcc/version.h`; 8 bytes of 0xFF before it): 348,768 bytes
+  (348,728 at release 1.0, which has no marker), shorter than the
   original (354,508), and the boot loader programs no flash sector the original did not use.
 - **RAM**: every data symbol of `symbols.txt` keeps its original address (`gen\symbols.ld`), and
   the startup code recreates the original initial RAM contents (decompressed scatter-load data
@@ -50,7 +52,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Free space**: the application code, then the C library and the `.data` init image, must
   end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
   ("free below the constants", summed over all regions, and the part of it that is one block
-  at the end); about 22 KB in the 1.1 source.
+  at the end); about 20 KB in the 1.1 source.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -148,9 +150,10 @@ build date).
   original); a finite timeout would make the update fail with error 4 instead.
 
 ## Status of the 1.1 source (2026-11-30)
-- Image 348,728 bytes (it ends with the pinned constants, so the size does not change). App
-  code 228,905 bytes with the Community Edition's functions, library 6.5 KB (own `mktime`),
-  22,197 bytes free below the constants.
+- Image 348,768 bytes (the pinned constants and the marker are its end, so the size does not
+  change with the code). App
+  code 230,713 bytes with the Community Edition's functions, library 6.5 KB (own `mktime`),
+  20,385 bytes free below the constants.
 - `flashcheck.py` clean, `uninitcheck.py` 0 open. Compared with the build before each change,
   not with Sofar's image: see `docs/verification.md`.
 - `mktime` is our own from 1.1 (UTC, no time zone); its day count was checked for the years

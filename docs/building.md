@@ -90,6 +90,16 @@ and places its shortcuts by function name.
 Change `ME3K_CE_VERSION` to release a new version. The date on the boot screen is the compile
 date, so two builds of the same source on different days differ in those few bytes.
 
+The same header defines the marker that ends every image: the last 32 bytes of `ARM.bin` read
+`FWR_COMM_ED_v<version> DSP_<DSP version>` (zero padded; `ME3K_CE_DSP_VERSION` is the vendor
+version the DSPs must run, `V360`). The build stops if the file does not end with it. A
+running Community Edition reads it from the file on the card to decide whether the DSP update
+can be offered as optional (see [flashing.md](flashing.md)). To look at it on a PC:
+
+```
+python -c "print(open('ARM.bin','rb').read()[-32:])"
+```
+
 ## Rules for source changes
 
 **Up to release 1.0** `firmware/src` was shared by two compilers: built with the vendor's
@@ -112,7 +122,7 @@ Sofar's image.** In practice:
 ### Size
 
 The code must end below the constant data that is pinned at its original address, so flash
-space is limited (about 22 KB free in the 1.1 source; `gccbuild --link` prints the figure).
+space is limited (about 20 KB free in the 1.1 source; `gccbuild --link` prints the figure).
 
 - The linker drops functions nothing refers to (`--gc-sections`).
 - The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are

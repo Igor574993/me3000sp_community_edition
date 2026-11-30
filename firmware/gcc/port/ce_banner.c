@@ -8,6 +8,12 @@
 
 extern void LCD_DrawTextAligned(uint8_t mode, uint8_t col, uint8_t row, const char *s, uint8_t inv);
 
+/* The marker at the end of the image (see version.h; placed by the linker script, section
+ * .ce_marker at 0x6D240). Nothing in this image reads it: it is for the firmware that will be
+ * asked to install this file, and for people. */
+_Static_assert(sizeof(ME3K_CE_MARK_TEXT) <= ME3K_CE_MARK_LEN, "marker text too long for its 32 bytes");
+const char k_ceMarker[ME3K_CE_MARK_LEN] __attribute__((section(".ce_marker"), used)) = ME3K_CE_MARK_TEXT;
+
 /* the build date as "yyyy-mm-dd" (10 characters + NUL) from the compiler's "Mmm dd yyyy" */
 void CE_BuildDate(char *out)
 {

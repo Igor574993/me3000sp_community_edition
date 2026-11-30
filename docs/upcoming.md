@@ -347,6 +347,20 @@ emulator only.*
   Two exceptions: with DSP files on the card this step is left out, so that a DSP update runs
   exactly as in Sofar's firmware (the DSPs stop the power stage themselves while they are
   programmed); and in EPS operation nothing is changed (see Pause Battery Current).
+- **From one Community Edition to the next, the DSP update can be skipped.** A DSP update
+  takes minutes and is the part of an update that most often fails, and between two Community
+  Editions it writes into the DSPs what they already hold. Every Community Edition image now
+  ends with a marker (`FWR_COMM_ED_v1.1 DSP_V360`). When the file on the card has it, the card
+  also holds DSP files, and both DSPs answer and already run that DSP version, a question
+  comes before the update:
+
+  ![Community Edition update](img/upcoming/update_question.png)
+  ![After choosing skip](img/upcoming/update_skipped.png)
+
+  *Skip DSP update* is the default; *Force DSP update* does the full update; Back cancels.
+  There is no question when the file is a vendor image (going back to Sofar's firmware is a
+  full update, as before), when a DSP reports another version or does not answer (then the
+  DSP update is exactly what is needed), or when the card holds no DSP files.
 - **"DSP1 skipped (no file)"** and **"DSP2 skipped (no file)"** replace the two lines
   "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)" when the card holds no DSP files. With the
   community update that is the normal case and nothing has failed. A DSP file that is on the
@@ -441,7 +455,7 @@ last digit discards the entries without a message, and so does the menu time-out
 - Flash space: unused code is now left out at link time, and 30 files with non-critical
   pages and reports (auto test, System Information, Energy Statistic, Event List, PCC menu)
   are built `-Os`; everything else stays at `-Og`. With a smaller `mktime` on top, about
-  22 KB are free now. How the files were chosen and checked:
+  20 KB are free now. How the files were chosen and checked:
   [verification.md](verification.md), "Files built for size".
 - The emulator now models the watchdog (the firmware reboots through it) and its Pylontech
   battery sends the cell frame 0x373.

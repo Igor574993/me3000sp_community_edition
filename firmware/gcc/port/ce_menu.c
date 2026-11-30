@@ -1927,6 +1927,233 @@ static void CE_BuildInfo(void)
 		LCD_DrawText(0, 8, "DSP version differs!", 0);
 }
 
+/* ---- Software Update from one Community Edition to another: the DSP update can be left out ----
+ *
+ * Every Community Edition image ends with a marker, "FWR_COMM_ED_v<version> DSP_<version>"
+ * (gcc/version.h). When "Update(PCS)" is chosen and
+ *   - the ARM file on the card (ARM.hex, else ARM.bin: the order of the boot loader) ends with
+ *     that marker,
+ *   - the card also holds a DSP file (otherwise there is nothing to leave out),
+ *   - the DSPs answered the last exchange and both report the DSP version the marker names,
+ * a screen says so and offers to skip the DSP update (the default) or to force it. A DSP
+ * update takes minutes and is the part of an update that fails most often; here the DSPs
+ * already run what the files hold.
+ * In every other case (a vendor image, a DSP on another version or silent, no card) the
+ * update starts at once and does what it always did. The screen only sets one flag, which makes
+ * the DSP part behave as if the card held no DSP files: the path of the "community update",
+ * which is the one used on an inverter. */
+extern void ArmUpdate_Start(void), Menu_Update(void), Sd_Mount(void);
+extern int Dsp_AnyFileOnCard(void);
+extern const char k_pathArmHex[], k_pathArmBin[];   /* "/ES3000firmware/ARM.hex", ".bin" */
+typedef struct { uint8_t b[0xC]; uint32_t fsize; uint8_t rest[0x218]; } CeFil_t;   /* FatFs FIL */
+extern int f_open(CeFil_t *fp, const char *path, uint8_t mode);
+extern int f_close(CeFil_t *fp);
+extern int f_lseek(CeFil_t *fp, uint32_t ofs);
+extern int f_read(CeFil_t *fp, void *buf, uint32_t btr, uint32_t *br);
+
+#define UPD_TAIL 256                         /* bytes read from the end of the file */
+
+static uint8_t s_updTail[UPD_TAIL];
+static char s_updNewVer[ME3K_CE_MARK_LEN];   /* version text from the marker of the file on the card */
+static uint8_t s_updSkipDsp;                 /* this update leaves the DSPs alone */
+
+/* For Dsp_UpdateBothFromSd (src/app/sys_24x.c) */
+int CE_Update_SkipDsp(void)
+{
+	return s_updSkipDsp;
+}
+
+static int CE_HexDigit(uint8_t c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	return -1;
+}
+
+/* The last ME3K_CE_MARK_LEN data bytes of an Intel hex text whose end is in buf[0..n).
+ * Records that are not data (extended address, start address, end of file) are passed over.
+ * 1 = found, and every record read had a correct checksum. */
+static int CE_HexTailData(const uint8_t *buf, uint32_t n, uint8_t *out)
+{
+	uint32_t i = 0, k, j, got = 0;
+	uint8_t rec[40], len, sum;
+	int hi, lo;
+
+	if (n == UPD_TAIL)                       /* the buffer may start inside a record: go to the next line */
+	{
+		while (i < n && buf[i] != '\n')
+			i++;
+	}
+	for (;;)
+	{
+		while (i < n && buf[i] != ':')
+			i++;
+		if (i + 11 > n)                      /* no further complete record */
+			break;
+		i++;
+		hi = CE_HexDigit(buf[i]);
+		lo = CE_HexDigit(buf[i + 1]);
+		if (hi < 0 || lo < 0)
+			return 0;
+		len = (uint8_t)(hi * 16 + lo);
+		if (len > sizeof rec - 5 || i + 2u * (len + 5u) > n)
+			return 0;
+		for (k = 0, sum = 0; k < len + 5u; k++)   /* length, address (2), type, data, checksum */
+		{
+			hi = CE_HexDigit(buf[i + 2 * k]);
+			lo = CE_HexDigit(buf[i + 2 * k + 1]);
+			if (hi < 0 || lo < 0)
+				return 0;
+			rec[k] = (uint8_t)(hi * 16 + lo);
+			sum = (uint8_t)(sum + rec[k]);
+		}
+		if (sum != 0)
+			return 0;
+		i += 2 * (len + 5u);
+		if (rec[3] != 0)                     /* not a data record */
+			continue;
+		for (k = 0; k < len; k++)            /* keep the last ME3K_CE_MARK_LEN data bytes */
+		{
+			for (j = 0; j < ME3K_CE_MARK_LEN - 1; j++)
+				out[j] = out[j + 1];
+			out[ME3K_CE_MARK_LEN - 1] = rec[4 + k];
+			got++;
+		}
+	}
+	return got >= ME3K_CE_MARK_LEN;
+}
+
+/* m = the last 32 bytes of an image. 1 = it is the marker: ver gets the version text, dsp the
+ * four characters of the DSP version. The text is checked strictly; anything unexpected
+ * means "not a Community Edition image", and the update then runs the normal way. */
+static int CE_ParseMarker(const uint8_t *m, char *ver, uint8_t *dsp)
+{
+	static const char pre[] = ME3K_CE_MARK_PREFIX, mid[] = ME3K_CE_MARK_DSP;
+	uint8_t i = 0, k, n = 0;
+
+	for (k = 0; pre[k]; k++, i++)
+		if (m[i] != (uint8_t)pre[k])
+			return 0;
+	while (i < ME3K_CE_MARK_LEN && ((m[i] >= '0' && m[i] <= '9') || m[i] == '.') && n < 8)
+		ver[n++] = (char)m[i++];
+	ver[n] = 0;
+	if (n == 0)
+		return 0;
+	for (k = 0; mid[k]; k++, i++)
+		if (i >= ME3K_CE_MARK_LEN || m[i] != (uint8_t)mid[k])
+			return 0;
+	for (k = 0; k < 4; k++, i++)
+	{
+		if (i >= ME3K_CE_MARK_LEN || m[i] < 0x21 || m[i] > 0x7E)
+			return 0;
+		dsp[k] = m[i];
+	}
+	for (; i < ME3K_CE_MARK_LEN; i++)
+		if (m[i] != 0)
+			return 0;
+	return 1;
+}
+
+/* 1 = the ARM file the boot loader will take is a Community Edition image */
+static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
+{
+	CeFil_t fil;
+	uint8_t mark[ME3K_CE_MARK_LEN];
+	uint32_t size, ofs, br = 0, j;
+	int isHex = 1, ok;
+
+	Sd_Mount();
+	if (f_open(&fil, k_pathArmHex, 1) != 0)
+	{
+		isHex = 0;
+		if (f_open(&fil, k_pathArmBin, 1) != 0)
+			return 0;
+	}
+	size = fil.fsize;
+	ofs = size > UPD_TAIL ? size - UPD_TAIL : 0;
+	ok = f_lseek(&fil, ofs) == 0 && f_read(&fil, s_updTail, UPD_TAIL, &br) == 0 && br == size - ofs;
+	f_close(&fil);
+	if (!ok)
+		return 0;
+	for (j = 0; j < ME3K_CE_MARK_LEN; j++)
+		mark[j] = 0xFF;
+	if (isHex)
+	{
+		if (!CE_HexTailData(s_updTail, br, mark))
+			return 0;
+	}
+	else
+	{
+		if (br < ME3K_CE_MARK_LEN)
+			return 0;
+		for (j = 0; j < ME3K_CE_MARK_LEN; j++)
+			mark[j] = s_updTail[br - ME3K_CE_MARK_LEN + j];
+	}
+	return CE_ParseMarker(mark, ver, dsp);
+}
+
+static void CE_UpdAsk_Draw(void)
+{
+	LCD_DrawText(0, 6, " Skip DSP update (faster) ", g_menuSel == 0);
+	LCD_DrawText(0, 7, " Force DSP update         ", g_menuSel == 1);
+}
+
+static void CE_UpdAsk_UpDown(void)
+{
+	g_menuSel = !g_menuSel;
+	CE_UpdAsk_Draw();
+}
+
+static void CE_UpdAsk_Ok(void)
+{
+	s_updSkipDsp = g_menuSel == 0;
+	ArmUpdate_Start();
+}
+
+static void CE_UpdAsk_Show(void)
+{
+	char line[PYL_COLS + 2];
+	uint8_t i;
+
+	g_menuSel = 0;                           /* skip is the default */
+	g_menuLast = 1;
+	for (i = 0; i < 2; i++)
+	{
+		g_menu[i].ok = CE_UpdAsk_Ok;
+		g_menu[i].back = Menu_Update;        /* back to the Update menu, nothing started */
+		g_menu[i].down = g_menu[i].up = CE_UpdAsk_UpDown;
+	}
+	LCD_Clear();
+	LCD_DrawText(0, 0, "Community Edition update", 0);
+	CE_Line(1, line, CE_Str(CE_Str(CE_Str(CE_Str(line, "installed v"), ME3K_CE_VERSION), ", new v"), s_updNewVer));
+	CE_Line(3, line, CE_Str(CE_VerText(CE_Str(line, "Both DSPs run "), g_versionDigits), ":"));
+	LCD_DrawText(0, 4, "no DSP update is needed.", 0);
+	CE_UpdAsk_Draw();
+	LCD_DrawText(0, 8, "OK: start   Back: cancel", 0);
+}
+
+/* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
+void CE_Update_Start(void)
+{
+	uint8_t dsp[4];
+
+	s_updSkipDsp = 0;
+	if (!(((volatile uint8_t *)&g_invStatus)[0x46] & 0x80)       /* card present (if not, the update says so) */
+	    && CE_Update_ReadMarker(s_updNewVer, dsp)
+	    && Dsp_AnyFileOnCard()
+	    && (*(volatile uint8_t *)&g_sysFlags & 0x04)             /* the DSPs answered the last exchange */
+	    && !MemCmp4(dsp, g_versionDigits) && !MemCmp4(dsp, g_versionDigits + 4))
+	{
+		CE_UpdAsk_Show();
+		return;
+	}
+	ArmUpdate_Start();
+}
+
 /* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)

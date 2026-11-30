@@ -44,6 +44,11 @@ from 1.1 on differs in three places, none of them in the hand-over to the boot l
   (3 to 20 seconds). With a DSP file on the card nothing is added, and the DSP update starts
   as in the original.
 - A missing DSP file is reported as "skipped (no file)", not as failure 3.
+- Before step 1, when the ARM file on the card is itself a Community Edition image (it ends
+  with the marker `FWR_COMM_ED_v<version> DSP_<version>`), the card holds DSP files, and both
+  DSPs already run that DSP version: a screen offers to skip the DSP update (the default) or
+  to force it. With skip, step 2 treats the DSP files as absent. A vendor image has no marker,
+  so going back to the vendor's firmware is never shortened.
 - The screen carries two hints (dead screen after the restart; run the update again after a
   DSP failure). They are text only: nothing waits for a key.
 - A DSP file that ends too early ends the DSP update with a failure; the original waits
@@ -97,7 +102,10 @@ The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
 - Do not use the community update on another version: the new ARM firmware would then talk to
   DSPs of a different version.
 - On V3.60 the full release is not needed: it would only rewrite the DSPs with what they
-  already have, and every DSP update carries a risk of its own (below).
+  already have, and every DSP update carries a risk of its own (below). An inverter that
+  already runs a Community Edition 1.1 or later notices this by itself and offers to skip the
+  DSP part of a full release; Sofar's V3.60 and Community Edition 1.0 do not, so for them the
+  community update remains the right package.
 - The installed version is shown in the inverter's system information menu.
 
 ## Installing
