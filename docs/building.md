@@ -132,6 +132,14 @@ space is limited (about 18 KB free in the 1.2 source; `gccbuild --link` prints t
   by the optimiser cannot leave an inverter that can no longer be updated.
 - The Community Edition's own files (`gcc/port/ce_*.c`) are built `-Os`.
 
+### Names for numbers
+
+Numbers that are used in many files have names in `firmware/include/me3k_enums.h` (battery type,
+inverter state, work mode, command to the DSPs, keys and so on). Use them in new code. They are
+constants only: do not change the type of a variable to an enum, because this compiler makes an
+enum as small as its values allow, and many of these variables lie at fixed addresses in RAM and
+in the EEPROM. A change that only introduces names must leave the image byte-identical.
+
 ### Rules
 
 - GCC removes code that depends on an uninitialised variable **without a warning**. After every

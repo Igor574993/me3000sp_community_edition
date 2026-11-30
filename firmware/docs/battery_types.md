@@ -1,13 +1,24 @@
 # Battery types and auto-detection (firmware V360)
 
-**Menu names per type code (authoritative, from `Menu_BatteryParam` / `Menu_BatteryParam_Ok`,
-session 4):** the default list maps line -> `g_batteryTypeSetting`: AMASS -> 0, PYLON -> **1**,
-LG Smart -> **2**, Alpha.ESS -> 3, General Lithium -> 4, Dowell -> 5, DEFAULT -> 6. Variants by
-`g_productSN[0]`: 'Z' (0x5A, AZZURRO/ZCS): AZZURRO ZSX 0, PYLON 2, LG Smart 1, Alpha.ESS 4,
-WECO 5, Dowell 6; 'T' (`g_oemTrina`): AMASS 0, Trinabess 1, LG Smart 4, Alpha.ESS 6. So the
-type code is a *protocol* number (1 and 2 share the Pylontech-style CAN handler), and the
-manual-based brand column below is only a guess where it disagrees. The 68-byte saved battery
-settings are `g_bms` (copied to `g_batteryTypeSetting` for editing).
+**Names per type code.** From the name tables (`g_batNamesDefault`, `g_batNamesAzzurro`,
+`g_batNamesTrina`, all indexed by the type code), `Menu_BatteryParam` (texts of the lines) and
+`Menu_BatteryParam_Ok` (line -> type code). In the source the codes have the names of
+`include/me3k_enums.h`.
+
+| Type | Name in the source | Standard unit | "Z" serial number (AZZURRO / ZCS) | "T" serial number (Trina) |
+|---|---|---|---|---|
+| 0 | `BATTYPE_AMASS` | AMASS | AZZURRO ZSX | AMASS |
+| **1** | `BATTYPE_PYLON` | **PYLON** | **PYLON** | **Trinabess** |
+| 2 | `BATTYPE_LG` | LG Smart | LG Smart | (LG Smart, not in the menu) |
+| 3 | `BATTYPE_ALPHA` | Alpha.ESS | (Alpha.ESS, not in the menu) | (Alpha.ESS, not in the menu) |
+| 4 | `BATTYPE_GENERAL` | General Lithium | WECO | General Lithium |
+| 5 | `BATTYPE_DOWELL` | Dowell | Dowell | (Dowell, not in the menu) |
+| 6 | `BATTYPE_DEFAULT` | DEFAULT | DEFAULT | DEFAULT |
+
+The **lines of the menu are in another order**: standard 0, 2, 1, 3, 4, 5, 6 (so LG Smart comes
+before PYLON); Z 0, 2, 1, 4, 5, 6; T 0, 1, 4, 6. The type code is a *protocol* number (1 and 2
+share the Pylontech-style CAN handler). The 68-byte saved battery settings are `g_bms` (copied
+to `g_batteryTypeSetting` for editing).
 
 Sources: firmware code (CAN receive handlers `BmsCan_RxType0/RxPylon/RxType4/RxType6`, `Task09_PeriodicJobs`),
 ME3000SP User Manual V3.0 (2023-02-20, `ME 3000SP_User Manual_2023-02-20_V3.0_en-EU.pdf`) and the
@@ -33,14 +44,14 @@ The menu index is **not** the firmware value. Evidence per value:
 
 | Value | Battery | Evidence | Confidence |
 |---|---|---|---|
-| 0 | Sofar-protocol battery: **GTX5000S**, also **AMASS** | CAN `0x35E` name "GT…" -> 0 (+ BAT-upgrade flag `0x1000041E`); names starting "A…"/"?M" keep 0 and are stored at `0x1000040A` | medium |
+| 0 | Sofar-protocol battery: **AMASS**, also **GTX5000S** (AZZURRO ZSX on Z units) | CAN `0x35E` name "GT…" -> 0 (+ BAT-upgrade flag `0x1000041E`); names starting "A…"/"?M" keep 0 and are stored at `0x1000040A` | medium |
 | 1 | **Pylontech** | CAN `0x35E` = "PYLON" or `0x359` bytes `'P','N'` -> 1; the only type with the RS485 Pylontech master (`docs/pylontech.md`) | high |
-| 2 | battery sending CAN ID `0x71C` (most likely **DARFON**) | `0x71C` -> 2; shares the Pylontech CAN handler; capacity from `0x71C` byte 0: 1->63, 2->126, 3->189, 7->252 Ah | medium |
-| 3 | not identified (own CAN handler `0x51260`) | - | - |
-| 4 | **General Lithium** (any other name in `0x35E`, SOFAR BMS CAN protocol) | `0x35E` with another name -> 4 | medium |
-| 5 | not identified (own CAN handler `0x52994`) | - | - |
-| 6 | not identified; uses UART2 (`likely_Pylon_LinkTest`) + `g_bmsOps.poll2` | Task09 | - |
-| other | no BMS (lead acid "DEFAULT" most likely) | Task09 "else": limits = configured maxima, no comm fault | low |
+| 2 | **LG Smart** (sends CAN ID `0x71C`) | name table; `0x71C` -> 2; shares the Pylontech CAN handler; capacity from `0x71C` byte 0: 1->63, 2->126, 3->189, 7->252 Ah. 63 Ah steps fit the LG Chem RESU batteries. (The 2023 manual lists a DARFON battery; that name is not in this firmware) | high (name), medium (models) |
+| 3 | **Alpha.ESS** (29-bit CAN frames at 250 kbit/s, handler `0x51260`) | name table | high (name) |
+| 4 | **General Lithium** (any other name in `0x35E`, SOFAR BMS CAN protocol); WECO on Z units | name table; `0x35E` with another name -> 4 | high |
+| 5 | **Dowell** (own CAN handler `0x52994`) | name table | high (name) |
+| 6 | **DEFAULT**: no BMS, settings by hand (for example lead acid) | name table; Task09 "else" branch: limits = configured maxima, no communication fault. UART2 (`likely_Pylon_LinkTest`) and `g_bmsOps.poll2` are used only while DSP parameter 0x39 bit 7 is set (a test mode). While the type is 6 the CAN handler only listens for a battery that announces itself | high |
+| 7 and above | not valid: the CAN handlers ignore it | `BmsCan_OnRx`, `BmsCan_Poll` | high |
 
 ## Auto-detection
 The requested type (`0x10000408`) is written **only** by the CAN receive handlers; Task09 applies a

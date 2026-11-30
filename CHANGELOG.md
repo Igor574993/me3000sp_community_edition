@@ -24,7 +24,15 @@ version 1.2; no 1.2 package has been published yet.
 - Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
   but undefined behaviour); they now use a declaration without a size. No change in function.
 
+### Changed (source)
+- Numbers that are used in many files have names now (`include/me3k_enums.h`), about 575 places:
+  battery type, inverter state, work mode, command to the DSPs, keys, on / off settings, text
+  alignment, time-outs, FatFs modes, DSP update results, access level. The image is
+  byte-identical before and after.
+
 ### Fixed (documentation)
+- `firmware/docs/battery_types.md`: type 2 is LG Smart, 3 Alpha.ESS, 5 Dowell, 6 DEFAULT (they
+  were given as unknown or as Darfon), and on Z units 1 is PYLON and 2 LG Smart.
 - The Discharge Depth block of a Pylontech battery ends at 100 − depth (20 % with a depth of
   80 %), not at 22 %.
 

@@ -20,7 +20,8 @@ repository.
 - Each pass of `Task09_PeriodicJobs`: if something has cleared `g_bmsCommLost` since the previous
   pass (i.e. CAN BMS frames are arriving), it uses CAN (`g_bmsUseCan = 1`); otherwise it polls
   RS485. After `threshold / 2` passes without any valid reply, it **toggles** between CAN and RS485.
-- Other types: 0, 2, 3, 4, 5 use the CAN driver only; 6 uses `likely_Pylon_LinkTest` (UART2) plus `g_bmsOps.poll2`.
+- Other types: 0, 2, 3, 4, 5 use the CAN driver only; 6 (no BMS) uses `likely_Pylon_LinkTest` (UART2) plus
+  `g_bmsOps.poll2` in a test mode only (names of the types: `docs/battery_types.md`).
 
 ## RS485 link (UART2)
 - Half-duplex: **P2.4** high while transmitting (`Uart2_Send`), low again when the TX ring empties
@@ -89,7 +90,7 @@ A battery asking for 0 A is therefore ramped down over several polling passes.
 - `g_bmsFailCnt` counts passes with no valid reply; threshold **60** passes (10 for types 2 and 6).
 - At `threshold`: `g_sysFlags.bmsCommOk = 0`, status block `+0x46` bit 6 (**BMS comm fault**) set,
   `BmsCan_Reinit()` called. Below it, `BmsCan_Reinit()` is called every 5th failed pass.
-- For CAN types, after more than 10 failed passes the limits are forced to **5 A / 5 A** when the
+- For the CAN types 0, 2, 3, 4, 5 (not Pylontech), after more than 10 failed passes the limits are forced to **5 A / 5 A** when the
   battery voltage (status `+0x56`) is near the configured limits (`g_bms` `+0x06` / `+0x0C`).
 - Other battery types (no BMS): limits = configured maxima, no fault.
 - With the fault set, `ILink_Exchange` sends the configured maxima to the DSPs, no longer the
