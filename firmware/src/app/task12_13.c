@@ -35,7 +35,7 @@ void Task_Prio13(void *pdata)
 	pdata = pdata;
 	while (1) {
 		Meter_PollStep(g_meterProto);
-		if (g_meterCtrl == 0x55)
+		if (g_meterCtrl == SETTING_ON)
 			Meter_ReplyTimeout();
 		OSTimeDly(100);
 	}

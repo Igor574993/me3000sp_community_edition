@@ -1,6 +1,7 @@
 /* More Sofar Modbus function handlers (0x36800..0x370B8): each takes the request frame and the
  * reply buffer and returns the reply length (0 = no reply). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -77,7 +78,7 @@ u8 Sofar_Fn41_Handler(u8 *req, u8 *resp)
 	if (req[6] == 0 && v == 0x55)
 		g_epsMode = v;
 	else
-		g_epsMode = 0xAA;
+		g_epsMode = SETTING_OFF;
 	EpsMode_Save();
 	MemCopy16(resp, req, 10);
 	n = 10;

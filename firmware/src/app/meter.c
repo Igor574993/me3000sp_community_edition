@@ -1,5 +1,6 @@
 /* External meter (Modbus master on RS485) replies, 0x22638..0x2279B. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -303,7 +304,7 @@ void Meter_PollStep(MeterCfg_t *cfg)
 	int want = 0;
 	u8 i = 0;
 	u8 r = 0;
-	if (g_meterCtrl != 0x55) {
+	if (g_meterCtrl != SETTING_ON) {
 		g_meterProbeCnt = 0;
 		return;
 	}

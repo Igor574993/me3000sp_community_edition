@@ -1,6 +1,7 @@
 /* EEPROM loaders, a buffered file read and the 4-minute idle jump to the bootloader. */
 #include <stdint.h>
 #include <string.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -840,8 +841,8 @@ void AntiReflux_Load(void)
 	u8 a[2];
 	u8 h[2];
 	Eeprom_Read(&g_meterCtrl, 0x1307, 1);
-	if (g_meterCtrl != 0x55 || g_meterCtrl != 0xAA) {
-		if (Eeprom_Read(&g_meterCtrl, 0x5307, 1) && (g_meterCtrl != 0x55 || g_meterCtrl != 0xAA))
+	if (g_meterCtrl != SETTING_ON || g_meterCtrl != SETTING_OFF) {
+		if (Eeprom_Read(&g_meterCtrl, 0x5307, 1) && (g_meterCtrl != SETTING_ON || g_meterCtrl != SETTING_OFF))
 			AntiReflux_Default();
 	}
 	Eeprom_Read(&g_antiRefluxEn, 0x1303, 1);

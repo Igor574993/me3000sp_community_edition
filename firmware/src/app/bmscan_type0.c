@@ -251,7 +251,7 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 			g_forceChargeEnd = g_forceChargeTimeEe.b;
 			if (((g_forceChargeEnd > g_forceChargeStart && now <= g_forceChargeEnd && now >= g_forceChargeStart) ||
 			     (g_forceChargeEnd < g_forceChargeStart && (now <= g_forceChargeEnd || now >= g_forceChargeStart))) &&
-			    g_forceChargeEn == 0x55)
+			    g_forceChargeEn == SETTING_ON)
 				g_bms.perm |= 4;
 			else
 				g_bms.perm &= ~4;

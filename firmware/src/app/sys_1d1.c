@@ -1,6 +1,7 @@
 /* Application functions 0x1D1DC..0x1D333: "label:" / value text pair, status icons. */
 #include <stdint.h>
 #include <stdio.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -21,7 +22,7 @@ extern const u8 k_iconA[], k_iconB[], k_iconBlank[], k_iconC[];   /* 0x64016 0x6
 void Status_DrawIcons(u8 a, u8 b)
 {
 	u8 on = 0;
-	if (g_meterCtrl == 0x55 && !g_invStatus.b47.f3)
+	if (g_meterCtrl == SETTING_ON && !g_invStatus.b47.f3)
 		on = 1;
 	else
 		on = 0;

@@ -235,7 +235,7 @@ u8 ILink_Exchange(void)
 	g_ilinkTx[n++] = d[9];
 	g_ilinkTx[n++] = g_ctCalib >> 8;
 	g_ilinkTx[n++] = g_ctCalib;
-	if (g_meterCtrl == 0x55) {
+	if (g_meterCtrl == SETTING_ON) {
 		g_ilinkTx[n++] = g_meterPowerW >> 8;
 		g_ilinkTx[n++] = g_meterPowerW;
 	} else {

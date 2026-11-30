@@ -2,6 +2,7 @@
  * load functions (ee_load.c) when both EEPROM copies are bad, and by the factory reset.
  * Several save the default with the wrong save function (firmware slips, kept as found). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -52,7 +53,7 @@ void EnergyCalib_Default(void)
 	EnergyCalib_Save();
 }
 
-EE_DEFAULT(ForceChargeEn_Default, g_forceChargeEn, 0xAA, ForceChargeEn_Save)
+EE_DEFAULT(ForceChargeEn_Default, g_forceChargeEn, SETTING_OFF, ForceChargeEn_Save)
 EE_DEFAULT(Ee_Default2E, g_sofarFc47Value, 0xAAAA, Ee_Save2E)
 EE_DEFAULT(ModbusAddr_Default, g_modbusAddr, 1, ModbusAddr_Save)
 EE_DEFAULT(PfTime_Default, g_pfTime, 0, PfTime_Save)

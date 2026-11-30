@@ -71,11 +71,11 @@ void Task07_Rs485(void *pdata)
 		OSSemPend(g_semTask07, tmo, &err);
 		OSSemSet(g_semTask07, 0, &err);
 		g_taskAlive.w[4]++;
-		if (g_meterCtrl == 0xAA)
+		if (g_meterCtrl == SETTING_OFF)
 			Rs485_RxFrame();
 		if (g_keyPinsAlt == 1)
 			Adc_Read();
-		if (g_logicIf == 0x55) {
+		if (g_logicIf == SETTING_ON) {
 			Pin29State_Update();
 			if (g_keyPinsAlt == 1)
 				LogicIf_Update();

@@ -98,10 +98,10 @@ extern void Ee16_Default(void);   /* 0x256A4 */
 extern void Cmd104Value_Default(void);
 
 EE_LOAD(CtDirection_Load, g_ctDirection, 0x1311, g_ctDirection > 1, (g_ctDirection = 0, CtDirection_Save()))
-EE_LOAD(LogicIf_Load, g_logicIf, 0x3A, g_logicIf != 0x55 && g_logicIf != 0xAA, (g_logicIf = 0xAA, LogicIf_Save()))
-EE_LOAD(EpsMode_Load, g_epsMode, 0x35, g_epsMode != 0x55 && g_epsMode != 0xAA, EpsMode_Default())
+EE_LOAD(LogicIf_Load, g_logicIf, 0x3A, g_logicIf != SETTING_ON && g_logicIf != SETTING_OFF, (g_logicIf = SETTING_OFF, LogicIf_Save()))
+EE_LOAD(EpsMode_Load, g_epsMode, 0x35, g_epsMode != SETTING_ON && g_epsMode != SETTING_OFF, EpsMode_Default())
 EE_LOAD(Ee_Load2A, g_sofarFc44Value, 0x2A, g_sofarFc44Value > 15 || g_sofarFc44Value < 10, (g_sofarFc44Value = 10, Ee_Save2A()))
-EE_LOAD(ForceChargeEn_Load, g_forceChargeEn, 0x13BB, g_forceChargeEn != 0x55 && g_forceChargeEn != 0xAA, ForceChargeEn_Default())
+EE_LOAD(ForceChargeEn_Load, g_forceChargeEn, 0x13BB, g_forceChargeEn != SETTING_ON && g_forceChargeEn != SETTING_OFF, ForceChargeEn_Default())
 EE_LOAD(QvTime_Load, g_qvTime, 0x3D, g_qvTime > 30, QvTime_Default())
 EE_LOAD(Ee_Load33, g_wizardDone, 0x33, g_wizardDone != 0 && g_wizardDone != 0x55, (g_wizardDone = 0, Ee_Save33()))
 EE_LOAD(Ee_Load130A, maybe_g_nightlyJumpDone, 0x130A, maybe_g_nightlyJumpDone > 1, (maybe_g_nightlyJumpDone = 1, Ee_Save130A()))

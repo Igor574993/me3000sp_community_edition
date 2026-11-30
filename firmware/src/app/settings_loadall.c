@@ -203,6 +203,6 @@ void Settings_LoadAll(void)
 	g_logicIfState = 0x55;
 	likely_g_logicIfImportPct = 100;
 	likely_g_logicIfExportPct = 100;
-	if (g_meterCtrl == 0x55)
+	if (g_meterCtrl == SETTING_ON)
 		Meter_SetProtocol();
 }

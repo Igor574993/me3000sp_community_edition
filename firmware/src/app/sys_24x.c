@@ -78,7 +78,7 @@ extern u16 g_antiRefluxPower, g_hardRefluxPower;
 /* 0x24FEC - anti-reflux defaults: meter off, 3000 W, disabled */
 void AntiReflux_Default(void)
 {
-	g_meterCtrl = 0xAA;
+	g_meterCtrl = SETTING_OFF;
 	g_antiRefluxPower = 3000;
 	g_antiRefluxEn = 0;
 	g_hardRefluxPower = 3000;
@@ -290,7 +290,7 @@ void ForceCharge_Request(void)
 			maybe_g_forceChargeState[2] = 0;
 		if (((g_forceChargeEnd > g_forceChargeStart && now <= g_forceChargeEnd && now >= g_forceChargeStart)
 			|| (g_forceChargeEnd <= g_forceChargeStart && (now <= g_forceChargeEnd || now >= g_forceChargeStart)))
-			&& g_forceChargeEn == 0x55 && g_forceChargeDue)
+			&& g_forceChargeEn == SETTING_ON && g_forceChargeDue)
 			g_forceChargeActive = 1;
 		else
 			g_forceChargeActive = 0;

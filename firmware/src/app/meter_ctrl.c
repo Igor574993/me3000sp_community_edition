@@ -1,6 +1,7 @@
 /* Meter control apply. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -19,10 +20,10 @@ extern void AntiReflux_SaveAll(void), Msg_SetOk(void), Uart3_SetupDefault(void);
 /* NOT 1:1 (MeterCtrl_Apply): 3 bytes: the g_invStatus +0x47 bit-3 clear uses bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0]; the next two instructions overwrite r0 and r1 */
 void MeterCtrl_Apply(void)
 {
-	g_meterCtrl = g_numEdit.value ? 0x55 : 0xAA;
+	g_meterCtrl = g_numEdit.value ? SETTING_ON : SETTING_OFF;
 	AntiReflux_SaveAll();
 	Msg_SetOk();
-	if (g_meterCtrl == 0xAA)
+	if (g_meterCtrl == SETTING_OFF)
 	{
 		g_invStatus.b47.meterOff = 0;
 		g_meterPowerW = 0;

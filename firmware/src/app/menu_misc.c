@@ -425,9 +425,9 @@ extern void LogicIf_Save(void), LogicIf_Back(void), Menu_StartParams(void);   /*
 void LogicIf_Ok(void)
 {
 	if (g_numEdit.value)
-		g_logicIf = 0x55;
+		g_logicIf = SETTING_ON;
 	else
-		g_logicIf = 0xAA;
+		g_logicIf = SETTING_OFF;
 	LogicIf_Save();
 	Msg_SetOk();
 	g_menu[0].back = LogicIf_Back;
@@ -522,7 +522,7 @@ void EpsMode_Ok(void)
 	}
 	else
 	{
-		g_epsMode = g_numEdit.value ? 0x55 : 0xAA;
+		g_epsMode = g_numEdit.value ? SETTING_ON : SETTING_OFF;
 		EpsMode_Save();
 		Msg_SetOk();
 	}

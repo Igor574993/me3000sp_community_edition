@@ -1,6 +1,7 @@
 /* Small helpers around 0x21000..0x23F48: text pieces for the info screens / logs, product SN
  * copy, the EINT2 interrupt and its setup, clearing the Modbus info registers. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -38,7 +39,7 @@ void ProductSN_Copy(u8 *dst)
 /* 0x21EA0 - "Enabled" / "Disabled" for the logic interface */
 void LogicIf_AppendText(char *s)
 {
-	if (g_logicIf == 0x55)
+	if (g_logicIf == SETTING_ON)
 		strcat(s, g_txtEnabled[0][g_language]);
 	else
 		strcat(s, g_txtEnabled[1][g_language]);

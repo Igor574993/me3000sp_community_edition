@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -95,7 +96,7 @@ extern const char *g_txtEnabled[][10];   /* 0x2007E010 "Enabled" / "Disabled" */
 /* 0x20318 - "Enabled  5s" */
 void Info_DrawEnabled5s(char *buf)
 {
-	if (g_epsMode == 0x55)
+	if (g_epsMode == SETTING_ON)
 		sprintf(buf, "%s  %ds", g_txtEnabled[0][g_language], g_epsChangeoverTime);
 	else
 		sprintf(buf, "%s  %ds", g_txtEnabled[1][g_language], g_epsChangeoverTime);

@@ -1477,13 +1477,13 @@ void CE_NoteDischargeZero(void)
 uint8_t CE_EpsModeForDsp(uint8_t mode)
 {
 	if (s_disZeroNow)
-		return 0xAA;                             /* disabled */
+		return SETTING_OFF;                             /* disabled */
 	if (s_disZeroSeen)
 	{
 		/* also while the limit has not come back at all: after a low-cell block the battery
 		 * may have fallen silent, and then nothing raises the limit again */
 		if (OSTime - s_disZeroTick < EPS_HOLD_TICKS || g_bmsDischgLimitActive == 0)
-			return 0xAA;
+			return SETTING_OFF;
 		s_disZeroSeen = 0;
 	}
 	return mode;

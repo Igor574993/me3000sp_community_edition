@@ -85,7 +85,7 @@ void Bat_ApplyMaxDischargeA(void)
 /* Set ForceCharge Enable: option 0 = on (0xAA), 1 = off (0x55) */
 void ForceCharge_ApplyEnable(void)
 {
-	g_forceChargeEn = g_numEdit.value ? 0x55 : 0xAA;
+	g_forceChargeEn = g_numEdit.value ? SETTING_ON : SETTING_OFF;
 	ForceChargeEn_Save();
 	Msg_SetOk();
 	g_menu[0].back = ForceChargeEn_Back;

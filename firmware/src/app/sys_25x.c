@@ -1,5 +1,6 @@
 /* Application functions 0x25040.., defaults and LCD reset. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,7 +12,7 @@ extern void LogicIf_Save(void);
  * pins are fitted */
 void LogicIf_Default(void)
 {
-	g_logicIf = 0xAA;
+	g_logicIf = SETTING_OFF;
 	if (g_countryCode == 0 || g_countryCode == 4 || g_countryCode == 6 || g_countryCode == 7
 		|| g_countryCode == 8 || g_countryCode == 9 || g_countryCode == 0x0B || g_countryCode == 0x0C
 		|| g_countryCode == 0x10 || g_countryCode == 0x11 || g_countryCode == 0x16
@@ -19,7 +20,7 @@ void LogicIf_Default(void)
 		|| g_countryCode == 0x21 || g_countryCode == 0x27 || g_countryCode == 0x2B)
 	{
 		if (g_keyPinsAlt == 1)
-			g_logicIf = 0x55;
+			g_logicIf = SETTING_ON;
 	}
 	LogicIf_Save();
 }

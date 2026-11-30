@@ -1,5 +1,6 @@
 /* Setting editor screens built from the shared editor macros (menu.h). */
 #include "menu.h"
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 
@@ -34,7 +35,7 @@ void Menu_MeterCtrl(void)
 	g_numEdit.max = 1;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 0;
-	g_numEdit.value = g_meterCtrl == 0x55 ? 1 : 0;
+	g_numEdit.value = g_meterCtrl == SETTING_ON ? 1 : 0;
 	g_numEdit.options = (const char *)g_optLimitBit[g_language];
 	g_numEdit.col = 8;
 	g_numEdit.row = 4;
@@ -58,7 +59,7 @@ void Menu_LogicInterface(void)
 	g_numEdit.max = 1;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 0;
-	g_numEdit.value = g_logicIf == 0x55 ? 1 : 0;
+	g_numEdit.value = g_logicIf == SETTING_ON ? 1 : 0;
 	LCD_DrawText(0, 0, g_txtLogicIf[g_language], 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
@@ -85,7 +86,7 @@ void Menu_EpsModeCtrl(void)
 	g_numEdit.max = 1;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 0;
-	g_numEdit.value = g_epsMode == 0x55 ? 1 : 0;
+	g_numEdit.value = g_epsMode == SETTING_ON ? 1 : 0;
 	g_numEdit.options = (const char *)g_optLimitBit[g_language];
 	g_numEdit.col = 8;
 	g_numEdit.row = 4;
@@ -184,7 +185,7 @@ void Menu_ForceChargeEn(void)
 	g_numEdit.max = 1;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 0;
-	g_numEdit.value = g_forceChargeEn == 0x55 ? 1 : 0;
+	g_numEdit.value = g_forceChargeEn == SETTING_ON ? 1 : 0;
 	LCD_DrawText(0, 0, g_txtForceCharge[g_language], 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
