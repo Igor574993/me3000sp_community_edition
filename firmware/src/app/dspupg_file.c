@@ -34,6 +34,17 @@ extern u8 g_dspUpgPacket[];                /* 0x100053BC record buffer */
 extern u8 g_hexText[];                /* 0x100053EE hex text buffer */
 #define UART1 ((void *)0x40010000)
 
+/* LCD rows of the two progress texts. The Community Edition has them one row higher than
+ * the original (3 and 4), to leave an empty row above its hint: see CE_Update_DrawHint in
+ * gcc/port/ce_menu.c. Dsp_UpdateBothFromSd writes the results on the same rows. */
+#ifndef __CC_ARM
+#define DSP1_ROW 2
+#define DSP2_ROW 3
+#else
+#define DSP1_ROW 3
+#define DSP2_ROW 4
+#endif
+
 u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 {
 	volatile int res;
@@ -89,9 +100,9 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 			Uart1_Send(UART1, k_dspUpgEof, 6);
 			if (DspUpg_RxAnswer() != 0) {
 				if (path[0x13] == 'S')
-					LCD_DrawTextAligned(1, 0, 4, g_txtUpdatingDsp2[g_language], 0);
+					LCD_DrawTextAligned(1, 0, DSP2_ROW, g_txtUpdatingDsp2[g_language], 0);
 				else
-					LCD_DrawTextAligned(1, 0, 3, g_txtUpdatingDsp1[g_language], 0);
+					LCD_DrawTextAligned(1, 0, DSP1_ROW, g_txtUpdatingDsp1[g_language], 0);
 				g_fileStat = file.fsize;
 				remain = g_fileStat;
 				addr = 0x3E8000;

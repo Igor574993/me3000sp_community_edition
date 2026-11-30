@@ -438,7 +438,11 @@ int Dsp_UpdateFailed(void)
 void Dsp_UpdateBothFromSd(void)
 {
 	u8 r = 0;
+#ifndef __CC_ARM
+	u8 row = 2;   /* Community Edition: one row higher than the original, as in DspUpg_SendFile */
+#else
 	u8 row = 3;
+#endif
 	char buf[40];
 	Uart1_Setup();
 	GPIO2->FIOCLR |= 1 << 10;

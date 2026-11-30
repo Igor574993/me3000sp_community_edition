@@ -90,7 +90,11 @@ void ArmUpdate_Start(void)
 		CE_Update_DspFailNote();
 #endif
 	SoftDelay(100);
+#ifndef __CC_ARM
+	g_msgRow = 4;   /* Community Edition: below the two DSP rows (2, 3); row 5 stays empty above the hint */
+#else
 	g_msgRow = 5;
+#endif
 	res = f_open(&fil, k_pathArmHex, 1);
 	if (res != 0)
 		res = f_open(&fil, k_pathArmBin, 1);

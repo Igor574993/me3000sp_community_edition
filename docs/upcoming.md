@@ -355,12 +355,12 @@ emulator only.*
   at that moment: "Screen dead after update? Turn off BOTH AC and BAT, wait 5 minutes, turn
   on." It is shown from the start of the update to the restart. The background is in
   [flashing.md](flashing.md#if-the-screen-is-dead-after-the-update).
-- **After a DSP failure** (a real one, not a skipped file) two more lines appear: "DSP
-  failures are common: run the same update again". The update does not stop or wait there:
-  the ARM part follows as before, and you start the update again after the restart
-  ([If a DSP update fails](flashing.md#if-a-dsp-update-fails)).
-- To make room, "Start Update" moved to the top line. The lines for DSP1, DSP2 and ARM are
-  where they were.
+- **After a DSP failure** (a real one, not a skipped file) the top two lines change to "DSP
+  failures are common: run the same update again", in place of "Start Update". The update
+  does not stop or wait there: the ARM part follows as before, and you start the update again
+  after the restart ([If a DSP update fails](flashing.md#if-a-dsp-update-fails)).
+- To make room, "Start Update" is on the top line and the lines for DSP1, DSP2 and ARM are
+  one line higher than in Sofar's firmware.
 
 ## Cell voltage on the home screen
 

@@ -122,11 +122,12 @@ version 1.1; no 1.1 package has been published yet.
 - **Software update screen: two hints.** From the start of the update the bottom three lines
   read "Screen dead after update? Turn off BOTH AC and BAT, wait 5 minutes, turn on." (seen
   on an inverter: a short off-and-on did not bring the screen back, five minutes without any
-  power did). After a DSP failure, lines 2 and 3 read "DSP failures are common: run the same
-  update again". Text only: nothing waits for a key and the update sequence is unchanged; the
-  DSP file sender is the same machine code as before, and in the emulator the bytes sent to
-  both DSPs are identical with V3.60. "Start Update" moved to the top line to make room. The
-  update screen says nothing about the battery current (Reboot Device still does).
+  power did). After a DSP failure the top two lines read "DSP failures are common: run the
+  same update again", in place of "Start Update". Text only: nothing waits for a key and the
+  update sequence is unchanged. To make room, "Start Update" is on the top line and the DSP1,
+  DSP2 and ARM lines are one line higher; in the machine code of the DSP file sender that is
+  two changed row numbers and nothing else. The update screen says nothing about the battery
+  current (Reboot Device still does).
 - **Software update without DSP files** shows "DSP1 skipped (no file)" / "DSP2 skipped (no
   file)" in place of "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)". A package with only the
   ARM image is the normal case of the Community Edition. A DSP file that is on the card but

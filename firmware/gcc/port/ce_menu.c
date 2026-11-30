@@ -1365,10 +1365,11 @@ static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
  * The serial update passes wait = 0: the tool at the other end has its own time-outs. */
 /* ---- Software Update screen: two hints, text only ----
  *
- * Rows of that screen:  0      "Start Update"
- *                       1, 2   the note after a DSP failure, otherwise empty
- *                       3, 4   DSP1, DSP2 (the vendor's rows, also used by its progress texts)
- *                       5      ARM
+ * Rows of that screen:  0      "Start Update"; after a DSP failure the note takes its place
+ *                       1      second line of that note, otherwise empty
+ *                       2, 3   DSP1, DSP2: progress, then result (one row higher than the vendor's)
+ *                       4      ARM
+ *                       5      empty
  *                       6..8   what to do when the screen stays dead after the restart
  * Seen on an inverter: after an update the screen stayed dead, and a short off-and-on did not
  * help; with AC and battery both off for 5 minutes the same device started normally. The
@@ -1385,9 +1386,9 @@ void CE_Update_DrawHint(void)
 /* After the DSP part, when a DSP reported a failure (not when its file was just missing) */
 void CE_Update_DspFailNote(void)
 {
-	LCD_DrawText(0, 1, "                           ", 0);
-	LCD_DrawTextAligned(1, 0, 1, "DSP failures are common:", 0);
-	LCD_DrawTextAligned(1, 0, 2, "run the same update again", 0);
+	LCD_DrawText(0, 0, "                           ", 0);   /* "Start Update" has done its job */
+	LCD_DrawTextAligned(1, 0, 0, "DSP failures are common:", 0);
+	LCD_DrawTextAligned(1, 0, 1, "run the same update again", 0);
 }
 
 #define CE_NO_ROW 9                          /* row >= this: say nothing on the screen */
