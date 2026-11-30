@@ -24,6 +24,14 @@ version 1.2; no 1.2 package has been published yet.
 - Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
   but undefined behaviour); they now use a declaration without a size. No change in function.
 
+### Fixed (bug of the original firmware)
+- **Meter Control: a damaged backup copy in the EEPROM made RS485 dead over every restart.** The
+  setting is stored twice; the test of the two copies was always true (`||` in place of `&&`),
+  so the backup always replaced the main copy and was used even when it was neither on nor off.
+  Then neither the external meter nor the Modbus slave ran. Now the main copy counts if it is
+  valid, else the backup, else off. Nothing else is reset and nothing is written. If the two
+  copies differ, the main copy (the one written first) now wins. Tried in the emulator only.
+
 ### Changed (source)
 - Numbers that are used in many files have names now (`include/me3k_enums.h`), about 575 places:
   battery type, inverter state, work mode, command to the DSPs, keys, on / off settings, text

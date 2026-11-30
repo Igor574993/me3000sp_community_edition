@@ -834,16 +834,23 @@ void EnergyCalib_Load(void)
 extern void AntiReflux_Default(void);
 
 /* 0x3D49C - load the anti-reflux settings (EEPROM 0x1301..0x1307, backup +0x4000); bad values
- * load the defaults (AntiReflux_Default). The meter-control test is always true (!= 0x55 || != 0xAA),
- * so the backup copy is always read. */
+ * load the defaults (AntiReflux_Default).
+ * Bug of the original, fixed in the Community Edition: its test of Meter Control was
+ * "!= 0x55 || != 0xAA", which is always true. The backup copy always replaced the main one, and a
+ * damaged backup was used as it was: neither on nor off, so neither the meter nor the Modbus
+ * slave ran and RS485 was dead over every restart, although the main copy was fine.
+ * Now: the main copy if it is valid, else the backup, else off for this run. On purpose without
+ * AntiReflux_Default (it would also switch off the export limit) and without writing anything:
+ * a failed read of the EEPROM must not overwrite a good setting. */
 void AntiReflux_Load(void)
 {
 	u8 a[2];
 	u8 h[2];
 	Eeprom_Read(&g_meterCtrl, 0x1307, 1);
-	if (g_meterCtrl != SETTING_ON || g_meterCtrl != SETTING_OFF) {
-		if (Eeprom_Read(&g_meterCtrl, 0x5307, 1) && (g_meterCtrl != SETTING_ON || g_meterCtrl != SETTING_OFF))
-			AntiReflux_Default();
+	if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF) {
+		Eeprom_Read(&g_meterCtrl, 0x5307, 1);
+		if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF)
+			g_meterCtrl = SETTING_OFF;
 	}
 	Eeprom_Read(&g_antiRefluxEn, 0x1303, 1);
 	if (g_antiRefluxEn > 1) {

@@ -14,6 +14,7 @@ in the [changelog](../CHANGELOG.md).
 | ["Update(This Inverter)"](#updatethis-inverter) | the menu entry that starts a firmware update says what it updates |
 | ["Run firmware update again"](#run-firmware-update-again-under-communicate-fail) | a hint on the home screen when the DSPs do not answer |
 | [Why it is in standby](#why-it-is-in-standby) | the home screen gives the reason for a standby |
+| [Meter Control](#fixed-meter-control-and-a-damaged-setting) | fixed: a damaged stored setting made RS485 dead |
 
 The screenshots are from the emulator. A build with these changes runs on an inverter; not
 every line and message has been seen there, and the force charge and 24 hour lines have only
@@ -101,3 +102,14 @@ The first line of this list that applies is shown:
 - **Display only.** Nothing that goes to the power stage or the battery changes.
 - English only, also when another language is selected; the state above it stays in that
   language.
+
+## Fixed: Meter Control and a damaged setting
+
+*Meter Control* (in the settings) says whether an external energy meter is connected to the RS485
+port. Off, the port is the inverter's own Modbus slave, the one a logger, a computer or Home
+Assistant talks to. Only one of the two runs.
+
+The setting is stored twice. Sofar's firmware always used the second copy, even a damaged one.
+With a damaged second copy neither the meter nor the Modbus slave ran, and a restart did not
+help; saving the setting again did. Now the first copy counts if it is valid, then the second,
+then "off". No other setting is touched. Tried in the emulator only.
