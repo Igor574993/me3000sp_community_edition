@@ -45,6 +45,33 @@ images; pointer tables copied into RAM; text built from such data): the FatFs he
 `likely_IdleBootJump` / `likely_NightlyBootJump` / `FwUpdate_Xmodem` (the assembly jump takes only
 r0), `Task06_InternalLink` (a task loop; covered by the emulator comparison).
 
+## Run for 1.1 (2026-11-30): unused code left out, 30 files built -Os
+
+Full run before and after the change, compared verdict by verdict: 1,247 functions, 1,234 with
+the same verdict. The 13 that changed:
+
+- **Files that were not touched** (their object code is the same file as before, only the link
+  address moved): `OSTimeTick`, `OS_EventTO`, `OS_TCBInit`, `SystemInit`, `follow_path`,
+  `likely_Energy_SetDaily` went from SAME to DIFFERENT, and `OSTimeDly`, `OS_EventTaskRdy`,
+  `Rtc_LoadClock`, `Uart3_GetByte`, `likely_Energy_LoadYearly` from DIFFERENT to SAME. All are in
+  the groups above (critical-section code, harness limits, order of stores). The verdict of
+  these depends on where the code sits, so a flip in either direction is not a finding.
+- **`Energy_DrawPage`** (built -Os now): SAME -> DIFFERENT. The stub of `Ratio_Calc` does not
+  fill the result structure; the original then reads its uninitialised stack copy (fuzz
+  values), the GCC code reads the zeros of `-ftrivial-auto-var-init`. Checked in the machine
+  code: every field is loaded from the structure after the call. The real `Ratio_Calc` fills
+  it. The Energy Statistic screens are identical in the emulator comparison.
+- **`Sofar_Fn62_Record`** (built -Os now): SAME -> DIFFERENT with fuzzed, overlapping request,
+  reply and table pointers (same case as its twin `Sofar_Fn63_Record` above). Checked in the
+  machine code (all seven header stores are there, loads and stores of possibly overlapping
+  bytes keep their order) and in the emulator: the replies to functions 0x62 and 0x63 with a
+  recognisable pattern in the tables are byte-identical for Sofar's image, the build before and
+  this build.
+
+Harness change for this run: a pointer to an odd flash address is compared as text when a text
+starts there (files built -Os keep their string literals unaligned); before, five functions
+that only pass such a literal to a callee were reported.
+
 ## Harness fixes made while triaging (tools/equivimg.py)
 Argument registers extended to the DWARF parameter types (also for stub calls); return values of
 stubs cut to the callee's return type (from protocheck and DWARF, so macro-made functions too);

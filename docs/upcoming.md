@@ -388,10 +388,15 @@ last digit discards the entries without a message, and so does the menu time-out
 
 ## For developers
 
-- The Community Edition's own code is in `firmware/gcc/port/ce_menu.c`; the hooks in the
-  recovered source are marked `#ifndef __CC_ARM`, so the build with the vendor's compiler
-  still reproduces the original.
-- These files are built `-Os`; the recovered source stays at `-Og`.
+- **From 1.1 the source is no longer kept byte-identical with Sofar's image.** Release 1.0
+  (tag `v1.0`) is the reference for that: there, the source built with the vendor's compiler
+  reproduces V3.60. New changes need no `#ifndef __CC_ARM` guard any more.
+- The Community Edition's own code is in `firmware/gcc/port/ce_menu.c`, built `-Os`.
+- Flash space: unused code is now left out at link time, and 30 files with non-critical
+  pages and reports (auto test, System Information, Energy Statistic, Event List, PCC menu)
+  are built `-Os`; everything else stays at `-Og`. Together with a smaller `mktime` the free
+  space went from about 280 bytes to 23 KB. How the files were chosen and checked:
+  [verification.md](verification.md), "Files built for size".
 - The emulator now models the watchdog (the firmware reboots through it) and its Pylontech
   battery sends the cell frame 0x373.
 - The full list is in the [changelog](../CHANGELOG.md).

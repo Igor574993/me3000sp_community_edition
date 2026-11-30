@@ -5,6 +5,10 @@ There are two separate questions, answered by different tools. All tools are in
 
 ## 1. Is the source the original firmware?
 
+*This section describes release 1.0 (tag `v1.0`). From 1.1 the source is no longer kept
+byte-identical with Sofar's image, and `verify` is not part of the checks any more; `v1.0` is
+the reference for the comparison below.*
+
 `verify` compiles every function with the compiler the vendor used (ARM Compiler 5.06u7, `-O0`)
 and compares the machine code with the original `ARM.bin`.
 
@@ -40,18 +44,52 @@ locals (`-ftrivial-auto-var-init=zero`).
 ### After every source change
 
 ```
-.\t verify                                   (needs the vendor compiler)
 .\t gccbuild --opt O0
 .\t gccbuild --opt Og --link
 .\t flashcheck
 .\t uninitcheck
 .\t protomismatch
-.\t iocompare gcc\build\Og\islands\ARM.bin --seconds 60 --sd --keys ok,down,ok,back
-.\t emucompare gcc\build\Og\islands\ARM.bin --seconds 20 --keys ok,down,ok,back
+.\t gccloops --opt Og
+.\t iocompare gcc\build\Og\islands\ARM.bin --ref <previous ARM.bin> --seconds 60 --sd --keys ok,down,ok,back
+.\t emucompare gcc\build\Og\islands\ARM.bin --ref <previous ARM.bin> --seconds 20 --keys ok,down,ok,back
 .\t equivimg gcc\build\Og\islands\me3k.elf --jobs 4        (long)
 ```
 
+`iocompare` and `emucompare` compare with Sofar's image by default. Since the Community
+Edition behaves differently on purpose in more and more places, the useful comparison from
+1.1 on is with the previous build (`--ref`): a change that is not meant to alter behaviour
+must give identical results. `iocompare` runs both images with the same fixed clock, so two
+runs of the same image are identical to the last register write. `equivimg` still compares
+each function with Sofar's code; compare its verdicts with those of the previous build.
+
 `build.cmd` / `build.sh` run the first GCC steps (`gccbuild` twice, `flashcheck`, `uninitcheck`).
+
+### Files built for size
+
+A file may be added to `firmware/gcc/size_opt.txt` (built `-Os`) when it is not needed for
+the start-up, the home screen, the periodic tasks, the battery and DSP handling or the way to
+"Software Update". For every file added:
+
+1. Compile it at `-Os` with the full warning set (`-Wall -Wextra -Warray-bounds=2
+   -Wstringop-overflow=4 -Wformat=2 -Wformat-overflow=2 -Wmaybe-uninitialized
+   -Wstrict-aliasing=1 -Wstrict-overflow=2 -Wnull-dereference -Waggressive-loop-optimizations`
+   and the like) and look at every warning.
+2. `flashcheck` (its optimiser check compares the `-O0` code of every function with the
+   shipped code: lost calls, lost references to globals, lost loops), `uninitcheck`,
+   `gccloops`.
+3. `equivimg` for every function of the file: the verdict must be the same as before the
+   change; look at the machine code for every function that changes.
+4. `emucompare --ref` with a key sequence that opens the pages the file draws: every screen
+   and the EEPROM must be identical. `iocompare --ref`: identical.
+5. Stack depth of the affected paths before and after.
+
+State of the files listed at 1.1: 30 files, no warning from the optimiser-dependent checks;
+69 functions compared with Sofar's code, 64 the same, 4 flagged as before the change (each
+explained in `firmware/gcc/EQUIVIMG_STATUS.md`), 1 newly flagged and explained there
+(`Energy_DrawPage`); 247 screens in four tours (System Information, Energy Statistic, Event
+List, home pages; Timing editor; PCC menu; auto test with the country set to Italy) identical
+to the build before, as were the EEPROM and the SD card contents; the replies to Sofar
+functions 0x62 / 0x63 identical; 664 hardware registers written with identical values.
 
 ## What is not proven
 

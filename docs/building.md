@@ -88,11 +88,39 @@ date, so two builds of the same source on different days differ in those few byt
 
 ## Rules for source changes
 
-`firmware/src` is shared by two compilers. The vendor compiler build is the proof that the
-source is the original; the GCC build is the product.
+**Up to release 1.0** `firmware/src` was shared by two compilers: built with the vendor's
+compiler it reproduced Sofar's V3.60 image byte for byte, which was the proof that the source
+is the original, and every change for the GCC image was put under `#ifndef __CC_ARM` to keep
+that proof valid. **The tag `v1.0` is the reference for that state.** Whoever needs the
+byte-identical source or wants to repeat the comparison should check out `v1.0`.
 
-- A change that is only for the GCC image goes under `#ifndef __CC_ARM`, so the byte-matching
-  proof stays valid.
+**From 1.1 on, the GCC image is the only product and the source is free to move away from
+Sofar's image.** In practice:
+
+- New changes do not need an `#ifndef __CC_ARM` guard, and the build with the vendor's
+  compiler (`verify`) is no longer part of the checks. The guards that exist stay where they
+  are: they mark what differs from the original and why.
+- Unused code is left out at link time, and selected files are built for size (next
+  section).
+- What still counts is behaviour: a change must be compared with the previous build as
+  described in [verification.md](verification.md).
+
+### Size
+
+The code must end below the constant data that is pinned at its original address, so flash
+space is limited (about 23 KB free at 1.1; `gccbuild --link` prints the figure).
+
+- The linker drops functions nothing refers to (`--gc-sections`).
+- The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are
+  built `-Os`: code that only runs when the user opens a certain page or a bus device asks
+  for certain data (auto test, System Information, Energy Statistic, Event List, PCC menu).
+  Code that the start-up, the home screen, the periodic tasks, the battery and DSP handling
+  or the way to "Software Update" depend on is not on that list, so that a fault introduced
+  by the optimiser cannot leave an inverter that can no longer be updated.
+- The Community Edition's own files (`gcc/port/ce_*.c`) are built `-Os`.
+
+### Rules
+
 - GCC removes code that depends on an uninitialised variable **without a warning**. After every
   source change run the checks in [verification.md](verification.md).
 - The image must not be larger than the original (354,508 bytes); the build stops otherwise.

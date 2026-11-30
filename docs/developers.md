@@ -135,7 +135,7 @@ Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool>
 
 | | |
 |---|---|
-| Source vs original (vendor compiler) | 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent |
+| Source vs original (vendor compiler) | at release 1.0 (tag `v1.0`): 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent. From 1.1 this is no longer maintained: the source is allowed to differ from Sofar's image |
 | GCC image vs original (emulator) | same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical |
 | On hardware | installed and running on one inverter (V1 hardware), also by a direct update from V2.90 with the full release; display fix confirmed there. Not a full function test |
 

@@ -1,5 +1,8 @@
 # ME3000SP ARM.bin – matching decompilation
 
+> This document describes the byte-matching work up to release 1.0 (tag `v1.0`). From 1.1 the
+> source is no longer kept byte-identical with Sofar's image; check out `v1.0` to repeat it.
+
 Target: `..\reference\firmware_V360\ES3000firmware\ARM.bin` (V360, 354,508 bytes,
 SHA-256 `6AE23C9E…448D130E`). NXP LPC17xx (Cortex-M3), linked at **0x18000** behind a bootloader.
 

@@ -3,7 +3,9 @@
 Builds a complete application image (`ARM.bin`, loaded at 0x18000 behind the bootloader) from
 `firmware\src` with the free Arm GNU Toolchain. The goal is the same behaviour as the original V360
 `ARM.bin`; the code is GCC's, not byte-identical (armcc 5 is not used). 
-When compiled with armcc 5 generated code is mostly 1:1 to Sofar binary.
+Up to release 1.0 (tag `v1.0`) the same source, compiled with armcc 5, gave Sofar's binary almost 1:1.
+From 1.1 that is no longer kept up: the source may differ from Sofar's image, and what is said
+below about the armcc build describes 1.0 (see `docs/building.md`, "Rules for source changes").
 
 ## Tools
 | | |
@@ -46,7 +48,8 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   never run without an environment. Same seconds for the same date.
 - **Free space**: the application code, then the C library and the `.data` init image, must
   end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
-  ("free below the constants"); about 4.7 KB at version 1.1.
+  ("free below the constants", summed over all regions, and the part of it that is one block
+  at the end); about 23 KB at version 1.1.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -55,7 +58,13 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   original had a stack / register leftover there; known cases use the original's value).
 - **Optimisation**: `-Og` for the recovered source. The Community Edition's own files
   (`gcc/port/ce_*.c`) are new code and are built `-Os`; `flashcheck`'s optimiser check does not
-  compare them (it reports them as `opt-skip`).
+  compare them (it reports them as `opt-skip`). From 1.1 the files listed in `gcc/size_opt.txt`
+  (non-critical pages and reports of the recovered source) are built `-Os` as well; they stay
+  in the optimiser check. The rules for that list are in the file and in
+  `docs/verification.md`, "Files built for size".
+- **Unused code**: the link uses `--gc-sections` (from 1.1): functions nothing refers to are
+  left out, for example FatFs functions the firmware never calls and the GCC copies of the
+  island functions.
 - **Layouts**: `islands` (default) keeps 10 small blocks of original functions (EEPROM / RTC /
   LCD access, busy delays, the idle loop) at their V360 address with their V360 code, calls
   relocated: the emulator (`..\emulator`, unmodified) recognises them and runs the image with its

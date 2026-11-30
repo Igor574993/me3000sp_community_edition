@@ -71,6 +71,18 @@ version 1.1; no 1.1 package has been published yet.
   value from the backup copy when it finds this pattern (minutes 55 in the main copy, the same
   hour and other valid minutes in the backup). Seen and confirmed on an inverter.
 
+### Changed (source and build)
+- **The source is no longer kept byte-identical with Sofar's image.** Release 1.0 (tag `v1.0`)
+  is the reference for the byte-matching source; from 1.1 the GCC image is the only product.
+- Unused code is left out at link time (`--gc-sections`), and 30 non-critical files of the
+  recovered source are built `-Os` (`firmware/gcc/size_opt.txt`: auto test, System
+  Information, Energy Statistic, Event List, PCC menu, Sofar function 0x63). Free flash went
+  from 4.7 KB to 23 KB. Checked against the build before: identical screens on 247 steps
+  through those pages, identical EEPROM and SD card contents, identical values written to all
+  664 hardware registers; details in `docs/verification.md`.
+- `iocompare` / `emucompare` can compare with any earlier build (`--ref`); `iocompare` uses a
+  fixed clock, so its runs are repeatable.
+
 ### Changed
 - **Software update and Reboot Device: the battery is set to 0 A first.** While the boot
   loader programs the flash, the ARM controller is away and the DSPs go on with the last values
