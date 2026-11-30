@@ -1537,7 +1537,7 @@ extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;
 
 int CE_InEps(void)
 {
-	return g_invStatus.state == 5;
+	return g_invStatus.state == INVSTATE_EPS;
 }
 
 /* battery power as the DSPs report it, W, + = charging (status word 0x5C) */
@@ -1731,11 +1731,11 @@ static void CE_Reason_Update(uint8_t held)
 
 	if ((*(volatile uint8_t *)&g_sysFlags >> 5) & 1)         /* link to the DSPs up */
 	{
-		if (state == 0 && g_invStatus.wait == 0)
+		if (state == INVSTATE_STANDBY && g_invStatus.wait == 0)
 			r = CE_Reason_Find(held);
-		else if (state >= 1 && state <= 4 && g_ceEnergyRan)   /* (check) charge 1, 2; discharge 3, 4 */
+		else if (state >= INVSTATE_CHECK_CHARGE && state <= INVSTATE_DISCHARGE && g_ceEnergyRan)   /* (check) charge 1, 2; discharge 3, 4 */
 		{
-			if (CE_Force_Find() == (state <= 2 ? 1 : 2))
+			if (CE_Force_Find() == (state <= INVSTATE_CHARGE ? 1 : 2))
 				r = s_reasonLine;
 		}
 	}
@@ -1830,7 +1830,7 @@ int CE_Home_StatusText(void)
 			own = 0;
 			return 0;
 		}
-		if (state > 4)                       /* a fault since the reason was found */
+		if (state > INVSTATE_DISCHARGE)                       /* a fault since the reason was found */
 		{
 			s_reason = own = 0;
 			return 0;
@@ -1842,7 +1842,7 @@ int CE_Home_StatusText(void)
 		return 1;
 	}
 	own = 0;
-	if (g_invStatus.state != 0 || g_invStatus.wait != 0 || !((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
+	if (g_invStatus.state != INVSTATE_STANDBY || g_invStatus.wait != 0 || !((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
 		return 0;
 	if (s_pauseOn)
 	{

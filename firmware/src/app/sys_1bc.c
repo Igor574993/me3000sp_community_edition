@@ -1,6 +1,7 @@
 /* Application functions 0x1BC80..0x1C00F: EEPROM signature check / factory defaults, BCD range
  * checks, work-mode check, auto test start. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -229,7 +230,7 @@ int AutoTest_Start(void)
 	u8 buf[32] = {0};
 	int r;
 	u8 i;
-	if (g_invStatus.state == 2 || g_invStatus.state == 4)
+	if (g_invStatus.state == INVSTATE_CHARGE || g_invStatus.state == INVSTATE_DISCHARGE)
 		return 0;
 	g_stateFlags.b6.autotest = 1;
 	ILink_Exchange();
@@ -262,7 +263,7 @@ int AutoTest_Start(void)
 	for (i = 0; i < 40; i++)
 	{
 		OSTimeDlyHMSM(0, 0, 1, 0);
-		if (g_invStatus.state == 2 || g_invStatus.state == 4)
+		if (g_invStatus.state == INVSTATE_CHARGE || g_invStatus.state == INVSTATE_DISCHARGE)
 		{
 			MemCopy16(buf, g_autoTestDspParams, 0x20);
 			DspParam30_Write(buf);

@@ -3,6 +3,7 @@
  * row 1 while bit 7 of g_dspParam39 is set */
 #include <stdint.h>
 #include <stdio.h>
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -35,7 +36,7 @@ void Home_DrawStatus(void)
 		return;
 	}
 	switch (g_invStatus.state) {
-	case 0:
+	case INVSTATE_STANDBY:
 		if (g_invStatus.x40 == 0) {
 			LCD_DrawTextAligned(1, 0, 0, g_txtEps[1][g_language], 0);
 		} else {
@@ -61,13 +62,13 @@ void Home_DrawStatus(void)
 			LCD_DrawTextAligned(1, 0, 0, buf, 0);
 		}
 		break;
-	case 1: LCD_DrawTextAligned(1, 0, 0, g_txtEps[3][g_language], 0); break;
-	case 2: LCD_DrawTextAligned(1, 0, 0, g_txtEps[4][g_language], 0); break;
-	case 3: LCD_DrawTextAligned(1, 0, 0, g_txtEps[5][g_language], 0); break;
-	case 4: LCD_DrawTextAligned(1, 0, 0, g_txtEps[6][g_language], 0); break;
-	case 5: LCD_DrawTextAligned(1, 0, 0, g_txtEps[7][g_language], 0); break;
-	case 6: LCD_DrawTextAligned(1, 0, 0, g_txtEps[8][g_language], 0); break;
-	case 7: LCD_DrawTextAligned(1, 0, 0, g_txtEps[9][g_language], 0); break;
+	case INVSTATE_CHECK_CHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[3][g_language], 0); break;
+	case INVSTATE_CHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[4][g_language], 0); break;
+	case INVSTATE_CHECK_DISCHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[5][g_language], 0); break;
+	case INVSTATE_DISCHARGE: LCD_DrawTextAligned(1, 0, 0, g_txtEps[6][g_language], 0); break;
+	case INVSTATE_EPS: LCD_DrawTextAligned(1, 0, 0, g_txtEps[7][g_language], 0); break;
+	case INVSTATE_FAULT: LCD_DrawTextAligned(1, 0, 0, g_txtEps[8][g_language], 0); break;
+	case INVSTATE_PERMANENT: LCD_DrawTextAligned(1, 0, 0, g_txtEps[9][g_language], 0); break;
 	}
 	if ((g_dspParam39 & 0x80) == 0x80)
 		LCD_DrawTextAligned(1, 0, 1, "*", 0);

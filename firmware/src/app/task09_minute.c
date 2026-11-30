@@ -3,6 +3,7 @@
  * the energy manager and the task alive counters */
 #include <stdint.h>
 #include <string.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -50,7 +51,7 @@ void Task09_MinuteJobs(void)
 		RunTime_Save();
 		CountryUnlock_Save();
 	}
-	if (g_invStatus.state != 0 && g_invStatus.state != 6 && g_invStatus.state != 7) {
+	if (g_invStatus.state != INVSTATE_STANDBY && g_invStatus.state != INVSTATE_FAULT && g_invStatus.state != INVSTATE_PERMANENT) {
 		if (g_clockBcd[1] % 16 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
 			likely_EventCsv_Add(g_txtState[g_invStatus.state], n);

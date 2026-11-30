@@ -4,6 +4,7 @@
  * towards the measured value until the DSP reports the trip (g_dspTripFlags bits), even = the
  * stage is done (report line, 30 s pause, limits restored). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -306,7 +307,7 @@ void AutoTest_Step(void)
 	if (g_stateFlags.b5.f6) {
 		g_stateFlags.b5.f6 = 0;
 		ILink_Exchange();
-		if (g_invStatus.w0 == 6) {
+		if (g_invStatus.w0 == INVSTATE_FAULT) {
 			if (g_autoTestStep == 1) {
 				if (g_dspTripFlags.f0) {
 					g_autoTestStep = 2;

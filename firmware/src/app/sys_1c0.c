@@ -1,6 +1,7 @@
 /* Application functions 0x1C01C..0x1C41F: range checks of big-endian u16 tables, byte sum, BCD
  * date/time check, energy statistics reset and counter resets. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -100,7 +101,7 @@ extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 /* 0x1C23C */
 u8 Inv_NotRunning(void)
 {
-	if (g_invStatus.state == 2 || g_invStatus.state == 4)
+	if (g_invStatus.state == INVSTATE_CHARGE || g_invStatus.state == INVSTATE_DISCHARGE)
 		return 0;
 	return 1;
 }

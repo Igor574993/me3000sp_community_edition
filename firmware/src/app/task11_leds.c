@@ -3,6 +3,7 @@
  * a 300-tick period. LED 0/1 follow the inverter state, LED 2 is the fault LED. */
 #include "LPC17xx.h"
 #include <stdint.h>
+#include "me3k_enums.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);
@@ -66,7 +67,7 @@ void Task11_Indicators(void *pdata)
 		g_taskAlive[6]++;
 		switch (g_invStatus.state)
 		{
-		case 0:
+		case INVSTATE_STANDBY:
 			g_ledMode0 = LED_BLINK;
 			g_ledMode1 = LED_BLINK;
 			g_ledMode2 = LED_OFF;
@@ -77,33 +78,33 @@ void Task11_Indicators(void *pdata)
 				LPC_GPIO0->FIOCLR = 1 << 22;
 			}
 			break;
-		case 1:
+		case INVSTATE_CHECK_CHARGE:
 			g_ledMode0 = LED_BLINK;
 			g_ledMode1 = LED_OFF;
 			g_ledMode2 = LED_OFF;
 			break;
-		case 2:
+		case INVSTATE_CHARGE:
 			g_ledMode0 = LED_ON;
 			g_ledMode1 = LED_OFF;
 			g_ledMode2 = LED_OFF;
 			break;
-		case 3:
+		case INVSTATE_CHECK_DISCHARGE:
 			g_ledMode0 = LED_OFF;
 			g_ledMode1 = LED_BLINK;
 			g_ledMode2 = LED_OFF;
 			break;
-		case 4:
+		case INVSTATE_DISCHARGE:
 			g_ledMode0 = LED_OFF;
 			g_ledMode1 = LED_ON;
 			g_ledMode2 = LED_OFF;
 			break;
-		case 5:
+		case INVSTATE_EPS:
 			g_ledMode0 = LED_ON;
 			g_ledMode1 = LED_ON;
 			g_ledMode2 = LED_OFF;
 			break;
-		case 6:
-		case 7:
+		case INVSTATE_FAULT:
+		case INVSTATE_PERMANENT:
 			g_ledMode0 = LED_OFF;
 			g_ledMode1 = LED_OFF;
 			g_ledMode2 = LED_ON;

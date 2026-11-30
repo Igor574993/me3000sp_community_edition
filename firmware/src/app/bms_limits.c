@@ -3,6 +3,7 @@
  * voltage, current, capacity, temperature and the alarm bits. Any known frame clears
  * g_bmsCommLost. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 /* Bms_SetCurrentLimits: apply BMS charge/discharge current requests (0.01 A units). Each call
  * moves the active limit at most 10 A (1000) towards the request, then caps it at the configured
@@ -171,7 +172,7 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 		break;
 	case 0x18F212F3:
 		v = m.d0[0] * 4 / 10;
-		if (g_bms.perm.f.chgOk && g_invStatus.state == 2 && v >= 100)
+		if (g_bms.perm.f.chgOk && g_invStatus.state == INVSTATE_CHARGE && v >= 100)
 			v = 99;
 		g_invStatus.battSoc = v;
 		v = m.d0[1] << 8 | m.d0[2];

@@ -3,6 +3,7 @@
  * g_stateFlags, run-time counters and the minute tick handling. */
 #include <stdint.h>
 #include <string.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -179,7 +180,7 @@ void Task08_Supervisor(void *pdata)
 			len = strlen(k_txtClearEvents);
 			likely_EventCsv_Add(k_txtClearEvents, len);
 		}
-		if (g_invStatus.state == 2) {
+		if (g_invStatus.state == INVSTATE_CHARGE) {
 			RunClock_TickSecond();
 			RunTime69_Tick();
 		}

@@ -2,6 +2,7 @@
  * flow picture with blinking arrows (directions from the grid / battery power signs), page 1 the
  * values, other pages the CT powers */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -101,7 +102,7 @@ void Home_Draw(void)
 	} else if (g_menuSel == 1) {
 		g_msgRow = 0;
 		switch (g_invStatus.state) {
-		case 5:
+		case INVSTATE_EPS:
 			Info_DrawPctLine();
 			break;
 		default:
