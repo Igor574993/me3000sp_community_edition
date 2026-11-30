@@ -1641,7 +1641,7 @@ static uint8_t CE_Force_Find(void)
 			*CE_Str(p, "24h standby: charging") = 0;
 			return 1;
 		}
-		if (maybe_g_dspCmdMode == 2)
+		if (maybe_g_dspCmdMode == DSPCMD_DISCHARGE)
 		{
 			*CE_Str(p, "24h standby: discharging") = 0;
 			return 2;
@@ -1674,7 +1674,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	uint16_t chgW = g_dspChargePowerW, disW = g_dspDischargePowerW;
 	uint16_t soc = STAT_U16(0x58);           /* the SOC Sofar's rules use */
 	uint16_t depth = BMS_U16(0x14);          /* Discharge Depth (on-grid), % */
-	uint8_t chg = cmd == 3 || (gridChg && chgW);                  /* charging is asked for */
+	uint8_t chg = cmd == DSPCMD_CHARGE || (gridChg && chgW);                  /* charging is asked for */
 	uint8_t touHold = mode == WORKMODE_TIME_OF_USE && g_unk_2007c1b2 == 0;           /* a time-of-use rule is active */
 	uint16_t limChg = 1, limDis = 1;
 	uint32_t now = OSTime;
@@ -1686,7 +1686,7 @@ static const char *CE_Reason_Find(uint8_t held)
 		r = "No data from battery";
 	else if (!g_ceEnergyRan)                 /* Sofar's rules run once a minute */
 		r = "Starting: up to 1 minute";
-	else if (noDis && !gridChg && cmd != 3 && !touHold && depth <= 100 && soc < 100 - depth)
+	else if (noDis && !gridChg && cmd != DSPCMD_CHARGE && !touHold && depth <= 100 && soc < 100 - depth)
 	{
 		p = CE_Dec(CE_Str(s_reasonLine, "DOD limit: SOC "), soc, 0);
 		p = CE_Dec(CE_Str(p, "% < "), 100 - depth, 0);
@@ -1697,25 +1697,25 @@ static const char *CE_Reason_Find(uint8_t held)
 		r = "Battery: no discharging";
 	else if (lim && limChg == 0 && chg)
 		r = soc >= 99 ? "Battery full (100%)" : "Battery: no charging";
-	else if (cmd == 2 && BMS_U16(0x0E) == 0)
+	else if (cmd == DSPCMD_DISCHARGE && BMS_U16(0x0E) == 0)
 		r = "Max Discharge(A) is 0";
 	else if (chg && BMS_U16(0x08) == 0)
 		r = "Max Charge(A) is 0";
 	else if (CE_Force_Find())
 		r = s_reasonLine;
-	else if (mode == WORKMODE_TIMING && cmd == 1)
+	else if (mode == WORKMODE_TIMING && cmd == DSPCMD_STANDBY)
 		r = "Timing: outside windows";
-	else if (mode == WORKMODE_TIMING && ((cmd == 2 && disW == 0) || (cmd == 3 && chgW == 0)))
+	else if (mode == WORKMODE_TIMING && ((cmd == DSPCMD_DISCHARGE && disW == 0) || (cmd == DSPCMD_CHARGE && chgW == 0)))
 		r = "Timing: power is 0 W";
 	else if (touHold && noDis && !gridChg)
 		r = "Time-of-use rule: hold";
-	else if (mode == WORKMODE_PASSIVE && cmd == 1)
+	else if (mode == WORKMODE_PASSIVE && cmd == DSPCMD_STANDBY)
 		r = "Passive: standby command";
 
 	/* power is asked for, nothing above is in the way, and still standby after two minutes of
 	 * looking (a pause in the refreshes of this screen starts them again) */
 	if (r || held || now - lastTick > 5 * OS_TICKS_PER_SEC || (mode != WORKMODE_TIMING && mode != WORKMODE_PASSIVE) || gridChg
-	    || !((cmd == 2 && disW && !noDis) || (cmd == 3 && chgW)))
+	    || !((cmd == DSPCMD_DISCHARGE && disW && !noDis) || (cmd == DSPCMD_CHARGE && chgW)))
 		readyTick = now;
 	else if (now - readyTick >= READY_TICKS)
 		r = "Ready, inverter waiting";

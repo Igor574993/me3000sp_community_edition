@@ -60,12 +60,12 @@ u8 EnergyMode_0(void)
 		if (maybe_g_forceChargeState[1] != 0) {
 			if (g_invStatus.soc > 94) {
 				ALLOW_BOTH();
-				maybe_g_dspCmdMode = 2;
+				maybe_g_dspCmdMode = DSPCMD_DISCHARGE;
 				g_dspDischargePowerW = 200;
 				g_dspChargePowerW = 0;
 			} else {
 				STOP_BOTH();
-				maybe_g_dspCmdMode = 0;
+				maybe_g_dspCmdMode = DSPCMD_AUTO;
 				g_dspChargePowerW = 200;
 				g_dspDischargePowerW = 0;
 			}
@@ -77,7 +77,7 @@ u8 EnergyMode_0(void)
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
-			maybe_g_dspCmdMode = 0;
+			maybe_g_dspCmdMode = DSPCMD_AUTO;
 		} else {
 			if (g_invStatus.volt < 466 || g_invStatus.soc <= 15) {
 				STOP_BOTH();
@@ -86,7 +86,7 @@ u8 EnergyMode_0(void)
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
-			maybe_g_dspCmdMode = 0;
+			maybe_g_dspCmdMode = DSPCMD_AUTO;
 		}
 	} else if (g_bms.type == BATTYPE_ALPHA) {
 		if (g_bms.perm & 4) {
@@ -96,7 +96,7 @@ u8 EnergyMode_0(void)
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
 		}
-		maybe_g_dspCmdMode = 0;
+		maybe_g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_AMASS) {
 		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
@@ -111,7 +111,7 @@ u8 EnergyMode_0(void)
 		} else if (!(g_bms.perm & 2)) {
 			g_sysFlags.b2.noChg = 1;
 		}
-		maybe_g_dspCmdMode = 0;
+		maybe_g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_LG) {
 		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
@@ -125,7 +125,7 @@ u8 EnergyMode_0(void)
 		} else if (!(g_bms.perm & 2)) {
 			g_sysFlags.b2.noChg = 1;
 		}
-		maybe_g_dspCmdMode = 0;
+		maybe_g_dspCmdMode = DSPCMD_AUTO;
 	} else {
 		if (g_invStatus.volt <= (g_bms.x10 > 430 ? g_bms.x10 : 430) || g_invStatus.soc <= 10) {
 			if (g_lowVoltDebounce)
@@ -139,7 +139,7 @@ u8 EnergyMode_0(void)
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
 		}
-		maybe_g_dspCmdMode = 0;
+		maybe_g_dspCmdMode = DSPCMD_AUTO;
 	}
 	if (!g_sysFlags.b2.noDis) {
 		if (g_dspFlagsFA.b5) {

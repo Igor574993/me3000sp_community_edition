@@ -158,7 +158,7 @@ void Settings_LoadAll(void)
 		if (g_storageMode == WORKMODE_PASSIVE) {
 			g_sysFlags.b.f2_5 = 0;
 			g_sysFlags.b.f2_6 = 0;
-			maybe_g_dspCmdMode = 1;
+			maybe_g_dspCmdMode = DSPCMD_STANDBY;
 			g_dspChargePowerW = 0;
 			g_dspDischargePowerW = 0;
 		}

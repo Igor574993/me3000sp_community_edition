@@ -1,5 +1,6 @@
 /* Energy management mode 1 (self consumption) and the charge/discharge ratio helper. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -42,7 +43,7 @@ void EnergyMode_1(void)
 		g_dspDischargePowerW = 0;
 		g_dspChargePowerW = p;
 	}
-	maybe_g_dspCmdMode = 0;
+	maybe_g_dspCmdMode = DSPCMD_AUTO;
 }
 
 typedef struct
@@ -112,16 +113,16 @@ void EnergyMode_2(void)
 		g_tmNow = g_clockBcd[1] + (g_clockBcd[2] << 8);
 		if ((g_tmNow >= g_tmChgStart && g_tmNow <= g_tmChgEnd)
 			|| (g_tmChgStart > g_tmChgEnd && (g_tmNow >= g_tmChgStart || g_tmNow <= g_tmChgEnd))) {
-			maybe_g_dspCmdMode = 3;
+			maybe_g_dspCmdMode = DSPCMD_CHARGE;
 			g_dspDischargePowerW = 0;
 			g_dspChargePowerW = g_tmChgPower;
 		} else if ((g_tmNow >= g_tmDisStart && g_tmNow <= g_tmDisEnd)
 			|| (g_tmDisStart > g_tmDisEnd && (g_tmNow >= g_tmDisStart || g_tmNow <= g_tmDisEnd))) {
-			maybe_g_dspCmdMode = 2;
+			maybe_g_dspCmdMode = DSPCMD_DISCHARGE;
 			g_dspDischargePowerW = g_tmDisPower;
 			g_dspChargePowerW = 0;
 		} else {
-			maybe_g_dspCmdMode = 1;
+			maybe_g_dspCmdMode = DSPCMD_STANDBY;
 			g_dspChargePowerW = g_dspDischargePowerW = 0;
 		}
 	}

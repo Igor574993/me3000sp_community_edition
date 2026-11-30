@@ -22,19 +22,19 @@ void EnergyMode_PassiveApply(void)
 	PassiveCtrl_Apply();
 	switch (g_passive.mode) {
 	case 0:
-		maybe_g_dspCmdMode = 1;
+		maybe_g_dspCmdMode = DSPCMD_STANDBY;
 		g_dspChargePowerW = 0;
 		g_dspDischargePowerW = 0;
 		break;
 	case 1:
 	case 6:
-		maybe_g_dspCmdMode = 2;
+		maybe_g_dspCmdMode = DSPCMD_DISCHARGE;
 		g_dspChargePowerW = 0;
 		g_dspDischargePowerW = g_passive.powerW;
 		break;
 	case 2:
 	case 5:
-		maybe_g_dspCmdMode = 3;
+		maybe_g_dspCmdMode = DSPCMD_CHARGE;
 		g_dspChargePowerW = g_passive.powerW;
 		g_dspDischargePowerW = 0;
 		break;
