@@ -371,7 +371,7 @@ extern void maybe_Menu_BatteryParamListFull(void), Menu_BatteryParamList(void);
 void Menu_SettingsList(void)
 {
 	g_menuSel = 0;
-	if (g_accessLevel == 2)
+	if (g_accessLevel == ACCESS_LEVEL2)
 		maybe_Menu_BatteryParamListFull();
 	else
 		Menu_BatteryParamList();
@@ -482,7 +482,7 @@ void SettingsList_Back(void)
 	if (g_menuSel != g_menuLast)
 	{
 		g_menuSel = g_menuLast;
-		if (g_accessLevel == 1)
+		if (g_accessLevel == ACCESS_USER)
 			Menu_BatteryParamList();
 		else
 			maybe_Menu_BatteryParamListFull();

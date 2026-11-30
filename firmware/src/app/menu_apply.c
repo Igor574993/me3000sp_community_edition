@@ -576,7 +576,7 @@ void Bat_RememberLine(void)
 {
 	*(u16 *)((u8 *)&g_batteryTypeSetting + 0x34) = g_menuSel;
 	NAV_POP_SEL();
-	if (g_accessLevel == 1)
+	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
 		maybe_Menu_BatteryParamListFull();

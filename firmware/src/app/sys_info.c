@@ -23,7 +23,7 @@ void SystemInfo_Draw(void)
 	u8 col = 1;
 	u8 row = 1;
 	LCD_Clear();
-	if (g_accessLevel >= 2)
+	if (g_accessLevel >= ACCESS_LEVEL2)
 	{
 		sprintf(buf, "%s(%d)", g_txtMainMenu[2][g_language], col);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, buf, 0);

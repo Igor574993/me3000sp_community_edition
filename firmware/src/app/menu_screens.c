@@ -689,7 +689,7 @@ extern void Menu_BatteryParamList(void), maybe_Menu_BatteryParamListFull(void);
 void Menu_BackToSettingsList(void)
 {
 	NAV_POP_SEL();
-	if (g_accessLevel == 1)
+	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
 		maybe_Menu_BatteryParamListFull();
@@ -712,7 +712,7 @@ void CountryList_Up(void)
 void BatteryParam_Back(void)
 {
 	NAV_POP_SEL();
-	if (g_accessLevel == 1)
+	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
 		maybe_Menu_BatteryParamListFull();
@@ -722,7 +722,7 @@ void BatteryParam_Back(void)
 void BatDischargeDepth_Back(void)
 {
 	NAV_POP_SEL();
-	if (g_accessLevel == 1)
+	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
 		maybe_Menu_BatteryParamListFull();
@@ -732,7 +732,7 @@ void BatDischargeDepth_Back(void)
 void BatBrand_Back(void)
 {
 	NAV_POP_SEL();
-	if (g_accessLevel == 1)
+	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
 		maybe_Menu_BatteryParamListFull();
@@ -1425,33 +1425,33 @@ void Menu_PasswordCheck(void)
 		if (g_stateFlags.b5.factory) {
 			if (!MemCmp(g_password3, g_pwdDigits, 4)) {
 				bad = 0;
-				g_accessLevel = 3;
+				g_accessLevel = ACCESS_LEVEL3;
 			} else if (!MemCmp(g_password2, g_pwdDigits, 4)) {
 				bad = 0;
-				g_accessLevel = 2;
+				g_accessLevel = ACCESS_LEVEL2;
 			} else {
 				bad = 1;
 			}
 		} else if (g_stateFlags.b6.service) {
 			if (!MemCmp(g_password3, g_pwdDigits, 4)) {
 				bad = 0;
-				g_accessLevel = 3;
+				g_accessLevel = ACCESS_LEVEL3;
 			} else if (!MemCmp(g_password2, g_pwdDigits, 4)) {
 				bad = 0;
-				g_accessLevel = 2;
+				g_accessLevel = ACCESS_LEVEL2;
 			} else {
 				bad = 1;
 			}
 		} else {
 			if (!MemCmp(g_password3, g_pwdDigits, 4)) {
 				bad = 0;
-				g_accessLevel = 3;
+				g_accessLevel = ACCESS_LEVEL3;
 			} else if (!MemCmp(g_password2, g_pwdDigits, 4)) {
 				bad = 0;
-				g_accessLevel = 2;
+				g_accessLevel = ACCESS_LEVEL2;
 			} else if (!MemCmp(g_userPassword, g_pwdDigits, 4)) {
 				bad = 0;
-				g_accessLevel = 1;
+				g_accessLevel = ACCESS_USER;
 			} else {
 				bad = 1;
 			}
