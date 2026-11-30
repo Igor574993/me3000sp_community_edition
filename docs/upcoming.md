@@ -15,7 +15,8 @@ in the [changelog](../CHANGELOG.md).
 | ["Run firmware update again"](#run-firmware-update-again-under-communicate-fail) | a hint on the home screen when the DSPs do not answer |
 | [Why it is in standby](#why-it-is-in-standby) | the home screen gives the reason for a standby |
 
-The screenshots are from the emulator; all changes have only run there so far.
+The screenshots are from the emulator. A build with all of this runs on an inverter; not every
+line and message has been seen there.
 
 An inverter on 1.1 that is given a 1.2 package recognises it as a Community Edition image and
 offers to skip the DSP update, as described for 1.1.
@@ -48,6 +49,8 @@ can have other causes than a failed update; the hint names the most likely one.
 A standby that the Community Edition causes itself (Pause, cell protection) says so on the home
 screen. Every other cause was silent: the inverter just showed "Standby". Now the line below
 gives the reason.
+
+![Standby with its reason](img/upcoming/standby_reason.png)
 
 This came from an inverter in Timing mode, inside its discharge window: the low-cell
 protection had stopped the discharge and said so. After a firmware update it stayed in standby

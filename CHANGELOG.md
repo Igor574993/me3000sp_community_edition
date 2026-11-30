@@ -17,7 +17,8 @@ version 1.2; no 1.2 package has been published yet.
   Discharge Depth, the battery's own limits, Max Charge / Max Discharge (A) at 0, Timing,
   Time-of-use and Passive, or "Ready, inverter waiting" when the power stage does not start.
   The list with the conditions is in `docs/upcoming.md`. Display only; the texts for Pause and
-  the cell protections come first as before. Tried in the emulator only.
+  the cell protections come first as before. All texts tried in the emulator; a build with
+  them runs on an inverter.
 - Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
   but undefined behaviour); they now use a declaration without a size. No change in function.
 

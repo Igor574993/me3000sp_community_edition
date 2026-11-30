@@ -45,8 +45,8 @@ engineered, go to **[For developers](docs/developers.md)**.
 
 ## Coming in the next release (1.2)
 
-**[See what is coming, with screenshots](docs/upcoming.md).** Already in the source, not in a
-released package yet, tried in the emulator only so far:
+**[See what is coming](docs/upcoming.md).** Already in the source, not in a released package
+yet:
 
 - the update menu says **Update(This Inverter)** in place of the cryptic *Update(PCS)*,
 - **"Run firmware update again"** on the home screen under "Communicate Fail", the state an
@@ -54,7 +54,7 @@ released package yet, tried in the emulator only so far:
 - **the reason for a standby** on the home screen: Discharge Depth reached, battery full, outside
   the Timing windows and so on.
 
-[![Run firmware update again](docs/img/upcoming/comm_fail_hint.png)](docs/upcoming.md)
+[![Standby with its reason](docs/img/upcoming/standby_reason.png)](docs/upcoming.md#why-it-is-in-standby)
 
 ## Fixed: dark, shifted screen on V1 hardware
 
