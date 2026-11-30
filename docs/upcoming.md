@@ -49,7 +49,18 @@ arc. Wait until the home screen shows 0.00 kW at the battery before you switch.
 ![Pause Battery Current, paused](img/upcoming/pause_on.png)
 
 What it is not: an isolation. The battery terminals and the AC side stay live, and the
-inverter stays connected to the grid. In backup (EPS) operation a pause drops the load.
+inverter stays connected to the grid.
+
+**No EPS while paused.** Backup (EPS) operation runs from the battery, so it cannot work with
+0 A. On an inverter, a pause followed by opening the AC breaker ended in a permanent fault
+that only a power cycle cleared: the power stage had started EPS against the 0 A limit. The
+firmware therefore tells the power stage that EPS is disabled for as long as it holds the
+discharge current at 0 A, whatever the EPS setting is. Without the grid the inverter then
+simply waits. After *Resume*, EPS is available again about 15 seconds later, when the current
+limit is back. The same rule applies to the other cases in which this firmware sets the
+discharge current to 0 A: before a software update or reboot, during a low-cell block of the
+Pylontech Protections, and when the battery has stopped answering. Tried in the emulator
+only, which shows what the power stage is told, not how it reacts.
 
 The pause **stays on after a restart** of the controller. Sofar's firmware restarts the
 controller once a night while it is in standby, which is exactly the state a pause produces;

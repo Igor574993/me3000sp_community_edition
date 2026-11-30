@@ -1203,6 +1203,7 @@ static void CE_PauseMenu(void)
 
 	CE_List_Show(CE_PauseMenu, s_pauseOn ? itemsOn : itemsOff, 1, CE_PauseMenu_Back);
 	CE_Line(2, line, CE_Str(line, s_pauseOn ? "Battery current is PAUSED" : "Battery current is normal"));
+	CE_Line(3, line, CE_Str(line, "No EPS while paused."));
 	CE_Line(4, line, CE_Str(line, "Charge and discharge go to"));
 	CE_Line(5, line, CE_Str(line, "0 A in every work mode,"));
 	CE_Line(6, line, CE_Str(line, "e.g. to switch breakers."));
@@ -1365,23 +1366,80 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 /* Hook in ILink_Exchange, before the limits are put into the frame for the DSPs: the original
  * moves the active limits back towards the battery's values once a second, so a block is
  * applied again here every time. */
+/* ---- no EPS while the discharge current is held at 0 A ----
+ *
+ * Seen on an inverter: Pause Battery Current on, then the AC breaker opened. The DSPs went
+ * to EPS (backup) operation, which has to run from the battery, with a discharge limit of
+ * 0 A, and ended in a permanent fault that only a power cycle cleared.
+ * So whenever this firmware holds the discharge limit at 0 A (pause, the 0 A before a
+ * restart, a low-cell block, a battery that stopped answering), the EPS setting passed to
+ * the DSPs in the same frame is "disabled", whatever the user's setting is: without the
+ * grid the inverter then waits instead of trying to supply the house. When the hold ends,
+ * EPS stays off for 15 more seconds, because the limit climbs back in steps of 10 A per
+ * second and EPS must not start against a limit that is still close to 0.
+ * A limit of 0 A that the battery itself reports is not touched: that is the original's
+ * business. The vendor's firmware has a rule of the same kind: in Passive mode, where an
+ * external controller can order standby, the EPS setting cannot be switched on. */
+#define EPS_HOLD_TICKS (15UL * OS_TICKS_PER_SEC)
+
+static volatile uint8_t s_disZeroNote;       /* set by ILink_Exchange: it put the limits to 0 itself */
+static volatile uint8_t s_disZeroNow;        /* the frame being built has a forced 0 A */
+static volatile uint8_t s_disZeroSeen;       /* ... and there has been one since the start */
+static volatile uint32_t s_disZeroTick;      /* OSTime of the last such frame */
+
+/* Called by ILink_Exchange when it sets the limits to 0 A itself (battery communication fault) */
+void CE_NoteDischargeZero(void)
+{
+	s_disZeroNote = 1;
+}
+
+/* Called by ILink_Exchange for the EPS byte of the frame; mode = the user's setting */
+uint8_t CE_EpsModeForDsp(uint8_t mode)
+{
+	if (s_disZeroNow)
+		return 0xAA;                             /* disabled */
+	if (s_disZeroSeen)
+	{
+		/* also while the limit has not come back at all: after a low-cell block the battery
+		 * may have fallen silent, and then nothing raises the limit again */
+		if (OSTime - s_disZeroTick < EPS_HOLD_TICKS || g_bmsDischgLimitActive == 0)
+			return 0xAA;
+		s_disZeroSeen = 0;
+	}
+	return mode;
+}
+
 void CE_Prot_Clamp(void)
 {
+	uint8_t forced = s_disZeroNote;
+
+	s_disZeroNote = 0;
 	if (s_idleForReset || s_pauseOn)             /* see CE_BatteryIdleBeforeReset, Pause Battery Current */
 	{
 		g_bmsChgLimitActive = 0;
 		g_bmsDischgLimitActive = 0;
-		return;
+		forced = 1;
 	}
-	if (!s_protOn || g_bms.batteryType != 1 || !s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
+	else if (!s_protOn || g_bms.batteryType != 1 || !s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
 	{
 		s_protChgBlock = s_protDisBlock = 0;     /* no cell data: the function stands aside */
-		return;
 	}
-	if (s_protChgBlock)
-		g_bmsChgLimitActive = 0;
-	if (s_protDisBlock)
-		g_bmsDischgLimitActive = 0;
+	else
+	{
+		if (s_protChgBlock)
+			g_bmsChgLimitActive = 0;
+		if (s_protDisBlock)
+		{
+			g_bmsDischgLimitActive = 0;
+			forced = 1;
+		}
+	}
+	if (forced)
+	{
+		s_disZeroTick = OSTime;
+		s_disZeroSeen = 1;
+	}
+	s_disZeroNow = forced;
 }
 
 /* -- on the home screen (power flow page) --

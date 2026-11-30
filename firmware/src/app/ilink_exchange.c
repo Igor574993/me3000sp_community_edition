@@ -60,6 +60,8 @@ extern u16 g_mbInfoRegs[];
 extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock (BCD) */
 #ifndef __CC_ARM
 extern void CE_Prot_Clamp(void);
+extern void CE_NoteDischargeZero(void);
+extern u8 CE_EpsModeForDsp(u8 mode);
 #endif
 extern u8 g_ilinkSetIdx;                 /* 0x2007C1ED which of the three value sets goes out next */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW, g_dspPowerOffsetW, g_ctpvScale, g_epsChangeoverTime;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
@@ -143,6 +145,7 @@ u8 ILink_Exchange(void)
 		if (g_bms.w0 != 6) {
 			g_bmsChgLimitActive = 0;
 			g_bmsDischgLimitActive = 0;
+			CE_NoteDischargeZero();   /* and no EPS in that state, see CE_EpsModeForDsp */
 		} else {
 			g_bmsChgLimitActive = g_bms.w8;
 			g_bmsDischgLimitActive = g_bms.we;
@@ -207,7 +210,11 @@ u8 ILink_Exchange(void)
 	g_ilinkTx[n++] = g_bms.w2e;
 	g_ilinkTx[n++] = g_bms.w2c >> 8;
 	g_ilinkTx[n++] = g_bms.w2c;
+#ifndef __CC_ARM
+	g_ilinkTx[n++] = CE_EpsModeForDsp(g_epsMode);   /* Community Edition: no EPS while it holds the discharge current at 0 A */
+#else
 	g_ilinkTx[n++] = g_epsMode;
+#endif
 	g_ilinkTx[n++] = g_sysFlags.f2_5 + (g_sysFlags.f2_6 << 1) + (maybe_g_dspCmdMode << 2);
 	g_ilinkTx[n++] = g_invStatus.w46.byte;
 	g_ilinkTx[n++] = g_sysFlags.f1_6;

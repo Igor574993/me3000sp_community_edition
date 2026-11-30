@@ -191,7 +191,9 @@ sent to the DSPs. Over- and under-temperature are recorded for both the "error" 
 - **Community Edition from 1.1:** with the fault set, 0 A is sent for charging and discharging
   until the battery answers again (battery types with a BMS). In backup (EPS) operation this
   means the load is dropped when the battery has been silent for a minute, where the vendor's
-  firmware would have carried on without the battery's limits. Tried in the emulator only.
+  firmware would have carried on without the battery's limits: together with the 0 A the
+  DSPs are told that EPS is disabled, because EPS against a limit of 0 A ended in a permanent
+  fault on an inverter. Tried in the emulator only.
 
 ## Work modes
 

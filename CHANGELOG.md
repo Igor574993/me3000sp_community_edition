@@ -84,6 +84,15 @@ version 1.1; no 1.1 package has been published yet.
   fixed clock, so its runs are repeatable.
 
 ### Changed
+- **No EPS while the discharge current is held at 0 A.** Seen on an inverter: with Pause
+  Battery Current on, opening the AC breaker made the DSPs start EPS (backup) operation against
+  a discharge limit of 0 A, which ended in a permanent fault that only a power cycle cleared.
+  Whenever this firmware holds the discharge limit at 0 A (pause, the 0 A before a restart, a
+  low-cell block of Pylontech Protections, a battery that stopped answering), the DSPs are now
+  told that EPS is disabled, whatever the EPS setting is; without the grid the inverter waits.
+  EPS comes back 15 seconds after the hold has ended and the limit has recovered. A limit of
+  0 A that the battery itself reports is passed on as before. Tried in the emulator only
+  (what the DSPs are told); the DSPs' reaction has to be seen on an inverter.
 - **Software update and Reboot Device: the battery is set to 0 A first.** While the boot
   loader programs the flash, the ARM controller is away and the DSPs go on with the last values
   they were given: the battery kept charging or discharging with nobody passing on what the
