@@ -61,6 +61,7 @@ extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock (BCD) */
 #ifndef __CC_ARM
 extern void CE_Prot_Clamp(void);
 extern void CE_NoteDischargeZero(void);
+extern int CE_InEps(void);
 extern u8 CE_EpsModeForDsp(u8 mode);
 #endif
 extern u8 g_ilinkSetIdx;                 /* 0x2007C1ED which of the three value sets goes out next */
@@ -142,7 +143,7 @@ u8 ILink_Exchange(void)
 		 * a battery that had asked for 10 A or 0 A is offered 65 A the moment it falls silent.
 		 * A battery with a BMS that does not answer is now given 0 A until it answers again.
 		 * Type 6 (no BMS protocol) keeps the original behaviour. */
-		if (g_bms.w0 != 6) {
+		if (g_bms.w0 != 6 && !CE_InEps()) {   /* not in EPS operation, see CE_InEps */
 			g_bmsChgLimitActive = 0;
 			g_bmsDischgLimitActive = 0;
 			CE_NoteDischargeZero();   /* and no EPS in that state, see CE_EpsModeForDsp */

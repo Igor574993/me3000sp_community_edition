@@ -62,6 +62,13 @@ discharge current to 0 A: before a software update or reboot, during a low-cell 
 Pylontech Protections, and when the battery has stopped answering. Tried in the emulator
 only, which shows what the power stage is told, not how it reacts.
 
+**Not during EPS operation.** While the inverter is already supplying the house from the
+battery, *Pause* is refused ("Not possible during EPS"): it would cut the backup supply, and
+0 A in that state is what caused the fault. For the same reason the other functions leave the
+discharge current alone in EPS operation: a reboot or update restarts the controller without
+the 0 A step (Reboot Device warns that the backup may drop out), a low-cell block is not
+applied, and a silent battery is handled as in Sofar's firmware.
+
 The pause **stays on after a restart** of the controller. Sofar's firmware restarts the
 controller once a night while it is in standby, which is exactly the state a pause produces;
 without this the current would come back by itself. So that a pause is not forgotten, the
@@ -323,6 +330,9 @@ emulator only.*
   and waits until the battery power is really zero (3 to 20 seconds; the top line of the
   screen says "Stopping battery current", then "Battery current is zero"). After the restart
   the limits follow the battery again by themselves. Reboot Device does the same.
+  Two exceptions: with DSP files on the card this step is left out, so that a DSP update runs
+  exactly as in Sofar's firmware (the DSPs stop the power stage themselves while they are
+  programmed); and in EPS operation nothing is changed (see Pause Battery Current).
 - **"DSP1 skipped (no file)"** and **"DSP2 skipped (no file)"** replace the two lines
   "Update DSP1 Fail!(3)" / "Update DSP2 Fail!(3)" when the card holds no DSP files. With the
   community update that is the normal case and nothing has failed. A DSP file that is on the

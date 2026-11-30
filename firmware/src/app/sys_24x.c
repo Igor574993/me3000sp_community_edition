@@ -416,6 +416,13 @@ static int Dsp_NoFileOnCard(const char *hex, const char *bin)
 
 	return f_stat(hex, &fno) != 0 && f_stat(bin, &fno) != 0;
 }
+
+/* 1 when a file for at least one DSP is on the card: a DSP update will follow */
+int Dsp_AnyFileOnCard(void)
+{
+	Sd_Mount();
+	return !Dsp_NoFileOnCard(k_pathDspMHex, k_pathDspMBin) || !Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin);
+}
 #endif
 
 /* 0x2458C - update both DSPs from the SD card (.hex, else .bin) and show the results */

@@ -93,6 +93,16 @@ version 1.1; no 1.1 package has been published yet.
   EPS comes back 15 seconds after the hold has ended and the limit has recovered. A limit of
   0 A that the battery itself reports is passed on as before. Tried in the emulator only
   (what the DSPs are told); the DSPs' reaction has to be seen on an inverter.
+- **In EPS operation the firmware never forces the discharge current to 0 A.** While the DSPs
+  report EPS operation (the house runs from the battery), Pause Battery Current is refused, a
+  reboot or update does not send its 0 A first, a low-cell block is not applied and a silent
+  battery is handled as in the vendor's firmware. Reboot Device shows a warning in that
+  state. The battery's own BMS and the vendor's off-grid discharge depth protect the battery
+  there, as before. Tried in the emulator only.
+- **Software update with DSP files on the card: the 0 A step is left out**, so that the DSP
+  update runs exactly as in the vendor's firmware (in the emulator the bytes on the link to
+  the DSPs after "Start Update" are identical for V3.60 and this build). The DSPs stop the
+  power stage themselves while they are programmed.
 - **Software update and Reboot Device: the battery is set to 0 A first.** While the boot
   loader programs the flash, the ARM controller is away and the DSPs go on with the last values
   they were given: the battery kept charging or discharging with nobody passing on what the

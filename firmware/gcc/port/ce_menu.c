@@ -23,6 +23,14 @@
 
 #define MAIN_LINES_ORIG 5
 
+/* 1 while the inverter runs in EPS (backup) operation: state 5 of the DSPs. In that state
+ * the house is supplied from the battery, and this firmware never forces the discharge
+ * current to 0 A: on an inverter, EPS against a limit of 0 A ended in a permanent fault.
+ * So in EPS operation: no pause, no 0 A before a reboot or update, no low-cell block, no
+ * 0 A for a silent battery. The battery's own BMS and the vendor's off-grid discharge depth
+ * stay in charge there, as in the vendor's firmware. (Defined below, after g_invStatus.) */
+int CE_InEps(void);
+
 extern const char *g_txtMainMenu[][10];
 extern void OSMutexPend(OS_EVENT *pevent, uint16_t timeout, uint8_t *err);
 extern OS_EVENT *g_mtx0;                 /* serialises the EEPROM access */
@@ -142,6 +150,11 @@ static void CE_Reboot_Ask(void)
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
 	LCD_DrawTextAligned(1, 0, 2, "Reboot Device?", 0);
+	if (CE_InEps())                          /* the DSPs go on alone while the controller restarts */
+	{
+		LCD_DrawTextAligned(1, 0, 3, "EPS operation is running:", 0);
+		LCD_DrawTextAligned(1, 0, 4, "the backup may drop out", 0);
+	}
 	LCD_DrawTextAligned(1, 0, 5, "OK: reboot", 0);
 	LCD_DrawTextAligned(1, 0, 6, "Back: cancel", 0);
 }
@@ -1180,7 +1193,14 @@ static void CE_PauseMenu(void);
 static void CE_Pause_Toggle(void)
 {
 	uint8_t r[8] = { 'C', 'E', 0, 0x35, 0, 0, 0, 0 };
+	char line[PYL_COLS + 1];
 
+	if (!s_pauseOn && CE_InEps())            /* it would cut the backup supply */
+	{
+		CE_PauseMenu();
+		CE_Line(2, line, CE_Str(line, "Not possible during EPS"));
+		return;
+	}
 	s_pauseOn = !s_pauseOn;                 /* acts with the next exchange with the DSPs (1 s) */
 	r[2] = s_pauseOn;
 	r[7] = 0x35 + s_pauseOn;
@@ -1297,7 +1317,8 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 				s_protDisTripMv = minMv;
 			s_protDisBlock = 1;
 			s_protDisTick = now;
-			g_bmsDischgLimitActive = 0;
+			if (!CE_InEps())                     /* not in EPS operation, see CE_InEps */
+				g_bmsDischgLimitActive = 0;
 		}
 	}
 	else
@@ -1323,6 +1344,20 @@ extern uint8_t ILink_Exchange(void);
 static int16_t CE_BatteryPowerW(void);      /* defined below, after g_invStatus */
 extern uint8_t g_stateFlagsBytes[] __asm__("g_stateFlags");   /* 0x100014B0, as bytes */
 
+/* Give the update flag back and leave the link to the DSPs quiet. The DSP update that may
+ * follow uses the same serial port. With the flag set no new exchange starts; one that the
+ * calendar task has under way is given up to a second to finish (g_sysFlags bit 0 is set
+ * for the duration of an exchange). The original does not
+ * wait here at all: there, "Start Update" can fall into a running exchange. */
+static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
+{
+	uint8_t i;
+
+	*busy |= wasBusy;
+	for (i = 0; i < 100 && (*(volatile uint8_t *)&g_sysFlags & 1); i++)
+		OSTimeDly(1);
+}
+
 /* wait != 0: stay until the DSPs report a battery power of (almost) zero (at least 3 s, at
  * most 20 s) and say so on LCD row `row`, so that the restart does not rely on the DSPs
  * acting on the first frame. While this task sleeps, the calendar task goes on exchanging
@@ -1340,6 +1375,8 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 	 * its 0 A into the void. The flag is taken away for the time this function talks to the
 	 * DSPs and put back afterwards. (It also switches off the 60 s idle restart; that
 	 * restart is held off anyway by every frame sent to the DSPs.) */
+	if (CE_InEps())                          /* leave the backup supply alone */
+		return;
 	*busy &= (uint8_t)~0x08;
 	s_idleForReset = 1;
 	for (i = 0; i < 3; i++)
@@ -1349,7 +1386,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 	}
 	if (!wait)
 	{
-		*busy |= wasBusy;
+		CE_LinkQuiet(busy, wasBusy);
 		return;
 	}
 	LCD_DrawTextAligned(1, 0, row, "Stopping battery current", 0);
@@ -1360,7 +1397,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 		calm = (w > -50 && w < 50) ? (uint8_t)(calm < 200 ? calm + 1 : calm) : 0;   /* two readings in a row */
 	}
 	LCD_DrawTextAligned(1, 0, row, calm >= 2 ? "Battery current is zero " : "Battery current not zero", 0);
-	*busy |= wasBusy;
+	CE_LinkQuiet(busy, wasBusy);
 }
 
 /* Hook in ILink_Exchange, before the limits are put into the frame for the DSPs: the original
@@ -1412,13 +1449,17 @@ uint8_t CE_EpsModeForDsp(uint8_t mode)
 void CE_Prot_Clamp(void)
 {
 	uint8_t forced = s_disZeroNote;
+	uint8_t eps = (uint8_t)CE_InEps();           /* EPS operation: the discharge limit is left alone */
 
 	s_disZeroNote = 0;
 	if (s_idleForReset || s_pauseOn)             /* see CE_BatteryIdleBeforeReset, Pause Battery Current */
 	{
 		g_bmsChgLimitActive = 0;
-		g_bmsDischgLimitActive = 0;
-		forced = 1;
+		if (!eps)
+		{
+			g_bmsDischgLimitActive = 0;
+			forced = 1;
+		}
 	}
 	else if (!s_protOn || g_bms.batteryType != 1 || !s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
 	{
@@ -1428,7 +1469,7 @@ void CE_Prot_Clamp(void)
 	{
 		if (s_protChgBlock)
 			g_bmsChgLimitActive = 0;
-		if (s_protDisBlock)
+		if (s_protDisBlock && !eps)
 		{
 			g_bmsDischgLimitActive = 0;
 			forced = 1;
@@ -1450,6 +1491,11 @@ void CE_Prot_Clamp(void)
  * "Standby (low cell)" / "Standby (high cell)". Both rows are given back when the block ends. */
 extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;   /* state 0 = standby; wait != 0: the
                                                  original shows a countdown there */
+
+int CE_InEps(void)
+{
+	return g_invStatus.state == 5;
+}
 
 /* battery power as the DSPs report it, W, + = charging (status word 0x5C) */
 static int16_t CE_BatteryPowerW(void)
@@ -1486,7 +1532,7 @@ static void CE_Home_DrawProt(void)
 	static uint8_t shown;                    /* row 1 is ours */
 	char line[40];
 	char *p;
-	uint8_t low = s_protDisBlock, high = s_protChgBlock;
+	uint8_t low = s_protDisBlock && !CE_InEps(), high = s_protChgBlock;   /* in EPS operation the low-cell block is not applied */
 	uint32_t since, left;
 
 	if (s_pauseOn)                           /* Pause Battery Current comes first */
@@ -1526,7 +1572,7 @@ static void CE_Home_DrawProt(void)
  * width the original clears before it draws, so nothing is left behind when this ends. */
 int CE_Home_StatusText(void)
 {
-	uint8_t low = s_protDisBlock, high = s_protChgBlock;
+	uint8_t low = s_protDisBlock && !CE_InEps(), high = s_protChgBlock;   /* in EPS operation the low-cell block is not applied */
 
 	if (!low && !high && !s_pauseOn)
 		return 0;
