@@ -165,7 +165,7 @@ def main():
     (RE / "build" / "iocompare.txt").write_text("\n".join(out) + "\n")
     print("registers written: %d; identical value sequences: %d (%d with a different number of writes); "
           "different / one-sided: %d" % (len(set(a) | set(b)), same, shorter, bad))
-    print(out[-1 - 3 * min(len(fd), 20)] if fd else out[-1])
+    print(out[-1 - min(len(fd), 20)])
     for l in out:
         if l.startswith(("DIFFERENT", "ONLY")):
             print(l[:170])

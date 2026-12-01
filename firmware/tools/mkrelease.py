@@ -1,9 +1,11 @@
 r"""Prepare a release: compile, test, and put the two ZIP files ready for upload into
 ..\release\UPLOAD_v<version>\. Nothing is committed, tagged, pushed or published.
 
-usage: mkrelease.py [--ref ARM.bin] [--accept-changes] [--allow-tagged] [--allow-dirty] [--jobs N]
+usage: mkrelease.py [--quick] [--ref ARM.bin] [--accept-changes] [--allow-tagged] [--allow-dirty] [--jobs N]
        (prepare_release.cmd / prepare_release.sh in the repository root call it)
 
+  --quick            leave the long tests out (phases 5 and 6, about five of the six minutes): compile,
+                     static checks, contents of the packages, and the ZIPs. The report says so.
   --ref ARM.bin      the previous release's image to compare with (default: the one in the newest
                      release\PUBLISHED_v* folder that is not this version)
   --accept-changes   the comparison with the previous release shows differences, and they are the
@@ -25,7 +27,7 @@ What it does, in this order; the first failure of a phase stops everything after
   7 ready      the tested ZIPs, SHA256SUMS.txt and REPORT.txt in release\UPLOAD_v<version>\
 
 UPLOAD_v<version> is removed at the start and written only at the very end, so what is in it has
-passed everything. Guardrails: every program it starts has a time limit and a memory limit, and
+passed everything that was run. Guardrails: every program it starts has a time limit and a memory limit, and
 its child processes are ended with it. Not run: equivimg (long; see docs/verification.md), and of
 course nothing on an inverter.
 """
@@ -51,6 +53,9 @@ import release                                                   # noqa: E402
 RE = Path(__file__).resolve().parent.parent
 ROOT = RE.parent
 REL = ROOT / "release"
+EMU_ATTEMPTS = 4
+# EEPROM bytes that hold the time: the clock, the date stamp, minute / second (rtc_clock.c, Ee57_Save)
+CLOCK_BYTES = {*range(0x50, 0x57), *range(0x4050, 0x4057), *range(0x57, 0x5E), *range(0x4057, 0x405E), 0x7FFC, 0x7FFD}
 MEM_MB = 4096                                                    # per started program, with its children
 # what gccloops lists and is fine: function -> why
 TAIL = "a jump to another function; in the object file the linker has not filled in its target yet"
@@ -355,6 +360,15 @@ def tests(image, emu, jobs):
 
 
 # ------------------------------------------------------------------------------------------- 6 compare
+def eeprom_same(text):
+    """emucompare's line: identical, or nothing but the time differs (it lists up to 12 addresses)."""
+    m = re.match(r"(\d+) bytes differ, at 0x[0-9A-F]+\.\.([0-9A-F ]+)$", text)
+    if not m:
+        return text == "identical"
+    a = [int(x, 16) for x in m.group(2).split()]
+    return len(a) == int(m.group(1)) and set(a) <= CLOCK_BYTES
+
+
 def reference(ver, av):
     if "--ref" in av:
         p = Path(av[av.index("--ref") + 1]).resolve()
@@ -386,20 +400,27 @@ def compare(ver, image, arm, work, av):
     d = re.search(r"DSP link .*?: (\d+) / (\d+) frames, (\d+) of", io)
     if not m or not d:
         raise Stop("iocompare did not finish: %s" % io[-300:])
-    code2, em = tool("emucompare", image, "--ref", p / "ARM.bin", "--seconds", "20", "--keys", "ok,down,ok,back", timeout=1500)
-    s = re.search(r"screens: (\d+) of (\d+) identical", em)
-    e = re.search(r"^EEPROM: (.*)", em, re.M)
-    if code2 or not s or not e:
-        raise Stop("emucompare did not finish: %s" % em[-300:])
+    # emucompare takes the time from the host's clock: when a minute ends between its two runs, a screen
+    # and a time stamp differ. A real difference is there in every attempt, the clock is not.
+    for attempt in range(1, EMU_ATTEMPTS + 1):
+        code2, em = tool("emucompare", image, "--ref", p / "ARM.bin", "--seconds", "20", "--keys", "ok,down,ok,back", timeout=1500)
+        s = re.search(r"screens: (\d+) of (\d+) identical", em)
+        e = re.search(r"^EEPROM: (.*)", em, re.M)
+        if code2 or not s or not e:
+            raise Stop("emucompare did not finish: %s" % em[-300:])
+        if s.group(1) == s.group(2) and eeprom_same(e.group(1)):
+            break
+        say("        attempt %d: screens %s of %s identical, EEPROM %s" % (attempt, s.group(1), s.group(2), e.group(1)))
     r = [check("hardware registers: %s of %s identical" % (m.group(2), m.group(1)), code == 0 and m.group(1) == m.group(2) and int(m.group(1)) > 500),
          check("frames to the DSPs: %s, %s differ" % (d.group(1), d.group(3)), d.group(3) == "0" and d.group(1) == d.group(2) and int(d.group(1)) > 50),
          check("screens: %s of %s identical" % s.groups(), s.group(1) == s.group(2) != "0"),
-         check("EEPROM: %s" % e.group(1), e.group(1) == "identical")]
+         check("EEPROM: %s" % (e.group(1) if e.group(1) == "identical" or not eeprom_same(e.group(1)) else "identical but for the time stamps"),
+               eeprom_same(e.group(1)))]
     if all(r):
         return "identical behaviour to %s in the comparison" % name
     if "--accept-changes" not in av:
-        raise Stop("the behaviour differs from %s. Look at build/iocompare.txt and build/emucompare/ (the clock on a screen may\n"
-                   "differ by a minute: run again). If every difference is wanted: --accept-changes" % name)
+        raise Stop("the behaviour differs from %s, in every attempt. Look at build/iocompare.txt and "
+                   "build/emucompare/. If every difference is wanted: --accept-changes" % name)
     say("  NOTE  differences accepted with --accept-changes")
     return "DIFFERS from %s, accepted with --accept-changes" % name
 
@@ -407,12 +428,16 @@ def compare(ver, image, arm, work, av):
 # ----------------------------------------------------------------------------------------------- main
 def main():
     av = sys.argv[1:]
-    known = ("--ref", "--accept-changes", "--allow-tagged", "--allow-dirty", "--jobs")
+    known = ("--quick", "--ref", "--accept-changes", "--allow-tagged", "--allow-dirty", "--jobs")
     skip = {i + 1 for i, a in enumerate(av) if a in ("--ref", "--jobs")}
     if any(a not in known for i, a in enumerate(av) if i not in skip) or any(i >= len(av) for i in skip):
         print(__doc__)
         return 2
     jobs = int(av[av.index("--jobs") + 1]) if "--jobs" in av else 4
+    quick = "--quick" in av
+    if quick and ("--ref" in av or "--accept-changes" in av):
+        print("--quick leaves the comparison out: --ref and --accept-changes have no meaning with it")
+        return 2
     ver, name = release.version()
     upload = REL / ("UPLOAD_v%s" % ver)
     if upload.exists():
@@ -429,10 +454,15 @@ def main():
         static()
         phase(4, "packages")
         zf, ze, image, emu, arm = packages(ver, work)
-        phase(5, "tests of the packaged files")
-        tests(image, emu, jobs)
-        phase(6, "comparison with the previous release")
-        result = compare(ver, image, arm, work, av)
+        if quick:
+            phase(5, "tests of the packaged files: LEFT OUT (--quick)")
+            phase(6, "comparison with the previous release: LEFT OUT (--quick)")
+            result = "QUICK BUILD: the functional tests and the comparison with the previous release were NOT run"
+        else:
+            phase(5, "tests of the packaged files")
+            tests(image, emu, jobs)
+            phase(6, "comparison with the previous release")
+            result = compare(ver, image, arm, work, av)
         phase(7, "ready")
         tmp = REL / ("UPLOAD_v%s.part" % ver)
         shutil.rmtree(tmp, ignore_errors=True)
@@ -449,7 +479,8 @@ def main():
         say("  ARM.bin %s" % sha(arm))
         (tmp / "REPORT.txt").write_text("\n".join(report) + "\n", encoding="utf-8", newline="\n")
         tmp.rename(upload)
-        print("\nREADY FOR UPLOAD after %d s: %s\nNothing was committed, tagged or published. Next steps: docs/releasing.md" % (time.time() - T0, upload))
+        print("\nREADY FOR UPLOAD%s after %d s: %s\nNothing was committed, tagged or published. Next steps: docs/releasing.md"
+              % (" (QUICK BUILD, NOT FULLY TESTED)" if quick else "", time.time() - T0, upload))
         return 0
     except Stop as e:
         say("\nSTOPPED after %d s: %s\nNothing is ready for upload." % (time.time() - T0, e))

@@ -20,11 +20,15 @@
        ME3000SP_CE_v<version>_emulator.zip   the emulator with this image and its symbols, ready to start; not for the SD card
        SHA256SUMS.txt, REPORT.txt            checksums, and what was checked
    ```
+   `--quick` leaves the long tests out (compile, static checks and package checks only, about half a
+   minute); the report then says that they were not run.
+
    It commits, tags and publishes nothing. What it checks in detail, and its options, are at the top
    of `firmware/tools/mkrelease.py`.
 
-   A release that changes behaviour on purpose differs from the previous one, and the script stops.
-   Look at the differences (`firmware/build/iocompare.txt`, `firmware/build/emucompare/`); if all of
+   If the image behaves differently from the previous release in this comparison (a short, fixed
+   sequence: hardware registers, frames to the DSPs, a few screens, the EEPROM), the script stops.
+   "Identical" does not mean that nothing changed, only that these things did not. Look at the differences (`firmware/build/iocompare.txt`, `firmware/build/emucompare/`); if all of
    them are wanted, run it again with `--accept-changes`. The previous release is looked for in
    `release/PUBLISHED_v<version>/`, or given with `--ref ARM.bin`.
 
