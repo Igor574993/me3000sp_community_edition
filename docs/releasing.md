@@ -6,41 +6,56 @@
    becomes `docs/whats-new-<version>.md`, and a new, empty `docs/upcoming.md` is started.
    Update the links under "What is new" on the front page; a link to `docs/upcoming.md` comes
    back when there is something to show.
-3. **Checks**: run the list "After every source change" in [verification.md](verification.md).
-   Update the numbers in `docs/developers.md` ("Status"), `docs/verification.md` and
-   `firmware/gcc/EQUIVIMG_STATUS.md` if they changed.
-4. **Build and package**:
+3. **Commit** all of it. The package must belong to a commit, so the next step refuses
+   uncommitted changes.
+4. **Prepare the packages**, in about six minutes:
    ```
-   build.cmd        or        ./build.sh
+   prepare_release.cmd        or        ./prepare_release.sh
    ```
-   Result:
+   It compiles, runs the checks, builds both ZIPs, tests the files **as they are in the ZIPs**, and
+   compares the image with the previous release. Only if everything passed, the result is in
    ```
-   release/ME3000SP_CE_v<version>.zip            the firmware package: ARM.hex, ARM.bin + the vendor's V3.60 DSPM.bin, DSPS.bin
-   release/ME3000SP_CE_v<version>/               the same, unpacked: ES3000firmware/, README.txt, SHA256SUMS.txt
-   release/ME3000SP_CE_v<version>_emulator.zip   the emulator with this image and its symbols, ready to start; not for the SD card
+   release/UPLOAD_v<version>/
+       ME3000SP_CE_v<version>.zip            the firmware package: ARM.hex, ARM.bin + the vendor's V3.60 DSPM.bin, DSPS.bin
+       ME3000SP_CE_v<version>_emulator.zip   the emulator with this image and its symbols, ready to start; not for the SD card
+       SHA256SUMS.txt, REPORT.txt            checksums, and what was checked
    ```
+   It commits, tags and publishes nothing. What it checks in detail, and its options, are at the top
+   of `firmware/tools/mkrelease.py`.
+
+   A release that changes behaviour on purpose differs from the previous one, and the script stops.
+   Look at the differences (`firmware/build/iocompare.txt`, `firmware/build/emucompare/`); if all of
+   them are wanted, run it again with `--accept-changes`. The previous release is looked for in
+   `release/PUBLISHED_v<version>/`, or given with `--ref ARM.bin`.
+
    There is one firmware package for every inverter: see "The package" in
    [flashing-details.md](flashing-details.md#the-package).
-5. **Try the packaged image** in the emulator:
+5. **What the script does not do**: `equivimg` (long, see [verification.md](verification.md)), the
+   emulated screens looked at by a person, and a real inverter. Update the numbers in
+   `docs/developers.md` ("Status"), `docs/verification.md` and `firmware/gcc/EQUIVIMG_STATUS.md` if
+   they changed.
+6. **Tag and publish** the files of `release/UPLOAD_v<version>/` (with the GitHub command line tool,
+   or on the releases page of the repository), without building again:
    ```
-   python emulator/gui.py --image release/ME3000SP_CE_v<version>/ES3000firmware/ARM.bin
-   ```
-6. **Commit, tag, publish** (with the GitHub command line tool, or on the releases page of the
-   repository):
-   ```
-   git commit -am "Release <version>"
    git tag v<version>
    git push origin main v<version>
-   gh release create v<version> release/ME3000SP_CE_v<version>.zip release/ME3000SP_CE_v<version>_emulator.zip --title "ME3000SP Community Edition <version>" --notes-file <notes>
+   gh release create v<version> release/UPLOAD_v<version>/*.zip --title "ME3000SP Community Edition <version>" --notes-file <notes>
    ```
-   Say in the release notes what is new and whether the image has run on hardware.
+   Say in the release notes what is new and whether the image has run on hardware. Look at the result
+   of the build workflow on GitHub.
+7. **Keep the published files**: rename `release/UPLOAD_v<version>` to `release/PUBLISHED_v<version>`.
+   The next release is compared with them.
 
 Notes:
 - `release/` is not in git; the two zips are attached to the GitHub release.
 - The emulator zip holds `emulator/gui.py`, `headless.py`, `emu/` and the emulator's README,
   the image with its symbol file (`firmware/ARM.bin`, `ARM.sym`) and a start script (`run.cmd`,
   `run.sh`). It runs from any folder with Python 3 alone and contains none of the vendor's
-  files. Try it once from a folder outside the repository before publishing.
+  files. The script unpacks it outside the repository and starts it.
+- `build.cmd` / `build.sh` still build and package without the tests, for development. They replace
+  the packages in `release/`, so never upload from there.
+- A new function that matters for the battery, the update or RS485 gets a test in
+  `firmware/tools/releasetest.py`.
 - The boot screen shows the compile date, so the image is reproducible only on the same day
   with the same compiler version. The published zip is the reference; its SHA-256 is in
   `SHA256SUMS.txt`.

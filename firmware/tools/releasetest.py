@@ -1,0 +1,472 @@
+"""Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
+
+usage: releasetest.py IMAGE GROUP...      groups: boot rs485 battery cells update   (or: all)
+
+IMAGE is an ARM.bin with its ARM.sym next to it; for "update" also its ARM.hex. Nothing else is
+needed: the EEPROM the tests start from is made by the image itself (first start with an empty
+EEPROM, set-up wizard). Sofar's V3.60 (reference/) serves as the control: where it has the fault a
+test looks for, the test must see the fault there, else the test itself is worthless and fails.
+
+  boot     first start, wizard, second start, 60 s of running; the Timing start minute is repaired
+  rs485    Meter Control in every state of its two copies, also as an update from V3.40 leaves them;
+           the requests of a logger; Passive commands reach the DSPs, also when repeated
+  battery  the limits to the DSPs: normal, silent battery, pause
+  cells    cell voltage protections: start, hold, end of a block
+  update   the way to the boot loader: the update mark and the restart come in every case, without
+           a key; the question "skip DSP update" only when it belongs there
+
+Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case has a limit of
+emulated time and the whole run one of wall-clock time (WALL seconds).
+"""
+import os
+import shutil
+import struct
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "emulator"))
+from emu.machine import CCLK, Machine                            # noqa: E402
+from emu.sdcard import SECTOR, FatVolume, make_fat16_image       # noqa: E402
+
+V360 = os.path.join(ROOT, "reference", "firmware_V360", "ES3000firmware", "ARM.bin")
+WALL = 900
+T0 = time.time()
+TMP = tempfile.mkdtemp(prefix="me3k_reltest_")
+failed = total = 0
+
+
+def check(name, ok, detail=""):
+    global failed, total
+    total += 1
+    failed += not ok
+    print("%s  %s%s" % ("PASS" if ok else "FAIL", name, "  [%s]" % (detail,) if detail != "" and not ok else ""), flush=True)
+
+
+def new_file(suffix):
+    fd, p = tempfile.mkstemp(suffix=suffix, dir=TMP)
+    os.close(fd)
+    return p
+
+
+machines = []
+
+
+def cleanup():
+    """Windows does not delete open files: close the card images first."""
+    for m in machines:
+        sd = getattr(m, "sd", None)
+        for o in (sd, getattr(sd, "image", None), getattr(sd, "f", None), getattr(sd, "file", None)):
+            if hasattr(o, "close"):
+                try:
+                    o.close()
+                except OSError:
+                    pass
+    shutil.rmtree(TMP, ignore_errors=True)
+
+
+def run(m, secs):
+    """Emulated time with the wall-clock limit."""
+    end = m.cpu.cycles + int(secs * CCLK)
+    while m.cpu.cycles < end:
+        if time.time() - T0 > WALL:
+            raise SystemExit("FAIL  wall-clock limit of %d s reached" % WALL)
+        m.run_for(min(1.0, (end - m.cpu.cycles) / CCLK))
+
+
+def machine(image, ee, **kw):
+    p = new_file(".ee")
+    with open(p, "wb") as f:
+        f.write(ee)
+    m = Machine(image, p, log=None, **kw)
+    m.dsp.model.pv_override = 0                                  # independent of the host's clock
+    m.ee_path = p
+    machines.append(m)
+    return m
+
+
+def keys(m, seq, gap=0.7):
+    for k in seq.split(","):
+        m.click(k)
+        run(m, gap)
+
+
+def base_eeprom(image):
+    """First start with an empty EEPROM and through the set-up wizard; returns (EEPROM, machine)."""
+    m = machine(image, b"\xff" * 0x8000)
+    run(m, 3)
+    keys(m, ",".join(["ok"] * 14), 0.6)
+    run(m, 2)
+    link = m.status()["linkOk"]
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        return bytearray(f.read()), m, link
+
+
+def put(ee, addr, data):
+    """both copies"""
+    ee = bytearray(ee)
+    for a in (addr, addr + 0x4000):
+        ee[a:a + len(data)] = data
+    return ee
+
+
+def crc(b):
+    c = 0xFFFF
+    for x in b:
+        c ^= x
+        for _ in range(8):
+            c = (c >> 1) ^ 0xA001 if c & 1 else c >> 1
+    return struct.pack("<H", c)
+
+
+def ask(m, fc, a, b, secs=1.2):
+    """one request to the Modbus slave; the reply if it is complete and has a good CRC, else b''"""
+    m.modbus_tx.clear()
+    q = struct.pack(">BBHH", m.mem.read8(m.syms.addr("g_modbusAddr")), fc, a, b)
+    m.uart[3].feed(q + crc(q))
+    run(m, secs)
+    r = bytes(m.modbus_tx)
+    return r if len(r) > 4 and crc(r[:-2]) == r[-2:] and r[:2] == q[:2] else b""
+
+
+def answers(m):
+    return len(ask(m, 3, 0x210, 1)) == 7
+
+
+def alive(m, what):
+    """Everything still runs: the tasks, the DSP link, the clock, RS485. The key task only runs when a
+    key is pressed; the DSP link task only now and then, its work shows in the polling."""
+    tasks = {"keys": 0, "supervisor": 2, "calendar": 3, "RS485": 4, "UART0": 5, "indicators": 6}
+    base = m.syms.addr("g_taskAlive")
+    seen, polls, secs = {n: set() for n in tasks}, m.dsp.cmd_counts.get(0x20, 0), set()
+    for i in range(24):
+        if i == 6:
+            m.click("back")
+        run(m, 0.5)
+        for n, k in tasks.items():
+            seen[n].add(m.mem.read16(base + 2 * k))
+        secs.add(m.mem.read8(m.syms.addr("g_clockBcd")))
+    dead = [n for n, s in seen.items() if len(s) < 2]
+    check("%s: every task is running" % what, not dead, dead)
+    polls = m.dsp.cmd_counts.get(0x20, 0) - polls
+    check("%s: the DSPs are polled about once a second" % what, 9 <= polls <= 16, polls)
+    check("%s: the clock goes on" % what, len(secs) >= 10, len(secs))
+    check("%s: RS485 answers" % what, answers(m))
+
+
+# ------------------------------------------------------------------------------------ boot
+def boot(image):
+    ee, m, link = base_eeprom(image)
+    check("first start: the link to the DSPs is up", link == 1)
+    check("first start: the display is on and drawn", m.lcd.on and any(m.lcd.ram))
+    check("wizard: battery found (PYLON) and CAN running", m.status()["batteryType"] == 1 and m.status()["canStarted"] == 1, m.status())
+    m = machine(image, ee)
+    n = m.dsp.model
+    run(m, 60)
+    check("second start: 60 s without a restart", m.reboots == 0, m.reboots)
+    alive(m, "after 60 s")
+    check("second start: home screen", m.r8("g_menuSel") == 0 and any(m.lcd.ram))
+    check("the DSPs get the battery's current limits", (n.arm_chg_a, n.arm_dis_a) == (50.0, 50.0), (n.arm_chg_a, n.arm_dis_a))
+    good = ee[0x2010]
+    bad = bytearray(ee)
+    bad[0x2010] = 0x55                                           # what the boot loader leaves behind
+    for name, img, want in (("image", image, True), ("control V3.60", V360, False)):
+        m = machine(img, bad)
+        run(m, 12)
+        m.eeprom.save()
+        with open(m.ee_path, "rb") as f:
+            back = f.read()[0x2010] == good
+        if good != 0x55:
+            check("Timing start minute after an update: %s" % ("repaired" if want else "%s has the fault" % name), back == want)
+
+
+# ----------------------------------------------------------------------------------- rs485
+def rs485(image):
+    ee, _, _ = base_eeprom(image)
+
+    def meter(img, main, copy):
+        e = bytearray(ee)
+        e[0x1307], e[0x5307] = main, copy
+        m = machine(img, e)
+        run(m, 14)
+        return m
+    ON, OFF = 0x55, 0xAA
+    for main, copy in ((OFF, OFF), (0xFF, 0xFF), (0x00, 0x00), (OFF, 0xFF), (0xFF, OFF), (OFF, ON), (ON, ON), (ON, OFF), (0x12, ON)):
+        want = main if main in (ON, OFF) else copy if copy in (ON, OFF) else OFF
+        m = meter(image, main, copy)
+        got = answers(m)
+        v = m.mem.read8(m.syms.addr("g_meterCtrl"))
+        m.eeprom.save()
+        with open(m.ee_path, "rb") as f:
+            e2 = f.read()
+        check("Meter Control stored %02X / %02X: %s" % (main, copy, "slave answers" if want == OFF else "external meter, slave silent"),
+              got == (want == OFF) and v == want and (e2[0x1307], e2[0x5307]) == (main, copy), (got, hex(v)))
+    check("control: V3.60 is silent with FF / FF (updated from V3.40)", not answers(meter(V360, 0xFF, 0xFF)))
+    m = meter(image, 0xFF, 0xFF)
+    check("heartbeat", len(ask(m, 0x49, 0x2201, 0x2202)) == 7)
+    for reg, n in ((0x200, 86), (0x20D, 9), (0x210, 1), (0x255, 1), (0x200, 1), (0x200, 43)):
+        r = ask(m, 3, reg, n)
+        check("read %d registers from 0x%03X" % (n, reg), len(r) == 5 + 2 * n and r[2] == 2 * n, len(r))
+    check("read beyond the last register: no answer", not ask(m, 3, 0x200, 87))
+    ok = sum(answers(m) for _ in range(40))
+    check("40 requests one after the other", ok == 40, ok)
+    check("not in Passive mode: command refused with 1", ask(m, 0x42, 0x103, 0)[4:5] == b"\1")
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    run(m, 2)
+    n = m.dsp.model
+    for name, c, v, cmd, chg, dis in (("standby", 0x100, 0x5555, 1, 0, 0), ("charge 1700 W", 0x102, 1700, 3, 1700, 0),
+                                      ("discharge 500 W", 0x101, 500, 2, 0, 500), ("auto", 0x103, 0, 0, 0, 0), ("charge 250 W", 0x102, 250, 3, 250, 0)):
+        for rep in ("", ", repeated"):
+            r = ask(m, 0x42, c, v)
+            run(m, 2)
+            check("Passive: %s%s reaches the DSPs" % (name, rep), r[4:5] == b"\0" and (n.cmd, n.cmd_chg_w, n.cmd_dis_w) == (cmd, chg, dis),
+                  (r.hex(), n.cmd, n.cmd_chg_w, n.cmd_dis_w))
+    check("no restart", m.reboots == 0)
+    alive(m, "after the requests")
+
+
+# --------------------------------------------------------------------------------- battery
+# records as ce_menu.c writes them: cell limits on, 3.550 / 3.145 V (CE_Prot_Pack); pause on (CE_Pause_Toggle)
+LIMITS = bytes([0x43, 0x45, 1, 0x35, 0x50, 0x31, 0x45, 0x62])
+PAUSE = bytes([0x43, 0x45, 1, 0x35, 0, 0, 0, 0x36])
+
+
+def start(img, e, cells=(3300, 3320)):
+    """40 s with a Pylontech battery whose cells the test sets in m.cell (mV)"""
+    m = machine(img, e)
+    m.cell = list(cells)
+    send = m.can2.send_frame
+    m.can2.send_frame = lambda cid, data, *a, **k: send(
+        cid, struct.pack("<HHHH", *m.cell, 297, 299) if cid == 0x373 else data, *a, **k)
+    run(m, 40)
+    return m
+
+
+def lim(m):
+    return m.dsp.model.arm_chg_a, m.dsp.model.arm_dis_a
+
+
+def battery(image):
+    ee, _, _ = base_eeprom(image)
+    m = start(image, ee)
+    check("normal: the battery's own limits", lim(m) == (50.0, 50.0), lim(m))
+    m.battery.chg_limit_a, m.battery.dischg_limit_a = 20, 10
+    run(m, 15)
+    check("the battery lowers its limits: passed on", lim(m) == (20.0, 10.0), lim(m))
+    m.battery.online = False
+    run(m, 90)
+    check("the battery falls silent: 0 A", lim(m) == (0.0, 0.0), lim(m))
+    m.battery.online = True
+    run(m, 25)
+    check("the battery is back: its limits", lim(m) == (20.0, 10.0), lim(m))
+    m = start(V360, ee)
+    m.battery.chg_limit_a, m.battery.dischg_limit_a = 20, 10
+    run(m, 15)
+    m.battery.online = False
+    run(m, 90)
+    check("control: V3.60 offers a silent battery more than it asked for", min(lim(m)) > 20, lim(m))
+    m = start(image, put(ee, 0x3E30, PAUSE))
+    check("paused: 0 A, also after a restart", lim(m) == (0.0, 0.0), lim(m))
+    run(m, 30)
+    check("paused: stays at 0 A", lim(m) == (0.0, 0.0), lim(m))
+    alive(m, "paused")
+
+
+def cells(image):
+    ee, _, _ = base_eeprom(image)
+    m = start(image, ee)
+    m.cell[:] = 2500, 3700
+    run(m, 15)
+    check("cell limits off (default): cells change nothing", lim(m) == (50.0, 50.0), lim(m))
+    lim_ee = put(ee, 0x3E10, LIMITS)
+    m = start(image, lim_ee)
+    check("cell limits stored as on: switched on", m.mem.read8(m.syms.addr("s_protOn")) == 1)
+    check("cell limits on, cells fine: limits unchanged", lim(m) == (50.0, 50.0), lim(m))
+    m.cell[0] = 3100
+    run(m, 15)
+    check("low cell 3.100 V (limit 3.145): no discharge, charge stays", lim(m) == (50.0, 0.0), lim(m))
+    m = start(image, lim_ee)
+    m.cell[1] = 3600
+    run(m, 15)
+    check("high cell 3.600 V (limit 3.550): no charge, discharge stays", lim(m) == (0.0, 50.0), lim(m))
+    for what, k, trip, calm, want, tick in (("low", 0, 3100, 3300, (50.0, 0.0), "s_protDisTick"), ("high", 1, 3600, 3320, (0.0, 50.0), "s_protChgTick")):
+        m = start(image, lim_ee)
+        m.cell[k] = trip
+        run(m, 12)
+        m.cell[k] = calm                                         # fine again: the block has to stay for its hold time
+        run(m, 45)
+        check("%s cell, 45 s after it has recovered: still blocked" % what, lim(m) == want, lim(m))
+        m.mem.write32(m.syms.addr(tick), m.mem.read32(m.syms.addr(tick)) - 0x10000000 & 0xFFFFFFFF)      # hold time over
+        run(m, 15)
+        check("%s cell, hold time over: released" % what, lim(m) == (50.0, 50.0), lim(m))
+    m = start(image, lim_ee)
+    m.cell[:] = 0, 65000
+    run(m, 15)
+    check("impossible cell values are not believed", lim(m) == (50.0, 50.0), lim(m))
+
+
+# ---------------------------------------------------------------------------------- update
+def firmware_card(files):
+    """FAT16 card with /ES3000firmware (long name) and 8.3 files in it."""
+    path = new_file(".img")
+    make_fat16_image(path)
+    v = FatVolume(path)
+    base, spc, fat0, nfats, fatsz, root0, data0 = v.base, v.spc, v.fat_start, v.nfats, v.fatsz, v.root_start, v.data_start
+    v.close()
+    with open(path, "r+b") as f:
+        def at(n):
+            f.seek((base + n) * SECTOR)
+
+        def sector(n):
+            at(n)
+            return bytearray(f.read(SECTOR))
+
+        def entry(short, attr, clus, size, ntres=0):
+            return short + bytes([attr, ntres]) + bytes(9) + struct.pack("<HHHI", 0, 0x5C21, clus, size)
+        at(fat0)
+        fat = bytearray(f.read(fatsz * SECTOR))
+        nxt = 2
+
+        def alloc(nbytes):
+            nonlocal nxt
+            n = max(1, (nbytes + spc * SECTOR - 1) // (spc * SECTOR))
+            for i in range(n):
+                struct.pack_into("<H", fat, 2 * (nxt + i), 0xFFFF if i == n - 1 else nxt + i + 1)
+            nxt += n
+            return nxt - n
+        long_name, short, cs = "ES3000firmware", b"ES3000~1   ", 0
+        for c in short:
+            cs = (((cs & 1) << 7) + (cs >> 1) + c) & 0xFF
+        u = [ord(ch) for ch in long_name] + [0]
+        u += [0xFFFF] * (-len(u) % 13)
+        parts, ents = len(u) // 13, []
+        for i in range(parts, 0, -1):
+            p = u[(i - 1) * 13:i * 13]
+            e = bytearray(32)
+            e[0], e[11], e[13] = i | (0x40 if i == parts else 0), 0x0F, cs
+            struct.pack_into("<5H", e, 1, *p[0:5])
+            struct.pack_into("<6H", e, 14, *p[5:11])
+            struct.pack_into("<2H", e, 28, *p[11:13])
+            ents.append(bytes(e))
+        dclus = alloc(1)
+        ents.append(entry(short, 0x10, dclus, 0))
+        root = sector(root0)
+        for i, e in enumerate(ents):
+            root[32 + 32 * i:64 + 32 * i] = e                    # after the volume label
+        at(root0)
+        f.write(root)
+        d = bytearray(spc * SECTOR)
+        d[0:32], d[32:64] = entry(b".          ", 0x10, dclus, 0), entry(b"..         ", 0x10, 0, 0)
+        for i, (name, data) in enumerate(files.items()):
+            c = alloc(len(data))
+            b, _, x = name.upper().partition(".")
+            d[64 + 32 * i:96 + 32 * i] = entry((b.ljust(8) + x.ljust(3)).encode(), 0x20, c, len(data), 0x10)
+            at(data0 + (c - 2) * spc)
+            f.write(data)
+        at(data0 + (dclus - 2) * spc)
+        f.write(d)
+        for k in range(nfats):
+            at(fat0 + k * fatsz)
+            f.write(fat)
+    return path
+
+
+def update(image):
+    ee, _, _ = base_eeprom(image)
+    with open(image, "rb") as f:
+        own_bin = f.read()
+    with open(os.path.splitext(image)[0] + ".hex", "rb") as f:
+        own_hex = f.read()
+    OWN, OTHER = {"ARM.hex": own_hex, "ARM.bin": own_bin}, {"ARM.bin": bytes(1024)}
+    DSP = {"DSPM.bin": bytes(range(256)) * 8, "DSPS.bin": bytes(range(255, -1, -1)) * 8}
+    HOOKED = ("DspUpg_SendFile", "DspUpg_RxAnswer")
+
+    def case(files, dsp="silent", versions=None, then="", secs=45):
+        """Start the update from the menu, then press the given keys. Returns what happened."""
+        m = machine(image, ee, sd_image=firmware_card(files), sd_inserted=True)
+        if versions is not None:
+            m.dsp.serial = versions
+        r = {"marks": set(), "sent": 0, "restart": None, "early": False}
+        write = m.eeprom.write
+
+        def w(a, d):
+            if len(d) == 1 and d[0] == 0xAA and a in (0x2000, 0x6000):
+                r["marks"].add(a)
+            return write(a, d)
+        m.eeprom.write = w
+        hooks = {"silent": "DspUpg_RxAnswer", "good": "DspUpg_SendFile"}
+
+        def hook(c):                                             # the answer 0 after 40 ms, so that the watchdog stays fed
+            r["sent"] += 1
+            c.r[0] = 0
+            c.cycles += CCLK // 25
+            return True
+        a = m.syms.addr(hooks[dsp])
+        m.cpu.hooks[a] = hook
+        m.cpu.cache.pop(a, None)
+        run(m, 25)
+        if not m.backlight:
+            keys(m, "back")
+        keys(m, "back,down,down,down,ok")
+        keys(m, "up,ok," + "up," * 8 + "ok,up,up,ok," + "up," * 6 + "ok")
+        r["early"] = bool(m.reboots or r["marks"])
+        m.click("ok")                                            # Update(This Inverter)
+        run(m, 4)
+        r["asked"] = m.reboots == 0 and not r["marks"] and r["sent"] == 0
+        for k in then.split(",") if then else ():
+            keys(m, k)
+        t = m.cpu.cycles
+        while m.reboots == 0 and m.cpu.cycles - t < secs * CCLK:
+            run(m, 0.5)
+        r["restart"] = m.reboots
+        r["mark"] = r["marks"] == {0x2000, 0x6000}
+        return r
+
+    def same_version(r):
+        return {k: r[k] for k in ("mark", "restart", "sent", "early", "asked")}
+    r = case(OTHER)
+    check("a vendor file, no DSP files: mark and restart without a key", r["mark"] and r["restart"] == 1 and not r["early"], same_version(r))
+    r = case({**OTHER, **DSP}, secs=150)
+    check("a vendor file, the DSPs never answer: mark and restart without a key", r["mark"] and r["restart"] == 1 and r["sent"] > 0, same_version(r))
+    r = case({**OTHER, **DSP}, dsp="good")
+    check("a vendor file with DSP files: the DSPs are updated, mark, restart", r["mark"] and r["restart"] == 1 and r["sent"] >= 2, same_version(r))
+    r = case({**OWN, **DSP}, dsp="good", secs=20)
+    check("this package, DSPs on V360: it asks, and nothing happens without a key", r["asked"] and not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
+    r = case({**OWN, **DSP}, dsp="good", then="ok")
+    check("... OK (skip): no DSP update, mark, restart", r["asked"] and r["sent"] == 0 and r["mark"] and r["restart"] == 1, same_version(r))
+    r = case({**OWN, **DSP}, dsp="good", then="down,ok")
+    check("... Down, OK (force): the DSPs are updated, mark, restart", r["sent"] >= 2 and r["mark"] and r["restart"] == 1, same_version(r))
+    r = case({**OWN, **DSP}, dsp="good", then="back", secs=20)
+    check("... Back: nothing is started", not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
+    for v in (b"V340V340", b"V360V340", b"V340V360"):
+        r = case({**OWN, **DSP}, dsp="good", versions=v)
+        check("this package, DSPs on %s / %s: no question, the DSPs are updated, mark, restart" % (v[:4].decode(), v[4:].decode()),
+              r["sent"] >= 2 and r["mark"] and r["restart"] == 1 and not r["early"], same_version(r))
+    r = case({"README.txt": b"nothing"}, secs=45)
+    check("no ARM file on the card: no update mark", not r["marks"], same_version(r))
+
+
+GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "update": update}
+
+
+def main():
+    av = sys.argv[1:]
+    if len(av) < 2 or not os.path.exists(av[0]):
+        raise SystemExit(__doc__)
+    image = os.path.abspath(av[0])
+    names = list(GROUPS) if "all" in av[1:] else av[1:]
+    try:
+        for n in names:
+            print("--- %s" % n, flush=True)
+            GROUPS[n](image)
+    finally:
+        cleanup()
+    print("%d checks, %d failed" % (total, failed))
+    return 1 if failed or not total else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

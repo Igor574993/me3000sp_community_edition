@@ -3,6 +3,7 @@
 ```
 README.md  CHANGELOG.md          front page for users (what it is, how to install it), changes
 build.cmd  build.sh              build + static checks + package into release/
+prepare_release.cmd  .sh         the same with all tests: ZIP files ready for upload (docs/releasing.md)
 docs/                            project documentation (this folder); developers.md is the entry
                                  point for developers, flashing.md the guide for users,
                                  flashing-details.md how an update works
