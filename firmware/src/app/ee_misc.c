@@ -835,22 +835,53 @@ extern void AntiReflux_Default(void);
 
 /* 0x3D49C - load the anti-reflux settings (EEPROM 0x1301..0x1307, backup +0x4000); bad values
  * load the defaults (AntiReflux_Default).
- * Bug of the original, fixed in the Community Edition: its test of Meter Control was
- * "!= 0x55 || != 0xAA", which is always true. The backup copy always replaced the main one, and a
- * damaged backup was used as it was: neither on nor off, so neither the meter nor the Modbus
- * slave ran and RS485 was dead over every restart, although the main copy was fine.
- * Now: the main copy if it is valid, else the backup, else off for this run. On purpose without
- * AntiReflux_Default (it would also switch off the export limit) and without writing anything:
- * a failed read of the EEPROM must not overwrite a good setting. */
+ *
+ * Meter Control (g_meterCtrl) decides who uses the RS485 port:
+ *   SETTING_OFF (0xAA)  no external meter: the inverter is the Modbus slave and answers a logger,
+ *                       a computer, Home Assistant (Task07_Rs485 -> Rs485_RxFrame)
+ *   SETTING_ON  (0x55)  the inverter is the master and asks an external meter (Meter_PollStep)
+ *   anything else       nobody uses it: RS485 is silent
+ *
+ * What changed between Sofar's V3.40 and V3.60, and why RS485 stopped working after that update:
+ *
+ *                       V3.40                               V3.60 (original code)
+ *   stored at           0x1300, backup 0x5300               0x1307, backup 0x5307; the old place
+ *   (2.90, 3.00 too)                                        is neither read nor taken over
+ *   main copy invalid   if (v != 0x55 && v != 0xAA)         if (v != 0x55 || v != 0xAA), always
+ *                         read the backup                     true: always reads the backup
+ *   backup invalid      loads the defaults (off) and        if (Eeprom_Read(..) && (.. || ..)):
+ *                         saves them                          Eeprom_Read returns 0 when it
+ *                                                             worked, so a backup that was read
+ *                                                             is never checked
+ *   at run time         a task sets the byte to 0xAA        nothing: what was loaded stays
+ *                         about every 80 ticks, whatever
+ *                         is stored, except for country
+ *                         2 (Australia) and 27 (New
+ *                         Zealand)
+ *
+ * So up to V3.40 RS485 could not be lost outside those two countries. An inverter updated from
+ * V3.40 or older has never written 0x1307 / 0x5307, both read 0xFF, and the original V3.60 code
+ * ends with g_meterCtrl = 0xFF: no slave, no meter, over every restart. That is the normal case
+ * after an update, not a damaged EEPROM. (Opening Meter Control in the menu and pressing OK on
+ * "Disable" writes both copies and cures it in the original too; the menu shows "Disable" for
+ * 0xFF as well.) The Community Edition up to 1.1 has the original code.
+ *
+ * Fixed in the Community Edition: the main copy if it is valid, else the backup if it is valid,
+ * else off. For an updated inverter it is the last step that counts: "&&" in place of "||" alone
+ * would still leave 0xFF. Three things are on purpose:
+ *   - The old place 0x1300 is not read. Outside Australia and New Zealand an "on" stored there had
+ *     no effect in V3.40; taking it over would silence RS485 on an inverter where it works today.
+ *   - No AntiReflux_Default: it would also switch off the export limit.
+ *   - Nothing is written: a failed read of the EEPROM must not overwrite a good setting. */
 void AntiReflux_Load(void)
 {
 	u8 a[2];
 	u8 h[2];
 	Eeprom_Read(&g_meterCtrl, 0x1307, 1);
-	if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF) {
+	if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF) {   /* && : it was || in V3.60, always true */
 		Eeprom_Read(&g_meterCtrl, 0x5307, 1);
 		if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF)
-			g_meterCtrl = SETTING_OFF;
+			g_meterCtrl = SETTING_OFF;   /* both invalid (updated from V3.40: FF FF): the slave runs */
 	}
 	Eeprom_Read(&g_antiRefluxEn, 0x1303, 1);
 	if (g_antiRefluxEn > 1) {

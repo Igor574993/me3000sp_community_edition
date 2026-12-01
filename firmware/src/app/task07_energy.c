@@ -71,7 +71,7 @@ void Task07_Rs485(void *pdata)
 		OSSemPend(g_semTask07, tmo, &err);
 		OSSemSet(g_semTask07, 0, &err);
 		g_taskAlive.w[4]++;
-		if (g_meterCtrl == SETTING_OFF)
+		if (g_meterCtrl == SETTING_OFF)   /* no external meter: the port is the Modbus slave (AntiReflux_Load) */
 			Rs485_RxFrame();
 		if (g_keyPinsAlt == 1)
 			Adc_Read();
