@@ -1211,7 +1211,7 @@
 0x20081450 OSTCBPrioTbl data
 0x3810C Task05_Keys code   # key task: g_keyEvent -> g_key, Back+OK = next language, wakes Task06 (menus) for 1/2/4/8
 0x381B0 Task06_InternalLink code
-0x38724 Task07_Rs485 code   # Uart3_SetupFromSettings; runs Rs485_RxFrame when g_meterCtrl == 0xAA (external meter enabled)
+0x38724 Task07_Rs485 code   # Uart3_SetupFromSettings; runs Rs485_RxFrame (the Modbus slave) when g_meterCtrl == 0xAA (no external meter)
 0x387E0 Task08_Supervisor code   # 150-tick period; wakes Task11; sets the Modbus echo flag from byte 0x10000EB8 == 'T'
 0x38C04 Task09_Calendar code   # day/month/year roll-over (0x2007C0AA..AC), periodic jobs on 0x100014B1 flag bits
 0x38D5C Task10_Uart0 code
@@ -1234,7 +1234,7 @@
 0x10004D38 g_rs485RxBuf data
 0x10004DCE g_rs485TxBuf data   # 200 bytes
 0x2007C0A5 g_modbusAddr data   # own RS485 slave address (menu "RS485 Address")
-0x2007C179 g_meterCtrl data   # u8 Meter Control: 0xAA = external meter enabled (Task07 then runs the RS485 meter frames), EEPROM 0x1307
+0x2007C179 g_meterCtrl data   # u8 Meter Control: 0xAA = off, no external meter (Task07 runs the Modbus slave), 0x55 = on (Meter_PollStep asks the meter), else RS485 is silent; EEPROM 0x1307, copy 0x5307
 0x2007C200 g_modbusNoReply data   # set by Modbus_SlaveDispatch for unsupported function codes
 0x2007C03C g_semUart2Rx data   # posted per received UART2 byte; OSSemSet 0 before each request
 0x2007F49C g_bms data   # 1 = Pylontech RS485 on UART2 (115200); 0,2..5 via function pointer 0x2007F5A0 (likely CAN); 6 = other UART2 protocol
