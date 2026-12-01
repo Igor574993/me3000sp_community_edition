@@ -8,19 +8,18 @@ version 1.2; no 1.2 package has been published yet.
 ### Changed
 - **The update menu entry "Update(PCS)" reads "Update(This Inverter)".** PCS (power conversion
   system) is the inverter itself. Only where the English text is shown; Chinese, Italian and
-  German keep the vendor's text. Tried in the emulator only.
+  German keep the vendor's text.
 - **Home screen: "Run firmware update again" under "Communicate Fail".** Seen on an inverter:
   after an update in which a DSP did not take its file it starts with "Communicate Fail". The
   line below now names the cure. It appears about two seconds after "Communicate Fail" and
-  goes away when the DSPs answer. Tried in the emulator only.
+  goes away when the DSPs answer.
 - **Home screen: the reason for a standby**, on the line below the state: battery silent, start-up,
   Discharge Depth, the battery's own limits, Max Charge / Max Discharge (A) at 0, Timing,
   Time-of-use and Passive, or "Ready, inverter waiting" when the power stage does not start.
   Also, in standby and while charging: Sofar's low-battery rule ("Force chrg: ...") and its
   charge after 24 hours of standstill ("24h standby: ..."), which were both silent.
   The list with the conditions is in `docs/upcoming.md`. Display only; the texts for Pause and
-  the cell protections come first as before. All texts tried in the emulator; a build with
-  them, except the force charge and 24 hour lines, runs on an inverter.
+  the cell protections come first as before.
 - Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
   but undefined behaviour); they now use a declaration without a size. No change in function.
 
@@ -30,7 +29,7 @@ version 1.2; no 1.2 package has been published yet.
   so the backup always replaced the main copy and was used even when it was neither on nor off.
   Then neither the external meter nor the Modbus slave ran. Now the main copy counts if it is
   valid, else the backup, else off. Nothing else is reset and nothing is written. If the two
-  copies differ, the main copy (the one written first) now wins. Tried in the emulator only.
+  copies differ, the main copy (the one written first) now wins.
 
 ### Changed (source)
 - Numbers that are used in many files have names now (`include/me3k_enums.h`), about 575 places:
@@ -39,6 +38,11 @@ version 1.2; no 1.2 package has been published yet.
   byte-identical before and after.
 
 ### Fixed (documentation)
+- The front page is shorter. `docs/flashing.md` is now a step-by-step guide for users, and
+  `docs/flashing-details.md` has the details for developers. New in them: V2.90 and V3.00 start
+  the update at the last digit of the password, V3.60 shows its version only behind "Service
+  Code", and the screen exists in the revisions v1 and v2 (called V1 hardware before), both with
+  *Hardware Version V1.00* in the menu.
 - `firmware/docs/battery_types.md`: type 2 is LG Smart, 3 Alpha.ESS, 5 Dowell, 6 DEFAULT (they
   were given as unknown or as Darfon), and on Z units 1 is PYLON and 2 LG Smart.
 - Backup (EPS) operation: the pages said that Sofar's off-grid Discharge Depth protects a
@@ -59,10 +63,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   or Community Edition 1.0 the DSPs are rewritten with the V3.60 firmware they already hold.
 - `ME3000SP_CE_v1.1_emulator.zip` (not for the SD card): the emulator with this image and its
   symbols, with a start script, to try the firmware on a PC with Python 3.
-- Hardware: release 1.0 and test builds of 1.1 have run on one inverter (V1 hardware). Used
-  there: the display fix, the Timing mode fix, Pylontech Details, the low-cell cut-off of
-  Pylontech Protections, Pause Battery Current. Everything else in this list has run in the
-  emulator only, as noted at each entry.
+- Hardware: in use on one inverter (v1 screen); almost all functions have been used there.
 
 ### Added
 - Main menu line 6, **Community Extras**: functions the vendor's firmware does not have.
@@ -108,7 +109,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
     (`/20yy/Event/Ev_yy-mm-dd.csv`; an event also gets the three readings before it). The
     writer is the vendor's own; in the original a guard that is tested the wrong way round
     keeps it from ever running, and its first line of a day would have gone over the file
-    header. Setting in the EEPROM at 0x3E20 (copy 0x7E20). Tried in the emulator only.
+    header. Setting in the EEPROM at 0x3E20 (copy 0x7E20).
 - **Marker at the end of every image**: the last 32 bytes of `ARM.bin` (and so the last 32
   data bytes of `ARM.hex`) read `FWR_COMM_ED_v<version> DSP_<DSP version>`, for this version
   `FWR_COMM_ED_v1.1 DSP_V360`, padded with zero bytes. It tells a person and the firmware that
@@ -122,7 +123,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   behaves as if the card held no DSP files (the lines read "DSP1 / DSP2 skipped (up to
   date)"), and the battery is set to 0 A first as in every update without DSP files. In every
   other case (a vendor image, a DSP on another version or silent, no DSP files) there is no
-  question and the update does what it always did. Tried in the emulator only.
+  question and the update does what it always did.
 - Timing mode editor: when the entries are refused, the screen says why (a time that is not a
   time, power above 3000 W, start equal to end, overlapping windows) and OK returns to the
   editor with the entries kept and the cursor on the field to correct. Back leaves without saving. The original shows a
@@ -170,8 +171,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   low-cell block of Pylontech Protections, a battery that stopped answering), the DSPs are now
   told that EPS is disabled, whatever the EPS setting is; without the grid the inverter waits.
   EPS comes back 15 seconds after the hold has ended and the limit has recovered. A limit of
-  0 A that the battery itself reports is passed on as before. Tried in the emulator only
-  (what the DSPs are told); the DSPs' reaction has to be seen on an inverter.
+  0 A that the battery itself reports is passed on as before.
 - **In EPS operation the firmware never forces the discharge current to 0 A.** While the DSPs
   report EPS operation (the house runs from the battery), Pause Battery Current is refused, a
   reboot or update does not send its 0 A first, a low-cell block is not applied and a silent
@@ -179,7 +179,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   state. What protects the battery there is its own discharge current limit and its BMS; the
   vendor's off-grid discharge depth is not used by the ARM firmware for a Pylontech battery
   (it is stored in the DSPs, and whether they act on it is not known). A silent battery is
-  given the configured maximum currents there. Tried in the emulator only.
+  given the configured maximum currents there.
 - **Software update with DSP files on the card: the 0 A step is left out**, so that the DSP
   update runs exactly as in the vendor's firmware (in the emulator the bytes on the link to
   the DSPs after the update is started are identical for V3.60 and this build). The DSPs stop the
@@ -193,7 +193,6 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   again. The first update *to* this version still behaves the old way, because the old firmware
   is the one that starts it. A first version of this did nothing on an inverter: "Start
   Update" sets its update flag first, and no frame goes to the DSPs while that flag is set.
-  The corrected version has been tried in the emulator only.
 - **Software update screen: two hints.** From the start of the update the bottom three lines
   read "Screen dead after update? Turn off BOTH AC and BAT, wait 5 minutes, turn on." (seen
   on an inverter: a short off-and-on did not bring the screen back, five minutes without any
@@ -211,7 +210,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   some types) the original sends the configured *Max Charge (A)* / *Max Discharge (A)* to the
   DSPs in place of the battery's own limits, so a battery that had asked for 10 A or 0 A is
   offered 65 A the moment it falls silent. The Community Edition sends 0 A until the battery
-  answers again. Seen and tried in the emulator only.
+  answers again.
 - The image is about 8 KB smaller: the C library's `mktime` (which drags in a time-zone parser
   that can never run here) is replaced by a small one with the same result
   (`firmware/gcc/port/mktime.c`).
@@ -220,10 +219,10 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
 - **Modbus functions 0x38 / 0x37** (store and read back a 100-byte block): a block of exactly
   100 bytes, or a longer one (the frame can carry 119), made the read-back write 65,000 bytes of
   0xFF over the RAM; Modbus stopped answering until a restart. Longer blocks are now refused
-  and the read-back fills only what is left. Reproduced and tried in the emulator.
+  and the read-back fills only what is left.
 - **Sofar function 0x60** (read the day, month or year log from the SD card): the files were
   opened with "create always", which emptied them, and no data came back. They are now opened
-  for reading. Reproduced and tried in the emulator.
+  for reading.
 - **Update from the SD card**: a cut-off DSP or battery update file made the controller hang in
   the update (the file reader waited for bytes that never come). It now ends with an error.
 - Settings list: after a visit to its second page, the next page change did not clear the
@@ -236,8 +235,8 @@ rebuilt from the recovered source with the Arm GNU Toolchain 14.2.Rel1. No chang
 apart from the display fix below.
 
 ### Fixed (bug of the original firmware)
-- **Dark, shifted screen on V1 hardware.** The firmware chooses between two LCD panels by
-  reading pin P0.6 at start-up, a few microseconds after switching it to input. On V1 hardware
+- **Dark, shifted picture on the v1 screen.** The firmware chooses between two LCD panels by
+  reading pin P0.6 at start-up, a few microseconds after switching it to input. With the v1 screen
   the line has not reached its level by then and the wrong panel is chosen: the picture sits
   72 pixels to the right and the contrast voltage is too high (screen almost black, readable
   only from a steep angle). This happens with the vendor's 3.x firmware. The Community Edition
@@ -274,7 +273,7 @@ The full table with reasons is in `firmware/gcc/README.md`.
   interrupt vector layout.
 - The code that bit-bangs the EEPROM and clock chip, drives the LCD bus and the busy-wait delays
   is the original machine code ("islands" layout), so those timings are unchanged.
-- Installed and running on one real inverter (V1 hardware). The first 1.0 build, without the
+- Installed and running on one real inverter (v1 screen). The first 1.0 build, without the
   display fix, was not tested on hardware when it was published; the packages were replaced
   with the fixed image on 2026-11-29.
 

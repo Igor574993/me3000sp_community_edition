@@ -99,15 +99,15 @@ functions 0x62 / 0x63 identical; 664 hardware registers written with identical v
 
 ## What is not proven
 
-- **Hardware experience is one inverter** (V1 hardware): the image was installed from the SD
-  card and runs there. That is not a test of every function. The emulator models the LPC1768
+- **Hardware experience is one inverter** (v1 screen). Almost all functions have been used
+  there, and updates in both directions. The emulator models the LPC1768
   peripherals, a DSP and a battery as far as the firmware uses them; it is not the device. It
   did not show the LCD panel detection bug (a pin level that depends on time), which was
   found on that inverter.
 - **Timing** is only compared where it was measured: the busy-wait delays (original code in the
   islands layout), the XMODEM byte wait (56 ms against 62 ms). Interrupt latency and task timing
   differ slightly because the code is different.
-- **The boot loader** has not been seen. See [flashing.md](flashing.md).
+- **The boot loader** has not been seen. See [flashing-details.md](flashing-details.md).
 - **Paths the emulator does not reach**: fault handling of the real power stage, rare DSP
   errors, CAN batteries other than the simulated Pylontech, the firmware update of the DSPs.
 - The differential tests are tests, not proofs.

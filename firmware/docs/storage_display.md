@@ -39,7 +39,7 @@ ff.c were dropped by the linker and verify lists them as UNLINKED). It was ident
   `"GTX5000S_APP*.bin"` / `"GTX5000S_CORE*.bin"` (battery firmware files).
 - Drive `"0:/"` is used by `Menu_StartBmsUpdate` (battery firmware update) and `ArmUpdate_Start`
   (`/ES3000firmware/ARM.hex`, then `ARM.bin`: the inverter's own firmware update, see
-  `docs/flashing.md`).
+  `docs/flashing-details.md`).
 - The firmware has no lock for the card, although several tasks call FatFs (the menu task,
   the RS485 task, the background tasks).
 

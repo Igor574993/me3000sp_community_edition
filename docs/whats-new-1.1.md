@@ -1,12 +1,11 @@
 # New in release 1.1
 
-What release 1.1 adds to release 1.0. The package is on the release page; how to install it is
-on the [front page](../README.md#how-to-update-the-firmware) and in
-[flashing.md](flashing.md). The firmware calls itself **1.1** on the boot screen and under
+What release 1.1 adds to release 1.0. How to install it:
+[step-by-step guide](flashing.md). The firmware calls itself **1.1** on the boot screen and under
 Build Information.
 
-The screenshots are from the emulator. The functions marked "on hardware" have also been used
-on a real inverter; the others have only run in the emulator so far.
+The screenshots are from the emulator. The firmware is in use on a real inverter, and almost all
+functions have been used there.
 
 | | |
 |---|---|
@@ -35,8 +34,7 @@ The main menu has a sixth line. Everything this project adds to the menus is beh
 
 ## Pause Battery Current
 
-*Community Extras, first line. On hardware: pausing and resuming have been used on an
-inverter. The two EPS rules below came out of that test and have run in the emulator only.*
+*Community Extras, first line.*
 
 A switch that stops the battery current: *Pause* sets the charge and the discharge current
 to 0 A, *Resume* gives control back. It works in every work mode and also against an
@@ -61,8 +59,7 @@ discharge current at 0 A, whatever the EPS setting is. Without the grid the inve
 simply waits. After *Resume*, EPS is available again about 15 seconds later, when the current
 limit is back. The same rule applies to the other cases in which this firmware sets the
 discharge current to 0 A: before a software update or reboot, during a low-cell block of the
-Pylontech Protections, and when the battery has stopped answering. Tried in the emulator
-only, which shows what the power stage is told, not how it reacts.
+Pylontech Protections, and when the battery has stopped answering.
 
 **Not during EPS operation.** While the inverter is already supplying the house from the
 battery, *Pause* is refused ("Not possible during EPS"): it would cut the backup supply, and
@@ -107,8 +104,6 @@ and restarts the same way the vendor's firmware does at the end of a software up
 addition it makes sure that no write to the settings memory is in progress at that moment.
 In EPS operation the 0 A step is left out and the question carries a warning that the backup
 may drop out.
-
-Not tried on hardware yet.
 
 ## Easy Password Entry
 
@@ -172,8 +167,7 @@ When something is missing, the screen says what:
 
 ![No data](img/upcoming/pylontech_nodata.png)
 
-On hardware: used with one US2000C; the cell values are shown. "Min cell ID" / "Max cell ID"
-both read `0101` there, so this is probably the module the cell is in, not the cell itself.
+With a US2000C "Min cell ID" / "Max cell ID" both read `0101`, so this is probably the module the cell is in, not the cell itself.
 
 ## Pylontech Protections
 
@@ -289,7 +283,7 @@ of the whole battery, now says whether the per-cell protections are on and where
 
 **How far it is tested.** The low-cell cut-off has been used on an inverter with one US2000C
 (a false trip right after a restart seen there is the reason for the three readings in a
-row and for ignoring impossible values). The high-cell side has run in the emulator only:
+row and for ignoring impossible values). The high-cell side, measured in the emulator:
 with a cell reported at 3.560 V the charge limit sent to the power stage was 0 A about 2.5
 seconds after the first such reading, and with the cell back at 3.400 V charging came back
 after 15 minutes. How the inverter behaves with a charge limit of 0 A while PV is available
@@ -298,7 +292,7 @@ on the first day anyway.
 
 ## SD Card Event Log
 
-*Community Extras, SD Card Event Log. Off by default. Tried in the emulator only.*
+*Community Extras, SD Card Event Log. Off by default.*
 
 Sofar's firmware contains a writer for an event log on the SD card, but it never runs: the
 check at its start is the wrong way round. (If your card has no `Event` folder, that is why.)
@@ -324,7 +318,7 @@ PSN,SE1ES050E31001,Vg,Fg,Io,Vbus,Vmid,Ibb,Vbat,Ibat,Tinv,Tbat,SOC,DCI,Ibcl,Ibdl
 ![SD Card Event Log, off](img/upcoming/event_log_off.png)
 ![SD Card Event Log, on](img/upcoming/event_log_on.png)
 
-Why it is off by default: this code has never run on anyone's inverter. One fault in it is
+Why it is off by default: in Sofar's firmware this code never runs. One fault in it is
 fixed (the first line of a day was written over the file header). The card is shared with
 the energy statistics files, and the firmware has no lock for the card, so the log is only
 written from the two background tasks that cannot interrupt each other's card access, and
@@ -334,8 +328,7 @@ list, for example) are not logged.
 ## Software update
 
 *These changes show from the next update on: the firmware that is running starts the update,
-so the first update to this version still looks and behaves like before. Tried in the
-emulator only.*
+so the first update to this version still looks and behaves like before.*
 
 ![Update without DSP files](img/upcoming/update_hint.png)
 ![Update with a DSP failure](img/upcoming/update_dsp_fail.png)
@@ -437,10 +430,10 @@ last digit discards the entries without a message, and so does the menu time-out
   BMS stops answering, the original replaces the battery's own current limits by the
   configured *Max Charge (A)* / *Max Discharge (A)* after 60 seconds: a battery that had asked
   for 10 A is offered 65 A the moment it falls silent. The Community Edition sends 0 A until
-  the battery answers again. Seen and tried in the emulator only.
+  the battery answers again.
 - **Reading the log files over RS485 damaged them** (Sofar's firmware). Sofar's function 0x60
   returns the day, month or year file of the energy statistics. It opened the file in a mode
-  that empties it, and returned no data. Tried in the emulator.
+  that empties it, and returned no data.
 - **Two Modbus frames could stop Modbus** (Sofar's firmware). Functions 0x38 and 0x37 store
   and read back a 100-byte block; a full or over-long block made the read-back write far
   beyond its buffer, and the inverter stopped answering on RS485 until a restart. Tried in

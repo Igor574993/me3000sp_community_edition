@@ -34,7 +34,7 @@ Both run `firmware/tools/release.py --check`:
 2. build once more at `-O0` and run the static checks (`flashcheck`, `uninitcheck`),
 3. write the package into `release/`: `ME3000SP_CE_v<version>.zip` and the same unpacked,
    with the ARM image (`ARM.hex`, `ARM.bin`) and the vendor's V3.60 DSP files. It is the one
-   package for every inverter; see [flashing.md](flashing.md#the-package). Next to it,
+   package for every inverter; see [flashing-details.md](flashing-details.md#the-package). Next to it,
    `ME3000SP_CE_v<version>_emulator.zip`: the emulator with this image, ready to start on a PC
    (not for the SD card).
 
@@ -64,7 +64,7 @@ cmake --build gcc/build/cmake
 
 Every link writes the image twice: `ARM.bin` and `ARM.hex` (the same bytes as Intel hex, made
 by `tools/bin2hex.py`). The release packages contain both, because the inverter takes
-`ARM.hex` first and updates from it much more reliably (see [flashing.md](flashing.md#use-armhex)).
+`ARM.hex` first and updates from it much more reliably (see [flashing-details.md](flashing-details.md#use-armhex)).
 `.\t bin2hex --check` proves the conversion against the vendor's own hex files.
 
 ## Layouts
@@ -93,7 +93,7 @@ The same header defines the marker that ends every image: the last 32 bytes of `
 `FWR_COMM_ED_v<version> DSP_<DSP version>` (zero padded; `ME3K_CE_DSP_VERSION` is the vendor
 version the DSPs must run, `V360`). The build stops if the file does not end with it. A
 running Community Edition reads it from the file on the card to decide whether the DSP update
-can be offered as optional (see [flashing.md](flashing.md)). To look at it on a PC:
+can be offered as optional (see [flashing-details.md](flashing-details.md)). To look at it on a PC:
 
 ```
 python -c "print(open('ARM.bin','rb').read()[-32:])"

@@ -12,7 +12,7 @@ Files of the vendor, kept unchanged for reference. Nothing here is built by this
 ## About the V2.90 and V3.00 files
 
 - The Community Edition is V3.60. Do not mix: the ARM firmware and the DSP firmware of one
-  version belong together (see `docs/flashing.md`, "The package").
+  version belong together (see `docs/flashing-details.md`, "The package").
 - The source, the symbol names and every address in the documentation describe V3.60. They do
   not apply to V2.90 or V3.00, whose code is laid out differently.
 - The emulator can open the V2.90 and V3.00 `ARM.bin` to look at their screens and menus. It warns when it
@@ -23,7 +23,7 @@ Files of the vendor, kept unchanged for reference. Nothing here is built by this
 - The `.hex` files hold the same content as the `.bin` files.
 
 They are also what an inverter on one of these versions needs as its way back (see
-`docs/flashing.md`, "Before you start"). They are not needed as steps of an update.
+`docs/flashing-details.md`, "Before you start"). They are not needed as steps of an update.
 
 SHA-256 of the ARM images: V3.60 `6ae23c9e…448d130e`, V3.00 `e439a769…5773684f`, V2.90 `aa962e54…2a28f000`.
 
@@ -39,5 +39,5 @@ ends of the DSP program, which cannot be recovered from a `.bin`.
 
 The inverter prefers `ARM.hex` over `ARM.bin` when both are on the card, and on a real
 inverter the update from the hex file proved much more reliable. For the vendor's V3.60, use
-this folder rather than the official download, which has no `ARM.hex` (see `docs/flashing.md`,
+this folder rather than the official download, which has no `ARM.hex` (see `docs/flashing-details.md`,
 "Use ARM.hex").

@@ -176,13 +176,13 @@ build date).
   more stack (measured task stack use stays below a third of every stack).
 - Timing: software delays are the original code in the islands image; loop-count timeouts
   compiled by GCC are within 10 % (XMODEM byte wait 56 ms vs 62 ms).
-- Hardware: installed and running on one inverter (V1 hardware).
+- Hardware: installed and running on one inverter (v1 screen).
 
 ## Bug of the original, fixed
 - **LCD panel detection** (`Gpio_Init`, 0x572F8): P0.6 (LCD /RD) is switched to input and read
   about 3 us later, with only the internal pull-up raising the line; the result
   (`g_lcdPanelType`) selects the panel variant in `LCD_InitController` (column offset 0 or 24,
-  contrast voltage 0x118 or 0x137, bias 2 or 3). On V1 hardware the pin still reads low, so
+  contrast voltage 0x118 or 0x137, bias 2 or 3). With the v1 screen the pin still reads low, so
   the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
   vendor's 3.x firmware and with the first GCC build. The GCC build waits 50 ms (`Delay1ms` x
   50; the first fixed build used 10 ms, which was enough on the inverter) before the read, under `#ifndef __CC_ARM`; the armcc build is unchanged. Confirmed on

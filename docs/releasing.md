@@ -20,7 +20,7 @@
    release/ME3000SP_CE_v<version>_emulator.zip   the emulator with this image and its symbols, ready to start; not for the SD card
    ```
    There is one firmware package for every inverter: see "The package" in
-   [flashing.md](flashing.md).
+   [flashing-details.md](flashing-details.md#the-package).
 5. **Try the packaged image** in the emulator:
    ```
    python emulator/gui.py --image release/ME3000SP_CE_v<version>/ES3000firmware/ARM.bin

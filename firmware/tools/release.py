@@ -45,51 +45,42 @@ DSP_SHA256 = {"DSPM.bin": "d36281618bda6ce07fd3f2451e679fceee29f82934b5a0adaab02
 HEAD = """ME3000SP Community Edition v{ver} - firmware for the Sofar ME3000SP control board (ARM / LPC1768)
 
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
-may void the warranty. Read docs/flashing.md of the project first.
+may void the warranty.
+
+Step-by-step guide:  https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/flashing.md
+What is new:         https://github.com/Igor574993/me3000sp_community_edition/blob/main/CHANGELOG.md
 """
 
 PACKAGE = """
-One package for every inverter, whatever firmware it runs now.
+One package for every inverter, whatever firmware it runs now. No intermediate versions needed.
 
-Contains the Community Edition ARM firmware (ARM.hex and ARM.bin: the same image in two
-forms) and the vendor's unchanged V3.60 DSP firmware (DSPM.bin, DSPS.bin). The ARM firmware is
-built for the V3.60 DSPs, so the DSPs must run V3.60 too.
-
-Before anything else: note the firmware version the inverter runs now and keep the vendor
-package of exactly that version on a second SD card; it is the way back if an update fails.
-No intermediate versions are needed: an inverter on V2.x can take this package directly.
-
-Still on V2.x: do not install Sofar's official 3.x firmware. On V1 hardware it can start with an
-almost black screen (wrong LCD panel type chosen at start-up), and the hardware version is not
-easy to find out: the firmware does not show it. This package has the bug fixed and is right
-for either hardware.
+Before you start
+  Write down the firmware version the inverter runs now and keep the Sofar package of exactly
+  that version: with it you can always go back.
+  If you are on Sofar 2.x, do not install Sofar's 3.x first: on the v1 revision of the screen it
+  can leave an almost black picture. This package is right for either screen.
 
 Install
-  1. Copy the folder ES3000firmware with its four files to the root of the SD card.
-     Keep ARM.hex: the inverter takes it before ARM.bin, and the update from the hex file has
-     proved much more reliable. Nothing else in the folder (no DSPM.hex / DSPS.hex, no files
-     of another version).
-  2. On the inverter: Back opens the main menu; choose "Software Update", enter the password
-     0715 and press OK on the first line, "Update(PCS)" or "Update(This Inverter)".
-     - The inverter already runs a Community Edition 1.1 or later and both DSPs are on V3.60:
-       a screen says that no DSP update is needed. "Skip DSP update" is selected; press OK.
-       Only the ARM part is updated then, which takes seconds.
-     - In every other case both DSPs are updated first, then the ARM part. This takes several
-       minutes. Do not switch off during the update.
-  3. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
-  4. If one of the DSPs reported a failure (typical when coming from V2.x) while the ARM part
-     went through: start the update again with the same card, and repeat until both DSP lines
-     report success. Then check in the system information menu that both DSPs show the new
-     version. If the home screen shows "Communicate Fail" after an update, that is the same
-     case: run the update again.
+  1. Switch off AC and battery, wait 5 minutes, take the SD card out. Format it as FAT32 and copy
+     the folder ES3000firmware with its four files to it, nothing else. Put it back, switch on.
+  2. On the inverter: Back, "Software Update", password 0715.
+     - Sofar 2.90 and 3.00: the OK after the last digit starts the update at once.
+     - Sofar 3.60 and Community Edition: choose the first line, "Update(PCS)" or
+       "Update(This Inverter)".
+     - A Community Edition 1.1 or later may say that no DSP update is needed: leave "Skip DSP
+       update" selected and press OK.
+  3. Do not switch off. Without "skip" it takes several minutes.
+  4. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
 
-If the screen stays dead after the update
-  Switch off BOTH the AC and the battery, wait a full 5 minutes, then switch on again. A short
-  off-and-on does not help. If it is still dead: format the SD card (FAT32) on a PC, copy the
-  folder ES3000firmware again and restart the inverter. More in docs/flashing.md.
+If something goes wrong
+  - A DSP reports a failure, or the home screen shows "Communicate Fail": start the same update
+    again, until both DSPs report success.
+  - The screen stays dead: switch off BOTH the AC and the battery, wait a full 5 minutes, then
+    switch on again. A short off-and-on does not help. Still dead: format the SD card (FAT32),
+    copy the folder again and restart the inverter.
 
 Go back
-  Do the same with the vendor's firmware package.
+  Do the same with Sofar's package of your old version.
 """
 
 

@@ -1,303 +1,237 @@
-# Flashing
+# Installing and updating
 
-> Release 1.0 and test builds of 1.1 have been installed and run on **one real inverter** (V1
-> hardware); that is the whole hardware experience so far. Everything below about the boot
-> loader is read from the application's side: the boot loader itself is not part of any
-> firmware package and has not been examined. Flash only if you accept that the device may need
-> a hardware tool to recover, and work on the inverter only as its manual allows.
+A step-by-step guide. You need no programming knowledge, only an SD card and about half an hour.
 
-> **Screen dead after flashing? Switch off BOTH the AC and the battery, wait a full
-> 5 minutes, then switch on again.** A short off-and-on does not help; the same inverter that
-> looked bricked started normally after 5 minutes without any power. Do this before anything
-> else: [If the screen is dead after the update](#if-the-screen-is-dead-after-the-update).
+| I want to | Go to |
+|---|---|
+| install the Community Edition on an inverter that runs **Sofar's firmware** (2.x or 3.x) | [Prepare](#prepare), then [From Sofar to the Community Edition](#from-sofar-2x-or-3x-to-the-community-edition) |
+| update an inverter that **already runs the Community Edition** | [Prepare](#prepare), then [From one Community Edition to the next](#from-one-community-edition-to-the-next) |
+| go **back to Sofar's firmware** | [Going back](#going-back-to-sofars-firmware) |
+| solve a problem | [Troubleshooting](#troubleshooting) |
 
-## How an update works
+> **You can always go back.** Returning from the Community Edition to Sofar's official firmware
+> works the same way as installing it, and has been tested on a real inverter.
 
-The control board has two programs in the LPC1768 flash:
+> **Please read this once.** The firmware is unofficial and comes without any warranty; you
+> install it at your own risk, and it may void the warranty of the inverter. The SD card is
+> behind a cover of the inverter. If you are not sure how to open it safely, ask an electrician.
 
-| Flash | Program | Updated by |
+How the update works inside, and recovery with hardware tools, is on a separate page for
+developers: [flashing-details.md](flashing-details.md).
+
+## Prepare
+
+### 1. Find out which version you have
+
+On the inverter, press **Back** for the main menu and choose **3. System Information**.
+
+- **Sofar 2.x:** *Software Version* is on the first page.
+- **Sofar 3.60:** the first page shows no software version. (*Safety Cert. Version* is
+  something else.) Press **Down** to page 2, "Service Code: Press Enter to view!", press **OK**
+  and enter the password **0715**.
+- **Community Edition:** the boot screen shows it. From 1.1 on, *Community Extras → Build
+  Information* does too.
+
+| Sofar 2.90 | Sofar 3.60, page 2 | Sofar 3.60, after the password |
 |---|---|---|
-| 0x00000..0x17FFF | boot loader (factory programmed) | nothing; never part of an update |
-| 0x18000.. | application = `ARM.bin` | the boot loader |
+| ![Version in Sofar 2.90](img/flashing/sofar2_version.png) | ![Service code page](img/flashing/sofar3_service_code.png) | ![Versions in Sofar 3.60](img/flashing/sofar3_version.png) |
 
-The application does **not** program itself. The update is started from the front panel:
-main menu, *Software Update*, password **0715**, then OK on the first line, *Update(PCS)*
-(PCS, power conversion system, is the inverter itself; a Community Edition from 1.2 on calls
-the line *Update(This Inverter)*). The second line, *Update(BAT)*, is the firmware update of
-a battery and has nothing to do with this. The screen then shows "Start Update" and the application does this:
+Write the version down. It is also a good idea to **take a photo of every System Information
+page**: they show your settings.
 
-1. Checks the SD card and initialises it again if it was marked as faulty. If the card
-   cannot be used, it shows "SD Card Fault!" and stops there: nothing has been changed and
-   there is no restart.
-2. Tries to update the two DSPs from `DSPM` / `DSPS` files in `/ES3000firmware/` (`.hex` first,
-   then `.bin`), first DSP1, then DSP2. The application sends these to the DSPs itself and
-   shows a result line for each ("Update DSP1 Success!" or "Update DSP1 Fail!" with a code).
-   With no such file it sends nothing and shows the failure with code 3 ("file not found")
-   for that DSP.
-3. Looks for `/ES3000firmware/ARM.hex`, then `/ES3000firmware/ARM.bin`. It only checks that one
-   of them can be opened; it does not look at the content.
-4. If found: shows "Updating ARM..." and writes the byte 0xAA to EEPROM addresses 0x2000 and
-   0x6000. If not: shows "Update ARM Fail!". In either case the device restarts about
-   5 seconds later. After the restart the boot loader sees the mark, reads the file and programs the
-   application area.
-5. A running application writes 0x55 to EEPROM 0x2000 early at start-up.
+### 2. Get the firmware you have now, as your way back
 
-While steps 1 to 4 run, the normal exchange with the DSPs is paused; it runs again in the
-last 5 seconds before the restart.
+Before you change anything, download the Sofar firmware of exactly **your current version** and
+keep it. Many versions are collected in this
+[firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR),
+which is kept by users.
 
-Release 1.0 of the Community Edition does steps 1 to 5 exactly like the original, so going
-back to the original firmware works the same way as installing this one. A Community Edition
-from 1.1 on differs in the following places, none of them in the hand-over to the boot loader
-(steps 3 to 5):
+(Not needed if you already run the Community Edition and kept the files from the first time.)
 
-- **Before step 1, a question** when all of this is true: the ARM file on the card is itself
-  a Community Edition image (it ends with the marker `FWR_COMM_ED_v<version>
-  DSP_<version>`), the card holds at least one DSP file, and both DSPs answer and already run
-  the DSP version the marker names. The screen offers to skip the DSP update (the default) or
-  to force it; Back returns to the menu with nothing started. A vendor image has no marker,
-  so going back to the vendor's firmware is never shortened.
-- **Step 2 with "skip":** the DSP files are treated as absent; the lines read "DSP1 skipped
-  (up to date)" / "DSP2 skipped (up to date)".
-- **Step 2 without a DSP file:** the line reads "DSP1 skipped (no file)" / "DSP2 skipped (no
-  file)", not failure 3.
-- **Between step 1 and 2, when no DSP update follows** (skip was chosen, or the card holds no
-  DSP file) and the inverter is not in EPS operation: the battery current is set to 0 A and
-  the firmware waits until the battery power is zero (3 to 20 seconds). When a DSP update
-  follows, nothing is sent to the DSPs before it, and it starts as in the original.
-- **Two hints on the screen** (what to do if the screen stays dead after the restart; after a
-  DSP failure, to run the same update again). They are text only: nothing waits for a key.
-  "Start Update" is on the top line and the DSP1, DSP2 and ARM lines are one line higher than
-  in the original.
-- **A DSP file that ends too early** ends that DSP's update with a failure; the original
-  waits forever.
+### 3. Download the Community Edition
 
-## Before you start
+Get `ME3000SP_CE_v<version>.zip` from the [releases page](../../../releases). There is one
+package for every inverter. The file with `emulator` in its name is not for the inverter.
 
-**1. Find out the current firmware version.** Look it up in the inverter's system information
-menu (software version, DSP1 and DSP2 software version) and write it down before you change
-anything. Everything else depends on it.
+### 4. Prepare the SD card
 
-**2. Get the firmware of that version first.** Download the vendor package of exactly the
-version the inverter runs now and put it on a second SD card, before you flash anything newer.
-Vendor packages of many versions are collected here:
-[firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR)
-(a collection kept by users, not an official source).
+1. Switch off **both** the AC breaker (grid) and the battery isolator, and wait 5 minutes.
+2. Remove the communication cover, press the SD card and take it out.
+3. Put the card into a PC. If you want to keep the statistics files on it, copy them first:
+   the next step erases the card.
+4. Format the card as **FAT32**.
+5. Unzip the package and copy the folder **`ES3000firmware`** to the card, with these four
+   files in it and nothing else:
 
-This is the way back: flashing the complete package of the version the inverter came from puts
-the ARM and both DSPs back on one version that is known to have worked on this device.
+   ```
+   ES3000firmware
+     ARM.hex
+     ARM.bin
+     DSPM.bin
+     DSPS.bin
+   ```
+6. Put the card back, switch on the battery, wait 5 seconds, then switch on the AC.
 
-**3. No intermediate versions.** An inverter on V2.x can take the Community Edition
-directly. This was done on a real inverter: V2.90 to the Community Edition in one
-update. Update failures seen with the vendor's V3.60 package come from that package having no
-`ARM.hex` (see "Use ARM.hex" below), not from the size of the jump. The package of this
-project contains it.
+Choose a moment when the grid is available and nothing important hangs on the backup (EPS)
+output: the inverter restarts during the update.
 
-**4. On V2.x: do not install Sofar's official 3.x firmware.** On V1 hardware the vendor's 3.x
-firmware can start with an almost black screen: it picks the wrong LCD panel type at start-up
-(details in the [README](../README.md#fixed-dark-shifted-screen-on-v1-hardware)). The hardware
-version is not easy to find out: the firmware does not show it. So treat every inverter that
-is still on V2.x as if it could be V1 hardware and go straight to the Community Edition. It
-has the fix and is right for either hardware.
+## From Sofar 2.x or 3.x to the Community Edition
 
-## The package
+You can go directly from any Sofar version. **No steps in between are needed**; an update
+straight from 2.90 has been done on a real inverter.
 
-The inverter has three processors: the ARM control board and two DSPs (`DSPM`, `DSPS`) that
-run the power stage. The ARM firmware and the DSP firmware of one vendor version belong
-together: they talk over an internal serial link whose messages can change between versions.
-The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
+> **If you are on 2.x, do not install Sofar's official 3.x first.** There are two revisions of
+> the inverter's screen, v1 and v2. On the v1 screen Sofar's 3.x can leave you with an almost
+> black picture. The menus cannot tell you which one you have: both show *Hardware Version
+> V1.00*. The Community Edition works with both.
 
-That is why there is one package, `ME3000SP_CE_v<version>.zip`, for every inverter. Its
-`ES3000firmware` folder holds:
+**1.** Press **Back** for the main menu and choose **4. Software Update**.
 
-| File | What |
+**2.** Enter the password **0715**: Up / Down change a digit, OK goes to the next one.
+
+| Main menu | Password |
 |---|---|
-| `ARM.hex`, `ARM.bin` | the Community Edition, the same image in two forms |
-| `DSPM.bin`, `DSPS.bin` | the vendor's V3.60 DSP firmware, unchanged |
+| ![Main menu](img/flashing/main_menu.png) | ![Password](img/flashing/password.png) |
 
-What happens to the DSP files depends on the firmware that is running when you start the
-update:
+**3.** Start the update:
 
-- **A Community Edition 1.1 or later, with both DSPs on V3.60:** it recognises the new image
-  by the marker at its end and tells you that no DSP update is needed. "Skip DSP update" is
-  the default; the DSPs are then left alone and the update takes seconds.
-- **Anything else** (Sofar's firmware of any version, Community Edition 1.0, or a DSP that is
-  not on V3.60): both DSPs are updated first, then the ARM part. On an inverter that is
-  already on V3.60 this writes into the DSPs what they already hold; it takes several minutes
-  and can fail like any DSP update (see "If a DSP update fails": start the update again).
+- **Sofar 2.90 and 3.00:** the **OK after the last digit starts the update at once**. There is
+  no further question.
+- **Sofar 3.60:** a menu appears. Choose the first line, **1. Update(PCS)**. (PCS is the
+  inverter itself. *Update(BAT)* is for a battery; do not use it.)
 
-The installed versions are shown in the inverter's system information menu.
+  ![Update menu in Sofar 3.60](img/flashing/update_menu_sofar3.png)
 
-## Installing
+**4.** Wait, and **do not switch anything off**. The inverter updates three processors one after
+the other: DSP1, DSP2 and ARM. The two DSPs take several minutes. The screen shows a result
+line for each DSP, then "Updating ARM...".
 
-1. Take an SD card that the inverter already accepts.
-2. Unzip the package and copy its `ES3000firmware` folder with its four files to the root of
-   the card. Nothing else in that folder:
-   - keep both `ARM.hex` and `ARM.bin` (the same image in two forms; the inverter takes the
-     hex, see "Use ARM.hex" below),
-   - no `DSPM.hex` / `DSPS.hex` and no files of another version.
-3. Start the update on the inverter: Back opens the main menu; choose *Software Update*,
-   enter the password **0715** (Up / Down set a digit, OK moves to the next), and press OK on
-   the first line, *Update(PCS)* (*Update(This Inverter)* in a Community Edition from 1.2 on).
-   The user manual in `reference/manuals` describes the same menu.
-4. Expected on the screen:
-   - **The question "Community Edition update"** (only when a Community Edition 1.1 or later
-     is running and both DSPs are on V3.60): it shows the installed and the new version and
-     says that no DSP update is needed. Leave "Skip DSP update" selected and press OK; "Force
-     DSP update" does the full update; Back cancels.
-   - **The update screen:** a result line for each DSP, then the "updating" text for the ARM
-     part. Do not switch off while the DSPs are being updated. If one DSP line reports a
-     failure and the ARM part goes through, start the update again after the restart (see "If
-     a DSP update fails"). After the question with "Skip", the two lines read "DSP1 skipped
-     (up to date)" / "DSP2 skipped (up to date)", and "Start Update" stays alone for 3 to 20
-     seconds first, while the battery current is brought to zero.
+**5.** A few seconds later the inverter restarts by itself. You are done when the boot screen
+shows **ME3000SP Community Edition**.
 
-   A Community Edition 1.1 or later also shows two hints on the update screen: at the bottom
-   what to do if the screen stays dead after the restart, and after a DSP failure the advice
-   to run the same update again. Neither stops the update.
+**6.** Now check the two DSPs: *Community Extras → Build Information* must show **V3.60** for
+DSP1 and DSP2, without "DSP version differs!".
 
-   If the ARM line shows a failure, no ARM file was found and the ARM firmware is unchanged.
-5. After the restart the boot screen shows "ME3000SP Community Edition" and the version.
-   **If the screen stays dead:** switch off both the AC and the battery, wait a full
-   5 minutes and switch on again (next section).
+![Build Information](img/upcoming/build_info.png)
 
-## If the screen is dead after the update
+**7.** Compare your settings with the photos. Then switch off AC and battery, close the cover,
+and switch on the battery and, 5 seconds later, the AC.
 
-1. Switch the inverter off completely, **BOTH the AC and the battery** (with one of them
-   still on, the controller may stay powered), and leave it off for a **full 5 minutes**,
-   then switch it on again. This really helps: in practice it is the step that most often
-   brings the device back.
+**What is normal at this first update**
 
-   > **Do not shorten the wait.** It has been demonstrated on a real inverter that a short
-   > power cycle does not help: the screen stays dead and the device appears permanently
-   > bricked. The same device started normally after it had been without battery and AC for
-   > 5 minutes. Do not conclude that the inverter is bricked before you have done this.
+- **One DSP fails and the ARM part succeeds.** This is common when coming from 2.x and nothing
+  is broken: [run the same update again](#if-a-dsp-update-fails).
+- **The home screen says "Communicate Fail"** afterwards. It is the same case: run the update
+  again.
+- **The screen stays dead** after the restart: [5 minutes without power](#if-the-screen-is-dead-after-the-update)
+  usually bring it back.
 
-2. If the screen is still dead: take the SD card out and format it as FAT32 on a PC.
-3. Copy the `ES3000firmware` folder to the card again, **with `ARM.hex` in it**, put the card
-   back and restart the inverter (off and on, battery and AC). If the files came from the
-   vendor's official V3.60 package, which has no `ARM.hex`, use the V3.60 files of this project
-   instead (`reference/firmware_V360/ES3000firmware`, see "Use ARM.hex" below).
+## From one Community Edition to the next
 
-The inverter is known to corrupt the SD card now and then, and it does not start with a
-corrupted card: that is why a freshly formatted card is part of the recovery.
+This is quicker: the DSPs already have the right firmware, so only the ARM part is updated.
 
-If neither helps, see "Recovery without the application" below.
+**1.** Press **Back** for the main menu, choose **4. Software Update** and enter the password
+**0715**.
 
-## Use ARM.hex
+**2.** Choose the first line: **Update(PCS)**, or **Update(This Inverter)** from 1.2 on.
 
-The ARM firmware can be on the card as `ARM.hex` (Intel hex text) or `ARM.bin` (raw binary).
-The inverter looks for `ARM.hex` first and only takes `ARM.bin` when there is no hex file.
+**3.** From 1.1 on the inverter recognises the Community Edition on the card and tells you that
+no DSP update is needed. Leave **Skip DSP update** selected and press **OK**.
 
-**On a real inverter the update from `ARM.hex` proved much more reliable than from `ARM.bin`.**
-That is why every package of this project contains `ARM.hex` next to `ARM.bin`, and why the
-build writes both.
+![Community Edition update](img/upcoming/update_question.png)
 
-What is known and what is not:
+**4.** "Start Update" stays alone on the screen for 3 to 20 seconds while the battery current is
+brought to zero. Then the DSP lines read "skipped (up to date)", the ARM part is updated and the
+inverter restarts.
 
-- Known: the vendor's packages up to V3.00 hold every file as `.hex` and `.bin`, so on those
-  versions the boot loader has always been fed the hex file. The vendor's V3.60 package is the
-  first that has only `.bin` files, and that is the one that gave trouble.
-- Known: the two files hold the same bytes. `firmware/tools/bin2hex.py` makes the hex from the
-  binary, and its recipe is proven: it rebuilds the vendor's own `ARM.hex` of V2.90 and V3.00
-  byte for byte.
-- Not known: why the boot loader copes better with the hex file. Its code is not available. A
-  hex file carries an address and a checksum with every 16 bytes, which a raw binary does not;
-  whether that is the reason is a guess.
+![After choosing skip](img/upcoming/update_skipped.png)
 
-**Use the V3.60 of this project, not the official download.** For the vendor's V3.60 take
-`reference/firmware_V360/ES3000firmware`: the vendor's unchanged `ARM.bin`, `DSPM.bin` and
-`DSPS.bin`, plus an `ARM.hex` generated from that `ARM.bin`. The official V3.60 package is the
-same firmware without the hex file. This matters when you go back to the vendor's firmware.
+**5.** The boot screen shows the new version. Your settings are kept.
 
-The DSP files stay `.bin`: the vendor's DSP hex files cannot be rebuilt exactly from the
-binaries (see `reference/README.md`).
+**Good to know**
 
-## If a DSP update fails
+- **Coming from release 1.0** there is no question yet. The DSPs are written again, which takes
+  several minutes, as in an update from Sofar's firmware.
+- **The question does not appear?** Then a DSP is not on V3.60 or does not answer. The inverter
+  updates the DSPs as well, which is what it needs.
+- **A pause stays a pause.** If *Pause Battery Current* was on before, it is on afterwards.
 
-The result line of a DSP shows a code:
+## Going back to Sofar's firmware
 
-| Code | Meaning |
+Tested on a real inverter. It is the same procedure with Sofar's files:
+
+1. [Prepare the SD card](#4-prepare-the-sd-card) with the `ES3000firmware` folder of the Sofar
+   version **you came from**, complete: the ARM files and the DSP files of that version. Keep the
+   `.hex` files if the package has them.
+2. *Software Update*, password **0715**, first line of the menu.
+3. Wait until the inverter has restarted. If a DSP fails,
+   [run the update again](#if-a-dsp-update-fails).
+
+Keep in mind:
+
+- **Sofar 3.60:** use the files of this project
+  ([`reference/firmware_V360/ES3000firmware`](../reference/firmware_V360/ES3000firmware)) and not
+  Sofar's own download, which has no `ARM.hex`. The update from the hex file is much more
+  reliable.
+- **On the v1 screen** Sofar's 3.x can show an almost black picture. Go back to 2.x instead.
+- **The additions of the Community Edition stop working**, of course. A pause ends and the
+  cell protections are gone; the battery is charged and discharged as Sofar's firmware does it.
+- If you return to the Community Edition later, it finds its own settings again.
+
+## Troubleshooting
+
+| What you see | What to do |
 |---|---|
-| 3 | no file for this DSP on the card, or the file cannot be read. When the running firmware is a Community Edition 1.1 or later, a missing file is shown as "DSP1 skipped (no file)" / "DSP2 skipped (no file)" and code 3 means that the file is there but cannot be read |
-| 4 | the DSP did not answer the start of the update |
-| 5, 6, 7 | the DSP answered, but the handshake before the data failed |
-| 8 | a data record was not acknowledged after four tries |
+| The screen stays dead after the update | [5 minutes without power](#if-the-screen-is-dead-after-the-update) |
+| "Update DSP1 Fail!" or "Update DSP2 Fail!" | [run the same update again](#if-a-dsp-update-fails) |
+| "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
+| "DSP version differs!" in Build Information | [run the same update again](#if-a-dsp-update-fails) |
+| "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
+| "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
+| After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |
+| The picture is almost black, or shifted to the right | you are running Sofar's 3.x on a v1 screen: [install the Community Edition](#from-sofar-2x-or-3x-to-the-community-edition). The text can be read from a steep angle |
 
-**The usual case: one DSP fails, the ARM part succeeds.** Coming from V2.x, it is typical
-that one of the two DSPs reports a failure while the ARM update goes through. The inverter then restarts into the Community Edition with one DSP still on its old
-firmware.
+### If the screen is dead after the update
 
-After such an update the home screen can show **"Communicate Fail"** where the state should
-be: the controller gets no answer from the DSPs. The update menu can still be reached. (A
-Community Edition from 1.2 on adds the line "Run firmware update again" below it.)
+1. Switch off **BOTH the AC and the battery**. Leave them off for a **full 5 minutes**. Then
+   switch on again.
 
-**Just start the update again**, with the same card, and repeat until both DSP lines report
-success. Each run also rewrites the ARM part, which does no harm. Afterwards check in the
-system information menu that DSP1 and DSP2 both show the new version. Do not leave the
-inverter in operation with the DSPs on different versions.
+   > **Wait the whole 5 minutes.** A short off-and-on does not help. An inverter that looked
+   > dead for good has started normally after 5 minutes without any power.
 
-If the same DSP keeps failing after several tries, update the DSPs one per run:
+2. Still dead? Take the card out, format it as FAT32 on a PC, copy the `ES3000firmware` folder
+   to it again (with `ARM.hex`), put it back and switch on. The inverter sometimes damages the
+   card, and it does not start with a damaged one.
+3. Still dead? Repeat both steps once, with another SD card. After that, see
+   [Recovery without the application](flashing-details.md#recovery-without-the-application);
+   this needs a hardware tool and someone who can use it.
 
-1. A card with `ARM.hex`, `ARM.bin` and `DSPS.bin` only: the first DSP reports "fail (3)" or
-   "skipped (no file)", the second one is updated.
-2. If the first DSP still needs the update: a card with `ARM.hex`, `ARM.bin` and `DSPM.bin`
-   only.
+### If a DSP update fails
 
-Background for "Fail (8)" on the second DSP: reading the update code (the same in the vendor's
-V2.90 and V3.60 and in the Community Edition) shows a weakness that fits this symptom. With
-`.bin` files the firmware does not read the first DSP's last answer and does not clear its
-receive buffer before it starts on the second DSP, so that leftover answer can be taken for
-the second DSP's first reply. From then on the firmware is one answer out of step and sends
-each record while the DSP is still busy with the one before. This is a diagnosis from the
-code, not confirmed by measurement.
+**Start the same update again**, with the same card. Repeat until both DSPs report success. Each
+run also writes the ARM part again, which does no harm.
 
-### About the DSP part
+![Update with a DSP failure](img/upcoming/update_dsp_fail.png)
 
-- The DSP files are the vendor's, byte for byte (`reference/firmware_V360`; the build checks
-  their SHA-256).
-- The DSPs are programmed by the firmware that is running when you start the update: the
-  vendor's older version on the first run, the Community Edition on a repeated run. The update
-  code is the same in both, with one exception from 1.1: a DSP file that ends too early gives
-  a failure where the original hangs.
-- The emulated DSPs do not implement the update protocol, so a DSP update cannot be run in the
-  emulator. What was compared there is its start: with DSP files on the card, the bytes sent
-  to the DSPs after the update is started are identical for Sofar's V3.60 image and the
-  Community Edition 1.1.
+Afterwards check *Community Extras → Build Information*: DSP1 and DSP2 must both show V3.60. Do
+not leave the inverter running with two different DSP versions.
 
-## Going back
+If the same DSP keeps failing after several tries, update them
+[one per run](flashing-details.md#if-a-dsp-update-fails).
 
-- To the vendor's V3.60 ARM firmware: the same procedure with `ARM.hex` and `ARM.bin` from
-  `reference/firmware_V360/ES3000firmware` (no DSP files on the card).
-- To another vendor version: the vendor's complete package (ARM and DSP files together).
+### If the old version is still there
 
-A vendor image is never mistaken for a Community Edition image, so the question about skipping
-the DSP update does not appear and the DSP files on the card are installed.
+- Is the folder called exactly `ES3000firmware`, directly on the card and not inside another
+  folder?
+- Are `ARM.hex` **and** `ARM.bin` in it? The inverter uses the hex file, and the update from it
+  is much more reliable.
+- Are there files of another version in it? Remove them.
+- Format the card as FAT32, copy the folder again and repeat the update.
+- If you were installing Sofar's 3.60: use
+  [the files of this project](../reference/firmware_V360/ES3000firmware), which have the
+  `ARM.hex` that Sofar's download lacks.
 
-The vendor's firmware does not know the Community Edition's own settings (Pause Battery
-Current, Pylontech Protections, the remembered password, the SD card event log) and ignores
-them. In particular **a pause ends with the update**: the battery current comes back by
-itself (seen in the emulator: V3.60 started with the pause setting in the memory uses the
-battery's normal limits). The settings stay where they are, in a part of the settings memory
-the vendor's V3.60 does not use, and a later Community Edition finds them again.
+### Nothing helps
 
-Keep the vendor package on a second SD card before you start.
-
-## What is not known
-
-- What the boot loader checks in the file (size, checksum, version), and whether it verifies
-  the flash after programming.
-- What happens when the new application fails before it writes 0x55. The mark 0xAA would then
-  still be in the EEPROM, so the boot loader probably programs again from the card at the next
-  restart, which would allow recovery by swapping the file on the card. This is an inference.
-
-## Recovery without the application
-
-Have one of these ready before the first flash:
-
-- an SWD debug probe for the LPC1768 (also the way to read the boot loader out first, if code
-  read protection is not set: that would answer the open questions and give a full backup),
-- the LPC1768 serial ISP loader (UART0 with the ISP pin held low at reset).
-
-## What was checked instead of hardware
-
-See [verification.md](verification.md).
+Open an [issue](../../../issues) and say which version you came from, which package you used,
+what the screen showed (a photo is best) and what you have already tried.

@@ -2,7 +2,7 @@
 
 This page is the entry point for everyone who wants to build the firmware, change it, run it in
 the emulator or understand how it was recovered. If you only want to install the firmware on an
-inverter, the [front page](../README.md) and [flashing.md](flashing.md) are all you need.
+inverter, the [front page](../README.md) and the [step-by-step guide](flashing.md) are all you need.
 
 | I want to | Go to |
 |---|---|
@@ -11,6 +11,7 @@ inverter, the [front page](../README.md) and [flashing.md](flashing.md) are all 
 | understand how the source was recovered | [How it was reverse engineered](#how-it-was-reverse-engineered) below, then [firmware/README.md](../firmware/README.md) |
 | change the source safely | [Changing the firmware](#changing-the-firmware) below, then [verification.md](verification.md) |
 | learn how the device works | [firmware/docs/](../firmware/docs/): architecture, menus, settings, EEPROM map, battery types, protocols |
+| know how an update works inside, and how to recover a board | [flashing-details.md](flashing-details.md) |
 | publish a version | [releasing.md](releasing.md) |
 | find my way around the folders | [repository.md](repository.md) |
 
@@ -127,7 +128,7 @@ inverter, not here.
 2. Build with `build.cmd` / `./build.sh`: it also runs the static checks.
 3. Run the comparisons listed under "After every source change" in
    [verification.md](verification.md) and look at the result in the emulator.
-4. Before it goes onto an inverter, read [flashing.md](flashing.md), in particular the
+4. Before it goes onto an inverter, read [flashing-details.md](flashing-details.md), in particular the
    recovery section.
 
 Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool> args`.
@@ -138,7 +139,7 @@ Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool>
 |---|---|
 | Source vs original (vendor compiler) | at release 1.0 (tag `v1.0`): 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent. From 1.1 this is no longer maintained: the source is allowed to differ from Sofar's image |
 | GCC image vs original (emulator) | release 1.0: same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical. The 1.1 source differs from the original on purpose (see the [changelog](../CHANGELOG.md)); there each change is compared with the build before it |
-| On hardware | installed and running on one inverter (V1 hardware), also by a direct update from V2.90; display fix confirmed there. Not a full function test |
+| On hardware | in use on one inverter (v1 screen); updates from V2.90 directly, between Community Editions and back to Sofar's firmware done there; almost all functions used |
 
 What these checks prove and what they do not: [verification.md](verification.md).
 

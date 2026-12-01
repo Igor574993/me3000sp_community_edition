@@ -211,7 +211,7 @@ sent to the DSPs. Over- and under-temperature are recorded for both the "error" 
   on a battery it cannot hear.
   **Exception: backup (EPS) operation that is already running.** There the 0 A is not sent
   and the limits are handled as in Sofar's firmware (the configured maxima), so that the
-  house is not cut off. Tried in the emulator only.
+  house is not cut off.
 
 ## Work modes
 
@@ -345,8 +345,8 @@ protections are on and where to set them.
   not use it for a Pylontech battery, and whether the DSPs act on it is not known. A battery that
   stops answering in backup operation is given the configured *Max Charge (A)* /
   *Max Discharge (A)* ([When the battery stops talking](#when-the-battery-stops-talking)).
-- Tested: the low-cell cut-off has been used on an inverter with one US2000C. The high-cell
-  side has run in the emulator only: with a cell reported at 3.560 V the charge limit sent to
+- Tested: the low-cell cut-off has been used on an inverter with one US2000C. The
+  high-cell side, measured in the emulator: with a cell reported at 3.560 V the charge limit sent to
   the DSPs was 0 A about 2.5 seconds after the first such reading, and with the cell back at
   3.400 V charging came back after 15 minutes.
 
