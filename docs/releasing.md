@@ -4,8 +4,8 @@
 2. **Changelog**: add the version to `CHANGELOG.md` (the "Unreleased" section becomes the
    version). `docs/upcoming.md` describes that section for users, with screenshots: it
    becomes `docs/whats-new-<version>.md`, and a new, empty `docs/upcoming.md` is started.
-   Update the "New in release" section of the front page; its "Coming in the next release"
-   section goes away until there is something to show again.
+   Update the links under "What is new" on the front page; a link to `docs/upcoming.md` comes
+   back when there is something to show.
 3. **Checks**: run the list "After every source change" in [verification.md](verification.md).
    Update the numbers in `docs/developers.md` ("Status"), `docs/verification.md` and
    `firmware/gcc/EQUIVIMG_STATUS.md` if they changed.

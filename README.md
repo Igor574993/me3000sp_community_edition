@@ -16,8 +16,10 @@ original are fixed, and it can do things the original cannot.
   cell, not only by the voltage of the whole battery
   ([why this matters](docs/pylontech-battery-protections.md)).
 - **Pause the battery from the menu**, for example before you switch a breaker.
-- **Fewer faults.** Fixes for a dark, shifted screen on some inverters, a silent battery that
-  was offered the full current, Modbus that stopped answering, and more.
+- **Fewer faults.** Fixes for a dark, shifted screen on some inverters, RS485 that goes silent
+  after the update to Sofar's 3.60, a silent battery that was offered the full current, and more.
+- **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
+  for.
 - **Everyday comfort.** Remembered password, reboot from the menu, an optional event log on the
   SD card, lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real
@@ -36,14 +38,14 @@ The package is on the **[releases page](../../releases)**. One package fits ever
 
 ## What is new
 
-[New in 1.1, with screenshots](docs/whats-new-1.1.md) ·
-[Coming in 1.2](docs/upcoming.md) ·
+[New in 1.2, with screenshots](docs/whats-new-1.2.md) ·
+[New in 1.1](docs/whats-new-1.1.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v1.1_emulator.zip`: the emulator of
-this project with the 1.1 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
+The [releases page](../../releases) also has `ME3000SP_CE_v1.2_emulator.zip`: the emulator of
+this project with the 1.2 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
 `sh run.sh`; it needs Python 3 and nothing else. It shows the front panel (display, keys, LEDs)
 with a simulated power stage and battery, so you can walk through the menus before you decide
 to flash. It is a model, not the inverter: do not judge from it how a real device behaves.
@@ -55,8 +57,8 @@ That zip is not for the SD card.
 |---|---|
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
 | [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
+| [docs/whats-new-1.2.md](docs/whats-new-1.2.md) | What release 1.2 adds, with screenshots: RS485 after an update from Sofar, the reason for a standby, clearer update texts |
 | [docs/whats-new-1.1.md](docs/whats-new-1.1.md) | What release 1.1 adds, with screenshots: Community Extras menu, Pause Battery Current, Pylontech cell details and protections, SD card event log, easy password entry, the update screens, fixes |
-| [docs/upcoming.md](docs/upcoming.md) | What is in the source for the next release, 1.2 |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, and what the Community Edition adds |
 | [reference/manuals](reference/manuals) | The vendor's user manual |
 

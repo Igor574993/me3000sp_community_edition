@@ -1,6 +1,7 @@
 # New in release 1.1
 
-What release 1.1 adds to release 1.0. How to install it:
+What release 1.1 adds to release 1.0. **The current release is [1.2](whats-new-1.2.md)**; it also
+fixes RS485 after an update from Sofar 3.40 or older. How to install it:
 [step-by-step guide](flashing.md). The firmware calls itself **1.1** on the boot screen and under
 Build Information.
 

@@ -139,7 +139,7 @@ Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool>
 |---|---|
 | Source vs original (vendor compiler) | at release 1.0 (tag `v1.0`): 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent. From 1.1 this is no longer maintained: the source is allowed to differ from Sofar's image |
 | GCC image vs original (emulator) | release 1.0: same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical. The 1.1 source differs from the original on purpose (see the [changelog](../CHANGELOG.md)); there each change is compared with the build before it |
-| On hardware | in use on one inverter (v1 screen); updates from V2.90 directly, between Community Editions and back to Sofar's firmware done there; almost all functions used |
+| On hardware | in use on one inverter (v1 screen); updates from V2.90 and V3.40 directly, between Community Editions and back to Sofar's firmware done there; almost all functions used |
 
 What these checks prove and what they do not: [verification.md](verification.md).
 

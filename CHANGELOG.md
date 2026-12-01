@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2 (2026-12-01)
 
-Described with screenshots in [docs/upcoming.md](docs/upcoming.md). The source carries the
-version 1.2; no 1.2 package has been published yet.
+Described with screenshots in [docs/whats-new-1.2.md](docs/whats-new-1.2.md). In use on one inverter
+(v1 screen), updated directly from Sofar's V3.40.
 
 ### Changed
 - **The update menu entry "Update(PCS)" reads "Update(This Inverter)".** PCS (power conversion
@@ -18,18 +18,23 @@ version 1.2; no 1.2 package has been published yet.
   Time-of-use and Passive, or "Ready, inverter waiting" when the power stage does not start.
   Also, in standby and while charging: Sofar's low-battery rule ("Force chrg: ...") and its
   charge after 24 hours of standstill ("24h standby: ..."), which were both silent.
-  The list with the conditions is in `docs/upcoming.md`. Display only; the texts for Pause and
+  The list with the conditions is in `docs/whats-new-1.2.md`. Display only; the texts for Pause and
   the cell protections come first as before.
 - Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
   but undefined behaviour); they now use a declaration without a size. No change in function.
 
 ### Fixed (bug of the original firmware)
-- **Meter Control: a damaged backup copy in the EEPROM made RS485 dead over every restart.** The
-  setting is stored twice; the test of the two copies was always true (`||` in place of `&&`),
-  so the backup always replaced the main copy and was used even when it was neither on nor off.
-  Then neither the external meter nor the Modbus slave ran. Now the main copy counts if it is
-  valid, else the backup, else off. Nothing else is reset and nothing is written. If the two
-  copies differ, the main copy (the one written first) now wins.
+- **RS485 silent after the update from V3.40 or older.** Meter Control moved in the EEPROM from
+  0x1300 / 0x5300 to 0x1307 / 0x5307 in V3.60, which does not read the old place. Its loading code
+  is wrong in two ways that V3.40's is not: the test of a copy is always true (`||` in place of
+  `&&`), and a backup that could be read is never checked (`Eeprom_Read` returns 0 when it worked).
+  On an updated inverter both new bytes read 0xFF, the value is neither on nor off, and neither the
+  external meter nor the Modbus slave runs. Up to V3.40 a task also set the byte to off every few
+  moments, except in Australia and New Zealand; V3.60 dropped that. Now: the main copy if it is
+  valid, else the backup, else off. Nothing else is reset, nothing is written, and the old place is
+  not read (an old "on" had no effect outside those two countries). If the two copies differ, the
+  main copy (the one written first) wins. Confirmed on an inverter updated from V3.40. Community
+  Edition 1.0 and 1.1 have the fault.
 
 ### Changed (source)
 - Numbers that are used in many files have names now (`include/me3k_enums.h`), about 575 places:
@@ -39,8 +44,8 @@ version 1.2; no 1.2 package has been published yet.
 
 ### Fixed (documentation)
 - The front page is shorter. `docs/flashing.md` is now a step-by-step guide for users, and
-  `docs/flashing-details.md` has the details for developers. New in them: V2.90 and V3.00 start
-  the update at the last digit of the password, V3.60 shows its version only behind "Service
+  `docs/flashing-details.md` has the details for developers. New in them: V2.90, V3.00 and V3.40
+  start the update at the last digit of the password, V3.60 shows its version only behind "Service
   Code", and the screen exists in the revisions v1 and v2 (called V1 hardware before), both with
   *Hardware Version V1.00* in the menu.
 - `firmware/docs/battery_types.md`: type 2 is LG Smart, 3 Alpha.ESS, 5 Dowell, 6 DEFAULT (they

@@ -77,8 +77,8 @@ output: the inverter restarts during the update.
 
 ## From Sofar 2.x or 3.x to the Community Edition
 
-You can go directly from any Sofar version. **No steps in between are needed**; an update
-straight from 2.90 has been done on a real inverter.
+You can go directly from any Sofar version. **No steps in between are needed**; updates straight
+from 2.90 and from 3.40 have been done on a real inverter.
 
 > **If you are on 2.x, do not install Sofar's official 3.x first.** There are two revisions of
 > the inverter's screen, v1 and v2. On the v1 screen Sofar's 3.x can leave you with an almost
@@ -95,7 +95,7 @@ straight from 2.90 has been done on a real inverter.
 
 **3.** Start the update:
 
-- **Sofar 2.90 and 3.00:** the **OK after the last digit starts the update at once**. There is
+- **Sofar 2.90, 3.00 and 3.40:** the **OK after the last digit starts the update at once**. There is
   no further question.
 - **Sofar 3.60:** a menu appears. Choose the first line, **1. Update(PCS)**. (PCS is the
   inverter itself. *Update(BAT)* is for a battery; do not use it.)
@@ -190,6 +190,7 @@ Keep in mind:
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
 | After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |
 | The picture is almost black, or shifted to the right | you are running Sofar's 3.x on a v1 screen: [install the Community Edition](#from-sofar-2x-or-3x-to-the-community-edition). The text can be read from a steep angle |
+| A logger or Home Assistant gets no answer on RS485 | [RS485 is silent](#if-rs485-is-silent) |
 
 ### If the screen is dead after the update
 
@@ -230,6 +231,15 @@ If the same DSP keeps failing after several tries, update them
 - If you were installing Sofar's 3.60: use
   [the files of this project](../reference/firmware_V360/ES3000firmware), which have the
   `ARM.hex` that Sofar's download lacks.
+
+### If RS485 is silent
+
+- In *Enter Setting → Meter Control*, the setting must be **Disable**, unless an external energy
+  meter is connected to RS485. With *Enable* the inverter asks the meter and answers nobody.
+- **After an update from Sofar 3.40 or older to Sofar 3.60 or to Community Edition 1.0 / 1.1**, RS485
+  is silent although the menu shows *Disable*
+  ([why](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older)). Open *Meter
+  Control* and press **OK** on *Disable*: it works at once. Community Edition 1.2 does not need this.
 
 ### Nothing helps
 

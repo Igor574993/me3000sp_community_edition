@@ -3,7 +3,7 @@
 This page is for developers. **If you only want to install the firmware, use the
 [step-by-step guide](flashing.md).**
 
-> The firmware runs on a real inverter; updates from Sofar's firmware (directly from V2.90),
+> The firmware runs on a real inverter; updates from Sofar's firmware (directly from V2.90 and V3.40),
 > between Community Editions and back to Sofar's firmware have been done there. Everything below
 > about the boot loader is read from the application's side: the boot loader itself is not part
 > of any firmware package and has not been examined. Work on the inverter only as its manual
@@ -21,7 +21,7 @@ The control board has two programs in the LPC1768 flash:
 The application does **not** program itself. The update is started from the front panel:
 main menu, *Software Update*, password **0715**, then OK on the first line, *Update(PCS)*
 (PCS, power conversion system, is the inverter itself; a Community Edition from 1.2 on calls
-the line *Update(This Inverter)*). Sofar's V2.90 and V3.00 have no such menu: there the OK
+the line *Update(This Inverter)*). Sofar's V2.90, V3.00 and V3.40 have no such menu: there the OK
 after the last digit of the password starts the update at once. The second line, *Update(BAT)*, is the firmware update of
 a battery and has nothing to do with this. The screen then shows "Start Update" and the application does this:
 

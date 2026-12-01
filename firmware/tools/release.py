@@ -64,7 +64,7 @@ Install
   1. Switch off AC and battery, wait 5 minutes, take the SD card out. Format it as FAT32 and copy
      the folder ES3000firmware with its four files to it, nothing else. Put it back, switch on.
   2. On the inverter: Back, "Software Update", password 0715.
-     - Sofar 2.90 and 3.00: the OK after the last digit starts the update at once.
+     - Sofar 2.90, 3.00 and 3.40: the OK after the last digit starts the update at once.
      - Sofar 3.60 and Community Edition: choose the first line, "Update(PCS)" or
        "Update(This Inverter)".
      - A Community Edition 1.1 or later may say that no DSP update is needed: leave "Skip DSP
