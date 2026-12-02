@@ -24,7 +24,9 @@ battery, the state at the top now names the cause in every state that goes in th
 direction, in every work mode: "Charge (high cell)", "Disch. (low cell)", "Standby (high cell)",
 "Charge (paused)" and so on. Before, only "Standby" got the cause, and the inverter could show
 "Charge" while charging was blocked. A state in the direction that is not blocked keeps its own
-text. Next to the battery the cell the block waits for: the highest (H) or the lowest (L).
+text, and so does the "Resume" line below it: while discharging is blocked and the inverter
+charges, the screen does not mention the block; it comes back when the inverter tries to discharge.
+Next to the battery the cell the block waits for: the highest (H) or the lowest (L).
 
 ![Charging blocked by the high cell](img/upcoming/home_blocked_charge.png)
 
@@ -40,7 +42,7 @@ protection keeps it at 0 W.
 
 The ME3000SP exists with two revisions of the screen. Sofar's menus show *Hardware Version V1.00*
 for both; the firmware tells them apart at start-up by one pin and drives each one differently.
-*Community Extras → Build Information* now shows which one it found: **Sub-revision v1 (old)** or
+*Community Extras → Build Information* now shows which one it found: **HW sub-revision v1 (old)** or
 **v2 (new)**. It matters when you go back to Sofar's 3.x firmware: on the old (v1) screen that
 can leave an almost black picture ([details](flashing-details.md#the-dark-shifted-picture-on-the-v1-screen)).
 

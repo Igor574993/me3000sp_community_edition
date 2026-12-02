@@ -145,7 +145,7 @@ pre-flash review found, library and timing differences).
   50; the first fixed build used 10 ms, which was enough on the inverter) before the read. Confirmed on
   the inverter. The value can be read over RS485: Modbus holding register 0x1264 (0 = old screen,
   v1; 1 = new screen, v2: `LCDPANEL_OLD_V1` / `LCDPANEL_NEW_V2` in `include/me3k_enums.h`).
-  Community Extras -> Build Information shows it as "Sub-revision v1 (old)" / "v2 (new)".
+  Community Extras -> Build Information shows it as "HW sub-revision v1 (old)" / "v2 (new)".
 
 ## Before flashing
 What the application and the boot loader share (the boot loader itself is not in the firmware

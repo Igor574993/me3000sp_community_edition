@@ -319,6 +319,12 @@ def cell_text(m):
     return bytes(m.mem.read8(a + i) for i in range(10)).split(b"\0")[0].decode("ascii", "replace").rstrip()
 
 
+def resume_text(m):
+    """the "Resume: ..." line under the state ("" = not shown)"""
+    a = m.syms.addr("s_resumeText")
+    return bytes(m.mem.read8(a + i) for i in range(28)).split(b"\0")[0].decode("ascii", "replace").rstrip()
+
+
 def cells(image):
     ee, _, _ = base_eeprom(image)
     m = start(image, ee)
@@ -440,12 +446,22 @@ def cells(image):
     m = start(image, lim_ee)
     m.cell[0] = 3100
     run(m, 15)
-    seen, cells_seen = {}, set()
+    seen, cells_seen, resume = {}, set(), {}
     for st in (4, 3, 2, 0):
         m.dsp.model.state = st
         run(m, 3)
         seen[st] = state_text(m)
         cells_seen.add(cell_text(m)[:1])
+        resume[st] = resume_text(m)[:9]
+    check("low cell: the Resume line only while the inverter goes the blocked way (not while it charges)",
+          resume == {4: "Resume: >", 3: "Resume: >", 2: "", 0: "Resume: >"}, resume)
+    m.cell[1] = 3600                                             # the high cell as well: both blocks
+    m.dsp.model.state = 2
+    run(m, 15)
+    check("both blocks, the inverter charges: \"Charge (high cell)\" and the high cell's Resume line",
+          state_text(m) == "Charge (high cell)" and resume_text(m).startswith("Resume: <"),
+          (state_text(m), resume_text(m)))
+    m.cell[1] = 3320
     m.dsp.model.state = 5
     run(m, 3)
     seen[5] = state_text(m)

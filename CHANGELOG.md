@@ -15,9 +15,11 @@
   ("Charge (high cell)", "Disch. (low cell)", "Standby (high cell)", "Charge (paused)"), not only in
   Standby. One rule in `gcc/port/ce_menu.c` (`CE_ChgBlockedByCell`, `CE_DisBlockedByCell`, the
   causes) now serves the state text, the "Resume" line, the cell value next to the battery and the
-  Modbus busy reasons.
+  Modbus busy reasons. The "Resume" line, like the cause in the state text, only appears while the
+  inverter goes the blocked way (not while it charges with discharging blocked); with both blocks
+  it names the one of the current direction.
 
-- **Build Information shows the sub-revision**: "Sub-revision v1 (old)" / "v2 (new)", the LCD
+- **Build Information shows the HW sub-revision**: "HW sub-revision v1 (old)" / "v2 (new)", the LCD
   panel the firmware detects at start-up from P0.6 (`g_lcdPanelType`; named `LCDPANEL_OLD_V1` /
   `LCDPANEL_NEW_V2` in `include/me3k_enums.h`). The new screen is the one driven with the picture
   offset of 24 columns.

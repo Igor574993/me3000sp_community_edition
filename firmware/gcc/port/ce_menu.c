@@ -855,16 +855,13 @@ static int CE_DisBlockedByCell(void)
 	return s_protDisBlock && !CE_InEps();
 }
 
-/* the cause shown with the state text: "paused", "high cell" / "low cell", or 0 = not blocked */
-static const char *CE_ChgBlockCause(void)
+static int CE_AnyBlock(void)
 {
-	return s_pauseOn ? "paused" : CE_ChgBlockedByCell() ? "high cell" : 0;
+	return s_pauseOn || CE_ChgBlockedByCell() || CE_DisBlockedByCell();
 }
 
-static const char *CE_DisBlockCause(void)
-{
-	return s_pauseOn ? "paused" : CE_DisBlockedByCell() ? "low cell" : 0;
-}
+/* the block that applies to what the inverter does now, see below */
+static char CE_BlockNow(char *line);
 
 /* Hook in Home_Draw (power flow page): one line under the battery arrow with the cell that
  * matters at the moment: while a cell protection blocks charging the highest cell voltage,
@@ -1814,13 +1811,19 @@ static void CE_Reason_Update(uint8_t held)
 		*CE_Str(s_reasonLine, r) = 0;
 }
 
+static char s_resumeText[28];            /* the "Resume" line on the screen, "" = none (read by
+                                            firmware/tools/releasetest.py) */
+
 static void CE_Home_DrawProt(void)
 {
 	static uint8_t shown;                    /* row 1 is ours */
-	char line[40];
+	char *line = s_resumeText;
 	char *p;
-	uint8_t low = CE_DisBlockedByCell(), high = CE_ChgBlockedByCell();
+	char now = CE_BlockNow(0);               /* only the block the state line above names */
+	uint8_t low = now == 'L', high = now == 'H';
 	uint32_t since, left;
+
+	s_resumeText[0] = 0;
 	static uint8_t linkDown;                 /* refreshes in a row without the link to the DSPs */
 
 	/* The row above reads "Communicate Fail" while the DSPs do not answer. Seen on an inverter:
@@ -1861,7 +1864,6 @@ static void CE_Home_DrawProt(void)
 		shown = 0;
 		return;
 	}
-	/* the low cell first: it is the one that leaves the house without battery power */
 	since = OSTime - (low ? s_protDisTick : s_protChgTick);
 	left = since < PROT_HOLD_TICKS ? (PROT_HOLD_TICKS - since + 60UL * OS_TICKS_PER_SEC - 1) / (60UL * OS_TICKS_PER_SEC) : 0;
 	p = CE_Str(line, low ? "Resume: >" : "Resume: <");
@@ -1883,19 +1885,25 @@ static void CE_Home_DrawProt(void)
  * with every refresh.) Only in plain standby with the DSP link up: the original's countdown
  * and its "no communication" text stay as they are. The text is at most 19 characters, the
  * width the original clears before it draws, so nothing is left behind when this ends. */
-/* The state text with the cause of a block, for the state that goes in the blocked direction:
- *   Standby (high cell) / Standby (low cell) / Standby (paused)
- *   Charge (high cell)  / Charge (paused)        also for "Check charge"
- *   Disch. (low cell)   / Disch. (paused)        also for "Check discharge"
+/* The block that applies to what the inverter does now: 'L' the low cell (discharging blocked),
+ * 'H' the high cell (charging blocked), 'P' Pause, 0 none. It is the block of the direction the
+ * state goes in: a block of the other direction does not stop what the inverter is doing, so the
+ * screen does not mention it (it comes back as soon as the inverter goes that way).
+ *   Standby (no countdown)        the low cell first, then the high cell (Pause: both)
+ *   Check charge, Charge          the high cell
+ *   Check discharge, Discharge    the low cell
+ *   EPS, fault, countdown, "Communicate Fail": none
  * The DSPs decide the state, not the work mode: in Passive, Auto and Timing they often stay in
- * Charge / Discharge at 0 A while a block holds. A state in the direction that is not blocked
- * keeps its own text, as do EPS, a fault, the countdown in standby and "Communicate Fail".
- * In standby the low cell comes first, as on the "Resume" line below. At most 19 characters,
- * the width the original clears ("Discharge (low cell)" would be 20, hence "Disch."). The texts
- * are English, like all texts of the Community Edition. 1 = line filled. */
-static int CE_BlockedStateText(char *line)
+ * Charge / Discharge at 0 A while a block holds.
+ * line (may be 0): the state text for row 0, at most 19 characters, the width the original
+ * clears ("Discharge (low cell)" would be 20, hence "Disch."): "Charge (high cell)",
+ * "Disch. (low cell)", "Standby (paused)" ... English, like all texts of the Community Edition. */
+static char CE_BlockNow(char *line)
 {
-	const char *chg = CE_ChgBlockCause(), *dis = CE_DisBlockCause(), *state, *cause;
+	char chg = s_pauseOn ? 'P' : CE_ChgBlockedByCell() ? 'H' : 0;
+	char dis = s_pauseOn ? 'P' : CE_DisBlockedByCell() ? 'L' : 0;
+	const char *state;
+	char now;
 	char *p;
 
 	if (!((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))       /* "Communicate Fail" */
@@ -1906,27 +1914,29 @@ static int CE_BlockedStateText(char *line)
 		if (g_invStatus.wait != 0)                            /* the original's countdown */
 			return 0;
 		state = "Standby";
-		cause = dis ? dis : chg;
+		now = dis ? dis : chg;
 		break;
 	case INVSTATE_CHECK_CHARGE:
 	case INVSTATE_CHARGE:
 		state = "Charge";
-		cause = chg;
+		now = chg;
 		break;
 	case INVSTATE_CHECK_DISCHARGE:
 	case INVSTATE_DISCHARGE:
 		state = "Disch.";
-		cause = dis;
+		now = dis;
 		break;
 	default:
 		return 0;
 	}
-	if (!cause)
-		return 0;
-	p = CE_Str(CE_Str(CE_Str(CE_Str(line, state), " ("), cause), ")");
-	p = CE_Pad(line, p, 19);                 /* covers a longer text drawn before */
-	*p = 0;
-	return 1;
+	if (now && line)
+	{
+		p = CE_Str(CE_Str(line, state), " (");
+		p = CE_Str(CE_Str(p, now == 'P' ? "paused" : now == 'H' ? "high cell" : "low cell"), ")");
+		p = CE_Pad(line, p, 19);             /* covers a longer text drawn before */
+		*p = 0;
+	}
+	return now;
 }
 
 static char s_stateText[20];             /* the blocked state text on the screen, "" = none (read by
@@ -1937,8 +1947,8 @@ int CE_Home_StatusText(void)
 	static uint8_t own;                      /* row 0 shows a state text drawn here: state + 1 */
 	uint16_t state = g_invStatus.state;
 
-	CE_Reason_Update(CE_ChgBlockCause() || CE_DisBlockCause());
-	if (!CE_ChgBlockCause() && !CE_DisBlockCause())
+	CE_Reason_Update(CE_AnyBlock());
+	if (!CE_AnyBlock())
 	{
 		/* With a reason, draw the state here: the original would also clear one character of
 		 * the row below with every refresh, and the reason would flicker. */
@@ -1960,7 +1970,7 @@ int CE_Home_StatusText(void)
 		return 1;
 	}
 	own = 0;
-	if (!CE_BlockedStateText(s_stateText))
+	if (!CE_BlockNow(s_stateText))
 	{
 		s_stateText[0] = 0;
 		return 0;
@@ -2273,7 +2283,7 @@ static void CE_BuildInfo(void)
 	CE_Line(5, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
 	p = CE_VerText(CE_Str(line, "DSP versions "), g_versionDigits);
 	CE_Line(6, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
-	CE_Line(7, line, CE_Str(CE_Str(line, "Sub-revision "),
+	CE_Line(7, line, CE_Str(CE_Str(line, "HW sub-revision "),   /* 24 characters, longer than the column */
 	                        g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1 (old)" : "v2 (new)"));   /* the screen */
 	if (g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
 	    && (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4)))
