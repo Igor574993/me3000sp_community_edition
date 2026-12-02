@@ -99,7 +99,8 @@ revisions of the screen, v1 and v2. On the v1 screen the vendor's 3.x firmware c
 almost black picture ([below](#the-dark-shifted-picture-on-the-v1-screen)). The menu does not
 tell them apart: both are *Hardware Version V1.00* for Sofar, and the line is only a stored text
 (EEPROM 0x16, default `V100`). So go straight to the Community Edition, which is right for either
-screen.
+screen. It shows which one it found under *Community Extras → Build Information*: "HW revision
+OLD (v1)" or "NEW (v2)".
 
 ## The package
 
@@ -297,8 +298,9 @@ right part cut off.
 
 The firmware supports two LCD panels and decides which one is fitted by reading one pin at
 start-up. It reads the pin a few microseconds after switching it to input, before the line has
-reached its level. With the v1 screen it then picks the wrong panel: a column offset of 72 pixels
-and a contrast voltage that is too high. The Community Edition waits 50 ms before it reads the
+reached its level. With the v1 screen it then picks the wrong panel, the v2 screen's: a column
+offset of 72 pixels and a contrast voltage that is too high. (The v2 screen is the one whose picture
+starts further right; the pin reads low there for good.) The Community Edition waits 50 ms before it reads the
 pin. Confirmed on a real inverter: the same device shows a normal picture with the fixed image.
 More in [firmware/gcc/README.md](../firmware/gcc/README.md).
 

@@ -1,6 +1,7 @@
 /* 0x572F8 - pin functions (two key pin layouts, g_keyPinsAlt), pull modes off, GPIO directions
  * and initial levels; g_lcdPanelType (LCD panel variant) = !P0.6 */
 #include "LPC17xx.h"
+#include "me3k_enums.h"
 
 extern uint8_t g_keyPinsAlt, g_lcdPanelType;
 
@@ -98,9 +99,9 @@ void Gpio_Init(void)
 #ifndef __CC_ARM
 	/* Bug of the original, fixed in the Community Edition. P0.6 (LCD /RD) selects the LCD
 	 * panel variant. The original reads it about 3 us after switching it to input, with only
-	 * the internal pull-up raising the line. On V1 hardware the line is still low then and
-	 * the wrong variant is chosen: the picture sits 72 pixels to the right and the contrast
-	 * voltage is too high (screen almost black). Seen with the vendor's 3.x firmware and
+	 * the internal pull-up raising the line. On the old (v1) screen the line is still low then
+	 * and the new screen's variant is chosen: the picture sits 72 pixels to the right and the
+	 * contrast voltage is too high (screen almost black). Seen with the vendor's 3.x firmware and
 	 * with the first Community Edition build. Let the line settle first. */
 	{
 		extern void Delay1ms(void);
@@ -110,9 +111,9 @@ void Gpio_Init(void)
 	}
 #endif
 	if (LPC_GPIO0->FIOPIN & 0x40)
-		g_lcdPanelType = 0;
+		g_lcdPanelType = LCDPANEL_OLD_V1;
 	else
-		g_lcdPanelType = 1;
+		g_lcdPanelType = LCDPANEL_NEW_V2;
 	LPC_GPIO0->FIODIR |= 0x40;
 	LPC_GPIO0->FIODIR &= ~0x200000;
 }

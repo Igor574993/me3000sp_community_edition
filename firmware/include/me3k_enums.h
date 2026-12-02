@@ -95,6 +95,16 @@ enum {
 	DSPUPG_ERR_RECORD      = 8    /* a record was not acknowledged (4 tries) */
 };
 
+/* The inverter's screen: the LCD panel the firmware detects at start-up from P0.6 (Gpio_Init),
+ * g_lcdPanelType. There are two revisions, both "Hardware Version V1.00" for Sofar. The Community
+ * Edition shows which one under Community Extras -> Build Information ("HW revision"); Modbus
+ * holding register 0x1264 has the value. */
+enum {
+	LCDPANEL_OLD_V1 = 0,   /* P0.6 high: column offset 0, contrast value 0x18, bias 2 */
+	LCDPANEL_NEW_V2 = 1    /* P0.6 low: column offset 24 (the picture starts further right),
+	                          contrast value 0x37, bias 3 */
+};
+
 /* Modbus slave addresses with a fixed meaning (first byte of a request on RS485, UART3; UART0
  * takes requests for address 1 and MODBUS_ADDR_SOFAR). Both are accepted by every inverter, whatever
  * its own address g_modbusAddr.

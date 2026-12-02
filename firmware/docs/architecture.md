@@ -16,7 +16,8 @@ does. Names marked *likely* are not confirmed.
 `Reset_Handler` -> Arm C library `__main`/`__scatterload` -> `main`:
 1. reads and clears the reset source (`RSID`, `0x400FC180`), hardware set-up, reads configuration
    straps from GPIO port 0 (`0x2009C014` bits 19, 20, 21 -> `g_keyPinsAlt` `0x2007C06B`,
-   `g_rtcType` `0x2007C187`) and the LCD panel variant from P0.6 (`g_lcdPanelType`);
+   `g_rtcType` `0x2007C187`) and the LCD panel variant from P0.6 (`g_lcdPanelType`: 0 old
+   screen v1, 1 new screen v2);
 2. `OSInit`, then 9 tasks with `OSTaskCreate`;
 3. 5 mutexes with priority-inheritance priorities 0..4 (`g_mtx0`, `g_mtx1`, `g_mtxInternalLink`, `g_mtx3`, `g_mtx4`);
 4. `OSStart` (SysTick from the core clock, PendSV lowest priority).

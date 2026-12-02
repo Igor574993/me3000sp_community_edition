@@ -17,6 +17,11 @@
   causes) now serves the state text, the "Resume" line, the cell value next to the battery and the
   Modbus busy reasons.
 
+- **Build Information shows the screen revision**: "HW revision OLD (v1)" / "NEW (v2)", the LCD
+  panel the firmware detects at start-up from P0.6 (`g_lcdPanelType`; named `LCDPANEL_OLD_V1` /
+  `LCDPANEL_NEW_V2` in `include/me3k_enums.h`). The new screen is the one driven with the picture
+  offset of 24 columns.
+
 ### Fixed (bug of the original firmware)
 - **`MemFill` with a length of 0 filled 65,536 bytes** (it wrote before it tested the length) and
   overwrote the RAM behind the buffer. The one call that could pass 0 (reply to Modbus function

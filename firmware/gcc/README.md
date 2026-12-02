@@ -143,7 +143,9 @@ pre-flash review found, library and timing differences).
   the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
   vendor's 3.x firmware and with the first GCC build. The GCC build waits 50 ms (`Delay1ms` x
   50; the first fixed build used 10 ms, which was enough on the inverter) before the read. Confirmed on
-  the inverter. The value can be read over RS485: Modbus holding register 0x1264.
+  the inverter. The value can be read over RS485: Modbus holding register 0x1264 (0 = old screen,
+  v1; 1 = new screen, v2: `LCDPANEL_OLD_V1` / `LCDPANEL_NEW_V2` in `include/me3k_enums.h`).
+  Community Extras -> Build Information shows it as "HW revision OLD (v1)" / "NEW (v2)".
 
 ## Before flashing
 What the application and the boot loader share (the boot loader itself is not in the firmware

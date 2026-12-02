@@ -2230,6 +2230,7 @@ void CE_Timing_Failed(void)
 extern void CE_BuildDate(char *out);         /* ce_banner.c */
 extern const uint8_t k_fwVersion[4];         /* "V360": the vendor version this is built from */
 extern uint8_t g_versionDigits[8];           /* versions the two DSPs report at start-up, 4 + 4 characters */
+extern uint8_t g_lcdPanelType;               /* the screen detected at start-up (src/nxp/gpio_init.c) */
 
 /* "V360" -> "V3.60"; anything that is not such a text -> "--" (no answer from the DSP yet) */
 static char *CE_VerText(char *p, const uint8_t *v)
@@ -2272,6 +2273,8 @@ static void CE_BuildInfo(void)
 	CE_Line(5, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
 	p = CE_VerText(CE_Str(line, "DSP versions "), g_versionDigits);
 	CE_Line(6, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
+	CE_Line(7, line, CE_Str(CE_Str(line, "HW revision  "),
+	                        g_lcdPanelType == LCDPANEL_OLD_V1 ? "OLD (v1)" : "NEW (v2)"));   /* the screen */
 	if (g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
 	    && (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4)))
 		LCD_DrawText(0, 8, "DSP version differs!", 0);
