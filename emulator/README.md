@@ -121,6 +121,11 @@ The Live data tab shows the work mode and the current command to the DSP.
   or, with "Cell voltages from the two sliders" on the Pylontech tab, the two sliders (mV). Use
   them to trip the Community Edition's per-cell protections (`Battery.cell_min_mv` / `cell_max_mv`
   in scripts).
+  Quick buttons: **Normal** (3300 / 3320 mV), **High cell** (the max limit + 50 mV: blocks charging),
+  **Low cell** (the min limit - 50 mV: blocks discharging). The limits are read from the running
+  Community Edition (defaults 3550 / 3145 mV otherwise); the protections must be switched on in
+  Community Extras. A block is released 15 minutes after the cell is back 100 mV inside its limit,
+  so after "Normal" it stays for that time.
 
 ## What you see
 First boot (blank EEPROM): "Set system time" -> country -> battery type (PYLON) -> Success.

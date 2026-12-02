@@ -26,5 +26,5 @@ send the Passive-mode commands Standby, Auto, Charge and Discharge with a power.
 shown decoded, including the new cell-protection reasons. A way to see how remote control
 behaves before you connect a real client.
 
-The Pylontech tab can now set the lowest and highest cell voltage by hand, so the cell
-protections can be tried as well.
+The Pylontech tab can now set the lowest and highest cell voltage by hand, with quick buttons
+Normal / High cell / Low cell, so the cell protections can be tried as well.

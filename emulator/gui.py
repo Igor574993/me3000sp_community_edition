@@ -266,6 +266,24 @@ class App:
         r += 1
         r = self._slider(batt, r, 'cmin', 'Lowest cell (mV)', 2500, 3700, 3300, self.apply_batt)
         r = self._slider(batt, r, 'cmax', 'Highest cell (mV)', 2500, 3700, 3320, self.apply_batt)
+        qf = ttk.Frame(batt)
+        qf.grid(row=r, column=0, columnspan=3, sticky='w', pady=(2, 4))
+        ttk.Label(qf, text='Quick:').pack(side='left')
+        for text, kind in (('Normal', 'normal'), ('High cell (trips charging)', 'high'),
+                           ('Low cell (trips discharging)', 'low')):
+            ttk.Button(qf, text=text, command=lambda k=kind: self.cell_preset(k)).pack(side='left', padx=2)
+        self._tooltip(qf, 'Sets the two sliders and switches them on:\n'
+                          '  Normal: 3300 / 3320 mV, inside the limits with room for the 100 mV release\n'
+                          '  High cell: highest = the firmware\'s max limit + 50 mV\n'
+                          '  Low cell: lowest = the firmware\'s min limit - 50 mV\n'
+                          'The limits are read from the running Community Edition (s_protMax / s_protMin,\n'
+                          'Community Extras -> Pylontech Protections); without one, the defaults 3550 / 3145.\n'
+                          'A block starts after 3 readings in a row and is released 15 minutes after the cell\n'
+                          'is back 100 mV inside its limit.')
+        r += 1
+        self.cell_info = ttk.Label(batt, text='')
+        self.cell_info.grid(row=r, column=0, columnspan=3, sticky='w')
+        r += 1
         self.b_online = tk.BooleanVar(value=True)
         self.b_can = tk.BooleanVar(value=True)
         self.b_485 = tk.BooleanVar(value=True)
@@ -842,6 +860,39 @@ class App:
         pm.grid_protect = self.grid_protect.get()
         m.dsp.params[0x39] = bytes((0, 0x80 if self.dsp_flag39.get() else 0))
         self.save_settings_soon()
+
+    CELL_NORMAL = (3300, 3320)
+    CELL_LIMITS_DEFAULT = (3550, 3145)      # max, min: the Community Edition's defaults (gcc/port/ce_menu.c)
+
+    def cell_limits(self):
+        """(max mV, min mV, protections on, from the firmware) of the running image"""
+        m = self.machine
+        a_max = m.syms.addr('s_protMax') if m else None
+        a_min = m.syms.addr('s_protMin') if m else None
+        a_on = m.syms.addr('s_protOn') if m else None
+        if a_max is None or a_min is None:
+            return self.CELL_LIMITS_DEFAULT + (None, False)
+        mx, mn = m.mem.read16(a_max), m.mem.read16(a_min)
+        if not (3000 <= mx <= 3800 and 2700 <= mn <= 3500):
+            return self.CELL_LIMITS_DEFAULT + (None, False)
+        return mx, mn, bool(m.mem.read8(a_on)) if a_on is not None else None, True
+
+    def cell_preset(self, kind):
+        mx, mn, on, fw = self.cell_limits()
+        lo, hi = self.CELL_NORMAL
+        if kind == 'high':
+            hi = mx + 50
+        elif kind == 'low':
+            lo = mn - 50
+        for name, val in (('cmin', lo), ('cmax', hi)):
+            self.vars[name].set(val)
+            self.slider_labels[name].config(text='%d' % val)
+        self.b_cells.set(True)
+        self.apply_batt()
+        where = 'set in the firmware' if fw else 'defaults (no Community Edition with cell protections)'
+        state = '' if on is None else (', protections ON' if on else
+                                        ', protections OFF: switch them on in Community Extras')
+        self.cell_info.config(text='Cells %d / %d mV.  Limits %d / %d mV, %s%s' % (lo, hi, mx, mn, where, state))
 
     def apply_batt(self):
         m = self.machine
