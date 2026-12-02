@@ -1049,6 +1049,8 @@ class App:
         tip = {}
 
         def show(e):
+            if tip.get('w'):                 # one tooltip only (a frame gets Enter again from its children)
+                return
             w = tk.Toplevel(widget)
             w.wm_overrideredirect(True)
             w.wm_geometry('+%d+%d' % (e.x_root + 12, e.y_root + 12))
@@ -1056,12 +1058,17 @@ class App:
                      font=('Segoe UI', 8)).pack()
             tip['w'] = w
 
-        def hide(e):
+        def hide(e=None):
             if tip.get('w'):
                 tip['w'].destroy()
                 tip['w'] = None
         widget.bind('<Enter>', show)
         widget.bind('<Leave>', hide)
+        # a click closes it too: a button keeps the pointer while it is pressed, and the tooltip of
+        # the frame around the quick buttons stayed on the screen after a click
+        widget.bind('<ButtonPress>', hide, add='+')
+        for child in widget.winfo_children():
+            child.bind('<ButtonPress>', hide, add='+')
 
     @staticmethod
     def _pwd(mem, addr):
