@@ -339,6 +339,36 @@ def cells(image):
     run(m, 15)
     check("impossible cell values are not believed", lim(m) == (50.0, 50.0), lim(m))
 
+    # reply to Sofar function 0x42 ("passive mode" command): data = <reasons> <result>
+    # result 0 accepted, 1 not in Passive, 3 busy; reasons 0x10 / 0x20 = cell protection high / low
+    def passive(m, fc, cmd, val):
+        r = ask(m, fc, cmd, val)
+        return (r[3], r[4]) if len(r) == 7 else None
+    PASSIVE_MODE = m.syms.addr("g_passive") + 1
+    m = start(image, lim_ee)
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)                # work mode Passive
+    ok = passive(m, 0x42, 0x102, 1000)
+    check("passive charge, cells fine: accepted, no cell reason", ok is not None and ok[1] == 0 and not ok[0] & 0x30, ok)
+    m.cell[1] = 3600
+    run(m, 15)
+    ch, dis, hb = passive(m, 0x42, 0x102, 1000), passive(m, 0x42, 0x101, 1000), passive(m, 0x49, 0x2201, 0x2202)
+    check("high cell blocks charging: a charge command is BUSY with reason 0x10, the mode is taken over",
+          ch is not None and ch[1] == 3 and ch[0] & 0x30 == 0x10, (ch, m.mem.read8(PASSIVE_MODE)))
+    check("... a discharge command is accepted, the heartbeat carries the reason too",
+          dis is not None and dis[1] == 0 and dis[0] & 0x30 == 0x10 and m.mem.read8(PASSIVE_MODE) == 1
+          and hb is not None and hb[0] & 0x30 == 0x10, (dis, hb))
+    m = start(image, lim_ee)
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    m.cell[0] = 3100
+    run(m, 15)
+    dis, ch = passive(m, 0x42, 0x101, 1000), passive(m, 0x42, 0x102, 1000)
+    check("low cell blocks discharging: a discharge command is BUSY with reason 0x20, a charge command accepted",
+          dis is not None and dis[1] == 3 and dis[0] & 0x30 == 0x20 and ch is not None and ch[1] == 0
+          and m.mem.read8(PASSIVE_MODE) == 2, (dis, ch))
+    m.mem.write8(m.syms.addr("g_storageMode"), 0)
+    np = passive(m, 0x42, 0x102, 1000)
+    check("not in Passive: result 1 as before", np is not None and np[1] == 1, np)
+
 
 # ---------------------------------------------------------------------------------- update
 def firmware_card(files):

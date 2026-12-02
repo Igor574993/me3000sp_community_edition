@@ -1013,6 +1013,21 @@ static volatile uint8_t s_idleForReset;      /* a restart is coming: 0 A to the 
 static volatile uint8_t s_pauseOn;           /* Pause Battery Current: 0 A to the DSPs */
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
 static volatile uint8_t s_protChgBlock, s_protDisBlock;
+
+/* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and
+ * for a BUSY answer to a charge / discharge command (src/app/passive_ctrl.c): the cell protection
+ * that blocks right now. The low-cell block does not apply in EPS operation, so it is not reported
+ * there either (the same rule as the home screen). */
+uint8_t CE_CellProtectBits(void)
+{
+	uint8_t r = 0;
+
+	if (s_protChgBlock)
+		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH;
+	if (s_protDisBlock && !CE_InEps())
+		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW;
+	return r;
+}
 static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
 static volatile uint8_t s_protCellSeen;
 static volatile uint8_t s_protChgCount, s_protDisCount;      /* readings over the limit in a row */

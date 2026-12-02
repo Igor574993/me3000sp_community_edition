@@ -7,6 +7,22 @@ Frame: `addr 42 CMDhi CMDlo VALhi VALlo CRChi CRClo`. `VAL` is a **signed** 16-b
 Reply: `addr 42 02 <state> <result> CRC CRC`, where `<state>` = status byte `0x10001518 >> 4`
 and `<result>` is the return code below. Address `0x88` gets no reply.
 
+Names of the values (`include/me3k_enums.h`, the same in the RS485 client `sofar_to_mqtt.ino`):
+
+| `<result>` | | `<state>` bit | |
+|---|---|---|---|
+| 0 `SOFAR_LO_BYTE_ACCEPT` | | 0x01 `..._CHARGE_ENABLED` | from the DSPs |
+| 1 `SOFAR_LO_BYTE_INVALID_MODE` | not in Passive | 0x02 `..._DISCHARGE_ENABLED` | from the DSPs |
+| 2 `SOFAR_LO_BYTE_CRC_FAIL` | | 0x04 `..._BAT_FULL_CHARGE_DISABLED` | from the DSPs (status bit 6) |
+| 3 `SOFAR_LO_BYTE_BUSY` | see `<state>` | 0x08 `..._BAT_EMPTY_DISCHARGE_DISABLED` | from the DSPs (status bit 7) |
+| 4 `SOFAR_LO_BYTE_INVALID_DATA` | | 0x10 `..._BAT_CELL_PROTECT_HIGH` | Community Edition: a cell protection blocks charging |
+| | | 0x20 `..._BAT_CELL_PROTECT_LOW` | Community Edition: a cell protection blocks discharging (not in EPS operation) |
+
+The bits are `SOFAR_BUSY_HI_BYTE_REASON_...`; they come with every reply, also with result 0. The
+Community Edition answers a charge command with 3 while its high-cell protection blocks, a
+discharge command while its low-cell protection blocks, and takes the mode over as for a full /
+empty battery (Sofar's firmware returned 0 in that case).
+
 ## Gate
 All commands except `0x104` and `0x2201` require `g_storageMode == 3` (inverter in **Passive**
 energy-storage mode), else result **1**. If `g_sysFlags.cmdBlocked` (byte `0x2007C14A` bit 5)

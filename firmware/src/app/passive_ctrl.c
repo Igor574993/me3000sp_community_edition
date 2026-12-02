@@ -71,6 +71,7 @@ extern uint16_t      g_dspDischargePowerW;   /* 0x2007C1E4 */
 extern int16_t       g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 extern void PassiveCmd104_Save(void);
+extern uint8_t CE_CellProtectBits(void);   /* gcc/port/ce_menu.c: cell protection blocking now */
 extern void PassiveCtrl_Snapshot(void);
 extern void EnergyMode_Run(void);
 extern uint8_t InternalLink_SendLocked(uint8_t id, uint8_t *data, uint8_t len);
@@ -85,12 +86,12 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 	{
 		if (g_storageMode != WORKMODE_PASSIVE)
 		{
-			ret = 1;
+			ret = SOFAR_LO_BYTE_INVALID_MODE;
 			return ret;
 		}
 		if (g_sysFlags.cmdBlocked)
 		{
-			ret = src ? 7 : 3;
+			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 			return ret;
 		}
 	}
@@ -106,13 +107,14 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		else
 		{
-			ret = src ? 3 : 4;
+			ret = src ? 3 : SOFAR_LO_BYTE_INVALID_DATA;
 		}
 		break;
-	case 0x101:     /* discharge */
-		if (g_invStatus.dischargeBlocked || g_sysFlags.dischargeBlocked)
+	case 0x101:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
+		if (g_invStatus.dischargeBlocked || g_sysFlags.dischargeBlocked
+		    || (CE_CellProtectBits() & SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW))   /* Community Edition */
 		{
-			ret = src ? 7 : 3;
+			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}
 		g_passive.mode = 1;
 		g_passive.ctrlState = 3;
@@ -125,10 +127,11 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			g_passive.powerW = 3000;
 		}
 		break;
-	case 0x102:     /* charge */
-		if (g_invStatus.chargeBlocked)
+	case 0x102:     /* charge; BUSY while it is not possible, the mode is taken over anyway */
+		if (g_invStatus.chargeBlocked
+		    || (CE_CellProtectBits() & SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH))   /* Community Edition */
 		{
-			ret = src ? 7 : 3;
+			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}
 		g_passive.mode = 2;
 		g_passive.ctrlState = 3;

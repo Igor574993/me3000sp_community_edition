@@ -95,6 +95,35 @@ enum {
 	DSPUPG_ERR_RECORD      = 8    /* a record was not acknowledged (4 tries) */
 };
 
+/* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):
+ * addr, fn, 02, <reasons>, <result>, CRC. The names are the ones of the RS485 client
+ * (sofar_to_mqtt.ino), which reads the two data bytes as hi = reasons, lo = result.
+ * Result (lo byte): what Sofar_ExecPassiveCmd returns for these functions (src = 0). Writes of the
+ * same commands as holding registers (function 0x10, src = 1) return Modbus exception codes
+ * instead (3, 7). */
+enum {
+	SOFAR_LO_BYTE_ACCEPT       = 0,
+	SOFAR_LO_BYTE_INVALID_MODE = 1,   /* the work mode is not Passive */
+	SOFAR_LO_BYTE_CRC_FAIL     = 2,
+	SOFAR_LO_BYTE_BUSY         = 3,   /* see the reasons in the hi byte */
+	SOFAR_LO_BYTE_INVALID_DATA = 4
+};
+
+/* Reasons (hi byte), sent with every reply. Bits 0..3 are the top half of status byte +0x42
+ * that the DSPs report (g_invStatus, src/app/ilink_exchange.c); the ARM firmware only passes
+ * them on. Bits 4..5 are the Community Edition's per-cell protections (gcc/port/ce_menu.c,
+ * CE_CellProtectBits): the battery's highest / lowest cell is beyond its limit, charging /
+ * discharging is blocked until it is back. Charge or discharge commands are then answered BUSY,
+ * as for a full / empty battery, and the mode is still taken over. */
+enum {
+	SOFAR_BUSY_HI_BYTE_REASON_CHARGE_ENABLED               = 0x01,
+	SOFAR_BUSY_HI_BYTE_REASON_DISCHARGE_ENABLED            = 0x02,
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_FULL_CHARGE_DISABLED     = 0x04,
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_EMPTY_DISCHARGE_DISABLED = 0x08,
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH        = 0x10,   /* Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW         = 0x20    /* Community Edition */
+};
+
 /* Constants of the RTOS and of FatFs, for the files that do not include their headers (the same
  * values as in ucos_ii.h and fatfs/ff.h; not for files that include ff.h). */
 #ifndef OS_TIMEOUT

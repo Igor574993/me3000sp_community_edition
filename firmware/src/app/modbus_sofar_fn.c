@@ -5,17 +5,20 @@
  * Matching notes: the explicit __nop() after the command call is in the original; the CRC local
  * is 'unsigned int' (crc >> 8 is LSR, not ASR). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 extern uint8_t Modbus_CrcMismatch(uint8_t *buf, uint8_t len);
 extern uint16_t Modbus_CRC16(uint8_t *puchMsg, uint8_t usDataLen);
 extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
 extern uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t flag);
+extern uint8_t CE_CellProtectBits(void);   /* gcc/port/ce_menu.c: reasons bits 4..5 */
 
 extern uint8_t g_oemTrina;      /* 1 = echo requests instead of answering */
 extern uint8_t g_invStatus[];    /* 0x100014D6 status block; byte [0x42] >> 4 is returned in replies */
 
 /* 0x00036C50 - FC 0x42 "passive mode": frame = addr 42 CMDhi CMDlo VALhi VALlo CRC CRC.
- * Reply: addr 42 02 <state> <result> CRC CRC (7 bytes). Used by Sofar2mqtt for
+ * Reply: addr 42 02 <reasons> <result> CRC CRC (7 bytes); the values are named in
+ * include/me3k_enums.h (SOFAR_LO_BYTE_*, SOFAR_BUSY_HI_BYTE_REASON_*). Used by Sofar2mqtt for
  * standby (0x0100), discharge (0x0101), charge (0x0102), auto (0x0103). */
 uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 {
@@ -27,7 +30,7 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 
 	if (Modbus_CrcMismatch(req, 6))
 	{
-		status = 2;
+		status = SOFAR_LO_BYTE_CRC_FAIL;
 	}
 	else
 	{
@@ -50,7 +53,7 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = g_invStatus[0x42] >> 4;
+	resp[3] = (g_invStatus[0x42] >> 4) | CE_CellProtectBits();   /* DSPs' reasons, Community Edition's cell protections */
 	resp[4] = status;
 	len = 7;
 	crc = Modbus_CRC16(resp, len - 2);
@@ -70,7 +73,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 
 	if (Modbus_CrcMismatch(req, 6))
 	{
-		status = 2;
+		status = SOFAR_LO_BYTE_CRC_FAIL;
 	}
 	else
 	{
@@ -89,7 +92,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = g_invStatus[0x42] >> 4;
+	resp[3] = (g_invStatus[0x42] >> 4) | CE_CellProtectBits();   /* DSPs' reasons, Community Edition's cell protections */
 	resp[4] = status;
 	crc = Modbus_CRC16(resp, 5);
 	resp[5] = crc >> 8;

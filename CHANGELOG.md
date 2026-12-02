@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+- **RS485 (Sofar function 0x42 "passive mode", 0x49 heartbeat): the cell protections are visible in
+  the reply.** While a cell protection blocks charging, a charge command is answered "busy" (3)
+  with the new reason bit 0x10; while one blocks discharging, a discharge command with 0x20. The
+  mode is taken over, as for a full or empty battery. Before, the inverter answered "accepted" and
+  then did not charge, without any hint. The two bits come with every reply. The values have
+  names in `firmware/include/me3k_enums.h`; the table is in `firmware/docs/passive_commands.md`.
+  A client that treats every "busy" to a charge command as a failure should accept these too.
+
 ### For developers
 - The initial decompilation (how the source was recovered from Sofar's image, up to 1.0) has its
   own section, [docs/initial_decompilation/](docs/initial_decompilation/README.md): the process
