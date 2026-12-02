@@ -21,6 +21,16 @@ the protection or the pause holds; it should accept these reasons like "battery 
 empty".
 The values: `firmware/docs/passive_commands.md`.
 
+## RS485: uptime, to notice a restart
+
+After a restart (power cut, update, the inverter's own daily restart) the inverter is in Passive
+mode with the command standby: the remote command is not saved. Two new read-only registers,
+0x1270 (high word) and 0x1271 (low word), hold the seconds since the inverter started. A client that
+reads them and sees the value go down knows the inverter restarted and can send its mode again at
+once, instead of waiting for its next routine repeat. Sofar's firmware answers these registers with
+an error, so a client also learns whether the inverter runs the Community Edition. The protocol in
+full: [rs485-modbus.md](rs485-modbus.md).
+
 ## Home screen: what a cell protection blocks
 
 While a [cell protection](pylontech-battery-protections.md) or *Pause Battery Current* holds the

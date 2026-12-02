@@ -1047,6 +1047,31 @@ static volatile uint8_t s_pauseOn;           /* Pause Battery Current: 0 A to th
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
 static volatile uint8_t s_protChgBlock, s_protDisBlock;
 
+/* Community Edition holding registers for Modbus_ReadHoldingReg (src/app/modbus_readholding.c):
+ * 0 and *val set, or 2 (illegal data address) for a register that is not one of ours. The uptime
+ * is latched when its high word is read, so a request for both words gets one value. */
+uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
+{
+	static uint32_t s_upLatch;
+	static uint8_t s_upLatched;
+	uint8_t latched = s_upLatched;
+
+	s_upLatched = 0;
+	switch (reg)
+	{
+	case CE_REG_UPTIME_HI:
+		s_upLatch = OSTime / OS_TICKS_PER_SEC;
+		s_upLatched = 1;
+		*val = (uint16_t)(s_upLatch >> 16);
+		return 0;
+	case CE_REG_UPTIME_LO:
+		*val = (uint16_t)(latched ? s_upLatch : OSTime / OS_TICKS_PER_SEC);
+		return 0;
+	default:
+		return 2;
+	}
+}
+
 /* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and
  * for a BUSY answer to a charge / discharge command (src/app/passive_ctrl.c): what the Community
  * Edition holds right now. The low-cell block does not apply in EPS operation, so it is not

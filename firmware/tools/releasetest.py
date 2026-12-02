@@ -188,6 +188,33 @@ def boot(image):
             check("Timing start minute after an update: %s" % ("repaired" if want else "%s has the fault" % name), back == want)
 
 
+def raw(m, q):
+    """one request as given (CRC added); the whole reply, whatever it is"""
+    m.modbus_tx.clear()
+    m.uart[3].feed(q + crc(q))
+    run(m, 1.2)
+    return bytes(m.modbus_tx)
+
+
+def uptime(m):
+    """Community Edition registers 0x1270 / 0x1271: seconds since the start (a client sees a restart)"""
+    secs = lambda: m.cpu.cycles / CCLK                           # emulated time since the start
+    r = ask(m, 3, 0x1270, 2)
+    up = struct.unpack(">I", r[3:7])[0] if len(r) == 9 else -1
+    check("uptime 0x1270 / 0x1271: seconds since the start", 0 < up and abs(up - secs()) <= 3, (r.hex(), round(secs(), 1)))
+    run(m, 5)
+    r = ask(m, 3, 0x1270, 2)
+    up2 = struct.unpack(">I", r[3:7])[0] if len(r) == 9 else -1
+    check("uptime goes on with the time", 5 <= up2 - up <= 8, (up, up2))
+    r = ask(m, 3, 0x1271, 1)
+    check("uptime low word alone", len(r) == 7 and abs(struct.unpack(">H", r[3:5])[0] - (secs() % 65536)) <= 3, r.hex())
+    a = m.mem.read8(m.syms.addr("g_modbusAddr"))
+    r = raw(m, struct.pack(">BBHHB", a, 0x10, 0x1270, 1, 2) + b"\0\0")
+    check("uptime is read only: a write gets exception 0x90 / 2", r[1:3] == b"\x90\x02", r.hex())
+    r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 3))
+    check("register after the uptime: exception 0x83 / 2", r[1:3] == b"\x83\x02", r.hex())
+
+
 # ----------------------------------------------------------------------------------- rs485
 def rs485(image):
     ee, _, _ = base_eeprom(image)
@@ -210,6 +237,9 @@ def rs485(image):
         check("Meter Control stored %02X / %02X: %s" % (main, copy, "slave answers" if want == OFF else "external meter, slave silent"),
               got == (want == OFF) and v == want and (e2[0x1307], e2[0x5307]) == (main, copy), (got, hex(v)))
     check("control: V3.60 is silent with FF / FF (updated from V3.40)", not answers(meter(V360, 0xFF, 0xFF)))
+    m = meter(V360, OFF, OFF)
+    r = raw(m, struct.pack(">BBHH", m.mem.read8(m.syms.addr("g_modbusAddr")), 3, 0x1270, 2))
+    check("control: V3.60 has no uptime register (exception 0x83 / 2)", r[1:3] == b"\x83\x02", r.hex())
     m = meter(image, 0xFF, 0xFF)
     check("heartbeat", len(ask(m, 0x49, 0x2201, 0x2202)) == 7)
     for reg, n in ((0x200, 86), (0x20D, 9), (0x210, 1), (0x255, 1), (0x200, 1), (0x200, 43)):
@@ -218,6 +248,7 @@ def rs485(image):
     check("read beyond the last register: no answer", not ask(m, 3, 0x200, 87))
     ok = sum(answers(m) for _ in range(40))
     check("40 requests one after the other", ok == 40, ok)
+    uptime(m)
     check("not in Passive mode: command refused with 1", ask(m, 0x42, 0x103, 0)[4:5] == b"\1")
     m.mem.write8(m.syms.addr("g_storageMode"), 3)
     run(m, 2)

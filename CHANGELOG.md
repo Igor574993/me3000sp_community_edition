@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Changed
+- **RS485: uptime registers 0x1270 / 0x1271** (function 0x03, read only): the seconds since the
+  inverter started, 32 bits. A client that sees the value go down knows the inverter restarted and
+  its passive mode is standby again (it is not saved; Sofar's design), and can send its mode at once.
+  Sofar's firmware answers these registers with exception 2. Names `CE_REG_UPTIME_HI` / `_LO` in
+  `firmware/include/me3k_enums.h`; [docs/rs485-modbus.md](docs/rs485-modbus.md). Release test checks.
+
 - **RS485 (Sofar function 0x42 "passive mode", 0x49 heartbeat): the cell protections and Pause
   Battery Current are visible in the reply.** While a cell protection blocks charging, a charge
   command is answered "busy" (3) with the new reason bit 0x10; while one blocks discharging, a

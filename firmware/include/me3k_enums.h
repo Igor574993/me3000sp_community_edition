@@ -163,13 +163,25 @@ enum {
 /* Modbus slave addresses with a fixed meaning (first byte of a request on RS485, UART3; UART0
  * takes requests for address 1 and MODBUS_ADDR_SOFAR). Both are accepted by every inverter, whatever
  * its own address g_modbusAddr.
- * - MODBUS_ADDR_BROADCAST: the Modbus broadcast; requests are carried out, not answered.
- * - MODBUS_ADDR_SOFAR: Sofar's service address. Most requests are carried out without a reply
- *   (functions 0x42 / 0x49 passive mode, 0x10 register writes, reads of registers above 0x1000);
- *   the service functions take only this address (0x01 DSP link commands, setting the clock). */
+ * - MODBUS_ADDR_BROADCAST: the Modbus broadcast. Requests are carried out; 0x10 register writes and
+ *   reads of registers above 0x1000 are not answered, most other functions still reply.
+ * - MODBUS_ADDR_SOFAR: Sofar's service address. As the broadcast, and the passive-mode functions
+ *   0x42 / 0x49 are not answered either; the service functions take only this address (0x01 DSP
+ *   link commands, setting the clock). docs/rs485-modbus.md. */
 enum {
 	MODBUS_ADDR_BROADCAST = 0x00,
 	MODBUS_ADDR_SOFAR     = 0x88
+};
+
+/* Community Edition holding registers (read with function 0x03 from the own address; Sofar's
+ * firmware answers them with exception 0x83, code 2). docs/rs485-modbus.md.
+ * - CE_REG_UPTIME_HI / _LO: seconds since the ARM started, 32 bits (OSTime / OS_TICKS_PER_SEC,
+ *   wraps after 497 days). A client that sees it go down knows the inverter restarted and the
+ *   passive mode is standby again. Reading _HI latches the value; _LO read next returns its low
+ *   half, so both in one request never tear. */
+enum {
+	CE_REG_UPTIME_HI = 0x1270,
+	CE_REG_UPTIME_LO = 0x1271
 };
 
 /* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):

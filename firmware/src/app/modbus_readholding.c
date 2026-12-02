@@ -22,6 +22,7 @@ extern u16 g_mbInfoRegs[];
 extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;
 extern u16 maybe_TimingCfg_GetValue(u8 idx);
 extern u16 TouEdit_FieldToReg(u8 idx);
+extern u8 CE_ReadHoldingReg(u16 *val, u16 reg);   /* gcc/port/ce_menu.c */
 
 u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 {
@@ -202,7 +203,7 @@ u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 	case 0x1600:
 		break;
 	default:
-		r = 2;
+		r = CE_ReadHoldingReg(val, reg);   /* Community Edition registers (uptime), else 2 */
 		break;
 	}
 	return r;

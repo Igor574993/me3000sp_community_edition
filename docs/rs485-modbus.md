@@ -285,11 +285,28 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1261 | forced charge: 0x55 on, 0xAA off | saved |
 | 0x1262, 0x1263 | forced charge start / end time, `hh << 8 \| mm` | |
 | 0x1264 | front panel: 0 = HW sub-revision v1 (old), 1 = v2 (new); read only | |
+| 0x1270, 0x1271 | **[CE]** uptime: seconds since the start, 32 bits, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
 | 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
 | 0x1F00 | 0: mark the country setting invalid | |
 | 0x0438, 0x0439 | firmware update request | |
+
+### Community Edition registers
+
+**[CE]** Read with function 0x03 from the own address. Sofar's firmware answers them with
+exception `0x83`, code 2, so a client can tell whether the inverter runs the Community Edition.
+
+| Reg | Content | Name in the source |
+|---|---|---|
+| 0x1270 | uptime, high word | `CE_REG_UPTIME_HI` |
+| 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
+
+The uptime is the number of seconds since the ARM started (`OSTime / OS_TICKS_PER_SEC`); it wraps
+after 497 days. Read both registers in one request (`01 03 12 70 00 02 CRC`): reading 0x1270 latches
+the value, so the two halves always belong together. A value lower than the last one means the
+inverter restarted (power cut, update, its daily restart), and the passive mode is
+[standby again](#after-a-restart). Writing them gives exception `0x90`, code 2.
 
 ## Remote control: functions 0x42 and 0x49
 
@@ -401,6 +418,19 @@ this port (any function counts, not only the heartbeat). After the remote timeou
 timeout off. A client that controls the battery should send a heartbeat or a read at least every
 timeout / 2 (a read every few seconds is enough).
 
+### After a restart
+
+The passive mode is not saved: after every restart (power cut, firmware update, the inverter's own
+daily restart in standby or fault) the inverter is in the work mode Passive with the passive mode
+**standby**, set-points 0. This is Sofar's design (the state starts from the image's initial data).
+A client must send its mode again. It can see a restart from:
+
+- the uptime registers 0x1270 / 0x1271 going down **[CE]** (exact, any mode);
+- register 0x122F (control state) reading 3 while it last set auto (0): 3 is its value after a
+  restart. Works on Sofar's firmware too, but 3 also follows standby / charge / discharge commands,
+  and the remote timeout changes the mode without changing 0x122F;
+- reads failing for more than a few seconds and then working again (indirect).
+
 ### The same commands as registers
 
 Registers 0x1211..0x122F written with function 0x10 run the same commands; 0x1219..0x122F hold
@@ -460,6 +490,7 @@ Everything else on this port behaves as in Sofar's V3.60.
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since 1.2) |
 | Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
+| Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 
 The cell protections and the pause hold the battery current at 0 A through the battery limits;
 they are not a work mode and do not change the work mode register 0x1200. While the Community
