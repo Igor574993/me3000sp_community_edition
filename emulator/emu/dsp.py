@@ -32,6 +32,7 @@ class PowerModel:
         self.fault = [0, 0, 0, 0, 0]
         self.inv_temp = 35
         self.hs_temp = 41
+        self.want_w = 0
         self.batt_w = 0
         self.grid_w = 0
         self.pv_w = 0
@@ -133,6 +134,7 @@ class PowerModel:
             want = 0
         if battery.soc <= 5 and want < 0:
             want = 0
+        self.want_w = want                             # the direction it is told to run, before the limits
         bw = max(-dis_lim_w, min(chg_lim_w, want))
         bw = max(-3000, min(3000, bw))
         self.pv_w = pv
@@ -168,6 +170,11 @@ class PowerModel:
             return 2       # charging
         if self.batt_w < -20:
             return 4       # discharging
+        # 0 W: the state of the direction it is told to run. A limit of 0 A (battery, cell protection,
+        # Pause) does not change it: seen on an inverter, a passive charge command with the high cell
+        # blocked stays "Charge". Before, any 0 W was "Charge", also with discharging blocked.
+        if self.want_w < -20:
+            return 4
         return 2
 
 

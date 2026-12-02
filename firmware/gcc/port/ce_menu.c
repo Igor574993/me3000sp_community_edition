@@ -839,6 +839,32 @@ static void CE_Pyl_DrawPage(uint8_t page)
 
 static void CE_Home_DrawProt(void);
 static volatile uint8_t s_protChgBlock, s_protDisBlock;   /* cell protections, defined below */
+static volatile uint8_t s_pauseOn;                         /* Pause Battery Current, defined below */
+
+/* ---- what is blocked, and why: the one rule for the home screen and the Modbus replies ----
+ * A cell protection blocks charging (highest cell too high) or discharging (lowest cell too low);
+ * in EPS operation the low-cell block is not applied (it would cut the backup supply). Pause
+ * Battery Current holds both directions at 0 A. */
+static int CE_ChgBlockedByCell(void)
+{
+	return s_protChgBlock;
+}
+
+static int CE_DisBlockedByCell(void)
+{
+	return s_protDisBlock && !CE_InEps();
+}
+
+/* the cause shown with the state text: "paused", "high cell" / "low cell", or 0 = not blocked */
+static const char *CE_ChgBlockCause(void)
+{
+	return s_pauseOn ? "paused" : CE_ChgBlockedByCell() ? "high cell" : 0;
+}
+
+static const char *CE_DisBlockCause(void)
+{
+	return s_pauseOn ? "paused" : CE_DisBlockedByCell() ? "low cell" : 0;
+}
 
 /* Hook in Home_Draw (power flow page): one line under the battery arrow with the cell that
  * matters at the moment: while a cell protection blocks charging the highest cell voltage,
@@ -847,19 +873,22 @@ static volatile uint8_t s_protChgBlock, s_protDisBlock;   /* cell protections, d
  * frame 0x373; nothing is drawn without.
  * The text is 6 characters, "H3.23V" or "L3.21V", on text row 7 in columns 4..9: between
  * the battery symbol and the inverter box, whose bottom edge would cut the tops of wider text. */
+static char s_cellText[10];              /* "H3.23V" / "L3.21V" on the screen, "" = none (read by
+                                            firmware/tools/releasetest.py) */
+
 void CE_Home_DrawCell(void)
 {
 	static uint8_t shown;
 	uint8_t b[8], c[8];
-	char line[20];
+	char *line = s_cellText;
 	char *p;
 	int high;
 
 	if (g_bms.batteryType == BATTYPE_PYLON && s_pylAny && OSTime - s_pylTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
 	{
-		if (s_protChgBlock)
+		if (CE_ChgBlockedByCell())
 			high = 1;
-		else if (s_protDisBlock && !CE_InEps())  /* in EPS operation the low-cell block is not applied */
+		else if (CE_DisBlockedByCell())
 			high = 0;
 		else
 			high = CE_Pyl_Get(PF_356, c) && S16(c, 2) > 0;   /* charging */
@@ -871,10 +900,14 @@ void CE_Home_DrawCell(void)
 		LCD_DrawText(4, 7, line, 0);
 		shown = 1;
 	}
-	else if (shown)
+	else
 	{
-		LCD_DrawText(4, 7, "      ", 0);
-		shown = 0;
+		s_cellText[0] = 0;
+		if (shown)
+		{
+			LCD_DrawText(4, 7, "      ", 0);
+			shown = 0;
+		}
 	}
 	CE_Home_DrawProt();
 }
@@ -1022,9 +1055,9 @@ uint8_t CE_CellProtectBits(void)
 {
 	uint8_t r = 0;
 
-	if (s_protChgBlock)
+	if (CE_ChgBlockedByCell())
 		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH;
-	if (s_protDisBlock && !CE_InEps())
+	if (CE_DisBlockedByCell())
 		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW;
 	return r;
 }
@@ -1786,7 +1819,7 @@ static void CE_Home_DrawProt(void)
 	static uint8_t shown;                    /* row 1 is ours */
 	char line[40];
 	char *p;
-	uint8_t low = s_protDisBlock && !CE_InEps(), high = s_protChgBlock;   /* in EPS operation the low-cell block is not applied */
+	uint8_t low = CE_DisBlockedByCell(), high = CE_ChgBlockedByCell();
 	uint32_t since, left;
 	static uint8_t linkDown;                 /* refreshes in a row without the link to the DSPs */
 
@@ -1850,18 +1883,66 @@ static void CE_Home_DrawProt(void)
  * with every refresh.) Only in plain standby with the DSP link up: the original's countdown
  * and its "no communication" text stay as they are. The text is at most 19 characters, the
  * width the original clears before it draws, so nothing is left behind when this ends. */
+/* The state text with the cause of a block, for the state that goes in the blocked direction:
+ *   Standby (high cell) / Standby (low cell) / Standby (paused)
+ *   Charge (high cell)  / Charge (paused)        also for "Check charge"
+ *   Disch. (low cell)   / Disch. (paused)        also for "Check discharge"
+ * The DSPs decide the state, not the work mode: in Passive, Auto and Timing they often stay in
+ * Charge / Discharge at 0 A while a block holds. A state in the direction that is not blocked
+ * keeps its own text, as do EPS, a fault, the countdown in standby and "Communicate Fail".
+ * In standby the low cell comes first, as on the "Resume" line below. At most 19 characters,
+ * the width the original clears ("Discharge (low cell)" would be 20, hence "Disch."). The texts
+ * are English, like all texts of the Community Edition. 1 = line filled. */
+static int CE_BlockedStateText(char *line)
+{
+	const char *chg = CE_ChgBlockCause(), *dis = CE_DisBlockCause(), *state, *cause;
+	char *p;
+
+	if (!((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))       /* "Communicate Fail" */
+		return 0;
+	switch (g_invStatus.state)
+	{
+	case INVSTATE_STANDBY:
+		if (g_invStatus.wait != 0)                            /* the original's countdown */
+			return 0;
+		state = "Standby";
+		cause = dis ? dis : chg;
+		break;
+	case INVSTATE_CHECK_CHARGE:
+	case INVSTATE_CHARGE:
+		state = "Charge";
+		cause = chg;
+		break;
+	case INVSTATE_CHECK_DISCHARGE:
+	case INVSTATE_DISCHARGE:
+		state = "Disch.";
+		cause = dis;
+		break;
+	default:
+		return 0;
+	}
+	if (!cause)
+		return 0;
+	p = CE_Str(CE_Str(CE_Str(CE_Str(line, state), " ("), cause), ")");
+	p = CE_Pad(line, p, 19);                 /* covers a longer text drawn before */
+	*p = 0;
+	return 1;
+}
+
+static char s_stateText[20];             /* the blocked state text on the screen, "" = none (read by
+                                            firmware/tools/releasetest.py) */
+
 int CE_Home_StatusText(void)
 {
-	uint8_t low = s_protDisBlock && !CE_InEps(), high = s_protChgBlock;   /* in EPS operation the low-cell block is not applied */
-
 	static uint8_t own;                      /* row 0 shows a state text drawn here: state + 1 */
 	uint16_t state = g_invStatus.state;
 
-	CE_Reason_Update(low || high || s_pauseOn);
-	if (!low && !high && !s_pauseOn)
+	CE_Reason_Update(CE_ChgBlockCause() || CE_DisBlockCause());
+	if (!CE_ChgBlockCause() && !CE_DisBlockCause())
 	{
 		/* With a reason, draw the state here: the original would also clear one character of
 		 * the row below with every refresh, and the reason would flicker. */
+		s_stateText[0] = 0;
 		if (!s_reason)
 		{
 			own = 0;
@@ -1879,14 +1960,12 @@ int CE_Home_StatusText(void)
 		return 1;
 	}
 	own = 0;
-	if (g_invStatus.state != INVSTATE_STANDBY || g_invStatus.wait != 0 || !((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
-		return 0;
-	if (s_pauseOn)
+	if (!CE_BlockedStateText(s_stateText))
 	{
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "Standby (paused)   ", 0);
-		return 1;
+		s_stateText[0] = 0;
+		return 0;
 	}
-	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, low ? "Standby (low cell) " : "Standby (high cell)", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, s_stateText, 0);
 	return 1;
 }
 

@@ -11,6 +11,12 @@
   names in `firmware/include/me3k_enums.h`; the table is in `firmware/docs/passive_commands.md`.
   A client that treats every "busy" to a charge command as a failure should accept these too.
 
+- **Home screen: the state names the cause of a block in every state of the blocked direction**
+  ("Charge (high cell)", "Disch. (low cell)", "Standby (high cell)", "Charge (paused)"), not only in
+  Standby. One rule in `gcc/port/ce_menu.c` (`CE_ChgBlockedByCell`, `CE_DisBlockedByCell`, the
+  causes) now serves the state text, the "Resume" line, the cell value next to the battery and the
+  Modbus busy reasons.
+
 ### Fixed (bug of the original firmware)
 - **`MemFill` with a length of 0 filled 65,536 bytes** (it wrote before it tested the length) and
   overwrote the RAM behind the buffer. The one call that could pass 0 (reply to Modbus function
@@ -18,6 +24,10 @@
   fills the same bytes as before.
 
 ### Emulator
+- **The emulated DSP keeps the state of the direction it is told to run when the power is 0 W**
+  (a limit of 0 A, as during a cell protection). Before, any 0 W was "Charge", so in Auto mode a
+  blocked discharge showed "Charge". Seen on an inverter: a charge with the high cell blocked stays
+  "Charge".
 - **New tab "RS485 client"**: a simulated controller on the Modbus port (like Sofar2mqtt). It reads
   registers 0x200..0x255 every 5 s, sends the heartbeat (0x49) every 9 s and the Passive-mode
   commands (0x42: standby, auto, charge, discharge with a power), and shows the decoded answers

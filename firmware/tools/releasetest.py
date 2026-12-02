@@ -307,6 +307,18 @@ def battery(image):
     alive(m, "paused")
 
 
+def state_text(m):
+    """the state text the Community Edition draws in row 0 while a block holds ("" = the original's)"""
+    a = m.syms.addr("s_stateText")
+    return bytes(m.mem.read8(a + i) for i in range(20)).split(b"\0")[0].decode("ascii", "replace").rstrip()
+
+
+def cell_text(m):
+    """the cell voltage drawn next to the battery: "H3.60V" / "L3.10V" ("" = none)"""
+    a = m.syms.addr("s_cellText")
+    return bytes(m.mem.read8(a + i) for i in range(10)).split(b"\0")[0].decode("ascii", "replace").rstrip()
+
+
 def cells(image):
     ee, _, _ = base_eeprom(image)
     m = start(image, ee)
@@ -393,6 +405,8 @@ def cells(image):
     client(20)
     check("high cell: the protection stops charging", batt_w() == 0 and m.mem.read8(m.syms.addr("s_protChgBlock")) == 1,
           (batt_w(), lim(m)))
+    check("... the home screen says \"Charge (high cell)\", next to the battery the highest cell",
+          state_text(m) == "Charge (high cell)" and cell_text(m) == "H3.60V", (state_text(m), cell_text(m)))
     c.command(rc.CMD_CHARGE, 1000)
     client(3)
     res = c.last_cmd[2] if c.last_cmd else None
@@ -404,7 +418,46 @@ def cells(image):
     client(20)                                                   # hold time over: no new command
     check("the cell recovers: the inverter charges again by itself, without a new command",
           batt_w() == 1000 and c.failed == 0, (batt_w(), c.failed, c.last_error))
+    check("... and the home screen shows the plain state again", state_text(m) == "", state_text(m))
     alive(m, "RS485 client and cell protection")
+
+    # Auto mode, no PV, the house draws from the battery, the lowest cell goes too low: the screen
+    # must say so steadily (not flip to "Charge" at 0 W) and show the lowest cell next to the battery
+    m = start(image, lim_ee)
+    m.dsp.model.pv_override = 0
+    m.dsp.model.load_w = 800
+    run(m, 10)
+    m.cell[0] = 3100
+    run(m, 12)
+    samples = set()
+    for i in range(30):
+        run(m, 1)
+        samples.add((state_text(m), cell_text(m)[:1]))
+    check("Auto, house load, low cell: steadily \"Disch. (low cell)\", next to the battery the lowest cell (L)",
+          samples == {("Disch. (low cell)", "L")}, sorted(samples))
+
+    # the state text for every state the DSPs can report while the low cell blocks discharging
+    m = start(image, lim_ee)
+    m.cell[0] = 3100
+    run(m, 15)
+    seen, cells_seen = {}, set()
+    for st in (4, 3, 2, 0):
+        m.dsp.model.state = st
+        run(m, 3)
+        seen[st] = state_text(m)
+        cells_seen.add(cell_text(m)[:1])
+    m.dsp.model.state = 5
+    run(m, 3)
+    seen[5] = state_text(m)
+    m.dsp.model.state = None
+    check("low cell: Discharge / Check discharge -> \"Disch. (low cell)\", Standby -> \"Standby (low cell)\", "
+          "Charge and EPS keep their own text",
+          seen == {4: "Disch. (low cell)", 3: "Disch. (low cell)", 2: "", 0: "Standby (low cell)", 5: ""}, seen)
+    check("low cell: next to the battery always the lowest cell (L), in every state but EPS", cells_seen == {"L"}, cells_seen)
+    m = start(image, put(lim_ee, 0x3E30, PAUSE))
+    m.dsp.model.state = 2
+    run(m, 3)
+    check("paused: Charge -> \"Charge (paused)\"", state_text(m) == "Charge (paused)", state_text(m))
 
 
 # ---------------------------------------------------------------------------------- update

@@ -17,6 +17,18 @@ A client that treats every "busy" answer to a charge command as a failure will n
 the protection holds; it should accept these two reasons like "battery full" / "battery empty".
 The values: `firmware/docs/passive_commands.md`.
 
+## Home screen: what a cell protection blocks
+
+While a [cell protection](pylontech-battery-protections.md) or *Pause Battery Current* holds the
+battery, the state at the top now names the cause in every state that goes in the blocked
+direction, in every work mode: "Charge (high cell)", "Disch. (low cell)", "Standby (high cell)",
+"Charge (paused)" and so on. Before, only "Standby" got the cause, and the inverter could show
+"Charge" while charging was blocked. A state in the direction that is not blocked keeps its own
+text. Next to the battery the cell the block waits for: the highest (H) or the lowest (L).
+
+![Charging blocked by the high cell](img/upcoming/home_blocked_charge.png)
+![Discharging blocked by the low cell](img/upcoming/home_blocked_discharge.png)
+
 ## Emulator: an RS485 client to try remote control
 
 The emulator (`ME3000SP_CE_v<version>_emulator.zip`) has a new tab, "RS485 client". It plays a

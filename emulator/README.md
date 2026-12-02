@@ -96,6 +96,9 @@ whatever work mode produced it (Auto, Time of use, Timing, Passive, Peak shaving
 | 3 charge | battery charges at the commanded W (from the grid if PV is short), state 2 |
 | 0 auto | battery takes PV - load - offset (offset sign is an assumption), state 2/4 |
 
+At 0 W (a limit of 0 A from the battery, a cell protection or Pause) the state stays that of the
+direction it is told to run: 4 while it should discharge, else 2.
+
 PV follows the time of day (or a fixed value), the grid takes the rest. The state can be forced
 and fault words injected.
 
