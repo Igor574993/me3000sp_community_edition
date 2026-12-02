@@ -27,7 +27,14 @@ direction, in every work mode: "Charge (high cell)", "Disch. (low cell)", "Stand
 text. Next to the battery the cell the block waits for: the highest (H) or the lowest (L).
 
 ![Charging blocked by the high cell](img/upcoming/home_blocked_charge.png)
+
+A charge command over RS485 in Passive mode while the highest cell is at 3.60 V: the battery stays
+at 0 W, the house takes its 0.8 kW from the grid.
+
 ![Discharging blocked by the low cell](img/upcoming/home_blocked_discharge.png)
+
+Auto mode at night with the lowest cell at 3.10 V: the battery would cover the house, the
+protection keeps it at 0 W.
 
 ## Emulator: an RS485 client to try remote control
 
