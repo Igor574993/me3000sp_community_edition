@@ -11,7 +11,7 @@ extern uint8_t Modbus_CrcMismatch(uint8_t *buf, uint8_t len);
 extern uint16_t Modbus_CRC16(uint8_t *puchMsg, uint8_t usDataLen);
 extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
 extern uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t flag);
-extern uint8_t CE_CellProtectBits(void);   /* gcc/port/ce_menu.c: reasons bits 4..5 */
+extern uint8_t CE_PassiveReasonBits(void);   /* passive_ctrl.c: reason bits 4..6 */
 
 extern uint8_t g_oemTrina;      /* 1 = echo requests instead of answering */
 extern uint8_t g_invStatus[];    /* 0x100014D6 status block; byte [0x42] >> 4 is returned in replies */
@@ -53,7 +53,7 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = (g_invStatus[0x42] >> 4) | CE_CellProtectBits();   /* DSPs' reasons, Community Edition's cell protections */
+	resp[3] = (g_invStatus[0x42] >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
 	resp[4] = status;
 	len = 7;
 	crc = Modbus_CRC16(resp, len - 2);
@@ -92,7 +92,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = (g_invStatus[0x42] >> 4) | CE_CellProtectBits();   /* DSPs' reasons, Community Edition's cell protections */
+	resp[3] = (g_invStatus[0x42] >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
 	resp[4] = status;
 	crc = Modbus_CRC16(resp, 5);
 	resp[5] = crc >> 8;

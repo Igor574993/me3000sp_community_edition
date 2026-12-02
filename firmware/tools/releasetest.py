@@ -372,17 +372,24 @@ def cells(image):
     ch, dis, hb = passive(m, 0x42, 0x102, 1000), passive(m, 0x42, 0x101, 1000), passive(m, 0x49, 0x2201, 0x2202)
     check("high cell blocks charging: a charge command is BUSY with reason 0x10, the mode is taken over",
           ch is not None and ch[1] == 3 and ch[0] & 0x30 == 0x10, (ch, m.mem.read8(PASSIVE_MODE)))
-    check("... a discharge command is accepted, the heartbeat carries the reason too",
-          dis is not None and dis[1] == 0 and dis[0] & 0x30 == 0x10 and m.mem.read8(PASSIVE_MODE) == 1
-          and hb is not None and hb[0] & 0x30 == 0x10, (dis, hb))
+    check("... a discharge command is accepted without the high-cell reason (it does not hold discharging), "
+          "the heartbeat in discharge mode neither",
+          dis is not None and dis[1] == 0 and dis[0] & 0x70 == 0 and m.mem.read8(PASSIVE_MODE) == 1
+          and hb is not None and hb[0] & 0x70 == 0, (dis, hb))
+    passive(m, 0x42, 0x102, 1000)
+    hb = passive(m, 0x49, 0x2201, 0x2202)
+    sb = passive(m, 0x42, 0x100, 0x5555)
+    check("... in charge mode the heartbeat carries 0x10; a standby command carries no reason",
+          hb is not None and hb[0] & 0x70 == 0x10 and sb is not None and sb[1] == 0 and sb[0] & 0x70 == 0, (hb, sb))
     m = start(image, lim_ee)
     m.mem.write8(m.syms.addr("g_storageMode"), 3)
     m.cell[0] = 3100
     run(m, 15)
     dis, ch = passive(m, 0x42, 0x101, 1000), passive(m, 0x42, 0x102, 1000)
-    check("low cell blocks discharging: a discharge command is BUSY with reason 0x20, a charge command accepted",
-          dis is not None and dis[1] == 3 and dis[0] & 0x30 == 0x20 and ch is not None and ch[1] == 0
-          and m.mem.read8(PASSIVE_MODE) == 2, (dis, ch))
+    check("low cell blocks discharging: a discharge command is BUSY with reason 0x20, a charge command accepted "
+          "without the low-cell reason",
+          dis is not None and dis[1] == 3 and dis[0] & 0x70 == 0x20 and ch is not None and ch[1] == 0
+          and ch[0] & 0x70 == 0 and m.mem.read8(PASSIVE_MODE) == 2, (dis, ch))
     m.mem.write8(m.syms.addr("g_storageMode"), 0)
     np = passive(m, 0x42, 0x102, 1000)
     check("not in Passive: result 1 as before", np is not None and np[1] == 1, np)
@@ -474,6 +481,61 @@ def cells(image):
     m.dsp.model.state = 2
     run(m, 3)
     check("paused: Charge -> \"Charge (paused)\"", state_text(m) == "Charge (paused)", state_text(m))
+
+    # paused: Sofar's status line must not write into row 1 under "PAUSED" (it wrote its "*" / " "
+    # there with every refresh while the state was its own, e.g. a fault)
+    row1 = []
+
+    def watch(c):
+        if c.r[2] == 1:
+            row1.append(1)
+        return False
+    a = m.syms.addr("LCD_DrawTextAligned")
+    m.cpu.hooks[a] = watch
+    m.cpu.cache.pop(a, None)
+    m.dsp.model.state = 6
+    run(m, 3)
+    row1.clear()
+    run(m, 5)
+    del m.cpu.hooks[a]
+    m.cpu.cache.pop(a, None)
+    check("paused during a fault: Sofar's status line leaves row 1 to \"PAUSED\"", len(row1) == 0, len(row1))
+    m.dsp.model.state = None
+
+    # paused: the Modbus replies say so (reason 0x40), charge and discharge commands are BUSY
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    run(m, 2)
+    ch, dis, hb = passive(m, 0x42, 0x102, 1000), passive(m, 0x42, 0x101, 1000), passive(m, 0x49, 0x2201, 0x2202)
+    check("paused: CHARGE and DISCHARGE are BUSY [BAT_PAUSED], the heartbeat carries the reason",
+          ch is not None and ch[1] == 3 and ch[0] & 0x40 and dis is not None and dis[1] == 3 and dis[0] & 0x40
+          and hb is not None and hb[0] & 0x40, (ch, dis, hb))
+
+    # standby: a cell block is named only for the direction Sofar's energy manager asks for
+    def reason(m):
+        a = m.syms.addr("s_reasonLine")
+        return bytes(m.mem.read8(a + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace")
+    m = start(image, lim_ee)
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    passive(m, 0x42, 0x100, 0x5555)                              # Passive: standby command
+    m.cell[1] = 3600
+    run(m, 15)
+    m.dsp.model.state = 0
+    run(m, 3)
+    check("high cell, standby commanded: no \"Standby (high cell)\", Sofar's reason instead",
+          state_text(m) == "" and reason(m) == "Passive: standby command", (state_text(m), reason(m)))
+    passive(m, 0x42, 0x102, 1000)                                # charge commanded
+    run(m, 3)
+    check("high cell, charge commanded, Standby: \"Standby (high cell)\"", state_text(m) == "Standby (high cell)",
+          state_text(m))
+    m.dsp.model.state = None
+    m = start(image, lim_ee)                                     # Auto mode
+    m.cell[:] = 3100, 3600                                       # both blocks
+    run(m, 15)
+    m.dsp.model.state = 0
+    run(m, 3)
+    check("both blocks, Standby in Auto: \"Standby (low cell)\" and next to the battery the lowest cell (L)",
+          state_text(m) == "Standby (low cell)" and cell_text(m)[:1] == "L", (state_text(m), cell_text(m)))
+    m.dsp.model.state = None
 
 
 # ---------------------------------------------------------------------------------- update

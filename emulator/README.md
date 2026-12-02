@@ -179,7 +179,8 @@ nothing is sent while it is disconnected.
 - Remote control (function 0x42): Standby, Auto, Charge / Discharge with a power of 0..3000 W. The
   answer is shown decoded: ACCEPT, INVALID_MODE (the work mode is not Passive; set it in the menu),
   BUSY with its reasons (CHARGE_EN, DISCH_EN, BAT_FULL, BAT_EMPTY, and with a Community Edition from
-  1.4 BAT_CELL_HIGH / BAT_CELL_LOW while a cell protection blocks), INVALID_DATA.
+  1.4 BAT_CELL_HIGH / BAT_CELL_LOW while a cell protection blocks, BAT_PAUSED during Pause Battery
+  Current), INVALID_DATA.
 - The frames it sends and receives are listed with the emulated time. The Modbus address (default
   1) is the inverter's (Communication settings). With Meter Control on, the port polls an energy
   meter instead and does not answer: the tab then says "no answer".

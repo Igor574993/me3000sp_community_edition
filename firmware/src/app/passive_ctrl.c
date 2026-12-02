@@ -71,10 +71,35 @@ extern uint16_t      g_dspDischargePowerW;   /* 0x2007C1E4 */
 extern int16_t       g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 extern void PassiveCmd104_Save(void);
-extern uint8_t CE_CellProtectBits(void);   /* gcc/port/ce_menu.c: cell protection blocking now */
+extern uint8_t CE_BlockReasonBits(void);   /* gcc/port/ce_menu.c: what the Community Edition holds now */
 extern void PassiveCtrl_Snapshot(void);
 extern void EnergyMode_Run(void);
 extern uint8_t InternalLink_SendLocked(uint8_t id, uint8_t *data, uint8_t len);
+
+/* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to
+ * Sofar's functions 0x42 / 0x49 (modbus_sofar_fn.c): only the holds of the direction the passive
+ * mode asks for, after the command of this request. A hold of the other direction does not stop
+ * what the inverter is told to do, so it is not a reason. Outside the work mode Passive: none.
+ *   charge: high cell, pause   discharge: low cell, pause   auto, set-points: all   standby: none */
+uint8_t CE_PassiveReasonBits(void)
+{
+	uint8_t all = CE_BlockReasonBits();
+
+	if (g_storageMode != WORKMODE_PASSIVE)
+		return 0;
+	switch (g_passive.mode)
+	{
+	case 2:                                  /* charge */
+		return all & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED);
+	case 1:                                  /* discharge */
+		return all & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED);
+	case 3:                                  /* auto */
+	case 4:                                  /* set-points: either direction */
+		return all;
+	default:                                 /* standby */
+		return 0;
+	}
+}
 
 /* 0x0003A6D0 */
 uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
@@ -112,7 +137,8 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		break;
 	case 0x101:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
 		if (g_invStatus.dischargeBlocked || g_sysFlags.dischargeBlocked
-		    || (CE_CellProtectBits() & SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW))   /* Community Edition */
+		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW
+		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}
@@ -129,7 +155,8 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		break;
 	case 0x102:     /* charge; BUSY while it is not possible, the mode is taken over anyway */
 		if (g_invStatus.chargeBlocked
-		    || (CE_CellProtectBits() & SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH))   /* Community Edition */
+		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH
+		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}

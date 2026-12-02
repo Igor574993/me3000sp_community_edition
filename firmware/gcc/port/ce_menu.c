@@ -864,9 +864,10 @@ static int CE_AnyBlock(void)
 static char CE_BlockNow(char *line);
 
 /* Hook in Home_Draw (power flow page): one line under the battery arrow with the cell that
- * matters at the moment: while a cell protection blocks charging the highest cell voltage,
- * while one blocks discharging the lowest (the cell the block waits for); otherwise the highest
- * while the battery is charged and the lowest else. Only with a Pylontech battery that sends
+ * matters at the moment: the cell the block named in the state line waits for (the highest for
+ * the high cell, the lowest for the low cell); with no block named, the cell of a block that is
+ * active anyway (the high cell first); otherwise the highest while the battery is charged and
+ * the lowest else. Only with a Pylontech battery that sends
  * frame 0x373; nothing is drawn without.
  * The text is 6 characters, "H3.23V" or "L3.21V", on text row 7 in columns 4..9: between
  * the battery symbol and the inverter box, whose bottom edge would cut the tops of wider text. */
@@ -880,12 +881,14 @@ void CE_Home_DrawCell(void)
 	char *line = s_cellText;
 	char *p;
 	int high;
+	char now;
 
 	if (g_bms.batteryType == BATTYPE_PYLON && s_pylAny && OSTime - s_pylTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
 	{
-		if (CE_ChgBlockedByCell())
+		now = CE_BlockNow(0);                /* the block the state line names, if any */
+		if (now == 'H' || (now != 'L' && CE_ChgBlockedByCell()))
 			high = 1;
-		else if (CE_DisBlockedByCell())
+		else if (now == 'L' || CE_DisBlockedByCell())
 			high = 0;
 		else
 			high = CE_Pyl_Get(PF_356, c) && S16(c, 2) > 0;   /* charging */
@@ -1045,10 +1048,11 @@ static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFA
 static volatile uint8_t s_protChgBlock, s_protDisBlock;
 
 /* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and
- * for a BUSY answer to a charge / discharge command (src/app/passive_ctrl.c): the cell protection
- * that blocks right now. The low-cell block does not apply in EPS operation, so it is not reported
- * there either (the same rule as the home screen). */
-uint8_t CE_CellProtectBits(void)
+ * for a BUSY answer to a charge / discharge command (src/app/passive_ctrl.c): what the Community
+ * Edition holds right now. The low-cell block does not apply in EPS operation, so it is not
+ * reported there either (the same rule as the home screen). Pause Battery Current holds both
+ * directions; it cannot be switched on in EPS operation, and EPS is off while it holds. */
+uint8_t CE_BlockReasonBits(void)
 {
 	uint8_t r = 0;
 
@@ -1056,6 +1060,8 @@ uint8_t CE_CellProtectBits(void)
 		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH;
 	if (CE_DisBlockedByCell())
 		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW;
+	if (s_pauseOn)
+		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED;
 	return r;
 }
 static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
@@ -1593,12 +1599,7 @@ void CE_Prot_Clamp(void)
 	s_disZeroNow = forced;
 }
 
-/* -- on the home screen (power flow page) --
- * While a block is active, text row 1 (free in the original, under the state text) says when
- * it ends:   Resume: >3.245V, 12m     (lowest cell, discharging blocked)
- *            Resume: <3.450V, 12m     (highest cell, charging blocked)
- * and, when the inverter is in standby because of it, the state text in row 0 becomes
- * "Standby (low cell)" / "Standby (high cell)". Both rows are given back when the block ends. */
+/* -- on the home screen (power flow page): see "the home screen while the battery is held" below -- */
 extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;   /* state 0 = standby; wait != 0: the
                                                  original shows a countdown there */
 
@@ -1880,24 +1881,38 @@ static void CE_Home_DrawProt(void)
 	shown = 1;
 }
 
-/* Hook at the start of Home_DrawStatus: 1 = the state text has been drawn here and the
- * original must not draw its own. (Drawing "Standby" first and this text over it flickered
- * with every refresh.) Only in plain standby with the DSP link up: the original's countdown
- * and its "no communication" text stay as they are. The text is at most 19 characters, the
- * width the original clears before it draws, so nothing is left behind when this ends. */
+/* ---- the home screen while the battery is held ----
+ *
+ * Pause Battery Current and the cell protections hold the battery (chapters above). Three places
+ * of the power-flow page say so, all from the same decision, CE_BlockNow:
+ *   row 0, the state (CE_Home_StatusText, hook at the start of Sofar's Home_DrawStatus):
+ *       "Charge (high cell)", "Disch. (low cell)", "Standby (paused)" ... for the block that applies
+ *       to what the inverter does now; otherwise Sofar's own text, or with a reason (CE_Reason_Find)
+ *       Sofar's state drawn here;
+ *   row 1 (CE_Home_DrawProt, called from CE_Home_DrawCell): in this order "Run firmware update
+ *       again" (no link to the DSPs), "PAUSED (Comm.Extras)", the "Resume: >3.245V, 12m" of that
+ *       block, a reason; Sofar's status line leaves the row alone meanwhile (CE_Row1InUse);
+ *   next to the battery (CE_Home_DrawCell): the cell that block waits for (H / L); with no block
+ *       named, the cell of an active block anyway (high first), else the one of the current
+ *       direction.
+ * A block of the direction the inverter does not go in is not mentioned in rows 0 and 1: it does
+ * not stop what the inverter is doing, and it comes back as soon as the inverter goes that way.
+ * The texts are English, like all texts of the Community Edition. */
+
 /* The block that applies to what the inverter does now: 'L' the low cell (discharging blocked),
- * 'H' the high cell (charging blocked), 'P' Pause, 0 none. It is the block of the direction the
- * state goes in: a block of the other direction does not stop what the inverter is doing, so the
- * screen does not mention it (it comes back as soon as the inverter goes that way).
- *   Standby (no countdown)        the low cell first, then the high cell (Pause: both)
+ * 'H' the high cell (charging blocked), 'P' Pause, 0 none.
  *   Check charge, Charge          the high cell
  *   Check discharge, Discharge    the low cell
+ *   Standby (no countdown)        Pause always; a cell block only for the direction Sofar's
+ *                                 energy manager asks for (maybe_g_dspCmdMode: charge -> the high
+ *                                 cell, discharge -> the low cell, auto -> the low cell first, then
+ *                                 the high cell; standby -> none, the inverter waits for another
+ *                                 reason, e.g. "Timing: outside windows", which CE_Reason_Find gives)
  *   EPS, fault, countdown, "Communicate Fail": none
  * The DSPs decide the state, not the work mode: in Passive, Auto and Timing they often stay in
  * Charge / Discharge at 0 A while a block holds.
  * line (may be 0): the state text for row 0, at most 19 characters, the width the original
- * clears ("Discharge (low cell)" would be 20, hence "Disch."): "Charge (high cell)",
- * "Disch. (low cell)", "Standby (paused)" ... English, like all texts of the Community Edition. */
+ * clears ("Discharge (low cell)" would be 20, hence "Disch."). */
 static char CE_BlockNow(char *line)
 {
 	char chg = s_pauseOn ? 'P' : CE_ChgBlockedByCell() ? 'H' : 0;
@@ -1914,7 +1929,16 @@ static char CE_BlockNow(char *line)
 		if (g_invStatus.wait != 0)                            /* the original's countdown */
 			return 0;
 		state = "Standby";
-		now = dis ? dis : chg;
+		if (s_pauseOn)
+			now = 'P';
+		else if (maybe_g_dspCmdMode == DSPCMD_CHARGE)
+			now = chg;
+		else if (maybe_g_dspCmdMode == DSPCMD_DISCHARGE)
+			now = dis;
+		else if (maybe_g_dspCmdMode == DSPCMD_AUTO)
+			now = dis ? dis : chg;
+		else
+			now = 0;                                          /* standby asked for */
 		break;
 	case INVSTATE_CHECK_CHARGE:
 	case INVSTATE_CHARGE:
@@ -1937,6 +1961,20 @@ static char CE_BlockNow(char *line)
 		*p = 0;
 	}
 	return now;
+}
+
+/* 1 = row 1 shows a text of the Community Edition (see CE_Home_DrawProt): called by Sofar's
+ * Home_DrawStatus, which otherwise writes its "*" / " " into the middle of row 1 with every
+ * refresh (made one character of our text flicker; measured in the emulator: pause during a
+ * fault). Called after CE_Home_StatusText, so s_reason is up to date. */
+int CE_Row1InUse(void)
+{
+	char now;
+
+	if (s_pauseOn || s_reason)
+		return 1;
+	now = CE_BlockNow(0);
+	return now == 'L' || now == 'H';
 }
 
 static char s_stateText[20];             /* the blocked state text on the screen, "" = none (read by

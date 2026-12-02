@@ -133,17 +133,22 @@ enum {
 
 /* Reasons (hi byte), sent with every reply. Bits 0..3 are the top half of status byte +0x42
  * that the DSPs report (g_invStatus, src/app/ilink_exchange.c); the ARM firmware only passes
- * them on. Bits 4..5 are the Community Edition's per-cell protections (gcc/port/ce_menu.c,
- * CE_CellProtectBits): the battery's highest / lowest cell is beyond its limit, charging /
- * discharging is blocked until it is back. Charge or discharge commands are then answered BUSY,
- * as for a full / empty battery, and the mode is still taken over. */
+ * them on. Bits 4..6 are the Community Edition's (gcc/port/ce_menu.c, CE_BlockReasonBits): its
+ * per-cell protections (the battery's highest / lowest cell is beyond its limit, charging /
+ * discharging is blocked until it is back) and Pause Battery Current (both directions held at
+ * 0 A). Charge or discharge commands in a held direction are then answered BUSY, as for a full /
+ * empty battery, and the mode is still taken over. These three bits are sent only for a hold of
+ * the direction the passive mode asks for (after the command of the request), and only in the
+ * work mode Passive: charge -> HIGH / PAUSED, discharge -> LOW / PAUSED, auto -> all, standby ->
+ * none (src/app/passive_ctrl.c, CE_PassiveReasonBits). */
 enum {
 	SOFAR_BUSY_HI_BYTE_REASON_CHARGE_ENABLED               = 0x01,
 	SOFAR_BUSY_HI_BYTE_REASON_DISCHARGE_ENABLED            = 0x02,
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_FULL_CHARGE_DISABLED     = 0x04,
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_EMPTY_DISCHARGE_DISABLED = 0x08,
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH        = 0x10,   /* Community Edition */
-	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW         = 0x20    /* Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW         = 0x20,   /* Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED                   = 0x40    /* Community Edition */
 };
 
 /* Constants of the RTOS and of FatFs, for the files that do not include their headers (the same

@@ -17,7 +17,7 @@ extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv)
 extern void BinToBcd16(u8 *dst, u8 *v);
 
 #ifndef __CC_ARM
-extern int CE_Home_StatusText(void);
+extern int CE_Home_StatusText(void), CE_Row1InUse(void);
 #endif
 void Home_DrawStatus(void)
 {
@@ -70,6 +70,12 @@ void Home_DrawStatus(void)
 	case INVSTATE_FAULT: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[8][g_language], 0); break;
 	case INVSTATE_PERMANENT: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[9][g_language], 0); break;
 	}
+#ifndef __CC_ARM
+	/* Community Edition: row 1 shows its own text (pause, Resume, a reason); the mark below would
+	 * overwrite its middle character with every refresh */
+	if (CE_Row1InUse())
+		return;
+#endif
 	if ((g_dspParam39 & 0x80) == 0x80)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, "*", 0);
 	else

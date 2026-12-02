@@ -3,19 +3,24 @@
 ## Unreleased
 
 ### Changed
-- **RS485 (Sofar function 0x42 "passive mode", 0x49 heartbeat): the cell protections are visible in
-  the reply.** While a cell protection blocks charging, a charge command is answered "busy" (3)
-  with the new reason bit 0x10; while one blocks discharging, a discharge command with 0x20. The
-  mode is taken over, as for a full or empty battery. Before, the inverter answered "accepted" and
-  then did not charge, without any hint. The two bits come with every reply. The values have
-  names in `firmware/include/me3k_enums.h`; the table is in `firmware/docs/passive_commands.md`.
-  A client that treats every "busy" to a charge command as a failure should accept these too.
+- **RS485 (Sofar function 0x42 "passive mode", 0x49 heartbeat): the cell protections and Pause
+  Battery Current are visible in the reply.** While a cell protection blocks charging, a charge
+  command is answered "busy" (3) with the new reason bit 0x10; while one blocks discharging, a
+  discharge command with 0x20; during the pause both with 0x40. The mode is taken over, as for a
+  full or empty battery. Before, the inverter answered "accepted" and then did not charge, without
+  any hint. The bits only come for the direction the passive mode asks for (charge: 0x10 / 0x40,
+  discharge: 0x20 / 0x40, auto: all, standby: none). The values have names in
+  `firmware/include/me3k_enums.h`; the table is in `firmware/docs/passive_commands.md`. A client
+  that treats every "busy" to a charge command as a failure should accept these too.
 
 - **Home screen: the state names the cause of a block in every state of the blocked direction**
   ("Charge (high cell)", "Disch. (low cell)", "Standby (high cell)", "Charge (paused)"), not only in
   Standby. One rule in `gcc/port/ce_menu.c` (`CE_ChgBlockedByCell`, `CE_DisBlockedByCell`, the
   causes) now serves the state text, the "Resume" line, the cell value next to the battery and the
-  Modbus busy reasons. The "Resume" line, like the cause in the state text, only appears while the
+  Modbus busy reasons. In Standby a cell block is named only if it blocks the direction Sofar's
+  energy manager asks for; otherwise Sofar's reason ("Timing: outside windows") shows. Sofar's
+  status line no longer writes its "*" into row 1 while that row shows the Community Edition's
+  text (one character flickered). The "Resume" line, like the cause in the state text, only appears while the
   inverter goes the blocked way (not while it charges with discharging blocked); with both blocks
   it names the one of the current direction.
 

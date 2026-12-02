@@ -24,7 +24,7 @@ COMMANDS = {CMD_STANDBY: 'STANDBY', CMD_DISCHARGE: 'DISCHARGE', CMD_CHARGE: 'CHA
 
 RESULTS = {0: 'ACCEPT', 1: 'INVALID_MODE (not in Passive)', 2: 'CRC_FAIL', 3: 'BUSY', 4: 'INVALID_DATA'}
 REASONS = ((0x01, 'CHARGE_EN'), (0x02, 'DISCH_EN'), (0x04, 'BAT_FULL'), (0x08, 'BAT_EMPTY'),
-           (0x10, 'BAT_CELL_HIGH'), (0x20, 'BAT_CELL_LOW'))
+           (0x10, 'BAT_CELL_HIGH'), (0x20, 'BAT_CELL_LOW'), (0x40, 'BAT_PAUSED'))
 
 REG_FIRST, REG_COUNT = 0x200, 0x56          # 0x200..0x255, as the client reads them in one request
 RUN_STATES = {0: 'Wait', 1: 'Check charge', 2: 'Charge', 3: 'Check discharge', 4: 'Discharge', 5: 'EPS',
