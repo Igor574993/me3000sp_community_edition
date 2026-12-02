@@ -53,6 +53,9 @@
   trips and releases.
 
 ### For developers
+- **`releasetest.py` runs several groups in parallel** (`--jobs N`, default the number of cores, at
+  most 4), and the long cells group is split: `cells` (the protection, the Modbus replies) and
+  `display` (the home screen, the pause).
 - The initial decompilation (how the source was recovered from Sofar's image, up to 1.0) has its
   own section, [docs/initial_decompilation/](docs/initial_decompilation/README.md): the process
   step by step, every tool, the compiler rules, the GCC port of 1.0. Its tools moved to

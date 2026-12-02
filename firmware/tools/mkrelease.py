@@ -350,7 +350,7 @@ def tests(image, emu, jobs):
         ok = code == 0 and png.exists() and png.stat().st_size > 1500 and "reboots 0" in out
         return "emulator", (0 if ok else code or 1, "PASS  the emulator ZIP runs on its own\n" if ok else out + "\nFAIL  the emulator ZIP runs on its own\n")
     with cf.ThreadPoolExecutor(max(1, jobs)) as ex:
-        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in ("cells", "update", "battery", "rs485", "boot")]]
+        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in ("cells", "display", "update", "battery", "rs485", "boot")]]
     r = []
     for g, (code, out) in done:
         n, bad = len(re.findall(r"^PASS", out, re.M)), re.findall(r"^FAIL.*", out, re.M)

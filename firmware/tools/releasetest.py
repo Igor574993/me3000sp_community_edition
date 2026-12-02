@@ -1,6 +1,9 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
-usage: releasetest.py IMAGE GROUP...      groups: boot rs485 battery cells update   (or: all)
+usage: releasetest.py IMAGE GROUP... [--jobs N]   groups: boot rs485 battery cells display update (or: all)
+
+With several groups, they run as separate processes, N at a time (default: the number of cores, at
+most 4); --jobs 1 runs them one after the other in this process.
 
 IMAGE is an ARM.bin with its ARM.sym next to it; for "update" also its ARM.hex. Nothing else is
 needed: the EEPROM the tests start from is made by the image itself (first start with an empty
@@ -11,7 +14,9 @@ test looks for, the test must see the fault there, else the test itself is worth
   rs485    Meter Control in every state of its two copies, also as an update from V3.40 leaves them;
            the requests of a logger; Passive commands reach the DSPs, also when repeated
   battery  the limits to the DSPs: normal, silent battery, pause
-  cells    cell voltage protections: start, hold, end of a block
+  cells    cell voltage protections: start, hold, end of a block; the Modbus replies; an RS485 client
+           charging through a block
+  display  the home screen while a cell protection or the pause holds; the pause in the Modbus replies
   update   the way to the boot loader: the update mark and the restart come in every case, without
            a key; the question "skip DSP update" only when it belongs there
 
@@ -325,6 +330,13 @@ def resume_text(m):
     return bytes(m.mem.read8(a + i) for i in range(28)).split(b"\0")[0].decode("ascii", "replace").rstrip()
 
 
+def passive(m, fc, cmd, val):
+    """reply to Sofar function 0x42 ("passive mode" command) / 0x49: (reasons, result) or None.
+    result 0 accepted, 1 not in Passive, 3 busy; reasons 0x10 / 0x20 / 0x40 = high cell / low cell / pause"""
+    r = ask(m, fc, cmd, val)
+    return (r[3], r[4]) if len(r) == 7 else None
+
+
 def cells(image):
     ee, _, _ = base_eeprom(image)
     m = start(image, ee)
@@ -357,11 +369,6 @@ def cells(image):
     run(m, 15)
     check("impossible cell values are not believed", lim(m) == (50.0, 50.0), lim(m))
 
-    # reply to Sofar function 0x42 ("passive mode" command): data = <reasons> <result>
-    # result 0 accepted, 1 not in Passive, 3 busy; reasons 0x10 / 0x20 = cell protection high / low
-    def passive(m, fc, cmd, val):
-        r = ask(m, fc, cmd, val)
-        return (r[3], r[4]) if len(r) == 7 else None
     PASSIVE_MODE = m.syms.addr("g_passive") + 1
     m = start(image, lim_ee)
     m.mem.write8(m.syms.addr("g_storageMode"), 3)                # work mode Passive
@@ -433,6 +440,14 @@ def cells(image):
           batt_w() == 1000 and c.failed == 0, (batt_w(), c.failed, c.last_error))
     check("... and the home screen shows the plain state again", state_text(m) == "", state_text(m))
     alive(m, "RS485 client and cell protection")
+
+
+
+def display(image):
+    """the home screen while a cell protection or the pause holds the battery, and the pause in the
+    Modbus replies"""
+    ee, _, _ = base_eeprom(image)
+    lim_ee = put(ee, 0x3E10, LIMITS)
 
     # Auto mode, no PV, the house draws from the battery, the lowest cell goes too low: the screen
     # must say so steadily (not flip to "Charge" at 0 W) and show the lowest cell next to the battery
@@ -679,15 +694,54 @@ def update(image):
     check("no ARM file on the card: no update mark", not r["marks"], same_version(r))
 
 
-GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "update": update}
+GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update}
+
+
+def parallel(image, names, jobs):
+    """Each group in its own process, jobs at a time; the output in the order of the groups."""
+    import concurrent.futures as cf
+    import re
+    import subprocess
+
+    def one(name):
+        t0 = time.time()
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), image, name], capture_output=True,
+                           text=True, timeout=WALL + 120)
+        return r.returncode, r.stdout + r.stderr, time.time() - t0
+    with cf.ThreadPoolExecutor(jobs) as ex:
+        results = list(ex.map(one, names))
+    n_all = bad_all = 0
+    code = 0
+    for name, (rc, out, secs) in zip(names, results):
+        print("--- %s (%.0f s)" % (name, secs))
+        lines = [l for l in out.splitlines() if not l.startswith("--- ") and not re.match(r"\d+ checks, \d+ failed", l)]
+        print("\n".join(lines).rstrip(), flush=True)
+        m = re.search(r"^(\d+) checks, (\d+) failed", out, re.M)
+        if m:
+            n_all += int(m.group(1))
+            bad_all += int(m.group(2))
+        if rc != 0 or not m:
+            code = 1
+    print("%d checks, %d failed" % (n_all, bad_all))
+    return 1 if code or bad_all or not n_all else 0
 
 
 def main():
     av = sys.argv[1:]
+    jobs = min(4, os.cpu_count() or 1)
+    if "--jobs" in av:
+        i = av.index("--jobs")
+        jobs = max(1, int(av[i + 1]))
+        del av[i:i + 2]
     if len(av) < 2 or not os.path.exists(av[0]):
         raise SystemExit(__doc__)
     image = os.path.abspath(av[0])
     names = list(GROUPS) if "all" in av[1:] else av[1:]
+    unknown = [n for n in names if n not in GROUPS]
+    if unknown:
+        raise SystemExit("unknown group: %s (groups: %s)" % (" ".join(unknown), " ".join(GROUPS)))
+    if jobs > 1 and len(names) > 1:
+        return parallel(image, names, jobs)
     try:
         for n in names:
             print("--- %s" % n, flush=True)
