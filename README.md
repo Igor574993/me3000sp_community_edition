@@ -57,10 +57,7 @@ That zip is not for the SD card.
 | | |
 |---|---|
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
-| [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
-| [docs/whats-new-1.3.md](docs/whats-new-1.3.md) | What release 1.3 adds: cell voltages from newer Pylontech batteries, the home screen during a cell protection, a more reliable update question, a fix of the battery type |
-| [docs/whats-new-1.2.md](docs/whats-new-1.2.md) | What release 1.2 adds, with screenshots: RS485 after an update from Sofar, the reason for a standby, clearer update texts |
-| [docs/whats-new-1.1.md](docs/whats-new-1.1.md) | What release 1.1 adds, with screenshots: Community Extras menu, Pause Battery Current, Pylontech cell details and protections, SD card event log, easy password entry, the update screens, fixes |
+| [CHANGELOG.md](CHANGELOG.md) | All changes from Sofar's V3.60, release by release |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, and what the Community Edition adds |
 | [reference/manuals](reference/manuals) | The vendor's user manual |
 
