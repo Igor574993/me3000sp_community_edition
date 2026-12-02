@@ -117,6 +117,10 @@ The Live data tab shows the work mode and the current command to the DSP.
 * **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92
   (charge management) for modules at address 2.. . The firmware falls back to RS485 when CAN goes
   quiet (untick "Talks CAN" in the GUI; it switches after ~30 polling passes).
+* **Cell voltages**: the lowest / highest cell (0x373, RS485 cells 1 and 2) follow the stack voltage,
+  or, with "Cell voltages from the two sliders" on the Pylontech tab, the two sliders (mV). Use
+  them to trip the Community Edition's per-cell protections (`Battery.cell_min_mv` / `cell_max_mv`
+  in scripts).
 
 ## What you see
 First boot (blank EEPROM): "Set system time" -> country -> battery type (PYLON) -> Success.

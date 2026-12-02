@@ -16,6 +16,9 @@
   registers 0x200..0x255 every 5 s, sends the heartbeat (0x49) every 9 s and the Passive-mode
   commands (0x42: standby, auto, charge, discharge with a power), and shows the decoded answers
   and the frames. The logic is `emulator/emu/rs485client.py`; the emulator's selftest uses it.
+- **Pylontech tab: lowest / highest cell voltage by hand** (two sliders), to trip the cell
+  protections. A release test charges through the RS485 client while the high-cell protection
+  trips and releases.
 
 ### For developers
 - The initial decompilation (how the source was recovered from Sofar's image, up to 1.0) has its

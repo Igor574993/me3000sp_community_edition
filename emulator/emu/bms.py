@@ -25,6 +25,10 @@ class Battery:
         self.can_enabled = True
         self.rs485_enabled = True
         self.online = True
+        # lowest / highest cell voltage in mV (CAN 0x373, RS485 cells 1 and 2); None = from the
+        # stack voltage. Set them to trip the Community Edition's cell protections.
+        self.cell_min_mv = None
+        self.cell_max_mv = None
 
     @property
     def capacity_ah(self):
@@ -42,6 +46,13 @@ class Battery:
         self.current = watts / v
         dah = self.current * dt / 3600.0
         self.soc = max(0.0, min(100.0, self.soc + 100.0 * dah / self.capacity_ah))
+
+    def cells_min_max(self):
+        """(lowest, highest) cell voltage in mV: set by hand, else from the stack voltage"""
+        cell = int(self.voltage * 1000 / 15)
+        lo = cell - 12 if self.cell_min_mv is None else int(self.cell_min_mv)
+        hi = cell + 9 if self.cell_max_mv is None else int(self.cell_max_mv)
+        return min(lo, hi) & 0xFFFF, max(lo, hi) & 0xFFFF
 
 
 class PylonCan:
@@ -84,8 +95,8 @@ class PylonCan:
         self.can.send_frame(0x35E, b'PYLON   ')
         # lowest / highest cell voltage (mV) and temperature (K): sent by recent battery
         # firmware; the vendor's inverter firmware ignores it, the Community Edition shows it
-        cell = b.voltage * 1000 / 15
-        self.can.send_frame(0x373, struct.pack('<HHHH', int(cell) - 12, int(cell) + 9,
+        lo, hi = b.cells_min_max()
+        self.can.send_frame(0x373, struct.pack('<HHHH', lo, hi,
                                                int(b.temp) - 1 + 273, int(b.temp) + 1 + 273))
 
 
@@ -148,6 +159,7 @@ class PylonRs485:
         self.requests += 1
         if cid2 == 0x42:
             cells = [int(b.voltage / 15 * 1000)] * 15
+            cells[0], cells[1] = b.cells_min_max()
             temps = [int((b.temp + 273.1) * 10)] * 5
             per_mod_i = b.current / b.modules
             cap_mah = b.module_ah * 1000

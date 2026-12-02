@@ -255,6 +255,17 @@ class App:
         r = self._slider(batt, r, 'chg', 'Charge current limit (A)', 0, 150, 50, self.apply_batt)
         r = self._slider(batt, r, 'dis', 'Discharge current limit (A)', 0, 150, 50, self.apply_batt)
         r = self._slider(batt, r, 'mods', 'Modules (US2000, 50 Ah)', 1, 8, 2, self.apply_batt)
+        self.b_cells = tk.BooleanVar(value=False)
+        cb = ttk.Checkbutton(batt, text='Cell voltages from the two sliders below (else from the stack voltage)',
+                             variable=self.b_cells, command=self.apply_batt)
+        cb.grid(row=r, column=0, columnspan=3, sticky='w')
+        self._tooltip(cb, 'Lowest / highest cell voltage the battery reports (CAN 0x373, RS485 cells 1 and 2).\n'
+                          'With the per-cell protections of a Community Edition switched on (Community\n'
+                          'Extras -> Pylontech Protections), a cell beyond its limit blocks charging (highest)\n'
+                          'or discharging (lowest). Sofar\'s firmware does not use these values.')
+        r += 1
+        r = self._slider(batt, r, 'cmin', 'Lowest cell (mV)', 2500, 3700, 3300, self.apply_batt)
+        r = self._slider(batt, r, 'cmax', 'Highest cell (mV)', 2500, 3700, 3320, self.apply_batt)
         self.b_online = tk.BooleanVar(value=True)
         self.b_can = tk.BooleanVar(value=True)
         self.b_485 = tk.BooleanVar(value=True)
@@ -575,7 +586,7 @@ class App:
 
     # ------------------------------------------------------------------ settings (settings.json)
     BOOLS = ('pv_auto', 'dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in',
-             'rs_hb')
+             'rs_hb', 'b_cells')
     STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w')
 
     def _apply_settings_to_widgets(self):
@@ -843,6 +854,9 @@ class App:
         b.chg_limit_a = float(int(v['chg'].get()))
         b.dischg_limit_a = float(int(v['dis'].get()))
         b.modules = int(v['mods'].get())
+        by_hand = self.b_cells.get()
+        b.cell_min_mv = int(v['cmin'].get()) if by_hand else None
+        b.cell_max_mv = int(v['cmax'].get()) if by_hand else None
         b.online = self.b_online.get()
         b.can_enabled = self.b_can.get()
         b.rs485_enabled = self.b_485.get()

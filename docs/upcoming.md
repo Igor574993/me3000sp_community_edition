@@ -25,3 +25,6 @@ client reads (battery SOC and power, grid, house load, PV), sends the heartbeat,
 send the Passive-mode commands Standby, Auto, Charge and Discharge with a power. The answer is
 shown decoded, including the new cell-protection reasons. A way to see how remote control
 behaves before you connect a real client.
+
+The Pylontech tab can now set the lowest and highest cell voltage by hand, so the cell
+protections can be tried as well.

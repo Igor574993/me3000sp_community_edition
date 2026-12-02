@@ -369,6 +369,43 @@ def cells(image):
     np = passive(m, 0x42, 0x102, 1000)
     check("not in Passive: result 1 as before", np is not None and np[1] == 1, np)
 
+    # A client on RS485 (emulator/emu/rs485client.py, the GUI's "RS485 client" tab) charges in Passive
+    # mode, the battery's highest cell goes too high (emulator battery: cell_max_mv), then recovers.
+    from emu import rs485client as rc
+    m = machine(image, lim_ee)
+    run(m, 30)
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    c = rc.Rs485Client(lambda: m)
+
+    def client(seconds):
+        for _ in range(int(seconds * 10)):
+            run(m, 0.1)
+            c.tick()
+
+    def batt_w():
+        return c.reading(0x20D, 10, True)
+    c.connect()
+    c.command(rc.CMD_CHARGE, 1000)
+    client(15)
+    check("RS485 client: CHARGE 1000 W in Passive, cells fine: accepted, the battery charges",
+          c.last_cmd and c.last_cmd[2] == (c.last_cmd[2][0], 0) and batt_w() == 1000, (c.last_cmd, batt_w()))
+    m.battery.cell_max_mv = 3600                                 # above the limit of 3.550 V
+    client(20)
+    check("high cell: the protection stops charging", batt_w() == 0 and m.mem.read8(m.syms.addr("s_protChgBlock")) == 1,
+          (batt_w(), lim(m)))
+    c.command(rc.CMD_CHARGE, 1000)
+    client(3)
+    res = c.last_cmd[2] if c.last_cmd else None
+    check("CHARGE while the high-cell protection holds: BUSY [BAT_CELL_HIGH], the mode stays charge",
+          res is not None and res[1] == 3 and res[0] & 0x10 and m.mem.read8(m.syms.addr("g_passive") + 1) == 2,
+          (res and rc.result_text(*res), m.mem.read8(m.syms.addr("g_passive") + 1)))
+    m.battery.cell_max_mv = 3320                                 # back inside the limit
+    m.mem.write32(m.syms.addr("s_protChgTick"), m.mem.read32(m.syms.addr("s_protChgTick")) - 0x10000000 & 0xFFFFFFFF)
+    client(20)                                                   # hold time over: no new command
+    check("the cell recovers: the inverter charges again by itself, without a new command",
+          batt_w() == 1000 and c.failed == 0, (batt_w(), c.failed, c.last_error))
+    alive(m, "RS485 client and cell protection")
+
 
 # ---------------------------------------------------------------------------------- update
 def firmware_card(files):
