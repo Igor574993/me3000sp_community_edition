@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include "me3k_enums.h"
 #define u8  uint8_t
 #define u16 uint16_t
 extern u8 Modbus_CrcMismatch(u8 *buf, u8 len);
@@ -189,7 +190,7 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	if (reg < 0x200)
 		return 0;
 	if (reg > 0x1000) {
-		if (rx[0] == 0x88 || rx[0] == 0)
+		if (rx[0] == MODBUS_ADDR_SOFAR || rx[0] == MODBUS_ADDR_BROADCAST)
 			return 0;
 		return Modbus_Fn03_ReadRegsExt(tx, reg, cnt);
 	}

@@ -1,6 +1,7 @@
 /* 0x234FC - UART0 receive: assemble a frame byte by byte (address 01 or 88, function, 4 header
  * bytes, then a length given by the function code); a complete frame goes to Uart0_HandleFrame */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -26,7 +27,7 @@ void Uart0_RxFrame(void)
 		g_uart0RxTimeout = 50;
 		switch (g_uart0RxState) {
 		case 0:
-			if (b == 1 || b == 0x88) {
+			if (b == 1 || b == MODBUS_ADDR_SOFAR) {
 				g_uart0RxBuf[0] = b;
 				g_uart0RxState++;
 			}
@@ -122,7 +123,7 @@ void Rs485_RxFrame(void)
 		g_rs485RxTimeout = 50;
 		switch (g_rs485RxState) {
 		case 0:
-			if (b == g_modbusAddr || b == 0x88 || b == 0) {
+			if (b == g_modbusAddr || b == MODBUS_ADDR_SOFAR || b == MODBUS_ADDR_BROADCAST) {
 				g_rs485RxBuf[0] = b;
 				g_rs485RxState++;
 			}

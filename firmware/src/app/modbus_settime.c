@@ -2,6 +2,7 @@
  * by Sofar's service tool. The new BCD time is checked, logged as "Calictime yy-MM-dd hh:mm:ss",
  * written to the RTC and the day/month counters are rolled over if the date changed. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -84,7 +85,7 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 
 	if (Modbus_CrcMismatch(rx, 12))
 		return 0;
-	if (rx[0] != 0x88)
+	if (rx[0] != MODBUS_ADDR_SOFAR)
 		return 0;
 	if (rx[2] != 0x50 || rx[3] != 0)
 		return 0;

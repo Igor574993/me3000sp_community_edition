@@ -95,6 +95,18 @@ enum {
 	DSPUPG_ERR_RECORD      = 8    /* a record was not acknowledged (4 tries) */
 };
 
+/* Modbus slave addresses with a fixed meaning (first byte of a request on RS485, UART3; UART0
+ * takes requests for address 1 and MODBUS_ADDR_SOFAR). Both are accepted by every inverter, whatever
+ * its own address g_modbusAddr.
+ * - MODBUS_ADDR_BROADCAST: the Modbus broadcast; requests are carried out, not answered.
+ * - MODBUS_ADDR_SOFAR: Sofar's service address. Most requests are carried out without a reply
+ *   (functions 0x42 / 0x49 passive mode, 0x10 register writes, reads of registers above 0x1000);
+ *   the service functions take only this address (0x01 DSP link commands, setting the clock). */
+enum {
+	MODBUS_ADDR_BROADCAST = 0x00,
+	MODBUS_ADDR_SOFAR     = 0x88
+};
+
 /* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):
  * addr, fn, 02, <reasons>, <result>, CRC. The names are the ones of the RS485 client
  * (sofar_to_mqtt.ino), which reads the two data bytes as hi = reasons, lo = result.

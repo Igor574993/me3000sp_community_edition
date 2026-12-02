@@ -2,6 +2,7 @@
  * (register 0x8000 = RTC time, 0x8001 = likely_g_lastDateStamp, 7 BCD bytes); anything else is a
  * normal "write multiple registers" (Modbus_WriteRegs), not answered for address 0 / 0x88. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8 uint8_t
 
@@ -19,7 +20,7 @@ u8 Modbus_Fn10_Handler(u8 *req, u8 *resp)
 	uint16_t reg;
 	if (Modbus_CrcMismatch(req, 6)) {
 		n = Modbus_WriteRegs(req, resp);
-		if (req[0] == 0x88 || req[0] == 0)
+		if (req[0] == MODBUS_ADDR_SOFAR || req[0] == MODBUS_ADDR_BROADCAST)
 			n = 0;
 		return n;
 	}

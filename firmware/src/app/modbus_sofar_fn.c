@@ -1,6 +1,6 @@
 /* Sofar application code: Sofar-specific Modbus function handlers (0x36800..0x37240 region).
  * Each handler takes the received frame and a response buffer and returns the response length
- * (0 = no reply). Address 0x88 is answered with no reply; when g_oemTrina == 1 the request
+ * (0 = no reply). Requests to MODBUS_ADDR_SOFAR (0x88) get no reply; when g_oemTrina == 1 the request
  * is echoed back unchanged (8 bytes).
  * Matching notes: the explicit __nop() after the command call is in the original; the CRC local
  * is 'unsigned int' (crc >> 8 is LSR, not ASR). */
@@ -43,7 +43,7 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 		status = Sofar_ExecPassiveCmd(cmd, val, 0);
 		__nop();
 	}
-	if (req[0] == 0x88)
+	if (req[0] == MODBUS_ADDR_SOFAR)          /* carried out, not answered */
 	{
 		return 0;
 	}
@@ -82,7 +82,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 		status = Sofar_ExecPassiveCmd(cmd, val, 0);
 		__nop();
 	}
-	if (req[0] == 0x88)
+	if (req[0] == MODBUS_ADDR_SOFAR)          /* carried out, not answered */
 	{
 		return 0;
 	}

@@ -155,7 +155,7 @@ u8 Sofar_Fn01_Handler(u8 *req)
 	u8 r;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	if (req[0] != 0x88)
+	if (req[0] != MODBUS_ADDR_SOFAR)
 		return 0;
 	if (req[2] != 1)
 		return 0;

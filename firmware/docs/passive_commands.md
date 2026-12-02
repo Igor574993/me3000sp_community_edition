@@ -5,7 +5,8 @@ Source: `Sofar_ExecPassiveCmd` at `0x3A6D0` (firmware V360). **Verified**: the C
 
 Frame: `addr 42 CMDhi CMDlo VALhi VALlo CRChi CRClo`. `VAL` is a **signed** 16-bit value.
 Reply: `addr 42 02 <state> <result> CRC CRC`, where `<state>` = status byte `0x10001518 >> 4`
-and `<result>` is the return code below. Address `0x88` gets no reply.
+and `<result>` is the return code below. Address `0x88` (`MODBUS_ADDR_SOFAR`, Sofar's service
+address, accepted by every inverter) gets no reply: the command is carried out silently.
 
 Names of the values (`include/me3k_enums.h`, the same in the RS485 client `sofar_to_mqtt.ino`):
 
