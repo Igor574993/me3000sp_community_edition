@@ -333,7 +333,7 @@ protections are on and where to set them.
   limit; readings that cannot be a cell voltage (below 2.0 V, above 4.5 V) are ignored.
 - "Blocked" means the current limit passed to the DSPs is set to 0. That is the same signal
   the battery itself uses to end a charge, so the DSPs handle it in normal operation.
-- A block is released when the cell is 0.100 V back inside the limit **and** 15 minutes have
+- A block is released when the cell is 0.100 V back inside the limit **and** 30 minutes have
   passed. Cell voltages jump back as soon as the current stops; without the waiting time the
   inverter would switch between charging and standby at the top.
 - It stands aside completely when it is switched off, when the battery type is not PYLON, and
@@ -348,13 +348,13 @@ protections are on and where to set them.
 - Tested: the low-cell cut-off has been used on an inverter with one US2000C. The
   high-cell side, measured in the emulator: with a cell reported at 3.560 V the charge limit sent to
   the DSPs was 0 A about 2.5 seconds after the first such reading, and with the cell back at
-  3.400 V charging came back after 15 minutes.
+  3.400 V charging came back when the waiting time was over.
 
 **Still planned, not in the source:**
 
 - reduce the charge current, and then the charge voltage, gradually as the highest cell
   approaches its limit, the way Victron's systems do with Pylontech batteries (today the
-  charge is switched off and, 15 minutes later, on again),
+  charge is switched off and, 30 minutes later, on again),
 - **react to the battery's alarms and requests** that are ignored today,
 - shorten the once-a-minute step of Sofar's own rules where it matters.
 

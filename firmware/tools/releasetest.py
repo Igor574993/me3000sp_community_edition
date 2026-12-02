@@ -394,6 +394,9 @@ def cells(image):
         m.cell[k] = calm                                         # fine again: the block has to stay for its hold time
         run(m, 45)
         check("%s cell, 45 s after it has recovered: still blocked" % what, lim(m) == want, lim(m))
+        m.mem.write32(m.syms.addr(tick), m.mem.read32(m.syms.addr(tick)) - 20 * 60 * 100 & 0xFFFFFFFF)    # 20 min earlier
+        run(m, 5)
+        check("%s cell, 21 min after the last bad reading: still blocked (hold 30 min)" % what, lim(m) == want, lim(m))
         m.mem.write32(m.syms.addr(tick), m.mem.read32(m.syms.addr(tick)) - 0x10000000 & 0xFFFFFFFF)      # hold time over
         run(m, 15)
         check("%s cell, hold time over: released" % what, lim(m) == (50.0, 50.0), lim(m))

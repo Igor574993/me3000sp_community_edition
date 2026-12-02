@@ -9,6 +9,11 @@
   the new default: switching the protection on saves the limits, so an inverter that has it on
   keeps its value (set it under Community Extras -> Pylontech Protections).
 
+- **Pylontech Protections: a block holds at least 30 minutes** (was 15) after the last reading at
+  the limit, still also until the cell is 0.100 V back inside it. At the top a full battery's cell
+  relaxes within minutes, so the waiting time alone decided: about four short top-ups an hour
+  became two. Near empty fewer short discharges. The "Resume: ..., 28m" countdown follows.
+
 - **RS485: uptime registers 0x1270 / 0x1271** (function 0x03, read only): the seconds since the
   inverter started, 32 bits. A client that sees the value go down knows the inverter restarted and
   its passive mode is standby again (it is not saved; Sofar's design), and can send its mode at once.

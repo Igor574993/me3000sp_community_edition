@@ -1033,7 +1033,7 @@ static void CE_Pyl_Show(void)
 #define PROT_MIN_HI       3300
 #define PROT_STEP         5
 #define PROT_RELEASE_MV   100
-#define PROT_HOLD_TICKS   (15UL * 60 * OS_TICKS_PER_SEC)
+#define PROT_HOLD_TICKS   (30UL * 60 * OS_TICKS_PER_SEC)
 #define PROT_CONFIRM      3                  /* readings in a row that start a block */
 #define PROT_PLAUSIBLE_LO 2000               /* mV: outside this a reading is not a cell voltage */
 #define PROT_PLAUSIBLE_HI 4500
