@@ -149,6 +149,27 @@ discharge). The event log `/YYYY/Event/Ev_YY-MM-DD.csv` is never written by V360
 the start of its writer is tested the wrong way round. A Community Edition image from 1.1
 writes it when "SD Card Event Log" is switched on in Community Extras.
 
+## RS485 client
+The "RS485 client" tab simulates a controller on the inverter's Modbus port (RS485, UART3), the
+way Sofar2mqtt or a similar client remote-controls it. **Connect** starts it, **Disconnect** stops it;
+nothing is sent while it is disconnected.
+
+- Every 5 s it reads registers 0x200..0x255 in one request (function 0x03) and shows run state,
+  battery SOC, power, voltage, current, temperature and cycles, grid power / voltage / frequency,
+  house load, PV power and energy of the day, inverter temperature (powers in 10 W steps, as the
+  client scales them).
+- Every 9 s the heartbeat (function 0x49, `22 01 22 02`), which keeps a Passive-mode command alive.
+  Untick "Heartbeat" to see the inverter's remote timeout (command 0x104, 60 s by default) end it.
+- Remote control (function 0x42): Standby, Auto, Charge / Discharge with a power of 0..3000 W. The
+  answer is shown decoded: ACCEPT, INVALID_MODE (the work mode is not Passive; set it in the menu),
+  BUSY with its reasons (CHARGE_EN, DISCH_EN, BAT_FULL, BAT_EMPTY, and with a Community Edition from
+  1.4 BAT_CELL_HIGH / BAT_CELL_LOW while a cell protection blocks), INVALID_DATA.
+- The frames it sends and receives are listed with the emulated time. The Modbus address (default
+  1) is the inverter's (Communication settings). With Meter Control on, the port polls an energy
+  meter instead and does not answer: the tab then says "no answer".
+
+The logic is `emu/rs485client.py` (no GUI): `selftest.py` uses it as well.
+
 ## Battery communication loss and the daily restart
 * Untick "Battery connected" (or both CAN and RS485): the firmware counts failed BMS polling
   passes (~1 s each, toggling CAN <-> RS485 on the way). After 60 failures (~62 s) it sets status

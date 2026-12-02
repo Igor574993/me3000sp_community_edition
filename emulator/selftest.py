@@ -117,6 +117,37 @@ def main():
     m.run_for(15)
     check('SOC follows RS485 answers', 38 <= m.modbus_regs()[0x10] <= 42, str(m.modbus_regs()[0x10]))
 
+    # ---- 6. a client on the Modbus port (UART3) remote-controls the inverter (GUI tab "RS485 client")
+    from emu import rs485client as rc
+    c = rc.Rs485Client(lambda: m)
+
+    def run_client(seconds):
+        for _ in range(int(seconds * 10)):
+            m.run_for(0.1)
+            c.tick()
+    c.connect()
+    run_client(3)
+    check('RS485 client: registers read, heartbeat answered',
+          c.regs.get(0x210) == m.modbus_regs()[0x10] and c.last_heartbeat == (c.last_heartbeat[0], 0) and c.failed == 0,
+          '%s %s %d failed' % (c.regs.get(0x210), c.last_heartbeat, c.failed))
+    c.command(rc.CMD_CHARGE, 1000)
+    run_client(2)
+    check('RS485 client: charge outside Passive -> INVALID_MODE', c.last_cmd[2] and c.last_cmd[2][1] == 1, str(c.last_cmd))
+    m.mem.write8(m.syms.addr('g_storageMode'), 3)          # work mode Passive (the menu writes this byte)
+    c.command(rc.CMD_CHARGE, 1000)
+    run_client(15)
+    check('RS485 client: charge 1000 W in Passive accepted, battery charges',
+          c.last_cmd[2] and c.last_cmd[2][1] == 0 and c.reading(0x20D, 10, True) == 1000,
+          '%s %s W' % (c.last_cmd, c.reading(0x20D, 10, True)))
+    c.command(rc.CMD_STANDBY)
+    run_client(12)
+    check('RS485 client: standby accepted, battery idle', c.last_cmd[2] and c.last_cmd[2][1] == 0
+          and c.reading(0x20D, 10, True) == 0, '%s %s W' % (c.last_cmd, c.reading(0x20D, 10, True)))
+    c.disconnect()
+    n = c.ok
+    run_client(12)
+    check('RS485 client: nothing is sent after disconnect', c.ok == n and c.failed == 0, '%d %d' % (c.ok - n, c.failed))
+
     print('\n%d/%d checks passed' % (sum(results), len(results)))
     return 0 if all(results) else 1
 

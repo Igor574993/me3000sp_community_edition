@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 from emu.machine import Machine, CCLK, G, check_image, hook_source, version_warning     # noqa: E402
 from emu import hookfind                                               # noqa: E402
 from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume   # noqa: E402
+from emu import rs485client                                            # noqa: E402
 
 DEFAULT_IMAGE = os.path.normpath(os.path.join(HERE, '..', 'reference', 'firmware_V360',
                                               'ES3000firmware', 'ARM.bin'))
@@ -71,6 +72,8 @@ class App:
         self._save_job = None
         self.settings_file = args.settings
         self.settings = load_settings(self.settings_file)
+        self.rs485 = rs485client.Rs485Client(lambda: self.machine,
+                                             log=lambda s: self.machine.log(s) if self.machine else None)
         s = self.settings
         # command line > settings.json > defaults
         self.firmware = args.image or s.get('firmware') or DEFAULT_IMAGE
@@ -93,6 +96,7 @@ class App:
         self.start_machine()
         self.root.after(50, self.refresh_lcd)
         self.root.after(300, self.refresh_status)
+        self.root.after(100, self.rs485_tick)
         root.protocol('WM_DELETE_WINDOW', self.on_close)
 
     # ------------------------------------------------------------------ layout
@@ -199,12 +203,15 @@ class App:
         live = ttk.Frame(nb, padding=8)
         logf = ttk.Frame(nb, padding=4)
         sdf = ttk.Frame(nb, padding=8)
+        rsf = ttk.Frame(nb, padding=8)
         nb.add(live, text='Live data')
         nb.add(plant, text='DSP / plant')
         nb.add(batt, text='Pylontech battery')
         nb.add(sdf, text='SD card')
+        nb.add(rsf, text='RS485 client')
         nb.add(logf, text='Log')
         self._build_sd_tab(sdf)
+        self._build_rs485_tab(rsf)
 
         r = 0
         self.pv_auto = tk.BooleanVar(value=True)
@@ -269,6 +276,150 @@ class App:
                                 relief='flat')
         self.log_text.pack(fill='both', expand=True)
         self.log_seen = 0
+
+    # ------------------------------------------------------------------ RS485 client
+    def _build_rs485_tab(self, f):
+        f.columnconfigure(1, weight=1)
+        ttk.Label(f, wraplength=560, justify='left', text=(
+            'Simulates a client connected to the RS485 port (Modbus, UART3) that reads the inverter '
+            'and controls it remotely, for example Sofar2mqtt. It reads registers 0x200..0x255 every '
+            '5 s, sends the heartbeat (function 0x49) every 9 s and the Passive-mode commands '
+            '(function 0x42). The commands work when the work mode is "Passive" (set it in the '
+            'menu) and Meter Control is off (else the port is a master that polls an energy meter).')
+                  ).grid(row=0, column=0, columnspan=4, sticky='w')
+        top = ttk.Frame(f)
+        top.grid(row=1, column=0, columnspan=4, sticky='w', pady=(8, 2))
+        self.rs_btn = ttk.Button(top, text='Connect', width=12, command=self.rs485_toggle)
+        self.rs_btn.pack(side='left')
+        ttk.Label(top, text='  Modbus address').pack(side='left')
+        self.rs_addr = tk.StringVar(value='1')
+        ttk.Spinbox(top, from_=1, to=247, width=5, textvariable=self.rs_addr,
+                    command=self.save_settings_soon).pack(side='left', padx=4)
+        self.rs_hb = tk.BooleanVar(value=True)
+        ttk.Checkbutton(top, text='Heartbeat every 9 s', variable=self.rs_hb,
+                        command=self.rs485_options).pack(side='left', padx=(10, 0))
+        self._tooltip(top, 'Without the heartbeat (and without other requests) the inverter leaves the\n'
+                           'remote command after its remote timeout (Passive command 0x104, default 60 s)\n'
+                           'and goes to standby. Reading the registers counts as a request as well.')
+        self.rs_state = ttk.Label(f, text='disconnected')
+        self.rs_state.grid(row=2, column=0, columnspan=4, sticky='w')
+
+        ttk.Separator(f).grid(row=3, column=0, columnspan=4, sticky='we', pady=6)
+        ttk.Label(f, text='Readings', font=('Segoe UI', 9, 'bold')).grid(row=4, column=0, sticky='w')
+        rd = ttk.Frame(f)
+        rd.grid(row=5, column=0, columnspan=4, sticky='w')
+        self.rs_vals = []
+        for i, (name, _) in enumerate(self.rs485.readings()):
+            ttk.Label(rd, text=name).grid(row=i, column=0, sticky='w', padx=(0, 12))
+            v = ttk.Label(rd, text='-', font=('Consolas', 9))
+            v.grid(row=i, column=1, sticky='w')
+            self.rs_vals.append(v)
+
+        ttk.Separator(f).grid(row=6, column=0, columnspan=4, sticky='we', pady=6)
+        ttk.Label(f, text='Remote control (Passive mode)', font=('Segoe UI', 9, 'bold')).grid(
+            row=7, column=0, sticky='w')
+        cf = ttk.Frame(f)
+        cf.grid(row=8, column=0, columnspan=4, sticky='w', pady=2)
+        self.rs_chg_w = tk.StringVar(value='1000')
+        self.rs_dis_w = tk.StringVar(value='1000')
+        ttk.Button(cf, text='Standby', command=lambda: self.rs485_cmd(rs485client.CMD_STANDBY)).grid(
+            row=0, column=0, padx=2, sticky='w')
+        ttk.Button(cf, text='Auto', command=lambda: self.rs485_cmd(rs485client.CMD_AUTO)).grid(
+            row=0, column=1, padx=2, sticky='w')
+        ttk.Button(cf, text='Charge', command=lambda: self.rs485_cmd(rs485client.CMD_CHARGE, self.rs_chg_w)).grid(
+            row=1, column=0, padx=2, pady=2, sticky='w')
+        ttk.Spinbox(cf, from_=0, to=3000, increment=100, width=6, textvariable=self.rs_chg_w,
+                    command=self.save_settings_soon).grid(row=1, column=1, sticky='w')
+        ttk.Label(cf, text='W').grid(row=1, column=2, sticky='w')
+        ttk.Button(cf, text='Discharge', command=lambda: self.rs485_cmd(rs485client.CMD_DISCHARGE, self.rs_dis_w)).grid(
+            row=2, column=0, padx=2, sticky='w')
+        ttk.Spinbox(cf, from_=0, to=3000, increment=100, width=6, textvariable=self.rs_dis_w,
+                    command=self.save_settings_soon).grid(row=2, column=1, sticky='w')
+        ttk.Label(cf, text='W   (0..3000; more is sent as 3000)').grid(row=2, column=2, sticky='w')
+        self.rs_result = ttk.Label(f, text='Last command: -', font=('Consolas', 9))
+        self.rs_result.grid(row=9, column=0, columnspan=4, sticky='w', pady=(4, 0))
+
+        ttk.Separator(f).grid(row=10, column=0, columnspan=4, sticky='we', pady=6)
+        ttk.Label(f, text='Frames (emulated seconds)', font=('Segoe UI', 9, 'bold')).grid(
+            row=11, column=0, sticky='w')
+        self.rs_frames = tk.Text(f, width=70, height=8, font=('Consolas', 8), bg='#111', fg='#ddd',
+                                 relief='flat')
+        self.rs_frames.grid(row=12, column=0, columnspan=4, sticky='nsew')
+        f.rowconfigure(12, weight=1)
+        self.rs_frames_seen = None
+
+    def rs485_options(self):
+        self.rs485.heartbeat = self.rs_hb.get()
+        self.save_settings_soon()
+
+    def rs485_toggle(self):
+        c = self.rs485
+        if c.connected:
+            c.disconnect()
+        else:
+            try:
+                c.addr = max(1, min(247, int(self.rs_addr.get())))
+            except ValueError:
+                c.addr = 1
+            c.heartbeat = self.rs_hb.get()
+            c.connect()
+        self.rs_btn.config(text='Disconnect' if c.connected else 'Connect')
+        self.rs485_show()
+
+    def rs485_cmd(self, cmd, var=None):
+        c = self.rs485
+        if not c.connected:
+            self.rs485_toggle()
+        w = 0
+        if var is not None:
+            try:
+                w = max(0, int(var.get()))
+            except ValueError:
+                w = 0
+        c.command(cmd, w)
+        self.rs_result.config(text='Last command: %s %s ... waiting for the answer' % (
+            rs485client.COMMANDS[cmd], w if var is not None else ''))
+
+    def rs485_tick(self):
+        try:
+            self.rs485.tick()
+            self._rs485_n = getattr(self, '_rs485_n', 0) + 1
+            if self._rs485_n % 5 == 0:
+                self.rs485_show()
+        finally:
+            self.root.after(100, self.rs485_tick)
+
+    def rs485_show(self):
+        c = self.rs485
+        m = self.machine
+        if c.connected:
+            age = ''
+            if c.regs_time is not None and m:
+                age = ', registers %.0f s old' % (m.cpu.cycles / CCLK - c.regs_time)
+            hb = ''
+            if c.last_heartbeat:
+                hb = ', heartbeat: ' + rs485client.result_text(*c.last_heartbeat)
+            state = 'connected: %d answers, %d failed%s%s' % (c.ok, c.failed, age, hb)
+            if c.last_error:
+                state += '\nlast error: ' + c.last_error
+        else:
+            state = 'disconnected'
+        self.rs_state.config(text=state)
+        for lab, (_, v) in zip(self.rs_vals, c.readings()):
+            lab.config(text=v)
+        if c.last_cmd:
+            cmd, param, res, t = c.last_cmd
+            txt = '%s %s -> %s' % (rs485client.COMMANDS.get(cmd, hex(cmd)),
+                                   param if cmd in (rs485client.CMD_CHARGE, rs485client.CMD_DISCHARGE) else '',
+                                   rs485client.result_text(*res) if res else 'no answer')
+            self.rs_result.config(text='Last command: ' + txt)
+        frames = list(c.frames)
+        key = (len(frames), frames[-1] if frames else None)
+        if key != self.rs_frames_seen:
+            self.rs_frames_seen = key
+            self.rs_frames.delete('1.0', 'end')
+            self.rs_frames.insert('end', '\n'.join('%8.1f %s %s' % x for x in frames[-60:]))
+            self.rs_frames.see('end')
 
     # ------------------------------------------------------------------ SD card
     def _build_sd_tab(self, f):
@@ -423,8 +574,9 @@ class App:
         return r + 1
 
     # ------------------------------------------------------------------ settings (settings.json)
-    BOOLS = ('pv_auto', 'dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in')
-    STRS = ('state_var', 'fault_var', 'sd_fault')
+    BOOLS = ('pv_auto', 'dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in',
+             'rs_hb')
+    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w')
 
     def _apply_settings_to_widgets(self):
         s = self.settings
