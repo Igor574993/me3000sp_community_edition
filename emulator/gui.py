@@ -275,7 +275,7 @@ class App:
                           '  High cell: highest = the firmware\'s max limit + 50 mV\n'
                           '  Low cell: lowest = the firmware\'s min limit - 50 mV\n'
                           'The limits are read from the running Community Edition (s_protMax / s_protMin,\n'
-                          'Community Extras -> Pylontech Protections); without one, the defaults 3550 / 3145.\n'
+                          'Community Extras -> Pylontech Protections); without one, the defaults 3550 / 3155.\n'
                           'A block starts after 3 readings in a row and is released 15 minutes after the cell\n'
                           'is back 100 mV inside its limit.')
         r += 1
@@ -901,7 +901,7 @@ class App:
         self.save_settings_soon()
 
     CELL_NORMAL = (3300, 3320)
-    CELL_LIMITS_DEFAULT = (3550, 3145)      # max, min: the Community Edition's defaults (gcc/port/ce_menu.c)
+    CELL_LIMITS_DEFAULT = (3550, 3155)      # max, min: the Community Edition's defaults (gcc/port/ce_menu.c)
 
     def cell_limits(self):
         """(max mV, min mV, protections on, from the firmware) of the running image"""

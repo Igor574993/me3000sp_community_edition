@@ -374,6 +374,8 @@ def cells(image):
     m.cell[:] = 2500, 3700
     run(m, 15)
     check("cell limits off (default): cells change nothing", lim(m) == (50.0, 50.0), lim(m))
+    dflt = (m.mem.read16(m.syms.addr("s_protMax")), m.mem.read16(m.syms.addr("s_protMin")))
+    check("cell limits never saved: defaults 3550 / 3155 mV", dflt == (3550, 3155), dflt)
     lim_ee = put(ee, 0x3E10, LIMITS)
     m = start(image, lim_ee)
     check("cell limits stored as on: switched on", m.mem.read8(m.syms.addr("s_protOn")) == 1)

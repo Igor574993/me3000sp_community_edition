@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Changed
+- **Pylontech Protections: default Min cell voltage 3.155 V** (was 3.145 V). A battery was seen to
+  switch itself off at 3.130 V; 3.145 V left only 15 mV, and the block needs three readings
+  (about 3 s). Resume level accordingly 3.255 V. Only inverters that never saved the setting get
+  the new default: switching the protection on saves the limits, so an inverter that has it on
+  keeps its value (set it under Community Extras -> Pylontech Protections).
+
 - **RS485: uptime registers 0x1270 / 0x1271** (function 0x03, read only): the seconds since the
   inverter started, 32 bits. A client that sees the value go down knows the inverter restarted and
   its passive mode is standby again (it is not saved; Sofar's design), and can send its mode at once.

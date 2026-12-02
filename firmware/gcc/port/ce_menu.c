@@ -1026,7 +1026,7 @@ static void CE_Pyl_Show(void)
  * The vendor's V3.60 does not use these addresses. */
 #define CE_PROT_ADDR      0x3E10
 #define PROT_MAX_DEFAULT  3550               /* mV */
-#define PROT_MIN_DEFAULT  3145
+#define PROT_MIN_DEFAULT  3155               /* a battery was seen to switch itself off at 3130 */
 #define PROT_MAX_LO       3400               /* setting ranges */
 #define PROT_MAX_HI       3650
 #define PROT_MIN_LO       2900
@@ -1915,7 +1915,7 @@ static void CE_Home_DrawProt(void)
  *       to what the inverter does now; otherwise Sofar's own text, or with a reason (CE_Reason_Find)
  *       Sofar's state drawn here;
  *   row 1 (CE_Home_DrawProt, called from CE_Home_DrawCell): in this order "Run firmware update
- *       again" (no link to the DSPs), "PAUSED (Comm.Extras)", the "Resume: >3.245V, 12m" of that
+ *       again" (no link to the DSPs), "PAUSED (Comm.Extras)", the "Resume: >3.255V, 12m" of that
  *       block, a reason; Sofar's status line leaves the row alone meanwhile (CE_Row1InUse);
  *   next to the battery (CE_Home_DrawCell): the cell that block waits for (H / L); with no block
  *       named, the cell of an active block anyway (high first), else the one of the current

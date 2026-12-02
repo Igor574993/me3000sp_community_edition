@@ -21,6 +21,14 @@ the protection or the pause holds; it should accept these reasons like "battery 
 empty".
 The values: `firmware/docs/passive_commands.md`.
 
+## Pylontech Protections: Min cell voltage 3.155 V by default
+
+The default lowest cell voltage at which discharging is blocked is now 3.155 V, resuming at
+3.255 V. A battery was seen to switch itself off at 3.130 V, which left too little
+room. If you have already switched the protection on, your inverter keeps the value it saved:
+change it under *Community Extras -> Pylontech Protections -> Min cell voltage* if you want the
+new one.
+
 ## RS485: uptime, to notice a restart
 
 After a restart (power cut, update, the inverter's own daily restart) the inverter is in Passive

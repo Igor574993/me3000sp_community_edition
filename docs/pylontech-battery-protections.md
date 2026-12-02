@@ -326,7 +326,7 @@ protections are on and where to set them.
 | Setting | Default | Effect |
 |---|---|---|
 | Max cell voltage | 3.550 V (3.400 .. 3.650) | when the highest cell reaches it, charging is blocked |
-| Min cell voltage | 3.145 V (2.900 .. 3.300) | when the lowest cell reaches it, discharging is blocked |
+| Min cell voltage | 3.155 V (2.900 .. 3.300) | when the lowest cell reaches it, discharging is blocked |
 
 - It acts when the battery's cell frame arrives (about once a second), not in the
   once-a-minute energy manager. A block starts after three readings in a row at or beyond the
