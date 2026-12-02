@@ -8,7 +8,7 @@ Reply: `addr 42 02 <state> <result> CRC CRC`, where `<state>` = status byte `0x1
 and `<result>` is the return code below. Address `0x88` (`MODBUS_ADDR_SOFAR`, Sofar's service
 address, accepted by every inverter) gets no reply: the command is carried out silently.
 
-Names of the values (`include/me3k_enums.h`, the same in the RS485 client `sofar_to_mqtt.ino`):
+Names of the values (`include/me3k_enums.h`; the whole protocol: `docs/rs485-modbus.md`):
 
 | `<result>` | | `<state>` bit | |
 |---|---|---|---|

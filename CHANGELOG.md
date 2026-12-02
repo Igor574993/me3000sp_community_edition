@@ -53,8 +53,11 @@
   trips and releases.
 
 ### For developers
+- **[docs/rs485-modbus.md](docs/rs485-modbus.md)**: the whole RS485 Modbus protocol in one place (functions,
+  registers 0x200..0x255 with Sofar's names, fault bits, settings registers, the passive mode and its
+  replies), checked against Sofar's documents, with what the Community Edition does differently.
 - **Names for the passive mode** in `include/me3k_enums.h`: the commands of function 0x42
-  (`SOFAR_FN_STANDBY` .. `SOFAR_FN_HEARTBEAT`, the names of the RS485 client for 0x100..0x103,
+  (`SOFAR_FN_STANDBY` .. `SOFAR_FN_HEARTBEAT`,
   `SOFAR_PARAM_STANDBY`) and the mode in effect (`PASSIVE_MODE_*`, 0..7). Machine code unchanged.
 - **11 names without `maybe_` / `likely_`** where the purpose is now certain: `g_dspCmdMode`,
   `EventCsv_Add`, `EnergyLog_Tick`, `EnergyCsv_AddDay` / `Month` / `Year`, `ILink_Hello`,

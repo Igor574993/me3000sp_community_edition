@@ -97,7 +97,7 @@ enum {
 
 /* Passive mode (work mode Passive, remote control over RS485): the commands of Sofar's Modbus
  * function 0x42 (and of the holding registers 0x1211.., function 0x10), src/app/passive_ctrl.c.
- * 0x100..0x103 and 0x5555 have the names of the RS485 client sofar_to_mqtt.ino. The set-points
+ * docs/rs485-modbus.md. The set-points
  * 0x105..0x11A are 32-bit values in two halves, the high word first (_HI, then _LO); they drive
  * the band control of PassiveCtrl_Apply: a power band (offset, minimum, maximum) and the same
  * before and during a time window (start, length). firmware/docs/passive_commands.md. */
@@ -173,8 +173,8 @@ enum {
 };
 
 /* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):
- * addr, fn, 02, <reasons>, <result>, CRC. The names are the ones of the RS485 client
- * (sofar_to_mqtt.ino), which reads the two data bytes as hi = reasons, lo = result.
+ * addr, fn, 02, <reasons>, <result>, CRC. A client reads the two data bytes as a 16-bit value:
+ * hi = reasons, lo = result. docs/rs485-modbus.md.
  * Result (lo byte): what Sofar_ExecPassiveCmd returns for these functions (src = 0). Writes of the
  * same commands as holding registers (function 0x10, src = 1) return Modbus exception codes
  * instead (3, 7). */

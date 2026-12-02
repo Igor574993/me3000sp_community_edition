@@ -7,7 +7,7 @@ machine.cmd_queue (run by the machine thread between two pieces of emulation) an
 firmware's replies from machine.modbus_tx. Times are emulated seconds, so it behaves the same at
 any emulation speed. Call tick() often (the GUI does it every 100 ms; headless after run_for).
 
-Names of the reply values as in the firmware (include/me3k_enums.h) and the client sofar_to_mqtt.ino.
+Names of the reply values as in the firmware (include/me3k_enums.h, docs/rs485-modbus.md).
 """
 import struct
 from collections import deque

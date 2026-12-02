@@ -1,0 +1,486 @@
+# RS485 Modbus protocol
+
+The protocol of the inverter's RS485 port (the "RS485" connector, UART3): Sofar's Modbus RTU
+dialect, as the firmware implements it. The behaviour comes from the source in
+`firmware/src/app/` (the handlers are named in each section). The names and units of the data
+registers come from Sofar's own documents, checked against the source:
+
+- *SOFARSOLAR ModBus-RTU Communication Protocol*, 2017-11-27 (registers 0x200..0x245, fault bits,
+  clock, function 0x04 blocks);
+- *ME3000SP Passive mode protocol* (functions 0x42, 0x49, 0x41).
+
+Copies of both circulate on the internet (for example in the GitHub repository
+`greentangerine/ME3000`); they are not part of this repository.
+
+Markers used below:
+
+- **[CE]**: the Community Edition behaves differently from Sofar's V3.60; all collected in
+  [Differences from Sofar's firmware](#differences-from-sofars-firmware).
+- **[not in Sofar's documents]**: implemented in Sofar's firmware but not described by Sofar.
+  Taken from the source; use with care.
+
+Not on this port: the battery's own RS485 link (UART2, Pylontech protocol) is described in
+[firmware/docs/pylontech.md](../firmware/docs/pylontech.md), the battery CAN bus in
+[pylontech-can.md](pylontech-can.md).
+
+## Contents
+
+- [Physical layer and settings](#physical-layer-and-settings)
+- [Addresses](#addresses)
+- [Framing and CRC](#framing-and-crc)
+- [Function codes](#function-codes)
+- [Reading data: function 0x03](#reading-data-function-0x03)
+- [Writing settings: function 0x10](#writing-settings-function-0x10)
+- [Remote control: functions 0x42 and 0x49](#remote-control-functions-0x42-and-0x49)
+- [Setting the clock: function 0x02](#setting-the-clock-function-0x02)
+- [Service functions](#service-functions)
+- [Differences from Sofar's firmware](#differences-from-sofars-firmware)
+- [Names in the source](#names-in-the-source)
+
+## Physical layer and settings
+
+| | |
+|---|---|
+| Port | UART3, RS485 half duplex (direction pin P2.13), task `Task07_Rs485` |
+| Default | 9600 baud, 8 data bits, no parity, 1 stop bit |
+| Baud rates | 9600, 19200, 38400, 57600, 115200 (EEPROM `0x1380`, backup `0x5380`; anything else falls back to the default) |
+| Role | Modbus **slave**, unless *Meter Control* is on: then the port is the **master** of an external energy meter (address 1, function 0x03) and does not answer requests |
+| Own address | menu *RS485 Address*, or function 0x39; 1..99 |
+
+The inverter answers at most one request at a time. Most replies are sent straight from the
+receive task. Functions that need the internal link to the DSPs are answered later, from the
+once-a-second task (see [Function codes](#function-codes)). A client should therefore wait up to
+about 2 s for those replies and leave a gap between requests.
+
+A second Modbus port (UART0, 9600 8N1, addresses 1 and 0x88 only) runs the same handlers with a
+smaller function set. It is internal and not described further here.
+
+## Addresses
+
+| Address | Name in the source | Accepted | Replies |
+|---|---|---|---|
+| own (1..99) | `g_modbusAddr` | yes | yes |
+| `0x00` | `MODBUS_ADDR_BROADCAST` | yes | most functions still reply (see below) |
+| `0x88` | `MODBUS_ADDR_SOFAR` | yes, by every inverter whatever its own address | most functions still reply |
+
+`0x88` is Sofar's service address. Some functions only work from it (the clock, function 0x02;
+the DSP link commands, function 0x01). The following are carried out but **not answered** for
+`0x88`: writes with function 0x10, reads above 0x1000 with function 0x03, and the remote-control
+functions 0x42 and 0x49. Writes with function 0x10 and the extended reads are not answered for
+`0x00` either.
+
+Every other reply is sent, also for `0x00` and `0x88`. With more than one inverter on the bus,
+such a request makes them all answer at once. Use the own address for reads.
+
+Depending on the function, the reply carries the request's address (for example 0x03 below
+0x1000, 0x42, 0x49) or the inverter's own address (for example 0x10 and its exceptions).
+
+## Framing and CRC
+
+Standard Modbus RTU frames: `address, function, data..., CRC`. The CRC is CRC-16/Modbus
+(polynomial 0xA001, start 0xFFFF), low byte first as usual in Modbus (`Modbus_CRC16`,
+`Modbus_CrcMismatch`; Sofar's example frames below check out with it).
+
+The receiver (`Rs485_RxFrame`) does not use the Modbus 3.5-character silence to find the end of
+a frame. It reads 6 header bytes, then a number of bytes given by the function code:
+
+| Function | Bytes after the first 6 | Whole request |
+|---|---|---|
+| 0x02 | 8 | 14 bytes |
+| 0x07, 0x13, 0x21 | 2 × count (bytes 4..5) + 2 | no byte-count field |
+| 0x10 | 2 × count + 3 (count 0: 2) | standard "write multiple registers" |
+| 0x38 | byte 4 + 1 | |
+| 0x41 | 4 | 10 bytes |
+| 0x51 | byte 5 + 2 | |
+| 0x60 | 3 | 9 bytes |
+| all others | 2 | 8 bytes |
+
+More than 120 bytes after the header, or a pause in the middle of a frame, makes the receiver
+start over. A frame with a wrong CRC gets no reply, except function 0x10 (exception, code 3) and
+functions 0x42 / 0x49 (result 2, CRC failed).
+
+Exceptions follow Modbus where the firmware uses them: function | 0x80 and a code
+(`0x83` for the extended reads, `0x90` for writes; codes in
+[Writing settings](#writing-settings-function-0x10)). Most Sofar functions simply do not answer
+a request they do not accept.
+
+## Function codes
+
+Handler table `Modbus_SlaveDispatch` (`firmware/src/app/modbus_dispatch.c`). "Deferred" =
+answered by the once-a-second task (`Task09_PeriodicJobs` → `Modbus_SlaveDispatch2`), because
+the handler waits for the DSPs; the inverter skips its own exchange with the DSPs for that second.
+
+| Fn | Purpose | Reply | Handler |
+|---|---|---|---|
+| 0x01 | DSP link commands 0x41 / 0x42 / 0x61 / 0x62, only from address 0x88 | none (deferred) | `Sofar_Fn01_Handler` |
+| 0x02 | set the clock, only from 0x88 | none | `Modbus_Fn02_Handler` |
+| 0x03 | read registers: 0x200..0x255 (live data), 0x1200.. (settings) | yes | `Modbus_Fn03_ReadRegs` |
+| 0x04 | read DSP parameter blocks and the device info | deferred | `Modbus_Fn04_Handler` |
+| 0x07 | write DSP parameter block 0x3A (registers 0x3000..0x301F) | deferred | `Sofar_Fn07_Handler` |
+| 0x08 | (none) | none | |
+| 0x10 | write registers 0x1200.. (settings, remote control); special: clock read | yes | `Modbus_Fn10_Handler` |
+| 0x13 | write DSP parameter blocks (0x1000..; 0x10B0 = battery settings) | deferred | `Sofar_Fn13_Handler` |
+| 0x21 | write registers 0x2000..0x200F | yes | `Sofar_Fn21_Handler` |
+| 0x30 | command (sets an internal flag), echo | yes | `Sofar_Fn30_Handler` |
+| 0x31 | reset the energy counters | deferred | `Sofar_Fn31_Handler` |
+| 0x32 | DSP link request 0x40 | deferred | `Sofar_Fn32_Handler` |
+| 0x33, 0x34 | commands (internal flags), echo | yes | `Sofar_Fn33_Handler`, `Sofar_Fn34_Handler` |
+| 0x35 / 0x36 | read / write a one-byte setting (EEPROM 0x27) | yes | `Sofar_Fn35_Handler`, `Sofar_Fn36_Handler` |
+| 0x37 / 0x38 | read back / store a 100-byte block **[CE]** | yes | `Sofar_Fn37_Handler`, `Sofar_Fn38_Handler` |
+| 0x39 | set the own Modbus address (byte 5, ≤ 99) | none | `Sofar_Fn39_Handler` |
+| 0x40 | set the country code | yes (8 bytes) | `Sofar_Fn40_Handler` |
+| 0x41 | EPS mode: `0x0055` on, anything else off | yes (10 bytes) | `Sofar_Fn41_Handler` |
+| **0x42** | **remote control ("passive mode" commands)** **[CE]** | yes, not for 0x88 | `Sofar_Fn42_PassiveCmd` |
+| 0x43 | language (< 10) | yes | `Sofar_Fn43_Handler` |
+| 0x44 | one-byte setting 10..15 (EEPROM 0x2A) | yes | `Sofar_Fn44_Handler` |
+| 0x45 / 0x46 | read / write a one-byte setting ≤ 7 (EEPROM 0x2B) | yes | `Sofar_Fn45_Handler`, `Sofar_Fn46_Handler` |
+| 0x47 / 0x48 | write / read a 16-bit setting ≤ 500 or 0xAAAA (EEPROM 0x2E) | yes | `Sofar_Fn47_Handler`, `Sofar_Fn48_Handler` |
+| **0x49** | **heartbeat** **[CE]** | yes, not for 0x88 | `Sofar_Fn49_Heartbeat` |
+| 0x50 | energy history (registers 0x6000..0x6008) | yes | `Sofar_Fn50_Handler` |
+| 0x51 | write a settings block 0x6000..0x6004 | yes | `Sofar_Fn51_Handler` |
+| 0x60 | read a record of the SD card logs | yes | `Sofar_Fn60_Handler` |
+| 0x61 | registers 0xA070..0xA083: time stamp, BMS and battery data | yes | `Sofar_Fn61_Handler` |
+| 0x62 | registers 0xA0B0..0xA21B (six blocks of 0x40) | yes | `Sofar_Fn62_Handler` |
+| 0x63 | registers 0xA230..0xA7CA (≤ 0x30 at a time) | yes | `Sofar_Fn63_Handler` |
+
+Any other function code is ignored. Every accepted frame (any function, any of the three
+addresses) counts as "remote alive" for the [remote timeout](#remote-timeout).
+
+The functions 0x01, 0x04, 0x07, 0x13, 0x30..0x38, 0x40, 0x44..0x48, 0x50, 0x51 and 0x60..0x63 are
+Sofar's service and production functions. Their handlers are listed for completeness. Writing
+DSP parameters (0x07, 0x13, 0x01) or the country code (0x40) changes the inverter's grid and
+battery behaviour; do not use them from a home-automation client.
+
+## Reading data: function 0x03
+
+Request: `addr 03 REGhi REGlo CNThi CNTlo CRC`. Reply: `addr 03 N data... CRC`, N = 2 × CNT,
+registers big-endian. The usual way is one request for the whole block 0x200..0x255
+(CNT = 0x56).
+
+Below 0x1000: the range must lie within 0x200..0x255, otherwise no reply. Above 0x1000: the
+settings registers listed under [function 0x10](#writing-settings-function-0x10), up to 149 at a
+time; an unknown register gives exception `0x83` with code 2. No reply for addresses 0 and 0x88.
+
+### Live data 0x200..0x255
+
+Most registers are copied from the DSPs once a second (`ILink_Exchange`). The ARM firmware fills
+the energy counters and a few others itself when the request arrives (column "ARM"). Names and
+units are Sofar's (2017 document) unless the table says otherwise. "int" = signed (two's
+complement). 32-bit values: high word in the lower register.
+
+| Reg | Sofar's name | Type, unit | Source / remarks |
+|---|---|---|---|
+| 0x200 | running state: 0 Wait, 1 Check (charge), 2 Charge, 3 Check (discharge), 4 Discharge, 5 EPS, 6 Fault, 7 Permanent fault | uint | DSP |
+| 0x201..0x205 | fault message list 1..5 (high byte = odd byte) | bits | DSP; [fault bits](#fault-and-alert-bits) |
+| 0x206 | grid voltage (phase A) | uint, 0.1 V | DSP |
+| 0x207 | grid current (phase A) | int, 0.01 A | DSP |
+| 0x208..0x20B | grid B / C voltage and current | | three-phase models; DSP |
+| 0x20C | grid frequency | uint, 0.01 Hz | DSP |
+| 0x20D | battery charge / discharge power, + = charge | int, 0.01 kW | DSP |
+| 0x20E | battery voltage | uint, **0.01 V** | DSP. Sofar's document says 0.1 V, but V3.60 multiplies the DSPs' 0.1 V value by 10 |
+| 0x20F | battery charge / discharge current, + = charge | int, 0.01 A | DSP |
+| 0x210 | battery SOC | uint, 1 % | DSP |
+| 0x211 | battery temperature | int, 1 °C | BMS battery types: the BMS value; other types: the DSPs' |
+| 0x212 | feed in / out power, + = export | int, 0.01 kW | DSP |
+| 0x213 | load power | uint, 0.01 kW | DSP |
+| 0x214 | input / output power (inverter AC side) | int, 0.01 kW | DSP |
+| 0x215 | generation power (the AC-coupled PV, measured) | uint, 0.01 kW | DSP (sign removed) |
+| 0x216 | EPS output voltage | uint, 0.1 V | DSP |
+| 0x217 | EPS output power | uint, 0.01 kW | DSP |
+| 0x218 | generation today | uint, 0.01 kWh | ARM |
+| 0x219 | sold to the grid today | uint, 0.01 kWh | ARM |
+| 0x21A | bought from the grid today | uint, 0.01 kWh | ARM |
+| 0x21B | load consumption today | uint, 0.01 kWh | ARM |
+| 0x21C/0x21D | total generation | 32 bit, 1 kWh | ARM |
+| 0x21E/0x21F | total sold to the grid | 32 bit, 1 kWh | ARM |
+| 0x220/0x221 | total bought from the grid | 32 bit, 1 kWh | ARM |
+| 0x222/0x223 | total load consumption | 32 bit, 1 kWh | ARM |
+| 0x224..0x229 | reserved | | **[not in Sofar's documents]** V3.60 fills them: two more "today" counters (0.01 kWh) and their 32-bit totals (kWh); the battery energies, not confirmed |
+| 0x22A | countdown time | uint | DSP (reconnect wait) |
+| 0x22B | inverter alert message | bits | DSP; [alert bits](#fault-and-alert-bits) |
+| 0x22C | battery cycle times | uint | DSP (Amass battery: from the BMS) |
+| 0x22D | INV bus voltage | int | DSP |
+| 0x22E | LLC bus voltage | uint | DSP |
+| 0x22F | buck current | uint | DSP |
+| 0x230..0x235 | grid R / S / T voltage (0.1 V) and current (0.01 A) | uint | three-phase models; DSP |
+| 0x236 | generation current | uint, 0.01 A | DSP |
+| 0x237 | battery power (Sofar: reserved) | int | ARM: a value of the BMS data (`g_bms` +0x18) |
+| 0x238 | inner temperature | int, 1 °C | DSP |
+| 0x239 | heat-sink temperature | int, 1 °C | DSP |
+| 0x23A | country code | uint | ARM; list in Sofar's document (0 Germany VDE4105, 9 UK G59, 12 Poland, ...) |
+| 0x23B | DC current component | int, 1 mA | DSP |
+| 0x23C | DC voltage component | int, 0.1 V | DSP |
+| 0x23D..0x241 | battery fault message 1..5 | bits | 0x23D: ARM (the BMS's fault byte); [battery bits](#fault-and-alert-bits) |
+| 0x242 | communication board inner message | bits | ARM; [bits](#fault-and-alert-bits) |
+| 0x243 | generation time today | uint, 1 min | ARM |
+| 0x244/0x245 | total generation time | 32 bit, 1 h | ARM |
+| 0x246..0x255 | | | **[not in Sofar's documents]** eight 32-bit values from the DSPs; not identified |
+
+The energy registers are multiplied by the calibration factors (registers 0x1250..0x1257,
+50..150 %), like the *Energy Statistic* screens. Some AC values have another scale on models
+whose serial number has 'F' in position 4 (`g_productSN[3] == 'F'`).
+
+### Fault and alert bits
+
+Sofar numbers the bits with IDs. In the fault, communication-board and battery lists the IDs run
+on continuously: ID n of a list starting at ID s is bit (n - s) mod 8 of byte (n - s) / 8. Each
+register holds byte 2k in its low byte and byte 2k + 1 in its high byte. Only the named bits are
+listed; the others are reserved.
+
+| Registers | IDs | Named bits (Sofar's names) |
+|---|---|---|
+| 0x201..0x205 faults | 1..80 | 1 GridOVP, 2 GridUVP, 3 GridOFP, 4 GridUFP, 5 BatOVP, 9 HW_LLCBus_OVP, 10 HW_Boost_OVP, 11 HwBuckBoostOCP, 12 HwBatOCP, 15 HwAcOCP, 17 HwADFaultIGrid, 18 HwADFaultDCI, 19 HwADFaultVGrid, 21 MChip_Fault, 22 HwAuxPowerFault, 25 LLCBusOVP, 26 SwBusOVP, 27 BatOCP, 28 DciOCP, 29 SwOCPInstant, 30 BuckOCP, 31 AcRmsOCP, 49 ConsistentFault_VGrid, 50 ConsistentFault_FGrid, 51 ConsistentFault_DCI, 52 BatCommunicationFlag, 53 SpiCommLose, 54 SciCommLose, 55 RecoverRelayFail, 57 OverTempFault_BAT (inverter), 58 OverTempFault_HeatSink, 59 OverTempFault_Env, 65 unrecoverHwAcOCP, 66 unrecoverBusOVP, 67 EPS unrecoverBatOCP, 70 unrecoverOCPInstant, 75 unrecoverEEPROM_W, 76 unrecoverEEPROM_R, 77 unrecoverRelayFail |
+| 0x22B alerts (low byte) | bits | bit 0 ID81 OverTempAlarmLoadShedding, bit 1 ID82 OverFreqAlarmLoadShedding, bit 2 ID83 derated by remote control, bit 3 ID84 shut down by remote control, bit 7 ID85 batLowVoltageAlarm |
+| 0x242 communication board | 91..106 | 94 software versions not consistent, 95 CommEEPROMFault, 96 RTCFault, 97 InValidCountry, 98 SDfault |
+| 0x23D..0x241 battery | 100..179 | 100 BatOCD (discharge over-current), 101 BatSCD (short circuit), 102 BatOV, 103 BatUV, 104 BatOTD, 105 BatOTC, 106 BatUTD, 107 BatUTC (discharge / charge over / under temperature) |
+
+Register 0x242: V3.60 clears RTCFault and SDfault (bits 5 and 7) unless DSP parameter 0x39
+bit 7 is set.
+
+### Device info: function 0x04, registers 0x2000..0x200F
+
+| Reg | Sofar's name | V3.60 |
+|---|---|---|
+| 0x2000 | production code | DSP model index |
+| 0x2001..0x2007 | serial number (14 characters) | serial number |
+| 0x2008, 0x2009 | software version | "V360" (the ARM version text) |
+| 0x200A, 0x200B | hardware version | version digits |
+| 0x200C..0x200F | reserved | more version digits of the DSPs and the ARM |
+
+## Writing settings: function 0x10
+
+Standard "write multiple registers": `addr 10 REGhi REGlo CNThi CNTlo BYTES data... CRC`.
+Reply: `addr 10 REGhi REGlo CNThi CNTlo CRC`. The registers are written one after the other
+(`Modbus_WriteHoldingReg`); at the first error the rest is skipped and the reply is the
+exception `addr 90 code CRC`:
+
+| Code | Meaning |
+|---|---|
+| 2 | unknown register; also the low half of a 32-bit value without its high half in the same request just before; or the frame is too long |
+| 3 | bad value (or bad CRC of the request) |
+| 4 | the DSPs refused the setting |
+| 7 | locked (0x1200..0x1210 while an internal lock flag is set, `g_sysFlags` +3 bit 0), or a remote-control command is held **[CE]** |
+| 8 | bad value (firmware update request) |
+
+Not answered for addresses 0 and 0x88 (but carried out).
+
+Special case, Sofar's clock read: a request of 6 bytes plus CRC (`addr 10 80 00 00 00 CRC`) with
+register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BCD bytes> CRC`
+(seconds, minutes, hours, weekday, day, month, year).
+
+### Settings registers (function 0x03 above 0x1000 reads them, 0x10 writes them)
+
+| Reg | Content | Write |
+|---|---|---|
+| 0x1200 | work mode (energy storage mode; 3 = Passive) | only modes the model allows |
+| 0x1201..0x1206 | timing settings of the work modes | |
+| 0x1207..0x120F | time-of-use settings | |
+| 0x1211..0x122F | remote-control commands as registers, see [below](#the-same-commands-as-registers) | |
+| 0x1218 | battery type | sent to the DSPs, code 4 if refused |
+| 0x1240 | EPS mode: 0x55 on, 0xAA off | saved |
+| 0x1246 | logic interface: 0x55 on, 0xAA off | saved |
+| 0x1247 | CT direction 0 / 1 | saved |
+| 0x1248 | CT calibration, -300..300 | saved |
+| 0x1250..0x1257 | energy calibration factors, 50..150 % | saved |
+| 0x1261 | forced charge: 0x55 on, 0xAA off | saved |
+| 0x1262, 0x1263 | forced charge start / end time, `hh << 8 \| mm` | |
+| 0x1264 | front panel: 0 = HW sub-revision v1 (old), 1 = v2 (new); read only | |
+| 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
+| 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
+| 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
+| 0x1F00 | 0: mark the country setting invalid | |
+| 0x0438, 0x0439 | firmware update request | |
+
+## Remote control: functions 0x42 and 0x49
+
+This is the interface for controlling the battery from outside (Sofar calls it "passive mode").
+The commands only act while the work mode is **Passive** (menu, or register 0x1200 = 3).
+
+Request: `addr 42 CMDhi CMDlo VALhi VALlo CRC` (8 bytes). VAL is a signed 16-bit value.
+
+Reply (7 bytes): `addr 42 02 <reasons> <result> CRC`. Read as one 16-bit value: high byte =
+reasons, low byte = result. Address 0x88: carried out, no reply.
+
+### Commands
+
+| CMD | Name in the source | VAL | Effect |
+|---|---|---|---|
+| 0x0100 | `SOFAR_FN_STANDBY` | `0x5555` (`SOFAR_PARAM_STANDBY`) | standby, power 0 |
+| 0x0101 | `SOFAR_FN_DISCHARGE` | W, 0..3000 (more = 3000) | discharge at that power |
+| 0x0102 | `SOFAR_FN_CHARGE` | W, 0..3000 (more = 3000) | charge at that power |
+| 0x0103 | `SOFAR_FN_AUTO` | target grid power in W, -9999..9999: + = discharge (to the grid side), - = charge; `0x5555` = 0 W | automatic: the inverter regulates the grid power (CT) to the target |
+| 0x0104 | `SOFAR_FN_REMOTE_TIMEOUT` | s, < 9999; -1 (`0xFFFF`) = off | **[not in Sofar's documents]** remote timeout, saved (default 60 s); also outside Passive |
+| 0x0105..0x011A | `SOFAR_FN_BAND_*`, `_BEFORE_*`, `_DURING_*`, `_WINDOW_*` | 32-bit values in two commands, high word first | **[not in Sofar's documents]** power band and time-window set-points |
+| 0x011B | `SOFAR_FN_CTRL_STATE` | 0..2 | **[not in Sofar's documents]** control state of the band mode |
+| 0x2201 | `SOFAR_FN_HEARTBEAT` | `0x2202` (`SOFAR_PARAM_HEARTBEAT`); also `0x5555` **[not in Sofar's documents]** | keeps the remote control alive; also outside Passive |
+
+Unknown commands give result 4. The set-points, their ranges and side effects are described in
+detail in [firmware/docs/passive_commands.md](../firmware/docs/passive_commands.md).
+
+Sofar's examples (address 1): standby `01 42 01 00 55 55 87 56`, discharge 1 kW
+`01 42 01 01 03 E8 29 47`, charge 1 kW `01 42 01 02 03 E8 D9 47`, heartbeat
+`01 49 22 01 22 02 1E DD`, heartbeat to all inverters `88 49 22 01 22 02 01 84` (no reply).
+
+### Result (low byte)
+
+| Value | Name | Meaning |
+|---|---|---|
+| 0 | `SOFAR_LO_BYTE_ACCEPT` | accept |
+| 1 | `SOFAR_LO_BYTE_INVALID_MODE` | invalid mode ("check the work mode on the screen"): not Passive; nothing changed |
+| 2 | `SOFAR_LO_BYTE_CRC_FAIL` | CRC failed; nothing changed |
+| 3 | `SOFAR_LO_BYTE_BUSY` | busy ("check the status byte"): the mode **was taken over**, but the battery cannot follow it now; see the reasons. Also: a set-point out of range (not stored) |
+| 4 | `SOFAR_LO_BYTE_INVALID_DATA` | invalid data: bad value or unknown command; nothing changed |
+
+The names and meanings of 0..4 and of the reason bits 0x01..0x08 are Sofar's (passive mode
+document); "mode taken over" on BUSY is what the firmware does.
+
+BUSY is not a refusal: after a charge command answered with 3 the inverter is in passive charge
+mode and starts charging as soon as the reason goes away. A client should not keep resending.
+
+When does a charge / discharge command get BUSY:
+
+| Command | Sofar's firmware | Community Edition |
+|---|---|---|
+| charge | battery full (status bit 6) | also: high-cell protection, Pause Battery Current **[CE]** |
+| discharge | battery empty (status bit 7), or discharging blocked | also: low-cell protection, Pause Battery Current **[CE]** |
+
+### Reasons (high byte)
+
+Bit field, `SOFAR_BUSY_HI_BYTE_REASON_*`. Sent with every reply of 0x42 and 0x49, whatever the
+result.
+
+| Bit | Name | Source | Meaning |
+|---|---|---|---|
+| 0x01 | `..._CHARGE_ENABLED` | DSPs | charging allowed |
+| 0x02 | `..._DISCHARGE_ENABLED` | DSPs | discharging allowed |
+| 0x04 | `..._BAT_FULL_CHARGE_DISABLED` | DSPs | battery full, charging blocked |
+| 0x08 | `..._BAT_EMPTY_DISCHARGE_DISABLED` | DSPs | battery empty, discharging blocked |
+| 0x10 | `..._BAT_CELL_PROTECT_HIGH` | **[CE]** | a cell is too high: charging held at 0 A |
+| 0x20 | `..._BAT_CELL_PROTECT_LOW` | **[CE]** | a cell is too low: discharging held at 0 A (not during EPS operation) |
+| 0x40 | `..._BAT_PAUSED` | **[CE]** | *Pause Battery Current* holds both directions |
+
+Bits 0x01..0x08 are the status byte of the DSPs shifted right by 4 (`g_invStatus[0x42] >> 4`).
+They come in every reply, in every work mode, for both directions.
+
+The Community Edition's bits 0x10..0x40 **[CE]** follow a stricter rule
+(`CE_PassiveReasonBits`, `firmware/src/app/passive_ctrl.c`):
+
+- only in the work mode Passive (otherwise 0);
+- only for the direction the passive mode asks for, **after** the command of the request has
+  been applied. A hold of the other direction does not stop what the inverter was told to do,
+  so it is not reported:
+
+| Passive mode after the command | Bits that can be set |
+|---|---|
+| standby (0) | none |
+| discharge (1), band discharge (6) | 0x20 low cell, 0x40 paused |
+| charge (2), band charge (5) | 0x10 high cell, 0x40 paused |
+| auto (3), band (4), band auto (7) | 0x10, 0x20, 0x40 |
+
+Examples: high-cell protection active, a discharge command → result 0, no 0x10. The same with
+a charge command → result 3, reasons 0x10. A heartbeat (0x49) reports the bits for the mode that
+is already set.
+
+The inverter's home screen shows the same state ("Charge (high cell)", "Disch. (low cell)",
+"Standby (paused)"); the display and the reply use one rule.
+
+### Heartbeat: function 0x49
+
+Request: `addr 49 22 01 22 02 CRC` (command 0x2201, value 0x2202). Reply as for 0x42. Sofar:
+at most once a second, at least once a minute.
+
+The handler passes CMD and VAL of the frame to the same command interpreter as 0x42, so a 0x49
+frame with another command would carry that command out. Only use it for the heartbeat.
+
+### Remote timeout
+
+**[not in Sofar's documents]** (Sofar's document only asks for a heartbeat at least once a
+minute.) In the work mode Passive, the inverter counts seconds without any accepted request on
+this port (any function counts, not only the heartbeat). After the remote timeout (command
+0x104, default 60 s, saved in the EEPROM) the passive mode falls back to **standby**. `0xFFFF` switches the
+timeout off. A client that controls the battery should send a heartbeat or a read at least every
+timeout / 2 (a read every few seconds is enough).
+
+### The same commands as registers
+
+Registers 0x1211..0x122F written with function 0x10 run the same commands; 0x1219..0x122F hold
+the 32-bit set-points (high word in the odd register, written first in the same request).
+
+| Reg | Command |
+|---|---|
+| 0x1211 | 0x2201 heartbeat |
+| 0x1212 | 0x100 standby |
+| 0x1213 | 0x101 discharge |
+| 0x1214 | 0x102 charge |
+| 0x1215 | 0x103 auto |
+| 0x1216 | 0x104 remote timeout |
+| 0x1219..0x122E | 0x105..0x11A |
+| 0x122F | 0x11B control state |
+
+The register path reports a held command as exception code 7 **[CE]** instead of BUSY, and has
+no reason byte. Read the set-points back with function 0x03.
+
+## Setting the clock: function 0x02
+
+Only from address **0x88**, never answered:
+
+```
+88 02 50 00 00 03 ss mm hh DD MM YY CRC      (BCD: seconds, minutes, hours, day, month, year % 100)
+```
+
+An invalid time is ignored. A new day or month starts the energy counters of that period, as at
+midnight. Since 0x88 reaches every inverter, all inverters on the bus take the time.
+
+## Service functions
+
+Short notes on the functions not meant for clients.
+
+- **0x01** (from 0x88): commands over the internal link to the DSPs.
+- **0x04**: registers 0x1000..0x10CF = DSP parameter blocks 0x30..0x3B (16 registers each),
+  0x2000..0x200F device info (above), 0x3000..0x301F block 0x3A, 0x3100 block 0x39.
+- **0x13** / **0x07**: write those DSP blocks; 0x10B0 is the battery settings block (also stored
+  by the ARM, battery type looked up, BMS links restarted).
+- **0x39**: sets the own address (no reply; the next request must use the new address).
+- **0x40**: country code (some codes are refused depending on the serial number).
+- **0x41**: EPS mode, as register 0x1240.
+- **0x50 / 0x51**, **0x60**: energy history, settings blocks, SD card log records.
+- **0x61..0x63**: Sofar's extended data areas (BMS and battery data, records).
+
+## Differences from Sofar's firmware
+
+Everything else on this port behaves as in Sofar's V3.60.
+
+| | Sofar V3.60 | Community Edition |
+|---|---|---|
+| Reason bits 0x10 / 0x20 / 0x40 in the replies of 0x42 / 0x49 (bits 4..6; Sofar's document defines only bits 0..3) | never set | set for the Community Edition's cell protections and the pause, by the direction rule above |
+| Charge command (0x42, CMD 0x102) while the high-cell protection or the pause holds charging | no such holds | result 3 (BUSY), mode still taken over |
+| Discharge command (0x42, CMD 0x101) while the low-cell protection or the pause holds discharging | no such holds | result 3 (BUSY), mode still taken over |
+| The same via registers 0x1213 / 0x1214 | no such holds | exception 7, mode still taken over |
+| Function 0x38 with more than 100 bytes | stored past the end of the block | refused, no reply |
+| Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
+| Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since 1.2) |
+| Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
+
+The cell protections and the pause hold the battery current at 0 A through the battery limits;
+they are not a work mode and do not change the work mode register 0x1200. While the Community
+Edition holds discharging at 0 A (pause, low cell, and 15 s after), it tells the DSPs
+that EPS is off, and the pause cannot be switched on during EPS operation: the two exclude each
+other. Register 0x1240 still shows the user's EPS setting.
+
+## Names in the source
+
+| What | Where |
+|---|---|
+| Addresses, results, reasons, commands, passive modes | `firmware/include/me3k_enums.h` (`MODBUS_ADDR_*`, `SOFAR_LO_BYTE_*`, `SOFAR_BUSY_HI_BYTE_REASON_*`, `SOFAR_FN_*`, `SOFAR_PARAM_*`, `PASSIVE_MODE_*`) |
+| Receive, dispatch | `firmware/src/app/uart0_rx.c` (`Rs485_RxFrame`), `modbus_dispatch.c` |
+| Function 0x03 / 0x04 | `modbus_fn04.c`, `modbus_sofar_fn2.c`, `modbus_readholding.c` |
+| Function 0x10 | `modbus_fn10.c`, `modbus_writeregs.c`, `modbus_writeholding.c` |
+| Functions 0x42 / 0x49 and the commands | `modbus_sofar_fn.c`, `passive_ctrl.c` |
+| Function 0x02 | `modbus_settime.c` |
+| Other Sofar functions | `modbus_sofar_fn.c`, `modbus_sofar_fn3.c`, `sofar_fn61.c`, `sofar_fn63.c` |
+| Live data from the DSPs | `ilink_exchange.c` |
+| Meter master | `meter.c`, `meter_ctrl.c` |
+
+The emulator has an RS485 client tab that speaks this protocol (`emulator/emu/rs485client.py`),
+and the release tests check the reply bytes (`firmware/tools/releasetest.py`, groups `rs485` and
+`cells`).
