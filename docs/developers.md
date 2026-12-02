@@ -8,7 +8,7 @@ inverter, the [front page](../README.md) and the [step-by-step guide](flashing.m
 |---|---|
 | build the image from source | [Quick start](#quick-start) below, then [building.md](building.md) |
 | run the firmware without hardware | [The emulator](#the-emulator) below, then [emulator/README.md](../emulator/README.md) |
-| understand how the source was recovered | [How it was reverse engineered](#how-it-was-reverse-engineered) below, then [firmware/README.md](../firmware/README.md) |
+| understand how the source was recovered | [initial_decompilation/](initial_decompilation/README.md) (history up to 1.0, not needed for the ongoing work) |
 | change the source safely | [Changing the firmware](#changing-the-firmware) below, then [verification.md](verification.md) |
 | learn how the device works | [firmware/docs/](../firmware/docs/): architecture, menus, settings, EEPROM map, battery types, protocols |
 | know how an update works inside, and how to recover a board | [flashing-details.md](flashing-details.md) |
@@ -41,7 +41,7 @@ Single build steps, the CMake build, the two image layouts and the version numbe
 
 | Folder | Content |
 |---|---|
-| [`firmware/`](../firmware/) | The ARM source (`src/`), the GCC port and linker files (`gcc/`), and every script to build, check and analyse it (`tools/`) |
+| [`firmware/`](../firmware/) | The ARM source (`src/`), the GCC build (`gcc/`) and the tools to build, check and release it (`tools/`); see [firmware/README.md](../firmware/README.md) |
 | [`emulator/`](../emulator/) | LPC1768 emulator in pure Python with the front panel (LCD, keys, LEDs), a simulated DSP and battery; runs the original and the rebuilt image |
 | [`reference/`](../reference/) | The original V360 firmware files and the vendor documents the work is based on; older versions (V290, V300) for reference only. See [reference/README.md](../reference/README.md) |
 | [`docs/`](.) | Project documentation |
@@ -49,53 +49,13 @@ Single build steps, the CMake build, the two image layouts and the version numbe
 
 More detail: [repository.md](repository.md).
 
-## How it was reverse engineered
+## How the source was recovered
 
-The starting point was one file: the vendor's V3.60 `ARM.bin`, 354,508 bytes of machine code
-for an NXP LPC1768 (Cortex-M3), linked at 0x18000 behind a boot loader. There was no source,
-no symbols and no map file.
-
-**1. Disassembly.** The image was loaded into Ghidra. Its function list, instructions and
-cross references are exported to `firmware/out`, and every name found since then lives in one
-file, `firmware/config/symbols.txt`, which is pushed back into Ghidra.
-
-**2. Finding the compiler.** The firmware contains the NXP driver library, whose source is
-public. Compiling that source and comparing the output with the firmware calibrated the
-setup: ARM Compiler 5.06 update 7 (Keil) at `-O0` reproduces it byte for byte; every other
-optimisation level differs. From then on there was a test for every line of recovered source:
-compile it and compare the bytes.
-
-**3. Library code first.** A large part of the image is code whose source is public: the NXP
-LPC17xx driver library, the uC/OS-II real-time kernel and the FatFs file system (identified as
-R0.13a from one function that only that release has in this form). `libmatch` compiles
-library source and finds each function in the firmware, which named these functions without
-manual work and left the vendor's own application code.
-
-**4. Matching decompilation of the application.** Each remaining function was rewritten in C
-until the vendor's compiler produced the original bytes. At `-O0` the compiler translates
-statement by statement, so the machine code shows the shape of the original source: the order
-of statements, the types of variables, whether something was a `switch` or an `if` chain.
-`verify` is the proof and `compare`, `shape`, `snip` and `vgen` are the tools to get there.
-The rules learned on the way are collected in [firmware/README.md](../firmware/README.md).
-
-**5. Result.**
-
-| | Functions |
-|---|---|
-| byte-identical | 1377 |
-| same size, differ only in which register holds a value (proven equivalent) | 17 |
-| other instruction choice (tested equivalent on fuzzed inputs) | 30 |
-| total | 1424 |
-
-**6. A free compiler.** The vendor's compiler is not free, so the same source was made to
-build with the Arm GNU Toolchain. GCC produces different machine code, which means the
-byte comparison no longer applies; a second set of checks compares behaviour instead (next
-section). The port also turned up places where the original only works because of what its
-compiler happened to leave in a register; those are listed in
-[firmware/gcc/README.md](../firmware/gcc/README.md) and in the [changelog](../CHANGELOG.md).
-
-**7. An emulator.** To run both images without an inverter, an LPC1768 emulator was written,
-with a simulated DSP and battery. It is the test bench for the comparison of the two images.
+There was no source: only the vendor's V3.60 `ARM.bin`. Every function was rewritten in C until
+the vendor's compiler (ARM Compiler 5.06u7 at `-O0`) produced the original bytes, and the result
+was then made to build with GCC and compared with the original in an emulator. That effort ended
+with release 1.0; it is described, with its tools and everything learned about the compiler, in
+[initial_decompilation/](initial_decompilation/README.md). The ongoing work does not need any of it.
 
 What was learned about the device itself (tasks, menus, settings, EEPROM layout, battery
 protocols) is written down in [firmware/docs/](../firmware/docs/).
@@ -137,8 +97,8 @@ Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool>
 
 | | |
 |---|---|
-| Source vs original (vendor compiler) | at release 1.0 (tag `v1.0`): 1377 of 1424 functions byte-identical, 17 differ in register choice only (proven), 30 tested equivalent. From 1.1 this is no longer maintained: the source is allowed to differ from Sofar's image |
-| GCC image vs original (emulator) | release 1.0: same screens, same EEPROM content, 664 hardware registers written with the same values, all DSP frames identical. The 1.1 source differs from the original on purpose (see the [changelog](../CHANGELOG.md)); there each change is compared with the build before it |
+| Source vs original (vendor compiler) | release 1.0 (tag `v1.0`): every function reproduced, 1377 of 1424 byte for byte ([details](initial_decompilation/README.md#the-result)). Not maintained from 1.1: the source may differ from Sofar's image |
+| GCC image vs original (emulator) | release 1.0: same screens, EEPROM content, hardware register writes and DSP frames ([details](initial_decompilation/gcc-port.md)). From 1.1 the image differs on purpose (see the [changelog](../CHANGELOG.md)); each change is compared with the build before it |
 | On hardware | in use on one inverter (v1 screen); updates from V2.90 and V3.40 directly, between Community Editions and back to Sofar's firmware done there; almost all functions used |
 
 What these checks prove and what they do not: [verification.md](verification.md).
@@ -151,8 +111,11 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [verification.md](verification.md) | How the rebuilt image was compared with the original, and what is not proven |
 | [releasing.md](releasing.md) | Steps to publish a new version |
 | [repository.md](repository.md) | Layout in detail and where each kind of information lives |
-| [firmware/README.md](../firmware/README.md) | The matching decompilation: method, tools, compiler rules |
+| [firmware/README.md](../firmware/README.md) | The firmware folder: layout, tools, names |
 | [firmware/gcc/README.md](../firmware/gcc/README.md) | The free-toolchain build in depth |
 | [pylontech-can.md](pylontech-can.md) | What Pylontech batteries send on CAN, the frame 0x307, the CAN Monitor (build option) |
 | [firmware/docs/](../firmware/docs/) | What was learned about the device: architecture, menus, settings, EEPROM map, battery types, protocols |
 | [emulator/README.md](../emulator/README.md) | The emulator |
+
+History: [initial_decompilation/](initial_decompilation/README.md), how the source was recovered
+from Sofar's image up to release 1.0 (process, tools, compiler rules, the GCC port).

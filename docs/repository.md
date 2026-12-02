@@ -7,6 +7,7 @@ prepare_release.cmd  .sh         the same with all tests: ZIP files ready for up
 docs/                            project documentation (this folder); developers.md is the entry
                                  point for developers, flashing.md the guide for users,
                                  flashing-details.md how an update works
+    initial_decompilation/       how the source was recovered from Sofar's image (up to 1.0)
 reference/
     firmware_V360/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (2025-01-15, V360)
     firmware_v290/ES3000firmware/    vendor firmware V290 (2021): for reference only, nothing here uses it
@@ -21,9 +22,10 @@ firmware/
                 compat.h, size_opt.txt (files built -Os), CMake files
     config/     symbols.txt (every name with its original address), name lists, reviewed-case lists,
                 caches of the equivalence tests
-    tools/      all scripts (Python, standard library)
-    out/        exports of the original image from Ghidra (function list, instructions) used by the tools
-    scripts/    the Ghidra scripts that write out/
+    tools/      the tools to build, check, test and release (Python, standard library)
+        initial_decompilation/   the tools that recovered the source (docs/initial_decompilation)
+    out/        exports of the original image from Ghidra (initial decompilation)
+    scripts/    the Ghidra scripts that write out/ (initial decompilation)
     docs/       what was learned about the device
     t.cmd  tb   tool launchers: .\t <tool> args   /   ./tb <tool> args
 emulator/
@@ -40,22 +42,11 @@ release/                         build output: the firmware package and the emul
 | How do I build / flash / release? | `docs/building.md`, `docs/flashing-details.md`, `docs/releasing.md` |
 | How sure is it that the image behaves like the original? | `docs/verification.md`, `firmware/gcc/EQUIVIMG_STATUS.md` |
 | How does the device work (tasks, menus, settings, EEPROM, batteries, protocols)? | `firmware/docs/` |
-| How was the source recovered, what do the tools do? | `firmware/README.md` |
-| How is the GCC image linked, which source fixes were needed? | `firmware/gcc/README.md` |
+| Which tools are there? | `firmware/README.md` |
+| How is the GCC image linked? | `firmware/gcc/README.md` |
 | What does the emulator model? | `emulator/README.md` |
-| Where is function X of the original? | `firmware/config/symbols.txt`; `.\t dis <name or 0xaddr>` prints the original code |
-
-## Ghidra scripts (`firmware/scripts`)
-
-Only needed to recreate the exports in `firmware/out` from the original image. The Ghidra
-project itself is not in git.
-
-| Script | When |
-|---|---|
-| `Me3kSetup` | once, before analysis of a new project: memory blocks, Thumb mode, functions from the vector table |
-| `Me3kFixSwitches` | once, after analysis: recovers the switch jump tables |
-| `Me3kXrefs` | writes `out/xrefs.tsv` (data references, used by `strings`) |
-| `Me3kApplySymbols`, `Me3kExport`, `Me3kInsns` | run by `.\t ghidra_sync`: push `config/symbols.txt` into Ghidra, write `out/functions.csv` and `out/instructions.tsv` |
+| Where is function X of the original? | `firmware/config/symbols.txt` (its address); the source by name in `firmware/src` |
+| How was the source recovered (up to 1.0)? | `docs/initial_decompilation/`: process, tools, Ghidra scripts, compiler rules, the GCC port |
 
 ## Names in the source
 

@@ -6,7 +6,8 @@ List rows (TAB separated, '#' lines ignored):   <old name> <TAB> <new name> [<TA
 - adds the original address as a comment to every `extern` line of src/wip that declares a
   renamed symbol (e.g. `extern u8 g_clockBcd[7];  /* 0x2007C0A6 */`), unless the line already has it
 - replaces the old names in docs/*.md, README.md and gcc/README.md
-Next: python tools/verify.py (armcc), gcc build + tools/emucompare.py, tools/ghidra_sync.py
+Next: gcc_gen, the build (gccbuild --link) and emucompare --ref <previous ARM.bin>. With the Ghidra
+project of the initial decompilation also ghidra_sync (docs/initial_decompilation/tools.md).
 
 usage: python tools/rename_unk.py config/names_unk1.txt [--dry]
 """

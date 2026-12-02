@@ -7,8 +7,9 @@
 | Python 3 | everything | standard library only, no packages |
 | Arm GNU Toolchain 14.2.Rel1 (`arm-none-eabi-gcc`) | the image | on PATH, or its `bin` folder in `ARM_GCC_BIN`; the default Windows install folder is found without either |
 | CMake + Ninja | optional | second way to build the same sources |
-| ARM Compiler 5.06u7 (Keil MDK) | optional | only for the byte-matching proof (`verify`) of the `v1.0` source; set `ME3K_ARMCC_BIN` and `ME3K_KEIL_MAPPINGS` if it is not in `C:\Tools` |
-| Ghidra 12 + JDK 25 | optional | only to refresh the disassembly exports in `firmware/out` |
+
+The vendor's compiler and Ghidra are needed only to repeat the
+[initial decompilation](initial_decompilation/README.md#repeating-it), not for the build.
 
 Use the same compiler version as the release. All checks were made with 14.2.Rel1; another
 version produces other machine code, which then has to be checked again.
@@ -83,7 +84,7 @@ and places its shortcuts by function name.
 `firmware/gcc/version.h`:
 
 ```c
-#define ME3K_CE_VERSION "1.2"
+#define ME3K_CE_VERSION "1.3"
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 ```
 
@@ -102,18 +103,13 @@ python -c "print(open('ARM.bin','rb').read()[-32:])"
 
 ## Rules for source changes
 
-**Up to release 1.0** `firmware/src` was shared by two compilers: built with the vendor's
-compiler it reproduced Sofar's V3.60 image byte for byte, which was the proof that the source
-is the original, and every change for the GCC image was put under `#ifndef __CC_ARM` to keep
-that proof valid. **The tag `v1.0` is the reference for that state.** Whoever needs the
-byte-identical source or wants to repeat the comparison should check out `v1.0`.
+**The GCC image is the only product, and the source is free to move away from Sofar's
+image.** (Up to release 1.0 the source also reproduced Sofar's image with the vendor's compiler;
+that state is the tag `v1.0`, see [initial_decompilation/](initial_decompilation/README.md).) In
+practice:
 
-**From 1.1 on, the GCC image is the only product and the source is free to move away from
-Sofar's image.** In practice:
-
-- New changes do not need an `#ifndef __CC_ARM` guard, and the build with the vendor's
-  compiler (`verify`) is no longer part of the checks. The guards that exist stay where they
-  are: they mark what differs from the original and why.
+- New changes need no `#ifndef __CC_ARM` guard. The guards that exist stay where they are: they
+  mark what differs from the original and why.
 - Unused code is left out at link time, and selected files are built for size (next
   section).
 - What still counts is behaviour: a change must be compared with the previous build as
@@ -122,7 +118,7 @@ Sofar's image.** In practice:
 ### Size
 
 The code must end below the constant data that is pinned at its original address, so flash
-space is limited (about 18 KB free in the 1.2 source; `gccbuild --link` prints the figure).
+space is limited (about 18 KB free in the 1.3 source; `gccbuild --link` prints the figure).
 
 - The linker drops functions nothing refers to (`--gc-sections`).
 - The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are

@@ -1,7 +1,8 @@
 # EEPROM (settings storage)
 
 Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`**
-(`python tools\eemap.py --md docs\eeprom_map.md` regenerates it after new names).
+(`.\t eemap --md docs\eeprom_map.md` regenerates it after new names; a tool of the
+[initial decompilation](../../docs/initial_decompilation/tools.md)).
 
 ## Device and access
 - I2C EEPROM at device address **0xA0/0xA1**, 16-bit word addresses, up to 0x7FFF used

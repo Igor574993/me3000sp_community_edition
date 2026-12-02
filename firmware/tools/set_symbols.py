@@ -4,7 +4,8 @@ TSV rows: <hex addr> <TAB> <name> <TAB> code|data [<TAB> comment]   ('#' lines i
 An existing entry with the same address and kind is renamed; otherwise the row is appended.
 After a rename, src/**/*.c and wip/**/*.c are searched for the OLD names (matched C files call
 callees by name, so a rename breaks them): they are listed, or replaced with --fix.
-Next step after this: python tools/ghidra_sync.py
+Next: gcc_gen and the build (gccbuild --link). With the Ghidra project of the initial
+decompilation also ghidra_sync (docs/initial_decompilation/tools.md).
 
 usage: python tools/set_symbols.py config/names_xxx.tsv [--fix]
 """
@@ -74,9 +75,9 @@ def main():
             src.write_bytes(pat.sub(lambda m: old_names[m.group(1)], text).encode("utf-8", "surrogateescape"))
             print(f"  -> fixed {rel}")
     if stale and not fix:
-        print(f"{stale} line(s) still use old names: rerun with --fix, then python tools/verify.py")
+        print(f"{stale} line(s) still use old names: rerun with --fix, then gcc_gen and the build")
     elif stale:
-        print("now run: python tools/verify.py")
+        print("now run: gcc_gen and the build (gccbuild --link)")
 
 
 if __name__ == "__main__":

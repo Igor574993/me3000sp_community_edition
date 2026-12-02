@@ -1,40 +1,33 @@
 # Verification
 
-There are two separate questions, answered by different tools. All tools are in
-`firmware/tools`; run them from `firmware/` as `.\t <tool>` or `./tb <tool>`.
+There are two separate questions. The tools are in `firmware/tools`; run them from
+`firmware/` as `.\t <tool>` or `./tb <tool>`.
 
 ## 1. Is the source the original firmware?
 
-*This section describes release 1.0 (tag `v1.0`). From 1.1 the source is no longer kept
-byte-identical with Sofar's image, and `verify` is not part of the checks any more; `v1.0` is
-the reference for the comparison below.*
-
-`verify` compiles every function with the compiler the vendor used (ARM Compiler 5.06u7, `-O0`)
-and compares the machine code with the original `ARM.bin`.
-
-| Result | Functions | Meaning |
-|---|---|---|
-| MATCH | 1377 | byte-identical |
-| NEAR | 17 | same size, differs only in which register holds a value; proven equivalent by `regmap` |
-| SAME | 30 | other instruction choice; tested equivalent by `equiv` on fuzzed inputs |
-| total | 1424 | |
-
-The status of a NEAR / SAME function is the comment above its definition (`NOT 1:1 (...)`,
-`NO BIN MATCH, SAME EFFECT (...)`). Needs the vendor compiler; see `firmware/README.md`.
+Up to release 1.0 this was proven function by function with the vendor's compiler: every function
+of Sofar's V3.60 image is reproduced, 1377 of 1424 byte for byte, the rest proven or tested
+equivalent. That proof belongs to the [initial decompilation](initial_decompilation/README.md)
+and to the tag `v1.0`; from 1.1 the source differs from Sofar's on purpose and the proof is no
+longer part of the checks.
 
 ## 2. Does the GCC image behave like the original?
 
-GCC produces different machine code, so this is checked by comparison, not by identity.
+GCC produces different machine code, so this is checked by comparison, not by identity. For
+release 1.0 the image was compared with Sofar's; the results are in
+[initial_decompilation/gcc-port.md](initial_decompilation/gcc-port.md#the-checks-against-the-original).
+From 1.1 each change is compared with the previous build.
 
-| Check | What it compares | Result for 1.0 |
-|---|---|---|
-| `flashcheck` | image size; vector table by handler name; the assembly of the RTOS port byte by byte; the islands; each function at `-O0` against `-Og` (calls, global references or loops the optimiser dropped); trap instructions; functions that run off their end; function sizes | clean |
-| `uninitcheck` | local variables that can be read before they are written | 0 open, 4 reviewed |
-| `protomismatch` | declarations that differ from the definition in another file | 55 fine, 36 reviewed (every value fits the narrower type) |
-| `iocompare` | both images in the emulator: every write to a hardware register (clock, pins, UARTs, timers, CAN, SSP, watchdog, interrupt enables and priorities) and every frame sent to the DSP | 664 registers and 148 of 148 frames identical |
-| `emucompare` | both images in the emulator with the same key presses: screens, LEDs, serial and CAN traffic, EEPROM content | identical apart from the boot banner |
-| `equivimg` | each function of both images on the same fuzzed inputs | about 1,250 functions; 42 flagged, each explained in `firmware/gcc/EQUIVIMG_STATUS.md` |
-| `stackcheck` and a measured run | stack use per task | below a third of every stack |
+| Check | What it compares |
+|---|---|
+| `flashcheck` | image size; vector table by handler name; the assembly of the RTOS port byte by byte; the islands; each function at `-O0` against `-Og` (calls, global references or loops the optimiser dropped); trap instructions; functions that run off their end; function sizes |
+| `uninitcheck` | local variables that can be read before they are written (reviewed cases: `firmware/config/uninit_reviewed.txt`) |
+| `protomismatch` | declarations that differ from the definition in another file (reviewed cases: `firmware/config/proto_reviewed.txt`) |
+| `iocompare` | two images in the emulator: every write to a hardware register (clock, pins, UARTs, timers, CAN, SSP, watchdog, interrupt enables and priorities) and every frame sent to the DSP |
+| `emucompare` | two images in the emulator with the same key presses: screens, LEDs, serial and CAN traffic, EEPROM content |
+| `equivimg` | each function of the image against Sofar's code on the same fuzzed inputs (`firmware/gcc/EQUIVIMG_STATUS.md`) |
+| `stackcheck` and a measured run | stack use per task |
+| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, update |
 
 `uninitcheck` and the `-O0` / `-Og` comparison exist because GCC deletes code that depends on an
 uninitialised variable without any warning. Two real defects of the first GCC image were found

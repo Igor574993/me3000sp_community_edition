@@ -1,7 +1,8 @@
 # User settings: menu -> RAM -> EEPROM
 
-Session 4. Generated detail: `docs\settings_map.md` (`tools\settings.py`: every editor that uses
-the shared number editor `g_numEdit`) and `docs\eeprom_map.md` (`tools\eemap.py`). Menu
+Session 4. Generated detail: `docs\settings_map.md` (`settings`: every editor that uses
+the shared number editor `g_numEdit`) and `docs\eeprom_map.md` (`eemap`; both are tools of the
+[initial decompilation](../../docs/initial_decompilation/tools.md)). Menu
 mechanics: `docs\menu.md`; EEPROM layout: `docs\eeprom.md`.
 
 ## The number editor

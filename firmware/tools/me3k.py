@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 RE = Path(__file__).resolve().parent.parent
+DECOMP = RE / "tools" / "initial_decompilation"   # the tools of the initial decompilation
 FW_PATH = RE.parent / "reference" / "firmware_V360" / "ES3000firmware" / "ARM.bin"
 FW_SHA256 = "6ae23c9e722b562c28b81bd228a6a06be78c5000cb1e5b9633bdd146448d130e"
 FLASH_BASE = 0x18000

@@ -18,7 +18,8 @@ ff.c were dropped by the linker and verify lists them as UNLINKED). It was ident
 - Used API (linked): f_mount, f_open, f_close, f_read, f_write, f_lseek, f_sync, f_opendir,
   f_readdir, f_findfirst, f_findnext, f_stat, f_mkdir. No f_unlink / f_rename / f_printf: logs
   are formatted with sprintf and written with f_write.
-- `tools\libmatch.py` placed all of them in one run. Use it for any other library code.
+- `libmatch` (a tool of the [initial decompilation](../../docs/initial_decompilation/tools.md)) placed all of
+  them in one run.
 
 ## SD card (SPI mode)
 - SPI on **SSP0** (`0x40088000`). `SSP0_Init` = SSP0 + pin setup (PCONP, PINSEL, GPIO0),

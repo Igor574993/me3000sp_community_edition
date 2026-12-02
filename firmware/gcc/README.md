@@ -1,11 +1,9 @@
 # Free-toolchain build of the ME3000SP application (arm-none-eabi-gcc)
 
 Builds a complete application image (`ARM.bin`, loaded at 0x18000 behind the bootloader) from
-`firmware\src` with the free Arm GNU Toolchain. The goal is the same behaviour as the original V360
-`ARM.bin`; the code is GCC's, not byte-identical (armcc 5 is not used). 
-Up to release 1.0 (tag `v1.0`) the same source, compiled with armcc 5, gave Sofar's binary almost 1:1.
-From 1.1 that is no longer kept up: the source may differ from Sofar's image, and what is said
-below about the armcc build describes 1.0 (see `docs/building.md`, "Rules for source changes").
+`firmware\src` with the free Arm GNU Toolchain. How this build was first made from the recovered
+source and checked against Sofar's image for release 1.0 (the source fixes, the results):
+`docs/initial_decompilation/gcc-port.md`.
 
 ## Tools
 | | |
@@ -29,9 +27,8 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Sources**: every `src\**\*.c`, plus `gcc\compat.h` (forced include: maps the few
   armcc keywords - `__svc`, `__nop`, `__inline`, `__declspec(noreturn)`, `__dsb`/`__isb`) and
   `gcc\port\` (startup, uC/OS port assembly in GNU syntax, `_sbrk`, `mktime`, and the Community
-  Edition's own code `ce_*.c`). At release 1.0 the armcc build of `src\` was unaffected
-  (`verify.py` MATCHed): the source changes for GCC were guarded with `#ifndef __CC_ARM` or
-  were macros that expand to nothing for armcc. From 1.1 new changes are no longer guarded.
+  Edition's own code `ce_*.c`). The `#ifndef __CC_ARM` guards in the source mark the changes
+  made for GCC up to 1.0; new changes are not guarded.
 - **Flash**: vector table at 0x18000 (same entries, by name); GCC code below 0x59DCA; the
   original constant data 0x59DCA..0x6D238 byte for byte at its original address (fonts, menu
   texts, tables - pointers between them stay valid; the 13 code pointers in it, the battery
@@ -91,43 +88,18 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 | `iocompare.py IMAGE [--sd --keys ...]` | both images in the emulator: every hardware register write (clock, pins, UART, timers, CAN, SSP, watchdog, NVIC enables and priorities, SCB) and every DSP link frame, compared per register |
 | `stackcheck.py` | static stack depth per task (pessimistic for function pointers) |
 
-## Source fixes for GCC and undefined behaviour (behaviour of the original kept)
-The fixes of release 1.0. All are guarded with `#ifndef __CC_ARM` / `#ifdef __CC_ARM` or done
-so that armcc output is unchanged (at 1.0 `verify.py` was MATCH / NEAR / SAME for every
-file). Found with
-`-Wall -Wextra -Warray-bounds=2 -Wmaybe-uninitialized -Wformat-overflow=2 ...` at `-O2`, the
-tools above and a look at the original machine code for each case.
-
-| Where | Undefined behaviour | Fix (value of the original) |
-|---|---|---|
-| `util_bcd.c` MemCmp, `sys_1bc.c` Bcd_AnyInvalid | non-void function falls off the end | `return 0` (armcc left the loop counter, 0, in r0). MemCmp was the cause of the wrong clock in the first emulator run |
-| `nvic_setprio.c` | same | `return 3` (last r0); result unused |
-| `ee_misc.c` Rtc_ReadClock | same, failure path | `return 1`; the original returns garbage here, the only caller ignores it |
-| `hex_parse.c` AsciiToHexNibble | `v` unset for a non-hex character | `v = c` (the original keeps v in r0, which still holds c) |
-| `dspupg_hex.c` DspUpg_Start | `tmo` never set | `tmo = 0`: in the original it is r8, never written since Task06 started (task contexts start with r8 = 0), i.e. OSSemPend without timeout |
-| `wizard_num.c` (4x), `lpc17xx_timer.c`, `lpc17xx_uart.c` UART_IntConfig | variable unset on a `switch` path that cannot be reached (all table entries / arguments valid) | `= 0` |
-| `menu_apply.c` BatSet_t, `menu_pcc.c` PccView_t | extern object declared smaller than the real one (0x44 / 0x51 bytes), accessed past the declared end | declared with the real size (trailing padding; member offsets unchanged) |
-| `bmscan_type5.c` | `m.d0[4]`, `m.d0[5]` index past a 4-byte array | GCC: the same bytes by name (`m.unk8`, `m.unk9`) |
-| `test_values.c` | the loop clears `sizeof(array)` halfwords per row: 360 bytes from g_energyStats on, past its end | GCC: the same stores through a pointer the compiler cannot bound (plus `-fno-aggressive-loop-optimizations` for all files) |
-| 6 CSV / log writers | `memcpy(buf, "literal", sizeof buf)` reads 2-3 bytes past the literal | `ME3K_COPY_LIT`: armcc unchanged, GCC `strncpy` (the bytes after the terminator are zero instead of whatever followed the literal; never read) |
-| `sys_info_pages.c` | `sprintf` of "%d%%(off-grid) %d%%(on-grid)" needs 29 bytes in `buf[28]` for two 3-digit depths | GCC: `snprintf` (identical output for every value the menu allows, 0..80) |
-| `mmc_sd.c`, `xmodem.c` | (not UB) empty delay loops an optimiser deletes | `ME3K_SPIN()`: nothing for armcc, a compiler barrier for GCC |
-| `system_LPC17xx.c` | (link) `SystemFrequency` defined twice in effect | `extern`: it lives in the original RW data at 0x2007C004 |
-
-Reviewed, no change needed:
-- 45 casts of byte buffers to `u16 *` / `u32 *` (`-Wcast-align`): every one points to a word-aligned
-  address (pinned globals at aligned addresses, a buffer at +8 of an aligned struct, GCC aligns
-  local char arrays to words); the Cortex-M3 would also accept single unaligned LDR/STR.
-- `sprintf(buf, table_text)` with a non-literal format: the menu texts contain no `%`.
-- `%0.2d`: the `0` flag is ignored with a precision in both C libraries.
-- Calls through declarations that disagree with the definition (`protocheck.py`): 4, all with
-  the result unused or extra arguments ignored.
+## Source fixes for GCC and undefined behaviour
+The places where the original only worked because of what its compiler left in a register, and
+how they were fixed with the original's values for release 1.0, are listed in
+`docs/initial_decompilation/gcc-port.md`. The rule still holds for new code: fix undefined
+behaviour with the value the original produced, and check it as described in
+`docs/verification.md`.
 
 ## Version (Community Edition)
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
-"ME3000SP Community Edition", the bottom-right corner for example "v1.2 2026-12-01" (version,
+"ME3000SP Community Edition", the bottom-right corner for example "v1.3 2026-12-02" (version,
 build date).
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.2"`: edit this one line to release
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.3"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.
@@ -135,9 +107,9 @@ build date).
   `tools/gccbuild.py` recompiles that file on every new day and whenever version.h changes; with
   CMake/Ninja touch `gcc/port/ce_banner.c` (or do a clean build) to refresh the date.
 - Code: `CE_DrawBootBanner()` in `gcc/port/ce_banner.c`, called from the boot message in
-  `src/app/lcd.c` under `#ifndef __CC_ARM`, so the armcc build (byte-exact check) is unchanged.
+  `src/app/lcd.c`.
 - This is a deliberate difference from V360. In release 1.0 it is the only one
-  `tools/emucompare.py` shows; the differences of the 1.1 source are in `CHANGELOG.md`.
+  `emucompare` shows; the later differences are in `CHANGELOG.md`.
 
 ## Known weaknesses of the original, kept on purpose
 - **DSP update can hang** (`DspUpg_Start`, 0x4F630): after the DSP accepted the start frame, the
@@ -159,24 +131,9 @@ build date).
 - `mktime` is our own from 1.1 (UTC, no time zone); its day count was checked for the years
   1970 to 2099.
 
-## Status of release 1.0 (2026-11-29, after the pre-flash review)
-- Image: `gcc/build/Og/islands/ARM.bin`, 348,728 bytes. App code 228 KB, library 15.6 KB.
-- armcc side unchanged: 1377 exact + 17 NEAR + 30 SAME of 1424 functions.
-- `flashcheck.py`: all clean (vectors, assembly port + SVC table, islands, optimiser check, no
-  trap instructions). `uninitcheck.py`: 0 open (4 reviewed). `iocompare.py` (60 s, SD card, 21
-  keys): 664 registers with identical write sequences, 148 of 148 DSP frames identical, for the
-  islands and the plain image. `emucompare.py`: screens and EEPROM identical apart from the boot
-  banner (a frame caught mid-redraw can differ).
-- Found and fixed by the review: `LCD_Icon640CE` (index never set: GCC dropped the table read and
-  drew the icon blank), `ILink_Req*` wrappers declared with `u8` for a buffer pointer, `ByteSum`
-  declared as returning `u8` (16-bit checksum of the DSP update start frame), the image reaching
-  one flash sector further than the original.
-- Library differences checked: `mktime` gives the same result as armlib for 300 random dates
-  (also with garbage in the unset `tm_isdst`); `memcmp` is only compared with 0; `sprintf` uses
-  more stack (measured task stack use stays below a third of every stack).
-- Timing: software delays are the original code in the islands image; loop-count timeouts
-  compiled by GCC are within 10 % (XMODEM byte wait 56 ms vs 62 ms).
-- Hardware: installed and running on one inverter (v1 screen).
+## Status of release 1.0
+In `docs/initial_decompilation/gcc-port.md` (image, checks against Sofar's image, the faults the
+pre-flash review found, library and timing differences).
 
 ## Bug of the original, fixed
 - **LCD panel detection** (`Gpio_Init`, 0x572F8): P0.6 (LCD /RD) is switched to input and read
@@ -185,7 +142,7 @@ build date).
   contrast voltage 0x118 or 0x137, bias 2 or 3). With the v1 screen the pin still reads low, so
   the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
   vendor's 3.x firmware and with the first GCC build. The GCC build waits 50 ms (`Delay1ms` x
-  50; the first fixed build used 10 ms, which was enough on the inverter) before the read, under `#ifndef __CC_ARM`; the armcc build is unchanged. Confirmed on
+  50; the first fixed build used 10 ms, which was enough on the inverter) before the read. Confirmed on
   the inverter. The value can be read over RS485: Modbus holding register 0x1264.
 
 ## Before flashing

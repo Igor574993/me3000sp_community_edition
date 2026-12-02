@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### For developers
+- The initial decompilation (how the source was recovered from Sofar's image, up to 1.0) has its
+  own section, [docs/initial_decompilation/](docs/initial_decompilation/README.md): the process
+  step by step, every tool, the compiler rules, the GCC port of 1.0. Its tools moved to
+  `firmware/tools/initial_decompilation/` (`.\t <tool>` still finds them); `firmware/tools` keeps
+  the tools to build, check, test and release. `firmware/README.md` describes the folder and
+  those tools.
+
 ## 1.3 (2026-12-02)
 
 Described in [docs/whats-new-1.3.md](docs/whats-new-1.3.md). The 0x307 frame was tested on a US5000C

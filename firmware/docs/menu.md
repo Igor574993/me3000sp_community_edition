@@ -1,6 +1,7 @@
 # Front-panel menu system
 
-Found 2026-11-27 (session 4) from Task06, `tools\menumap.py` and the decompressed RAM init data.
+Found 2026-11-27 (session 4) from Task06, `menumap` (a tool of the [initial decompilation](../../docs/initial_decompilation/tools.md)) and the
+decompressed RAM init data.
 
 ## How it works
 - **Keys** (Task05) wake Task06, which calls `g_menu[g_menuSel].<key>()`:

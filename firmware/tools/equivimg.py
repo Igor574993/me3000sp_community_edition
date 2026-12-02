@@ -29,6 +29,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(1, str(Path(__file__).parent / "initial_decompilation"))   # equiv.py, regmap.py
 import equiv                       # noqa: E402  (limits, Mem, mix, small, solve, guardrails)
 import gccbuild                    # noqa: E402
 import me3k                        # noqa: E402
