@@ -2273,8 +2273,8 @@ static void CE_BuildInfo(void)
 	CE_Line(5, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
 	p = CE_VerText(CE_Str(line, "DSP versions "), g_versionDigits);
 	CE_Line(6, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
-	CE_Line(7, line, CE_Str(CE_Str(line, "HW revision  "),
-	                        g_lcdPanelType == LCDPANEL_OLD_V1 ? "OLD (v1)" : "NEW (v2)"));   /* the screen */
+	CE_Line(7, line, CE_Str(CE_Str(line, "Sub-revision "),
+	                        g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1 (old)" : "v2 (new)"));   /* the screen */
 	if (g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
 	    && (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4)))
 		LCD_DrawText(0, 8, "DSP version differs!", 0);

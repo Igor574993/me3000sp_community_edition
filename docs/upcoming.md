@@ -40,11 +40,11 @@ protection keeps it at 0 W.
 
 The ME3000SP exists with two revisions of the screen. Sofar's menus show *Hardware Version V1.00*
 for both; the firmware tells them apart at start-up by one pin and drives each one differently.
-*Community Extras → Build Information* now shows which one it found: **HW revision OLD (v1)** or
-**NEW (v2)**. It matters when you go back to Sofar's 3.x firmware: on the old (v1) screen that
+*Community Extras → Build Information* now shows which one it found: **Sub-revision v1 (old)** or
+**v2 (new)**. It matters when you go back to Sofar's 3.x firmware: on the old (v1) screen that
 can leave an almost black picture ([details](flashing-details.md#the-dark-shifted-picture-on-the-v1-screen)).
 
-![Build Information with the HW revision](img/upcoming/build_info_hw.png)
+![Build Information with the sub-revision](img/upcoming/build_info_hw.png)
 
 ## Emulator: an RS485 client to try remote control
 

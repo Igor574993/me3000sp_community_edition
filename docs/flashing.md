@@ -84,7 +84,7 @@ from 2.90 and from 3.40 have been done on a real inverter.
 > the inverter's screen, v1 and v2. On the v1 screen Sofar's 3.x can leave you with an almost
 > black picture. Sofar's menus cannot tell you which one you have: both show *Hardware Version
 > V1.00*. The Community Edition works with both, and once it is installed, *Community Extras →
-> Build Information* shows it: **HW revision OLD (v1)** or **NEW (v2)**.
+> Build Information* shows it: **Sub-revision v1 (old)** or **v2 (new)**.
 
 **1.** Press **Back** for the main menu and choose **4. Software Update**.
 

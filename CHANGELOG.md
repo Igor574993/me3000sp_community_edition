@@ -17,7 +17,7 @@
   causes) now serves the state text, the "Resume" line, the cell value next to the battery and the
   Modbus busy reasons.
 
-- **Build Information shows the screen revision**: "HW revision OLD (v1)" / "NEW (v2)", the LCD
+- **Build Information shows the sub-revision**: "Sub-revision v1 (old)" / "v2 (new)", the LCD
   panel the firmware detects at start-up from P0.6 (`g_lcdPanelType`; named `LCDPANEL_OLD_V1` /
   `LCDPANEL_NEW_V2` in `include/me3k_enums.h`). The new screen is the one driven with the picture
   offset of 24 columns.

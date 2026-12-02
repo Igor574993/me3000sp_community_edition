@@ -97,7 +97,7 @@ enum {
 
 /* The inverter's screen: the LCD panel the firmware detects at start-up from P0.6 (Gpio_Init),
  * g_lcdPanelType. There are two revisions, both "Hardware Version V1.00" for Sofar. The Community
- * Edition shows which one under Community Extras -> Build Information ("HW revision"); Modbus
+ * Edition shows which one under Community Extras -> Build Information ("Sub-revision"); Modbus
  * holding register 0x1264 has the value. */
 enum {
 	LCDPANEL_OLD_V1 = 0,   /* P0.6 high: column offset 0, contrast value 0x18, bias 2 */
