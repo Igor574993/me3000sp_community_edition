@@ -16,3 +16,12 @@ charge, without a hint why. The two bits also come with every other reply and th
 A client that treats every "busy" answer to a charge command as a failure will now retry while
 the protection holds; it should accept these two reasons like "battery full" / "battery empty".
 The values: `firmware/docs/passive_commands.md`.
+
+## Emulator: an RS485 client to try remote control
+
+The emulator (`ME3000SP_CE_v<version>_emulator.zip`) has a new tab, "RS485 client". It plays a
+controller on the inverter's RS485 port, like Sofar2mqtt: Connect, and it shows the values a
+client reads (battery SOC and power, grid, house load, PV), sends the heartbeat, and lets you
+send the Passive-mode commands Standby, Auto, Charge and Discharge with a power. The answer is
+shown decoded, including the new cell-protection reasons. A way to see how remote control
+behaves before you connect a real client.
