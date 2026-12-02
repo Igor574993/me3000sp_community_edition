@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.3 (2026-12-02)
+
+Described in [docs/whats-new-1.3.md](docs/whats-new-1.3.md). The 0x307 frame was tested on a US5000C
+stack with a test build.
+
+### Changed
+- **Pylontech on CAN: the inverter also sends 0x307 ("VIC") once a second**, as a Victron does.
+  Newer Pylontech firmware sends its extended frames, among them the cell voltages (0x373), only
+  after it: on a US5000C stack "Pylontech Details" said "No cell data" without it. The values the
+  inverter works with did not change. Only for battery type Pylontech. Details:
+  [docs/pylontech-can.md](docs/pylontech-can.md).
+- **Update: the question "Skip DSP update" no longer depends on one single DSP answer.** It looked
+  only at the last exchange with the DSPs; one late answer, and the full update ran without the
+  question (seen on an inverter on 1.2). It now waits up to 1.5 s for the next answer.
+- Home screen: H / L shows the cell a tripped cell protection waits for.
+
+### Fixed (bug of the original firmware)
+- **Battery type Pylontech could switch itself to General Lithium for a second or two.** A frame
+  0x35A that arrives before the battery's name requests General Lithium (written to the EEPROM),
+  and the next 0x359 switches back. Pylontech batteries do send 0x35A (a US2000B always, newer
+  ones after 0x307); it needs the inverter to start listening in the middle of a burst, so it is
+  rare. With battery type Pylontech, 0x35A now never changes the type.
+
+### For developers
+- **CAN Monitor**, a build option (`gccbuild ... --define CE_CAN_MONITOR`, not in releases):
+  lists every CAN ID from the battery with its last frame and saves the list to the SD card.
+  `firmware/tools/canmontest.py` tests it. `gccbuild` has the option `--define NAME[=VALUE]`.
+
 ## 1.2 (2026-12-01)
 
 Described with screenshots in [docs/whats-new-1.2.md](docs/whats-new-1.2.md). In use on one inverter

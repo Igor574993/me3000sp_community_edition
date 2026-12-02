@@ -838,10 +838,13 @@ static void CE_Pyl_DrawPage(uint8_t page)
 }
 
 static void CE_Home_DrawProt(void);
+static volatile uint8_t s_protChgBlock, s_protDisBlock;   /* cell protections, defined below */
 
 /* Hook in Home_Draw (power flow page): one line under the battery arrow with the cell that
- * matters at the moment: the highest cell voltage while the battery is charged, the lowest
- * otherwise. Only with a Pylontech battery that sends frame 0x373; nothing is drawn without.
+ * matters at the moment: while a cell protection blocks charging the highest cell voltage,
+ * while one blocks discharging the lowest (the cell the block waits for); otherwise the highest
+ * while the battery is charged and the lowest else. Only with a Pylontech battery that sends
+ * frame 0x373; nothing is drawn without.
  * The text is 6 characters, "H3.23V" or "L3.21V", on text row 7 in columns 4..9: between
  * the battery symbol and the inverter box, whose bottom edge would cut the tops of wider text. */
 void CE_Home_DrawCell(void)
@@ -850,13 +853,18 @@ void CE_Home_DrawCell(void)
 	uint8_t b[8], c[8];
 	char line[20];
 	char *p;
-	int charging;
+	int high;
 
 	if (g_bms.batteryType == BATTYPE_PYLON && s_pylAny && OSTime - s_pylTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
 	{
-		charging = CE_Pyl_Get(PF_356, c) && S16(c, 2) > 0;
-		p = CE_Str(line, charging ? "H" : "L");
-		p = CE_Dec(p, ((charging ? U16(b, 2) : U16(b, 0)) + 5) / 10, 2);   /* mV -> 0.01 V, rounded */
+		if (s_protChgBlock)
+			high = 1;
+		else if (s_protDisBlock && !CE_InEps())  /* in EPS operation the low-cell block is not applied */
+			high = 0;
+		else
+			high = CE_Pyl_Get(PF_356, c) && S16(c, 2) > 0;   /* charging */
+		p = CE_Str(line, high ? "H" : "L");
+		p = CE_Dec(p, ((high ? U16(b, 2) : U16(b, 0)) + 5) / 10, 2);   /* mV -> 0.01 V, rounded */
 		*p++ = 'V';
 		p = CE_Pad(line, p, 6);
 		*p = 0;
@@ -881,6 +889,10 @@ static void CE_Pyl_Draw(void)
  * Down cycle through. With battery type PYLON the three Pylontech pages follow as pages 4..6. */
 #define HOME_PAGES_ORIG 3
 
+#ifdef CE_CAN_MONITOR
+static void CE_Can_Closed(void);
+#endif
+
 /* Hook in Home_Draw: 1 = the selected page is one of the Pylontech pages and has been drawn.
  * The number of pages follows the battery type each time, because the type is not always
  * known when the home screen opens after power-on (and can be changed in the settings). */
@@ -891,6 +903,9 @@ int CE_Home_DrawPage(void)
 
 	if (!g_sysFlags.inHome)
 		return 0;
+#ifdef CE_CAN_MONITOR
+	CE_Can_Closed();                         /* the CAN Monitor closed by the menu timeout */
+#endif
 	if (g_menuLast != want)
 	{
 		for (i = HOME_PAGES_ORIG; i <= want; i++)
@@ -1110,11 +1125,16 @@ static void CE_EvLog_Save(void)
 }
 
 static int CE_EvLog_NoCard(void);          /* defined below, after g_invStatus */
+#ifdef CE_CAN_MONITOR
+static int CE_Can_Writing(void);           /* CAN Monitor, below */
+#else
+#define CE_Can_Writing() 0
+#endif
 
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
 int CE_EventLog_Enter(void)
 {
-	if (!s_evLogOn || OSIntNesting || CE_EvLog_NoCard())
+	if ((!s_evLogOn && !CE_Can_Writing()) || OSIntNesting || CE_EvLog_NoCard())
 		return 0;
 	if (OSPrioCur >= 5 && OSPrioCur < 8)
 		return 0;
@@ -2372,6 +2392,24 @@ static void CE_UpdAsk_Show(void)
 	LCD_DrawText(0, 8, "OK: start   Back: cancel", 0);
 }
 
+/* 1 = the DSPs answer. The flag (g_sysFlags +0 bit 2) only tells whether the LAST exchange with
+ * them got its answer (src/app/ilink_req.c), and one late answer is enough to clear it: on an
+ * inverter that ran 1.2 normally, the question was left out and the DSPs were updated again.
+ * So when it is clear, wait for the next exchanges (Task09 makes one every second and does not
+ * need the lock this menu task holds; the watchdog is fed by a timer) and look again. */
+static int CE_Update_DspsAnswer(void)
+{
+	uint8_t i;
+
+	for (i = 0; i < 15; i++)                 /* up to 1.5 s */
+	{
+		if (*(volatile uint8_t *)&g_sysFlags & 0x04)
+			return 1;
+		OSTimeDly(10);
+	}
+	return (*(volatile uint8_t *)&g_sysFlags & 0x04) != 0;
+}
+
 /* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
 void CE_Update_Start(void)
 {
@@ -2381,14 +2419,285 @@ void CE_Update_Start(void)
 	if (!(STAT_U16(0x46) & 0x80)       /* card present (if not, the update says so) */
 	    && CE_Update_ReadMarker(s_updNewVer, dsp)
 	    && Dsp_AnyFileOnCard()
-	    && (*(volatile uint8_t *)&g_sysFlags & 0x04)             /* the DSPs answered the last exchange */
-	    && !MemCmp4(dsp, g_versionDigits) && !MemCmp4(dsp, g_versionDigits + 4))
+	    && !MemCmp4(dsp, g_versionDigits) && !MemCmp4(dsp, g_versionDigits + 4)
+	    && CE_Update_DspsAnswer())
 	{
 		CE_UpdAsk_Show();
 		return;
 	}
 	ArmUpdate_Start();
 }
+
+#ifdef CE_CAN_MONITOR
+/* ---- CAN Monitor (developer build option CE_CAN_MONITOR, see docs/pylontech-can.md) ----
+ *
+ * Not in a normal build: `t.cmd gccbuild --opt Og --link --define CE_CAN_MONITOR` adds it
+ * (Community Extras -> CAN Monitor; about 2 KB of flash and 500 bytes of RAM).
+ * Shows what arrives on the battery's CAN bus: one line per CAN ID with the length and the data of
+ * its last frame and the number of frames since the screen was opened. It only listens.
+ *   373 8 E50CF80C29012B01 45     11-bit ID, length, data, count
+ *   18FF50E5 0011223344556677     29-bit ID, data
+ * Active only while its screen is up: the CAN interrupt looks whether this screen is the one that
+ * is being refreshed (g_uiPeriodicFn). There is no flag that could stay on, and nothing is stored.
+ * RAM: CAN_IDS entries of 20 bytes. More IDs than that are counted ("24+"), not shown.
+ * OK saves the list to the SD card, as lines of the event log of the day
+ * (/20yy/Event/Ev_yy-mm-dd.csv), with the writer and the rules of that log: from the refresh in
+ * Task08, one line per refresh, only while the screen is up.
+ * The screen closes after CAN_OPEN_TICKS without a key (menu timeout, put back on leaving). */
+#define CAN_IDS        24
+#define CAN_ROWS       7
+#define CAN_PAGES      ((CAN_IDS + CAN_ROWS - 1) / CAN_ROWS)
+#define CAN_OPEN_TICKS 60000                 /* 10 minutes (the wait takes 16 bits) */
+#define MENU_TICKS     6000                  /* the original's menu timeout */
+#define CAN_EXT        0x80000000u           /* in id: 29-bit */
+#define CAN_RTR        0x40000000u           /* in id: remote frame (no data) */
+
+typedef struct
+{
+	uint32_t id;
+	uint8_t d[8];
+	uint32_t count;
+	uint8_t len;
+} CanSeen_t;
+
+extern uint32_t g_menuTimeout;
+extern volatile uint32_t g_canErrCount;      /* controller resets after bus errors */
+extern void likely_EventCsv_Add(const uint8_t *s, uint8_t n);
+
+static volatile CanSeen_t s_can[CAN_IDS];
+static volatile uint8_t s_canN, s_canMore;
+static uint32_t s_canStart, s_canErr0;
+static uint8_t s_canSave;                    /* 0 no, 1.. next line to save, 0xFF done, 0xFE no card */
+static uint8_t s_canWriting;                 /* 1 during the call of the event log's writer */
+
+static void CE_Can_Draw(void);
+
+/* CAN interrupt (BmsCan_OnRx), every frame */
+void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, const uint8_t *d4, uint8_t len)
+{
+	volatile CanSeen_t *e;
+	uint8_t i, n = s_canN;
+
+	if (g_uiPeriodicFn != CE_Can_Draw)
+		return;
+	id = (id & 0x1FFFFFFF) | (ext ? CAN_EXT : 0) | (rtr ? CAN_RTR : 0);
+	for (i = 0; i < n && s_can[i].id != id; i++)
+		;
+	if (i == CAN_IDS)
+	{
+		s_canMore = 1;
+		return;
+	}
+	e = &s_can[i];
+	if (i == n)
+	{
+		e->id = id;
+		e->count = 0;
+	}
+	e->len = len > 8 ? 8 : len;
+	for (n = 0; n < 4; n++)
+	{
+		e->d[n] = d0[n];
+		e->d[n + 4] = d4[n];
+	}
+	e->count++;
+	if (i == s_canN)
+		s_canN = i + 1;                      /* visible only when it is complete */
+}
+
+static char *CE_Hex(char *p, uint32_t v, uint8_t digits)
+{
+	while (digits--)
+	{
+		uint8_t h = (v >> (digits * 4)) & 15;
+
+		*p++ = (char)(h < 10 ? '0' + h : 'A' + h - 10);
+	}
+	return p;
+}
+
+/* entry number k in the order of the IDs; 0 = there is none. Copied so that a frame arriving
+ * meanwhile cannot mix two messages (its count changes). */
+static int CE_Can_Get(uint8_t k, CanSeen_t *c)
+{
+	uint8_t i, j, n = s_canN, rank;
+
+	for (i = 0; i < n; i++)
+	{
+		for (rank = 0, j = 0; j < n; j++)
+			if (s_can[j].id < s_can[i].id)
+				rank++;
+		if (rank == k)
+			break;
+	}
+	if (i == n)
+		return 0;
+	c->id = s_can[i].id;
+	do
+	{
+		c->count = s_can[i].count;
+		c->len = s_can[i].len;
+		for (j = 0; j < 8; j++)
+			c->d[j] = s_can[i].d[j];
+	} while (c->count != s_can[i].count);
+	return 1;
+}
+
+/* "373 8 E50CF80C29012B01 45" / "18FF50E5 0011223344556677": at most PYL_COLS characters */
+static char *CE_Can_Text(char *line, const CanSeen_t *c, uint8_t full)
+{
+	char *p = line;
+	uint8_t j;
+
+	if (c->id & CAN_EXT)
+		p = CE_Hex(p, c->id & 0x1FFFFFFF, 8);
+	else
+		p = CE_Hex(p, c->id & 0x7FF, 3);
+	*p++ = ' ';
+	if (full || !(c->id & CAN_EXT))
+	{
+		*p++ = (char)('0' + c->len);
+		*p++ = ' ';
+	}
+	if (c->id & CAN_RTR)
+		p = CE_Str(p, "remote");
+	else
+		for (j = 0; j < c->len; j++)
+			p = CE_Hex(p, c->d[j], 2);
+	if (full || !(c->id & CAN_EXT))
+	{
+		if (!full)
+			p = CE_Pad(line, p, 22);
+		*p++ = ' ';
+		p = CE_Dec(p, (int32_t)(full || c->count < 999 ? c->count : 999), 0);
+	}
+	return p;
+}
+
+/* one line of the list to the event log; in the refresh (Task08), see above */
+static void CE_Can_SaveLine(void)
+{
+	CanSeen_t c;
+	char line[48];
+	char *p;
+
+	if (CE_EvLog_NoCard())
+	{
+		s_canSave = 0xFE;
+		return;
+	}
+	if (!CE_Can_Get(s_canSave - 1, &c))
+	{
+		s_canSave = 0xFF;
+		return;
+	}
+	p = CE_Can_Text(CE_Str(line, "CAN "), &c, 1);
+	s_canWriting = 1;
+	likely_EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
+	s_canWriting = 0;
+	s_canSave++;
+}
+
+static void CE_Can_Draw(void)
+{
+	CanSeen_t c;
+	char line[40];
+	char *p;
+	uint8_t i, n = s_canN, pages = n ? (n + CAN_ROWS - 1) / CAN_ROWS : 1;
+
+	if (g_menuSel >= pages)
+		g_menuSel = 0;
+	p = CE_Dec(line, n, 0);
+	p = CE_Str(p, s_canMore ? "+ IDs " : " IDs ");
+	p = CE_Str(CE_Dec(p, (int32_t)((OSTime - s_canStart) / 100), 0), "s err ");
+	p = CE_Dec(p, (int32_t)(g_canErrCount - s_canErr0), 0);
+	p = CE_Pad(line, p, 20);                 /* the font has no '/' */
+	*p++ = (char)('1' + g_menuSel);
+	p = CE_Str(p, " of ");
+	*p++ = (char)('0' + pages);
+	CE_Line(0, line, p);
+	for (i = 0; i < CAN_ROWS; i++)
+	{
+		p = line;
+		if (CE_Can_Get(g_menuSel * CAN_ROWS + i, &c))
+			p = CE_Can_Text(line, &c, 0);
+		else if (n == 0 && i == 2)
+			p = CE_Str(line, "No CAN frame received");
+		CE_Line(i + 1, line, p);
+	}
+	if (s_canSave && s_canSave < 0xFE)
+		CE_Can_SaveLine();
+	if (s_canSave == 0xFF)
+		p = CE_Str(line, "Saved in the event log");
+	else if (s_canSave == 0xFE)
+		p = CE_Str(line, "No SD card found");
+	else if (s_canSave)
+		p = CE_Dec(CE_Str(line, "Saving line "), s_canSave - 1, 0);
+	else
+		p = CE_Str(line, "OK: save list to SD card");
+	CE_Line(8, line, p);
+}
+
+static void CE_Can_UpDown(void)
+{
+	uint8_t n = s_canN, pages = n ? (n + CAN_ROWS - 1) / CAN_ROWS : 1;
+
+	if (g_key == KEY_UP)
+		g_menuSel = g_menuSel ? g_menuSel - 1 : pages - 1;
+	else if (g_key == KEY_DOWN)
+		g_menuSel = g_menuSel + 1 < pages ? g_menuSel + 1 : 0;
+}                                            /* the next refresh draws it */
+
+static void CE_Can_Ok(void)
+{
+	if (s_canSave == 0 || s_canSave >= 0xFE)
+		s_canSave = 1;
+}
+
+static void CE_Can_Back(void)
+{
+	g_sysFlags.inMenu = 0;
+	g_uiPeriodicFn = 0;                      /* from here on the interrupt records nothing */
+	g_menuTimeout = MENU_TICKS;
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_Can_Show(void)
+{
+	uint8_t i;
+
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	g_menuLast = CAN_PAGES - 1;
+	for (i = 0; i < CAN_PAGES; i++)
+	{
+		g_menu[i].back = CE_Can_Back;
+		g_menu[i].ok = CE_Can_Ok;
+		g_menu[i].down = g_menu[i].up = CE_Can_UpDown;
+	}
+	s_canN = s_canMore = 0;
+	s_canSave = 0;
+	s_canStart = OSTime;
+	s_canErr0 = g_canErrCount;
+	g_menuTimeout = CAN_OPEN_TICKS;
+	LCD_Clear();
+	__asm volatile ("" ::: "memory");        /* the list is empty before the interrupt sees the screen */
+	g_uiPeriodicFn = CE_Can_Draw;
+	g_sysFlags.inMenu = 1;
+}
+
+static void CE_Can_Closed(void)
+{
+	if (g_menuTimeout == CAN_OPEN_TICKS)
+		g_menuTimeout = MENU_TICKS;
+}
+
+static int CE_Can_Writing(void)
+{
+	return s_canWriting;
+}
+#endif /* CE_CAN_MONITOR */
 
 /* ---- Community Extras ---- */
 
@@ -2406,6 +2715,9 @@ static void CE_Extras(void)
 		{ "Pylontech Details", CE_Pyl_Show },
 		{ "Pylontech Protections", CE_ProtMenu_FromExtras },
 		{ "SD Card Event Log", CE_EvLogMenu_Open },
+#ifdef CE_CAN_MONITOR
+		{ "CAN Monitor", CE_Can_Show },
+#endif
 		{ "Build Information", CE_BuildInfo },
 		{ "Reboot Device", CE_Reboot_Ask },
 	};

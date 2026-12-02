@@ -251,6 +251,38 @@ def lim(m):
 
 def battery(image):
     ee, _, _ = base_eeprom(image)
+    m = machine(image, ee)
+    sent = []
+    m.can2.on_tx = lambda cid, data, ext: sent.append((cid, bytes(data), ext))
+    run(m, 20)
+    del sent[:]
+    run(m, 10)
+    vic = sent.count((0x307, bytes.fromhex("1234567856494300"), False))
+    check("Pylontech: 0x307 'VIC' once a second besides 0x305 (newer batteries send their cell data only then)",
+          8 <= vic <= 12 and sent.count((0x305, bytes(8), False)) >= 8, (vic, len(sent)))
+
+    def frame_35a_first(m):
+        """0x35A before the battery's name, as when the inverter starts listening in the middle of
+        a burst: the battery types seen and the writes of the type to the EEPROM"""
+        seen, writes = set(), []
+        write = m.eeprom.write
+        m.eeprom.write = lambda a, d: (writes.append((a, bytes(d))) if a in (0x31, 0x4031) else None, write(a, d))[1]
+        m.battery.can_enabled = False
+        run(m, 1.5)
+        for k in range(3):
+            m.mem.write8(m.syms.addr("g_pylonNameSeen"), 0)
+            m.can2.send_frame(0x35A, bytes.fromhex("AAAAAA0200000000"))
+            for i in range(6):
+                run(m, 0.25)
+                seen.add(m.mem.read16(m.syms.addr("g_bms")))
+        m.battery.can_enabled = True
+        run(m, 5)
+        m.eeprom.write = write
+        return seen, writes
+    r = frame_35a_first(m)
+    check("Pylontech: 0x35A before its name never switches the battery type to General Lithium", r == ({1}, []), r)
+    c = frame_35a_first(start(V360, ee))
+    check("control: in V3.60 it does (type 4, written to the EEPROM)", 4 in c[0] and c[1], c)
     m = start(image, ee)
     check("normal: the battery's own limits", lim(m) == (50.0, 50.0), lim(m))
     m.battery.chg_limit_a, m.battery.dischg_limit_a = 20, 10

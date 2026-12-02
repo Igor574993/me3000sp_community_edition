@@ -95,6 +95,29 @@ int BmsCan_Poll(void)
 			return 0;
 		}
 	}
+#ifndef __CC_ARM
+	/* Community Edition: for Pylontech also the "inverter identification" 0x307 that a Victron
+	 * sends once a second (12 34 56 78 'V' 'I' 'C' 00). Newer Pylontech firmware sends its
+	 * extended frames only after it: 0x35A (alarm bits), 0x372 (modules online / blocking /
+	 * offline), 0x373 (lowest / highest cell voltage and temperature, what Pylontech Details shows),
+	 * 0x374..0x377 (where they are), 0x379 (capacity). Seen on a US5000 stack (B69.26, 2025):
+	 * without 0x307 only 0x351..0x35E arrive. A US2000B sends them anyway, with or without it.
+	 * The values the inverter works with (0x351, 0x355, 0x356, 0x359, 0x35C) did not change.
+	 * Details: docs/pylontech-can.md. */
+	if (cfg.format == 0 && g_bms.batteryType == BATTYPE_PYLON)
+	{
+		static const uint8_t vic[8] = { 0x12, 0x34, 0x56, 0x78, 'V', 'I', 'C', 0x00 };
+
+		g_bmsOps.txMsg.id = 0x307;
+		for (i = 0; i < 4; i++)
+		{
+			g_bmsOps.txMsg.dataA[i] = vic[i];
+			g_bmsOps.txMsg.dataB[i] = vic[i + 4];
+		}
+		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
+		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
+	}
+#endif
 	return 1;
 }
 

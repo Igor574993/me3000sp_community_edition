@@ -96,6 +96,7 @@ matching type. CAN messages from the expected battery clear `g_bmsCommLost` (no 
   |---|---|---|
   | 0, 4, 5, 6 | `0x305` 8x `00`, then `0x71F` 8x `00` (11-bit) | 10 ticks each |
   | 1, 2 (Pylontech, 0x71C battery) | `0x305` 8x `00`, then `0x71F` 8x `00` (11-bit; separate but identical table) | 10 ticks each |
+| 1 (Pylontech), Community Edition only | then also `0x307` `12 34 56 78 'V' 'I' 'C' 00` (11-bit), see `docs/pylontech-can.md` | 10 ticks |
   | 3 | `0x0CF200A0` `FF 05 02 00 01 03 01 04` (29-bit; CAN at 250 kbit/s) | 10 ticks |
 
   `0x305` with zeros is the Pylontech-style inverter heartbeat. The 29-bit ID of type 3 reads as
@@ -127,11 +128,13 @@ number at bits 8..12. This is the only other user of `g_bmsOps.txMsg`.
 | `0x355` | SOC (%), SOH | SOC -> system SOC (`g_battSocMin`); SOH stored |
 | `0x356` | voltage (0.01 V), current (0.1 A), temperature (0.1 °C) | /10, x10, /10 -> battery voltage, current, temperature |
 | `0x359` | protection/alarm flags, module count, "PN" | flags -> `g_bms+0x2A/0x2B` and status bits; capacity = modules x **50 / 74 / 100 Ah** (setting `0x2007F4D0`, the `PYLON-AH` choice) |
-| `0x35A` | (other brands) | -> type 4 |
+| `0x35A` | (other brands; Pylontech sends it too, see `docs/pylontech-can.md`) | -> type 4 if the name was not seen yet; Community Edition: never with type 1 |
 | `0x35E` | manufacturer name | detection, see above |
 | `0x71C` | (Darfon) | -> type 2 |
 
-Pylontech CAN does not report capacity, hence the module-size setting.
+Pylontech CAN V1.3 does not report capacity, hence the module-size setting. Newer Pylontech
+firmware sends more (0x372..0x37F, among them the cell voltages and the capacity), some of it only
+after the inverter's 0x307: `docs/pylontech-can.md` at the top of the repository.
 
 ## Other manual facts used in the analysis
 - RS485 (Modbus) "Set Communication": address (default 01), baud rate, data bits, parity, stop bits

@@ -1,0 +1,123 @@
+# Pylontech batteries on CAN: what they send, 0x307, the CAN Monitor
+
+For developers. What a Pylontech battery sends to the inverter on CAN, what the firmware takes from
+it, why the Community Edition sends the frame 0x307, and the CAN Monitor that found it (a build
+option, not in the released firmware). The receive code itself is described in
+[firmware/docs/battery_types.md](../firmware/docs/battery_types.md), the RS485 path in
+[firmware/docs/pylontech.md](../firmware/docs/pylontech.md), what the firmware does with the
+values in [pylontech-battery-protections.md](pylontech-battery-protections.md).
+
+## In short
+
+- The inverter sends `0x305` and `0x71F` (8 zero bytes each, 11-bit IDs) once a second; the
+  battery answers with a burst of frames every 1 to 2 seconds.
+- **Newer Pylontech firmware sends its extended frames (cell voltages and more) only when the
+  inverter identifies itself with `0x307`**, as a Victron does. Without them, "Pylontech Details"
+  says "No cell data". Seen on a stack of 7 modules with a US5000C as master (Main Soft
+  B69.26.0.0, Soft V2.3, 2025-07-07, all DIP switches up). A single US2000B sends them anyway.
+- Since 1.3 the Community Edition sends `0x307` `12 34 56 78 56 49 43 00` ("VIC") once a second
+  with battery type Pylontech (`src/app/bmscan_poll.c`, `BmsCan_Poll`).
+- Since 1.3 a `0x35A` never switches battery type Pylontech to General Lithium (see below).
+
+## The frames
+
+Little-endian 16-bit values; "both" = sent by the US2000B and by the US5000 stack with 0x307.
+Columns "used" = what the firmware reads (vendor code in `BmsCan_RxPylon`, `src/app/bmscan.c`;
+Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for "Pylontech Details").
+
+| ID | Example (US5000 stack) | Content | Without 0x307 | Used |
+|---|---|---|---|---|
+| 351 | `10 02 D6 06 2A 0D C2 01` | charge voltage 52.8 V (0.1 V), charge limit 175.0 A, discharge limit 337.0 A (0.1 A), discharge voltage 45.0 V (0.1 V) | yes | vendor: limits; CE: page 3 |
+| 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 %; bytes 4..7 (882, 105) unknown, the US2000B sends only 4 bytes | yes | vendor: SOC, SOH |
+| 356 | `92 13 39 01 BD 00` | 50.10 V (0.01 V), 31.3 A (0.1 A, signed), 18.9 °C (0.1 °C) | yes | vendor |
+| 359 | `00 00 00 00 07 50 4E` | protection and alarm bits (bytes 0..3), number of modules (byte 4), "PN" | yes | vendor: flags, module count, type detection |
+| 35A | `AA AA AA 02 00 00 00 00` | alarms and warnings in the Victron style, 2 bits each: `10` = OK, `01` = active, `00` = not supported | **no** | vendor: only in the type detection (below) |
+| 35C | `C0 00` | request flags: charge and discharge enabled (bits 7, 6), force charge | yes | vendor, CE page 3 |
+| 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00` (unknown) | yes | vendor: type detection |
+| 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | not used |
+| 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Pylontech Details page 2, cell limits |
+| 374 | `30 31 30 35 00 00 00 00` | text "0105": where the lowest cell voltage is | **no** | CE: shown |
+| 375 | `30 31 30 35 00 00 00 00` | text "0105": where the highest cell voltage is | **no** | CE: shown |
+| 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | not used |
+| 377 | `30 31 30 33 00 00 00 00` | text "0103": where the highest cell temperature is | **no** | not used |
+| 379 | `DA 01 00 00` (4 bytes) | installed capacity 474 Ah (US2000B alone: `32 00` = 50 Ah) | **no** | CE: shown |
+| 37A, 37C, 37E | `AA AA AA 02 00 00 00 00` | the pattern of 0x35A again; meaning unknown | **no** | not used |
+| 37B, 37D, 37F | 8 zero bytes | unknown (US5000 only) | **no** | not used |
+
+The meaning of 0x372 and 0x374..0x379 follows the Victron CAN-bus BMS protocol as described in
+public sources; Pylontech's own CAN document (V1.3) lists only 0x351..0x35E. The values fit
+what the battery shows (7 modules, cell voltages in the range of the stack voltage / 15).
+
+Not used yet, possibly interesting: **0x372** (a module that goes offline or blocks charging
+would be visible at once), 0x376 / 0x377 (where the warmest and coldest cell is), 0x35A (the
+battery's alarms in one frame). 474 Ah for 7 modules does not fit 7 × US5000 (700 Ah); if it is
+the sum of nominal capacities it would be a mixed stack (for example 4 × US2000 + 1 × US3000 +
+2 × US5000), which the firmware's own capacity from 0x359 (module count × one size) cannot know.
+
+## 0x307
+
+What the US5000 stack sent, from the CAN Monitor:
+
+- without 0x307: 351, 355, 356, 359, 35C, 35E, one burst every 2 s, 0 bus errors;
+- with 0x307 once a second: 20 IDs, all of the table, within the first seconds.
+
+The charge and discharge limits, SOC and the other values the inverter works with did not change.
+Payload `12 34 56 78 'V' 'I' 'C' 00`: what a Victron GX sends (reported in forum posts; sources
+differ on whether the name has 3 or 4 characters, Pylontech does not document it). Victron sends
+it always, there is no setting; the Community Edition does the same for battery type Pylontech
+(not for the other CAN types). It goes after 0x305 and 0x71F in the same poll, with the same
+wait of 10 ticks.
+
+## 0x35A and the battery type
+
+In the vendor code, a 0x35A that arrives before the battery has been recognised
+(`g_pylonNameSeen`, set by 0x359 "PN" or 0x35E "PYLON") requests battery type **General
+Lithium**; Task09 then writes the new type to the EEPROM (0x31 / 0x4031) and to the DSPs. The
+next 0x359 switches it back. The comment in the vendor source said "not sent by Pylontech"; it is:
+the US2000B always, newer ones after 0x307. A battery sends its whole burst within a few
+milliseconds, so this needs the inverter to start listening between 0x359 and 0x35A of one
+burst - rare, but shown in the emulator: type 4 for 1-2 s, four EEPROM writes. Since 1.3
+the case returns early when the type is Pylontech. Consequence: an inverter set to Pylontech no
+longer switches itself to General Lithium when such a battery is connected; that is chosen in
+the menu. The release tests check it (`releasetest.py battery`).
+
+## The CAN Monitor (build option)
+
+A screen that lists every CAN ID that arrives from the battery with the last frame and a count,
+and can save the list to the SD card. It found the 0x307 behaviour above. It is **not** in a
+normal build, and so not in the released firmware.
+
+Build with it:
+
+```
+cd firmware
+t.cmd gccbuild --opt Og --link --define CE_CAN_MONITOR
+```
+
+The image goes to the same place as a normal build (`gcc/build/Og/islands/ARM.bin`, `.hex`);
+build again without `--define` afterwards. `prepare_release` never uses the option. It adds about
+1.6 KB of code and 500 bytes of RAM (24 IDs of 20 bytes, one entry per ID).
+
+Use: Community Extras -> CAN Monitor (after SD Card Event Log).
+
+```
+20 IDs 12s err 0        2 of 3      IDs seen, seconds since opened, controller resets, page
+372 8 0700000000000000  6           ID, length, data, frames since opened
+18FF50E5 0011223344556677           a 29-bit ID (8 digits), without length and count
+OK: save list to SD card
+```
+
+- Up / Down: pages of 7 IDs, sorted by ID. More than 24 IDs: the header shows "24+".
+- OK: writes one line per ID to the event log of the day on the SD card
+  (`/20yy/Event/Ev_yy-mm-dd.csv`, lines `hh:mm:ss,CAN 373 8 050D1B0D22012501 45`), one line per
+  screen refresh, with the event log's writer (scheduler locked, only from Task08). Works with the
+  event log switched off.
+- It only listens: nothing is sent, nothing is stored apart from that file. It records only while
+  its screen is the one being refreshed (`g_uiPeriodicFn == CE_Can_Draw` is checked in the CAN
+  interrupt), so it stops by itself when the screen is left or closed. While it is open the menu
+  timeout is 10 minutes instead of 60 s; it is put back on leaving.
+- Tests: `firmware/tools/canmontest.py <ARM.bin of such a build>` (screen, recording only while open, saving, more than 24 IDs,
+  29-bit and empty frames, no card, the 10-minute timeout).
+
+Source: `gcc/port/ce_menu.c` (section "CAN Monitor", everything inside `#ifdef CE_CAN_MONITOR`)
+and one call in `BmsCan_OnRx` (`src/app/bmscan.c`).

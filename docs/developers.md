@@ -153,5 +153,6 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [repository.md](repository.md) | Layout in detail and where each kind of information lives |
 | [firmware/README.md](../firmware/README.md) | The matching decompilation: method, tools, compiler rules |
 | [firmware/gcc/README.md](../firmware/gcc/README.md) | The free-toolchain build in depth |
+| [pylontech-can.md](pylontech-can.md) | What Pylontech batteries send on CAN, the frame 0x307, the CAN Monitor (build option) |
 | [firmware/docs/](../firmware/docs/) | What was learned about the device: architecture, menus, settings, EEPROM map, battery types, protocols |
 | [emulator/README.md](../emulator/README.md) | The emulator |

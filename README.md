@@ -38,14 +38,15 @@ The package is on the **[releases page](../../releases)**. One package fits ever
 
 ## What is new
 
+[New in 1.3](docs/whats-new-1.3.md) ·
 [New in 1.2, with screenshots](docs/whats-new-1.2.md) ·
 [New in 1.1](docs/whats-new-1.1.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v1.2_emulator.zip`: the emulator of
-this project with the 1.2 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
+The [releases page](../../releases) also has `ME3000SP_CE_v1.3_emulator.zip`: the emulator of
+this project with the 1.3 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
 `sh run.sh`; it needs Python 3 and nothing else. It shows the front panel (display, keys, LEDs)
 with a simulated power stage and battery, so you can walk through the menus before you decide
 to flash. It is a model, not the inverter: do not judge from it how a real device behaves.
@@ -57,6 +58,7 @@ That zip is not for the SD card.
 |---|---|
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
 | [CHANGELOG.md](CHANGELOG.md) | What is different from Sofar's V3.60 |
+| [docs/whats-new-1.3.md](docs/whats-new-1.3.md) | What release 1.3 adds: cell voltages from newer Pylontech batteries, the home screen during a cell protection, a more reliable update question, a fix of the battery type |
 | [docs/whats-new-1.2.md](docs/whats-new-1.2.md) | What release 1.2 adds, with screenshots: RS485 after an update from Sofar, the reason for a standby, clearer update texts |
 | [docs/whats-new-1.1.md](docs/whats-new-1.1.md) | What release 1.1 adds, with screenshots: Community Extras menu, Pause Battery Current, Pylontech cell details and protections, SD card event log, easy password entry, the update screens, fixes |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, and what the Community Edition adds |

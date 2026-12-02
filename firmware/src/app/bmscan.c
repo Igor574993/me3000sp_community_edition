@@ -152,6 +152,9 @@ extern OS_EVENT            *g_semUart2Rx;        /* 0x2007C03C */
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
 #ifndef __CC_ARM
 extern void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len);
+#ifdef CE_CAN_MONITOR
+extern void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, const uint8_t *d4, uint8_t len);
+#endif
 #endif
 void BmsCan_OnRx(BmsCanMsg_t msg)
 {
@@ -159,6 +162,9 @@ void BmsCan_OnRx(BmsCanMsg_t msg)
 	/* Community Edition: keep the battery's frames for "Pylontech Details" when that is
 	 * switched on (gcc/port/ce_menu.c) */
 	CE_Pyl_Record(msg.id, msg.d0, msg.d4, msg.len);
+#ifdef CE_CAN_MONITOR
+	CE_Can_Record(msg.id, msg.unkF, (uint8_t)msg.unk10, msg.d0, msg.d4, msg.len);   /* CAN Monitor (developer build option), only while its screen is up */
+#endif
 #endif
 	if (g_bmsOps.testMode == 0)
 	{
@@ -322,11 +328,24 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		g_invStatus.battTempC = g_pylonCan.temp / 10;
 		g_bms.tempC = g_pylonCan.temp / 10;
 		break;
-	case 0x35A:     /* not sent by Pylontech: a General Lithium (Sofar protocol) battery */
+	case 0x35A:     /* a General Lithium (Sofar protocol) battery - but Pylontech sends it too */
 		if (g_pylonNameSeen)
 		{
 			break;
 		}
+#ifndef __CC_ARM
+		/* Community Edition: never with battery type Pylontech. Pylontech batteries send 0x35A
+		 * too (a US2000B always, newer ones after the inverter's 0x307, see bmscan_poll.c), in
+		 * the same burst as 0x359 "PN". When the inverter starts listening between the two,
+		 * g_pylonNameSeen is still 0 and the original switches the battery type to General
+		 * Lithium (EEPROM 0x31 / 0x4031) until the next 0x359 switches it back, 1-2 s later
+		 * (seen in the emulator). Someone who connects a General Lithium battery to an inverter
+		 * set to Pylontech now selects the type in the menu. docs/pylontech-can.md */
+		if (g_bms.batteryType == BATTYPE_PYLON)
+		{
+			break;
+		}
+#endif
 		g_batTypeChangeReq = 1;
 		g_batTypeRequested = BATTYPE_GENERAL;
 		break;

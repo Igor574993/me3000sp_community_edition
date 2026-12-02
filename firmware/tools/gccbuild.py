@@ -1,6 +1,8 @@
 """Compile firmware\\src with arm-none-eabi-gcc (the free-toolchain build, see gcc\\README.md).
 
-usage: gccbuild.py [--opt O0|Og|O1|Os] [--only REGEX] [--link [--layout islands|plain]] [-v]
+usage: gccbuild.py [--opt O0|Og|O1|Os] [--only REGEX] [--link [--layout islands|plain]] [--define NAME[=VALUE]]... [-v]
+       --define: a build option for the C files, e.g. CE_CAN_MONITOR (docs/pylontech-can.md);
+                 the build goes to the same folder as without it
 Compiles every src/**/*.c (plus gcc/port/*.c, *.S and gcc/gen/*.S) to gcc/build/<opt>/obj, in
 parallel, and
 prints a short summary: files with errors (first error line each), warning count, and the code
@@ -113,7 +115,7 @@ def main():
     verbose = "-v" in av
     objdir = RE / "gcc" / "build" / opt / "obj"
     objdir.mkdir(parents=True, exist_ok=True)
-    flags = COMMON + ["-" + opt]
+    flags = COMMON + ["-" + opt] + ["-D" + av[i + 1] for i, a in enumerate(av[:-1]) if a == "--define"]
     srcs = [s for s in sources() if not only or only.search(s.as_posix())]
     bad, warns, results = [], 0, []
     with cf.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as ex:
