@@ -15,7 +15,7 @@ extern struct { u8 b[6]; struct { u8 f0 : 6; u8 inhibit : 1; u8 f7 : 1; } b6; } 
 extern u8 g_storageMode;
 extern u8 g_storageModePrev;                 /* 0x2007C1B3 last storage mode */
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
-extern u8 maybe_g_dspCmdMode;   /* 0x2007C1E0 */
+extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 extern void EnergyMode_0(void), EnergyMode_1(void), EnergyMode_2(void), EnergyMode_Passive(void), EnergyMode_4(void);
@@ -30,7 +30,7 @@ void EnergyMode_Run(void)
 		if (g_storageMode != g_storageModePrev && g_storageMode == WORKMODE_AUTO) {
 			g_sysFlags.b2.hold = 0;
 			g_sysFlags.b2.f6 = 0;
-			g_dspPowerOffsetW = g_dspChargePowerW = g_dspDischargePowerW = maybe_g_dspCmdMode = 0;
+			g_dspPowerOffsetW = g_dspChargePowerW = g_dspDischargePowerW = g_dspCmdMode = 0;
 		}
 		g_storageModePrev = g_storageMode;
 		if (g_storageMode == WORKMODE_TIME_OF_USE)

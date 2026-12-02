@@ -51,7 +51,7 @@ u8 WorkMode_Set(u8 mode)
 	} else if (mode == WORKMODE_PASSIVE) {
 		if (g_storageMode != WORKMODE_PASSIVE) {
 			g_passive.unk00 = g_storageMode;
-			g_passive.mode = 0;
+			g_passive.mode = PASSIVE_MODE_STANDBY;
 		}
 	} else if (mode == WORKMODE_PEAK_SHAVING) {
 		PeakShave_Save();

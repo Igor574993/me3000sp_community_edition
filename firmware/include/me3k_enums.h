@@ -44,7 +44,7 @@ enum {
 	WORKMODE_PEAK_SHAVING = 4
 };
 
-/* What the energy manager tells the DSPs to do: maybe_g_dspCmdMode */
+/* What the energy manager tells the DSPs to do: g_dspCmdMode */
 enum {
 	DSPCMD_AUTO      = 0,
 	DSPCMD_STANDBY   = 1,
@@ -93,6 +93,61 @@ enum {
 	DSPUPG_ERR_HANDSHAKE_6 = 6,
 	DSPUPG_ERR_HANDSHAKE_7 = 7,
 	DSPUPG_ERR_RECORD      = 8    /* a record was not acknowledged (4 tries) */
+};
+
+/* Passive mode (work mode Passive, remote control over RS485): the commands of Sofar's Modbus
+ * function 0x42 (and of the holding registers 0x1211.., function 0x10), src/app/passive_ctrl.c.
+ * 0x100..0x103 and 0x5555 have the names of the RS485 client sofar_to_mqtt.ino. The set-points
+ * 0x105..0x11A are 32-bit values in two halves, the high word first (_HI, then _LO); they drive
+ * the band control of PassiveCtrl_Apply: a power band (offset, minimum, maximum) and the same
+ * before and during a time window (start, length). firmware/docs/passive_commands.md. */
+enum {
+	SOFAR_FN_STANDBY           = 0x0100,   /* value SOFAR_PARAM_STANDBY */
+	SOFAR_FN_DISCHARGE         = 0x0101,   /* value: W */
+	SOFAR_FN_CHARGE            = 0x0102,   /* value: W */
+	SOFAR_FN_AUTO              = 0x0103,   /* value SOFAR_PARAM_STANDBY, or an offset in W */
+	SOFAR_FN_REMOTE_TIMEOUT    = 0x0104,   /* passes of Task09 without a request until standby */
+	SOFAR_FN_BAND_OFFSET_HI    = 0x0105,
+	SOFAR_FN_BAND_OFFSET_LO    = 0x0106,
+	SOFAR_FN_BAND_MIN_HI       = 0x0107,
+	SOFAR_FN_BAND_MIN_LO       = 0x0108,
+	SOFAR_FN_BAND_MAX_HI       = 0x0109,
+	SOFAR_FN_BAND_MAX_LO       = 0x010A,
+	SOFAR_FN_BEFORE_OFFSET_HI  = 0x010B,
+	SOFAR_FN_BEFORE_OFFSET_LO  = 0x010C,
+	SOFAR_FN_BEFORE_MIN_HI     = 0x010D,
+	SOFAR_FN_BEFORE_MIN_LO     = 0x010E,
+	SOFAR_FN_BEFORE_MAX_HI     = 0x010F,
+	SOFAR_FN_BEFORE_MAX_LO     = 0x0110,
+	SOFAR_FN_DURING_OFFSET_HI  = 0x0111,
+	SOFAR_FN_DURING_OFFSET_LO  = 0x0112,
+	SOFAR_FN_DURING_MIN_HI     = 0x0113,
+	SOFAR_FN_DURING_MIN_LO     = 0x0114,
+	SOFAR_FN_DURING_MAX_HI     = 0x0115,
+	SOFAR_FN_DURING_MAX_LO     = 0x0116,
+	SOFAR_FN_WINDOW_START_HI   = 0x0117,   /* time_t */
+	SOFAR_FN_WINDOW_START_LO   = 0x0118,
+	SOFAR_FN_WINDOW_LENGTH_HI  = 0x0119,   /* seconds */
+	SOFAR_FN_WINDOW_LENGTH_LO  = 0x011A,
+	SOFAR_FN_CTRL_STATE        = 0x011B,   /* 0 auto, 1 band, 2 time window */
+	SOFAR_FN_HEARTBEAT         = 0x2201,   /* value SOFAR_PARAM_HEARTBEAT or SOFAR_PARAM_STANDBY; also function 0x49 */
+	SOFAR_PARAM_STANDBY        = 0x5555,
+	SOFAR_PARAM_HEARTBEAT      = 0x2202
+};
+
+/* Passive mode in effect: g_passive.mode (src/app/passive_ctrl.c). EnergyMode_PassiveApply turns
+ * it into the command to the DSPs (DSPCMD_*): BAND_CHARGE / BAND_DISCHARGE are the band control
+ * at its limit, BAND_AUTO inside the band; BAND while it is being evaluated. After SOFAR_FN_AUTO
+ * the mode becomes BAND_AUTO with the next evaluation (control state 0). */
+enum {
+	PASSIVE_MODE_STANDBY        = 0,
+	PASSIVE_MODE_DISCHARGE      = 1,
+	PASSIVE_MODE_CHARGE         = 2,
+	PASSIVE_MODE_AUTO           = 3,
+	PASSIVE_MODE_BAND           = 4,
+	PASSIVE_MODE_BAND_CHARGE    = 5,
+	PASSIVE_MODE_BAND_DISCHARGE = 6,
+	PASSIVE_MODE_BAND_AUTO      = 7
 };
 
 /* The inverter's screen: the LCD panel the firmware detects at start-up from P0.6 (Gpio_Init),

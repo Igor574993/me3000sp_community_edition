@@ -21,7 +21,7 @@ extern void Bcd_IncN(u8 *bcd, u8 n);
 extern u8 OSSemPost(OS_EVENT *pevent);
 extern void likely_PvEnergyTotalBase_Save(void), EnergyTotalBBase_Save(void), EnergyTotalCBase_Save(void);   /* 0x5000C 0x4FEEC 0x4FF7C */
 
-void likely_SoftClock_Tick(void)
+void SoftClock_Tick(void)
 {
 	if (g_stateFlags.b1.tick) {
 		g_stateFlags.b1.tick = 0;

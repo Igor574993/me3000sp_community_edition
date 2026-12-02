@@ -63,7 +63,7 @@ extern SysFlags_t    g_sysFlags;         /* 0x2007C148 */
 extern uint8_t       g_storageMode;      /* 0x1000043C, 3 = Passive */
 extern StatusBlock_t g_invStatus;     /* 0x100014D6 */
 extern int32_t       g_cmdLatch32;       /* 0x1000086C, high word of a 32-bit set-point */
-extern uint8_t       maybe_g_dspCmdMode;   /* 0x2007C1E0 */
+extern uint8_t       g_dspCmdMode;   /* 0x2007C1E0 */
 /* Signedness read from the code: armcc extracts the high byte of a signed 16-bit value with LSR
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
 extern uint16_t      g_dspChargePowerW;   /* 0x2007C1E2 */
@@ -80,23 +80,28 @@ extern uint8_t InternalLink_SendLocked(uint8_t id, uint8_t *data, uint8_t len);
  * Sofar's functions 0x42 / 0x49 (modbus_sofar_fn.c): only the holds of the direction the passive
  * mode asks for, after the command of this request. A hold of the other direction does not stop
  * what the inverter is told to do, so it is not a reason. Outside the work mode Passive: none.
- *   charge: high cell, pause   discharge: low cell, pause   auto, set-points: all   standby: none */
+ *   charge: high cell, pause   discharge: low cell, pause   auto, band: all   standby: none */
 uint8_t CE_PassiveReasonBits(void)
 {
+	const uint8_t chg = SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED;
+	const uint8_t dis = SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED;
 	uint8_t all = CE_BlockReasonBits();
 
 	if (g_storageMode != WORKMODE_PASSIVE)
 		return 0;
-	switch (g_passive.mode)
+	switch (g_passive.mode)                  /* the direction, as EnergyMode_PassiveApply gives it to the DSPs */
 	{
-	case 2:                                  /* charge */
-		return all & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED);
-	case 1:                                  /* discharge */
-		return all & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED);
-	case 3:                                  /* auto */
-	case 4:                                  /* set-points: either direction */
+	case PASSIVE_MODE_CHARGE:
+	case PASSIVE_MODE_BAND_CHARGE:
+		return all & chg;
+	case PASSIVE_MODE_DISCHARGE:
+	case PASSIVE_MODE_BAND_DISCHARGE:
+		return all & dis;
+	case PASSIVE_MODE_AUTO:                  /* becomes BAND_AUTO with the next evaluation */
+	case PASSIVE_MODE_BAND:
+	case PASSIVE_MODE_BAND_AUTO:
 		return all;
-	default:                                 /* standby */
+	default:                                 /* PASSIVE_MODE_STANDBY */
 		return 0;
 	}
 }
@@ -107,7 +112,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 	uint8_t ret = 0;
 	uint8_t rec[7];
 
-	if ((cmd != 0x104) && (cmd != 0x2201))
+	if ((cmd != SOFAR_FN_REMOTE_TIMEOUT) && (cmd != SOFAR_FN_HEARTBEAT))
 	{
 		if (g_storageMode != WORKMODE_PASSIVE)
 		{
@@ -123,10 +128,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 
 	switch (cmd)
 	{
-	case 0x100:     /* standby */
-		if (value == 0x5555)
+	case SOFAR_FN_STANDBY:     /* standby */
+		if (value == SOFAR_PARAM_STANDBY)
 		{
-			g_passive.mode = 0;
+			g_passive.mode = PASSIVE_MODE_STANDBY;
 			g_passive.powerW = 0;
 			g_passive.ctrlState = 3;
 		}
@@ -135,14 +140,14 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			ret = src ? 3 : SOFAR_LO_BYTE_INVALID_DATA;
 		}
 		break;
-	case 0x101:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
+	case SOFAR_FN_DISCHARGE:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
 		if (g_invStatus.dischargeBlocked || g_sysFlags.dischargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW
 		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}
-		g_passive.mode = 1;
+		g_passive.mode = PASSIVE_MODE_DISCHARGE;
 		g_passive.ctrlState = 3;
 		if ((value >= 0) && (value <= 3000))
 		{
@@ -153,14 +158,14 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			g_passive.powerW = 3000;
 		}
 		break;
-	case 0x102:     /* charge; BUSY while it is not possible, the mode is taken over anyway */
+	case SOFAR_FN_CHARGE:     /* charge; BUSY while it is not possible, the mode is taken over anyway */
 		if (g_invStatus.chargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH
 		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}
-		g_passive.mode = 2;
+		g_passive.mode = PASSIVE_MODE_CHARGE;
 		g_passive.ctrlState = 3;
 		if ((value >= 0) && (value <= 3000))
 		{
@@ -171,18 +176,18 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			g_passive.powerW = 3000;
 		}
 		break;
-	case 0x103:     /* auto */
-		if (value == 0x5555)
+	case SOFAR_FN_AUTO:     /* auto */
+		if (value == SOFAR_PARAM_STANDBY)
 		{
 			g_passive.autoOffsetW = 0;
-			g_passive.mode = 3;
+			g_passive.mode = PASSIVE_MODE_AUTO;
 			g_passive.ctrlState = 0;
 			g_passive.powerW = 0;
 		}
 		else if (((value > 0) ? value : -value) < 10000)
 		{
 			g_passive.autoOffsetW = value;
-			g_passive.mode = 3;
+			g_passive.mode = PASSIVE_MODE_AUTO;
 			g_passive.ctrlState = 0;
 			g_passive.powerW = 0;
 		}
@@ -191,7 +196,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			ret = src ? 3 : 4;
 		}
 		break;
-	case 0x104:
+	case SOFAR_FN_REMOTE_TIMEOUT:
 		if ((value < 9999) || (value == 0xFFFF))
 		{
 			g_passive.cmd104Value = value;
@@ -202,10 +207,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			ret = src ? 3 : 4;
 		}
 		break;
-	case 0x105:
+	case SOFAR_FN_BAND_OFFSET_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x106:
+	case SOFAR_FN_BAND_OFFSET_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 10000) || (g_cmdLatch32 < -10000))
 		{
@@ -215,13 +220,13 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		{
 			g_passive.sp106 = g_cmdLatch32;
 			g_passive.ctrlState = 1;
-			g_passive.mode = 4;
+			g_passive.mode = PASSIVE_MODE_BAND;
 		}
 		break;
-	case 0x107:
+	case SOFAR_FN_BAND_MIN_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x108:
+	case SOFAR_FN_BAND_MIN_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 3000) || (g_cmdLatch32 < -3000))
 		{
@@ -231,17 +236,17 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		{
 			g_passive.sp108 = g_cmdLatch32;
 			g_passive.ctrlState = 1;
-			g_passive.mode = 4;
+			g_passive.mode = PASSIVE_MODE_BAND;
 			if (g_passive.sp108 > g_passive.sp10A)
 			{
 				g_passive.sp10A = g_passive.sp108;
 			}
 		}
 		break;
-	case 0x109:
+	case SOFAR_FN_BAND_MAX_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x10A:
+	case SOFAR_FN_BAND_MAX_LO:
 		g_cmdLatch32 |= value;          /* original lacks the (uint16_t) cast used elsewhere */
 		if ((g_cmdLatch32 > 3000) || (g_cmdLatch32 < -3000))
 		{
@@ -251,17 +256,17 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		{
 			g_passive.sp10A = g_cmdLatch32;
 			g_passive.ctrlState = 1;
-			g_passive.mode = 4;
+			g_passive.mode = PASSIVE_MODE_BAND;
 			if (g_passive.sp108 > g_passive.sp10A)
 			{
 				g_passive.sp108 = g_passive.sp10A;
 			}
 		}
 		break;
-	case 0x10B:
+	case SOFAR_FN_BEFORE_OFFSET_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x10C:
+	case SOFAR_FN_BEFORE_OFFSET_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 10000) || (g_cmdLatch32 < -10000))
 		{
@@ -272,10 +277,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			g_passive.sp10C = g_cmdLatch32;
 		}
 		break;
-	case 0x10D:
+	case SOFAR_FN_BEFORE_MIN_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x10E:
+	case SOFAR_FN_BEFORE_MIN_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 3000) || (g_cmdLatch32 < -3000))
 		{
@@ -290,10 +295,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			}
 		}
 		break;
-	case 0x10F:
+	case SOFAR_FN_BEFORE_MAX_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x110:
+	case SOFAR_FN_BEFORE_MAX_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 3000) || (g_cmdLatch32 < -3000))
 		{
@@ -308,10 +313,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			}
 		}
 		break;
-	case 0x111:
+	case SOFAR_FN_DURING_OFFSET_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x112:
+	case SOFAR_FN_DURING_OFFSET_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 10000) || (g_cmdLatch32 < -10000))
 		{
@@ -322,10 +327,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			g_passive.sp112 = g_cmdLatch32;
 		}
 		break;
-	case 0x113:
+	case SOFAR_FN_DURING_MIN_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x114:
+	case SOFAR_FN_DURING_MIN_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 3000) || (g_cmdLatch32 < -3000))
 		{
@@ -340,10 +345,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			}
 		}
 		break;
-	case 0x115:
+	case SOFAR_FN_DURING_MAX_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x116:
+	case SOFAR_FN_DURING_MAX_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		if ((g_cmdLatch32 > 3000) || (g_cmdLatch32 < -3000))
 		{
@@ -358,21 +363,21 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			}
 		}
 		break;
-	case 0x117:
+	case SOFAR_FN_WINDOW_START_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x118:
+	case SOFAR_FN_WINDOW_START_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		g_passive.sp118 = g_cmdLatch32;
 		break;
-	case 0x119:
+	case SOFAR_FN_WINDOW_LENGTH_HI:
 		g_cmdLatch32 = value << 16;
 		break;
-	case 0x11A:
+	case SOFAR_FN_WINDOW_LENGTH_LO:
 		g_cmdLatch32 |= (uint16_t)value;
 		g_passive.sp11A = g_cmdLatch32;
 		break;
-	case 0x11B:
+	case SOFAR_FN_CTRL_STATE:
 		if ((value >= 3) || (value < 0))
 		{
 			ret = 3;
@@ -386,8 +391,8 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			g_passive.ctrlState = value;
 		}
 		break;
-	case 0x2201:    /* heartbeat */
-		if ((value == 0x2202) || (value == 0x5555))
+	case SOFAR_FN_HEARTBEAT:    /* heartbeat */
+		if ((value == SOFAR_PARAM_HEARTBEAT) || (value == SOFAR_PARAM_STANDBY))
 		{
 			g_passive.remoteAlive = 1;
 		}
@@ -410,7 +415,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		rec[3] = g_dspDischargePowerW;
 		rec[4] = g_dspPowerOffsetW >> 8;
 		rec[5] = g_dspPowerOffsetW;
-		rec[6] = (uint8_t)(g_sysFlags.cmdBlocked + (g_sysFlags.dischargeBlocked << 1) + (maybe_g_dspCmdMode << 2));
+		rec[6] = (uint8_t)(g_sysFlags.cmdBlocked + (g_sysFlags.dischargeBlocked << 1) + (g_dspCmdMode << 2));
 		InternalLink_SendLocked(0, rec, 7);
 		__nop();
 	}

@@ -85,7 +85,7 @@ Frame layout from the matched code in `firmware\src\app\ilink_*.c` and `ILink_Ex
 | 0xB2 | passive/remote commands, logged, no answer |
 
 The power model follows the **energy-manager command** the ARM sends in every realtime poll
-(`maybe_g_dspCmdMode` in frame byte 8 bits 3:2, set-points in the rotating block: charge W
+(`g_dspCmdMode` in frame byte 8 bits 3:2, set-points in the rotating block: charge W
 `g_dspChargePowerW`, discharge W `g_dspDischargePowerW`, auto offset `g_dspPowerOffsetW`),
 whatever work mode produced it (Auto, Time of use, Timing, Passive, Peak shaving):
 
@@ -157,7 +157,7 @@ raw dump of a real card works too), lists and exports its files, sets a card fau
 damages the file system. Hot-plugging works the way the firmware does it: every ~10 s Task09 sends
 CMD9; no answer sets status +0x46 bit 7 ("no card") and retries `SD_Init`. Task05 mounts at boot.
 
-What the firmware writes (V360): `likely_EnergyLog_Tick` (Task08, once a second) writes the daily
+What the firmware writes (V360): `EnergyLog_Tick` (Task08, once a second) writes the daily
 CSV `/YYYY/Daily/YY-MM-DD_SF.csv` at minute%15 = 8 second 10, the monthly
 `/YYYY/Monthly/YYYY-MM_SF.csv` at minute%15 = 10 second 20 and the yearly `/YYYY/YYYY_SF.CSV` at
 minute%15 = 12 second 40 (each a fixed-width table: hour/day/month, pv, sell, buy, load, charge,

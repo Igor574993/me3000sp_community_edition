@@ -23,7 +23,7 @@ typedef struct {
 extern u8 Modbus_CrcMismatch(const u8 *frame, u16 len);
 extern u8 BcdTime_Invalid(BcdTime_t *t);
 extern void EventLog_NewRecord(void);
-extern void likely_EventCsv_Add(u8 *text, u16 len);
+extern void EventCsv_Add(u8 *text, u16 len);
 extern void MemCopy16(u8 *dst, const u8 *src, u16 len);
 extern void Clock_Set(void);
 extern void Energy_ClearMonth(void);   /* 0x1C444 */
@@ -103,7 +103,7 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 		return 0;
 	EventLog_NewRecord();
 	FormatCalibTimeText(buf, t);
-	likely_EventCsv_Add(buf, 26);
+	EventCsv_Add(buf, 26);
 	MemCopy16(g_clockBcd, rx + 6, 3);
 	MemCopy16(&g_clockBcd[4], rx + 9, 3);
 	Clock_Set();
@@ -165,7 +165,7 @@ void DateEdit_Ok(void)
 			MemCopy16(old, g_clockBcd, 7);
 			*(Clock7_t *)&t = g_clockSaved;
 			FormatCalibTimeText(txt, t);
-			likely_EventCsv_Add(txt, 26);
+			EventCsv_Add(txt, 26);
 			EventLog_NewRecord();
 			MemCopy16(g_clockBcd, g_clockSaved.b, 7);
 			Clock_Set();

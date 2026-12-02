@@ -34,8 +34,8 @@ extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 typedef struct { u32 v[6]; } Energy6_t;  /* pv, sell, buy, load, charge, discharge */
 
-/* NOT 1:1 (likely_EnergyCsv_AddYear): 14 bytes: in the digit store of both 2-digit loops (d = '0' + v % 10; buf[1 - k] = d) the scratch registers r0 / r1 / r2 are permuted (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...); same operations and the same byte stored to the same address - tools/regmap.py PROVEN */
-int likely_EnergyCsv_AddYear(Energy6_t e)
+/* NOT 1:1 (EnergyCsv_AddYear): 14 bytes: in the digit store of both 2-digit loops (d = '0' + v % 10; buf[1 - k] = d) the scratch registers r0 / r1 / r2 are permuted (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...); same operations and the same byte stored to the same address - tools/regmap.py PROVEN */
+int EnergyCsv_AddYear(Energy6_t e)
 {
 	char path[20];
 	char head[44];

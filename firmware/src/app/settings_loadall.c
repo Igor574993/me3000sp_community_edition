@@ -27,7 +27,7 @@ extern struct {
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 4; u8 eeBlank : 1; u8 f5 : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_bms[0x44];
-extern u8 g_storageMode, maybe_g_dspCmdMode, g_armUpdateFlag, g_logicIfState, likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C0A2 0x2007C067 */
+extern u8 g_storageMode, g_dspCmdMode, g_armUpdateFlag, g_logicIfState, likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C0A2 0x2007C067 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW, g_dspModelIdx, g_autoTestTimer;   /* 0x2007C1E2 0x2007C1E4 0x2007C100 0x2007C06E */
 extern u32 g_menuTimeout;   /* 0x2007C0FC */
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
@@ -158,7 +158,7 @@ void Settings_LoadAll(void)
 		if (g_storageMode == WORKMODE_PASSIVE) {
 			g_sysFlags.b.f2_5 = 0;
 			g_sysFlags.b.f2_6 = 0;
-			maybe_g_dspCmdMode = DSPCMD_STANDBY;
+			g_dspCmdMode = DSPCMD_STANDBY;
 			g_dspChargePowerW = 0;
 			g_dspDischargePowerW = 0;
 		}

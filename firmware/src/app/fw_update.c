@@ -10,7 +10,7 @@ extern u8 g_armUpdateFlag;                         /* 0x2007C0A2 0xA5 = ARM upda
 extern struct { u8 b[5]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 extern void SoftDelay(u16 n);
-extern void likely_JumpToImage2(u32 a);
+extern void JumpToImage2(u32 a);
 extern u8 Dsp_Update(u8 which);
 extern void Xm_OutByte(u8 c);
 extern void WDT_UpdateTimeOut(u32 us);
@@ -35,7 +35,7 @@ int FwUpdate_Xmodem(void)
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
 		g_stateFlags.b5.f3 = 0;
 		SoftDelay(1000);
-		likely_JumpToImage2(0);
+		JumpToImage2(0);
 	} else if (g_fwUpdateReq.mode == 2) {
 		if (Dsp_Update(0x4D) != 0) {
 			Xm_OutByte(0x43);

@@ -445,7 +445,7 @@ extern void maybe_BatType_FromDsp(u8 a), DspParam39_Read(void);   /* 0x23D7C */
 /* 0x4ADBC - DSP link hello (command 0x10: country, +0x44, CT direction) while the DSP ready pin
  * P2.11 is high and the link is not up yet; the 0x2B-byte answer brings the link up (0x55) or
  * refuses (0x66) and carries the DSP versions / serial */
-void likely_ILink_Hello(void)
+void ILink_Hello(void)
 {
 	u8 err;
 	u8 len;

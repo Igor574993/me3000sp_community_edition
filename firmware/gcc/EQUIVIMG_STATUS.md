@@ -80,7 +80,7 @@ itself, because the source differs from Sofar's on purpose; every one was assign
 - **32 changed on purpose** by the Community Edition (see `CHANGELOG.md`): `ArmUpdate_Start`,
   `DspUpg_SendFile` (two row numbers), `ILink_Exchange`, `BmsCan_OnRx`, `Gpio_Init`,
   `Home_Draw`, `LCD_Icon640CE`, `Log_ReadDayFile` / `Log_ReadMonthFile` / `Log_ReadYearFile`,
-  `Sofar_Fn37_Handler` / `Sofar_Fn38_Handler`, `likely_EventCsv_Add`,
+  `Sofar_Fn37_Handler` / `Sofar_Fn38_Handler`, `EventCsv_Add`,
   `maybe_EventCsv_Snapshot`, `Password_Back` / `Password_DigitUp` / `Password_DigitDown`,
   `TimingEdit_Open`, `WorkMode_ApplyTiming`, and the 13 list handlers that wrap around
   (`MainMenu_UpDown`, `TextList_UpDown`, `TextList_UpDownClear`, `TextList_UpDownPage`,

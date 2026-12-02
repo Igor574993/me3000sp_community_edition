@@ -3,6 +3,7 @@
  * before), 3 illegal value, 4 DSP refused, 7 locked (0x1200..0x1210 while g_sysFlags +3 bit 0),
  * 8 bad value. Counterpart of Modbus_ReadHoldingReg. */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -122,22 +123,22 @@ u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 			r = 3;
 		break;
 	case 0x1211:
-		r = Sofar_ExecPassiveCmd(0x2201, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_HEARTBEAT, (int16_t)val, 1);
 		break;
 	case 0x1212:
-		r = Sofar_ExecPassiveCmd(0x100, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_STANDBY, (int16_t)val, 1);
 		break;
 	case 0x1213:
-		r = Sofar_ExecPassiveCmd(0x101, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_DISCHARGE, (int16_t)val, 1);
 		break;
 	case 0x1214:
-		r = Sofar_ExecPassiveCmd(0x102, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_CHARGE, (int16_t)val, 1);
 		break;
 	case 0x1215:
-		r = Sofar_ExecPassiveCmd(0x103, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_AUTO, (int16_t)val, 1);
 		break;
 	case 0x1216:
-		r = Sofar_ExecPassiveCmd(0x104, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_REMOTE_TIMEOUT, (int16_t)val, 1);
 		break;
 	case 0x1218:
 		if (BatType_Set(val))
@@ -146,106 +147,106 @@ u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 			r = 4;
 		break;
 	case 0x1219:
-		r = Sofar_ExecPassiveCmd(0x105, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_OFFSET_HI, (int16_t)val, 1);
 		break;
 	case 0x121A:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x106, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_OFFSET_LO, (int16_t)val, 1);
 		break;
 	case 0x121B:
-		r = Sofar_ExecPassiveCmd(0x107, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MIN_HI, (int16_t)val, 1);
 		break;
 	case 0x121C:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x108, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MIN_LO, (int16_t)val, 1);
 		break;
 	case 0x121D:
-		r = Sofar_ExecPassiveCmd(0x109, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MAX_HI, (int16_t)val, 1);
 		break;
 	case 0x121E:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x10A, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MAX_LO, (int16_t)val, 1);
 		break;
 	case 0x121F:
-		r = Sofar_ExecPassiveCmd(0x10B, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_OFFSET_HI, (int16_t)val, 1);
 		break;
 	case 0x1220:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x10C, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_OFFSET_LO, (int16_t)val, 1);
 		break;
 	case 0x1221:
-		r = Sofar_ExecPassiveCmd(0x10D, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MIN_HI, (int16_t)val, 1);
 		break;
 	case 0x1222:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x10E, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MIN_LO, (int16_t)val, 1);
 		break;
 	case 0x1223:
-		r = Sofar_ExecPassiveCmd(0x10F, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MAX_HI, (int16_t)val, 1);
 		break;
 	case 0x1224:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x110, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MAX_LO, (int16_t)val, 1);
 		break;
 	case 0x1225:
-		r = Sofar_ExecPassiveCmd(0x111, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_OFFSET_HI, (int16_t)val, 1);
 		break;
 	case 0x1226:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x112, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_OFFSET_LO, (int16_t)val, 1);
 		break;
 	case 0x1227:
-		r = Sofar_ExecPassiveCmd(0x113, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MIN_HI, (int16_t)val, 1);
 		break;
 	case 0x1228:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x114, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MIN_LO, (int16_t)val, 1);
 		break;
 	case 0x1229:
-		r = Sofar_ExecPassiveCmd(0x115, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MAX_HI, (int16_t)val, 1);
 		break;
 	case 0x122A:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x116, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MAX_LO, (int16_t)val, 1);
 		break;
 	case 0x122B:
-		r = Sofar_ExecPassiveCmd(0x117, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_START_HI, (int16_t)val, 1);
 		break;
 	case 0x122C:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x118, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_START_LO, (int16_t)val, 1);
 		break;
 	case 0x122D:
-		r = Sofar_ExecPassiveCmd(0x119, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_LENGTH_HI, (int16_t)val, 1);
 		break;
 	case 0x122E:
 		if (reg - 1 != g_mbLastWriteReg)
 			r = 2;
 		else
-			r = Sofar_ExecPassiveCmd(0x11A, (int16_t)val, 1);
+			r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_LENGTH_LO, (int16_t)val, 1);
 		break;
 	case 0x122F:
-		r = Sofar_ExecPassiveCmd(0x11B, (int16_t)val, 1);
+		r = Sofar_ExecPassiveCmd(SOFAR_FN_CTRL_STATE, (int16_t)val, 1);
 		break;
 	case 0x1240:
 		if (val == 0x55 || val == 0xAA) {

@@ -161,7 +161,7 @@ extern uint8_t  g_task09Seconds;   /* 0x2007C1BC */
 extern uint8_t  g_sofarCanClusterCnt;   /* 0x10000421 */
 extern uint8_t  g_sofarCanClusterCntLast;   /* 0x10000422 */
 
-extern void     likely_ILink_Hello(void);
+extern void     ILink_Hello(void);
 extern int      SumWords(uint8_t *p, uint32_t n);
 extern void     EnergyStats_RollOver(uint32_t x);   /* 0x52EC4 */
 extern uint8_t  Eeprom_CheckMarker(void);
@@ -204,7 +204,7 @@ void Task09_PeriodicJobs(void)
 
 	fails = 0;
 	thr = 60;
-	likely_ILink_Hello();
+	ILink_Hello();
 	if (SumWords(maybe_g_energyPending, 8))
 	{
 		x = g_energyStatsDate;
@@ -517,7 +517,7 @@ void Task09_PeriodicJobs(void)
 				}
 				else
 				{
-					g_passive.mode = 0;
+					g_passive.mode = PASSIVE_MODE_STANDBY;
 				}
 				g_remoteTimeoutCnt = g_passive.cmd104Value;
 			}

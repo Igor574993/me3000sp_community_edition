@@ -24,7 +24,7 @@ extern struct { u8 b[0x56]; u16 volt; u16 soc; } g_invStatus;   /* 0x100014D6 */
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 noDis : 1; u8 noChg : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern struct { u8 f0 : 5; u8 b5 : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
-extern u8 maybe_g_dspCmdMode, g_oemTrina, g_forceChargeActive, g_forceChargeDue, g_lowVoltDebounce, g_fullSocSeconds;   /* 0x2007C18E 0x2007C17E 0x2007C1B0 0x2007C1B1 0x2007C1E0 */
+extern u8 g_dspCmdMode, g_oemTrina, g_forceChargeActive, g_forceChargeDue, g_lowVoltDebounce, g_fullSocSeconds;   /* 0x2007C18E 0x2007C17E 0x2007C1B0 0x2007C1B1 0x2007C1E0 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 extern void Ee_Save13A0(void), Ee_Save13BC(void);
@@ -60,12 +60,12 @@ u8 EnergyMode_0(void)
 		if (maybe_g_forceChargeState[1] != 0) {
 			if (g_invStatus.soc > 94) {
 				ALLOW_BOTH();
-				maybe_g_dspCmdMode = DSPCMD_DISCHARGE;
+				g_dspCmdMode = DSPCMD_DISCHARGE;
 				g_dspDischargePowerW = 200;
 				g_dspChargePowerW = 0;
 			} else {
 				STOP_BOTH();
-				maybe_g_dspCmdMode = DSPCMD_AUTO;
+				g_dspCmdMode = DSPCMD_AUTO;
 				g_dspChargePowerW = 200;
 				g_dspDischargePowerW = 0;
 			}
@@ -77,7 +77,7 @@ u8 EnergyMode_0(void)
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
-			maybe_g_dspCmdMode = DSPCMD_AUTO;
+			g_dspCmdMode = DSPCMD_AUTO;
 		} else {
 			if (g_invStatus.volt < 466 || g_invStatus.soc <= 15) {
 				STOP_BOTH();
@@ -86,7 +86,7 @@ u8 EnergyMode_0(void)
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
-			maybe_g_dspCmdMode = DSPCMD_AUTO;
+			g_dspCmdMode = DSPCMD_AUTO;
 		}
 	} else if (g_bms.type == BATTYPE_ALPHA) {
 		if (g_bms.perm & 4) {
@@ -96,7 +96,7 @@ u8 EnergyMode_0(void)
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
 		}
-		maybe_g_dspCmdMode = DSPCMD_AUTO;
+		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_AMASS) {
 		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
@@ -111,7 +111,7 @@ u8 EnergyMode_0(void)
 		} else if (!(g_bms.perm & 2)) {
 			g_sysFlags.b2.noChg = 1;
 		}
-		maybe_g_dspCmdMode = DSPCMD_AUTO;
+		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_LG) {
 		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
@@ -125,7 +125,7 @@ u8 EnergyMode_0(void)
 		} else if (!(g_bms.perm & 2)) {
 			g_sysFlags.b2.noChg = 1;
 		}
-		maybe_g_dspCmdMode = DSPCMD_AUTO;
+		g_dspCmdMode = DSPCMD_AUTO;
 	} else {
 		if (g_invStatus.volt <= (g_bms.x10 > 430 ? g_bms.x10 : 430) || g_invStatus.soc <= 10) {
 			if (g_lowVoltDebounce)
@@ -139,7 +139,7 @@ u8 EnergyMode_0(void)
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
 		}
-		maybe_g_dspCmdMode = DSPCMD_AUTO;
+		g_dspCmdMode = DSPCMD_AUTO;
 	}
 	if (!g_sysFlags.b2.noDis) {
 		if (g_dspFlagsFA.b5) {

@@ -24,7 +24,7 @@ extern struct { u16 alarm[8]; } g_mbReg0239_HSTemp_8;
 extern const char *g_txtEvents[];   /* 0x10000024 */
 extern void MemFill(void *p, u8 v, unsigned n);
 extern u8 Event_Log(int code), Code_InList(int code);
-extern void likely_EventCsv_Add(const char *s, u8 n);
+extern void EventCsv_Add(const char *s, u8 n);
 extern u8 Event_Raise(u8 id, u8 now, u8 before, const char *name);
 extern const char k_ev_GridOVP[];
 extern const char k_ev_GridUVP[];
@@ -132,7 +132,7 @@ if ((g_mbReg0239_HSTemp.alarm[w >> 1] & (1 << b)) && !(g_bmsAlarmMask[w >> 1] & 
 					len = snprintf(buf, 40, "LiBatAlarm_B%d_b%d", w - 2, b);
 					if (len > 40)
 						len = 40;
-					likely_EventCsv_Add(buf, len);
+					EventCsv_Add(buf, len);
 				}
 			}
 		}

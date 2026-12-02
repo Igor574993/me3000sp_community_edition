@@ -48,11 +48,11 @@ extern void Rtc_StopOsc(void), Rtc_StartOsc(void), maybe_Rtc_WriteCtrl89(void), 
 extern void maybe_Rtc_Reset(void), maybe_Rtc_Init(void), Rtc_WriteClock(void), Rtc_SetFromClock(void);   /* 0x578F8 0x579BC 0x579AE */
 extern void SoftDelay(uint16_t n);
 extern void DspCmdQueue_Run(void), Home_Open(void), Key_InjectBack(void), Home_Draw(void);   /* 0x20F6C 0x56EB0 */
-extern void Energy_DrawPage(u8 page), likely_EnergyLog_Tick(void), CountryValid_Save2(void);   /* 0x537A4 */
+extern void Energy_DrawPage(u8 page), EnergyLog_Tick(void), CountryValid_Save2(void);   /* 0x537A4 */
 extern void RunCounters_ClearAll(void), CountryUnlock_Clear(void), Energy_ClearAll(void), EnergyStats_ClearAll(void);   /* 0x1C66C 0x1C658 0x1C3AC */
 extern void EventRec_Clear(void), EventLog_Clear(void), EeRec1695_Clear(void), EeRec10BE_Clear(void);   /* 0x230E0 0x1C420 */
 extern void Energy_ClearToday(void), EventCount_Add(void), EeRec10BE_Count(void);   /* 0x49C8C 0x1C5BC */
-extern void likely_EventCsv_Add(const char *s, u8 n);
+extern void EventCsv_Add(const char *s, u8 n);
 extern void RunClock_TickSecond(void), RunTime69_Tick(void), RunTime_Tick(void), LastDateStamp_SetNow(void);   /* 0x3AD20 0x4F958 */
 extern void MbInfoRegs_Clear(void), likely_Energy_SaveAll(void);
 
@@ -143,7 +143,7 @@ void Task08_Supervisor(void *pdata)
 				Energy_DrawPage(g_menuSel);
 		}
 		OSMutexPost(g_mtx1);
-		likely_EnergyLog_Tick();
+		EnergyLog_Tick();
 		if (g_fwUpdatePending)
 			OSSemPost(g_semTask06);
 		if (g_stateFlags.b0.clrAll) {
@@ -168,7 +168,7 @@ void Task08_Supervisor(void *pdata)
 			EnergyStats_ClearAll();
 			RunCounters_ClearAll();
 			len = strlen(k_txtClearProd);
-			likely_EventCsv_Add(k_txtClearProd, len);
+			EventCsv_Add(k_txtClearProd, len);
 			EventCount_Add();
 		}
 		if (g_stateFlags.b4.clrEvents) {
@@ -178,7 +178,7 @@ void Task08_Supervisor(void *pdata)
 			EeRec1695_Clear();
 			EeRec10BE_Count();
 			len = strlen(k_txtClearEvents);
-			likely_EventCsv_Add(k_txtClearEvents, len);
+			EventCsv_Add(k_txtClearEvents, len);
 		}
 		if (g_invStatus.state == INVSTATE_CHARGE) {
 			RunClock_TickSecond();

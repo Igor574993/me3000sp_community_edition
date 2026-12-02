@@ -33,7 +33,7 @@ NM = str(gccbuild.GCC_BIN / ("arm-none-eabi-nm" + gccbuild.EXE))
 # here (same table order, entries with the Thumb bit: checked below).
 ASM_FUNCS = {"SVC_Handler": 6, "OSStartHighRdy": 50, "PendSV_Handler": 78, "OS_SvcEnterCritical": 26,
              "OS_SvcExitCritical": 28, "OS_SvcSetPrivileged": 10, "OS_SetUnprivileged": 10, "OS_TaskEntry": 10,
-             "likely_JumpToImage": 8, "likely_JumpToImage2": 8}
+             "JumpToImage": 8, "JumpToImage2": 8}
 SVC_TABLE = ["PendSV_Handler", "OSStartHighRdy+0xA", "OS_SvcEnterCritical", "OS_SvcExitCritical",
              "OS_SvcSetPrivileged"]
 # calls the compiler adds or removes by itself (struct copies, division, float helpers ...)

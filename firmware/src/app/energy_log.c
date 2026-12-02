@@ -28,7 +28,7 @@ extern u8 BcdToBin(u8 b);
 extern int Eeprom_Write(const void *src, u16 addr, u16 len);
 extern void EeRec13F_Save(u8 *b), likely_PvEnergyTotal_Save(void), Ee19B_Save(void), EnergyTotalC_Save(void);   /* 0x4FFC4 0x4FF34 */
 extern void maybe_PvEnergyTodaySaved_Save(void);   /* 0x50054 */
-extern int likely_EnergyCsv_AddDay(Energy6_t e), likely_EnergyCsv_AddMonth(Energy6_t e), likely_EnergyCsv_AddYear(Energy6_t e);
+extern int EnergyCsv_AddDay(Energy6_t e), EnergyCsv_AddMonth(Energy6_t e), EnergyCsv_AddYear(Energy6_t e);
 
 #define SNAP() \
 	g_energyStatsAtStart[0] = g_energyStats[4]; \
@@ -39,7 +39,7 @@ extern int likely_EnergyCsv_AddDay(Energy6_t e), likely_EnergyCsv_AddMonth(Energ
 	g_energyStatsAtStart[5] = g_energyStats[0]
 #define DELTA(d, s) g_energyDelta.v[d] = g_energyStats[s] > g_energyStatsAtStart[d] ? g_energyStats[s] - g_energyStatsAtStart[d] : 0
 
-void likely_EnergyLog_Tick(void)
+void EnergyLog_Tick(void)
 {
 	u8 b[4] = {0};
 	u32 sum;
@@ -129,12 +129,12 @@ void likely_EnergyLog_Tick(void)
 		DELTA(4, 1);
 		DELTA(5, 0);
 		SNAP();
-		likely_EnergyCsv_AddDay(g_energyDelta);
+		EnergyCsv_AddDay(g_energyDelta);
 		maybe_g_pvEnergyTodaySaved = g_invStatus.x32;
 		maybe_PvEnergyTodaySaved_Save();
 	}
 	if (min % 15 == 10 && g_clockBcd[0] == 0x20)
-		likely_EnergyCsv_AddMonth(g_energyDelta);
+		EnergyCsv_AddMonth(g_energyDelta);
 	if (min % 15 == 12 && g_clockBcd[0] == 0x40)
-		likely_EnergyCsv_AddYear(g_energyDelta);
+		EnergyCsv_AddYear(g_energyDelta);
 }

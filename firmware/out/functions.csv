@@ -41,7 +41,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0001824e,__rt_exit,2,0x0001824e,0x0001824f,true
 0x00018250,__rt_exit_ls,4,0x00018250,0x00018253,true
 0x00018254,__rt_exit_exit,8,0x00018254,0x0001825b,true
-0x0001825c,likely_JumpToImage,8,0x0001825c,0x00018263,true
+0x0001825c,JumpToImage,8,0x0001825c,0x00018263,true
 0x00018264,SVC_Handler,16,0x00018264,0x00018273,true
 0x00018288,OSStartHighRdy,50,0x00018288,0x000182b9,true
 0x000182cc,PendSV_Handler,78,0x000182cc,0x00018319,true
@@ -50,7 +50,7 @@ entry,name,size,body_min,body_max,decompiled
 0x00018370,OS_SvcSetPrivileged,10,0x00018370,0x00018379,true
 0x0001837a,OS_SetUnprivileged,10,0x0001837a,0x00018383,true
 0x00018384,OS_TaskEntry,12,0x00018384,0x0001838f,true
-0x00018390,likely_JumpToImage2,8,0x00018390,0x00018397,true
+0x00018390,JumpToImage2,8,0x00018390,0x00018397,true
 0x000183b0,__user_initial_stackheap,10,0x000183b0,0x000183b9,true
 0x000183d0,OSInitHookBegin,2,0x000183d0,0x000183d1,true
 0x000183d2,OSInitHookEnd,2,0x000183d2,0x000183d3,true
@@ -330,7 +330,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0002217c,EINT2_IRQHandler,26,0x0002217c,0x00022195,true
 0x0002219c,Eint2_Setup,38,0x0002219c,0x000221c1,true
 0x000221c4,FUN_000221c4,14,0x000221c4,0x000221d1,true
-0x000221d8,maybe_Passive_ClampPower,110,0x000221d8,0x00022245,true
+0x000221d8,Passive_ClampPower,110,0x000221d8,0x00022245,true
 0x0002224c,EXTI_ClearEXTIFlag,18,0x0002224c,0x0002225d,true
 0x00022268,EXTI_Config,28,0x00022268,0x00022283,true
 0x00022288,EXTI_Init,22,0x00022288,0x0002229d,true
@@ -996,7 +996,7 @@ entry,name,size,body_min,body_max,decompiled
 0x00045b58,likely_AutotestCsv_DateTime,694,0x00045b58,0x00045e0d,true
 0x00045e1c,FUN_00045e1c,2742,0x00045e1c,0x000468f1,true
 0x0004690c,FUN_0004690c,2760,0x0004690c,0x000473f3,true
-0x0004740c,likely_EventCsv_Add,358,0x0004740c,0x00047571,true
+0x0004740c,EventCsv_Add,358,0x0004740c,0x00047571,true
 0x00047588,likely_AutotestCsv_Model,782,0x00047588,0x00047895,true
 0x000478a4,likely_AutotestCsv_EndLine,74,0x000478a4,0x000478ed,true
 0x000478f8,Log_ReadMonthFile,230,0x000478f8,0x000479dd,true
@@ -1061,7 +1061,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0004a518,Pcc_SaveLimitTime,42,0x0004a518,0x0004a541,true
 0x0004a548,Pcc_SaveExportLimit,42,0x0004a548,0x0004a571,true
 0x0004a578,Pcc_SaveProtectTime,42,0x0004a578,0x0004a5a1,true
-0x0004a5a8,likely_EnergyLog_Tick,1048,0x0004a5a8,0x0004aa13,true
+0x0004a5a8,EnergyLog_Tick,1048,0x0004a5a8,0x0004aa13,true
 0x0004aa18,CountryValid_Save,32,0x0004aa18,0x0004aa37,true
 0x0004aa3c,Ee_Save2E,44,0x0004aa3c,0x0004aa67,true
 0x0004aa6c,ModbusAddr_Save,26,0x0004aa6c,0x0004aa85,true
@@ -1082,7 +1082,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0004ad5c,Ee_Save13BC,28,0x0004ad5c,0x0004ad77,true
 0x0004ad7c,Ee_Save2B,26,0x0004ad7c,0x0004ad95,true
 0x0004ad9c,Language_Save,26,0x0004ad9c,0x0004adb5,true
-0x0004adbc,likely_ILink_Hello,756,0x0004adbc,0x0004b0af,true
+0x0004adbc,ILink_Hello,756,0x0004adbc,0x0004b0af,true
 0x0004b0ec,FUN_0004b0ec,64,0x0004b0ec,0x0004b12b,true
 0x0004b130,FUN_0004b130,26,0x0004b130,0x0004b149,true
 0x0004b150,NVIC_SetPriorityEnable,178,0x0004b150,0x0004b201,true
@@ -1090,7 +1090,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0004b358,BmsCan_Poll2,218,0x0004b358,0x0004b431,true
 0x0004b448,EnergyMode_4,48,0x0004b448,0x0004b477,true
 0x0004b480,FUN_0004b480,72,0x0004b480,0x0004b4c7,true
-0x0004b4cc,likely_SoftClock_Tick,332,0x0004b4cc,0x0004b617,true
+0x0004b4cc,SoftClock_Tick,332,0x0004b4cc,0x0004b617,true
 0x0004b640,likely_AutoTest_NextStep,240,0x0004b640,0x0004b741,true
 0x0004b778,Clock_ToTimeT,288,0x0004b778,0x0004b897,true
 0x0004b89c,FUN_0004b89c,30,0x0004b89c,0x0004b8b9,true

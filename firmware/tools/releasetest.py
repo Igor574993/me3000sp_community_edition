@@ -524,6 +524,12 @@ def display(image):
     check("paused: CHARGE and DISCHARGE are BUSY [BAT_PAUSED], the heartbeat carries the reason",
           ch is not None and ch[1] == 3 and ch[0] & 0x40 and dis is not None and dis[1] == 3 and dis[0] & 0x40
           and hb is not None and hb[0] & 0x40, (ch, dis, hb))
+    au = passive(m, 0x42, 0x103, 0x5555)                         # AUTO: the mode becomes 7 (band auto) soon
+    run(m, 3)
+    hb = passive(m, 0x49, 0x2201, 0x2202)
+    check("paused: AUTO carries the reason too, also once the mode has become band auto (7)",
+          au is not None and au[1] == 0 and au[0] & 0x40 and hb is not None and hb[0] & 0x40
+          and m.mem.read8(m.syms.addr("g_passive") + 1) == 7, (au, hb, m.mem.read8(m.syms.addr("g_passive") + 1)))
 
     # standby: a cell block is named only for the direction Sofar's energy manager asks for
     def reason(m):

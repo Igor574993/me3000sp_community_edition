@@ -26,15 +26,15 @@
 
 	.text
 
-/* void likely_JumpToImage(const u32 *vectors): SP = vectors[0], PC = vectors[1] */
+/* void JumpToImage(const u32 *vectors): SP = vectors[0], PC = vectors[1] */
 	.p2align 1
-FUNC likely_JumpToImage
+FUNC JumpToImage
 	ldr.w	sp, [r0, #0]
 	ldr.w	pc, [r0, #4]
 
 /* same helper, from the Keil startup file of the original */
 	.p2align 1
-FUNC likely_JumpToImage2
+FUNC JumpToImage2
 	ldr.w	sp, [r0, #0]
 	ldr.w	pc, [r0, #4]
 

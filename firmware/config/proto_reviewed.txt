@@ -34,5 +34,5 @@ Sys_Reset	mode 1
 Uart0_Send	reply lengths below 256
 Uart1_Send	frame lengths below 256 (13, 36, block + header)
 Uart3_Send	reply lengths below 256
-likely_EventCsv_Add	text lengths below 256
+EventCsv_Add	text lengths below 256
 maybe_EventCsv_Snapshot	returns 0 / small codes

@@ -49,15 +49,15 @@ Filename templates (the date digits are overwritten at run time):
 
 | Template | Reader (Sofar function 0x60 on RS485) | Writer |
 |---|---|---|
-| `/2013/Daily/13-11-11_SF.csv` | `Log_ReadDayFile` | `likely_EnergyCsv_AddDay` |
-| `/2013/Monthly/2013-11_SF.csv` | `Log_ReadMonthFile` | `likely_EnergyCsv_AddMonth` |
-| `/2013/2013_SF.csv` (yearly) | `Log_ReadYearFile` | `likely_EnergyCsv_AddYear` |
-| `/2013/Event/Ev_13-01-01.csv` (+ `"%d,%d,..."` row formats) | | `likely_EventCsv_Add`, `maybe_EventCsv_Snapshot` |
+| `/2013/Daily/13-11-11_SF.csv` | `Log_ReadDayFile` | `EnergyCsv_AddDay` |
+| `/2013/Monthly/2013-11_SF.csv` | `Log_ReadMonthFile` | `EnergyCsv_AddMonth` |
+| `/2013/2013_SF.csv` (yearly) | `Log_ReadYearFile` | `EnergyCsv_AddYear` |
+| `/2013/Event/Ev_13-01-01.csv` (+ `"%d,%d,..."` row formats) | | `EventCsv_Add`, `maybe_EventCsv_Snapshot` |
 | `/Italy/Autotest/0001.csv` | | `AutotestCsv_Append` |
 
 - The three readers open the file with "create always" in V360, which empties it, and return
   no data (fixed in the Community Edition from 1.1: opened for reading).
-- The event log is never written by V360: the guard at the start of `likely_EventCsv_Add` is
+- The event log is never written by V360: the guard at the start of `EventCsv_Add` is
   tested the wrong way round. The Community Edition from 1.1 makes it a setting (Community
   Extras, SD Card Event Log, off by default).
 

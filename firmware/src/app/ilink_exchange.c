@@ -67,7 +67,7 @@ extern u8 CE_EpsModeForDsp(u8 mode);
 #endif
 extern u8 g_ilinkSetIdx;                 /* 0x2007C1ED which of the three value sets goes out next */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW, g_dspPowerOffsetW, g_ctpvScale, g_epsChangeoverTime;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
-extern u8 likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_epsMode, maybe_g_dspCmdMode, g_logicIfState, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C067 */
+extern u8 likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_epsMode, g_dspCmdMode, g_logicIfState, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C067 */
 extern int16_t g_ctCalib, g_meterPowerW, g_phasePowerR, g_phasePowerS, g_phasePowerT;   /* 0x2007C158 0x2007C15A 0x2007C15C 0x2007C17A */
 extern u8 g_productSN[], g_dspFlagsFA;   /* 0x2007C0FA */
 extern u32 g_canIrqCount;
@@ -217,7 +217,7 @@ u8 ILink_Exchange(void)
 #else
 	g_ilinkTx[n++] = g_epsMode;
 #endif
-	g_ilinkTx[n++] = g_sysFlags.f2_5 + (g_sysFlags.f2_6 << 1) + (maybe_g_dspCmdMode << 2);
+	g_ilinkTx[n++] = g_sysFlags.f2_5 + (g_sysFlags.f2_6 << 1) + (g_dspCmdMode << 2);
 	g_ilinkTx[n++] = g_invStatus.w46.byte;
 	g_ilinkTx[n++] = g_sysFlags.f1_6;
 	g_ilinkTx[n++] = g_logicIfState;

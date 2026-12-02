@@ -7,12 +7,12 @@
 0x18210 __rt_lib_init code   # armlib c_w:.ARM.Collect$$libinit$$00000000
 0x18238 __rt_lib_shutdown code   # armlib c_w:.ARM.Collect$$libshutdown$$00000000
 0x1823C __rt_entry_sh code   # armlib c_w:.ARM.Collect$$rtentry$$00000004
-0x1825C likely_JumpToImage code   # asm: SP = v[0], PC = v[1]
+0x1825C JumpToImage code   # asm: SP = v[0], PC = v[1]
 0x18264 SVC_Handler code
 0x18288 OSStartHighRdy code   # port
 0x182CC PendSV_Handler code
 0x1837A OS_SetUnprivileged code   # CONTROL = 1 (thread mode unprivileged)
-0x18390 likely_JumpToImage2 code   # asm copy in startup_lpc17xx.s
+0x18390 JumpToImage2 code   # asm copy in startup_lpc17xx.s
 0x183B0 __user_initial_stackheap code   # Keil startup (heap 0x10007800+0x200, stack 0x10007A00+0x400)
 0x183D0 OSInitHookBegin code   # port hook
 0x183D2 OSInitHookEnd code   # port hook
@@ -254,7 +254,7 @@
 0x2217C EINT2_IRQHandler code
 0x2219C Eint2_Setup code
 0x221C4 EpsMode_Default code   # g_epsMode = 0xAA, save
-0x221D8 maybe_Passive_ClampPower code
+0x221D8 Passive_ClampPower code
 0x2224C EXTI_ClearEXTIFlag code   # NXP lpc17xx_exti.c
 0x22268 EXTI_Config code   # NXP lpc17xx_exti.c
 0x22288 EXTI_Init code   # NXP lpc17xx_exti.c
@@ -720,7 +720,7 @@
 0x45B58 likely_AutotestCsv_DateTime code
 0x45E1C AutotestCsv_Volt1 code
 0x4690C AutotestCsv_Volt2 code
-0x4740C likely_EventCsv_Add code
+0x4740C EventCsv_Add code
 0x47588 likely_AutotestCsv_Model code
 0x478A4 likely_AutotestCsv_EndLine code
 0x478F8 Log_ReadMonthFile code   # /20yy/Monthly/20yy-mm_SF.csv 31 PV values
@@ -730,10 +730,10 @@
 0x47D48 likely_AutotestCsv_Serial code
 0x48050 likely_AutotestCsv_Version code
 0x481E4 AutotestCsv_Append code   # append g_unk_2007e878 to /Italy/Autotest/NNNN.csv
-0x48318 likely_EnergyCsv_AddMonth code
+0x48318 EnergyCsv_AddMonth code
 0x48678 maybe_EventCsv_Snapshot code
-0x48B18 likely_EnergyCsv_AddDay code
-0x48E8C likely_EnergyCsv_AddYear code
+0x48B18 EnergyCsv_AddDay code
+0x48E8C EnergyCsv_AddYear code
 0x491C0 Sd_Mount code
 0x49230 Sd_ReadCsd code   # SD CMD9 (CSD), sets the SD fault bit on error
 0x4927C CsvLine_Clear code   # clear g_csvLine (200 bytes)
@@ -785,7 +785,7 @@
 0x4A518 Pcc_SaveLimitTime code   # g_pccCfg+5 -> EEPROM 0x13C4
 0x4A548 Pcc_SaveExportLimit code   # g_pccCfg+3 -> EEPROM 0x13C0
 0x4A578 Pcc_SaveProtectTime code   # g_pccCfg+6 -> EEPROM 0x13C6
-0x4A5A8 likely_EnergyLog_Tick code
+0x4A5A8 EnergyLog_Tick code
 0x4AA18 CountryValid_Save code   # g_countryValid = 0xA5, EEPROM 0x37
 0x4AA3C Ee_Save2E code   # EEPROM 0x2E (g_unk_2007c0f6, u16)
 0x4AA6C ModbusAddr_Save code   # EEPROM 0x29 (+0x4029)
@@ -805,14 +805,14 @@
 0x4AD5C Ee_Save13BC code   # EEPROM 0x13BC (g_unk_2007c17e)
 0x4AD7C Ee_Save2B code   # EEPROM 0x2B (g_unk_2007c0ec)
 0x4AD9C Language_Save code   # writes g_language to EEPROM 0x1A and 0x401A
-0x4ADBC likely_ILink_Hello code
+0x4ADBC ILink_Hello code
 0x4B0EC ProductSN_Default code   # default product serial number
 0x4B130 ProductSN_Save code
 0x4B150 NVIC_SetPriorityEnable code   # sets NVIC/SHP priority (prio<<3) and enables IRQ
 0x4B20C LCD_BusWrite code   # LCD 8-bit data bus out (P4.29/28, P1.16/17/14/15/9/10)
 0x4B448 EnergyMode_4 code
 0x4B480 PeakShave_SendToDsp code   # send the peak shaving thresholds and the enable flag to the DSP (command 2)
-0x4B4CC likely_SoftClock_Tick code
+0x4B4CC SoftClock_Tick code
 0x4B640 likely_AutoTest_NextStep code
 0x4B778 Clock_ToTimeT code
 0x4B89C SystemInfo_Refresh code   # every 6th call: SystemInfo_Page(4)
@@ -1177,7 +1177,7 @@
 0x2007C2B0 g_passiveCtrlState data   # 3 after standby/charge/discharge, 0 after auto, 1 after set-points, 0..2 via cmd 0x11B
 0x2007C278 g_passive data   # PassiveCtrl_t; fields documented in src/app/passive_ctrl.c
 0x2007C148 g_sysFlags data   # SysFlags_t; byte +2 bit5 cmdBlocked, bit6 dischargeBlocked
-0x2007C1E0 maybe_g_dspCmdMode data   # command mode, << 2 into the link flags byte
+0x2007C1E0 g_dspCmdMode data   # command mode, << 2 into the link flags byte
 0x2007C1E2 g_dspChargePowerW data   # charge power command sent to the DSP (link request bytes 4-5)
 0x2007C1E4 g_dspDischargePowerW data   # discharge power command sent to the DSP (link request bytes 6-7)
 0x2007C1E6 g_dspPowerOffsetW data   # power offset sent to the DSP (link request bytes 8-9)

@@ -28,7 +28,7 @@ does. Names marked *likely* are not confirmed.
 | 5 | `Task05_Keys` | **front-panel keys**: key event -> `g_key`, Back+OK = next language, wakes Task06 for keys 1/2/4/8 (see front_panel.md) |
 | 6 | `Task06_InternalLink` | **the front-panel task** (the name is from the first survey): at start-up it sets up UART1 (internal link to the DSPs), UART2 and the battery CAN and loads the settings; then it runs the menu handler for every key (`g_menu[g_menuSel]`, see menu.md). Firmware updates started from the menu run in it |
 | 7 | `Task07_Rs485` | **RS485 on UART3** (baud/format from saved settings): the Modbus slave (`Rs485_RxFrame`) runs while Meter Control is off (`g_meterCtrl == 0xAA`); also the logic interface inputs |
-| 8 | `Task08_Supervisor` | 150-tick loop: redraws the home screen or the open live screen, `likely_EnergyLog_Tick` (energy CSV files on the SD card), the "clear" jobs; wakes Task11 |
+| 8 | `Task08_Supervisor` | 150-tick loop: redraws the home screen or the open live screen, `EnergyLog_Tick` (energy CSV files on the SD card), the "clear" jobs; wakes Task11 |
 | 9 | `Task09_Calendar` | software clock and date roll-over; once a second `Task09_PeriodicJobs` (the exchange with the DSPs `ILink_Exchange`, battery polling and supervision), once a minute `Task09_MinuteJobs` (the energy manager `EnergyMode_Run`) |
 | 10 | `Task10_Uart0` | UART0 (9600 8N1): a second Modbus port (PC link; *likely* where the logger stick connects) |
 | 11 | `Task11_Indicators` | **the three LEDs** (P0.8, P0.22, P0.9 = fault) from the inverter state (see front_panel.md) |

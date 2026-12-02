@@ -26,9 +26,9 @@ __heap_limit
 
                 AREA    |.text|, CODE, READONLY
 
-                EXPORT  likely_JumpToImage2
-; void likely_JumpToImage2(const u32 *vectors): SP = vectors[0], PC = vectors[1]
-likely_JumpToImage2
+                EXPORT  JumpToImage2
+; void JumpToImage2(const u32 *vectors): SP = vectors[0], PC = vectors[1]
+JumpToImage2
                 LDR.W   sp, [r0, #0]
                 LDR.W   pc, [r0, #4]
 

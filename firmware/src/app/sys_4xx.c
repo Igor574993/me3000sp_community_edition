@@ -89,7 +89,7 @@ void SystemInfo_Refresh(void)
 
 /* 0x4B448 */
 extern struct { u8 b[2]; u8 f0 : 5; u8 f5 : 1; u8 f6 : 1; u8 f7 : 1; } g_sysFlags;
-extern u8 maybe_g_dspCmdMode;   /* 0x2007C1E0 */
+extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
 extern int EnergyMode_0(void);
 extern u8 PeakShave_SendToDsp(u8 on);   /* 0x4B480 */
 void EnergyMode_4(void)
@@ -99,7 +99,7 @@ void EnergyMode_4(void)
 	PeakShave_SendToDsp(1);
 	g_sysFlags.f5 = 0;
 	g_sysFlags.f6 = 0;
-	maybe_g_dspCmdMode = DSPCMD_AUTO;
+	g_dspCmdMode = DSPCMD_AUTO;
 }
 /* 0x4CFF4 - reset: 0/1 = system reset request, 2 = core (VECTRESET) */
 void __svc(0) OS_Svc(int op);

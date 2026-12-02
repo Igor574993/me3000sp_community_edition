@@ -102,7 +102,7 @@ void Msg_Success(void)
 extern const char k_txtClearProd[];   /* 0x62224 "ClearProd" */
 extern void ILink_Exchange(void), Energy_ClearAll(void), RunCounters_ClearAll(void), EnergyStats_ClearAll(void);   /* 0x1C658 0x3EDFC 0x1C3AC */
 extern unsigned strlen(const char *s);
-extern void likely_EventCsv_Add(const char *s, u8 n), EventCount_Add(void), Msg_SetOk(void);
+extern void EventCsv_Add(const char *s, u8 n), EventCount_Add(void), Msg_SetOk(void);
 
 /* 0x260DC - clear production data ("ClearProd") */
 void Menu_ClearProd(void)
@@ -114,7 +114,7 @@ void Menu_ClearProd(void)
 	RunCounters_ClearAll();
 	EnergyStats_ClearAll();
 	n = strlen(k_txtClearProd);
-	likely_EventCsv_Add(k_txtClearProd, n);
+	EventCsv_Add(k_txtClearProd, n);
 	EventCount_Add();
 	Msg_SetOk();
 }

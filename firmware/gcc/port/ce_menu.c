@@ -1651,7 +1651,7 @@ static void CE_LineCentered(uint8_t row, const char *s)
  * the pause and the cell protection set those to 0 as well. Like the original, a frame whose
  * charge voltage is outside 30.0 .. 62.0 V is not believed. */
 extern uint8_t g_storageMode;                /* 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving */
-extern uint8_t maybe_g_dspCmdMode;           /* 0 auto, 1 standby, 2 discharge, 3 charge */
+extern uint8_t g_dspCmdMode;           /* 0 auto, 1 standby, 2 discharge, 3 charge */
 extern uint8_t g_unk_2007c1b2;               /* 0 while a time-of-use rule is active */
 extern uint16_t g_dspChargePowerW, g_dspDischargePowerW;
 extern const char *g_txtEps[][10];           /* [1] "Standby", [3..6] the texts of states 1..4 */
@@ -1709,7 +1709,7 @@ static uint8_t CE_Force_Find(void)
 			*CE_Str(p, "24h standby: charging") = 0;
 			return 1;
 		}
-		if (maybe_g_dspCmdMode == DSPCMD_DISCHARGE)
+		if (g_dspCmdMode == DSPCMD_DISCHARGE)
 		{
 			*CE_Str(p, "24h standby: discharging") = 0;
 			return 2;
@@ -1738,7 +1738,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	static uint32_t readyTick, lastTick;
 	uint8_t flags = ((const volatile uint8_t *)&g_sysFlags)[2];
 	uint8_t gridChg = (flags >> 5) & 1, noDis = (flags >> 6) & 1;
-	uint8_t mode = g_storageMode, cmd = maybe_g_dspCmdMode;
+	uint8_t mode = g_storageMode, cmd = g_dspCmdMode;
 	uint16_t chgW = g_dspChargePowerW, disW = g_dspDischargePowerW;
 	uint16_t soc = STAT_U16(0x58);           /* the SOC Sofar's rules use */
 	uint16_t depth = BMS_U16(0x14);          /* Discharge Depth (on-grid), % */
@@ -1904,7 +1904,7 @@ static void CE_Home_DrawProt(void)
  *   Check charge, Charge          the high cell
  *   Check discharge, Discharge    the low cell
  *   Standby (no countdown)        Pause always; a cell block only for the direction Sofar's
- *                                 energy manager asks for (maybe_g_dspCmdMode: charge -> the high
+ *                                 energy manager asks for (g_dspCmdMode: charge -> the high
  *                                 cell, discharge -> the low cell, auto -> the low cell first, then
  *                                 the high cell; standby -> none, the inverter waits for another
  *                                 reason, e.g. "Timing: outside windows", which CE_Reason_Find gives)
@@ -1931,11 +1931,11 @@ static char CE_BlockNow(char *line)
 		state = "Standby";
 		if (s_pauseOn)
 			now = 'P';
-		else if (maybe_g_dspCmdMode == DSPCMD_CHARGE)
+		else if (g_dspCmdMode == DSPCMD_CHARGE)
 			now = chg;
-		else if (maybe_g_dspCmdMode == DSPCMD_DISCHARGE)
+		else if (g_dspCmdMode == DSPCMD_DISCHARGE)
 			now = dis;
-		else if (maybe_g_dspCmdMode == DSPCMD_AUTO)
+		else if (g_dspCmdMode == DSPCMD_AUTO)
 			now = dis ? dis : chg;
 		else
 			now = 0;                                          /* standby asked for */
@@ -2607,7 +2607,7 @@ typedef struct
 
 extern uint32_t g_menuTimeout;
 extern volatile uint32_t g_canErrCount;      /* controller resets after bus errors */
-extern void likely_EventCsv_Add(const uint8_t *s, uint8_t n);
+extern void EventCsv_Add(const uint8_t *s, uint8_t n);
 
 static volatile CanSeen_t s_can[CAN_IDS];
 static volatile uint8_t s_canN, s_canMore;
@@ -2738,7 +2738,7 @@ static void CE_Can_SaveLine(void)
 	}
 	p = CE_Can_Text(CE_Str(line, "CAN "), &c, 1);
 	s_canWriting = 1;
-	likely_EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
+	EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
 	s_canWriting = 0;
 	s_canSave++;
 }

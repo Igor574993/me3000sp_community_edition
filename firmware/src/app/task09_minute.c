@@ -23,7 +23,7 @@ extern u8 g_productSN, g_forceChargeDue, g_forceChargeActive;   /* 0x2007C17E 0x
 extern u8 Eeprom_CheckMarker(void);
 extern void CountryUnlock_Save(void), Clock_SaveEeprom(void), EnergyStats_StampAll(void);   /* 0x4DDCC */
 extern void RunClock_Save(void), RunTime69_Save(void), RunTime_Save(void);   /* 0x3AD58 */
-extern void likely_EventCsv_Add(const char *text, u16 len);
+extern void EventCsv_Add(const char *text, u16 len);
 extern void EnergyMode_Run(void), ForceCharge_Request(void);
 
 void Task09_MinuteJobs(void)
@@ -54,7 +54,7 @@ void Task09_MinuteJobs(void)
 	if (g_invStatus.state != INVSTATE_STANDBY && g_invStatus.state != INVSTATE_FAULT && g_invStatus.state != INVSTATE_PERMANENT) {
 		if (g_clockBcd[1] % 16 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
-			likely_EventCsv_Add(g_txtState[g_invStatus.state], n);
+			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
 		if (maybe_g_forceChargeState.x2)
 			maybe_g_forceChargeState.x2--;
@@ -63,7 +63,7 @@ void Task09_MinuteJobs(void)
 	} else {
 		if (g_clockBcd[1] % 0x30 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
-			likely_EventCsv_Add(g_txtState[g_invStatus.state], n);
+			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
 		if (maybe_g_forceChargeState.x0 < 1440)
 			maybe_g_forceChargeState.x0++;
@@ -72,7 +72,7 @@ void Task09_MinuteJobs(void)
 	}
 	if (g_invStatus.state != g_lastState) {
 		n = strlen(g_txtState[g_invStatus.state]);
-		likely_EventCsv_Add(g_txtState[g_invStatus.state], n);
+		EventCsv_Add(g_txtState[g_invStatus.state], n);
 		g_lastState = g_invStatus.state;
 	}
 	EnergyMode_Run();

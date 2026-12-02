@@ -12,7 +12,7 @@ extern struct { u8 b[0x58]; u16 x58; } g_invStatus;   /* 0x100014D6 */
 extern int Tou_ActivePower(u8 a, BcdTime8_t t, u16 x);
 extern u8 g_unk_2007c1b2;
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
-extern u8 maybe_g_dspCmdMode;   /* 0x2007C1E0 */
+extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 extern u8 EnergyMode_0(void);
@@ -43,7 +43,7 @@ void EnergyMode_1(void)
 		g_dspDischargePowerW = 0;
 		g_dspChargePowerW = p;
 	}
-	maybe_g_dspCmdMode = DSPCMD_AUTO;
+	g_dspCmdMode = DSPCMD_AUTO;
 }
 
 typedef struct
@@ -113,16 +113,16 @@ void EnergyMode_2(void)
 		g_tmNow = g_clockBcd[1] + (g_clockBcd[2] << 8);
 		if ((g_tmNow >= g_tmChgStart && g_tmNow <= g_tmChgEnd)
 			|| (g_tmChgStart > g_tmChgEnd && (g_tmNow >= g_tmChgStart || g_tmNow <= g_tmChgEnd))) {
-			maybe_g_dspCmdMode = DSPCMD_CHARGE;
+			g_dspCmdMode = DSPCMD_CHARGE;
 			g_dspDischargePowerW = 0;
 			g_dspChargePowerW = g_tmChgPower;
 		} else if ((g_tmNow >= g_tmDisStart && g_tmNow <= g_tmDisEnd)
 			|| (g_tmDisStart > g_tmDisEnd && (g_tmNow >= g_tmDisStart || g_tmNow <= g_tmDisEnd))) {
-			maybe_g_dspCmdMode = DSPCMD_DISCHARGE;
+			g_dspCmdMode = DSPCMD_DISCHARGE;
 			g_dspDischargePowerW = g_tmDisPower;
 			g_dspChargePowerW = 0;
 		} else {
-			maybe_g_dspCmdMode = DSPCMD_STANDBY;
+			g_dspCmdMode = DSPCMD_STANDBY;
 			g_dspChargePowerW = g_dspDischargePowerW = 0;
 		}
 	}

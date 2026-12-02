@@ -21,7 +21,7 @@ extern void CE_EventLog_Leave(void);
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 
-void likely_EventCsv_Add(const u8 *s, u8 n)
+void EventCsv_Add(const u8 *s, u8 n)
 {
 	u8 i;
 

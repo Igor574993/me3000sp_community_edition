@@ -971,7 +971,7 @@ def main():
         return acache[name]
     asm = {"SVC_Handler", "PendSV_Handler", "OSStartHighRdy", "OSStartHighRdy_Svc", "OS_SvcEnterCritical",
            "OS_SvcExitCritical", "OS_SvcSetPrivileged", "OS_SetUnprivileged", "OS_TaskEntry",
-           "likely_JumpToImage", "likely_JumpToImage2"}
+           "JumpToImage", "JumpToImage2"}
     names = only or sorted(n for n in ofuncs if n in nfuncs and nfuncs[n][0] != ofuncs[n][0] and n not in asm
                            and not LIBRARY_RE.match(n))
     if "--skip" in opt:

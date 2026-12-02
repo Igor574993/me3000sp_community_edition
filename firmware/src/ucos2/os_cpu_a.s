@@ -20,7 +20,7 @@
         IMPORT  OSTaskDel
         IMPORT  OSCriticalNesting
 
-        EXPORT  likely_JumpToImage
+        EXPORT  JumpToImage
         EXPORT  SVC_Handler
         EXPORT  OSStartHighRdy
         EXPORT  PendSV_Handler
@@ -34,8 +34,8 @@
         AREA    |.text|, CODE, READONLY, ALIGN=2
         THUMB
 
-; void likely_JumpToImage(const u32 *vectors): SP = vectors[0], PC = vectors[1]
-likely_JumpToImage
+; void JumpToImage(const u32 *vectors): SP = vectors[0], PC = vectors[1]
+JumpToImage
         LDR.W   sp, [r0, #0]
         LDR.W   pc, [r0, #4]
 

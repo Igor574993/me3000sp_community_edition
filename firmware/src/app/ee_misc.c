@@ -107,7 +107,7 @@ extern struct {
 	u16 idle;               /* +0x16 */
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[2]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b2; } g_sysFlags;
-extern void likely_JumpToImage(const u32 *vectors);
+extern void JumpToImage(const u32 *vectors);
 
 /* 0x42AC4 - unless held off (g_stateFlags +5 bit 3), after 241 calls jump to the image at
  * address 0 (the bootloader) */
@@ -119,7 +119,7 @@ void likely_IdleBootJump(void)
 	if (g_stateFlags.idle > 240) {
 		g_stateFlags.idle = 0;
 		g_sysFlags.b2.f3 = 0;
-		likely_JumpToImage(0);
+		JumpToImage(0);
 	}
 }
 
@@ -771,7 +771,7 @@ void likely_NightlyBootJump(void)
 					Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
 					Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
 				}
-				likely_JumpToImage(0);
+				JumpToImage(0);
 			}
 		}
 	} else {

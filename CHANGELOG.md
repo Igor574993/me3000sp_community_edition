@@ -53,6 +53,12 @@
   trips and releases.
 
 ### For developers
+- **Names for the passive mode** in `include/me3k_enums.h`: the commands of function 0x42
+  (`SOFAR_FN_STANDBY` .. `SOFAR_FN_HEARTBEAT`, the names of the RS485 client for 0x100..0x103,
+  `SOFAR_PARAM_STANDBY`) and the mode in effect (`PASSIVE_MODE_*`, 0..7). Machine code unchanged.
+- **11 names without `maybe_` / `likely_`** where the purpose is now certain: `g_dspCmdMode`,
+  `EventCsv_Add`, `EnergyLog_Tick`, `EnergyCsv_AddDay` / `Month` / `Year`, `ILink_Hello`,
+  `JumpToImage` / `JumpToImage2`, `Passive_ClampPower`, `SoftClock_Tick` (115 remain). Image unchanged.
 - **`releasetest.py` runs several groups in parallel** (`--jobs N`, default the number of cores, at
   most 4), and the long cells group is split: `cells` (the protection, the Modbus replies) and
   `display` (the home screen, the pause).

@@ -1,6 +1,7 @@
 /* 0x1CD4C - copy of the passive-mode state (g_passive) taken for the remote-control timeout:
  * restored by Task09 when the remote side stops sending (see docs/passive_commands.md). */
 #include <stdint.h>
+#include "me3k_enums.h"
 
 typedef struct
 {
@@ -53,7 +54,7 @@ void PassiveCtrl_Snapshot(void)
 
 extern struct { uint8_t b[0x5A]; int16_t x5a; int16_t x5c; int16_t x5e; } g_invStatus;   /* 0x100014D6 */
 extern struct { uint8_t b0; struct { uint8_t f0 : 5; uint8_t hold : 1; uint8_t f6 : 2; } b1; } g_stateFlags;   /* 0x100014B0 */
-extern int maybe_Passive_ClampPower(int a, int b, int c, int lo, int hi);
+extern int Passive_ClampPower(int a, int b, int c, int lo, int hi);
 extern uint32_t Clock_ToTimeT(void);
 
 /* 0x344BC - passive control state: 0 = auto (mode 7), 1 = band sp106..sp10A, 2 = time window:
@@ -63,19 +64,19 @@ void PassiveCtrl_Apply(void)
 {
 	uint32_t t = 0;
 	if (g_passive.ctrlState == 0) {
-		g_passive.mode = 7;
+		g_passive.mode = PASSIVE_MODE_BAND_AUTO;
 	} else if (g_passive.ctrlState == 1) {
-		maybe_Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
+		Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
 	} else if (g_passive.ctrlState == 2) {
 		if (g_stateFlags.b1.hold)
 			return;
 		t = Clock_ToTimeT();
 		if (g_passive.sp118 > t) {
-			g_passive.mode = 4;
-			maybe_Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp10C, g_passive.sp10E, g_passive.sp110);
+			g_passive.mode = PASSIVE_MODE_BAND;
+			Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp10C, g_passive.sp10E, g_passive.sp110);
 		} else if (g_passive.sp118 + g_passive.sp11A >= t) {
-			g_passive.mode = 4;
-			maybe_Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp112, g_passive.sp114, g_passive.sp116);
+			g_passive.mode = PASSIVE_MODE_BAND;
+			Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp112, g_passive.sp114, g_passive.sp116);
 		} else if (g_passive.sp118 + g_passive.sp11A < t) {
 			if (g_passiveSnap.ctrlState == 0 || g_passiveSnap.ctrlState == 3) {
 				g_passive.mode = g_passiveSnap.mode;
@@ -85,8 +86,8 @@ void PassiveCtrl_Apply(void)
 				g_passive.sp106 = g_passiveSnap.sp106;
 				g_passive.sp108 = g_passiveSnap.sp108;
 				g_passive.sp10A = g_passiveSnap.sp10A;
-				g_passive.mode = 4;
-				maybe_Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
+				g_passive.mode = PASSIVE_MODE_BAND;
+				Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
 			}
 		}
 	}

@@ -326,7 +326,7 @@ typedef struct { u8 b0; u8 count; } EvtCount_t;
 extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
 extern u8 Code_InList(u8 v);
-extern void likely_EventCsv_Add(const char *s, u8 n);
+extern void EventCsv_Add(const char *s, u8 n);
 
 /* 0x243D4 - event code raised (on) or cleared: event list, active list and SD log line */
 u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
@@ -344,7 +344,7 @@ u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
 				if (n > 40)
 					n = 40;
 				if (!((unsigned)g_st.f46 >> 7))
-					likely_EventCsv_Add(buf, n);
+					EventCsv_Add(buf, n);
 			}
 			else
 				r = 1;
@@ -362,7 +362,7 @@ u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
 			n = snprintf(buf, 40, "exit_%s", name);
 			if (n > 40)
 				n = 40;
-			likely_EventCsv_Add(buf, n);
+			EventCsv_Add(buf, n);
 		}
 	}
 	return r;
