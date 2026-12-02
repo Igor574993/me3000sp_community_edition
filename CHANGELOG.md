@@ -24,6 +24,10 @@
   fills the same bytes as before.
 
 ### Emulator
+- **PV is the slider value** (the option "PV follows time of day" is gone: with it the slider was the
+  midday peak, and in the evening a third of it arrived). The DSP/plant and Pylontech tabs show a
+  "Now:" line with PV, load, battery and grid power, the battery current and the charge /
+  discharge limits from the battery and from the firmware. Every settings tab has "Restore defaults".
 - **The emulated DSP keeps the state of the direction it is told to run when the power is 0 W**
   (a limit of 0 A, as during a cell protection). Before, any 0 W was "Charge", so in Auto mode a
   blocked discharge showed "Charge". Seen on an inverter: a charge with the high cell blocked stays

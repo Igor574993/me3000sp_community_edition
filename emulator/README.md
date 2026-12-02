@@ -99,7 +99,11 @@ whatever work mode produced it (Auto, Time of use, Timing, Passive, Peak shaving
 At 0 W (a limit of 0 A from the battery, a cell protection or Pause) the state stays that of the
 direction it is told to run: 4 while it should discharge, else 2.
 
-PV follows the time of day (or a fixed value), the grid takes the rest. The state can be forced
+PV is the value of the slider on the DSP/plant tab (without the GUI, `headless.py` and the tests: a
+curve over the day unless fixed), the grid takes the rest. In Auto mode the battery takes PV
+minus house load, within the limits from the battery and the firmware and 3000 W at most; the
+"Now:" lines on the DSP/plant and Pylontech tabs show these values live. Every settings tab has
+"Restore defaults" (the SD card tab: the card behaviour only). The state can be forced
 and fault words injected.
 
 **Grid protection** is the DSP's job (it measures the grid; the ARM only turns the bits of fault

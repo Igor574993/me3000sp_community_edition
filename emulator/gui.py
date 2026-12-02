@@ -69,6 +69,8 @@ class App:
         self.lcd_version = -1
         self.pressed = set()
         self.slider_labels = {}
+        self.slider_defaults = {}
+        self.now_labels = {}
         self._save_job = None
         self.settings_file = args.settings
         self.settings = load_settings(self.settings_file)
@@ -214,11 +216,7 @@ class App:
         self._build_rs485_tab(rsf)
 
         r = 0
-        self.pv_auto = tk.BooleanVar(value=True)
-        ttk.Checkbutton(plant, text='PV follows time of day (peak below)', variable=self.pv_auto,
-                        command=self.apply_plant).grid(row=r, column=0, columnspan=3, sticky='w')
-        r += 1
-        r = self._slider(plant, r, 'pv', 'PV power / peak (W)', 0, 6000, 3000, self.apply_plant)
+        r = self._slider(plant, r, 'pv', 'PV power (W)', 0, 6000, 3000, self.apply_plant)
         r = self._slider(plant, r, 'load', 'House load (W)', 0, 8000, 800, self.apply_plant)
         r = self._slider(plant, r, 'gridv', 'Grid voltage (V)', 180, 270, 230, self.apply_plant)
         r = self._slider(plant, r, 'gridf', 'Grid frequency (Hz x10)', 450, 550, 500, self.apply_plant)
@@ -297,6 +295,14 @@ class App:
         self.soc_follow = tk.BooleanVar(value=True)
         ttk.Checkbutton(batt, text='SOC slider follows the simulated charge', variable=self.soc_follow).grid(
             row=r, column=0, columnspan=3, sticky='w')
+
+        for frame, kind in ((plant, 'plant'), (batt, 'batt')):
+            lab = ttk.Label(frame, text='', font=('Consolas', 9), justify='left')
+            lab.grid(row=frame.grid_size()[1], column=0, columnspan=3, sticky='w', pady=(10, 0))
+            self.now_labels[kind] = lab
+        for frame, kind in ((plant, 'plant'), (batt, 'batt'), (sdf, 'sd'), (rsf, 'rs485')):
+            ttk.Button(frame, text='Restore defaults', command=lambda k=kind: self.restore_defaults(k)).grid(
+                row=frame.grid_size()[1], column=0, sticky='w', pady=(10, 0))
 
         self.live_text = tk.Text(live, width=58, height=30, font=('Consolas', 9), bg='#111', fg='#c8f0c8',
                                  relief='flat')
@@ -594,6 +600,7 @@ class App:
         ttk.Label(parent, text=label).grid(row=r, column=0, sticky='w')
         v = tk.DoubleVar(value=val)
         self.vars[name] = v
+        self.slider_defaults[name] = val
         lab = ttk.Label(parent, text=str(val), width=6)
         self.slider_labels[name] = lab
         s = ttk.Scale(parent, from_=lo, to=hi, variable=v, length=220,
@@ -603,7 +610,7 @@ class App:
         return r + 1
 
     # ------------------------------------------------------------------ settings (settings.json)
-    BOOLS = ('pv_auto', 'dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in',
+    BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in',
              'rs_hb', 'b_cells')
     STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w')
 
@@ -837,6 +844,38 @@ class App:
         m = self.machine
         m.cmd_queue.append(lambda: m.press(k, down))
 
+    # what "Restore defaults" sets on each tab: sliders (their own defaults) and other variables
+    TAB_DEFAULTS = {
+        'plant': (('pv', 'load', 'gridv', 'gridf', 'tinv'),
+                  {'state_var': 'auto', 'fault_var': '0', 'dsp_online': True, 'grid_protect': True,
+                   'dsp_flag39': False}),
+        'batt': (('soc', 'btemp', 'chg', 'dis', 'mods', 'cmin', 'cmax'),
+                 {'b_cells': False, 'b_online': True, 'b_can': True, 'b_485': True, 'b_alarm': False,
+                  'soc_follow': True}),
+        'sd': ((), {}),
+        'rs485': ((), {'rs_addr': '1', 'rs_hb': True, 'rs_chg_w': '1000', 'rs_dis_w': '1000'}),
+    }
+
+    def restore_defaults(self, tab):
+        sliders, others = self.TAB_DEFAULTS[tab]
+        for name in sliders:
+            val = self.slider_defaults[name]
+            self.vars[name].set(val)
+            self.slider_labels[name].config(text='%d' % val)
+        for name, val in others.items():
+            getattr(self, name).set(val)
+        if tab == 'plant':
+            self.apply_plant()
+        elif tab == 'batt':
+            self.cell_info.config(text='')
+            self.apply_batt()
+        elif tab == 'sd':
+            self.sd_fault.set('ok - %s' % FAULTS['ok'])        # the card image and its slot stay as they are
+            self.sd_apply_fault()
+        elif tab == 'rs485':
+            self.rs485_options()
+        self.save_settings_soon()
+
     def apply_plant(self):
         m = self.machine
         if not m:
@@ -844,7 +883,7 @@ class App:
         pm = m.dsp.model
         v = self.vars
         pm.pv_peak_w = int(v['pv'].get())
-        pm.pv_override = None if self.pv_auto.get() else int(v['pv'].get())
+        pm.pv_override = int(v['pv'].get())     # the slider is the PV power (no curve over the day here)
         pm.load_w = int(v['load'].get())
         pm.grid_v = float(int(v['gridv'].get()))
         pm.grid_hz = int(v['gridf'].get()) / 10.0
@@ -1033,6 +1072,18 @@ class App:
         self.sd_btn.config(text='Eject card' if m.sd.inserted else 'Insert card')
         self.sd_state.config(text=('inserted: ' if m.sd.inserted else 'slot empty; next insert: ') +
                              os.path.basename(self.sd_path.get()))
+        self.now_labels['plant'].config(text='Now: PV %d W, house load %d W, battery %+d W, grid %+d W (+ export)' % (
+            pm.pv_w, pm.load_w, pm.batt_w, pm.grid_w))
+
+        def amps(a):
+            return '-' if a is None else '%.0f' % a
+        volts = max(1.0, b.voltage)
+        self.now_labels['batt'].config(text=(
+            'Now: %+d W at %.1f V = %+.1f A, SOC %.1f %%  (+ = charging)\n'
+            'Limits: from the battery %.0f / %.0f A, from the firmware to the DSP %s / %s A\n'
+            '(charge / discharge; at most 3000 W). In Auto mode the battery takes PV minus load.') % (
+            pm.batt_w, b.voltage, pm.batt_w / volts, b.soc, b.chg_limit_a, b.dischg_limit_a,
+            amps(pm.arm_chg_a), amps(pm.arm_dis_a)))
         self.live_text.delete('1.0', 'end')
         self.live_text.insert('1.0', '\n'.join(lines))
         logs = list(m.logs)
