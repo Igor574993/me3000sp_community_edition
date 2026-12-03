@@ -70,8 +70,6 @@ void DateEdit_Draw(void)
 			LCD_PutGlyph(i, row, g[i]);
 	}
 }
-typedef struct { u8 b[7]; } Clock7_t;
-extern Clock7_t g_clockSaved;      /* 0x2007C0AD */
 
 /* 0x2DED8 - open the date/time editor: split the clock into 12 digits (yy mm dd hh mm ss), keep
  * a copy of the clock, install the digit handlers and draw */

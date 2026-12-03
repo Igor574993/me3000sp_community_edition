@@ -13,7 +13,6 @@
 #include "me3k/state_flags.h"
 #define u8 uint8_t
 
-extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
 
 /* 0x26230 - Back from an event page */
 void EventPage_Back(void)
@@ -56,7 +55,7 @@ void EventPage_Open(void)
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	EventPage_Reopen();
-	g_uiPeriodicFn = (uint32_t)EventPage_Reopen;
+	*(uint32_t *)&g_uiPeriodicFn = (uint32_t)EventPage_Reopen;   /* stored as the integer it was built with */
 }
 
 /* password gate that keeps the list position: Back -> Menu_Back, OK -> the screen */
@@ -71,7 +70,6 @@ void name(void) \
 	Menu_Password(); \
 }
 
-extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
 
 
 /* 0x3146C, 0x32E1C */
@@ -86,7 +84,7 @@ void EventPage_Open2(void)
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	EventPage_Refresh();
-	g_uiPeriodicFn = (uint32_t)EventPage_Refresh;
+	*(uint32_t *)&g_uiPeriodicFn = (uint32_t)EventPage_Refresh;   /* stored as the integer it was built with */
 }
 
 
@@ -137,7 +135,6 @@ void EventList_ToggleView(void)
 	EventList_Draw();
 }
 
-extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
 
 /* 0x285E8 - password screen Back: leave on the first digit, else re-enter */
 void Password_Back(void)

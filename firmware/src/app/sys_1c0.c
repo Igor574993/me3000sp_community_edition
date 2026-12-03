@@ -109,7 +109,6 @@ u8 Inv_NotRunning(void)
 	return 1;
 }
 
-extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 
 /* 0x1C258 - default for EEPROM 0x57 */
 void Ee57_Default(void)

@@ -279,7 +279,6 @@ void CE_DailyRestart_Task(void)
  * Note: whoever stands at the front panel can then pass every password screen. */
 #define CE_PWD_ADDR 0x3E00
 
-extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
 
 static uint8_t s_pwd[4];
 static uint8_t s_pwdState;               /* 0 not read yet, 1 none stored, 2 stored */

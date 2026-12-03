@@ -24,6 +24,7 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 #include "me3k/util.h"
+#include "menu.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 
@@ -37,15 +38,6 @@ typedef struct
 	int    (*poll2)(void);      /* +0x1C */
 } BmsOps_t;                     /* 0x2007F588 */
 
-typedef struct
-{
-	uint8_t  unk00[0x28];
-	void   (*fn28)(void);       /* +0x28 */
-	uint8_t  unk2C[0x04];
-	void   (*fn30)(void);       /* +0x30 */
-	uint8_t  unk34[0x70];
-	void   (*fnA4)(void);       /* +0xA4 */
-} Ops8c8_t;                     /* 0x100008C8 */
 
 typedef struct
 {
@@ -79,7 +71,6 @@ typedef struct
 
 
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
-extern Ops8c8_t      g_menu;
 extern PassiveView_t g_passive;
 extern PylonBatt_t   g_pylonBatt[8];
 
@@ -384,18 +375,18 @@ void Task09_PeriodicJobs(void)
 				{
 					g_key = KEY_DOWN;
 					g_menuSel = 1;
-					g_menu.fn30();
+					g_menu[2].up();
 				}
 				else
 				{
-					g_menu.fnA4();
+					g_menu[8].back();
 					g_key = KEY_BACK;
 					OSSemPost(g_semTask06);
 				}
 			}
 			else
 			{
-				g_menu.fn28();
+				g_menu[2].ok();
 			}
 		}
 	}

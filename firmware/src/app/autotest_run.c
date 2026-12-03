@@ -12,7 +12,6 @@
 #define u32 uint32_t
 
 void __svc(0) OS_Svc(int op);
-extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
 
 /* 0x2595C - auto test run: write the report header, read the DSP protection limits (blocks
  * 0x30..0x32), write the test limits, take the trip thresholds for the report and install the

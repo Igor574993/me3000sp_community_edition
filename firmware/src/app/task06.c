@@ -17,19 +17,14 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
+#include "menu.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 
-typedef void (*Fn_t)(void);
-typedef struct { Fn_t ok, back, up, down; const char *text; } MenuLine_t;
-extern MenuLine_t g_menu[64];
-extern struct { u8 depth; u8 sel[10]; } g_navSel;
-extern struct { u8 depth; Fn_t scr[10]; } g_navScr;
 extern struct { u16 w[8]; } g_taskAlive;
-extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
 
 typedef struct {
 	volatile u32 FIODIR; u32 r0[3];

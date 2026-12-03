@@ -14,8 +14,6 @@ ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* b
 
 typedef void (*Fn_t)(void);
 void __svc(0) OS_Svc(int op);
-extern Fn_t g_uiPeriodicFn;   /* 0x2007C050 */
-extern Fn_t maybe_g_uiPeriodicFnPrev;   /* 0x2007C054 */
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Exit): same size; the bit clears of g_stateFlags use the bic-r1 shape in the original (address reloaded for each clear), 5.06u7 keeps the address register */
 void AutoTest_Exit(void)

@@ -16,7 +16,6 @@
 
 #define u8  uint8_t
 
-extern Fn_t g_uiPeriodicFn;              /* 0x2007C050 callback slot (cleared by CtDir_Apply) */
 
 
 /* Set Communication */
@@ -387,7 +386,6 @@ void name(void) \
 	Menu_Password(); \
 }
 
-extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
 
 
 /* 0x2FC38, 0x30E50, 0x31134, 0x3151C, 0x315A8 */

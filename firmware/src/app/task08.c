@@ -17,6 +17,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
+#include "menu.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -24,7 +25,6 @@
 
 
 extern struct { u16 w[8]; } g_taskAlive;
-extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
 extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
 
 

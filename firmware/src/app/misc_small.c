@@ -144,7 +144,6 @@ void EeRec10C3_Read(u8 idx, u8 *dst)
 	Eeprom_Read(dst, a, 6);
 }
 
-extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 
 /* 0x3D2E4 - select battery type t (< 7) and copy its name */
 u8 BatType_Set(u16 t)

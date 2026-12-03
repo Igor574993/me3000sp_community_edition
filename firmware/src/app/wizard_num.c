@@ -8,6 +8,7 @@
 #include "me3k/util.h"
 #include "me3k/settings.h"
 #include "me3k/bms.h"
+#include "menu.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -183,7 +184,6 @@ void likely_Wizard_NumDown(void)
 }
 
 typedef void (*Fn_t)(void);
-extern struct { Fn_t ok, back, up, down; const char *text; } g_menu[];
 
 /* 0x2D614 - setup wizard number step: open the editor for the g_bms value of the step (digits
  * from its current value), or the option list of a direct step; Back goes to the previous step */

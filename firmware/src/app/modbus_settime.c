@@ -24,7 +24,6 @@ typedef struct
 
 
 
-extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 
 /* 0x1BB24 - "Calictime yy-MM-dd hh:mm:ss" (26 characters, not terminated) */
 void FormatCalibTimeText(u8 *buf, BcdTime_t t)
@@ -117,9 +116,7 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 	return r;
 }
 
-typedef struct { u8 b[7]; } Clock7_t;
 typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
-extern Clock7_t g_clockSaved;
 extern struct { u32 a[10]; EnergyBlk_t b1, b2, b3; } g_energyStats;
 
 /* 0x2CD48 - OK in the date/time editor: next digit, after the last one check and set the clock

@@ -234,7 +234,6 @@ u16 Days_Between(Hms_t a, Hms_t b)
 	} while (1);
 }
 
-typedef struct { u8 b[7]; } Clock7_t;
 
 /* 0x4B778 - the BCD clock as a time_t (mktime) */
 time_t Clock_ToTimeT(void)

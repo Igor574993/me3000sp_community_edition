@@ -7,6 +7,7 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/energy.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -42,7 +43,6 @@ u8 BcdToBin2(u8 b)
 	return (b & 0xF) + (b >> 4) * 10;
 }
 
-extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 
 /* 0x1AF68 - save 7 bytes to EEPROM 0x57 */
 void Ee57_Save(void)

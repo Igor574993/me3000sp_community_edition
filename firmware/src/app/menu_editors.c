@@ -173,7 +173,6 @@ void Menu_ForceChargeEn(void)
 	LCD_DrawText(0, 0, g_txtForceCharge[0][g_language], 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
-extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 0x2007C0FC */
 
 /* 0x30EDC - CT Direction: option editor and the CT A/B/C power lines */
 void Menu_CtDirection(void)
@@ -198,7 +197,7 @@ void Menu_CtDirection(void)
 	LCD_DrawText(3, 5, "CTC", 0);
 	LCD_DrawText(3, 6, " PF", 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
-	g_uiPeriodicFn = (uint32_t)maybe_PowerPage_DrawStandby;
+	*(uint32_t *)&g_uiPeriodicFn = (uint32_t)maybe_PowerPage_DrawStandby;   /* stored as the integer it was built with */
 	g_sysFlags.b2.liveScreen = 1;
 	g_menuTimeout = 0;
 }

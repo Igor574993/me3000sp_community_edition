@@ -303,7 +303,6 @@ void Menu_BatDischargeDepth(void)
 	LCD_DrawText(0, row - 1, "(on-grid)", 0);
 	NumEdit_Step(10, row, 4, "%");
 }
-extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
 
 /* 0x30D20 - password, then the Battery Parameter screen */
 void Menu_GoBatteryParam(void)

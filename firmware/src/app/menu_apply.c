@@ -489,7 +489,6 @@ void WorkMode_ApplyTou(void)
 		Menu_WorkMode();
 }
 
-extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
 
 /* CT Direction: tell the DSP (internal link command 1), then save */
 void CtDir_Apply(void)
@@ -833,7 +832,6 @@ void TouEdit_DrawRows(void)
 		}
 	}
 }
-typedef struct { u8 b[7]; } Clock7_t;
 extern int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active now */
 
 #define TOU_FIELD(i, mode) \

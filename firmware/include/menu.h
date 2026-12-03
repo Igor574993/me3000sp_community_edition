@@ -27,7 +27,6 @@ typedef struct {
 typedef struct { uint8_t depth; uint8_t sel[10]; } NavSel_t;     /* g_navSel, 0x100051D0 */
 typedef struct { uint8_t depth; Fn_t scr[10]; } NavScr_t;        /* g_navScr, 0x100051A4 */
 
-extern MenuLine_t g_menu[64];
 extern NumEdit_t  g_numEdit;
 extern NavSel_t   g_navSel;
 extern NavScr_t   g_navScr;
@@ -142,5 +141,12 @@ void name(void) \
 	LCD_DrawText(0, 0, title[g_language], 0); \
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options); \
 }
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+extern MenuLine_t g_menu[64];   /* 0x100008C8 the lines of the open menu */
+extern Fn_t g_uiPeriodicFn;   /* 0x2007C050 the open screen's refresh: Task08 calls it every second while g_sysFlags.b2.liveScreen */
+extern Fn_t maybe_g_uiPeriodicFnPrev;   /* 0x2007C054 the refresh before */
+extern Fn_t g_pwdCancelScreen;   /* 0x2007C05C the password screen's Back */
+extern Fn_t g_pwdOkScreen;   /* 0x2007C060 the password screen's OK (right password) */
 
 #endif

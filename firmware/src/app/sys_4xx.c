@@ -39,11 +39,9 @@ void SysTick_Handler(void)
 }
 
 /* 0x4F958 - copy the clock, then Ee57_Save */
-typedef struct { u8 b[7]; } Clock7_t;
-extern Clock7_t likely_g_lastDateStamp;   /* 0x2007C0B4 0x2007C0A6 */
 void LastDateStamp_SetNow(void)
 {
-	likely_g_lastDateStamp = *(Clock7_t *)g_clockBcd;
+	*(Clock7_t *)likely_g_lastDateStamp = *(Clock7_t *)g_clockBcd;
 	Ee57_Save();
 }
 
