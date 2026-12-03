@@ -10,33 +10,19 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/os.h"
+#include "me3k/fs.h"
 ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp, uint8_t tmo, uint8_t rounds));   /* defined returning int, tmo uint32_t; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u32 w[13]; } DIR_t;                    /* FatFs DIR, 0x34 bytes */
-typedef struct { u8 b[0x228]; } FIL_t;                 /* FatFs FIL (with the 512-byte buffer) */
-typedef struct {
-	u32  fsize;
-	u16  fdate, ftime;
-	u8   fattrib;
-	char altname[13];
-	char fname[256];
-} FILINFO_t;                                            /* 0x118 bytes */
 
-extern int f_findfirst(DIR_t *dp, FILINFO_t *fno, const char *path, const char *pattern);
-extern int f_open(FIL_t *fp, const char *path, u8 mode);
-extern int f_lseek(FIL_t *fp, u32 ofs);
-extern int f_stat(const char *path, FILINFO_t *fno);
-extern int f_close(FIL_t *fp);
 extern int memcmp(const void *a, const void *b, unsigned int n);
 extern void MemCopy(void *dst, const void *src, unsigned int n);
 extern int __2sprintf(char *buf, const char *fmt, ...);
 extern void likely_BatUpg_SendBlock(FIL_t *fp);
 
-extern FILINFO_t g_bmsFileInfo;          /* 0x10005CD8 file found by f_findfirst */
 extern struct { u16 unk0; u16 blocks; u16 block; u8 b6[0x84A - 6]; u8 verCheck; u8 modules; } g_batUpgState;   /* 0x10005474 */
 
 /* 0x1AA80 */

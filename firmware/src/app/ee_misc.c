@@ -19,13 +19,12 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/os.h"
+#include "me3k/fs.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u8 b[0x228]; } FIL_t;
-extern int f_read(FIL_t *fp, void *buf, u32 btr, u32 *br);
 
 /* 0x3E4E8 - read n bytes (FatFs may return them in pieces); 1 on error */
 u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n)

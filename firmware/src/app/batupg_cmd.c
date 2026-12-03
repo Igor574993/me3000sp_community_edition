@@ -3,6 +3,7 @@
 #include <string.h>
 #include "me3k/battery.h"
 #include "me3k/util.h"
+#include "me3k/fs.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -249,9 +250,6 @@ void BatUpg_RxMsg(CanMsg_t msg)
 }
 
 
-typedef struct FIL_s FIL_t;
-extern int f_lseek(FIL_t *fp, u32 ofs);
-extern int f_close(FIL_t *fp);
 extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
 
 /* 0x50C88 - BMS updater: read the current block from the file, send its header (CRC) and then

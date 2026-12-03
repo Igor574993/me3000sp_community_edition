@@ -9,11 +9,10 @@
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/fs.h"
 
 #define u8 uint8_t
 
-typedef struct { uint32_t w[13]; } DIR_t;   /* FatFs DIR, 0x34 bytes */
-extern int f_opendir(DIR_t *dp, const char *path);
 
 typedef struct {
 	volatile uint32_t FIODIR;

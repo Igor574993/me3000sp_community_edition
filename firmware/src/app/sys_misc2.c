@@ -11,6 +11,7 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
+#include "me3k/fs.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -186,12 +187,6 @@ void Ee_Load13A0(void)
 	}
 }
 
-typedef struct { u8 b[0x230]; } FATFS_t;
-typedef struct { u32 w[13]; } DIR_t;
-extern int f_mount(FATFS_t *fs, const char *path, u8 opt);
-extern int f_opendir(DIR_t *dp, const char *path);
-extern FATFS_t g_sdFatFs;   /* 0x2007E940 */
-extern DIR_t g_sdDir;   /* 0x2007EB74 */
 
 /* 0x491C0 - mount the SD card and open the log folder (two tries); g_sysFlags.b0.sdOk = ok */
 int Sd_Mount(void)

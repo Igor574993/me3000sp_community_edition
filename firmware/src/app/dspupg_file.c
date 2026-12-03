@@ -11,18 +11,15 @@
 #include "me3k/util.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/fs.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u8 b[0xC]; u32 fsize; u8 rest[0x218]; } FIL_t;   /* FatFs FIL (512-byte buffer) */
-extern int f_open(FIL_t *fp, const char *path, u8 mode);
-extern int f_close(FIL_t *fp);
 extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
 extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
 extern void WDT_Feed(void);
-extern u32 g_fileStat;                 /* 0x2007EBA8 file size */
 #define UART1 ((void *)0x40010000)
 
 /* LCD rows of the two progress texts. The Community Edition has them one row higher than
@@ -94,8 +91,8 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP2_ROW, g_txtUpdatingDsp2[g_language], 0);
 				else
 					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP1_ROW, g_txtUpdatingDsp1[g_language], 0);
-				g_fileStat = file.fsize;
-				remain = g_fileStat;
+				g_fileStat.fsize = file.fsize;
+				remain = g_fileStat.fsize;
 				addr = 0x3E8000;
 				while (1) {
 					WDT_Feed();

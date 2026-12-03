@@ -7,6 +7,7 @@
 #include "me3k/autotest.h"
 #include "me3k/util.h"
 #include "me3k/events.h"
+#include "me3k/fs.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -16,16 +17,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u8 b[0x228]; } FIL_t;
-typedef struct { u32 fsize; u8 rest[0x118 - 4]; } FILINFO_t;
-extern int f_open(FIL_t *fp, const char *path, u8 mode);
-extern int f_lseek(FIL_t *fp, u32 ofs);
-extern int f_write(FIL_t *fp, const void *buf, u32 btw, u32 *bw);
-extern int f_close(FIL_t *fp);
-extern int f_stat(const char *path, FILINFO_t *fno);
-extern int f_mkdir(const char *path);
-extern FIL_t g_logFile;
-extern FILINFO_t g_fileStat;   /* 0x2007EBA8 */
 
 int AutotestCsv_Append(void)
 {

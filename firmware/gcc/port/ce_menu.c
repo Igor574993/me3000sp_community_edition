@@ -37,6 +37,7 @@
 #include "me3k/clock.h"
 #include "me3k/as_built.h"
 #include "me3k/os.h"
+#include "me3k/fs.h"
 ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
  * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
@@ -2928,11 +2929,6 @@ static void CE_BuildInfo(void)
  * update starts at once and does what it always did. The screen only sets one flag, which makes
  * the DSP part behave as if the card held no DSP files: the path of the "community update",
  * which is the one used on an inverter. */
-typedef struct { uint8_t b[0xC]; uint32_t fsize; uint8_t rest[0x218]; } CeFil_t;   /* FatFs FIL */
-extern int f_open(CeFil_t *fp, const char *path, uint8_t mode);
-extern int f_close(CeFil_t *fp);
-extern int f_lseek(CeFil_t *fp, uint32_t ofs);
-extern int f_read(CeFil_t *fp, void *buf, uint32_t btr, uint32_t *br);
 
 #define UPD_TAIL 256                         /* bytes read from the end of the file */
 
@@ -3044,7 +3040,7 @@ static int CE_ParseMarker(const uint8_t *m, char *ver, uint8_t *dsp)
 /* 1 = the ARM file the boot loader will take is a Community Edition image */
 static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
 {
-	CeFil_t fil;
+	FIL_t fil;
 	uint8_t mark[ME3K_CE_MARK_LEN];
 	uint32_t size, ofs, br = 0, j;
 	int isHex = 1, ok;

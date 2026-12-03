@@ -17,6 +17,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/fs.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -380,8 +381,6 @@ void FaultOut_Update(u8 reset)
  * "Update DSP2 Fail!(3)", which reads like an error. When neither the .hex nor the .bin of a
  * DSP is on the card, say that it was skipped; every real failure keeps its message and
  * number (3 then means: the file is there but could not be read). */
-typedef struct { u8 b[0x118]; } FILINFO_t;
-extern int f_stat(const char *path, FILINFO_t *fno);
 
 
 /* 1 when neither file of a DSP is on the card, and also when the user chose to skip the DSP
