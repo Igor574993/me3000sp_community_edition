@@ -213,31 +213,39 @@ typedef struct {
 	uint32_t v04;                   /* +0x04 */
 	int16_t w08;                    /* +0x08 */
 	uint8_t name[20];               /* +0x0A */
-	uint16_t w1e[16];               /* +0x1E */
+	uint16_t likely_cellV[16];      /* +0x1E 16 unsigned words: the cell voltages */
 	uint16_t w3e, w40;              /* +0x3E */
-	int16_t s42[4];                 /* +0x42 */
+	int16_t likely_temp[4];         /* +0x42 4 signed words: the temperature sensors */
 	int16_t w4a, w4c;               /* +0x4A */
 	uint16_t w4e, w50, w52;         /* +0x4E */
 	uint8_t b54, b55, b56, b57, b58, b59, b5a;
 	uint8_t ver[4];                 /* +0x5B software version */
 	uint8_t pad5f[5];
 } BatModuleRec_t;
-/* g_sofarFn63Recs: the same values per cluster (Sofar Modbus function 0x63, 92 bytes) */
+/* g_sofarFn63Recs: the same values per cluster and module (Sofar Modbus function 0x63, 92 bytes).
+ * The Sofar battery protocol is not documented: the inverter only relays these records, and the
+ * members without a name are named after their offsets. */
 typedef struct {
 	union { uint32_t v00; struct { uint8_t id; uint8_t pad1[3]; }; };
 	uint32_t v04;
 	int16_t w08;
 	uint8_t name[20];
-	uint16_t w1e[16];
+	uint16_t likely_cellV[16];      /* +0x1E as in BatModuleRec_t */
 	uint16_t w3e, w40;
-	int16_t s42[4];
+	int16_t likely_temp[4];         /* +0x42 */
 	int16_t w4a, w4c;
 	uint16_t w4e, w50, w52;
 	uint8_t b54, b55, b56, b57, b58;
 	uint8_t pad59[3];
-} Fn63Rec_t;
+} BatClusterRec_t;
 /* g_batUpgStatus / g_batUpgState: the BMS firmware update */
-typedef struct { uint16_t w0, w2, w4, w6, w8, wA, wC; } BatUpgStatus_t;
+typedef struct {
+	uint16_t state;                 /* g_batUpgState.b849 */
+	uint16_t valueLo, valueHi;      /* BatUpg_SetStatus's value */
+	uint16_t w6, w8;
+	uint16_t wA;                    /* the module count, then BatUpg_SetVersionWord */
+	uint16_t wC;
+} BatUpgStatus_t;
 typedef union {
 	uint32_t w;
 	struct { uint32_t b0 : 5; uint32_t b5 : 3; uint32_t b8 : 5; uint32_t b13 : 3; uint32_t cmd : 11; uint32_t b27 : 2; uint32_t b29 : 3; } f;
@@ -383,6 +391,6 @@ extern uint8_t g_pylonTx[];   /* 0x2007F39E */
 extern uint8_t g_pylonAscii[];   /* 0x2007F3DE */
 extern PylonBatt_t g_pylonBatt[8];   /* 0x2007F4E0 the Pylontech modules (RS485) */
 extern BatModuleRec_t g_batModules[6];   /* 0x2007F5C8 the battery modules, 100 bytes each */
-extern Fn63Rec_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 Sofar function 0x63: [6][5] records of 92 bytes */
+extern BatClusterRec_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 Sofar function 0x63: [6][5] records of 92 bytes */
 
 #endif

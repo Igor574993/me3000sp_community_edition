@@ -144,7 +144,7 @@ uint8_t Sofar_Fn63_Record(uint8_t *rx, uint8_t *tx, uint8_t g, uint8_t k)
 	n += len;
 	len = 16;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (uint8_t *)&R.w1e[i], 2);
+		MemCopy16(t, (uint8_t *)&R.likely_cellV[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -154,7 +154,7 @@ uint8_t Sofar_Fn63_Record(uint8_t *rx, uint8_t *tx, uint8_t g, uint8_t k)
 	tx[n++] = R.w40;
 	len = 4;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (uint8_t *)&R.s42[i], 2);
+		MemCopy16(t, (uint8_t *)&R.likely_temp[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -221,7 +221,7 @@ tx[n++] = Q.v04 >> 24 & 0xFF;      /* the mask moves the value to r1 (Sofar_Fn63
 	n += len;
 	len = 16;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (uint8_t *)&Q.w1e[i], 2);
+		MemCopy16(t, (uint8_t *)&Q.likely_cellV[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -231,7 +231,7 @@ tx[n++] = Q.v04 >> 24 & 0xFF;      /* the mask moves the value to r1 (Sofar_Fn63
 	tx[n++] = Q.w40;
 	len = 4;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (uint8_t *)&Q.s42[i], 2);
+		MemCopy16(t, (uint8_t *)&Q.likely_temp[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}

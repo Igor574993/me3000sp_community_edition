@@ -11,9 +11,9 @@ uint8_t BatUpg_GetState849(void)
 /* 0x51058 */
 void BatUpg_SetStatus(uint32_t v)
 {
-	g_batUpgStatus.w0 = BatUpg_GetState849();
-	g_batUpgStatus.w2 = v;
-	g_batUpgStatus.w4 = (v >> 16) & 0xFFFF;
+	g_batUpgStatus.state = BatUpg_GetState849();
+	g_batUpgStatus.valueLo = v;
+	g_batUpgStatus.valueHi = (v >> 16) & 0xFFFF;
 }
 
 /* 0x57DC4 */

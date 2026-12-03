@@ -159,7 +159,9 @@ uint8_t BatUpg_SendCmd7FF(uint8_t a, uint32_t tmo, uint8_t n)
 	return r;
 }
 
-typedef struct { uint8_t a, b; uint16_t c; uint8_t d; uint8_t pad[3]; uint32_t e; } BatUpgAns_t;
+/* the "missing blocks" request and its answer (frame 0x7FE): bytes 0, 1, 2..3, then the group of
+ * 24 blocks and the bit mask of the blocks of that group still missing (BitMask_PopLowest) */
+typedef struct { uint8_t a, b; uint16_t c; uint8_t group; uint8_t pad[3]; uint32_t missing; } BatUpgMissing_t;
 
 /* 0x510B8 - CAN receive while a BMS update runs: track the highest module that answered 0x7FC,
  * take the answers to 0x7FB (block count from the BMS block size), 0x7FC, 0x7FE (status record)
@@ -193,11 +195,11 @@ void BatUpg_RxMsg(CanMsg_t msg)
 		case 0x7FE:
 			if (msg.dataA[0] == 1 && g_batUpgState.state == 1) {
 				g_bmsUpdModule = id.f.b0;
-				((BatUpgAns_t *)g_batUpgState.ptr)->a = msg.dataA[0];
-				((BatUpgAns_t *)g_batUpgState.ptr)->b = msg.dataA[1];
-				((BatUpgAns_t *)g_batUpgState.ptr)->c = msg.dataA[2] | msg.dataA[3] << 8;
-				((BatUpgAns_t *)g_batUpgState.ptr)->d = msg.dataB[0];
-				((BatUpgAns_t *)g_batUpgState.ptr)->e = msg.dataB[3] << 16 | msg.dataB[2] << 8 | msg.dataB[1];
+				((BatUpgMissing_t *)g_batUpgState.ptr)->a = msg.dataA[0];
+				((BatUpgMissing_t *)g_batUpgState.ptr)->b = msg.dataA[1];
+				((BatUpgMissing_t *)g_batUpgState.ptr)->c = msg.dataA[2] | msg.dataA[3] << 8;
+				((BatUpgMissing_t *)g_batUpgState.ptr)->group = msg.dataB[0];
+				((BatUpgMissing_t *)g_batUpgState.ptr)->missing = msg.dataB[3] << 16 | msg.dataB[2] << 8 | msg.dataB[1];
 				g_batUpgState.state = 2;
 			}
 			break;
@@ -251,7 +253,7 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 	uint8_t tries = 0;
 	uint8_t round = 0;
 	uint8_t i = 0;
-	struct { uint8_t a, b; uint16_t c, d, e; } h = {0};
+	struct { uint8_t a, b; uint16_t c, group, missing; } h = {0};   /* the request, frame 0x7FE */
 	int blk = 0;
 	uint8_t wait = 0;
 	uint8_t mod = 1;
@@ -260,8 +262,8 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 	h.a = 0;
 	h.c = g_batUpgState.w0;
 	h.b = g_batUpgState.b858;
-	h.d = g_batUpgState.x860;
-	h.e = 0xAA;
+	h.group = g_batUpgState.x860;
+	h.missing = 0xAA;
 	__nop();
 	for (; round < rounds; round++) {
 		mod = 1;
@@ -277,17 +279,17 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 			g_bmsOps.txMsg.dataA[1] = h.b;
 			g_bmsOps.txMsg.dataA[2] = h.c;
 			g_bmsOps.txMsg.dataA[3] = (unsigned)h.c >> 8;
-			g_bmsOps.txMsg.dataB[0] = h.d;
-			g_bmsOps.txMsg.dataB[1] = (unsigned)h.d >> 8;
-			g_bmsOps.txMsg.dataB[2] = h.e;
-			g_bmsOps.txMsg.dataB[3] = (unsigned)h.e >> 8;
+			g_bmsOps.txMsg.dataB[0] = h.group;
+			g_bmsOps.txMsg.dataB[1] = (unsigned)h.group >> 8;
+			g_bmsOps.txMsg.dataB[2] = h.missing;
+			g_bmsOps.txMsg.dataB[3] = (unsigned)h.missing >> 8;
 			for (;;) {
 				CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 				g_batUpgState.state = 1;
 				r = BatUpg_WaitAnswer(tmo);
 				if (r == 0) {
-					if (((BatUpgAns_t *)g_batUpgState.ptr)->d == 0 && ((BatUpgAns_t *)g_batUpgState.ptr)->e == 0
-						&& ((BatUpgAns_t *)g_batUpgState.ptr)->b == 0) {
+					if (((BatUpgMissing_t *)g_batUpgState.ptr)->group == 0 && ((BatUpgMissing_t *)g_batUpgState.ptr)->missing == 0
+						&& ((BatUpgMissing_t *)g_batUpgState.ptr)->b == 0) {
 						if (mod == g_bmsUpdModule) {
 							if (g_batUpgState.modules == mod)
 								return 0;
@@ -299,7 +301,7 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 							break;
 						}
 					} else {
-						__nop(); for (;;) { blk = BitMask_PopLowest(((BatUpgAns_t *)g_batUpgState.ptr)->d, &((BatUpgAns_t *)g_batUpgState.ptr)->e); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; likely_BatUpg_SendBlock(fp); }
+						__nop(); for (;;) { blk = BitMask_PopLowest(((BatUpgMissing_t *)g_batUpgState.ptr)->group, &((BatUpgMissing_t *)g_batUpgState.ptr)->missing); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; likely_BatUpg_SendBlock(fp); }
 						r = 0;
 						break;
 					}

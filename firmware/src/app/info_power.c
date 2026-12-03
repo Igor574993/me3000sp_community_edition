@@ -7,20 +7,6 @@
 #include "me3k/modbus.h"
 #include "menu.h"
 
-typedef struct {
-	uint8_t b0[0x0C];
-	uint16_t f0c;          /* +0x0C */
-	uint8_t b0e[0x1C];
-	int16_t s2a;          /* +0x2A CT PV power */
-	uint8_t b2c[0x36];
-	uint16_t f62;          /* +0x62 rated power per phase? */
-	uint8_t b64[2];
-	uint16_t f66;          /* +0x66 */
-	uint8_t b68[2];
-	uint16_t f6a;          /* +0x6A */
-	int16_t s6c;          /* +0x6C */
-} MbInfoPower_t;
-
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
 
 #define PHASE_PCT(p, rated, row) \

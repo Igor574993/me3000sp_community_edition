@@ -70,52 +70,52 @@ void maybe_SofarCan_RxCluster(BmsCanMsg_t m)
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.w1e[0] = m.d0[1] | m.d0[2] << 8;
-		Q.w1e[1] = m.d0[3] | m.d4[0] << 8;
-		Q.w1e[2] = m.d4[1] | m.d4[2] << 8;
+		Q.likely_cellV[0] = m.d0[1] | m.d0[2] << 8;
+		Q.likely_cellV[1] = m.d0[3] | m.d4[0] << 8;
+		Q.likely_cellV[2] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041a |= 0x10;
 		break;
 		case 0x681:
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.w1e[3] = m.d0[1] | m.d0[2] << 8;
-		Q.w1e[4] = m.d0[3] | m.d4[0] << 8;
-		Q.w1e[5] = m.d4[1] | m.d4[2] << 8;
+		Q.likely_cellV[3] = m.d0[1] | m.d0[2] << 8;
+		Q.likely_cellV[4] = m.d0[3] | m.d4[0] << 8;
+		Q.likely_cellV[5] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041a |= 0x20;
 		break;
 		case 0x682:
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.w1e[6] = m.d0[1] | m.d0[2] << 8;
-		Q.w1e[7] = m.d0[3] | m.d4[0] << 8;
-		Q.w1e[8] = m.d4[1] | m.d4[2] << 8;
+		Q.likely_cellV[6] = m.d0[1] | m.d0[2] << 8;
+		Q.likely_cellV[7] = m.d0[3] | m.d4[0] << 8;
+		Q.likely_cellV[8] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041a |= 0x40;
 		break;
 		case 0x683:
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.w1e[9] = m.d0[1] | m.d0[2] << 8;
-		Q.w1e[10] = m.d0[3] | m.d4[0] << 8;
-		Q.w1e[11] = m.d4[1] | m.d4[2] << 8;
+		Q.likely_cellV[9] = m.d0[1] | m.d0[2] << 8;
+		Q.likely_cellV[10] = m.d0[3] | m.d4[0] << 8;
+		Q.likely_cellV[11] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041a |= 0x80;
 		break;
 		case 0x684:
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.w1e[12] = m.d0[1] | m.d0[2] << 8;
-		Q.w1e[13] = m.d0[3] | m.d4[0] << 8;
-		Q.w1e[14] = m.d4[1] | m.d4[2] << 8;
+		Q.likely_cellV[12] = m.d0[1] | m.d0[2] << 8;
+		Q.likely_cellV[13] = m.d0[3] | m.d4[0] << 8;
+		Q.likely_cellV[14] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041a |= 0x100;
 		break;
 		case 0x685:
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.w1e[15] = m.d0[1] | m.d0[2] << 8;
+		Q.likely_cellV[15] = m.d0[1] | m.d0[2] << 8;
 		Q.w3e = m.d0[3] | m.d4[0] << 8;
 		Q.w40 = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041a |= 0x200;
@@ -124,16 +124,16 @@ void maybe_SofarCan_RxCluster(BmsCanMsg_t m)
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.s42[0] = (int16_t)(m.d0[1] | m.d0[2] << 8);
-		Q.s42[1] = (int16_t)(m.d0[3] | m.d4[0] << 8);
+		Q.likely_temp[0] = (int16_t)(m.d0[1] | m.d0[2] << 8);
+		Q.likely_temp[1] = (int16_t)(m.d0[3] | m.d4[0] << 8);
 		g_unk_1000041a |= 0x400;
 		break;
 		case 0x691:
 		Q.id = m.d0[0];
 		if (Q.id != g_batCanModule)
 				break;
-		Q.s42[2] = (int16_t)(m.d0[1] | m.d0[2] << 8);
-		Q.s42[3] = (int16_t)(m.d0[3] | m.d4[0] << 8);
+		Q.likely_temp[2] = (int16_t)(m.d0[1] | m.d0[2] << 8);
+		Q.likely_temp[3] = (int16_t)(m.d0[3] | m.d4[0] << 8);
 		g_unk_1000041a |= 0x800;
 		break;
 		case 0x6A0:
@@ -228,52 +228,52 @@ void maybe_SofarCan_RxCluster(BmsCanMsg_t m)
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.w1e[0] = m.d0[1] | m.d0[2] << 8;
-		Q2.w1e[1] = m.d0[3] | m.d4[0] << 8;
-		Q2.w1e[2] = m.d4[1] | m.d4[2] << 8;
+		Q2.likely_cellV[0] = m.d0[1] | m.d0[2] << 8;
+		Q2.likely_cellV[1] = m.d0[3] | m.d4[0] << 8;
+		Q2.likely_cellV[2] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041c |= 0x10;
 		break;
 		case 0x781:
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.w1e[3] = m.d0[1] | m.d0[2] << 8;
-		Q2.w1e[4] = m.d0[3] | m.d4[0] << 8;
-		Q2.w1e[5] = m.d4[1] | m.d4[2] << 8;
+		Q2.likely_cellV[3] = m.d0[1] | m.d0[2] << 8;
+		Q2.likely_cellV[4] = m.d0[3] | m.d4[0] << 8;
+		Q2.likely_cellV[5] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041c |= 0x20;
 		break;
 		case 0x782:
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.w1e[6] = m.d0[1] | m.d0[2] << 8;
-		Q2.w1e[7] = m.d0[3] | m.d4[0] << 8;
-		Q2.w1e[8] = m.d4[1] | m.d4[2] << 8;
+		Q2.likely_cellV[6] = m.d0[1] | m.d0[2] << 8;
+		Q2.likely_cellV[7] = m.d0[3] | m.d4[0] << 8;
+		Q2.likely_cellV[8] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041c |= 0x40;
 		break;
 		case 0x783:
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.w1e[9] = m.d0[1] | m.d0[2] << 8;
-		Q2.w1e[10] = m.d0[3] | m.d4[0] << 8;
-		Q2.w1e[11] = m.d4[1] | m.d4[2] << 8;
+		Q2.likely_cellV[9] = m.d0[1] | m.d0[2] << 8;
+		Q2.likely_cellV[10] = m.d0[3] | m.d4[0] << 8;
+		Q2.likely_cellV[11] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041c |= 0x80;
 		break;
 		case 0x784:
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.w1e[12] = m.d0[1] | m.d0[2] << 8;
-		Q2.w1e[13] = m.d0[3] | m.d4[0] << 8;
-		Q2.w1e[14] = m.d4[1] | m.d4[2] << 8;
+		Q2.likely_cellV[12] = m.d0[1] | m.d0[2] << 8;
+		Q2.likely_cellV[13] = m.d0[3] | m.d4[0] << 8;
+		Q2.likely_cellV[14] = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041c |= 0x100;
 		break;
 		case 0x785:
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.w1e[15] = m.d0[1] | m.d0[2] << 8;
+		Q2.likely_cellV[15] = m.d0[1] | m.d0[2] << 8;
 		Q2.w3e = m.d0[3] | m.d4[0] << 8;
 		Q2.w40 = m.d4[1] | m.d4[2] << 8;
 		g_unk_1000041c |= 0x200;
@@ -282,16 +282,16 @@ void maybe_SofarCan_RxCluster(BmsCanMsg_t m)
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.s42[0] = (int16_t)(m.d0[1] | m.d0[2] << 8);
-		Q2.s42[1] = (int16_t)(m.d0[3] | m.d4[0] << 8);
+		Q2.likely_temp[0] = (int16_t)(m.d0[1] | m.d0[2] << 8);
+		Q2.likely_temp[1] = (int16_t)(m.d0[3] | m.d4[0] << 8);
 		g_unk_1000041c |= 0x400;
 		break;
 		case 0x791:
 		Q2.id = m.d0[0];
 		if (Q2.id != g_batCanModule)
 				break;
-		Q2.s42[2] = (int16_t)(m.d0[1] | m.d0[2] << 8);
-		Q2.s42[3] = (int16_t)(m.d0[3] | m.d4[0] << 8);
+		Q2.likely_temp[2] = (int16_t)(m.d0[1] | m.d0[2] << 8);
+		Q2.likely_temp[3] = (int16_t)(m.d0[3] | m.d4[0] << 8);
 		g_unk_1000041c |= 0x800;
 		break;
 		case 0x7A0:
