@@ -6,6 +6,7 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -28,7 +29,6 @@ void LCD_PctLine(void)
 }
 
 void __svc(0) OS_Svc(int op);
-extern void OS_SetUnprivileged(void);
 
 typedef struct { volatile u32 ISER[8]; u32 r0[24]; volatile u32 ICER[8]; } NVIC_T;
 #define NVIC ((NVIC_T *)0xE000E100)

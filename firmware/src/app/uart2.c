@@ -13,6 +13,7 @@
 #include "me3k/util.h"
 #include "me3k/bms.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -35,7 +36,6 @@ typedef struct
 #define UART_CBS_RECEIVE    0
 #define UART_CBS_TRANSMIT   1
 #define UART_CBS_ERR        3
-extern void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);
 
 
 extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 */

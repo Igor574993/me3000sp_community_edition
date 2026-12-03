@@ -9,6 +9,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/bms.h"
 #include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -323,7 +324,6 @@ void Menu_Settings_OkBattery(void)
 	Menu_GoBatteryParam();
 }
 
-extern void MemCopy(void *dst, const void *src, u16 n);
 
 /* 0x2E350 - battery type selected: save it, keep the edited parameters, restart the BMS link */
 void Bat_ApplySettings(void)

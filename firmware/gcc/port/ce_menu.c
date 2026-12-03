@@ -38,6 +38,7 @@
 #include "me3k/as_built.h"
 #include "me3k/os.h"
 #include "me3k/fs.h"
+#include "me3k/system.h"
 ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
  * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
@@ -212,7 +213,6 @@ static void CE_Reboot_Ask(void)
 #define DR_GO        2
 #define DR_FALLBACK_CALLS 160                /* TIMER3 calls (0.25 s): 40 s */
 
-extern void JumpToImage(const uint32_t *vectors);
 
 static volatile uint8_t s_drState;           /* DR_IDLE / DR_REQUESTED / DR_GO */
 static volatile uint8_t s_drCalls;           /* TIMER3 calls since the request */

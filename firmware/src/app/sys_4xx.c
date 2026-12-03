@@ -14,6 +14,8 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -46,7 +48,6 @@ void LastDateStamp_SetNow(void)
 }
 
 /* 0x4FDBC - send "AT+\r\n" on UART0 */
-extern uint32_t Uart0_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
 void Uart0_SendAt(void)
 {
 	g_uart0TxBuf[0] = 'A';
@@ -67,7 +68,6 @@ void Uart0_AtPoll(void)
 }
 
 /* 0x4FC68 - build a frame from g_uart0RxBuf and send it on UART0; 1 = nothing to send */
-extern void __aeabi_memclr(void *p, unsigned n);
 u8 Uart0_HandleFrame(void)
 {
 	__aeabi_memclr(g_uart0TxBuf, 200);

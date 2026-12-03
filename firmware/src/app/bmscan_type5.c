@@ -6,6 +6,7 @@
 #include "me3k/system.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/hw.h"
 
 typedef struct
 {
@@ -37,7 +38,6 @@ typedef struct
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
-extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 
 extern PylonCan5_t   g_pylonCan;
 

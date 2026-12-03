@@ -2,6 +2,7 @@
  * k_wizNumSteps[g_wizardNumStep] gives the digit count, decimals and unit; direct steps store
  * the selected line instead. The value goes to the g_bms halfword of the step. */
 #include <stdint.h>
+#include <string.h>
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
@@ -13,7 +14,6 @@
 
 typedef struct { u8 _0; u8 len; u8 _2[2]; const char *unit; u8 dec; u8 direct; u16 min; u16 max; u8 _e[2]; } WizNum_t;
 extern const WizNum_t k_wizNumSteps[];   /* 0x63244 */
-extern char *strcat(char *d, const char *s);
 
 void likely_Wizard_NumOk(void)
 {

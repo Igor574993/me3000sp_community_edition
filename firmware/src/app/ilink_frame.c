@@ -5,6 +5,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/clock.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -22,7 +23,6 @@ typedef struct {
 #define LPC_UART1 ((void *)0x40010000)
 
 
-extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 
 /* 0x5062C - send command 0xB2 <sub> <data> to the master DSP; 0 = sent, 0xFF = UART error */
 u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)

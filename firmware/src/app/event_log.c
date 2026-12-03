@@ -5,6 +5,7 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -18,7 +19,6 @@ typedef struct {
 } EventLog_t;
 
 extern EventLog_t g_eventLogState;   /* 0x10001684 */
-extern void __aeabi_memclr(void *p, unsigned n);
 
 /* 0x4D8F4 - time stamp the current record and write it */
 void EventLog_StampWrite(void)

@@ -157,6 +157,10 @@ void TIMER3_IRQHandler(void);
 /* ---- src/app/xmodem.c ---- */
 int xmodemReceive(uint8_t *buf, int n);
 
+/* ---- gcc/port/os_cpu_a.S ---- */
+/* start the image whose vector table is at vectors: SP = vectors[0], PC = vectors[1] */
+void JumpToImage(const uint32_t *vectors);
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* vector table (start of the application image); startup_lpc17xx.s */
 extern uint32_t __Vectors[];   /* 0x18000 */

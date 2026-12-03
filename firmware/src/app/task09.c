@@ -22,6 +22,8 @@
 #include "me3k/bms.h"
 #include "me3k/settings.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
+#include "me3k/util.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 
@@ -85,9 +87,6 @@ extern uint16_t g_batteryTypeSetting;
 extern uint8_t  g_pccCfg[];
 extern uint8_t  g_uart0Timeout[];
 
-extern void     CAN_IRQCmd(void *can, uint32_t arg, uint32_t newState);
-extern void     __aeabi_memclr(uint8_t *p, uint32_t n);
-extern void     Uart3_Send(LPC_UART_TypeDef *uart, uint8_t *buf, uint8_t len);
 extern void     Timeout_Tick(uint8_t *p);
 
 /* 0x00039C04 */

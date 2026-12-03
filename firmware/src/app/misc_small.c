@@ -11,6 +11,7 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -143,7 +144,6 @@ void EeRec10C3_Read(u8 idx, u8 *dst)
 	Eeprom_Read(dst, a, 6);
 }
 
-extern void Uart0_Send(void *uart, u8 *buf, u32 n);
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 
 /* 0x3D2E4 - select battery type t (< 7) and copy its name */

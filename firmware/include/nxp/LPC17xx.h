@@ -279,7 +279,7 @@ typedef struct
 
 /*------------- Timer (TIM) --------------------------------------------------*/
 /** @brief Timer (TIM) register structure definition */
-typedef struct
+typedef struct LPC_TIM_TypeDef
 {
   __IO uint32_t IR;
   __IO uint32_t TCR;
@@ -331,7 +331,7 @@ typedef struct
 
 /*------------- Universal Asynchronous Receiver Transmitter (UART) -----------*/
 /** @brief  Universal Asynchronous Receiver Transmitter (UART) register structure definition */
-typedef struct
+typedef struct LPC_UART_TypeDef
 {
   union {
   __I  uint8_t  RBR;
@@ -693,7 +693,7 @@ typedef struct
 } LPC_CANAF_RAM_TypeDef;
 
 /** @brief  Controller Area Network Acceptance Filter(CANAF) register structure definition */
-typedef struct                          /* Acceptance Filter Registers        */
+typedef struct LPC_CANAF_TypeDef                          /* Acceptance Filter Registers        */
 {
   __IO uint32_t AFMR;
   __IO uint32_t SFF_sa;
@@ -717,7 +717,7 @@ typedef struct                          /* Central Registers                  */
 } LPC_CANCR_TypeDef;
 
 /** @brief  Controller Area Network Controller (CAN) register structure definition */
-typedef struct                          /* Controller Registers               */
+typedef struct LPC_CAN_TypeDef                          /* Controller Registers               */
 {
   __IO uint32_t MOD;
   __O  uint32_t CMR;

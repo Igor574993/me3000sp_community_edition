@@ -3,6 +3,7 @@
  * (MemManage, BusFault, UsageFault) are enabled through SCB->SHCSR. */
 #include <stdint.h>
 #include "me3k/system.h"
+#include "me3k/os.h"
 
 typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; uint32_t r1[24];
                  volatile uint32_t ISPR[8]; uint32_t r2[24]; volatile uint32_t ICPR[8]; uint32_t r3[24];
@@ -14,7 +15,6 @@ typedef struct { volatile uint32_t CPUID, ICSR, VTOR, AIRCR, SCR, CCR; volatile 
 #define __NVIC_PRIO_BITS 5
 
 void __svc(0) OS_Svc(int op);
-extern void OS_SetUnprivileged(void);
 
 static __inline void __NVIC_SetPriority(int32_t IRQn, uint32_t priority)
 {

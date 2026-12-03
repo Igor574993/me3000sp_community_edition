@@ -8,8 +8,8 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/hw.h"
 
-extern void WDT_Feed(void);
 
 /* 0x221C4 */
 void EpsMode_Default(void)

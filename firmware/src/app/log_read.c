@@ -15,7 +15,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern unsigned int strlen(const char *s);
 
 /* 0x478F8 - /20yy/Monthly/20yy-mm_SF.csv: the 31 daily PV values of month q[1] of year q[0] */
 u8 Log_ReadMonthFile(u8 *q, u8 *out)

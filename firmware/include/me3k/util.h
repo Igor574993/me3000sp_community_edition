@@ -115,6 +115,12 @@ uint8_t ByteSum_Neg(const uint8_t *p, uint16_t n);
 /* byte sum plus 1 */
 uint8_t ByteSum_Plus1(const uint8_t *p, uint16_t n);
 
+/* ---- runtime (gcc/me3k.ld, libgcc) ---- */
+/* = memcpy (an alias in gcc/me3k.ld) */
+void MemCopy(void *dst, const void *src, unsigned int n);
+/* the ARM EABI helper: n bytes at p = 0 */
+void __aeabi_memclr(void *p, unsigned int n);
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "0123456789ABCDEF"; "0123456789ABCDEF" at 0x0005A0EE */
 extern const char g_hexDigits[];   /* 0x5A0EE */

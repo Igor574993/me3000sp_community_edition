@@ -2,6 +2,7 @@
  * mode 0 = up, 1 = down, 2 / 3 = OK / Back (returns 0 = done), 4 / 6 = clamp and draw,
  * 5 = draw only. The edited field is drawn inverted except when done. */
 #include <stdint.h>
+#include <string.h>
 #include "menu.h"
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
@@ -12,7 +13,6 @@ ME3K_AS_BUILT(int, LCD_Printf_inv32, LCD_Printf, (uint8_t col, uint8_t row, uint
 #define u8  uint8_t
 #define u32 uint32_t
 
-extern unsigned int strlen(const char *s);
 
 /* 0x269FC - option list editor: options[value] is shown */
 int NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options)

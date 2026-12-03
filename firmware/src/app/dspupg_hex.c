@@ -5,14 +5,13 @@
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern void WDT_Feed(void);
-extern void MemCopy(void *dst, const void *src, unsigned n);
-extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
 
 u8 DspUpg_SendHex(const u8 *data, u32 len, u8 mode)
 {

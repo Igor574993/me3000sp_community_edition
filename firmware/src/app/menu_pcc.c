@@ -1,3 +1,4 @@
+#include <stdio.h>
 /* PCC Limit Scheme Config editor screens (0x3216C..0x324FF, partly). */
 #include "menu.h"
 #include "me3k_enums.h"
@@ -211,7 +212,6 @@ void Menu_Language(void)
 		Menu_DrawLine(k + 1, row, g_txtLanguages[k], g_menuSel == k ? 1 : 0);
 }
 
-extern int sprintf(char *s, const char *fmt, ...);
 #define PCC_B(i) (((u8 *)&g_pccCfg)[i])
 
 /* 0x31EC0 - PCC status query: state (+0x0A), fault bits (+0x0B), lock flag, remaining resets */

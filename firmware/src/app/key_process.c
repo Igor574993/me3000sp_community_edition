@@ -8,8 +8,8 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
-extern void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
 
 
 

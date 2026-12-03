@@ -1,5 +1,6 @@
 /* Small menu handlers (Back from pages). */
 #include <stdint.h>
+#include <string.h>
 #include "menu.h"
 #include "me3k_enums.h"
 #include "me3k/ce.h"
@@ -98,7 +99,6 @@ void Msg_Success(void)
 	g_stateFlags.b4.clrEvents = 1;
 }
 
-extern unsigned strlen(const char *s);
 
 /* 0x260DC - clear production data ("ClearProd") */
 void Menu_ClearProd(void)

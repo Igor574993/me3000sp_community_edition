@@ -17,6 +17,7 @@
 #include "me3k/clock.h"
 #include "me3k/system.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -31,8 +32,6 @@ typedef struct {
 #define LPC_UART1 ((void *)0x40010000)
 
 
-extern int Uart1_Send(void *uart, u8 *buf, u16 n);
-extern int Uart1_Read(void *uart, u8 *buf, u8 n);   /* 0x4E8E4 */
 
 #define ILINK_REQ(name, CMD, RXCMD, LEN, cnt) \
 extern u8 cnt; \

@@ -4,12 +4,12 @@
 #include "me3k/dsplink.h"
 #include "me3k/state_flags.h"
 #include "me3k/bms.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern struct { u16 h[0x22]; } g_batteryTypeSetting;   /* BatSet_t, 0x44 bytes */
-extern void MemCopy(void *dst, const void *src, u16 n);
 
 /* 0x28E40 - send the edited battery settings (big-endian words) to the DSP, up to 6 tries; on success
  * make them current and restart the BMS link. Returns 0 on success. */

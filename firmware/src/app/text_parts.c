@@ -1,6 +1,7 @@
 /* Small helpers around 0x21000..0x23F48: text pieces for the info screens / logs, product SN
  * copy, the EINT2 interrupt and its setup, clearing the Modbus info registers. */
 #include <stdint.h>
+#include <string.h>
 #include "me3k_enums.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
@@ -12,7 +13,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern char *strcat(char *dst, const char *src);
 
 
 /* 0x21000 - Modbus address as two decimal digits */

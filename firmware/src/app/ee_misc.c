@@ -20,6 +20,8 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/fs.h"
+#include "me3k/hw.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -120,7 +122,6 @@ void RunClock_Save(void)
  *                           3 (= write at the next call) after a failed read or a new clock.
  *  linkIdle       +0x16     quarter seconds since the last frame to the DSPs (Uart1_Send sets it
  *                           to 0); LinkWatchdog_Check restarts at 241 (60 s). */
-extern void JumpToImage(const u32 *vectors);
 
 /* 0x42AC4 - Sofar's link watchdog. Called by TIMER3_IRQHandler -> Timer3_Jobs every 0.25 s;
  * Uart1_Send (every frame to the DSPs, normally once a second from Task09) sets the counter
@@ -403,7 +404,6 @@ void CtpvScale_Load(void)
 	}
 }
 
-extern void Uart3_Send(void *uart, u8 *buf, u16 n);
 
 /* 0x3DECC - Modbus master: send "read holding registers" (FC 3) on RS485 (UART3) */
 void Rs485_SendReadRegs(u8 addr, u16 reg, u8 *buf, u8 n)

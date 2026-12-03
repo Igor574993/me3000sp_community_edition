@@ -32,6 +32,7 @@ void OSSemSet(OS_EVENT *pevent, uint16_t cnt, uint8_t *err);
 OS_EVENT *OSMutexCreate(uint8_t prio, uint8_t *err);
 void OSMutexPend(OS_EVENT *pevent, uint16_t timeout, uint8_t *err);
 uint8_t OSMutexPost(OS_EVENT *pevent);
+void OS_SetUnprivileged(void);         /* gcc/port/os_cpu_a.S: CONTROL = 1 (thread mode unprivileged) */
 
 /* the semaphores and mutexes (created in main and the tasks) */
 extern OS_EVENT *g_semTask05;           /* 0x2007C010 wakes task 5 */

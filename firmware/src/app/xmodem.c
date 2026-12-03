@@ -9,6 +9,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -23,7 +24,6 @@
 #define DLY_1S 1000
 #define MAXRETRANS 10
 
-extern void WDT_Feed(void);
 
 int xmodemReceive(u8 *buf, int n)   /* buf, n: unused, the packets go to DspUpg_SendHex (the caller passes them) */
 {

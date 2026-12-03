@@ -41,4 +41,7 @@ extern FILINFO_t g_fileStat;     /* 0x2007EBA8 the last f_stat (fsize is used) *
 extern FIL_t g_logFile;          /* 0x2007ECC0 the CSV logs */
 extern FILINFO_t g_bmsFileInfo;  /* 0x10005CD8 the BMS update file found */
 
+/* src/app/ee_misc.c: read n bytes of an open file into buf; 0 = all of them */
+uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n);
+
 #endif

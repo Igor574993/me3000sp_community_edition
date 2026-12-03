@@ -8,19 +8,9 @@
 #include "me3k/system.h"
 #include "me3k/bms.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 /* CAN_MSG_Type as this (v2.x-era) driver lays it out: dataB at +0xA, 20 bytes in all. */
-typedef struct
-{
-	uint32_t id;
-	uint8_t  dataA[4];
-	uint8_t  unk8;
-	uint8_t  unk9;
-	uint8_t  dataB[4];
-	uint8_t  len;
-	uint8_t  format;
-	uint8_t  type;
-} CanMsg_t;
 
 typedef void (*BmsCanRxFn)(CanMsg_t msg);
 
@@ -37,9 +27,6 @@ typedef struct
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
-extern uint32_t CAN_IntGetStatus(LPC_CAN_TypeDef *CANx);
-extern uint32_t CAN_ReceiveMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
-extern uint32_t CAN_GetCTRLStatus(LPC_CAN_TypeDef *CANx, uint32_t arg);
 extern void Can_EnterReset(LPC_CAN_TypeDef *CANx);
 extern void Can_ClearErrCounters(LPC_CAN_TypeDef *CANx);
 extern void Can_LeaveReset(LPC_CAN_TypeDef *CANx);
@@ -47,9 +34,6 @@ extern void Can_LeaveReset(LPC_CAN_TypeDef *CANx);
 typedef struct LPC_CANAF_TypeDef LPC_CANAF_TypeDef;
 #define LPC_CANAF ((LPC_CANAF_TypeDef *)0x4003C000)
 
-extern void CAN_Init(LPC_CAN_TypeDef *CANx, uint32_t baudrate);
-extern void CAN_SetAFMode(LPC_CANAF_TypeDef *CANAFx, uint32_t AFMode);
-extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 
 
 

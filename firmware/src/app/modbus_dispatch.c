@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "me3k/modbus.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 
@@ -99,7 +100,6 @@ u8 Modbus_SlaveDispatch2(u8 *rx, u8 *tx)
 	return r;
 }
 
-extern void Uart3_Send(void *uart, u8 *buf, u8 n);
 
 /* 0x3CAB4 - answer one received RS485 Modbus frame: dispatch, then send the reply on UART3
  * unless it is empty, 0xFF (not for us) or suppressed; mark the remote side alive */

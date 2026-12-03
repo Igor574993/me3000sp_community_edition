@@ -12,14 +12,13 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/fs.h"
+#include "me3k/fs.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
-extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
-extern void WDT_Feed(void);
 #define UART1 ((void *)0x40010000)
 
 /* LCD rows of the two progress texts. The Community Edition has them one row higher than

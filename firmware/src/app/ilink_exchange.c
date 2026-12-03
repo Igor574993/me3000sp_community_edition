@@ -23,6 +23,7 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/as_built.h"
+#include "me3k/hw.h"
 ME3K_AS_BUILT(void, OSSemPend_tmo32, OSSemPend, (OS_EVENT *pevent, uint32_t timeout, uint8_t *err));   /* defined
  * with a uint16_t timeout; this file passes its u32 tmo whole; see me3k/as_built.h */
 
@@ -43,8 +44,6 @@ typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK, FIOPIN, F
 #define GPIO2 ((GPIO_T *)0x2009C040)
 #define UART1 ((void *)0x40010000)
 
-extern int Uart1_Send(void *uart, u8 *buf, u16 n);
-extern int Uart1_Read(void *uart, u8 *buf, u8 n);   /* 0x4E8E4 */
 
 #define PUT16(k, v) d[k] = (v) >> 8; d[k + 1] = (v)
 

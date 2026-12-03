@@ -7,26 +7,16 @@
 #include "me3k/battery.h"
 #include "me3k/bms.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
 
 
-typedef struct
-{
-	uint32_t id;
-	uint8_t  dataA[4];
-	uint8_t  unk8[2];
-	uint8_t  dataB[4];
-	uint8_t  len;
-	uint8_t  format;
-	uint8_t  type;
-} CanMsg_t;
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
-extern uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 
 void likely_BatCan_SendBurst(u8 a, u8 b, u32 id)
 {

@@ -2,12 +2,14 @@
  * history ring g_lastReadings to /20yy/Event/Ev_yy-mm-dd.csv (created with the PSN and header
  * lines when missing) */
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include "me3k_enums.h"
 #include "me3k/events.h"
 #include "me3k/clock.h"
 #include "me3k/settings.h"
 #include "me3k/fs.h"
+#include "me3k/util.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -17,8 +19,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern void MemCopy(void *dst, const void *src, u16 n);
-extern int sprintf(char *s, const char *fmt, ...);
 extern struct { int16_t v[4][14]; u8 idx; } g_lastReadings;   /* 0x100015F6 */
 
 #define R g_lastReadings.v[k]

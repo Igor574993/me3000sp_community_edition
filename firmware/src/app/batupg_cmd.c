@@ -4,25 +4,16 @@
 #include "me3k/battery.h"
 #include "me3k/util.h"
 #include "me3k/fs.h"
+#include "me3k/fs.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
 #define u16 uint16_t
 
-typedef struct
-{
-	uint32_t id;
-	uint8_t  dataA[4];
-	uint8_t  unk8[2];
-	uint8_t  dataB[4];
-	uint8_t  len;
-	uint8_t  format;
-	uint8_t  type;
-} CanMsg_t;
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
-extern uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 
 extern struct { CanMsg_t txMsg; } g_bmsOps;
 typedef union { u32 w; struct { u32 b0 : 5; u32 b5 : 3; u32 b8 : 5; u32 b13 : 3; u32 cmd : 11; u32 b27 : 2; u32 b29 : 3; } f; } BatUpgId_t;
@@ -250,7 +241,6 @@ void BatUpg_RxMsg(CanMsg_t msg)
 }
 
 
-extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
 
 /* 0x50C88 - BMS updater: read the current block from the file, send its header (CRC) and then
  * the data in 8-byte CAN frames; 1 = failed */
