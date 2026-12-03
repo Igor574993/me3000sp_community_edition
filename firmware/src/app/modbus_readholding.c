@@ -22,7 +22,6 @@ typedef struct {
 } PassiveRd_t;
 extern PassiveRd_t g_passive;
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
-extern u16 g_mbInfoRegs[];
 
 u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 {

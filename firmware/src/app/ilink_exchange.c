@@ -32,7 +32,6 @@ ME3K_AS_BUILT(void, OSSemPend_tmo32, OSSemPend, (OS_EVENT *pevent, uint32_t time
 #define u32 uint32_t
 
 
-extern u16 g_mbInfoRegs[];
 extern u8 g_dspFlagsFA;   /* 0x2007C0FA */
 extern struct { u8 b[10]; u8 state, f0b, f0c; } g_pccCfg;
 extern u32 g_energyStats[];

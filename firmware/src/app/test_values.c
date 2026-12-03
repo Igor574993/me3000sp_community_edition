@@ -16,7 +16,6 @@
 #define u16 uint16_t
 
 extern u16 g_energyStats[5][20];
-extern u16 g_mbInfoRegs[88];
 extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
 extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
 extern struct { u16 w[11]; u16 days[7]; } g_touSchedule[4];   /* +0x16: days[7] (all 1 by default) */
@@ -45,7 +44,7 @@ void maybe_TestValues_Load(void)
 #endif
 	for (i = 0; i < 20; i++)
 		((uint16_t *)maybe_g_energyPending)[i] = 0;
-	for (i = 0; i < sizeof(g_mbInfoRegs) / 2; i++)
+	for (i = 0; i < 88; i++)
 		g_mbInfoRegs[i] = k_mbTestRegs[i];
 	g_invStatus.gridV = g_mbInfoRegs[6];
 	g_invStatus.gridI = g_mbInfoRegs[7];

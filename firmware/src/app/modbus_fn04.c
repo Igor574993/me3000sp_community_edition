@@ -156,7 +156,6 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 
 
 extern uint32_t g_energyStats[];
-extern u16 g_mbInfoRegs[];
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and

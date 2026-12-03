@@ -11,7 +11,6 @@
 
 
 extern struct { u8 b[0xC]; u16 x0c; u8 b0e[2]; u16 x10; int16_t x12; u16 x14; } g_pylonCan;
-extern u16 g_mbInfoRegs[];
 
 /* 0x34E80 - Sofar FC 0x61 (registers 0xA070..0xA083): time stamp (packed binary), BMS and Pylon
  * battery data */

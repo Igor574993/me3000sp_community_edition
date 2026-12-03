@@ -4,6 +4,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/dsplink.h"
+#include "me3k/modbus.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -25,12 +26,11 @@ typedef struct {
 	u16 f6a;          /* +0x6A */
 	s16 s6c;          /* +0x6C */
 } MbInfoPower_t;
-extern MbInfoPower_t g_mbInfoRegs;
 
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
 
 #define PHASE_PCT(p, rated, row) \
-	d = rated * g_mbInfoRegs.f0c; \
+	d = rated * g_mbInfoRegs[0x206 - 0x200]; \
 	if (d == 0) \
 		pct = 100; \
 	else \
@@ -76,7 +76,7 @@ void PowerPage_DrawPhases(void)
 	else
 		LCD_DrawText(16, e.row, "IMPORT", 0);
 
-	PHASE_PCT(g_phasePowerR, g_mbInfoRegs.f62, 1)
+	PHASE_PCT(g_phasePowerR, g_mbInfoRegs[0x231 - 0x200], 1)
 	e.min = 0;
 	e.max = 100;
 	e.col = 10;
@@ -85,18 +85,18 @@ void PowerPage_DrawPhases(void)
 	e.value = pct;
 	e.dec = 0;
 	NumEdit_DrawValue(e);
-	PHASE_PCT(g_phasePowerS, g_mbInfoRegs.f66, 3)
+	PHASE_PCT(g_phasePowerS, g_mbInfoRegs[0x233 - 0x200], 3)
 	e.value = pct;
 	e.row = 4;
 	NumEdit_DrawValue(e);
-	PHASE_PCT(g_phasePowerT, g_mbInfoRegs.f6a, 5)
+	PHASE_PCT(g_phasePowerT, g_mbInfoRegs[0x235 - 0x200], 5)
 	e.value = pct;
 	e.row = 6;
 	NumEdit_DrawValue(e);
 }
 
 #define PHASE_PCT2(p, rated, scale, row) \
-	d = rated * g_mbInfoRegs.f0c; \
+	d = rated * g_mbInfoRegs[0x206 - 0x200]; \
 	if (d == 0) \
 		pct = 100; \
 	else \
@@ -146,10 +146,10 @@ void Info_DrawCtPowers(void)
 	e.value = ABS(g_phasePowerT / 10);
 	POWER_ROW(g_phasePowerT)
 	e.row = 7;
-	e.value = ABS(g_mbInfoRegs.s2a);
-	POWER_ROW(g_mbInfoRegs.s2a)
+	e.value = ABS((int16_t)g_mbInfoRegs[0x215 - 0x200]);
+	POWER_ROW((int16_t)g_mbInfoRegs[0x215 - 0x200])
 
-	PHASE_PCT2(g_phasePowerR, g_mbInfoRegs.f62, 100000, 1)
+	PHASE_PCT2(g_phasePowerR, g_mbInfoRegs[0x231 - 0x200], 100000, 1)
 	e.min = 0;
 	e.max = 100;
 	e.col = 10;
@@ -158,15 +158,15 @@ void Info_DrawCtPowers(void)
 	e.value = pct;
 	e.dec = 0;
 	NumEdit_DrawValue(e);
-	PHASE_PCT2(g_phasePowerS, g_mbInfoRegs.f66, 100000, 3)
+	PHASE_PCT2(g_phasePowerS, g_mbInfoRegs[0x233 - 0x200], 100000, 3)
 	e.value = pct;
 	e.row = 4;
 	NumEdit_DrawValue(e);
-	PHASE_PCT2(g_phasePowerT, g_mbInfoRegs.f6a, 100000, 5)
+	PHASE_PCT2(g_phasePowerT, g_mbInfoRegs[0x235 - 0x200], 100000, 5)
 	e.value = pct;
 	e.row = 6;
 	NumEdit_DrawValue(e);
-	PHASE_PCT2(g_mbInfoRegs.s2a, g_mbInfoRegs.s6c, 1000000, 7)
+	PHASE_PCT2((int16_t)g_mbInfoRegs[0x215 - 0x200], (int16_t)g_mbInfoRegs[0x236 - 0x200], 1000000, 7)
 	e.value = pct;
 	e.row = 8;
 	NumEdit_DrawValue(e);

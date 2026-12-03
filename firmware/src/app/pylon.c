@@ -10,6 +10,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/os.h"
+#include "me3k/modbus.h"
 
 /* Sofar's prototype passes the timeout as 32 bits (no narrowing at the call sites). */
 
@@ -33,7 +34,6 @@ typedef struct
 
 /* View of the status block at 0x100014D6 (fields used here). */
 
-extern uint16_t         g_mbInfoRegs[];   /* 0x1000153C, Modbus reg r at [r - 0x200] */
 
 extern PylonBatt_t g_pylonBatt[8];  /* 0x2007F4E0 */
 

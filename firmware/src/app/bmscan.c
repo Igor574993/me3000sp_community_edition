@@ -19,6 +19,8 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/os.h"
+#include "me3k/modbus.h"
+#include "me3k/as_built.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
@@ -78,10 +80,11 @@ typedef struct
 	uint8_t  r83_2 : 1;
 	uint8_t  r83_3 : 5;
 } MbAlarmView_t;
+ME3K_AS_BUILT_DATA(MbAlarmView_t, g_mbInfoRegsAlarm, g_mbInfoRegs);   /* g_mbInfoRegs (me3k/modbus.h) seen
+ * as its alarm bits of registers 0x23F..0x241; see me3k/as_built.h */
 
 
 extern PylonCan_t    g_pylonCan;          /* 0x2007F570 */
-extern MbAlarmView_t g_mbInfoRegs;        /* 0x1000153C */
 
 
 typedef void (*BmsCanRxFn)(BmsCanMsg_t msg);
@@ -177,32 +180,32 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		{
 			uint8_t v = (g_pylonCan.alarm.w[0] & 0xF000) >> 12;
 			{
-				MbAlarmView_t *p = &g_mbInfoRegs;
+				MbAlarmView_t *p = &g_mbInfoRegsAlarm;
 				p->r7f_0 = v;
 			}
 		}
 		{
 			uint8_t v = (g_pylonCan.alarm.w[0] & 0xC000) >> 14;
 			{
-				MbAlarmView_t *p = &g_mbInfoRegs;
+				MbAlarmView_t *p = &g_mbInfoRegsAlarm;
 				p->r7f_2 = v;
 			}
 		}
-		g_mbInfoRegs.r80_2 = (uint8_t)g_pylonCan.alarm.w[1] >> 1;
-		g_mbInfoRegs.r80_4 = (unsigned int)g_pylonCan.alarm.b[2] >> 2;
+		g_mbInfoRegsAlarm.r80_2 = (uint8_t)g_pylonCan.alarm.w[1] >> 1;
+		g_mbInfoRegsAlarm.r80_4 = (unsigned int)g_pylonCan.alarm.b[2] >> 2;
 		{
 			uint8_t v = (g_pylonCan.alarm.b[2] & 0x80) >> 7;
 			{
-				MbAlarmView_t *p = &g_mbInfoRegs;
+				MbAlarmView_t *p = &g_mbInfoRegsAlarm;
 				p->r83_2 = v;
 			}
 		}
-		g_mbInfoRegs.r82_0 = (g_pylonCan.alarm.w[1] & 0x100) >> 8;
-		g_mbInfoRegs.r82_6 = (g_pylonCan.alarm.w[1] & 0x800) >> 11;
+		g_mbInfoRegsAlarm.r82_0 = (g_pylonCan.alarm.w[1] & 0x100) >> 8;
+		g_mbInfoRegsAlarm.r82_6 = (g_pylonCan.alarm.w[1] & 0x800) >> 11;
 		{
 			uint8_t v = (g_pylonCan.alarm.w[1] & 0xF000) >> 12;
 			{
-				MbAlarmView_t *p = &g_mbInfoRegs;
+				MbAlarmView_t *p = &g_mbInfoRegsAlarm;
 				p->r83_0 = v;
 			}
 		}

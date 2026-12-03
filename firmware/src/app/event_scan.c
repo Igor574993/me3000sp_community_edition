@@ -13,6 +13,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/dsplink.h"
+#include "me3k/modbus.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -22,7 +23,6 @@ typedef struct { u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 :
 
 extern struct { u8 b0, idx; } maybe_g_activeEvents;   /* 0x2007C358 */
 extern struct { u8 list[50]; } g_activeEventCodes;   /* 0x1000147C */
-extern u8 g_mbInfoRegs[0x84];
 extern struct { u16 a[4]; u16 alarm[8]; } g_mbReg0239_HSTemp;
 extern struct { u16 alarm[8]; } g_mbReg0239_HSTemp_8;
 

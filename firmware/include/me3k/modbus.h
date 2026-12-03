@@ -256,6 +256,7 @@ extern uint8_t g_sofarCanClusterCnt;   /* 0x10000421 */
 extern uint8_t g_sofarCanClusterCntLast;   /* 0x10000422 */
 /* meter polling counter; meter poll phase: 0 = request 0xA0, 1..59 = request 0xA1 */
 extern uint8_t g_meterProbeCnt;   /* 0x10000872 */
+extern uint16_t g_mbInfoRegs[];   /* 0x1000153C the Modbus info registers 0x200..0x257 (88 words): register r at [r - 0x200] */
 extern uint8_t g_rs485RxBuf[150];   /* 0x10004D38 */
 /* 200 bytes */
 extern uint8_t g_rs485TxBuf[200];   /* 0x10004DCE */
