@@ -23,7 +23,6 @@
 #include "me3k/settings.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
-#include "me3k/util.h"
 #include "menu.h"
 
 typedef struct

@@ -10,7 +10,6 @@
 #include "me3k/sys_flags.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
-#include "me3k/system.h"
 
 typedef struct { uint8_t r[0x180]; volatile uint32_t RSID; } SC_T;
 typedef struct { volatile uint32_t FIODIR; uint32_t r0[3]; volatile uint32_t FIOMASK; volatile uint32_t FIOPIN; } GPIO_T;

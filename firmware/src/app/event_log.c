@@ -5,7 +5,6 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
-#include "me3k/util.h"
 
 /* 0x4D8F4 - time stamp the current record and write it */
 void EventLog_StampWrite(void)

@@ -12,8 +12,6 @@
 #include "me3k/ui.h"
 #include "me3k/os.h"
 #include "me3k/fs.h"
-#include "me3k/util.h"
-#include "me3k/battery.h"
 ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp, uint8_t tmo, uint8_t rounds));   /* defined returning int, tmo uint32_t; see me3k/as_built.h */
 
 /* 0x1AA80 */

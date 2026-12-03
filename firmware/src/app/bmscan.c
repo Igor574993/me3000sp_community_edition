@@ -22,7 +22,6 @@
 #include "me3k/modbus.h"
 #include "me3k/as_built.h"
 #include "me3k/hw.h"
-#include "me3k/ce.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */

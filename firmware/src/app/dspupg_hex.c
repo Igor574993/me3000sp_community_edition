@@ -6,7 +6,6 @@
 #include "me3k/util.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
-#include "me3k/util.h"
 
 uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 {

@@ -21,7 +21,6 @@
 #include "me3k/os.h"
 #include "me3k/fs.h"
 #include "me3k/hw.h"
-#include "me3k/system.h"
 
 /* 0x3E4E8 - read n bytes (FatFs may return them in pieces); 1 on error */
 uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n)

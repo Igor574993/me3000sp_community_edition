@@ -4,7 +4,6 @@
 #include "me3k/battery.h"
 #include "me3k/util.h"
 #include "me3k/fs.h"
-#include "me3k/fs.h"
 #include "me3k/hw.h"
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;

@@ -12,7 +12,6 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/fs.h"
-#include "me3k/fs.h"
 #include "me3k/hw.h"
 
 #define UART1 ((void *)0x40010000)

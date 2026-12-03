@@ -10,7 +10,6 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/bms.h"
-#include "me3k/util.h"
 
 /* 0x2E5A0 - country list (0..0x81) */
 void Menu_CountryList(void)

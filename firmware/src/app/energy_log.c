@@ -10,7 +10,6 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
-#include "me3k/energy.h"
 
 #define SNAP() \
 	g_energyStatsAtStart[0] = g_energyStats[0].w[4]; \

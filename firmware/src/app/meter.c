@@ -8,7 +8,6 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
-#include "me3k/os.h"
 ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint16_t len));   /* defined uint8_t (uint8_t *buf, uint8_t len); see me3k/as_built.h */
 
 /* 0x22680 - FC 3 reply with one register: the CT ratio */

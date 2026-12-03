@@ -5,7 +5,6 @@
 #include "me3k/ui.h"
 #include "me3k/dsplink.h"
 #include "me3k/modbus.h"
-#include "menu.h"
 
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
 

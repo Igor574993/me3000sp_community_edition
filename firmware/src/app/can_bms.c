@@ -9,8 +9,6 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
-#include "me3k/battery.h"
-#include "me3k/hw.h"
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)

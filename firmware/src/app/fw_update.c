@@ -6,7 +6,6 @@
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
 #include "me3k/hw.h"
-#include "me3k/system.h"
 
 /* 0x59264 - firmware update by XMODEM on UART0: mode 1 = ARM (mark EEPROM, jump to the
  * bootloader), 2 / 3 = DSP 'M' / 'S' (start the DSP updater, then receive the file) */

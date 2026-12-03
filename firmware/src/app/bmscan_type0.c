@@ -10,7 +10,6 @@
 #include "me3k/bms.h"
 #include "me3k/clock.h"
 #include "me3k/hw.h"
-#include "me3k/battery.h"
 
 /* NO BIN MATCH, SAME EFFECT (BmsCan_RxType0): 4 bytes shorter than the original; the bitfield stores of g_bms +0x2A/+0x2B use the bic-r1 shape in the original (address reloaded for each clear) */
 void BmsCan_RxType0(BmsCanMsg_t m)
