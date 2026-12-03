@@ -5,9 +5,8 @@
 #include "me3k/util.h"
 #include "me3k/fs.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
-typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
-#define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
 uint8_t BatUpg_SendCmd7FD(uint32_t *d)
 {

@@ -4,14 +4,8 @@
 #include <stdint.h>
 #include "me3k/system.h"
 #include "me3k/os.h"
+#include "LPC17xx.h"
 
-typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; uint32_t r1[24];
-                 volatile uint32_t ISPR[8]; uint32_t r2[24]; volatile uint32_t ICPR[8]; uint32_t r3[24];
-                 volatile uint32_t IABR[8]; uint32_t r4[56]; volatile uint8_t IP[240]; } NVIC_T;
-typedef struct { volatile uint32_t CPUID, ICSR, VTOR, AIRCR, SCR, CCR; volatile uint8_t SHP[12];
-                 volatile uint32_t SHCSR; } SCB_T;
-#define NVIC ((NVIC_T *)(0xE000E000UL + 0x0100UL))
-#define SCB  ((SCB_T *)(0xE000E000UL + 0x0D00UL))
 #define __NVIC_PRIO_BITS 5
 
 

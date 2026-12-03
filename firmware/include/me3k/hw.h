@@ -58,11 +58,6 @@ uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 uint32_t CAN_ReceiveMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 uint32_t CAN_IntGetStatus(LPC_CAN_TypeDef *CANx);
 uint32_t CAN_GetCTRLStatus(LPC_CAN_TypeDef *CANx, uint32_t arg);
-#ifdef LPC_TYPES_H
-/* the UART drivers' "transmit interrupt active" flags (src/app/uart_ring.c, uart2.c) */
-extern __IO FlagStatus g_uart0TxIntStat, g_uart1TxIntStat, g_uart2TxIntStat, g_uart3TxIntStat;
-#endif
-
 #endif
 #ifndef __LPC17XX_TIMER_H_
 void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
@@ -92,11 +87,21 @@ void WDT_Start(uint32_t timeout);
 void WDT_UpdateTimeOut(uint32_t timeout);
 #endif
 
+/* The NVIC enable registers for the two files that define NVIC_EnableIRQ / NVIC_DisableIRQ as
+ * functions, as the original does (src/app/meter.c, sys_1d0.c): they cannot include core_cm3.h,
+ * whose versions are inline. Everywhere else: NVIC of include/nxp/LPC17xx.h. */
+typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; } NvicEnable_t;
+#define NVIC_ENABLE ((NvicEnable_t *)0xE000E100)
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern UART_RING_BUFFER_T g_uart3Ring;   /* 0x10004E98 UART3 (RS485) */
 extern UART_RING_BUFFER_T g_uart1Ring;   /* 0x2007E188 UART1 (the DSPs) */
 extern UART_RING_BUFFER_T g_uart0Ring;   /* 0x2007E4F8 UART0 */
 extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 UART2 (the battery) */
 extern CanMsg_t g_canRxMsg;   /* 0x2007F474 the CAN2 message received */
+#ifdef LPC_TYPES_H
+/* the UART drivers' "transmit interrupt active" flags (src/app/uart_ring.c, uart2.c) */
+extern __IO FlagStatus g_uart0TxIntStat, g_uart1TxIntStat, g_uart2TxIntStat, g_uart3TxIntStat;
+#endif
 
 #endif

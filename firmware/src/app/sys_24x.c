@@ -18,6 +18,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/fs.h"
+#include "LPC17xx.h"
 
 /* 0x24F54 - write the 8-byte firmware signature to its three copies */
 void Eeprom_WriteFwStamp(void)
@@ -175,15 +176,6 @@ uint8_t Event_Log(uint8_t code)
 	EventLog_Add(out);
 	return 1;
 }
-typedef struct {
-	volatile uint32_t FIODIR;
-	uint32_t RESERVED0[3];
-	volatile uint32_t FIOMASK;
-	volatile uint32_t FIOPIN;
-	volatile uint32_t FIOSET;
-	volatile uint32_t FIOCLR;
-} GPIO_T;
-#define GPIO2 ((GPIO_T *)0x2009C040)
 
 /* 0x246E8 - update the master ('M') or slave ('S') DSP; P2.10 selects the slave */
 uint8_t Dsp_Update(uint8_t which)
@@ -192,17 +184,17 @@ uint8_t Dsp_Update(uint8_t which)
 	if (which == 'M')
 	{
 		Uart1_Setup();
-		GPIO2->FIOCLR |= 1 << 10;
+		LPC_GPIO2->FIOCLR |= 1 << 10;
 		r = DspUpg_Start(k_txtDspM);
 	}
 	else if (which == 'S')
 	{
 		Uart1_Setup();
-		GPIO2->FIOSET |= 1 << 10;
+		LPC_GPIO2->FIOSET |= 1 << 10;
 		r = DspUpg_Start(k_txtDspS);
 	}
 	else
-		GPIO2->FIOSET |= 1 << 10;
+		LPC_GPIO2->FIOSET |= 1 << 10;
 	return r;
 }
 
@@ -340,16 +332,16 @@ void FaultOut_Update(uint8_t reset)
 	{
 		g_faultOutTimer++;
 		if (g_faultOutTimer < 30)
-			GPIO2->FIOSET |= 1 << 3;
+			LPC_GPIO2->FIOSET |= 1 << 3;
 		else
 		{
-			GPIO2->FIOCLR |= 1 << 3;
+			LPC_GPIO2->FIOCLR |= 1 << 3;
 			g_faultOutTimer = 30;
 		}
 	}
 	else
 	{
-		GPIO2->FIOCLR |= 1 << 3;
+		LPC_GPIO2->FIOCLR |= 1 << 3;
 		g_faultOutTimer = 0;
 	}
 }
@@ -401,7 +393,7 @@ void Dsp_UpdateBothFromSd(void)
 #endif
 	char buf[40];
 	Uart1_Setup();
-	GPIO2->FIOCLR |= 1 << 10;
+	LPC_GPIO2->FIOCLR |= 1 << 10;
 	Sd_Mount();
 #ifndef __CC_ARM
 	s_dspUpdateFailed = 0;
@@ -432,7 +424,7 @@ void Dsp_UpdateBothFromSd(void)
 #endif
 	row++;
 	SoftDelay(100);
-	GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET |= 1 << 10;
 #ifndef __CC_ARM
 	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))
 	{

@@ -7,17 +7,13 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "LPC17xx.h"
 
-typedef struct {
-	volatile uint32_t r[0x34 / 4];
-	volatile uint32_t FIO1PIN;                /* +0x34 */
-} GpioAll_T;
-#define GPIO ((GpioAll_T *)0x2009C000)
 
 void Pin29State_Update(void)
 {
 	if (g_keyPinsAlt == 0) {
-		if (GPIO->FIO1PIN & (1u << 29)) {
+		if (LPC_GPIO1->FIOPIN & (1u << 29)) {
 			g_pin29LowCnt++;
 			g_pin29HighCnt = 0;
 			if (g_pin29LowCnt >= 5) {

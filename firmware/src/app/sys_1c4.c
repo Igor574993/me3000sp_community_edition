@@ -17,6 +17,7 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/modbus.h"
+#include "LPC17xx.h"
 #endif
 
 /* 0x1C420 */
@@ -279,7 +280,6 @@ void EeRec10BE_Count(void)
 	EeRec10BE_Save();
 }
 
-#define LPC_GPIO2_FIOCLR (*(volatile uint32_t *)0x2009C05C)
 
 /* 0x23324 - log a new event record when any fault/alarm word changed since the last one */
 /* NO BIN MATCH, SAME EFFECT (likely_EventLog_CheckChange): same size; operand load order in the compare chain differs (same comparisons) */
@@ -288,7 +288,7 @@ void likely_EventLog_CheckChange(void)
 	uint8_t err;
 	OSMutexPend(g_mtx3, 0, &err);
 	if (g_stateFlags.b4.eventPage) {
-		LPC_GPIO2_FIOCLR |= 8;
+		LPC_GPIO2->FIOCLR |= 8;
 		FaultOut_Update(1);
 	} else if (g_dspFlagsFA.epsOut) {
 		FaultOut_Update(0);

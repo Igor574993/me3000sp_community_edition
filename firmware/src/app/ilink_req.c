@@ -18,13 +18,8 @@
 #include "me3k/system.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
-typedef struct {
-	volatile uint32_t r[0x58 / 4];
-	volatile uint32_t FIO2SET;                /* +0x58 (P2 FIOSET) */
-} GpioAll_T;
-#define GPIO ((GpioAll_T *)0x2009C000)
-#define LPC_UART1 ((void *)0x40010000)
 
 #define ILINK_REQ(name, CMD, RXCMD, LEN, cnt) \
 uint8_t name(uint8_t *data) \
@@ -35,7 +30,7 @@ uint8_t name(uint8_t *data) \
 	uint8_t i; \
 	uint16_t tmo; \
 	g_sysFlags.b1.reqDone = 0; \
-	GPIO->FIO2SET |= 1 << 10; \
+	LPC_GPIO2->FIOSET |= 1 << 10; \
 	tmo = 100; \
 	Uart1_FlushRx(); \
 	len = (LEN); \
@@ -52,7 +47,7 @@ uint8_t name(uint8_t *data) \
 	g_ilinkTx[5 + len] = sum >> 8; \
 	len = len + 6; \
 	OSSemSet(g_semInternalLinkRx, 0, &err); \
-	Uart1_Send(LPC_UART1, g_ilinkTx, len); \
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len); \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
 		if (err == OS_TIMEOUT) { \
@@ -67,7 +62,7 @@ uint8_t name(uint8_t *data) \
 		} \
 	} \
 	g_sysFlags.b0.dspReplied = 1; \
-	Uart1_Read(LPC_UART1, g_ilinkRx, 6); \
+	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 6); \
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
 		if (cnt >= 3) { \
@@ -124,7 +119,7 @@ uint8_t name(void) \
 	uint8_t i; \
 	uint16_t tmo; \
 	g_sysFlags.b1.reqDone = 0; \
-	GPIO->FIO2SET |= 1 << 10; \
+	LPC_GPIO2->FIOSET |= 1 << 10; \
 	tmo = 100; \
 	Uart1_FlushRx(); \
 	len = 2; \
@@ -139,7 +134,7 @@ uint8_t name(void) \
 	g_ilinkTx[5 + len] = sum >> 8; \
 	len = len + 6; \
 	OSSemSet(g_semInternalLinkRx, 0, &err); \
-	Uart1_Send(LPC_UART1, g_ilinkTx, len); \
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len); \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
 		if (err == OS_TIMEOUT) { \
@@ -154,7 +149,7 @@ uint8_t name(void) \
 		} \
 	} \
 	g_sysFlags.b0.dspReplied = 1; \
-	Uart1_Read(LPC_UART1, g_ilinkRx, 6); \
+	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 6); \
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
 		if (cnt >= 3) { \
@@ -227,7 +222,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	uint8_t i;
 	uint16_t tmo;
 	g_sysFlags.b1.reqDone = 0;
-	GPIO->FIO2SET |= 1 << 10;
+	LPC_GPIO2->FIOSET |= 1 << 10;
 	tmo = 100;
 	Uart1_FlushRx();
 	len = 3;
@@ -243,7 +238,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	g_ilinkTx[5 + len] = sum >> 8;
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
-	Uart1_Send(LPC_UART1, g_ilinkTx, len);
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (id == 0x3A || id == 0x36 || id == 0x3B || id == 0x37)
 		len = 0x42;
 	else
@@ -262,7 +257,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 		}
 	}
 	g_sysFlags.b0.dspReplied = 1;
-	Uart1_Read(LPC_UART1, g_ilinkRx, len + 4);
+	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, len + 4);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x60 || g_ilinkRx[3] != id) {
 		g_ilinkReadErrs++;
 		if (g_ilinkReadErrs >= 3) {
@@ -318,7 +313,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	uint8_t n;
 	uint16_t tmo;
 	g_sysFlags.b1.reqDone = 0;
-	GPIO->FIO2SET |= 1 << 10;
+	LPC_GPIO2->FIOSET |= 1 << 10;
 	tmo = 50;
 	Uart1_FlushRx();
 	if (id == 0x3A || id == 0x36 || id == 0x3B || id == 0x37)
@@ -339,7 +334,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	g_ilinkTx[5 + len] = sum >> 8;
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
-	n = Uart1_Send(LPC_UART1, g_ilinkTx, len);
+	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
 		return 0xFF;
 	for (i = 0; i < 7; i++) {
@@ -356,7 +351,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 		}
 	}
 	g_sysFlags.b0.dspReplied = 1;
-	n = Uart1_Read(LPC_UART1, g_ilinkRx, 7);
+	n = Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 7);
 	if (n != 7)
 		return 0xFF;
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 6 || g_ilinkRx[3] != id) {
@@ -405,12 +400,6 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	return g_ilinkWriteErrs;
 }
 
-typedef struct {
-	volatile uint32_t r0[0x54 / 4];
-	volatile uint32_t FIO2PIN;                /* +0x54 */
-	volatile uint32_t FIO2SET;                /* +0x58 */
-} GpioP2_T;
-#define GPIOP2 ((GpioP2_T *)0x2009C000)
 
 #define BE32(p, i) ((p)[i] << 24 | (p)[(i) + 1] << 16 | (p)[(i) + 2] << 8 | (p)[(i) + 3])
 
@@ -425,7 +414,7 @@ void ILink_Hello(void)
 	uint8_t i;
 	uint16_t tmo;
 
-	if (!(GPIOP2->FIO2PIN & 0x800)) {
+	if (!(LPC_GPIO2->FIOPIN & 0x800)) {
 		g_sysFlags.b0.dspReady = 0;
 		g_canStarted = 0;
 		return;
@@ -434,7 +423,7 @@ void ILink_Hello(void)
 		return;
 	tmo = 80;
 	Uart1_FlushRx();
-	GPIOP2->FIO2SET |= 1 << 10;
+	LPC_GPIO2->FIOSET |= 1 << 10;
 	len = 5;
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;
@@ -450,7 +439,7 @@ void ILink_Hello(void)
 	g_ilinkTx[5 + len] = sum >> 8;
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
-	Uart1_Send(LPC_UART1, g_ilinkTx, len);
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	for (len = 0; len < 0x2F; len++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
@@ -459,7 +448,7 @@ void ILink_Hello(void)
 		}
 	}
 	g_sysFlags.b0.dspReplied = 1;
-	Uart1_Read(LPC_UART1, g_ilinkRx, 0x2F);
+	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 0x2F);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[1] != 0x2B)
 		return;
 	len = g_ilinkRx[1];

@@ -7,20 +7,12 @@
 #include "me3k/as_built.h"
 #include "me3k/state_flags.h"
 #include "me3k/os.h"
+#include "LPC17xx.h"
 ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
 ME3K_AS_BUILT(uint8_t, Eeprom_VerifyWrite_u8, Eeprom_VerifyWrite, (const uint8_t *src, uint16_t addr, uint16_t len));   /* defined returning int; see me3k/as_built.h */
 
 /* NO BIN MATCH, SAME EFFECT (Eeprom_FillPage): branch layout of the write loop exit differs (original: shared cbnz target with 'nop; b; nop'), 4 bytes larger */
 
-typedef struct {
-	volatile uint32_t FIODIR;
-	uint32_t RESERVED0[3];
-	volatile uint32_t FIOMASK;
-	volatile uint32_t FIOPIN;
-	volatile uint32_t FIOSET;
-	volatile uint32_t FIOCLR;
-} GPIO_T;
-#define GPIO1 ((GPIO_T *)0x2009C020)
 #define EE_WP (1 << 30)
 
 /* 0x551B8 - read len bytes from addr */
@@ -97,7 +89,7 @@ uint8_t Eeprom_Fill(uint16_t addr, uint16_t len, uint8_t v)
 uint8_t Eeprom_WritePage(const uint8_t *src, uint16_t addr, uint8_t n)
 {
 	uint8_t err;
-	GPIO1->FIOCLR |= EE_WP;
+	LPC_GPIO1->FIOCLR |= EE_WP;
 	OSMutexPend(g_mtx0, 0, &err);
 	I2cEe_Restart();
 	if (I2cEe_WriteByte(0xA0) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
@@ -110,14 +102,14 @@ uint8_t Eeprom_WritePage(const uint8_t *src, uint16_t addr, uint8_t n)
 		I2cEe_Stop();
 		OSMutexPost(g_mtx0);
 		SoftDelay(5);
-		GPIO1->FIOSET |= EE_WP;
+		LPC_GPIO1->FIOSET |= EE_WP;
 		return 0;
 	}
 fail:
 	I2cEe_Stop();
 	OSMutexPost(g_mtx0);
 	SoftDelay(5);
-	GPIO1->FIOSET |= EE_WP;
+	LPC_GPIO1->FIOSET |= EE_WP;
 	return 1;
 }
 
@@ -181,7 +173,7 @@ uint8_t Eeprom_FillPage(uint16_t addr, uint8_t n, uint8_t v)
 	uint8_t err;
 	uint8_t ret = 0;
 	OSMutexPend(g_mtx0, 0, &err);
-	GPIO1->FIOCLR |= EE_WP;
+	LPC_GPIO1->FIOCLR |= EE_WP;
 	I2cEe_Restart();
 	do
 	{
@@ -203,6 +195,6 @@ uint8_t Eeprom_FillPage(uint16_t addr, uint8_t n, uint8_t v)
 	I2cEe_Stop();
 	OSMutexPost(g_mtx0);
 	SoftDelay(5);
-	GPIO1->FIOSET |= EE_WP;
+	LPC_GPIO1->FIOSET |= EE_WP;
 	return ret;
 }

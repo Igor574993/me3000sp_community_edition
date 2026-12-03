@@ -18,13 +18,9 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 #include "menu.h"
 
-typedef struct {
-	volatile uint32_t FIODIR; uint32_t r0[3];
-	volatile uint32_t FIOMASK, FIOPIN, FIOSET, FIOCLR;
-} GPIO_T;
-#define GPIO1 ((GPIO_T *)0x2009C020)
 #define LCD_BL (1 << 4)
 
 #define NAV_RESET() \
@@ -56,7 +52,7 @@ void Task06_InternalLink(void *pdata)
 	Uart2_Setup();
 	BmsCan_Init();
 	tmo = 0;
-	GPIO1->FIOCLR = LCD_BL;
+	LPC_GPIO1->FIOCLR = LCD_BL;
 	NAV_RESET();
 	if (g_sysFlags.b2.inWizard) {
 		Wizard_DateStep();
@@ -66,7 +62,7 @@ void Task06_InternalLink(void *pdata)
 		OSSemPend(g_semTask06, tmo, &err);
 		OSSemSet(g_semTask06, 0, &err2);
 		if (err != OS_TIMEOUT) {
-		GPIO1->FIOCLR = LCD_BL;
+		LPC_GPIO1->FIOCLR = LCD_BL;
 		if (g_sysFlags.b0.menuIdle)
 			g_sysFlags.b0.menuIdle = 0;
 		sel = g_menuSel;
@@ -115,14 +111,14 @@ void Task06_InternalLink(void *pdata)
 				NAV_RESET();
 				tmo = 0;
 			} else if (g_menuTimeout != 0) {
-				GPIO1->FIOSET = LCD_BL;
+				LPC_GPIO1->FIOSET = LCD_BL;
 				g_sysFlags.b0.menuIdle = 1;
 				tmo = 1000;
 			}
 		} else {
 			g_sysFlags.b0.menuIdle = 0;
-			if (GPIO1->FIOPIN & LCD_BL) {
-				GPIO1->FIOCLR = LCD_BL;
+			if (LPC_GPIO1->FIOPIN & LCD_BL) {
+				LPC_GPIO1->FIOCLR = LCD_BL;
 			} else {
 				sel = g_menuSel;
 				if (sel >= 64)

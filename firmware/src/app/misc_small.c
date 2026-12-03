@@ -13,6 +13,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/hw.h"
 #include "me3k/bms.h"
+#include "LPC17xx.h"
 
 /* 0x42E74 - write the BCD clock g_clockBcd to the RTC (registers 0..6) */
 void Rtc_WriteClock(void)
@@ -211,7 +212,7 @@ void Xm_FlushInput(void)
 /* 0x59478 - one byte to UART0 */
 void Uart0_PutByte(uint8_t c)
 {
-	Uart0_Send((void *)0x4000C000, &c, 1);
+	Uart0_Send((LPC_UART_TypeDef *)LPC_UART0, &c, 1);
 }
 
 /* 0x5948C */

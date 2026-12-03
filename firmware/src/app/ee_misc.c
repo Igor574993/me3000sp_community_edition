@@ -21,6 +21,7 @@
 #include "me3k/os.h"
 #include "me3k/fs.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
 /* 0x3E4E8 - read n bytes (FatFs may return them in pieces); 1 on error */
 uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n)
@@ -399,7 +400,7 @@ void Rs485_SendReadRegs(uint8_t addr, uint16_t reg, uint8_t *buf, uint8_t n)
 	buf[len++] = crc >> 8;
 	buf[len++] = crc;
 	OSSemSet(g_semTask07, 0, &err);
-	Uart3_Send((void *)0x4009C000, buf, len);
+	Uart3_Send((LPC_UART_TypeDef *)LPC_UART3, buf, len);
 }
 
 /* 0x4030C - load the monthly values of this year up to this month (EEPROM 0x10E + 4 * m) */

@@ -10,20 +10,16 @@
 #include "me3k/sys_flags.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
-typedef struct { uint8_t r[0x180]; volatile uint32_t RSID; } SC_T;
-typedef struct { volatile uint32_t FIODIR; uint32_t r0[3]; volatile uint32_t FIOMASK; volatile uint32_t FIOPIN; } GPIO_T;
-#define LPC_SC     ((SC_T *)0x400FC000)
-#define RSID_REG   (*(volatile uint32_t *)0x400FC180)
-#define LPC_GPIO0  ((GPIO_T *)0x2009C000)
 
 int main(void)
 {
 	uint8_t err;
 	uint8_t rsid;
-	rsid = RSID_REG;
+	rsid = LPC_SC->RSID;
 	rsid = rsid;
-	RSID_REG = LPC_SC->RSID & 0xF;
+	LPC_SC->RSID = LPC_SC->RSID & 0xF;
 	SoftDelay(50);
 	SystemInit();
 	WDT_Init(1, 1);

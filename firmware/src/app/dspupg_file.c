@@ -13,8 +13,8 @@
 #include "me3k/ui.h"
 #include "me3k/fs.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
-#define UART1 ((void *)0x40010000)
 
 /* LCD rows of the two progress texts. The Community Edition has them one row higher than
  * the original (3 and 4), to leave an empty row above its hint: see CE_Update_DrawHint in
@@ -60,7 +60,7 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 	res = f_open(&file, path, FA_READ);
 	if (res)
 		return DSPUPG_ERR_FILE;
-	Uart1_Send(UART1, pkt, 13);
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, pkt, 13);
 	while (retry < 3) {
 		if (DspUpg_RxAnswer() == 1) {
 			retry = 3;
@@ -71,15 +71,15 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 			f_close(&file);
 			return DSPUPG_ERR_NO_ANSWER;
 		}
-		Uart1_Send(UART1, pkt, 13);
+		Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, pkt, 13);
 	}
 	retry = 0;
 	if (g_dspUpgRx[1] == 2) {
 		SoftDelay(10);
-		Uart1_Send(UART1, (uint8_t *)id, 5);
+		Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, (uint8_t *)id, 5);
 		if (DspUpg_RxAnswer() != 0 && (g_dspUpgRx[1] == 1 || g_dspUpgRx[1] == 2)) {
 			SoftDelay(10);
-			Uart1_Send(UART1, (uint8_t *)k_dspUpgEof, 6);
+			Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, (uint8_t *)k_dspUpgEof, 6);
 			if (DspUpg_RxAnswer() != 0) {
 				if (path[0x13] == 'S')
 					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP2_ROW, g_txtUpdatingDsp2[g_language], 0);
@@ -146,7 +146,7 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 						sum16++;
 						g_dspUpgPacket[n + 5] = sum16;
 						while (retry <= 3) {
-							Uart1_Send(UART1, g_dspUpgPacket, n + 6);
+							Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_dspUpgPacket, n + 6);
 							if (state == 2) {
 								remain = 0;
 								f_close(&file);
@@ -181,7 +181,7 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 						HexCharsToNibbles(3, (g_dspUpgPacket[1] + 4) * 2);
 						HexPairs_ToBytes(2, 3, g_dspUpgPacket[1] + 4);
 						while (retry <= 3) {
-							Uart1_Send(UART1, g_dspUpgPacket, g_dspUpgPacket[1] + 6);
+							Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_dspUpgPacket, g_dspUpgPacket[1] + 6);
 							if (DspUpg_RxAnswer()) {
 								retry = 0;
 								remain = remain - (g_dspUpgPacket[1] + 5) * 2 - 3;

@@ -7,6 +7,7 @@
 #include "me3k/util.h"
 #include "me3k/events.h"
 #include "me3k/settings.h"
+#include "LPC17xx.h"
 
 /* 0x25040 - logic interface default: on (0x55) for these country codes when the alternate key
  * pins are fitted */
@@ -25,22 +26,13 @@ void LogicIf_Default(void)
 	LogicIf_Save();
 }
 
-typedef struct {
-	volatile uint32_t FIODIR;
-	uint32_t RESERVED0[3];
-	volatile uint32_t FIOMASK;
-	volatile uint32_t FIOPIN;
-	volatile uint32_t FIOSET;
-	volatile uint32_t FIOCLR;
-} GPIO_T;
-#define GPIO1 ((GPIO_T *)0x2009C020)
 
 /* 0x254DC - LCD reset pulse on P1.1, controller init, clear */
 void LCD_Reset(void)
 {
-	GPIO1->FIOCLR |= 1 << 1;
+	LPC_GPIO1->FIOCLR |= 1 << 1;
 	Delay1ms();
-	GPIO1->FIOSET |= 1 << 1;
+	LPC_GPIO1->FIOSET |= 1 << 1;
 	Delay1ms();
 	LCD_InitController();
 	LCD_Clear();

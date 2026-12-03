@@ -10,16 +10,8 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/fs.h"
+#include "LPC17xx.h"
 
-typedef struct {
-	volatile uint32_t FIODIR;
-	uint32_t RESERVED0[3];
-	volatile uint32_t FIOMASK;
-	volatile uint32_t FIOPIN;
-	volatile uint32_t FIOSET;
-	volatile uint32_t FIOCLR;
-} GPIO_T;
-#define GPIO0 ((GPIO_T *)0x2009C000)
 
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */
 void Menu_StartBmsUpdate(void)
@@ -52,9 +44,9 @@ void Menu_StartBmsUpdate(void)
 		return;
 	}
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdate[0][g_language], 0);
-	GPIO0->FIOCLR = 1 << 22;
-	GPIO0->FIOCLR = 1 << 8;
-	GPIO0->FIOCLR = 1 << 9;
+	LPC_GPIO0->FIOCLR = 1 << 22;
+	LPC_GPIO0->FIOCLR = 1 << 8;
+	LPC_GPIO0->FIOCLR = 1 << 9;
 	g_bmsUpdateStarted = 1;
 	err = BatUpg_FlashApp();
 	if (err == 0)

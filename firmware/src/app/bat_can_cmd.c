@@ -8,9 +8,8 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
-typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
-#define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
 void likely_BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id)
 {

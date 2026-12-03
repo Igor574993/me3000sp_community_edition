@@ -15,16 +15,8 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/fs.h"
+#include "LPC17xx.h"
 
-typedef struct {
-	volatile uint32_t FIODIR;
-	uint32_t RESERVED0[3];
-	volatile uint32_t FIOMASK;
-	volatile uint32_t FIOPIN;
-	volatile uint32_t FIOSET;
-	volatile uint32_t FIOCLR;
-} GPIO_T;
-#define GPIO0 ((GPIO_T *)0x2009C000)
 
 /* 0x272C8 - "Start Update": find ARM.hex / ARM.bin on the SD card and mark the update for the boot loader */
 /* NOT 1:1 (ArmUpdate_Start): 6 bytes: the two g_stateFlags +5 bit-3 clears use bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value, same byte; both paths continue at movw r0,#5000; bl SoftDelay, which overwrites r0 and does not read r1) */
@@ -61,9 +53,9 @@ void ArmUpdate_Start(void)
 #endif
 	EnergyStats_StampAll();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtStartUpdate[g_language], 0);
-	GPIO0->FIOCLR = 1 << 8;
-	GPIO0->FIOCLR = 1 << 22;
-	GPIO0->FIOCLR = 1 << 9;
+	LPC_GPIO0->FIOCLR = 1 << 8;
+	LPC_GPIO0->FIOCLR = 1 << 22;
+	LPC_GPIO0->FIOCLR = 1 << 9;
 	Dsp_UpdateBothFromSd();
 #ifndef __CC_ARM
 	/* Text only, no wait: a DSP that did not take its file is a common sight (see

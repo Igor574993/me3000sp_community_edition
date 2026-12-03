@@ -7,13 +7,12 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
 
 
 
 
-typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
-#define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
 
 void BmsCan_RxType5(BmsCanMsg_t m)

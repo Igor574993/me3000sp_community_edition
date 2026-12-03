@@ -6,17 +6,8 @@
 #include "me3k/clock.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
-typedef struct {
-	volatile uint32_t FIODIR;
-	uint32_t RESERVED0[3];
-	volatile uint32_t FIOMASK;
-	volatile uint32_t FIOPIN;
-	volatile uint32_t FIOSET;
-	volatile uint32_t FIOCLR;
-} GPIO_T;
-#define GPIO2 ((GPIO_T *)0x2009C040)
-#define LPC_UART1 ((void *)0x40010000)
 
 /* 0x5062C - send command 0xB2 <sub> <data> to the master DSP; 0 = sent, 0xFF = UART error */
 uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
@@ -25,7 +16,7 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 	uint32_t sum;
 	uint8_t n;
 	g_sysFlags.b1.reqDone = 0;
-	GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET |= 1 << 10;
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;
@@ -41,7 +32,7 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 	g_ilinkTx[5 + len] = sum >> 8;
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
-	n = Uart1_Send(LPC_UART1, g_ilinkTx, len);
+	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
 		return 0xFF;
 	g_sysFlags.b1.reqDone = 1;
@@ -56,7 +47,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 	uint32_t sum;
 	uint8_t n;
 	g_sysFlags.b1.reqDone = 0;
-	GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET |= 1 << 10;
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;
@@ -72,7 +63,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 	g_ilinkTx[5 + len] = sum >> 8;
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
-	n = Uart1_Send(LPC_UART1, g_ilinkTx, len);
+	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
 		return 0xFF;
 	g_sysFlags.b1.reqDone = 1;

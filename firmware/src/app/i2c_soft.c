@@ -5,16 +5,8 @@
 #include <stdint.h>
 #include "me3k/eeprom.h"
 #include "me3k/util.h"
+#include "LPC17xx.h"
 
-typedef struct {
-	volatile uint32_t FIODIR;
-	uint32_t RESERVED0[3];
-	volatile uint32_t FIOMASK;
-	volatile uint32_t FIOPIN;
-	volatile uint32_t FIOSET;
-	volatile uint32_t FIOCLR;
-} GPIO_T;
-#define GPIO0 ((GPIO_T *)0x2009C000)
 
 #define SDA (1 << 27)
 #define SCL (1 << 28)
@@ -26,12 +18,12 @@ void I2cEe_Ack(void)
 {
 	do
 	{
-		GPIO0->FIODIR |= SDA;
-		GPIO0->FIOCLR |= SDA;
+		LPC_GPIO0->FIODIR |= SDA;
+		LPC_GPIO0->FIOCLR |= SDA;
 		DELAY();
-		GPIO0->FIOSET |= SCL;
+		LPC_GPIO0->FIOSET |= SCL;
 		DELAY();
-		GPIO0->FIOCLR |= SCL;
+		LPC_GPIO0->FIOCLR |= SCL;
 		DELAY();
 	} while (0);
 }
@@ -44,14 +36,14 @@ int I2cEe_ReadByte(void)
 	{
 		mask = 0x80;
 		v = 0;
-		GPIO0->FIODIR &= ~SDA;
+		LPC_GPIO0->FIODIR &= ~SDA;
 		do
 		{
-			GPIO0->FIOSET |= SCL;
+			LPC_GPIO0->FIOSET |= SCL;
 			DELAY();
-			if (GPIO0->FIOPIN & SDA)
+			if (LPC_GPIO0->FIOPIN & SDA)
 				v |= mask;
-			GPIO0->FIOCLR |= SCL;
+			LPC_GPIO0->FIOCLR |= SCL;
 			DELAY();
 			mask >>= 1;
 		} while (mask != 0);
@@ -64,12 +56,12 @@ void I2cEe_Nack(void)
 {
 	do
 	{
-		GPIO0->FIODIR |= SDA;
-		GPIO0->FIOSET |= SDA;
+		LPC_GPIO0->FIODIR |= SDA;
+		LPC_GPIO0->FIOSET |= SDA;
 		DELAY();
-		GPIO0->FIOSET |= SCL;
+		LPC_GPIO0->FIOSET |= SCL;
 		DELAY();
-		GPIO0->FIOCLR |= SCL;
+		LPC_GPIO0->FIOCLR |= SCL;
 		DELAY();
 	} while (0);
 }
@@ -80,26 +72,26 @@ int I2cEe_WriteByte(uint8_t b)
 	do
 	{
 		int mask = 0x80, d = b;
-		GPIO0->FIODIR |= SDA;
+		LPC_GPIO0->FIODIR |= SDA;
 		do
 		{
 			if (mask & d)
-				GPIO0->FIOSET |= SDA;
+				LPC_GPIO0->FIOSET |= SDA;
 			else
-				GPIO0->FIOCLR |= SDA;
+				LPC_GPIO0->FIOCLR |= SDA;
 			DELAY();
-			GPIO0->FIOSET |= SCL;
+			LPC_GPIO0->FIOSET |= SCL;
 			DELAY();
-			GPIO0->FIOCLR |= SCL;
+			LPC_GPIO0->FIOCLR |= SCL;
 			mask >>= 1;
 		} while (mask != 0);
-		GPIO0->FIODIR &= ~SDA;
+		LPC_GPIO0->FIODIR &= ~SDA;
 		DELAY();
-		GPIO0->FIOSET |= SCL;
+		LPC_GPIO0->FIOSET |= SCL;
 		DELAY();
-		GPIO0->FIOPIN;
+		LPC_GPIO0->FIOPIN;
 		d = 0;
-		GPIO0->FIOCLR |= SCL;
+		LPC_GPIO0->FIOCLR |= SCL;
 		return d;
 	} while (0);
 }
@@ -109,15 +101,15 @@ void I2cEe_Start(void)
 {
 	do
 	{
-		GPIO0->FIODIR |= SCL;
-		GPIO0->FIODIR |= SDA;
-		GPIO0->FIOSET |= SDA;
+		LPC_GPIO0->FIODIR |= SCL;
+		LPC_GPIO0->FIODIR |= SDA;
+		LPC_GPIO0->FIOSET |= SDA;
 		DELAY();
-		GPIO0->FIOSET |= SCL;
+		LPC_GPIO0->FIOSET |= SCL;
 		DELAY();
-		GPIO0->FIOCLR |= SDA;
+		LPC_GPIO0->FIOCLR |= SDA;
 		DELAY();
-		GPIO0->FIOCLR |= SCL;
+		LPC_GPIO0->FIOCLR |= SCL;
 		DELAY();
 	} while (0);
 }
@@ -127,14 +119,14 @@ void I2cEe_Stop(void)
 {
 	do
 	{
-		GPIO0->FIODIR |= SDA;
-		GPIO0->FIOCLR |= SCL;
+		LPC_GPIO0->FIODIR |= SDA;
+		LPC_GPIO0->FIOCLR |= SCL;
 		DELAY();
-		GPIO0->FIOCLR |= SDA;
+		LPC_GPIO0->FIOCLR |= SDA;
 		DELAY();
-		GPIO0->FIOSET |= SCL;
+		LPC_GPIO0->FIOSET |= SCL;
 		DELAY();
-		GPIO0->FIOSET |= SDA;
+		LPC_GPIO0->FIOSET |= SDA;
 		DELAY();
 	} while (0);
 }

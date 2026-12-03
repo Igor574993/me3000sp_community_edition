@@ -24,12 +24,10 @@
 #include "me3k/os.h"
 #include "me3k/as_built.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 ME3K_AS_BUILT(void, OSSemPend_tmo32, OSSemPend, (OS_EVENT *pevent, uint32_t timeout, uint8_t *err));   /* defined
  * with a uint16_t timeout; this file passes its uint32_t tmo whole; see me3k/as_built.h */
 
-typedef struct { volatile uint32_t FIODIR; uint32_t r0[3]; volatile uint32_t FIOMASK, FIOPIN, FIOSET, FIOCLR; } GPIO_T;
-#define GPIO2 ((GPIO_T *)0x2009C040)
-#define UART1 ((void *)0x40010000)
 
 #define PUT16(k, v) d[k] = (v) >> 8; d[k + 1] = (v)
 
@@ -67,7 +65,7 @@ uint8_t ILink_Exchange(void)
 	OSMutexPost(g_mtxInternalLink);
 	tmo = 100;
 	Uart1_FlushRx();
-	GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET |= 1 << 10;
 	if (g_invStatus.armFaults.bmsCommFault) {
 #ifndef __CC_ARM
 		/* Changed in the Community Edition. The original answers a battery communication fault
@@ -180,7 +178,7 @@ uint8_t ILink_Exchange(void)
 	g_ilinkTx[5 + len] = sum >> 8;
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
-	Uart1_Send(UART1, g_ilinkTx, len);
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	for (len = 0; len < 0x8A; len++) {
 		OSSemPend_tmo32(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
@@ -190,7 +188,7 @@ uint8_t ILink_Exchange(void)
 		}
 	}
 	g_sysFlags.b0.dspReplied = 1;
-	Uart1_Read(UART1, g_ilinkRx, 0x8A);
+	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 0x8A);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x20) {
 		g_sysFlags.b0.busy = 0;
 		return 1;

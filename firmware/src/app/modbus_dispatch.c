@@ -7,6 +7,7 @@
 #include "me3k/modbus.h"
 #include "me3k/hw.h"
 #include "me3k/energy.h"
+#include "LPC17xx.h"
 
 typedef uint8_t (*Handler)(uint8_t *rx, uint8_t *tx);
 
@@ -101,7 +102,7 @@ uint8_t Rs485_HandleFrame(void)
 	memset(g_rs485TxBuf, 0, 200);
 	g_rs485ReplyLen = Modbus_SlaveDispatch(g_rs485RxBuf, g_rs485TxBuf);
 	if (g_rs485ReplyLen != 0xFF && g_rs485ReplyLen != 0 && g_modbusNoReply == 0)
-		Uart3_Send((void *)0x4009C000, g_rs485TxBuf, g_rs485ReplyLen);
+		Uart3_Send((LPC_UART_TypeDef *)LPC_UART3, g_rs485TxBuf, g_rs485ReplyLen);
 	g_passive.remoteAlive = 1;
 	return 0;
 }

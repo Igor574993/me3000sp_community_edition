@@ -9,13 +9,10 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
-
-typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
-#define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
+#include "LPC17xx.h"
 
 
-typedef struct LPC_CANAF_TypeDef LPC_CANAF_TypeDef;
-#define LPC_CANAF ((LPC_CANAF_TypeDef *)0x4003C000)
+
 
 /* 0x0001B004: battery CAN (CAN2) start-up: 250 kbit/s for battery type 3, else 500 kbit/s; acceptance
  * filter bypassed (all frames received); the RX interrupt only once g_canStarted is set. */

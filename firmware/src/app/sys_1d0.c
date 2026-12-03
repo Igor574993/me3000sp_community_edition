@@ -7,6 +7,7 @@
 #include "me3k/ui.h"
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 /* 0x1D0EC - one text line with a 4-digit number and '%' (glyph 0x25), then next row */
 void LCD_PctLine(void)
@@ -22,15 +23,13 @@ void LCD_PctLine(void)
 	g_msgRow++;
 }
 
-typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; } NVIC_T;
-#define NVIC ((NVIC_T *)0xE000E100)
 
 /* CMSIS 5 style __NVIC_DisableIRQ (inlined even at -O0) */
 static __inline void NVIC_DisableIRQ(int IRQn)
 {
 	if ((int32_t)(IRQn) >= 0)
 	{
-		NVIC->ICER[(((uint32_t)(int32_t)IRQn) >> 5UL)] = (uint32_t)(1UL << (((uint32_t)(int32_t)IRQn) & 0x1FUL));
+		NVIC_ENABLE->ICER[(((uint32_t)(int32_t)IRQn) >> 5UL)] = (uint32_t)(1UL << (((uint32_t)(int32_t)IRQn) & 0x1FUL));
 		__dsb(0xF);
 		__isb(0xF);
 	}

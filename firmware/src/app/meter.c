@@ -132,8 +132,6 @@ void Meter_SetProtocol(void)
 	g_stateFlags.meterTmo = 5;
 }
 
-typedef struct { volatile uint32_t ISER[8]; } NVIC_T;
-#define NVIC ((NVIC_T *)(0xE000E000UL + 0x0100UL))
 
 /* CMSIS 5 __NVIC_EnableIRQ (inlined at -O0; __COMPILER_BARRIER = __schedule_barrier) */
 static __inline void NVIC_EnableIRQ(int IRQn)
@@ -141,7 +139,7 @@ static __inline void NVIC_EnableIRQ(int IRQn)
 	if ((int32_t)(IRQn) >= 0)
 	{
 		__schedule_barrier();
-		NVIC->ISER[(((uint32_t)IRQn) >> 5UL)] = (uint32_t)(1UL << (((uint32_t)IRQn) & 0x1FUL));
+		NVIC_ENABLE->ISER[(((uint32_t)IRQn) >> 5UL)] = (uint32_t)(1UL << (((uint32_t)IRQn) & 0x1FUL));
 		__schedule_barrier();
 	}
 }
@@ -223,7 +221,7 @@ uint8_t Meter_Probe(void)
 	buf[len++] = crc >> 8;
 	buf[len++] = crc;
 	OSSemSet(g_semTask07, 0, &err);
-	Uart3_Send((void *)0x4009C000, buf, len);
+	Uart3_Send((void *)0x4009C000, buf, len);   /* LPC_UART3: this file defines NVIC_EnableIRQ itself and cannot include LPC17xx.h */
 	OSTimeDly(15);
 	memset(g_rs485RxBuf, 0, 150);
 	len = Rs485_CollectRx(g_rs485RxBuf);

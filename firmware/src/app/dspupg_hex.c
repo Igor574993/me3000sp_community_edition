@@ -6,6 +6,7 @@
 #include "me3k/util.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "LPC17xx.h"
 
 uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 {
@@ -70,7 +71,7 @@ uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 		sum = sum + 1;
 		g_dspUpgPacket[n + 5] = sum;
 		while (tries <= 3) {
-			Uart1_Send((void *)0x40010000, g_dspUpgPacket, n + 6);
+			Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_dspUpgPacket, n + 6);
 			if (DspUpg_RxAnswer()) {
 				tries = 0;
 				if (g_dspUpgState == 2) {
@@ -122,7 +123,7 @@ uint8_t DspUpg_Start(const uint8_t *id)
 	sum = ByteSum(buf + 2, 9);
 	buf[11] = sum;
 	buf[12] = sum >> 8;
-	Uart1_Send((void *)0x40010000, buf, 13);
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, buf, 13);
 	while (tries < 3) {
 		r = DspUpg_RxAnswer();
 		if (r == 1) {
@@ -133,21 +134,21 @@ uint8_t DspUpg_Start(const uint8_t *id)
 		tries++;
 		if (tries >= 3)
 			return 2;
-		Uart1_Send((void *)0x40010000, buf, 13);
+		Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, buf, 13);
 	}
 	__nop();
 	tries = 0;
 	if (g_dspUpgRx[1] != 2)
 		return 4;
 	DelayLoop(100);
-	Uart1_Send((void *)0x40010000, (uint8_t *)id, 5);
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, (uint8_t *)id, 5);
 	OSSemPend(g_semInternalLinkRx, tmo, &err);
 	if (DspUpg_RxAnswer() == 0)
 		return 4;
 	if (g_dspUpgRx[1] != 1 && g_dspUpgRx[1] != 2)
 		return 4;
 	DelayLoop(10000);
-	Uart1_Send((void *)0x40010000, (uint8_t *)k_dspUpgEof, 6);
+	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, (uint8_t *)k_dspUpgEof, 6);
 	if (DspUpg_RxAnswer() == 0)
 		return 4;
 	return 0;
