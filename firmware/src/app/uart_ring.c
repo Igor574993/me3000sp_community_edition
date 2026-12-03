@@ -18,7 +18,6 @@
 #define __BUF_INCR(bufidx)	(bufidx=(bufidx+1)&__BUF_MASK)
 
 
-extern __IO FlagStatus g_uart0TxIntStat;       /* 0x2007C1EC UART1 TxIntStat */
 
 #define rb g_uart1Ring
 #define TxIntStat g_uart0TxIntStat
@@ -175,7 +174,6 @@ void Uart1_Setup(void)
 #undef TxIntStat
 
 /* UART3 = RS485 (Modbus): P2.13 is the driver enable */
-extern __IO FlagStatus g_uart1TxIntStat;   /* 0x10000001 */
 #define rb g_uart3Ring
 #define TxIntStat g_uart1TxIntStat
 
@@ -317,7 +315,6 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 #undef TxIntStat
 
 /* UART0: posts g_uart0Timeout when the transmit is complete */
-extern __IO FlagStatus g_uart3TxIntStat;   /* 0x2007C1FA */
 #define rb g_uart0Ring
 #define TxIntStat g_uart3TxIntStat
 

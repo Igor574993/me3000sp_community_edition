@@ -52,6 +52,11 @@ uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 uint32_t CAN_ReceiveMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 uint32_t CAN_IntGetStatus(LPC_CAN_TypeDef *CANx);
 uint32_t CAN_GetCTRLStatus(LPC_CAN_TypeDef *CANx, uint32_t arg);
+#ifdef LPC_TYPES_H
+/* the UART drivers' "transmit interrupt active" flags (src/app/uart_ring.c, uart2.c) */
+extern __IO FlagStatus g_uart0TxIntStat, g_uart1TxIntStat, g_uart2TxIntStat, g_uart3TxIntStat;
+#endif
+
 #endif
 #ifndef __LPC17XX_TIMER_H_
 void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);

@@ -141,4 +141,7 @@ extern uint8_t g_bcdScratch[4];   /* 0x10000E38 BCD digits scratch (BinToBcd16 o
 extern uint8_t g_hexText[];   /* 0x100053EE */
 extern Timeout_t g_uart0Timeout;   /* 0x2007E868 UART0 transmit time-out */
 
+/* the C library's sprintf under its armcc name (placed by gcc/gen/symbols.ld) */
+int __2sprintf(char *buf, const char *fmt, ...);
+
 #endif

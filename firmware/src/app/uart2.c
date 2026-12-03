@@ -29,7 +29,6 @@
 #define UART_CBS_ERR        3
 
 
-extern __IO FlagStatus g_uart2TxIntStat; /* 0x100003FE */
 
 
 /* 0x0004DECC - RX callback: drain the FIFO into the ring buffer, then wake the reader. */

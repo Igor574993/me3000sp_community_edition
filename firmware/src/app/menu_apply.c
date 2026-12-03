@@ -780,7 +780,7 @@ void TouEdit_DrawRows(void)
 		}
 	}
 }
-extern int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active now */
+int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active now */
 
 #define TOU_FIELD(i, mode) \
 	if (k_touEditFields[i].unit) \

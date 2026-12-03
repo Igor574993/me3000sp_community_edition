@@ -16,6 +16,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/events.h"
+#include "me3k/os.h"
 #include "menu.h"
 ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
@@ -23,7 +24,6 @@ ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* b
 #define u16 uint16_t
 #define u32 uint32_t
 
-void __svc(0) OS_Svc(int op);
 typedef void (*Fn_t)(void);
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Step): same size; bic-r1 bit-clear shape of g_stateFlags in the original (five clears); everything else identical */

@@ -44,4 +44,7 @@ extern FILINFO_t g_bmsFileInfo;  /* 0x10005CD8 the BMS update file found */
 /* src/app/ee_misc.c: read n bytes of an open file into buf; 0 = all of them */
 uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n);
 
+/* src/app/diskio.c: the SD card's status (STA_NOINIT ...), DSTATUS there */
+extern uint8_t Stat;                    /* 0x10000878 */
+
 #endif

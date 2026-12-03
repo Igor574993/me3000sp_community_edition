@@ -6,12 +6,12 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-void __svc(0) OS_Svc(int op);
 
 /* 0x2595C - auto test run: write the report header, read the DSP protection limits (blocks
  * 0x30..0x32), write the test limits, take the trip thresholds for the report and install the

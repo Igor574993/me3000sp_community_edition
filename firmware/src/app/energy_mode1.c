@@ -7,19 +7,20 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
+#include "me3k/as_built.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
-extern int Tou_ActivePower(u8 a, BcdTime8_t t, u16 x);
+ME3K_AS_BUILT(int, Tou_ActivePower_bcd8, Tou_ActivePower, (u8 a, BcdTime8_t t, u16 x));   /* defined (uint8_t, Clock7_t, int); the caller passes 8 clock bytes and a uint16_t; see me3k/as_built.h */
 
 /* 0x4F978 */
 void EnergyMode_1(void)
 {
 	int p;
-	p = Tou_ActivePower(0, *(BcdTime8_t *)g_clockBcd, g_invStatus.soc);
+	p = Tou_ActivePower_bcd8(0, *(BcdTime8_t *)g_clockBcd, g_invStatus.soc);
 	if (p < 0) {
 		if (g_unk_2007c1b2 == 1) {
 			EnergyMode_0();

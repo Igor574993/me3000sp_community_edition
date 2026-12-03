@@ -14,7 +14,6 @@ typedef struct { volatile uint32_t CPUID, ICSR, VTOR, AIRCR, SCR, CCR; volatile 
 #define SCB  ((SCB_T *)(0xE000E000UL + 0x0D00UL))
 #define __NVIC_PRIO_BITS 5
 
-void __svc(0) OS_Svc(int op);
 
 static __inline void __NVIC_SetPriority(int32_t IRQn, uint32_t priority)
 {

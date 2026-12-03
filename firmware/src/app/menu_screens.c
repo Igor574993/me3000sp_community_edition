@@ -13,6 +13,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 
@@ -164,7 +165,6 @@ void Menu_EnergyStat(void)
 }
 
 /* uC/OS-II critical section through the SVC handler: 2 = enter, 3 = exit */
-void __svc(0) OS_Svc(int op);
 
 
 /* home screen (energy-flow picture); Back -> Menu_Main via Home_Back */

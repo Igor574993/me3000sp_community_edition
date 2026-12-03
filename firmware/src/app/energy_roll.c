@@ -9,13 +9,14 @@
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
 #include "me3k/util.h"
+#include "me3k/as_built.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 typedef struct { u16 y, m, d, dow; } Date_t;
-extern int Days_Between(Date_t a, Date_t b);
+ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* defined uint16_t (Hms_t, Hms_t); see me3k/as_built.h */
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])
 #define BIN(x) (((x) & 0x0F) + ((x) >> 4) * 10)
@@ -77,7 +78,7 @@ void EnergyStats_RollOver(u32 last)
 		prev.m = BIN(t[5]);
 		prev.d = BIN(t[4]);
 		prev.dow = Bcd_DayOfWeek(t[6], t[5], t[4]);
-		days = Days_Between(prev, now);
+		days = Days_Between_date(prev, now);
 		if ((days > 0 && prev.dow > now.dow) || days > 6) {
 			CLEAR(10);
 			SAVE(10, 0x2228);

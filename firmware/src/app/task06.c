@@ -17,6 +17,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 #include "menu.h"
 
 #define u8  uint8_t
@@ -36,7 +37,6 @@ typedef struct {
 	do { g_navSel.depth = 0; } while (0); \
 	do { g_navScr.depth = 0; } while (0)
 
-extern void WDT_Feed(void);
 
 /* NO BIN MATCH, SAME EFFECT (Task06_InternalLink): same size; registers of tmo / r swapped (original tmo r5, r r6) and one bic-r1 bit clear */
 void Task06_InternalLink(void *pdata)

@@ -5,6 +5,7 @@
 #include "me3k/energy.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/as_built.h"
 
 
 
@@ -20,7 +21,7 @@ void PassiveCtrl_Snapshot(void)
 	g_passiveSnap.sp10A = g_passive.sp10A;
 }
 
-extern uint32_t Clock_ToTimeT(void);
+ME3K_AS_BUILT(uint32_t, Clock_ToTimeT_u32, Clock_ToTimeT, (void));   /* defined returning time_t; see me3k/as_built.h */
 
 /* 0x344BC - passive control state: 0 = auto (mode 7), 1 = band sp106..sp10A, 2 = time window:
  * before sp118 band sp10C..sp110, until sp118 + sp11A band sp112..sp116, after that restore the
@@ -35,7 +36,7 @@ void PassiveCtrl_Apply(void)
 	} else if (g_passive.ctrlState == 2) {
 		if (g_stateFlags.b1.day)
 			return;
-		t = Clock_ToTimeT();
+		t = Clock_ToTimeT_u32();
 		if (g_passive.sp118 > t) {
 			g_passive.mode = PASSIVE_MODE_BAND;
 			Passive_ClampPower(g_invStatus.pvPower, g_invStatus.loadPower, g_passive.sp10C, g_passive.sp10E, g_passive.sp110);

@@ -5,6 +5,7 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/lcd.h"
+#include <string.h>
 #include "me3k/util.h"
 #include "me3k/as_built.h"
 #include "me3k/settings.h"
@@ -20,8 +21,6 @@ ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp,
 #define u32 uint32_t
 
 
-extern int memcmp(const void *a, const void *b, unsigned int n);
-extern int __2sprintf(char *buf, const char *fmt, ...);
 
 
 /* 0x1AA80 */

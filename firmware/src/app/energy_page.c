@@ -27,7 +27,7 @@ typedef struct {
 	u16 pct2;   /* +0x24 */
 } Ratio_t;
 typedef struct { int v[10]; } EPeriod_t;
-extern void Ratio_Calc(Ratio_t *r, EPeriod_t q);
+ME3K_AS_BUILT(void, Ratio_Calc_period, Ratio_Calc, (Ratio_t *r, EPeriod_t q));   /* defined with a RatioIn_t q (the same 40 bytes' first six words); see me3k/as_built.h */
 
 
 #define CAL(p, i) e[p].v[i] = g_energyStatsInt[p][i] * g_energyCalib[i] / 100
@@ -70,7 +70,7 @@ void Energy_DrawPage(u8 page)
 	}
 	for (i = 0; i < 12; i++)
 		s[i] = txt[i];
-	Ratio_Calc(&r, e[page]);
+	Ratio_Calc_period(&r, e[page]);
 	Energy_FormatKwh(r.tot1, s[0]);
 	Energy_FormatKwh(r.rest1, s[1]);
 	Pct_Format(r.inv1, s[2]);

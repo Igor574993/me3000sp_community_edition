@@ -2,6 +2,7 @@
  * alphabetical order: initialize, ioctl, read, status, write). */
 #include <stdint.h>
 #include "me3k/events.h"
+#include "me3k/fs.h"
 
 typedef uint8_t  BYTE;
 typedef uint16_t WORD;
@@ -25,7 +26,6 @@ typedef enum {
 #define CTRL_ERASE_SECTOR   4
 
 
-extern DSTATUS Stat;                       /* 0x10000878 */
 
 /* 0x00054170 */
 DSTATUS disk_initialize(BYTE drv)

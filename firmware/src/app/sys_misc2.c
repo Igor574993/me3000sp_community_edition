@@ -12,12 +12,12 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 #include "me3k/fs.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-void __svc(0) OS_Svc(int op);
 #define OS_ENTER_CRITICAL() OS_Svc(2)
 #define OS_EXIT_CRITICAL()  OS_Svc(3)
 

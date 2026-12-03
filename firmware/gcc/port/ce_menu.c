@@ -38,8 +38,6 @@
 #include "me3k/as_built.h"
 #include "me3k/os.h"
 #include "me3k/fs.h"
-#include "me3k/system.h"
-#include "me3k/os.h"
 ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
  * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
@@ -520,8 +518,8 @@ static const uint16_t k_pylIds[PF_COUNT] = {
 /* The same objects as halfwords, with no declared size: for members far behind the few that
  * the declarations here name (reading past a declared end is undefined behaviour). Both start
  * at an even address. The argument of the macros is the byte offset of the member. */
-extern const volatile uint16_t g_bmsHw[] __asm__("g_bms");
-extern const volatile uint16_t g_invStatusHw[] __asm__("g_invStatus");
+ME3K_AS_BUILT_DATA(const volatile uint16_t, g_bmsHw[], g_bms);
+ME3K_AS_BUILT_DATA(const volatile uint16_t, g_invStatusHw[], g_invStatus);
 #define BMS_U16(o)  (g_bmsHw[(o) / 2])
 #define STAT_U16(o) (g_invStatusHw[(o) / 2])
 
@@ -1265,7 +1263,6 @@ static void CE_Timing_RepairAfterUpdate(void)
  *   access in the middle of this one. Interrupts stay on. */
 #define CE_EVLOG_ADDR 0x3E20
 
-extern void OS_Svc(int op);                  /* 2 = enter critical, 3 = leave */
 
 static volatile uint8_t s_evLogOn;
 static volatile uint16_t s_evLogLines;       /* lines written since the start */
