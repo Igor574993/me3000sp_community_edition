@@ -193,7 +193,7 @@ The logic is `emu/rs485client.py` (no GUI): `selftest.py` uses it as well.
   +0x46 bit 6, logs event 0x34 "LiBat_Com_Err" and lights the red LED. It also passes that status
   byte to the DSP. The stub then stops battery power and reports state 6 (Fault); what the real
   DSP reports there is an assumption.
-* `likely_NightlyBootJump` (TIMER3, every 600 x 0.25 s = 150 s): once per day (flag in EEPROM
+* `DailyRestart_Check` (TIMER3, every 600 x 0.25 s = 150 s): once per day (flag in EEPROM
   0x130A, re-armed 00:00-00:04), if the state is 0 Wait, 6 Fault or 7 Permanent fault, the
   firmware writes 0x55 to EEPROM 0x2000/0x6000 and jumps to the bootloader. The emulator has a
   stand-in bootloader at flash 0 that restarts the board (EEPROM, RTC, battery and plant settings

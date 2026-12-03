@@ -83,7 +83,7 @@ void name(void) \
 }
 
 extern u8 g_ctDirection, g_logicIf, g_epsMode, g_sofarFc44Value, g_forceChargeEn, g_qvTime;   /* 0x2007C0EB */
-extern u8 g_wizardDone, maybe_g_nightlyJumpDone, g_forceChargeDue, g_versionEe16[4];   /* 0x2007C152 0x2007C17E 0x2007C0F8 0x2007C102 */
+extern u8 g_wizardDone, g_dailyRestartDone, g_forceChargeDue, g_versionEe16[4];   /* 0x2007C152 0x2007C17E 0x2007C0F8 0x2007C102 */
 extern u16 g_cmd104Value;
 extern void CtDirection_Save(void);
 extern void LogicIf_Save(void);
@@ -104,7 +104,7 @@ EE_LOAD(Ee_Load2A, g_sofarFc44Value, 0x2A, g_sofarFc44Value > 15 || g_sofarFc44V
 EE_LOAD(ForceChargeEn_Load, g_forceChargeEn, 0x13BB, g_forceChargeEn != SETTING_ON && g_forceChargeEn != SETTING_OFF, ForceChargeEn_Default())
 EE_LOAD(QvTime_Load, g_qvTime, 0x3D, g_qvTime > 30, QvTime_Default())
 EE_LOAD(Ee_Load33, g_wizardDone, 0x33, g_wizardDone != 0 && g_wizardDone != 0x55, (g_wizardDone = 0, Ee_Save33()))
-EE_LOAD(Ee_Load130A, maybe_g_nightlyJumpDone, 0x130A, maybe_g_nightlyJumpDone > 1, (maybe_g_nightlyJumpDone = 1, Ee_Save130A()))
+EE_LOAD(Ee_Load130A, g_dailyRestartDone, 0x130A, g_dailyRestartDone > 1, (g_dailyRestartDone = 1, Ee_Save130A()))
 EE_LOAD(Ee_Load13BC, g_forceChargeDue, 0x13BC, g_forceChargeDue != 0 && g_forceChargeDue != 1, Ee_Default13A0())
 EE_LOAD_RC(Ee_Load16, g_versionEe16, 0x16, Ee16_Default())
 EE_LOAD_RC(Cmd104Value_Load, g_cmd104Value, 0x1398, Cmd104Value_Default())

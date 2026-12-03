@@ -743,26 +743,29 @@ void Pcf8563_ReadTime(BcdTime7_t *out)
 
 extern void maybe_Rtc_WriteCtrl89(void), maybe_Rtc_WriteSignature(void);   /* 0x24EE8 0x24E88 */
 
-extern u16 g_nightlyJumpTicks;   /* 0x2007C1B4 */
-extern u8 maybe_g_nightlyJumpDone, g_armUpdateFlag;   /* 0x2007C152 0x2007C0A2 */
+extern u16 g_dailyRestartTicks;   /* 0x2007C1B4 */
+extern u8 g_dailyRestartDone, g_armUpdateFlag;   /* 0x2007C152 0x2007C0A2 */
 
 extern void Ee_Save130A(void), Ee_Save13A0(void);
 
-/* 0x3AC5C - every 600 calls: outside 00:00..00:04, once per day (maybe_g_nightlyJumpDone), when the
- * inverter state is 0, 6 or 7, save, mark the update request (EEPROM 0x2000 = 0x55) and jump to
- * the bootloader; inside that window re-arm */
-void likely_NightlyBootJump(void)
+/* 0x3AC5C - Sofar's daily restart of the controller. Every 600 calls (TIMER3, 0.25 s: 150 s):
+ * outside 00:00..00:04, once per day (g_dailyRestartDone), the first time the inverter state is
+ * 0 Wait, 6 Fault or 7 Permanent fault: save the two flags, write 0x55 to EEPROM 0x2000 (the
+ * normal value, no update) and jump to the boot loader, which starts the firmware again. Inside
+ * 00:00..00:04 the flag is re-armed. The energy counters are not saved here (Reboot Device and
+ * the update do it). Seen on an inverter: a restart at 05:17 in Wait at the top of a charge. */
+void DailyRestart_Check(void)
 {
 	if (g_stateFlags.b5.f3)
 		return;
-	g_nightlyJumpTicks++;
-	if (g_nightlyJumpTicks < 600)
+	g_dailyRestartTicks++;
+	if (g_dailyRestartTicks < 600)
 		return;
-	g_nightlyJumpTicks = 0;
+	g_dailyRestartTicks = 0;
 	if (g_clockBcd[2] != 0 || g_clockBcd[1] >= 5) {
-		if (maybe_g_nightlyJumpDone == 0) {
+		if (g_dailyRestartDone == 0) {
 			if (g_invStatus.u0.w0 == 0 || g_invStatus.u0.w0 == 6 || g_invStatus.u0.w0 == 7) {
-				maybe_g_nightlyJumpDone = 1;
+				g_dailyRestartDone = 1;
 				Ee_Save130A();
 				Ee_Save13A0();
 				Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
@@ -775,8 +778,8 @@ void likely_NightlyBootJump(void)
 			}
 		}
 	} else {
-		if (maybe_g_nightlyJumpDone) {
-			maybe_g_nightlyJumpDone = 0;
+		if (g_dailyRestartDone) {
+			g_dailyRestartDone = 0;
 			Ee_Save130A();
 		}
 	}

@@ -16,7 +16,7 @@ extern void EventList_Open2(void);   /* 0x2D460 */
 extern void likely_Wizard_NumScreen(void);
 extern void DateEdit_Open(void);
 extern void Menu_CountryList(void);
-extern void likely_NightlyBootJump(void);
+extern void DailyRestart_Check(void);
 extern void likely_IdleBootJump(void);
 extern void I2cRtc_Start(void);
 extern void I2cRtc_Stop(void);
@@ -107,7 +107,7 @@ void Timer3_Jobs(void)
 	WDT_Feed();
 	maybe_ExtWatchdog_Poll();
 	likely_IdleBootJump();
-	likely_NightlyBootJump();
+	DailyRestart_Check();
 }
 
 /* 0x42850 */

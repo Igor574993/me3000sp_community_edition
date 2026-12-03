@@ -822,7 +822,7 @@ def timing(image):
     ee, _, _ = base_eeprom(image)
     m = machine(image, ee)
     run(m, 20)
-    m.mem.write8(_sym(m, "maybe_g_nightlyJumpDone"), 1)          # Sofar's daily restart in standby: done today
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)          # Sofar's daily restart in standby: done today
     menu, win = _sym(m, "CE_TmMenu") & ~1, _sym(m, "CE_TmWin") & ~1
     check("Timing: Work Mode Set has the Timing Mode line", _tm_open(m))
     check("Timing: a new inverter's windows (10:30 - 10:30) are refused when selected; the reason shows",
@@ -893,7 +893,7 @@ def timing(image):
     check("Timing: after Reboot Device the windows, ON/OFF and the work mode are unchanged",
           found and m.reboots == r0 + 1 and _tm(m) == want, (found, m.reboots, _tm(m)))
     # the energy manager: a window that is OFF is no window (standby), Sofar would discharge at its power
-    m.mem.write8(_sym(m, "maybe_g_nightlyJumpDone"), 1)
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
     now = m.mem.read8(_sym(m, "g_clockBcd") + 2) << 8 | m.mem.read8(_sym(m, "g_clockBcd") + 1)
     for i, v in enumerate([0x0100, 0x0200, 1000, now, 0x2359, 800]):
         m.mem.write16(_sym(m, "g_timingCfg") + 6 * i, v)

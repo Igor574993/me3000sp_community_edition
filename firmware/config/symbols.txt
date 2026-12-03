@@ -614,7 +614,7 @@
 0x3A60C EnergyMode_Passive code   # storage mode 3
 0x3A620 EnergyMode_PassiveApply code
 0x3A6D0 Sofar_ExecPassiveCmd code   # cmds 0x100..0x10D (standby/discharge/charge/auto...), 0x10E/0x116 limit +-3000 W, 0x2201 heartbeat
-0x3AC5C likely_NightlyBootJump code   # after midnight window, state 0/6/7: jump to bootloader once a day
+0x3AC5C DailyRestart_Check code   # after midnight window, state 0/6/7: jump to bootloader once a day
 0x3AD20 RunTime69_Tick code   # clone of RunTime_Tick
 0x3AD58 RunTime69_Save code   # save g_runTime69 to EEPROM 0x69 (clone of RunTime_Save)
 0x3AD9C RunClock_TickSecond code
@@ -1564,7 +1564,7 @@
 0x2007C0F8 g_wizardDone data   # 0x55 = setup wizard done, EEPROM 0x33
 0x2007C0F6 g_sofarFc47Value data   # u16 <= 500 or 0xAAAA set by FC 0x47, read by FC 0x48 (only stored); EEPROM 0x2E
 0x2007C0A3 g_sofarFc36Value data   # u8 0..2 or 0xAA set by FC 0x36, read by FC 0x35 (only stored); EEPROM 0x27
-0x2007C152 maybe_g_nightlyJumpDone data   # 1 = the once-a-day bootloader jump is done; re-armed 00:00..00:04; EEPROM 0x130A
+0x2007C152 g_dailyRestartDone data   # 1 = the once-a-day bootloader jump is done; re-armed 00:00..00:04; EEPROM 0x130A
 0x2007C17E g_forceChargeDue data   # 1 after 43200 minutes (30 days) below 95 % SOC; EEPROM 0x13BC
 0x2007C0FB g_countryValid data   # u8 0xA5 = country code set, EEPROM 0x37
 0x2007C110 g_yearRecIdx data   # yearly record ring index 0..19, EEPROM 0x13E
@@ -1986,7 +1986,7 @@
 0x2007C1B3 g_storageModePrev data
 0x10005452 g_dspUpgRx data
 0x100050C0 g_dspCmdQueue data
-0x2007C1B4 g_nightlyJumpTicks data
+0x2007C1B4 g_dailyRestartTicks data
 0x2007C1B2 g_unk_2007c1b2 data
 0x59EB4 k_daysInMonth data   # days per month (BCD)
 0x2007C0AD g_clockSaved data   # copy of the BCD clock taken when the date editor opens

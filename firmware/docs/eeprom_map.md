@@ -54,7 +54,7 @@
 | 0x1304 | 2 | sp sp->g_antiRefluxEn/g_hardRefluxEn | m | AntiReflux_Load | AntiReflux_SaveAll |  |
 | 0x1306 | 1 | &g_hardRefluxEn | m | AntiReflux_Load | AntiReflux_SaveAll |  |
 | 0x1307 | 1 | &g_meterCtrl | m | AntiReflux_Load | AntiReflux_SaveAll |  |
-| 0x130A | 1 | &maybe_g_nightlyJumpDone | m | Ee_Load130A | Ee_Save130A |  |
+| 0x130A | 1 | &g_dailyRestartDone | m | Ee_Load130A | Ee_Save130A |  |
 | 0x130B | 2 | sp sp->g_ctpvScale | m | CtpvScale_Load | CtpvScale_Save |  |
 | 0x130D | 4 | &g_peakShave | m | PeakShave_Load | PeakShave_Save | Auto Mode / ClearProd / ClearEvents |
 | 0x1311 | 1 | &g_ctDirection | m | CtDirection_Load | CtDirection_Save |  |
@@ -125,7 +125,7 @@
 | 0x13FC | 1 | &g_pccCfg+0x43 @100016FF | m | Pcc_LoadAll | Pcc_SaveTime7 |  |
 | 0x13FD | 1 | &g_pccCfg+0x42 @100016FE | m | Pcc_LoadAll | Pcc_SaveTime7 |  |
 | 0x13FE | 1 | &g_pccCfg+0x50 @1000170C | m | Pcc_LoadAll | Pcc_Save13FE |  |
-| 0x2000 | 1 | &g_armUpdateFlag | m | Settings_LoadAll,likely_NightlyBootJump | ArmUpdate_Start,FwUpdate_Xmodem,Settings_LoadAll,likely_NightlyBootJump | SD Card Fault! / Start Update / /ES3000firmware/ARM.hex / /ES3000firmware/ARM.bin / Updating ARM... |
+| 0x2000 | 1 | &g_armUpdateFlag | m | Settings_LoadAll,DailyRestart_Check | ArmUpdate_Start,FwUpdate_Xmodem,Settings_LoadAll,DailyRestart_Check | SD Card Fault! / Start Update / /ES3000firmware/ARM.hex / /ES3000firmware/ARM.bin / Updating ARM... |
 | 0x2020 | 2 | &g_forceChargeTimeEe | m |  | ForceChargeTime_Save,likely_StorageCfg_Load |  |
 | 0x2022 | 2 | &g_forceChargeTimeEe+0x4 @2007C272 | m |  | ForceChargeTime_Save,likely_StorageCfg_Load |  |
 | 0x2228 | 0x28 | &g_energyStats+0x28 @1000522C | m |  | EnergyStats_ResetBlk1,EnergyStats_RollOver,Energy_Update |  |

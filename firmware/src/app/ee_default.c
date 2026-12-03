@@ -24,7 +24,7 @@ typedef struct { u16 chargeThresh, dischargeThresh; } PeakShave_t;
 typedef struct { u8 b[8]; u16 cmd104Value; } Passive_t;
 
 extern u8  g_sofarFc44Value, g_forceChargeEn, g_qvTime, g_forceChargeDue, g_modbusAddr, g_wizardDone;   /* 0x2007C0EB 0x2007C17E 0x2007C0F8 */
-extern u8  maybe_g_nightlyJumpDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_versionEe16[4];   /* 0x2007C152 0x2007C0EC 0x2007C102 */
+extern u8  g_dailyRestartDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_versionEe16[4];   /* 0x2007C152 0x2007C0EC 0x2007C102 */
 extern u16 g_sofarFc47Value, g_pfTime, g_ctpvScale;   /* 0x2007C0F6 */
 extern Rs485Cfg_t g_rs485Cfg;
 extern BmsView34_t g_bms;
@@ -81,7 +81,7 @@ void PeakShave_Default(void)
 	PeakShave_Save();
 }
 
-EE_DEFAULT(Ee_Default130A, maybe_g_nightlyJumpDone, 0, Ee_Save130A)
+EE_DEFAULT(Ee_Default130A, g_dailyRestartDone, 0, Ee_Save130A)
 EE_DEFAULT(Ee_Default13A0, g_forceChargeDue, 0, Ee_Save13A0)               /* slip: wrong save */
 EE_DEFAULT(Ee_Default2B, g_sofarFc46Value, 0, Ee_Save2B)
 EE_DEFAULT(Language_Default, g_language, 1, Language_Save)
@@ -113,7 +113,7 @@ int MemAllEqual(const u8 *p, u16 n, u8 v)
 }
 
 /* 0x4B130: clone of Ee16_Save (tools/clonegen.py) */
-extern u8  maybe_g_nightlyJumpDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_productSN[4];   /* 0x2007C152 0x2007C0EC */
+extern u8  g_dailyRestartDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_productSN[4];   /* 0x2007C152 0x2007C0EC */
 void ProductSN_Save(void)
 {
 	Eeprom_Write(g_productSN, 0x8, 0xe);
@@ -121,7 +121,7 @@ void ProductSN_Save(void)
 }
 
 /* 0x4FA44: clone of Ee16_Save (tools/clonegen.py) */
-extern u8  maybe_g_nightlyJumpDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_userPassword[4];   /* 0x2007C152 0x2007C0EC */
+extern u8  g_dailyRestartDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_userPassword[4];   /* 0x2007C152 0x2007C0EC */
 void UserPassword_Save(void)
 {
 	Eeprom_Write(g_userPassword, 0x23, 4);

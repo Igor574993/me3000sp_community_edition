@@ -54,7 +54,7 @@ extern PccSave_t g_pccCfg;
 
 extern u8  maybe_g_forceChargeState[6], g_ctDirection, g_countryCode, g_logicIf, g_epsMode, g_sofarFc44Value;   /* 0x2007C0EB 0x2007C16C */
 extern u8  g_energyCalib[8], g_forceChargeEn, g_qvTime, g_sofarFc36Value, g_rs485Cfg[12];   /* 0x2007C0A3 */
-extern u8  g_wizardDone, g_peakShave[4], maybe_g_nightlyJumpDone, g_forceChargeDue, g_sofarFc46Value;   /* 0x2007C152 0x2007C17E 0x2007C0EC 0x2007C0F8 */
+extern u8  g_wizardDone, g_peakShave[4], g_dailyRestartDone, g_forceChargeDue, g_sofarFc46Value;   /* 0x2007C152 0x2007C17E 0x2007C0EC 0x2007C0F8 */
 extern u8  g_language, g_modbusAddr, g_countryValid;
 extern u16 g_cmd104Value, g_ctCalib, g_epsChangeoverTime, g_sofarFc47Value, g_pfTime, g_ctpvScale;   /* 0x2007C0F6 */
 
@@ -90,7 +90,7 @@ EE_SAVE(Ee_Save27, g_sofarFc36Value, 0x27, 1)
 EE_SAVE(Rs485Cfg_Save, g_rs485Cfg, 0x1380, 12)
 EE_SAVE(Ee_Save33, g_wizardDone, 0x33, 1)
 EE_SAVE(PeakShave_Save, g_peakShave, 0x130D, 4)
-EE_SAVE(Ee_Save130A, maybe_g_nightlyJumpDone, 0x130A, 1)
+EE_SAVE(Ee_Save130A, g_dailyRestartDone, 0x130A, 1)
 EE_SAVE(Ee_Save13BC, g_forceChargeDue, 0x13BC, 1)
 EE_SAVE(Ee_Save2B, g_sofarFc46Value, 0x2B, 1)
 EE_SAVE(Language_Save, g_language, 0x1A, 1)

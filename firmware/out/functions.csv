@@ -888,7 +888,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0003a60c,EnergyMode_Passive,18,0x0003a60c,0x0003a61d,true
 0x0003a620,EnergyMode_PassiveApply,138,0x0003a620,0x0003a6b1,true
 0x0003a6d0,Sofar_ExecPassiveCmd,1348,0x0003a6d0,0x0003ac3f,true
-0x0003ac5c,likely_NightlyBootJump,172,0x0003ac5c,0x0003ad07,true
+0x0003ac5c,DailyRestart_Check,172,0x0003ac5c,0x0003ad07,true
 0x0003ad20,FUN_0003ad20,52,0x0003ad20,0x0003ad53,true
 0x0003ad58,FUN_0003ad58,62,0x0003ad58,0x0003ad95,true
 0x0003ad9c,RunClock_TickSecond,52,0x0003ad9c,0x0003adcf,true
