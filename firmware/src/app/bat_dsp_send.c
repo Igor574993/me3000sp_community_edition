@@ -2,13 +2,13 @@
 #include <stdint.h>
 #include "me3k/battery.h"
 #include "me3k/dsplink.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern struct { u16 h[0x22]; } g_batteryTypeSetting;   /* BatSet_t, 0x44 bytes */
 extern struct { u16 h[0x22]; } g_bms;
-extern struct { u8 b[2]; struct { u8 f0 : 2; u8 f2 : 1; u8 f3 : 5; } b2; } g_stateFlags;   /* 0x100014B0 */
 extern void MemCopy(void *dst, const void *src, u16 n);
 
 /* 0x28E40 - send the edited battery settings (big-endian words) to the DSP, up to 6 tries; on success

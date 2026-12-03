@@ -9,10 +9,10 @@
 #include "me3k/lcd.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 #define u8 uint8_t
 
 extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
-extern struct { u8 b[4]; struct { u8 f0 : 1; u8 clrEvents : 1; u8 eventPage : 1; u8 f3 : 1; u8 countryUnlock : 1; u8 f5 : 3; } b4; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; struct { u8 sysInfoPwd : 1; u8 f1 : 7; } b6; } g_stateFlags;   /* 0x100014B0 */
 
 /* 0x26230 - Back from an event page */
 void EventPage_Back(void)

@@ -4,18 +4,13 @@
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 void __svc(0) OS_Svc(int op);
-extern struct {
-	u8 b[5];
-	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b5;
-	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
-	struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 5; } b7;
-} g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x1C]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
 extern u8 likely_g_autoTestFreqLimits[32];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */

@@ -7,6 +7,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define u8 uint8_t
 
@@ -23,7 +24,6 @@ typedef struct {
 } GPIO_T;
 #define GPIO0 ((GPIO_T *)0x2009C000)
 
-extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
 
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */

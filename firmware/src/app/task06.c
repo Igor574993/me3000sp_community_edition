@@ -13,6 +13,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/lcd.h"
 #include "me3k/modbus.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -38,11 +39,6 @@ extern struct {
 	u8 f2_0 : 3; u8 f2_3 : 1; u8 f2_4 : 1; u8 f2_5 : 3;
 	u8 inWorkMode : 1; u8 f3_1 : 7;
 } g_sysFlags;
-extern struct {
-	u8 b[4];
-	struct { u8 f0 : 2; u8 eventPage : 1; u8 f3 : 5; } b4;
-	struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5;
-} g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x32]; u16 w32; } g_invStatus;   /* 0x100014D6 */
 extern struct { u16 w[8]; } g_taskAlive;
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */

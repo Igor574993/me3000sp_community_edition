@@ -12,6 +12,7 @@
 #include "me3k/autotest.h"
 #include "me3k/dsplink.h"
 #include "me3k/system.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -27,16 +28,6 @@ typedef union {
 	} b;
 } SysFlagsU_t;
 extern SysFlagsU_t g_sysFlags;
-extern struct {
-	u8 b[6];
-	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
-	struct { u8 f0 : 1; u8 f1 : 7; } b7;
-	u8 b8[10];
-	u8 b12;
-	u8 b13[5];
-	u8 b18;
-	u8 b19[3];
-} g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 4; u8 eeBlank : 1; u8 f5 : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_bms[0x44];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
@@ -135,7 +126,7 @@ void Settings_LoadAll(void)
 	g_energyStatsAtStart[4] = 0;
 	g_energyStatsAtStart[5] = 0;
 	g_sysFlags.b.f1_0 = 0;
-	g_stateFlags.b12 = 2;
+	g_stateFlags.cnt12 = 2;
 	WDT_Feed();
 	UserPassword_Default();
 	g_password2[0] = 0;
@@ -147,7 +138,7 @@ void Settings_LoadAll(void)
 	g_password3[2] = 7;
 	g_password3[3] = 0;
 	g_dspModelIdx = 0;
-	g_stateFlags.b18 = 0;
+	g_stateFlags.cnt18 = 0;
 	g_stateFlags.b6.autotest = 0;
 	g_stateFlags.b6.autotestBegin1 = 0;
 	g_stateFlags.b7.f0 = 0;

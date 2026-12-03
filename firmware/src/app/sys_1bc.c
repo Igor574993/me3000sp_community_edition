@@ -14,6 +14,7 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/system.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -203,11 +204,6 @@ typedef struct {
 	u16 state;
 } Status14d6_t;
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
-typedef struct {
-	u8 b[6];
-	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
-} Flags14b0_t;
-extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 
 /* 0x1BF14 - start the auto test: DSP parameter 0x30 with the limits set to 0x0A00 */
 int AutoTest_Start(void)

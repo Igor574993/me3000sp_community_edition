@@ -12,6 +12,7 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 
@@ -166,17 +167,6 @@ void Menu_EnergyStat(void)
 /* uC/OS-II critical section through the SVC handler: 2 = enter, 3 = exit */
 void __svc(0) OS_Svc(int op);
 
-typedef struct {
-	u8 b0, b1;
-	union {
-		u8 byte;
-		struct { u8 shown : 1; u8 f1 : 2; u8 blink : 1; u8 f4 : 4; } bit;   /* bit 3: set by Screen_Home */
-	} b2;
-	u8 b3, b4;
-	struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5;   /* bit 3: update / service screen: factory passwords only */
-	struct { u8 sysInfoPwd : 1; u8 f1 : 7; } b6;
-} Flags14b0_t;
-extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 
 /* home screen (energy-flow picture); Back -> Menu_Main via Home_Back */
 void Screen_Home(void)
@@ -200,7 +190,7 @@ void Screen_Home(void)
 	g_menu[2].back = Menu_Main;
 	g_menu[2].ok = Menu_Nop;
 	g_menu[2].down = g_menu[2].up = Menu_UpDownWrap;
-	g_stateFlags.b2.bit.blink = 1;
+	g_stateFlags.b2.blink = 1;
 	LCD_Clear();
 	Home_Draw();
 }

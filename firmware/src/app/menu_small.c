@@ -3,10 +3,10 @@
 #include "me3k/autotest.h"
 #include "me3k/dsplink.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8 uint8_t
 
-extern struct { u8 b[6]; struct { u8 sysInfoPwd : 1; u8 f1 : 5; u8 autotest : 1; u8 autotestBegin1 : 1; } b6; u8 b7; } g_stateFlags;   /* 0x100014B0 */
 extern u8 likely_g_autoTestFreqLimits[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 
 /* 0x25BF0 - auto test running: only Back (leave the test) works; restore the DSP limits */

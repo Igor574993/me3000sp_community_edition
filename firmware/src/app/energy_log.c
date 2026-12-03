@@ -7,6 +7,7 @@
 #include "me3k/energy.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -14,7 +15,6 @@
 
 typedef struct { u32 v[6]; } Energy6_t;   /* pv, sell, buy, load, charge, discharge */
 
-extern struct { u8 b[5]; struct { u8 logOn : 1; u8 f1 : 7; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern u32 g_energyStats[6];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern Energy6_t g_energyDelta;

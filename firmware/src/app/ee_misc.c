@@ -14,6 +14,7 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -103,8 +104,8 @@ void RunClock_Save(void)
 	Eeprom_Write(b, 0x4065, 4);
 }
 
-/* g_stateFlags (0x100014B0): the members this file uses. Each file declares only the bytes it
- * needs; the same members have the same names in all of them (map: docs/state_flags.md).
+/* g_stateFlags (0x100014B0, me3k/state_flags.h): the members this file uses (all of them:
+ * docs/state_flags.md).
  *  countryUnlock  +4 bit 4  "Function To Set Country" is unlocked: set by Menu_CountryUnlock
  *                           (24 h) and CountryUnlock_Load (minutes left in EEPROM 0x71), cleared
  *                           by Task09_MinuteJobs when the minutes run out. Menu_SetCountryLocked
@@ -120,15 +121,6 @@ void RunClock_Save(void)
  *                           3 (= write at the next call) after a failed read or a new clock.
  *  linkIdle       +0x16     quarter seconds since the last frame to the DSPs (Uart1_Send sets it
  *                           to 0); LinkWatchdog_Check restarts at 241 (60 s). */
-extern struct {
-	u8 b[4];
-	struct { u8 f0 : 4; u8 countryUnlock : 1; u8 f5 : 3; } b4;
-	struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5;
-	u8 b6[2];
-	u8 rtcSyncCnt;          /* +0x08 */
-	u8 b9[0x0D];
-	u16 linkIdle;           /* +0x16 */
-} g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[2]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b2; } g_sysFlags;
 extern void JumpToImage(const u32 *vectors);
 

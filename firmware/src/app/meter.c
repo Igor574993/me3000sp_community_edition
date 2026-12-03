@@ -4,6 +4,7 @@
 #include "me3k/modbus.h"
 #include "me3k/system.h"
 #include "me3k/as_built.h"
+#include "me3k/state_flags.h"
 ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint16_t len));   /* defined uint8_t (uint8_t *buf, uint8_t len); see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -76,11 +77,6 @@ typedef struct MeterCfg {
 } MeterCfg_t;
 extern MeterCfg_t g_meterProto;   /* 0x20080748 */
 
-typedef struct {
-	u8 b0[0x1A];
-	u16 meterTmo;       /* +0x1A meter reply timeout */
-} Flags14b0_t;
-extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 typedef struct {
 	u8 b0[0x47];
 	struct { u8 f0 : 3; u8 meterLost : 1; u8 f4 : 4; } b47;

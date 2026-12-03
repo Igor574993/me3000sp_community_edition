@@ -14,6 +14,7 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -312,8 +313,6 @@ typedef struct {
 	u8 f46;             /* +0x46 bit 7: SD logging off */
 } Status14d6c_t;
 #define g_st (*(Status14d6c_t *)&g_invStatus)
-typedef struct { u8 b0[4]; Bits8_t f4; } Flags14b0b_t;
-extern Flags14b0b_t g_stateFlags;   /* 0x100014B0 */
 typedef struct { u8 b0; u8 count; } EvtCount_t;
 extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
@@ -343,7 +342,7 @@ u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
 		if (maybe_g_activeEvents.count < 49)
 			maybe_g_activeEvents.count++;
 		if (Code_InList(code))
-			g_stateFlags.f4.b3 = 1;
+			g_stateFlags.b4.f3 = 1;
 	}
 	else
 	{

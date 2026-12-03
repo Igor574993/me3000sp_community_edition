@@ -8,12 +8,12 @@
 #include "me3k/lcd.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 
-extern u8 g_stateFlags[8];   /* 0x100014B0 */
 
 #define SHOW_PAGE(fn) \
 	s = g_menuSel; \
@@ -26,9 +26,9 @@ extern u8 g_stateFlags[8];   /* 0x100014B0 */
 	switch (g_menuSel) \
 	{ \
 	case 0: \
-		if (1 == ((unsigned)g_stateFlags[6] >> 7)) \
+		if (1 == ((unsigned)g_stateFlags.b6.byte >> 7)) \
 			LCD_DrawText(0, 0, k_txtFastAutoTestOk, 0); \
-		else if (g_stateFlags[7] & 1) \
+		else if (g_stateFlags.b7.byte & 1) \
 			LCD_DrawText(0, 0, k_txtStdAutoTestOk, 0); \
 		break; \
 	case 1: SHOW_PAGE(AutoTest_ResultPage1) break; \

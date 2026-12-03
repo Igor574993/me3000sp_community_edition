@@ -5,12 +5,12 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/events.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern struct { u8 div0 : 1; u8 div1 : 1; u8 div2 : 1; u8 f3 : 5; u8 b1[7]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
 
 /* 0x4DD34 - save the clock to EEPROM (both copies) */
 void Clock_SaveEeprom(void)
@@ -44,9 +44,9 @@ void Clock_Set(void)
 		Rtc_WriteClock();
 	else if (g_rtcType == 1)
 		Rtc_SetFromClock();
-	g_stateFlags.div0 = 0;
-	g_stateFlags.div1 = 0;
-	g_stateFlags.div2 = 0;
+	g_stateFlags.b0.div0 = 0;
+	g_stateFlags.b0.div1 = 0;
+	g_stateFlags.b0.div2 = 0;
 	Clock_SaveEeprom();
 }
 

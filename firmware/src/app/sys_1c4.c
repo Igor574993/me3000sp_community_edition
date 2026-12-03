@@ -11,6 +11,7 @@
 #include "me3k/util.h"
 #include "me3k/battery.h"
 #include "me3k/dsplink.h"
+#include "me3k/state_flags.h"
 #endif
 
 #define u8  uint8_t
@@ -328,7 +329,6 @@ typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *g_mtx3;
 extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
-extern struct { u8 b[4]; struct { u8 f0 : 2; u8 eventPage : 1; u8 f3 : 5; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 f0 : 5; u8 epsOut : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern union { u16 w; u8 b[2]; } g_dspParam39;   /* 0x2007C18C */
 extern u16 g_mbInfoRegs[];

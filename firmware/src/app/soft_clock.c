@@ -6,17 +6,13 @@
 #include "me3k/energy.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 typedef struct OS_EVENT OS_EVENT;
-extern struct {
-	struct { u8 div0 : 1; u8 div1 : 1; u8 div2 : 1; u8 f3 : 5; } b0;
-	struct { u8 tick : 1; u8 half : 1; u8 sec : 1; u8 min : 1; u8 hour : 1; u8 day : 1; u8 month : 1; u8 year : 1; } b1;
-	struct { u8 f0 : 4; u8 week : 1; u8 f5 : 3; } b2;
-} g_stateFlags;   /* 0x100014B0 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern struct { u8 b[0x32]; u16 x32; } g_invStatus;   /* 0x100014D6 */
 extern OS_EVENT *g_semTask09;

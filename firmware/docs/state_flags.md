@@ -1,15 +1,17 @@
 # g_stateFlags (0x100014B0)
 
 A block of flags, job requests and small counters of Sofar's firmware, at RAM address 0x100014B0.
-There is no common declaration: each source file declares only the bytes it uses
-(`extern struct { u8 b[5]; struct { ... } b5; } g_stateFlags;`). Bytes it does not use are
-placeholders such as `b[4]` or `f0 : 3`.
+Declared once, as `StateFlags_t` in `include/me3k/state_flags.h`: a flag byte is a union of
+`.byte` and its bits (`g_stateFlags.b5.serviceHold`, `g_stateFlags.b5.byte`); a bit without a
+known meaning is `fN` (bit N of its byte). Until 1.3 every file declared only the bytes it used;
+those views were merged into this one declaration with the image byte-identical. The auto test
+files use a byte-aligned view of the same layout (`StateFlagsAlign1_t`, see the header): with
+the 2-byte alignment of the whole block GCC would clear bits of bytes 6 and 7 in one halfword
+write.
 
-**Rule:** a member that has a meaning has the same name in every file that uses it.
-`tools/stateflags.py` checks that over all declarations (`.\t stateflags`; `--map` lists the names,
-`--at 5.3` every field of every file that covers +5 bit 3). Renaming members changes no machine
-code, so only this check shows that a name sits on the bit it is meant for; the image stays
-byte-identical.
+**Rule:** the names in the tables below are the names in the header. `tools/stateflags.py`
+checks both ways (`.\t stateflags`; `--map` lists the names, `--at 5.3` the members that cover
++5 bit 3) and that no C file declares `g_stateFlags` itself.
 
 Set / read: the functions that write and read the member in the C source.
 
@@ -62,7 +64,7 @@ Set / read: the functions that write and read the member in the C source.
 | +0x18 | `cnt18` | countdown; at 0, P2.9 is cleared. No setter in the C source (0 at start-up) | `Task09_PeriodicJobs`, `Settings_LoadAll` | `Task09_PeriodicJobs` |
 | +0x1A (u16) | `meterTmo` | reply timeout of the external energy meter | `Meter_PollStep`, `Meter_ReplyTimeout`, `Meter_SetProtocol`, `MeterCtrl_Apply` | `Meter_ReplyTimeout` |
 
-The Community Edition reads byte 5 directly in `gcc/port/ce_menu.c` (`g_stateFlagsBytes`), for the
+The Community Edition reads byte 5 as a whole in `gcc/port/ce_menu.c` (`g_stateFlags.b5.byte`), for the
 `serviceHold` bit (`CE_BatteryIdleBeforeReset`).
 
 ## Seen while naming

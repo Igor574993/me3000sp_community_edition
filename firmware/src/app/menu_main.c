@@ -5,6 +5,7 @@
 #include "me3k/ce.h"
 #include "me3k/ui.h"
 #include "me3k/settings.h"
+#include "me3k/state_flags.h"
 
 
 /* Back from Energy Statistic */
@@ -80,13 +81,6 @@ void Menu_EventList_Back(void)
 #include "menu.h"
 
 /* ---- Menu_Main (0x2EA64) ---- */
-typedef struct {
-	uint8_t b[5];
-	uint8_t f5_0 : 3;
-	uint8_t serviceHold : 1; /* +5 bit 3: update / service screen (see ee_misc.c, g_stateFlags) */
-	uint8_t f5_4 : 4;
-} Flags14b0_t;
-extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 
 /* NOT 1:1 (Menu_Main): 3 bytes: the g_stateFlags +5 bit-3 clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value to the same byte; r0 and r1 are overwritten before they are read again - tools/deadregs.py SAFE) */
 void Menu_Main(void)
@@ -95,7 +89,7 @@ void Menu_Main(void)
 
 	g_sysFlags.inMenu = 0;
 	g_sysFlags.inHome = 0;
-	g_stateFlags.serviceHold = 0;
+	g_stateFlags.b5.serviceHold = 0;
 	g_menuLast = 4;
 	g_menu[0].back = Screen_Home;
 	g_menu[0].ok = Menu_Main_OkSettings;

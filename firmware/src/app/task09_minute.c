@@ -12,12 +12,12 @@
 #include "me3k/system.h"
 #include "me3k/battery.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern struct { u16 state; u8 b2[0x44]; struct { u8 f0 : 4; u8 eeBad : 1; u8 f5 : 3; } b46; } g_invStatus;   /* 0x100014D6 */
-extern struct { u8 b[4]; struct { u8 f0 : 4; u8 countryUnlock : 1; u8 f5 : 3; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u8 g_runClock[4];
 extern struct { u16 x0, x2, x4; } maybe_g_forceChargeState;   /* 0x2007C16C */

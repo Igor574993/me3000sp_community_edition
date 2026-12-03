@@ -13,6 +13,7 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -35,15 +36,6 @@ extern struct {
 	u8 b1;
 	struct { u8 f0 : 1; u8 b1 : 1; u8 f2 : 1; u8 b3 : 1; u8 b4 : 1; u8 f5 : 2; u8 b7 : 1; } b2;
 } g_sysFlags;
-extern struct {
-	struct { u8 f0 : 6; u8 clrAll : 1; u8 clrToday : 1; } b0;
-	u8 b1;
-	struct { u8 shown : 1; u8 f1 : 7; } b2;
-	u8 b3;
-	struct { u8 clrProd : 1; u8 clrEvents : 1; u8 f2 : 6; } b4;
-	u8 b5[0x0D];
-	u8 cnt12;                             /* +0x12 */
-} g_stateFlags;   /* 0x100014B0 */
 extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
 extern u8 g_fwUpdatePending;   /* 0x2007E15C */
 

@@ -4,6 +4,7 @@
 #include "me3k/eeprom.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,7 +12,6 @@
 
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 extern u8 g_fwUpdatePending[];   /* 0x2007E15C */
-extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern void JumpToImage2(u32 a);
 extern void WDT_UpdateTimeOut(u32 us);
 

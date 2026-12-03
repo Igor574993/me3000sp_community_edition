@@ -12,6 +12,7 @@
 #include "me3k/modbus.h"
 #include "me3k/util.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 
 extern uint8_t g_invStatus[];    /* 0x100014D6 status block; byte [0x42] >> 4 is returned in replies */
@@ -100,7 +101,6 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 	return 7;
 }
 
-extern struct { uint8_t b0_0 : 6; uint8_t clrAll : 1; uint8_t clrToday : 1; uint8_t b1_3[3]; struct { uint8_t clrProd : 1; uint8_t clrEvents : 1; uint8_t f2 : 6; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern struct { uint8_t b0; struct { uint8_t f0 : 3; uint8_t f3 : 1; uint8_t f4 : 4; } b1; } g_sysFlags;
 
 /* 0x3491C - command: set g_stateFlags.b4 bit 1, echo the request */
@@ -138,7 +138,7 @@ uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp)
 	r = ILink_Req50Locked();
 	if (r)
 		return 0;
-	g_stateFlags.clrToday = 1;
+	g_stateFlags.b0.clrToday = 1;
 	g_sysFlags.b1.f3 = 1;
 	ILink_Exchange();
 	likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
@@ -158,7 +158,7 @@ uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp)
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	g_sysFlags.b1.f3 = 1;
-	g_stateFlags.clrAll = 1;
+	g_stateFlags.b0.clrAll = 1;
 	n = 8;
 	MemCopy16(resp, req, n);
 	return n;

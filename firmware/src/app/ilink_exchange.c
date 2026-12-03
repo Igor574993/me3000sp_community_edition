@@ -17,6 +17,7 @@
 #include "me3k/events.h"
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -36,10 +37,6 @@ extern struct {
 	u8 f2_0 : 5; u8 f2_5 : 1; u8 f2_6 : 1; u8 f2_7 : 1;
 	u8 b3;
 } g_sysFlags;
-extern struct {
-	u8 b[5];
-	struct { u8 logOn : 1; u8 linkStarted : 1; u8 f2 : 1; u8 serviceHold : 1; u8 f4 : 4; } b5;
-} g_stateFlags;   /* 0x100014B0 */
 extern struct {
 	u16 w0;
 	struct { u8 f0 : 2; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } b2;

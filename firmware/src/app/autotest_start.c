@@ -4,10 +4,12 @@
 #include "me3k/autotest.h"
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 #define u8 uint8_t
 
-extern struct { u8 b[6]; struct { u8 f0 : 7; u8 autotestBegin1 : 1; } b6; struct { u8 f0 : 1; u8 f1 : 7; } b7; } g_stateFlags;   /* 0x100014B0 */
 extern void OSTimeDlyHMSM(u8 h, u8 m, u8 s, uint16_t ms);
 
 /* 0x30B58 - start the auto test (fails at once if AutoTest_Start reports an error) */
@@ -28,8 +30,8 @@ void AutoTest_Begin(void)
 	{
 		g_menuSel = 0;
 		g_autoTestStep = 0;
-		g_stateFlags.b6.autotestBegin1 = 1;
-		g_stateFlags.b7.f0 = 0;
+		g_stateFlagsAlign1.b6.autotestBegin1 = 1;
+		g_stateFlagsAlign1.b7.f0 = 0;
 		OSTimeDlyHMSM(0, 0, 2, 0);
 		AutoTest_Run();
 	}
@@ -53,8 +55,8 @@ void AutoTest_Begin2(void)
 	{
 		g_menuSel = 0;
 		g_autoTestStep = 0;
-		g_stateFlags.b6.autotestBegin1 = 0;
-		g_stateFlags.b7.f0 = 1;
+		g_stateFlagsAlign1.b6.autotestBegin1 = 0;
+		g_stateFlagsAlign1.b7.f0 = 1;
 		OSTimeDlyHMSM(0, 0, 2, 0);
 		AutoTest_Run();
 	}

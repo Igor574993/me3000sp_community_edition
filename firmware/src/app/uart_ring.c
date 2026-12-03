@@ -5,6 +5,7 @@
 #include "me3k/modbus.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -26,7 +27,6 @@ typedef struct
 
 extern UART_RING_BUFFER_T g_uart1Ring;    /* 0x2007E188 UART1 ring buffers */
 extern __IO FlagStatus g_uart0TxIntStat;       /* 0x2007C1EC UART1 TxIntStat */
-extern struct { uint8_t b[0x16]; uint16_t linkIdle; } g_stateFlags;   /* 0x100014B0 */
 extern void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);
 
 #define rb g_uart1Ring

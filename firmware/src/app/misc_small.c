@@ -10,6 +10,7 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -143,7 +144,6 @@ void EeRec10C3_Read(u8 idx, u8 *dst)
 	Eeprom_Read(dst, a, 6);
 }
 
-extern struct { u8 b[8]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
 extern u8 g_productSN[];   /* 0x2007C102 */
 extern void Uart0_Send(void *uart, u8 *buf, u32 n);
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */

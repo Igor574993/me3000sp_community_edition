@@ -2,6 +2,7 @@
  * changed for 720 calls P3.26 is pulled low for 4 calls (a reset pulse to whatever drives P2.2). */
 #include <stdint.h>
 #include "me3k/system.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -17,12 +18,6 @@ typedef struct {
 #define GPIO2 ((GPIO_T *)0x2009C040)
 #define GPIO3 ((GPIO_T *)0x2009C060)
 
-extern struct {
-	u8 b[4];
-	struct { u8 f0 : 5; u8 pulse : 1; u8 level : 1; u8 last : 1; } b4;
-	u8 b5[11];
-	u16 cnt;    /* +0x10 */
-} g_stateFlags;   /* 0x100014B0 */
 
 void maybe_ExtWatchdog_Poll(void)
 {

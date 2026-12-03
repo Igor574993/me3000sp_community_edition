@@ -9,6 +9,7 @@
 #include "me3k/util.h"
 #include "me3k/battery.h"
 #include "me3k/eeprom.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -17,7 +18,6 @@ typedef struct { u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 :
 #define B(sym, off, n) (((Bits8_t *)((u8 *)&(sym) + (off)))->b##n)
 
 extern struct { u8 b0, idx; } maybe_g_activeEvents;   /* 0x2007C358 */
-extern struct { u8 b[4]; struct { u8 f0 : 3; u8 b3 : 1; u8 f4 : 4; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 list[50]; } g_activeEventCodes;   /* 0x1000147C */
 extern u8 g_invStatus[0x48], g_dspTripFlags[10], g_eventMask168[2], g_eventMask16A[2];   /* 0x2007C168 0x2007C16A 0x100014CC 0x100014D6 */
 extern u8 g_dspParam39;   /* 0x2007C18C */
@@ -48,7 +48,7 @@ int code;
 #endif
 	cnt = 0;
 	maybe_g_activeEvents.idx = 0;
-	g_stateFlags.b4.b3 = 0;
+	g_stateFlags.b4.f3 = 0;
 	MemFill(g_activeEventCodes.list, 0xAA, 50);
 	if (B(g_invStatus, 0x46, 7)) {
 		if (g_dspParam39 & 0x80) {
@@ -62,7 +62,7 @@ int code;
 				maybe_g_activeEvents.idx++;
 		}
 		if (Code_InList(code))
-			g_stateFlags.b4.b3 = 1;
+			g_stateFlags.b4.f3 = 1;
 	}
 	for (w = 2; w < 10; w++)
 		for (b = 0; b < 16; b++) {

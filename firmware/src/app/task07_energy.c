@@ -8,6 +8,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/events.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -18,7 +19,6 @@ extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern OS_EVENT *g_semTask07;
 
-extern struct { u8 b[6]; struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 

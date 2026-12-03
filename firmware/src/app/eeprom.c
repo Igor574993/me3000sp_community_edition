@@ -5,6 +5,7 @@
 #include "me3k/eeprom.h"
 #include "me3k/util.h"
 #include "me3k/as_built.h"
+#include "me3k/state_flags.h"
 ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
 ME3K_AS_BUILT(uint8_t, Eeprom_VerifyWrite_u8, Eeprom_VerifyWrite, (const uint8_t *src, uint16_t addr, uint16_t len));   /* defined returning int; see me3k/as_built.h */
 
@@ -30,12 +31,6 @@ typedef struct {
 #define GPIO1 ((GPIO_T *)0x2009C020)
 #define EE_WP (1 << 30)
 
-typedef struct {
-	u8 f0 : 5;
-	u8 badBcd : 1;      /* bit 5: a byte read from the EEPROM was not valid BCD */
-	u8 f6 : 2;
-} EeFlags_t;
-extern EeFlags_t g_stateFlags;   /* 0x100014B0 */
 
 /* 0x551B8 - read len bytes from addr */
 u8 Eeprom_ReadRaw(u8 *dst, u16 addr, u16 len)
@@ -45,7 +40,7 @@ u8 Eeprom_ReadRaw(u8 *dst, u16 addr, u16 len)
 	if (len == 0)
 		return 0;
 	OSMutexPend(g_mtx0, 0, &err);
-	g_stateFlags.badBcd = 0;
+	g_stateFlags.b0.badBcd = 0;
 	I2cEe_Restart();
 	if (I2cEe_WriteByte(0xA0) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
 	{
@@ -56,7 +51,7 @@ u8 Eeprom_ReadRaw(u8 *dst, u16 addr, u16 len)
 			{
 				v = I2cEe_ReadByte_u8();
 				if (Bcd_IsInvalid(v))
-					g_stateFlags.badBcd = 1;
+					g_stateFlags.b0.badBcd = 1;
 				*dst++ = v;
 				if (len != 1)
 					I2cEe_Ack();

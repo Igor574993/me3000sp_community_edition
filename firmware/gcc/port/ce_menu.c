@@ -31,6 +31,7 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/battery.h"
+#include "me3k/state_flags.h"
 
 #define MAIN_LINES_ORIG 5
 
@@ -1545,7 +1546,6 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
  * Used by Software Update (SD card and serial), and by Reboot Device. */
 
 static int16_t CE_BatteryPowerW(void);      /* defined below, after g_invStatus */
-extern uint8_t g_stateFlagsBytes[] __asm__("g_stateFlags");   /* 0x100014B0, as bytes */
 
 /* Give the update flag back and leave the link to the DSPs quiet. The DSP update that may
  * follow uses the same serial port. With the flag set no new exchange starts; one that the
@@ -1600,7 +1600,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 {
 	uint8_t i, calm = 0;
 	int16_t w;
-	volatile uint8_t *busy = (volatile uint8_t *)g_stateFlagsBytes + 5;
+	volatile uint8_t *busy = &g_stateFlags.b5.byte;
 	uint8_t wasBusy = *busy & 0x08;
 
 	/* "Start Update" sets the update flag (serviceHold, state byte 5, bit 3) before anything else, and

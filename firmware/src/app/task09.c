@@ -16,6 +16,7 @@
 #include "me3k/util.h"
 #include "me3k/autotest.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 typedef struct
@@ -57,21 +58,6 @@ typedef struct
 	uint16_t maxDischgCurrent;  /* +0x0E */
 } BmsView_t;                    /* 0x2007F49C */
 
-typedef struct
-{
-	uint8_t  unk00[0x06];
-	uint8_t  f6_0 : 6;
-	uint8_t  autotest : 1;      /* +0x06 bit 6: auto test drives the DSPs */
-	uint8_t  f6_7 : 1;
-	uint8_t  f7_0 : 1;
-	uint8_t  f7_1 : 1;          /* +0x07 bit 1 */
-	uint8_t  f7_2 : 6;
-	uint8_t  unk08[0x0B];
-	uint8_t  cnt13;             /* +0x13 */
-	uint8_t  cnt14;             /* +0x14 */
-	uint8_t  unk15[0x03];
-	uint8_t  cnt18;             /* +0x18 */
-} Flags14b0_t;                  /* 0x100014B0 */
 
 typedef struct
 {
@@ -126,7 +112,6 @@ extern uint8_t OSSemPost(OS_EVENT *pevent);
 extern SysFlags_t    g_sysFlags;
 extern StatusView_t  g_invStatus;   /* 0x100014D6 */
 extern BmsView_t     g_bms;
-extern Flags14b0_t   g_stateFlags;   /* 0x100014B0 */
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
 extern Ops8c8_t      g_menu;
 extern PassiveView_t g_passive;
@@ -437,7 +422,7 @@ void Task09_PeriodicJobs(void)
 		{
 			if (g_autoTestStep == 0x14)
 			{
-				if (g_stateFlags.f7_1 == 0)
+				if (g_stateFlags.b7.f1 == 0)
 				{
 					g_key = KEY_DOWN;
 					g_menuSel = 1;
@@ -456,7 +441,7 @@ void Task09_PeriodicJobs(void)
 			}
 		}
 	}
-	if (g_stateFlags.autotest)
+	if (g_stateFlags.b6.autotest)
 	{
 		g_sysFlags.cmdBlocked = 1;
 		g_sysFlags.dischargeBlocked = 1;

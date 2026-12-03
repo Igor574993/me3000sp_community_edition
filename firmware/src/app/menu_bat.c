@@ -6,6 +6,7 @@
 #include "me3k/ce.h"
 #include "me3k/ui.h"
 #include "me3k/dsplink.h"
+#include "me3k/state_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -300,7 +301,6 @@ void Menu_BatDischargeDepth(void)
 	LCD_DrawText(0, row - 1, "(on-grid)", 0);
 	NumEdit_Step(10, row, 4, "%");
 }
-extern struct { u8 b0[2]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b2; } g_stateFlags;   /* 0x100014B0 */
 extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
 
 /* 0x30D20 - password, then the Battery Parameter screen */

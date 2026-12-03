@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include "me3k/system.h"
 #include "me3k/ui.h"
+#include "me3k/state_flags.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern void OSIntEnter(void);
@@ -13,15 +14,7 @@ extern void OSIntExit(void);
 extern uint8_t OSSemPost(OS_EVENT *pevent);
 extern void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
 
-typedef struct
-{
-	uint8_t  unk00[9];
-	uint8_t  code;             /* +0x09 key bits being held (latched max) */
-	uint8_t  debounce;         /* +0x0A */
-	uint8_t  released;         /* +0x0B 1 once the release event has been sent */
-} KeyState_t;                  /* view of 0x100014B0 */
 
-extern KeyState_t g_stateFlags;   /* 0x100014B0 */
 extern OS_EVENT  *g_semTask05;       /* 0x2007C010 */
 
 /* 0x00025700 */
