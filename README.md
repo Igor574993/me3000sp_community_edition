@@ -4,6 +4,11 @@ Free, open firmware for the **Sofar ME3000SP** battery storage inverter. It is S
 firmware V3.60, rebuilt from recovered source: everything you know still works, faults of the
 original are fixed, and it can do things the original cannot.
 
+> **For research and education only.** This firmware does not touch the DSP firmware that controls
+> the power stages, but it runs the controller that tells the DSPs what to do and passes on the
+> battery's limits. A fault there can still be dangerous in a real installation. Please do not use
+> it in a real deployment.
+
 | A low cell has stopped the discharge | Cell voltages of the battery |
 |---|---|
 | [![Main screen: standby, low cell](docs/img/upcoming/protections_home.png)](docs/whats-new-1.1.md#pylontech-protections) | [![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/whats-new-1.1.md#pylontech-details) |
