@@ -18,50 +18,50 @@
 /* 0x4E854 - UART1 UART_IntTransmit */
 void Uart1_IntTransmit(void)
 {
-    // Disable THRE interrupt
-    UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_THRE, DISABLE);
+	// Disable THRE interrupt
+	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_THRE, DISABLE);
 
 	/* Wait for FIFO buffer empty, transfer UART_TX_FIFO_SIZE bytes
 	 * of data or break whenever ring buffers are empty */
 	/* Wait until THR empty */
-    while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART1) == SET);
+	while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART1) == SET);
 
 	while (!__BUF_IS_EMPTY(rb.tx_head,rb.tx_tail))
-    {
-        /* Move a piece of data into the transmit FIFO */
-    	if (UART_Send((LPC_UART_TypeDef *)LPC_UART1, (uint8_t *)&rb.tx[rb.tx_tail], 1, NONE_BLOCKING)){
-        /* Update transmit ring FIFO tail pointer */
-        __BUF_INCR(rb.tx_tail);
-    	} else {
-    		break;
-    	}
-    }
+	{
+		/* Move a piece of data into the transmit FIFO */
+		if (UART_Send((LPC_UART_TypeDef *)LPC_UART1, (uint8_t *)&rb.tx[rb.tx_tail], 1, NONE_BLOCKING)){
+		/* Update transmit ring FIFO tail pointer */
+		__BUF_INCR(rb.tx_tail);
+		} else {
+			break;
+		}
+	}
 
-    /* If there is no more data to send, disable the transmit
-       interrupt - else enable it or keep it enabled */
+	/* If there is no more data to send, disable the transmit
+	   interrupt - else enable it or keep it enabled */
 	if (__BUF_IS_EMPTY(rb.tx_head, rb.tx_tail)) {
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_THRE, DISABLE);
-    	// Reset Tx Interrupt state
-    	TxIntStat = RESET;
-    }
-    else{
-      	// Set Tx Interrupt state
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_THRE, DISABLE);
+		// Reset Tx Interrupt state
+		TxIntStat = RESET;
+	}
+	else{
+		// Set Tx Interrupt state
 		TxIntStat = SET;
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_THRE, ENABLE);
-    }
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_THRE, ENABLE);
+	}
 }
 
 /* 0x4E948 - UART1 UARTSend */
 uint32_t Uart1_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 {
-    uint8_t *data = (uint8_t *) txbuf;
-    uint32_t bytes = 0;
+	uint8_t *data = (uint8_t *) txbuf;
+	uint32_t bytes = 0;
 
 	g_stateFlags.linkIdle = 0;
 	/* Temporarily lock out UART transmit interrupts during this
 	   read so the UART transmit interrupt won't cause problems
 	   with the index values */
-    UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
+	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 
 	/* Loop until transmit run buffer is full or until n_bytes
 	   expires */
@@ -95,7 +95,7 @@ uint32_t Uart1_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 		UART_IntConfig(UARTPort, UART_INTCFG_THRE, ENABLE);
 	}
 
-    return bytes;
+	return bytes;
 }
 
 /* 0x4E7F0 - UART1 line error callback (ignored) */
@@ -257,36 +257,36 @@ void Uart3_SetupDefault(void)
 /* 0x4EAEC - UART3 UART_IntTransmit; drops the RS485 driver enable when done */
 void Uart3_IntTransmit(void)
 {
-    UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE);
-    while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART3) == SET);
+	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE);
+	while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART3) == SET);
 	while (!__BUF_IS_EMPTY(rb.tx_head,rb.tx_tail))
-    {
-    	if (UART_Send((LPC_UART_TypeDef *)LPC_UART3, (uint8_t *)&rb.tx[rb.tx_tail], 1, NONE_BLOCKING)){
-        __BUF_INCR(rb.tx_tail);
-    	} else {
-    		break;
-    	}
-    }
+	{
+		if (UART_Send((LPC_UART_TypeDef *)LPC_UART3, (uint8_t *)&rb.tx[rb.tx_tail], 1, NONE_BLOCKING)){
+		__BUF_INCR(rb.tx_tail);
+		} else {
+			break;
+		}
+	}
 	if (__BUF_IS_EMPTY(rb.tx_head, rb.tx_tail)) {
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE);
-    	TxIntStat = RESET;
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE);
+		TxIntStat = RESET;
 		SoftDelay(2);
 		LPC_GPIO2->FIOCLR |= 1 << 13;
-    }
-    else{
+	}
+	else{
 		TxIntStat = SET;
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, ENABLE);
-    }
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, ENABLE);
+	}
 }
 
 /* 0x4EC58 - UART3 UARTSend; raises the RS485 driver enable first */
 uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 {
-    uint8_t *data = (uint8_t *) txbuf;
-    uint32_t bytes = 0;
+	uint8_t *data = (uint8_t *) txbuf;
+	uint32_t bytes = 0;
 
 	LPC_GPIO2->FIOSET |= 1 << 13;
-    UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
+	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 	while ((buflen > 0) && (!__BUF_IS_FULL(rb.tx_head, rb.tx_tail)))
 	{
 		rb.tx[rb.tx_head] = *data;
@@ -301,7 +301,7 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 	else {
 		UART_IntConfig(UARTPort, UART_INTCFG_THRE, ENABLE);
 	}
-    return bytes;
+	return bytes;
 }
 
 #undef rb
@@ -381,34 +381,34 @@ void Uart0_Setup(void)
 /* 0x4F0C8 - UART0 UART_IntTransmit */
 void Uart0_IntTransmit(void)
 {
-    UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, DISABLE);
-    while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART0) == SET);
+	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, DISABLE);
+	while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART0) == SET);
 	while (!__BUF_IS_EMPTY(rb.tx_head,rb.tx_tail))
-    {
-    	if (UART_Send((LPC_UART_TypeDef *)LPC_UART0, (uint8_t *)&rb.tx[rb.tx_tail], 1, NONE_BLOCKING)){
-        __BUF_INCR(rb.tx_tail);
-    	} else {
-    		break;
-    	}
-    }
+	{
+		if (UART_Send((LPC_UART_TypeDef *)LPC_UART0, (uint8_t *)&rb.tx[rb.tx_tail], 1, NONE_BLOCKING)){
+		__BUF_INCR(rb.tx_tail);
+		} else {
+			break;
+		}
+	}
 	if (__BUF_IS_EMPTY(rb.tx_head, rb.tx_tail)) {
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, DISABLE);
-    	TxIntStat = RESET;
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, DISABLE);
+		TxIntStat = RESET;
 		Timeout_Clear(&g_uart0Timeout);
-    }
-    else{
+	}
+	else{
 		TxIntStat = SET;
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, ENABLE);
-    }
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, ENABLE);
+	}
 }
 
 /* 0x4F164 - UART0 UARTSend */
 uint32_t Uart0_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 {
-    uint8_t *data = (uint8_t *) txbuf;
-    uint32_t bytes = 0;
+	uint8_t *data = (uint8_t *) txbuf;
+	uint32_t bytes = 0;
 
-    UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
+	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 	while ((buflen > 0) && (!__BUF_IS_FULL(rb.tx_head, rb.tx_tail)))
 	{
 		rb.tx[rb.tx_head] = *data;
@@ -423,5 +423,5 @@ uint32_t Uart0_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 	else {
 		UART_IntConfig(UARTPort, UART_INTCFG_THRE, ENABLE);
 	}
-    return bytes;
+	return bytes;
 }

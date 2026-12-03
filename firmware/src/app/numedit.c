@@ -53,7 +53,7 @@ int NumEdit_Step(uint8_t col, uint8_t row, uint8_t mode, const char *unit)
 {
 	uint32_t val;
 	uint32_t inv = 0;
-	
+
 	uint8_t digits = 0;
 	int ret = 1;
 	uint32_t p = 10;
@@ -137,7 +137,7 @@ int maybe_NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *
 {
 	uint32_t val;
 	uint32_t inv = 0;
-	
+
 	uint8_t digits = 0;
 	int ret = 1;
 	uint32_t p = 10;

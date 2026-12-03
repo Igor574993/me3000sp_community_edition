@@ -1,3 +1,4 @@
+/* Busy-wait delays: DelayLoop and the three fixed delays of the bit-banged I2C buses. */
 #include <stdint.h>
 #include "me3k/util.h"
 

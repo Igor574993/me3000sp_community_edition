@@ -1,3 +1,5 @@
+/* Modbus / Sofar function handlers: 0x04 and 0x13 (the DSP parameter blocks), 0x03 (the info
+ * registers 0x200..0x255) and 0x50 (the energy history). */
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"

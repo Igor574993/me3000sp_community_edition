@@ -99,36 +99,36 @@ void Uart2_IntErr(uint8_t bLSErrType)
 /* 0x0004E010 - TX callback (and first-byte kick from Uart2_Send). */
 void Uart2_IntTransmit(void)
 {
-    UART_IntConfig((LPC_UART_TypeDef *)LPC_UART2, UART_INTCFG_THRE, DISABLE);
+	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART2, UART_INTCFG_THRE, DISABLE);
 
-    while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART2) == SET);
+	while (UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART2) == SET);
 
 	while (!__BUF_IS_EMPTY(g_uart2Ring.tx_head,g_uart2Ring.tx_tail))
-    {
-    	if (UART_Send((LPC_UART_TypeDef *)LPC_UART2, (uint8_t *)&g_uart2Ring.tx[g_uart2Ring.tx_tail], 1, NONE_BLOCKING)){
-        __BUF_INCR(g_uart2Ring.tx_tail);
-    	} else {
-    		break;
-    	}
-    }
+	{
+		if (UART_Send((LPC_UART_TypeDef *)LPC_UART2, (uint8_t *)&g_uart2Ring.tx[g_uart2Ring.tx_tail], 1, NONE_BLOCKING)){
+		__BUF_INCR(g_uart2Ring.tx_tail);
+		} else {
+			break;
+		}
+	}
 
 	if (__BUF_IS_EMPTY(g_uart2Ring.tx_head, g_uart2Ring.tx_tail)) {
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART2, UART_INTCFG_THRE, DISABLE);
-    	g_uart2TxIntStat = RESET;
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART2, UART_INTCFG_THRE, DISABLE);
+		g_uart2TxIntStat = RESET;
 		SoftDelay(2);
 		LPC_GPIO2->FIOCLR |= 0x10;  /* P2.4 low: back to receive */
-    }
-    else{
+	}
+	else{
 		g_uart2TxIntStat = SET;
-    	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART2, UART_INTCFG_THRE, ENABLE);
-    }
+		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART2, UART_INTCFG_THRE, ENABLE);
+	}
 }
 
 /* 0x0004E0B8 - read up to buflen received bytes; returns the number read */
 uint32_t Uart2_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen)
 {
-    uint8_t *data = (uint8_t *) rxbuf;
-    uint32_t bytes = 0;
+	uint8_t *data = (uint8_t *) rxbuf;
+	uint32_t bytes = 0;
 
 	UART_IntConfig(UARTPort, UART_INTCFG_RBR, DISABLE);
 
@@ -143,17 +143,17 @@ uint32_t Uart2_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen)
 
 	UART_IntConfig(UARTPort, UART_INTCFG_RBR, ENABLE);
 
-    return bytes;
+	return bytes;
 }
 
 /* 0x0004E11C - queue up to buflen bytes for UART2; returns the number queued */
 uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 {
-    uint8_t *data = (uint8_t *) txbuf;
-    uint32_t bytes = 0;
+	uint8_t *data = (uint8_t *) txbuf;
+	uint32_t bytes = 0;
 
 	LPC_GPIO2->FIOSET |= 0x10;      /* P2.4: RS485 driver enable */
-    UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
+	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 
 	while ((buflen > 0) && (!__BUF_IS_FULL(g_uart2Ring.tx_head, g_uart2Ring.tx_tail)))
 	{
@@ -171,14 +171,14 @@ uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 		UART_IntConfig(UARTPort, UART_INTCFG_THRE, ENABLE);
 	}
 
-    return bytes;
+	return bytes;
 }
 
 /* 0x4E8E4: clone of Uart2_Read (tools/clonegen.py) */
 uint32_t Uart1_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen)
 {
-    uint8_t *data = (uint8_t *) rxbuf;
-    uint32_t bytes = 0;
+	uint8_t *data = (uint8_t *) rxbuf;
+	uint32_t bytes = 0;
 
 	UART_IntConfig(UARTPort, UART_INTCFG_RBR, DISABLE);
 
@@ -193,5 +193,5 @@ uint32_t Uart1_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen)
 
 	UART_IntConfig(UARTPort, UART_INTCFG_RBR, ENABLE);
 
-    return bytes;
+	return bytes;
 }

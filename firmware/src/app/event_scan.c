@@ -58,7 +58,7 @@ int code;
 	for (w = 2; w < 10; w++)
 		for (b = 0; b < 16; b++) {
 			if (!B(g_invStatus, 0x46, 7)) {
-if ((g_mbReg0239_HSTemp.alarm[w >> 1] & (1 << b)) && !(g_bmsAlarmMask[w >> 1] & (1 << b))) {
+				if ((g_mbReg0239_HSTemp.alarm[w >> 1] & (1 << b)) && !(g_bmsAlarmMask[w >> 1] & (1 << b))) {
 					len = snprintf(buf, 40, "LiBatAlarm_B%d_b%d", w - 2, b);
 					if (len > 40)
 						len = 40;
@@ -145,6 +145,8 @@ if ((g_mbReg0239_HSTemp.alarm[w >> 1] & (1 << b)) && !(g_bmsAlarmMask[w >> 1] & 
 	cnt += Event_Raise(0x79, B(g_mbInfoRegs, 130, 0), B(g_bmsAlarmMask, 8, 0), g_txtEvents[120][1]);
 	cnt += Event_Raise(0x7a, B(g_mbInfoRegs, 130, 6), B(g_bmsAlarmMask, 8, 6), g_txtEvents[121][1]);
 	cnt += Event_Raise(0x7b, B(g_mbInfoRegs, 131, 0), B(g_bmsAlarmMask, 9, 0), g_txtEvents[122][1]);
-if (cnt) return 0; return 1;
+	if (cnt)
+		return 0;
+	return 1;
 }
 

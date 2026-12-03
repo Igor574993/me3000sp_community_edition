@@ -1,3 +1,4 @@
+/* Start-up: Settings_LoadAll clears the state blocks and loads every setting from the EEPROM. */
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"

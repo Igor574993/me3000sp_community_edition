@@ -112,8 +112,8 @@ uint8_t Sofar_Fn63_Handler(uint8_t *rx, uint8_t *tx)
 	return r;
 }
 
-                     /* 92 bytes; a uint16_t member >> 8 gives ldrh+asrs, an int16 one
-                                    ldrh+ubfx (the byte store drops the sign) */
+					 /* 92 bytes; a uint16_t member >> 8 gives ldrh+asrs, an int16 one
+									ldrh+ubfx (the byte store drops the sign) */
 
 #define R g_sofarFn63Recs[g][k]
 

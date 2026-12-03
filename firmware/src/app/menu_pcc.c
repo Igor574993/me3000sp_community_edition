@@ -1,5 +1,5 @@
-#include <stdio.h>
 /* PCC Limit Scheme Config editor screens (0x3216C..0x324FF, partly). */
+#include <stdio.h>
 #include "menu.h"
 #include "me3k_enums.h"
 #include "me3k/energy.h"

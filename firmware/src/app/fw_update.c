@@ -1,3 +1,4 @@
+/* Firmware update by XMODEM on UART0 (FwUpdate_Xmodem). */
 #include <stdint.h>
 #include "me3k/ce.h"
 #include "me3k/dsplink.h"

@@ -1,3 +1,4 @@
+/* The auto test run (AutoTest_Run): the report header, the DSP protection limits, the steps. */
 #include <stdint.h>
 #include "menu.h"
 #include "me3k/autotest.h"

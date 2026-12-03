@@ -1,3 +1,4 @@
+/* Two small key handlers: the running auto test and the System Information pages. */
 #include <stdint.h>
 #include "menu.h"
 #include "me3k/autotest.h"

@@ -89,7 +89,7 @@ void CE_MainMenu_Draw(void)
 
 	for (i = 0; i <= g_menuLast; i++)
 		Menu_DrawLine(i + 1, i, i < MAIN_LINES_ORIG ? g_txtMainMenu[i][g_language] : k_txtExtras,
-		              g_menuSel == i ? 1 : 0);
+					  g_menuSel == i ? 1 : 0);
 }
 
 void CE_MainMenu_UpDown(void)
@@ -970,7 +970,7 @@ static char CE_BlockNow(char *line);
  * The text is 6 characters, "H3.23V" or "L3.21V", on text row 7 in columns 4..9: between
  * the battery symbol and the inverter box, whose bottom edge would cut the tops of wider text. */
 static char s_cellText[10];              /* "H3.23V" / "L3.21V" on the screen, "" = none (read by
-                                            firmware/tools/releasetest.py) */
+											firmware/tools/releasetest.py) */
 
 void CE_Home_DrawCell(void)
 {
@@ -1041,7 +1041,7 @@ int CE_Home_DrawPage(void)
 	{
 		for (i = HOME_PAGES_ORIG; i <= want; i++)
 			g_menu[i] = g_menu[0];           /* keys as on the first page: Back opens the main
-			                                    menu on its first line */
+												menu on its first line */
 		g_menuLast = want;
 		if (g_menuSel > want)                /* the pages are gone: back to the first one */
 		{
@@ -1274,7 +1274,7 @@ static void CE_EvLog_Load(void)
 
 	for (k = 0; k < 2; k++)
 		if (Eeprom_Read(r, CE_EVLOG_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
-		    && r[2] <= 1 && r[3] == 0x34 && r[7] == 0x34 + r[2])
+			&& r[2] <= 1 && r[3] == 0x34 && r[7] == 0x34 + r[2])
 		{
 			s_evLogOn = r[2];
 			return;
@@ -1381,7 +1381,7 @@ static void CE_Pause_Load(void)
 
 	for (k = 0; k < 2; k++)
 		if (Eeprom_Read(r, CE_PAUSE_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
-		    && r[2] <= 1 && r[3] == 0x35 && r[7] == 0x35 + r[2])
+			&& r[2] <= 1 && r[3] == 0x35 && r[7] == 0x35 + r[2])
 		{
 			s_pauseOn = r[2];
 			return;
@@ -1717,8 +1717,7 @@ void CE_Prot_Clamp(void)
 }
 
 /* -- on the home screen (power flow page): see "the home screen while the battery is held" below -- */
-   /* state 0 = standby; wait != 0: the
-                                                 original shows a countdown there */
+/* state 0 = standby; wait != 0: the original shows a countdown there */
 
 int CE_InEps(void)
 {
@@ -1892,7 +1891,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	/* power is asked for, nothing above is in the way, and still standby after two minutes of
 	 * looking (a pause in the refreshes of this screen starts them again) */
 	if (r || held || now - lastTick > 5 * OS_TICKS_PER_SEC || (mode != WORKMODE_TIMING && mode != WORKMODE_PASSIVE) || gridChg
-	    || !((cmd == DSPCMD_DISCHARGE && disW && !noDis) || (cmd == DSPCMD_CHARGE && chgW)))
+		|| !((cmd == DSPCMD_DISCHARGE && disW && !noDis) || (cmd == DSPCMD_CHARGE && chgW)))
 		readyTick = now;
 	else if (now - readyTick >= READY_TICKS)
 		r = "Ready, inverter waiting";
@@ -1922,7 +1921,7 @@ static void CE_Reason_Update(uint8_t held)
 }
 
 static char s_resumeText[28];            /* the "Resume" line on the screen, "" = none (read by
-                                            firmware/tools/releasetest.py) */
+											firmware/tools/releasetest.py) */
 
 static void CE_Home_DrawProt(void)
 {
@@ -2087,7 +2086,7 @@ int CE_Row1InUse(void)
 }
 
 static char s_stateText[20];             /* the blocked state text on the screen, "" = none (read by
-                                            firmware/tools/releasetest.py) */
+											firmware/tools/releasetest.py) */
 
 int CE_Home_StatusText(void)
 {
@@ -2338,7 +2337,7 @@ static void CE_TmOn_Load(void)
 
 	for (k = 0; k < 2; k++)
 		if (Eeprom_Read(r, CE_TMON_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
-		    && r[2] <= 3 && r[3] == 0x36 && r[7] == 0x36 + r[2])
+			&& r[2] <= 3 && r[3] == 0x36 && r[7] == 0x36 + r[2])
 		{
 			s_tmOn = r[2];
 			return;
@@ -2386,7 +2385,7 @@ int CE_Tm_OffNow(void)
 	uint16_t now = CE_Tm_Now();
 
 	return (!(s_tmOn & 1) && CE_Tm_In(g_timingCfg[0].val, g_timingCfg[1].val, now))
-	    || (!(s_tmOn & 2) && CE_Tm_In(g_timingCfg[3].val, g_timingCfg[4].val, now));
+		|| (!(s_tmOn & 2) && CE_Tm_In(g_timingCfg[3].val, g_timingCfg[4].val, now));
 }
 
 static char *CE_Tm_Time(char *p, uint16_t v)
@@ -2901,9 +2900,9 @@ static void CE_BuildInfo(void)
 	p = CE_VerText(CE_Str(line, "DSP versions "), g_versionDigits);
 	CE_Line(6, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
 	CE_Line(7, line, CE_Str(CE_Str(line, "HW sub-revision "),   /* 24 characters, longer than the column */
-	                        g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1 (old)" : "v2 (new)"));   /* the screen */
+							g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1 (old)" : "v2 (new)"));   /* the screen */
 	if (g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
-	    && (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4)))
+		&& (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4)))
 		LCD_DrawText(0, 8, "DSP version differs!", 0);
 }
 
@@ -3133,10 +3132,10 @@ void CE_Update_Start(void)
 
 	s_updSkipDsp = 0;
 	if (!(STAT_U16(0x46) & 0x80)       /* card present (if not, the update says so) */
-	    && CE_Update_ReadMarker(s_updNewVer, dsp)
-	    && Dsp_AnyFileOnCard()
-	    && !MemCmp4(dsp, g_versionDigits) && !MemCmp4(dsp, g_versionDigits + 4)
-	    && CE_Update_DspsAnswer())
+		&& CE_Update_ReadMarker(s_updNewVer, dsp)
+		&& Dsp_AnyFileOnCard()
+		&& !MemCmp4(dsp, g_versionDigits) && !MemCmp4(dsp, g_versionDigits + 4)
+		&& CE_Update_DspsAnswer())
 	{
 		CE_UpdAsk_Show();
 		return;

@@ -1,3 +1,4 @@
+/* Info pages: a label with its value right-aligned below (Info_LabelValue). */
 #include <stdint.h>
 #include <stdio.h>
 #include "me3k_enums.h"
