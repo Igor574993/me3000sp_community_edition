@@ -9,14 +9,13 @@
 #include "me3k/clock.h"
 #include "me3k/as_built.h"
 
-typedef struct { uint8_t sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
-ME3K_AS_BUILT(int, Tou_ActivePower_bcd8, Tou_ActivePower, (uint8_t a, BcdTime8_t t, uint16_t x));   /* defined (uint8_t, Clock7_t, int); the caller passes 8 clock bytes and a uint16_t; see me3k/as_built.h */
+ME3K_AS_BUILT(int, Tou_ActivePower_bcd8, Tou_ActivePower, (uint8_t a, BcdTime_t t, uint16_t x));   /* defined (uint8_t, BcdClock_t, int); the caller passes 8 clock bytes and a uint16_t; see me3k/as_built.h */
 
 /* 0x4F978 */
 void EnergyMode_1(void)
 {
 	int p;
-	p = Tou_ActivePower_bcd8(0, *(BcdTime8_t *)g_clockBcd, g_invStatus.soc);
+	p = Tou_ActivePower_bcd8(0, *(BcdTime_t *)g_clockBcd, g_invStatus.soc);
 	if (p < 0) {
 		if (g_unk_2007c1b2 == 1) {
 			EnergyMode_0();

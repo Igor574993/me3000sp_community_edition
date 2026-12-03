@@ -141,11 +141,21 @@ typedef union {
 	};
 } RunClock_t;
 
-/* a BCD date / time {sec, min, hour, wday, mday, month, year} as a struct, to copy it whole */
-typedef struct { uint8_t b[7]; } Clock7_t;
+/* a BCD date and time as the clock chip delivers it and g_clockBcd holds it (7 bytes) */
+typedef union {
+	uint8_t b[7];
+	struct { uint8_t sec, min, hour, wday, day, month, year; };
+} BcdClock_t;
+/* the same with a pad byte (8 bytes), as BcdTime_ToTimeT, Pcf8563_ReadTime's callers and
+ * Tou_ActivePower's caller pass it */
+typedef union {
+	uint8_t b[8];
+	struct { uint8_t sec, min, hour, wday, day, month, year, pad; };
+} BcdTime_t;
 
-/* g_runTime69 / 6D: run-time records, EEPROM 0x69 / 0x6D: f1 = record byte 0, hours = bytes 1..3 */
-typedef struct { uint8_t f0, f1; uint16_t f2; uint32_t hours; } RunTime_t;
+/* g_runTime69 / 6D: run-time counters, EEPROM 0x69 / 0x6D: the minutes are record byte 0, the
+ * hours bytes 1..3; the seconds are not saved */
+typedef struct { uint8_t sec, min; uint16_t r2; uint32_t hours; } RunTime_t;
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* days per month (BCD); days per month [leap][month] */
@@ -160,7 +170,7 @@ extern uint8_t g_dateEditDigits[12];   /* 0x10005114 */
 /* BCD min:sec saved at EEPROM 0x7FFC */
 extern uint16_t g_clockMinSecEe;   /* 0x2007C09E */
 extern uint8_t g_clockBcd[7];   /* 0x2007C0A6 BCD clock {sec, min, hour, wday, mday, month, year} */
-extern Clock7_t g_clockSaved;   /* 0x2007C0AD copy of the clock taken when the date editor opens */
+extern BcdClock_t g_clockSaved;   /* 0x2007C0AD copy of the clock taken when the date editor opens */
 extern uint8_t likely_g_lastDateStamp[7];   /* 0x2007C0B4 BCD date / time of the last day roll-over, EEPROM 0x57 */
 extern RunClock_t g_runClock;   /* 0x2007C0C2 run clock (RunClock_t above) */
 extern RunTime_t g_runTime69;   /* 0x2007C0C8 run-time record, EEPROM 0x69 (hours < 24: the first day, country unlock) */

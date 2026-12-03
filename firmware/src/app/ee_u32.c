@@ -154,15 +154,15 @@ void maybe_PvEnergyTodaySaved_Save(void)
 	Eeprom_Write(b, 0x197 + 0x4000, 4);
 }
 
-/* 0x4005C - load g_runTime6D from EEPROM 0x6D (either copy): byte 0 -> .f1, bytes 1..3 -> .f4 */
+/* 0x4005C - load g_runTime6D from EEPROM 0x6D (either copy): byte 0 -> .min, bytes 1..3 -> .hours */
 void Ee6D_Load(void)
 {
 	uint8_t b[4];
 	if (Eeprom_Read(b, 0x6D, 4) != 0 && Eeprom_Read(b, 0x6D + 0x4000, 4) != 0)
 		return;
 	g_runTime6D.hours = (b[3] << 16) | (b[2] << 8) | b[1];
-	g_runTime6D.f1 = b[0];
-	g_runTime6D.f0 = 0;
+	g_runTime6D.min = b[0];
+	g_runTime6D.sec = 0;
 }
 /* 0x40388: clone of Ee6D_Load (tools/clonegen.py) */
 void RunTime69_Load(void)
@@ -171,8 +171,8 @@ void RunTime69_Load(void)
 	if (Eeprom_Read(b, 0x69, 4) != 0 && Eeprom_Read(b, 0x69 + 0x4000, 4) != 0)
 		return;
 	g_runTime69.hours = (b[3] << 16) | (b[2] << 8) | b[1];
-	g_runTime69.f1 = b[0];
-	g_runTime69.f0 = 0;
+	g_runTime69.min = b[0];
+	g_runTime69.sec = 0;
 }
 
 /* 0x4ABF0 - save 4 bytes at the record address for 0x13F (both copies) */

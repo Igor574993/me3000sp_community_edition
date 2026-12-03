@@ -153,13 +153,12 @@ void maybe_Rtc_WriteCtrl89(void)
 	v = 0x45;
 	Rtc_WriteRegs(&v, 0x09, 1);
 }
-typedef struct { uint8_t b[7]; } BcdTime7_t;
-#define g_time7 (*(BcdTime7_t *)&g_clockBcd)
+#define g_time7 (*(BcdClock_t *)&g_clockBcd)
 
 /* 0x232A8 - log an event: {code, year, mon, mday, wday, hour, min, sec, 0x55, 0xAA} */
 uint8_t Event_Log(uint8_t code)
 {
-	struct { uint8_t code; BcdTime7_t t; uint8_t x[4]; } e;   /* 12-byte event record */
+	struct { uint8_t code; BcdClock_t t; uint8_t x[4]; } e;   /* 12-byte event record */
 	uint8_t out[10];
 	e.code = code;
 	e.t = g_time7;

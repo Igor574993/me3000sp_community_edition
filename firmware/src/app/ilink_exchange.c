@@ -376,20 +376,20 @@ uint8_t ILink_Exchange(void)
 	}
 	if ((g_invStatus.fault1.f2 || g_invStatus.fault1.f3) && g_invStatus.gridV < 500)
 		g_invStatus.gridFreq = 0;
-	g_lastReadings.r[g_lastReadings.idx].w0 = (int16_t)g_invStatus.gridV;
-	g_lastReadings.r[g_lastReadings.idx].w2 = (int16_t)g_invStatus.gridFreq;
-	g_lastReadings.r[g_lastReadings.idx].w4 = ((int16_t *)g_mbInfoRegs)[7];
-	g_lastReadings.r[g_lastReadings.idx].w6 = (int16_t)g_mbInfoRegs[45];
-	g_lastReadings.r[g_lastReadings.idx].w8 = (int16_t)g_mbInfoRegs[46];
-	g_lastReadings.r[g_lastReadings.idx].wa = (int16_t)g_mbInfoRegs[47];
-	g_lastReadings.r[g_lastReadings.idx].wc = (int16_t)g_mbInfoRegs[14];
-	g_lastReadings.r[g_lastReadings.idx].we = ((int16_t *)g_mbInfoRegs)[15];
-	g_lastReadings.r[g_lastReadings.idx].w10 = ((int16_t *)g_mbInfoRegs)[56];
-	g_lastReadings.r[g_lastReadings.idx].w12 = (int16_t)g_mbInfoRegs[17];
-	g_lastReadings.r[g_lastReadings.idx].w14 = (int16_t)g_mbInfoRegs[16];
-	g_lastReadings.r[g_lastReadings.idx].w16 = ((int16_t *)g_mbInfoRegs)[59];
-	g_lastReadings.r[g_lastReadings.idx].w18 = (int16_t)g_bmsChgLimitActive;
-	g_lastReadings.r[g_lastReadings.idx].w1a = (int16_t)g_bmsDischgLimitActive;
+	g_lastReadings.r[g_lastReadings.idx].gridV = (int16_t)g_invStatus.gridV;
+	g_lastReadings.r[g_lastReadings.idx].gridFreq = (int16_t)g_invStatus.gridFreq;
+	g_lastReadings.r[g_lastReadings.idx].outI = ((int16_t *)g_mbInfoRegs)[7];
+	g_lastReadings.r[g_lastReadings.idx].busV = (int16_t)g_mbInfoRegs[45];
+	g_lastReadings.r[g_lastReadings.idx].midV = (int16_t)g_mbInfoRegs[46];
+	g_lastReadings.r[g_lastReadings.idx].ibb = (int16_t)g_mbInfoRegs[47];
+	g_lastReadings.r[g_lastReadings.idx].battV = (int16_t)g_mbInfoRegs[14];
+	g_lastReadings.r[g_lastReadings.idx].battI = ((int16_t *)g_mbInfoRegs)[15];
+	g_lastReadings.r[g_lastReadings.idx].invTemp = ((int16_t *)g_mbInfoRegs)[56];
+	g_lastReadings.r[g_lastReadings.idx].battTemp = (int16_t)g_mbInfoRegs[17];
+	g_lastReadings.r[g_lastReadings.idx].soc = (int16_t)g_mbInfoRegs[16];
+	g_lastReadings.r[g_lastReadings.idx].dci = ((int16_t *)g_mbInfoRegs)[59];
+	g_lastReadings.r[g_lastReadings.idx].chgLimit = (int16_t)g_bmsChgLimitActive;
+	g_lastReadings.r[g_lastReadings.idx].dischgLimit = (int16_t)g_bmsDischgLimitActive;
 	do {
 		if (g_lastReadings.idx < 3)
 			g_lastReadings.idx++;

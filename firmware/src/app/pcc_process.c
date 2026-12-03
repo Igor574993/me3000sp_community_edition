@@ -9,7 +9,7 @@
 #include "me3k/clock.h"
 #include "me3k/as_built.h"
 
-ME3K_AS_BUILT(uint32_t, BcdTime_ToTimeT_pcc, BcdTime_ToTimeT, (PccTime_t t));   /* defined time_t (BcdTime_t); see me3k/as_built.h */
+ME3K_AS_BUILT(uint32_t, BcdTime_ToTimeT_pcc, BcdTime_ToTimeT, (BcdClock_t t));   /* defined time_t (BcdTime_t); see me3k/as_built.h */
 
 /* NO BIN MATCH, SAME EFFECT (Pcc_Process): 4 bytes larger: the two places that shift the time stamps (t4 = t5, t5 = t6 and t1 = t2, t2 = t3) hold the destination / source pointers in the other registers and reload the base once more; everything else is identical */
 void Pcc_Process(void)
@@ -18,18 +18,18 @@ void Pcc_Process(void)
 	uint16_t a = 0;
 	uint16_t b = 0;
 
-	g_pccStatus.b[0] = g_pccCfg.flags.reset;
-	g_pccStatus.b[1] = g_pccCfg.lockClearReq;
-	g_pccStatus.b[2] = g_pccCfg.f01;
-	g_pccStatus.b[3] = g_pccCfg.f02;
-	g_pccStatus.b[4] = g_pccCfg.state;
-	g_pccStatus.b[5] = g_pccCfg.f0b;
-	g_pccStatus.b[6] = g_pccCfg.f0c;
-	g_pccStatus.b[7] = g_pccCfg.flags.byte;
-	g_pccStatus.b[8] = g_pccCfg.exportLimit;
-	g_pccStatus.b[9] = g_pccCfg.importLimit;
-	g_pccStatus.b[10] = g_pccCfg.limitTime;
-	g_pccStatus.b[11] = g_pccCfg.protectTime;
+	g_pccStatus.reset = g_pccCfg.flags.reset;
+	g_pccStatus.lockClearReq = g_pccCfg.lockClearReq;
+	g_pccStatus.f01 = g_pccCfg.f01;
+	g_pccStatus.f02 = g_pccCfg.f02;
+	g_pccStatus.state = g_pccCfg.state;
+	g_pccStatus.f0b = g_pccCfg.f0b;
+	g_pccStatus.f0c = g_pccCfg.f0c;
+	g_pccStatus.flags = g_pccCfg.flags.byte;
+	g_pccStatus.exportLimit = g_pccCfg.exportLimit;
+	g_pccStatus.importLimit = g_pccCfg.importLimit;
+	g_pccStatus.limitTime = g_pccCfg.limitTime;
+	g_pccStatus.protectTime = g_pccCfg.protectTime;
 	if (g_pccCfg.flags.reset) {
 		g_pccCfg.flags.f3 = 0;
 		g_pccCfg.f0c = 0;
@@ -87,11 +87,11 @@ void Pcc_Process(void)
 			g_pccCfg.f0f = 0;
 	}
 	if (g_pccCfg.f0f == 1) {
-		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(BcdClock_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t7) >= 14400) {
 			g_pccCfg.f0f = 0;
 			g_pccCfg.f49 = 1;
-			memset(&g_pccCfg.t7, 0, sizeof(PccTime_t));
+			memset(&g_pccCfg.t7, 0, sizeof(BcdClock_t));
 			Pcc_Save49();
 			Pcc_Save0F();
 			Pcc_SaveTime7();
@@ -108,14 +108,14 @@ void Pcc_Process(void)
 		g_pccCfg.flags.reset = 0;
 		g_pccCfg.state = 0;
 		g_pccCfg.f2c = 0;
-		memset(&g_pccCfg.t4, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t5, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t6, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t7, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t0, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t1, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t2, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t3, 0, sizeof(PccTime_t));
+		memset(&g_pccCfg.t4, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t6, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t7, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t0, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t1, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t2, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t3, 0, sizeof(BcdClock_t));
 		g_pccCfg.f01 = 0;
 		g_pccCfg.f02 = 0;
 		Pcc_Save0F();
@@ -174,22 +174,22 @@ void Pcc_Process(void)
 		g_pccCfg.f0c = 0;
 		g_pccCfg.f01 = 0;
 		g_pccCfg.f02 = 0;
-		memset(&g_pccCfg.t0, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t1, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t2, 0, sizeof(PccTime_t));
-		memset(&g_pccCfg.t3, 0, sizeof(PccTime_t));
+		memset(&g_pccCfg.t0, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t1, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t2, 0, sizeof(BcdClock_t));
+		memset(&g_pccCfg.t3, 0, sizeof(BcdClock_t));
 		Pcc_Save2C();
 		Pcc_Save01();
 		Pcc_Save02();
 		Pcc_SaveFlags();
 	}
 	if (g_pccCfg.f2c != 0 && g_pccCfg.deviceType == 0 && !g_pccCfg.flags.locked) {
-		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(BcdClock_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t4) >= 2592000) {
 			g_pccCfg.t4 = g_pccCfg.t5;
-			memset(&g_pccCfg.t5, 0, sizeof(PccTime_t));
+			memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));
 			g_pccCfg.t5 = g_pccCfg.t6;
-			memset(&g_pccCfg.t6, 0, sizeof(PccTime_t));
+			memset(&g_pccCfg.t6, 0, sizeof(BcdClock_t));
 			g_pccCfg.f2c--;
 			Pcc_Save2C();
 			Pcc_SaveTime4();
@@ -198,19 +198,19 @@ void Pcc_Process(void)
 		}
 	}
 	if (g_pccCfg.f01 != 0 && g_pccCfg.state < 2) {
-		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(BcdClock_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t0) >= 600) {
 			g_pccCfg.f01 = 0;
 			Pcc_Save01();
 		}
 	}
 	if (g_pccCfg.f02 != 0 && g_pccCfg.state < 2) {
-		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(BcdClock_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t1) >= 86400) {
 			g_pccCfg.t1 = g_pccCfg.t2;
-			memset(&g_pccCfg.t2, 0, sizeof(PccTime_t));
+			memset(&g_pccCfg.t2, 0, sizeof(BcdClock_t));
 			g_pccCfg.t2 = g_pccCfg.t3;
-			memset(&g_pccCfg.t3, 0, sizeof(PccTime_t));
+			memset(&g_pccCfg.t3, 0, sizeof(BcdClock_t));
 			g_pccCfg.f02--;
 			Pcc_SaveTime1();
 			Pcc_SaveTime2();

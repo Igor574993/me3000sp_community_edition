@@ -12,11 +12,6 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 
-typedef struct
-{
-	uint8_t sec, min, hour, wday;
-	uint8_t day, month, year, pad;
-} BcdTime_t;
 
 /* 0x1BB24 - "Calictime yy-MM-dd hh:mm:ss" (26 characters, not terminated) */
 void FormatCalibTimeText(uint8_t *buf, BcdTime_t t)
@@ -128,7 +123,7 @@ void DateEdit_Ok(void)
 		} else {
 			g_menuSel = 0;
 			MemCopy16(old, g_clockBcd, 7);
-			*(Clock7_t *)&t = g_clockSaved;
+			*(BcdClock_t *)&t = g_clockSaved;
 			FormatCalibTimeText(txt, t);
 			EventCsv_Add(txt, 26);
 			EventLog_NewRecord();

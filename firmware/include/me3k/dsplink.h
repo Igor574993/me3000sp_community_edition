@@ -144,9 +144,19 @@ typedef union {
 /* g_lastReadings: the last four sets of readings from the DSPs, a ring (idx = the next) */
 typedef union {
 	int16_t v[14];
-	struct { int16_t w0, w2, w4, w6, w8, wa, wc, we, w10, w12, w14, w16, w18, w1a; };
-} LinkRec_t;
-typedef struct { LinkRec_t r[4]; uint8_t idx; } LastReadings_t;
+	struct {
+		int16_t gridV, gridFreq;    /* Vg, Fg (the event CSV's columns) */
+		int16_t outI;               /* Io  register 0x207 */
+		int16_t busV, midV;         /* Vbus, Vmid  registers 0x22D, 0x22E */
+		int16_t ibb;                /* Ibb  register 0x22F */
+		int16_t battV, battI;       /* Vbat, Ibat  registers 0x20E, 0x20F */
+		int16_t invTemp, battTemp;  /* Tinv, Tbat  registers 0x238, 0x211 */
+		int16_t soc;                /* SOC  register 0x210 */
+		int16_t dci;                /* DCI  register 0x23B */
+		int16_t chgLimit, dischgLimit;  /* Ibcl, Ibdl: the BMS current limits in force */
+	};
+} DspReading_t;
+typedef struct { DspReading_t r[4]; uint8_t idx; } LastReadings_t;
 
 /* error counters of the ILINK_REQ requests (src/app/ilink_req.c) */
 extern uint8_t g_ilinkReq40Errs, g_ilinkReq50Errs, g_ilinkReq80Errs, g_ilinkReq81Errs, g_ilinkReq82Errs,

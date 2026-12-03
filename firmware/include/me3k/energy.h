@@ -9,6 +9,7 @@
 #define ME3K_ENERGY_H
 
 #include <stdint.h>
+#include "me3k/clock.h"
 
 /* ---- src/app/ee_default.c ---- */
 void EnergyCalib_Default(void);
@@ -334,7 +335,6 @@ typedef struct
 } PassiveCtrl_t;
 
 /* g_pccCfg: the PCC export / import limitation (G100 style), EEPROM 0x13BD.. one byte per field */
-typedef struct { uint8_t b[7]; } PccTime_t;     /* a BCD date / time {sec, min, hour, wday, mday, month, year} */
 typedef struct {
 	union {                                         /* +0x00 */
 		uint8_t byte;
@@ -361,9 +361,9 @@ typedef struct {
 	uint8_t f0b, f0c;
 	uint8_t changed;                                /* +0x0D */
 	uint8_t f0e, f0f;
-	PccTime_t t0, t1, t2, t3;                       /* +0x10 time stamps */
+	BcdClock_t t0, t1, t2, t3;                       /* +0x10 time stamps */
 	uint8_t f2c;                                    /* +0x2C */
-	PccTime_t t4, t5, t6, t7;                       /* +0x2D */
+	BcdClock_t t4, t5, t6, t7;                       /* +0x2D */
 	uint8_t f49;                                    /* +0x49 */
 	uint8_t r4a[2];
 	uint32_t writes;                                /* +0x4C */
@@ -385,7 +385,10 @@ typedef union {
 } TouSchedule_t;
 
 /* six energy values passed to the CSV writers (pv, sell, buy, load, charge, discharge) */
-typedef struct { uint32_t v[6]; } Energy6_t;
+typedef union {
+	uint32_t v[6];
+	struct { uint32_t pv, sell, buy, load, charge, discharge; };
+} EnergyCsv_t;
 /* g_passiveSnap: the passive state as last reported */
 typedef struct {
 	uint8_t mode;                   /* +0x00 */
@@ -397,10 +400,13 @@ typedef struct {
 	int32_t sp10A;                  /* +0x10 */
 } PassiveSnap_t;
 /* g_pccStatus / g_pccStatusSent: the PCC status bytes and the ones last sent */
-typedef struct { uint8_t b[12]; } PccSnap_t;
-int EnergyCsv_AddDay(Energy6_t e);
-int EnergyCsv_AddMonth(Energy6_t e);
-int EnergyCsv_AddYear(Energy6_t e);
+typedef struct {
+	uint8_t reset, lockClearReq, f01, f02, state, f0b, f0c;   /* copies of the g_pccCfg fields */
+	uint8_t flags, exportLimit, importLimit, limitTime, protectTime;
+} PccStatus_t;
+int EnergyCsv_AddDay(EnergyCsv_t e);
+int EnergyCsv_AddMonth(EnergyCsv_t e);
+int EnergyCsv_AddYear(EnergyCsv_t e);
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* uint8_t[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
@@ -435,14 +441,14 @@ extern uint32_t g_energyStatsAtStart[6];   /* 0x10000FB4 the energy totals at st
 extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t above) */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
-extern Energy6_t g_energyDelta;   /* 0x100050A8 the energy since the last log */
+extern EnergyCsv_t g_energyDelta;   /* 0x100050A8 the energy since the last log */
 extern EnergyRec_t g_energyStats[5];   /* 0x10005204 energy statistics: [0] today, [1] week, [2] month, [3] year, [4] lifetime */
 extern uint32_t maybe_g_energyPending[8];   /* 0x100052CC energy values not yet saved */
 extern EnergyRec_t g_energyBlkCopy[5];   /* 0x100052F4 a copy of g_energyStats */
 extern TouSchedule_t g_touSchedule[4];   /* 0x10005E90 time-of-use records */
 extern TouSchedule_t g_touEditRec;   /* 0x10005F20 the time-of-use record being edited */
-extern PccSnap_t g_pccStatus;   /* 0x10005F7C the PCC status bytes */
-extern PccSnap_t g_pccStatusSent;   /* 0x10005F88 the PCC status bytes last sent */
+extern PccStatus_t g_pccStatus;   /* 0x10005F7C the PCC status bytes */
+extern PccStatus_t g_pccStatusSent;   /* 0x10005F88 the PCC status bytes last sent */
 /* uint16_t PF Time Setting 0..1000 (CEI 0-21 autotest menu), EEPROM 0x3B */
 extern uint16_t g_pfTime;   /* 0x2007C064 */
 /* uint8_t QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D */

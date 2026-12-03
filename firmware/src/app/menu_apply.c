@@ -765,7 +765,7 @@ void TouEdit_DrawRows(void)
 		}
 	}
 }
-int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active now */
+int Tou_RuleInactive(BcdClock_t now);         /* 0 = the TOU rule is not active now */
 
 #define TOU_FIELD(i, mode) \
 	if (k_touEditFields[i].unit) \
@@ -798,7 +798,7 @@ void TouEdit_DrawPage(uint8_t redraw)
 			TOU_FIELD(i, 6)
 		}
 	}
-	if (Tou_RuleInactive(*(Clock7_t *)g_clockBcd) == 0)
+	if (Tou_RuleInactive(*(BcdClock_t *)g_clockBcd) == 0)
 		LCD_DrawText(25, 1, "*", 0);
 	else
 		LCD_DrawText(25, 1, " ", 0);
@@ -942,7 +942,7 @@ uint16_t TouEdit_FieldToReg(uint8_t idx)
 }
 
 /* 0x4DC7C - 0 when the TOU rule in the editor is active at time now (BCD clock) */
-int Tou_RuleInactive(Clock7_t now)
+int Tou_RuleInactive(BcdClock_t now)
 {
 	uint32_t end, cur, start;
 	cur = (BcdToBin(now.b[5]) << 24) | (BcdToBin(now.b[4]) << 16) | (BcdToBin(now.b[2]) << 8) | BcdToBin(now.b[1]);
@@ -964,7 +964,7 @@ int Tou_RuleInactive(Clock7_t now)
 #define TOU_RULE(i) ((TouRule_t *)&g_touSchedule[i])
 
 /* 0x4DAFC - power of the TOU rule active at time now (-1 = none; 0 when soc >= its SOC limit) */
-int Tou_ActivePower(uint8_t force, Clock7_t now, int soc)
+int Tou_ActivePower(uint8_t force, BcdClock_t now, int soc)
 {
 	int res = -1;
 	uint8_t i;

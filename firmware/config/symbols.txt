@@ -1070,7 +1070,7 @@
 0x57A9A Rtc_WriteReg code   # PCF8563-style 0xA2
 0x57ACA SumWords code
 0x57AE4 Days_Between code
-0x57B9C Hms_Less code
+0x57B9C Ymd_Less code
 0x57BF0 SSP0_Init code   # PCONP SSP0, P0.16 CS output, P0.15/17/18 SSP0 pins, PCLK = CCLK, CPSR 0xB4, 8-bit SPI master
 0x57C90 SPI_ReadWriteByte code   # SSP0 exchange one byte (wait while BSY)
 0x57CB0 st_clust code

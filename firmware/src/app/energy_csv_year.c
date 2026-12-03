@@ -15,7 +15,7 @@
 #endif
 
 /* NOT 1:1 (EnergyCsv_AddYear): 14 bytes: in the digit store of both 2-digit loops (d = '0' + v % 10; buf[1 - k] = d) the scratch registers r0 / r1 / r2 are permuted (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...); same operations and the same byte stored to the same address - tools/regmap.py PROVEN */
-int EnergyCsv_AddYear(Energy6_t e)
+int EnergyCsv_AddYear(EnergyCsv_t e)
 {
 	char path[20];
 	char head[44];

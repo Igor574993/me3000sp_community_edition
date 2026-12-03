@@ -332,7 +332,6 @@ uint8_t ForceChargeTime_Save(void)
 	return r;
 }
 
-typedef struct { uint8_t sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 
 /* 0x3A324 - start a new block 1 (EEPROM 0x2228): zero, date stamp, checksum, save */
 void EnergyStats_ResetBlk1(void)
@@ -634,12 +633,11 @@ void AntiReflux_SaveAll(void)
 	Eeprom_Write(&g_meterCtrl, 0x5307, 1);
 }
 
-typedef struct { uint8_t sec, min, hour, wday, day, month, year; } BcdTime7_t;
 
 /* 0x57904 - read the time from the RTC chip at I2C 0xA2 (PCF8563 layout, registers 2..8) */
-void Pcf8563_ReadTime(BcdTime7_t *out)
+void Pcf8563_ReadTime(BcdClock_t *out)
 {
-	BcdTime7_t t;
+	BcdClock_t t;
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(0xA2) == 0 && I2cRtc_WriteByte(2) == 0) {
 		I2cRtc_Start();
@@ -926,11 +924,11 @@ uint8_t Rtc_ReadClockChecked(void)
 /* NOT 1:1 (Rtc_LoadClock): 3 bytes: on the fail path the constant 3 goes to g_stateFlags +8 via movs r1,#3 / ldr r0 / strb r1,[r0] instead of movs r0,#3 / ldr r1 / strb r0,[r1]; the next instruction sets r0 = 1 and the return reads only r0 (tools/deadregs.py SAFE) */
 uint8_t Rtc_LoadClock(void)
 {
-	BcdTime8_t t2;
-	BcdTime8_t t;
+	BcdTime_t t2;
+	BcdTime_t t;
 	uint8_t i = 0;
 	while (i++ < 3) {
-		Pcf8563_ReadTime((BcdTime7_t *)&t);
+		Pcf8563_ReadTime((BcdClock_t *)&t);
 		t2 = t;
 		if (BcdTime_Invalid(&t2) == 0) {
 			MemCopy16(g_clockBcd, (uint8_t *)&t2, 7);

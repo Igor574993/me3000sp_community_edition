@@ -12,6 +12,7 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/bms.h"
+#include "me3k/clock.h"
 
 #define EE_LOAD_MAX(name, var, addr, max, def, save) \
 void name(void) \
@@ -200,14 +201,14 @@ void Pcc_SaveAll(void)
 	g_pccCfg.f0f = 0;
 	g_pccCfg.f49 = 0;
 	g_pccCfg.valid = 0xAA;
-	memset(&g_pccCfg.t4, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t5, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t6, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t7, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t0, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t1, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t2, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t3, 0, sizeof(PccTime_t));
+	memset(&g_pccCfg.t4, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t6, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t7, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t0, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t1, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t2, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t3, 0, sizeof(BcdClock_t));
 	Pcc_SaveFlags();
 	Pcc_SaveDeviceType();
 	Pcc_SaveExportLimit();
@@ -247,12 +248,12 @@ void Pcc_ResetRam(void)
 	g_pccCfg.protectTime = 60;
 	g_pccCfg.f2c = 0;
 	g_pccCfg.f0f = 0;
-	memset(&g_pccCfg.t4, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t5, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t6, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t7, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t0, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t1, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t2, 0, sizeof(PccTime_t));
-	memset(&g_pccCfg.t3, 0, sizeof(PccTime_t));
+	memset(&g_pccCfg.t4, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t6, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t7, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t0, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t1, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t2, 0, sizeof(BcdClock_t));
+	memset(&g_pccCfg.t3, 0, sizeof(BcdClock_t));
 }

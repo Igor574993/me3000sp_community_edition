@@ -12,7 +12,7 @@
 #include "me3k/as_built.h"
 
 typedef struct { uint16_t y, m, d, dow; } Date_t;
-ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* defined uint16_t (Hms_t, Hms_t); see me3k/as_built.h */
+ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* defined uint16_t (Ymd_t, Ymd_t); see me3k/as_built.h */
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])
 #define BIN(x) (((x) & 0x0F) + ((x) >> 4) * 10)

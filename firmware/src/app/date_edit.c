@@ -87,7 +87,7 @@ void DateEdit_Open(void)
 	g_menuLast = 11;
 	g_menuSel = 0;
 	LCD_Clear();
-	g_clockSaved = *(Clock7_t *)g_clockBcd;
+	g_clockSaved = *(BcdClock_t *)g_clockBcd;
 	for (i = 0; i < 12; i++) {
 		g_menu[i].back = Wizard_DateStep;
 		g_menu[i].ok = DateEdit_Ok;
@@ -117,7 +117,7 @@ void Menu_SetTime(void)
 	g_menuLast = 11;
 	g_menuSel = 0;
 	LCD_Clear();
-	g_clockSaved = *(Clock7_t *)g_clockBcd;
+	g_clockSaved = *(BcdClock_t *)g_clockBcd;
 	for (i = 0; i < 12; i++) {
 		g_menu[i].back = SetTime_Back;
 		g_menu[i].ok = DateEdit_Ok;

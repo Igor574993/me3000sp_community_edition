@@ -99,12 +99,12 @@ void Timer3_Setup(void)
 	TIM_Cmd(LPC_TIM3, ENABLE);
 }
 
-typedef struct { uint16_t x0, x1, x2; } Hms_t;
+typedef struct { uint16_t year, month, day; } Ymd_t;   /* a date as numbers */
 
-/* 0x57B9C - a < b for two (hi, mid, lo) uint16_t triples */
-uint8_t Hms_Less(Hms_t a, Hms_t b)
+/* 0x57B9C - date a before date b */
+uint8_t Ymd_Less(Ymd_t a, Ymd_t b)
 {
-	if (a.x0 < b.x0 || (a.x0 == b.x0 && a.x1 < b.x1) || (a.x0 == b.x0 && a.x1 == b.x1 && a.x2 < b.x2))
+	if (a.year < b.year || (a.year == b.year && a.month < b.month) || (a.year == b.year && a.month == b.month && a.day < b.day))
 		return 1;
 	return 0;
 }
@@ -198,27 +198,27 @@ int Sd_Mount(void)
 }
 
 /* 0x57AE4 - days from date a to date b ((year, month, day) triples); 0 when b < a */
-uint16_t Days_Between(Hms_t a, Hms_t b)
+uint16_t Days_Between(Ymd_t a, Ymd_t b)
 {
 	uint16_t n = 0;
-	if (Hms_Less(b, a))
+	if (Ymd_Less(b, a))
 		return 0;
 	do {
-		uint8_t leap = a.x0 % 4 == 0 ? 1 : 0;
+		uint8_t leap = a.year % 4 == 0 ? 1 : 0;
 		do {
-			if (a.x0 == b.x0 && a.x1 == b.x1) {
-				n = n + (b.x2 - a.x2);
+			if (a.year == b.year && a.month == b.month) {
+				n = n + (b.day - a.day);
 				return n;
 			}
-			n = n + (k_daysInMonth[leap][a.x1] + 1 - a.x2);
-			a.x2 = 1;
-			if (a.x1 == 12) {
-				a.x1 = 1;
+			n = n + (k_daysInMonth[leap][a.month] + 1 - a.day);
+			a.day = 1;
+			if (a.month == 12) {
+				a.month = 1;
 				break;
 			}
-			a.x1++;
+			a.month++;
 		} while (1);
-		a.x0++;
+		a.year++;
 	} while (1);
 }
 
@@ -227,9 +227,9 @@ time_t Clock_ToTimeT(void)
 {
 	struct tm t;
 	uint8_t d[12];
-	Clock7_t c;
+	BcdClock_t c;
 	time_t r;
-	c = *(Clock7_t *)g_clockBcd;
+	c = *(BcdClock_t *)g_clockBcd;
 	d[0] = c.b[6] >> 4;
 	d[1] = c.b[6] & 0xF;
 	t.tm_year = 2000 + d[0] * 10 + d[1] - 1900;

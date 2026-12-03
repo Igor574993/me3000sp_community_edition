@@ -184,8 +184,8 @@ void Energy_ClearAll(void)
 /* 0x1C408 */
 void RunTime_Clear(void)
 {
-	g_runTime6D.f0 = 0;
-	g_runTime6D.f1 = 0;
+	g_runTime6D.sec = 0;
+	g_runTime6D.min = 0;
 	g_runTime6D.hours = 0;
 	RunTime_Save();
 }
@@ -200,14 +200,14 @@ void UserPassword_Default(void)
 /* 0x3A4EC - run time: seconds / minutes / counter */
 void RunTime_Tick(void)
 {
-	g_runTime6D.f0++;
-	if (g_runTime6D.f0 == 60)
+	g_runTime6D.sec++;
+	if (g_runTime6D.sec == 60)
 	{
-		g_runTime6D.f0 = 0;
-		g_runTime6D.f1++;
-		if (g_runTime6D.f1 == 60)
+		g_runTime6D.sec = 0;
+		g_runTime6D.min++;
+		if (g_runTime6D.min == 60)
 		{
-			g_runTime6D.f1 = 0;
+			g_runTime6D.min = 0;
 			g_runTime6D.hours++;
 		}
 	}
@@ -217,7 +217,7 @@ void RunTime_Tick(void)
 void RunTime_Save(void)
 {
 	uint8_t b[4];
-	b[0] = g_runTime6D.f1;
+	b[0] = g_runTime6D.min;
 	b[1] = g_runTime6D.hours;
 	b[2] = g_runTime6D.hours >> 8;
 	b[3] = g_runTime6D.hours >> 16;
@@ -227,14 +227,14 @@ void RunTime_Save(void)
 /* 0x3AD20: clone of RunTime_Tick (tools/clonegen.py) */
 void RunTime69_Tick(void)
 {
-	g_runTime69.f0++;
-	if (g_runTime69.f0 == 60)
+	g_runTime69.sec++;
+	if (g_runTime69.sec == 60)
 	{
-		g_runTime69.f0 = 0;
-		g_runTime69.f1++;
-		if (g_runTime69.f1 == 60)
+		g_runTime69.sec = 0;
+		g_runTime69.min++;
+		if (g_runTime69.min == 60)
 		{
-			g_runTime69.f1 = 0;
+			g_runTime69.min = 0;
 			g_runTime69.hours++;
 		}
 	}
@@ -244,7 +244,7 @@ void RunTime69_Tick(void)
 void RunTime69_Save(void)
 {
 	uint8_t b[4];
-	b[0] = g_runTime69.f1;
+	b[0] = g_runTime69.min;
 	b[1] = g_runTime69.hours;
 	b[2] = g_runTime69.hours >> 8;
 	b[3] = g_runTime69.hours >> 16;

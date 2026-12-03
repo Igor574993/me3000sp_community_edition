@@ -17,7 +17,7 @@ ME3K_AS_BUILT(int, BcdToBin_int, BcdToBin, (uint8_t b));   /* defined returning 
 #endif
 
 /* NOT 1:1 (EnergyCsv_AddDay): 14 bytes: the same digit-store register permutation as EnergyCsv_AddYear (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...) in both 2-digit loops - tools/regmap.py PROVEN */
-int EnergyCsv_AddDay(Energy6_t e)
+int EnergyCsv_AddDay(EnergyCsv_t e)
 {
 	char path[28];
 	char head[44];

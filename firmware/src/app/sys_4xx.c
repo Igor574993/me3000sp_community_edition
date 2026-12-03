@@ -37,7 +37,7 @@ void SysTick_Handler(void)
 /* 0x4F958 - copy the clock, then Ee57_Save */
 void LastDateStamp_SetNow(void)
 {
-	*(Clock7_t *)likely_g_lastDateStamp = *(Clock7_t *)g_clockBcd;
+	*(BcdClock_t *)likely_g_lastDateStamp = *(BcdClock_t *)g_clockBcd;
 	Ee57_Save();
 }
 

@@ -180,7 +180,6 @@ uint16_t EventLogRec_Addr(uint16_t v)
 }
 
 /* 0x1B6B8 - BCD date/time {sec, min, hour, wday, mday, mon, year} -> struct tm */
-typedef struct { uint8_t sec, min, hour, wday, mday, mon, year, pad; } BcdTime_t;
 
 struct tm BcdTime_ToTm(BcdTime_t t)
 {
@@ -189,11 +188,11 @@ struct tm BcdTime_ToTm(BcdTime_t t)
 	d[0] = t.year >> 4;
 	d[1] = t.year & 0xF;
 	r.tm_year = 2000 + d[0] * 10 + d[1] - 1900;
-	d[2] = t.mon >> 4;
-	d[3] = t.mon & 0xF;
+	d[2] = t.month >> 4;
+	d[3] = t.month & 0xF;
 	r.tm_mon = d[3] + d[2] * 10 - 1;
-	d[4] = t.mday >> 4;
-	d[5] = t.mday & 0xF;
+	d[4] = t.day >> 4;
+	d[5] = t.day & 0xF;
 	r.tm_mday = d[5] + d[4] * 10;
 	d[6] = t.hour >> 4;
 	d[7] = t.hour & 0xF;

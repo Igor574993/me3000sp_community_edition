@@ -87,8 +87,8 @@ void Energy_ClearYear(void)
 /* 0x1C57C */
 void RunTime69_Clear(void)
 {
-	g_runTime69.f0 = 0;
-	g_runTime69.f1 = 0;
+	g_runTime69.sec = 0;
+	g_runTime69.min = 0;
 	g_runTime69.hours = 0;
 	RunTime69_Save();
 }
