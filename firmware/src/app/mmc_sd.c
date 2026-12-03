@@ -7,10 +7,6 @@
 #include "LPC17xx.h"
 #include "me3k/events.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
 #define SD_CS_1   (LPC_GPIO0->FIOSET |= 1 << 16)
 #define SD_CS_0   (LPC_GPIO0->FIOCLR |= 1 << 16)
 
@@ -41,23 +37,20 @@
 #define SPI_SPEED_16   3
 #define SPI_SPEED_256  4
 
-
-
-
 /* 0x00049294 */
-u8 SD_GetResponse(u8 Response)
+uint8_t SD_GetResponse(uint8_t Response)
 {
-	u16 Count = 0xFFF;
+	uint16_t Count = 0xFFF;
 	while ((SPI_ReadWriteByte(0xFF) != Response) && Count) Count--;
 	if (Count == 0) return MSD_RESPONSE_FAILURE;
 	else return MSD_RESPONSE_NO_ERROR;
 }
 
 /* 0x000492BA */
-u8 SD_Idle_Sta(void)
+uint8_t SD_Idle_Sta(void)
 {
-	u16 i;
-	u8 retry;
+	uint16_t i;
+	uint8_t retry;
 	for (i = 0; i < 0xf00; i++) ME3K_SPIN();
 	for (i = 0; i < 10; i++) SPI_ReadWriteByte(0xFF);
 	retry = 0;
@@ -71,11 +64,11 @@ u8 SD_Idle_Sta(void)
 }
 
 /* 0x00049304 */
-u8 SD_Init(void)
+uint8_t SD_Init(void)
 {
-	u8 r1;
-	u16 retry;
-	u8 buff[6];
+	uint8_t r1;
+	uint16_t retry;
+	uint8_t buff[6];
 
 	SPI_InitLegacy();
 	SSP0_Init();
@@ -151,11 +144,10 @@ u8 SD_Init(void)
 	return r1;
 }
 
-
 /* 0x000494F0 */
-u8 SD_ReadSingleBlock(u32 sector, u8 *buffer)
+uint8_t SD_ReadSingleBlock(uint32_t sector, uint8_t *buffer)
 {
-	u8 r1;
+	uint8_t r1;
 	SPI_SetSpeed(SPI_SPEED_4);
 	if (SD_Type != SD_TYPE_V2HC)
 	{
@@ -169,7 +161,7 @@ u8 SD_ReadSingleBlock(u32 sector, u8 *buffer)
 }
 
 /* 0x00049534 */
-u8 SD_ReceiveData(u8 *data, u16 len, u8 release)
+uint8_t SD_ReceiveData(uint8_t *data, uint16_t len, uint8_t release)
 {
 	SD_CS_0;
 	if (SD_GetResponse(0xFE))
@@ -193,10 +185,10 @@ u8 SD_ReceiveData(u8 *data, u16 len, u8 release)
 }
 
 /* 0x000495A0 */
-u8 SD_SendCommand(u8 cmd, u32 arg, u8 crc)
+uint8_t SD_SendCommand(uint8_t cmd, uint32_t arg, uint8_t crc)
 {
-	u8 r1;
-	u8 Retry = 0;
+	uint8_t r1;
+	uint8_t Retry = 0;
 
 	SD_CS_1;
 	SPI_ReadWriteByte(0xff);
@@ -220,10 +212,10 @@ u8 SD_SendCommand(u8 cmd, u32 arg, u8 crc)
 }
 
 /* 0x00049638 */
-u8 SD_SendCommand_NoDeassert(u8 cmd, u32 arg, u8 crc)
+uint8_t SD_SendCommand_NoDeassert(uint8_t cmd, uint32_t arg, uint8_t crc)
 {
-	u8 Retry = 0;
-	u8 r1;
+	uint8_t Retry = 0;
+	uint8_t r1;
 
 	SPI_ReadWriteByte(0xff);
 	SPI_ReadWriteByte(0xff);
@@ -243,11 +235,11 @@ u8 SD_SendCommand_NoDeassert(u8 cmd, u32 arg, u8 crc)
 }
 
 /* 0x00049700 */
-u8 SD_WriteSingleBlock(u32 sector, const u8 *data)
+uint8_t SD_WriteSingleBlock(uint32_t sector, const uint8_t *data)
 {
-	u8 r1;
-	u16 i;
-	u16 retry;
+	uint8_t r1;
+	uint16_t i;
+	uint16_t retry;
 
 	if (SD_Type != SD_TYPE_V2HC)
 	{
@@ -301,7 +293,7 @@ void SPI_InitLegacy(void)
 }
 
 /* 0x00049818 */
-void SPI_SetSpeed(u8 SpeedSet)
+void SPI_SetSpeed(uint8_t SpeedSet)
 {
 	LPC_SPI->SPCCR = 0xFE;
 	switch (SpeedSet)

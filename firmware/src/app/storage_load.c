@@ -1,4 +1,4 @@
-/* 0x3D7AC - load the storage-mode settings: Timing mode table (6 x u16 at EEPROM 0x2010, times
+/* 0x3D7AC - load the storage-mode settings: Timing mode table (6 x uint16_t at EEPROM 0x2010, times
  * as BCD hh:mm, every third entry a power <= 3000), the ForceCharge window (0x2020), the storage
  * mode (0x3E, <= 4) and the 4 time-of-use slots (0x1200 + 36 i); bad values are reset and
  * written back to both copies */
@@ -12,10 +12,6 @@
  * checked the same way */
 typedef struct { union { uint16_t val; uint8_t lo; }; uint16_t pad; } FcTimeEntry_t;
 ME3K_AS_BUILT_DATA(FcTimeEntry_t, g_forceChargeTimeEntry[2], g_forceChargeTimeEe);   /* see me3k/as_built.h */
-
-#define u8  uint8_t
-#define u16 uint16_t
-
 
 #define TCFG_SAVE(i) \
 	Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2); \
@@ -45,12 +41,12 @@ ME3K_AS_BUILT_DATA(FcTimeEntry_t, g_forceChargeTimeEntry[2], g_forceChargeTimeEe
 /* NO BIN MATCH, SAME EFFECT (likely_StorageCfg_Load): temp register of the 0x2010 constant in the timing-table addresses (original r3, here r2); 8 bytes shorter */
 void likely_StorageCfg_Load(void)
 {
-	u8 mode;
-	u16 slot[18];
-	u8 i;
-	u8 hi;
-	u8 lo;
-	u8 j;
+	uint8_t mode;
+	uint16_t slot[18];
+	uint8_t i;
+	uint8_t hi;
+	uint8_t lo;
+	uint8_t j;
 
 	for (i = 0; i < 6; i++) {
 		if (Eeprom_Read(&g_timingCfg[i], 0x2010 + i * 2, 2)) {

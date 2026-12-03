@@ -19,10 +19,6 @@
 #include "me3k/bms.h"
 #include "me3k/fs.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* 0x24F54 - write the 8-byte firmware signature to its three copies */
 void Eeprom_WriteFwStamp(void)
 {
@@ -35,7 +31,6 @@ void Eeprom_WriteFwStamp(void)
 void Nop_24f80(void)
 {
 }
-
 
 /* 0x24F84 - battery type 6 */
 void BatType_Default6(void)
@@ -51,7 +46,6 @@ void Bms26_Default(void)
 	ModbusAddr_Save();
 }
 
-
 /* 0x24FAC */
 void Ee13A0_Clear(void)
 {
@@ -60,7 +54,6 @@ void Ee13A0_Clear(void)
 	maybe_g_forceChargeState[2] = 0;
 	Ee_Save13A0();
 }
-
 
 /* 0x24FC4 */
 void CtCalib_Default(void)
@@ -76,7 +69,6 @@ void CtDirection_Default(void)
 	CtDirection_Save();
 }
 
-
 /* 0x24FEC - anti-reflux defaults: meter off, 3000 W, disabled */
 void AntiReflux_Default(void)
 {
@@ -88,7 +80,6 @@ void AntiReflux_Default(void)
 	AntiReflux_SaveAll();
 }
 
-
 /* 0x2502C */
 void CountryCode_Default(void)
 {
@@ -96,9 +87,8 @@ void CountryCode_Default(void)
 	CountryCode_Save();
 }
 
-
 /* 0x24910 - copy the BCD date/time without the week day: {sec, min, hour, mday, mon, year} */
-void BcdTime_CopyNoWday(u8 *p)
+void BcdTime_CopyNoWday(uint8_t *p)
 {
 	*p++ = g_clockBcd[0];
 	*p++ = g_clockBcd[1];
@@ -108,11 +98,10 @@ void BcdTime_CopyNoWday(u8 *p)
 	*p = g_clockBcd[6];
 }
 
-
 /* 0x24558 - 1 when v is one of the g_fc38Len listed codes */
-u8 Code_InList(u8 v)
+uint8_t Code_InList(uint8_t v)
 {
-	u8 i;
+	uint8_t i;
 	if (g_fc38Len == 0)
 		return 0;
 	for (i = 0; i < g_fc38Len; i++)
@@ -123,11 +112,10 @@ u8 Code_InList(u8 v)
 	return 0;
 }
 
-
 /* 0x24E64 - clear bit 7 of RTC register 0 (start the oscillator) */
 void Rtc_StartOsc(void)
 {
-	u8 v;
+	uint8_t v;
 	if (Rtc_ReadRegs(&v, 0, 1) == 0)
 		v &= 0x7F;
 	Rtc_WriteRegs(&v, 0, 1);
@@ -136,7 +124,7 @@ void Rtc_StartOsc(void)
 /* 0x24E88 */
 void maybe_Rtc_WriteSignature(void)
 {
-	u8 v;
+	uint8_t v;
 	v = 0x5E;
 	Rtc_WriteRegs(&v, 0x20, 1);
 	v = 0xC7;
@@ -150,7 +138,7 @@ void maybe_Rtc_WriteSignature(void)
 /* 0x24EC4 - set bit 7 of RTC register 0 */
 void Rtc_StopOsc(void)
 {
-	u8 v;
+	uint8_t v;
 	if (Rtc_ReadRegs(&v, 0, 1) == 0)
 		v |= 0x80;
 	Rtc_WriteRegs(&v, 0, 1);
@@ -159,20 +147,20 @@ void Rtc_StopOsc(void)
 /* 0x24EE8 */
 void maybe_Rtc_WriteCtrl89(void)
 {
-	u8 v;
+	uint8_t v;
 	v = 0x20;
 	Rtc_WriteRegs(&v, 0x08, 1);
 	v = 0x45;
 	Rtc_WriteRegs(&v, 0x09, 1);
 }
-typedef struct { u8 b[7]; } BcdTime7_t;
+typedef struct { uint8_t b[7]; } BcdTime7_t;
 #define g_time7 (*(BcdTime7_t *)&g_clockBcd)
 
 /* 0x232A8 - log an event: {code, year, mon, mday, wday, hour, min, sec, 0x55, 0xAA} */
-u8 Event_Log(u8 code)
+uint8_t Event_Log(uint8_t code)
 {
-	struct { u8 code; BcdTime7_t t; u8 x[4]; } e;   /* 12-byte event record */
-	u8 out[10];
+	struct { uint8_t code; BcdTime7_t t; uint8_t x[4]; } e;   /* 12-byte event record */
+	uint8_t out[10];
 	e.code = code;
 	e.t = g_time7;
 	out[0] = e.code;
@@ -199,9 +187,9 @@ typedef struct {
 #define GPIO2 ((GPIO_T *)0x2009C040)
 
 /* 0x246E8 - update the master ('M') or slave ('S') DSP; P2.10 selects the slave */
-u8 Dsp_Update(u8 which)
+uint8_t Dsp_Update(uint8_t which)
 {
-	u8 r = 1;
+	uint8_t r = 1;
 	if (which == 'M')
 	{
 		Uart1_Setup();
@@ -220,9 +208,9 @@ u8 Dsp_Update(u8 which)
 }
 
 /* 0x2486C - 1 when the force-charge window (start..end, may wrap midnight) is >= 3 hours */
-u8 ForceCharge_WindowLong(void)
+uint8_t ForceCharge_WindowLong(void)
 {
-	u8 t[4];
+	uint8_t t[4];
 	t[0] = g_forceChargeTime[0];
 	t[1] = g_forceChargeTime[1];
 	t[2] = g_forceChargeTime[2];
@@ -244,7 +232,6 @@ u8 ForceCharge_WindowLong(void)
 			return 0;
 	}
 }
-
 
 /* 0x24748 - force charge request (battery types 1 and 4) */
 void ForceCharge_Request(void)
@@ -286,16 +273,16 @@ void ForceCharge_Request(void)
 }
 #include <stdio.h>
 
-typedef struct { u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
+typedef struct { uint8_t b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
 typedef struct {
-	u8 b0[3];
+	uint8_t b0[3];
 	Bits8_t f3;         /* +0x03 */
-	u8 b4;
+	uint8_t b4;
 	Bits8_t f5;         /* +0x05 */
-	u8 b6[4];
+	uint8_t b6[4];
 	Bits8_t fa;         /* +0x0A */
-	u8 b0b[0x3B];
-	u8 f46;             /* +0x46 bit 7 = armFaults.sdFault: no SD logging */
+	uint8_t b0b[0x3B];
+	uint8_t f46;             /* +0x46 bit 7 = armFaults.sdFault: no SD logging */
 } Status14d6c_t;
 /* A byte view of g_invStatus (me3k/inv_status.h) for single fault bits: +0x03 is the high byte of
  * fault1 (reg 0x201), +0x05 of fault2, +0x0A the low byte of fault5; bit N of a fault register is
@@ -306,10 +293,10 @@ typedef struct {
 #define g_st (*(Status14d6c_t *)&g_invStatus)
 
 /* 0x243D4 - event code raised (on) or cleared: event list, active list and SD log line */
-u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
+uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
 {
-	u8 n;
-	u8 r = 0;
+	uint8_t n;
+	uint8_t r = 0;
 	char buf[40];
 	if (on)
 	{
@@ -345,9 +332,8 @@ u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
 	return r;
 }
 
-
 /* 0x244A0 - fault output P2.3: on while one of the faults is active (after 30 s off) */
-void FaultOut_Update(u8 reset)
+void FaultOut_Update(uint8_t reset)
 {
 	if (reset)
 		g_faultOutTimer = 30;
@@ -377,7 +363,6 @@ void FaultOut_Update(u8 reset)
  * DSP is on the card, say that it was skipped; every real failure keeps its message and
  * number (3 then means: the file is there but could not be read). */
 
-
 /* 1 when neither file of a DSP is on the card, and also when the user chose to skip the DSP
  * update (Community Edition to Community Edition, DSPs already on the right version): the
  * files are then treated as absent, so that this is the same path as a card without them. */
@@ -399,7 +384,7 @@ int Dsp_AnyFileOnCard(void)
 
 /* 1 when the last Dsp_UpdateBothFromSd ended with a failure line for a DSP (a missing file is
  * not one). Only read for the note on the update screen; the update does not depend on it. */
-static u8 s_dspUpdateFailed;
+static uint8_t s_dspUpdateFailed;
 
 int Dsp_UpdateFailed(void)
 {
@@ -410,11 +395,11 @@ int Dsp_UpdateFailed(void)
 /* 0x2458C - update both DSPs from the SD card (.hex, else .bin) and show the results */
 void Dsp_UpdateBothFromSd(void)
 {
-	u8 r = 0;
+	uint8_t r = 0;
 #ifndef __CC_ARM
-	u8 row = 2;   /* Community Edition: one row higher than the original, as in DspUpg_SendFile */
+	uint8_t row = 2;   /* Community Edition: one row higher than the original, as in DspUpg_SendFile */
 #else
-	u8 row = 3;
+	uint8_t row = 3;
 #endif
 	char buf[40];
 	Uart1_Setup();

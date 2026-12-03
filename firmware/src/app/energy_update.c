@@ -8,17 +8,12 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | d)
 
 /* NO BIN MATCH, SAME EFFECT (Energy_Update): same size; the s[k] += s[i] runs use add r1,r0 in the original and add r0,r1 here (result register) */
 void Energy_Update(void)
 {
-	u8 d;
+	uint8_t d;
 
 	EnergyDate_SetToday();
 	if (g_sysFlags.b0.dspAlive)

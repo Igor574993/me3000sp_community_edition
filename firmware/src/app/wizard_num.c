@@ -10,16 +10,12 @@
 #include "me3k/bms.h"
 #include "menu.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 void likely_Wizard_NumOk(void)
 {
-	u16 v;
-	u8 s;
-	u8 len;
-	u8 direct;
+	uint16_t v;
+	uint8_t s;
+	uint8_t len;
+	uint8_t direct;
 	WizNum_t e;
 
 	e = k_wizNumSteps[g_wizardNumStep];
@@ -68,16 +64,15 @@ void likely_Wizard_NumOk(void)
 	}
 }
 
-
 /* 0x2DC54 - setup wizard Up: next option of a direct step, else the selected digit +1 (wraps
  * to 0; refused outside min..max) */
 void likely_Wizard_NumUp(void)
 {
-	u16 v;
-	u8 s;
-	u8 old;
-	u8 len;
-	u8 direct;
+	uint16_t v;
+	uint8_t s;
+	uint8_t old;
+	uint8_t len;
+	uint8_t direct;
 	WizNum_t e;
 
 	e = k_wizNumSteps[g_wizardNumStep];
@@ -128,11 +123,11 @@ void likely_Wizard_NumUp(void)
  * selected digit -1 (wraps to 9; refused outside min..max) */
 void likely_Wizard_NumDown(void)
 {
-	u16 v;
-	u8 s;
-	u8 len;
-	u8 old;
-	u8 direct;
+	uint16_t v;
+	uint8_t s;
+	uint8_t len;
+	uint8_t old;
+	uint8_t direct;
 	WizNum_t e;
 
 	e = k_wizNumSteps[g_wizardNumStep];
@@ -185,11 +180,11 @@ typedef void (*Fn_t)(void);
  * from its current value), or the option list of a direct step; Back goes to the previous step */
 void likely_Wizard_NumScreen(void)
 {
-	u16 v;
+	uint16_t v;
 	WizNum_t e;
-	u8 i;
-	u8 direct;
-	u8 len;
+	uint8_t i;
+	uint8_t direct;
+	uint8_t len;
 
 	v = g_bms.h[g_wizardNumStep];
 	e = k_wizNumSteps[g_wizardNumStep];

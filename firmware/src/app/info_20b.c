@@ -11,14 +11,8 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define s16 int16_t
-
-
-
 /* 0x20B34 - "dd.dd" from the 4 version characters (EEPROM 0x16) */
-void Info_DrawVersion16(u8 *p)
+void Info_DrawVersion16(uint8_t *p)
 {
 	p[0] = g_versionEe16[0];
 	p[1] = g_versionEe16[1];
@@ -27,15 +21,13 @@ void Info_DrawVersion16(u8 *p)
 	p[4] = g_versionEe16[3];
 }
 
-
 /* 0x20B58 */
 void Msg_InputPassword(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInputPassword[g_language], 0);
 }
-
 
 /* 0x20DEC - PF time setting line "DFLT:0.000s  SET:d.ddds" */
 void Info_DrawPfTimeLine(char *buf)
@@ -51,7 +43,6 @@ void Info_DrawPfTimeLine(char *buf)
 	buf[0x15] = (g_bcdScratch[0] & 0xF) + '0';
 }
 
-
 /* 0x20E7C - CTPV scale "d.dd" */
 void Info_DrawCtpvScale(char *buf)
 {
@@ -61,19 +52,17 @@ void Info_DrawCtpvScale(char *buf)
 	sprintf(buf, "%d.%0.2d", hi, lo);
 }
 
-
 /* 0x20EB4 */
 void Msg_PasswordLine(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	LCD_DrawText(0, row, g_unk_2007dd18[g_language], 0);
 }
-
 
 /* 0x20ED8 - power factor setting (DSP parameter 0x36) as "100%" / "Leading 95%" */
 void Info_DrawPowerFactor(char *buf)
 {
-	s16 v, w;
+	int16_t v, w;
 	DspParam_Read(0x36, g_dspParamBuf);
 	v = (g_dspParamBuf[2] << 8) | g_dspParamBuf[3];
 	if (v > 100)
@@ -97,7 +86,6 @@ void Home_Open(void)
 	Screen_Home();
 }
 
-
 /* 0x20F74 - QV time setting line "DFLT:  3.0s  SET:  d.0s" */
 void Info_DrawQvTimeLine(char *buf)
 {
@@ -112,7 +100,7 @@ void Info_DrawQvTimeLine(char *buf)
 }
 
 /* 0x2171C: clone of Info_DrawVersion16 (tools/clonegen.py) */
-void Info_DrawFwVersion(u8 *p)
+void Info_DrawFwVersion(uint8_t *p)
 {
 	p[0] = k_fwVersion[0];
 	p[1] = k_fwVersion[1];
@@ -124,7 +112,7 @@ void Info_DrawFwVersion(u8 *p)
 /* 0x21740: clone of Msg_InputPassword (tools/clonegen.py) */
 void Msg_SetOk(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSuccess[g_language], 0);
 }
@@ -132,7 +120,7 @@ void Msg_SetOk(void)
 /* 0x21EE0: clone of Msg_InputPassword (tools/clonegen.py) */
 void Msg_SetDisabled(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtFail[g_language], 0);
 }

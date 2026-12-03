@@ -8,15 +8,12 @@
 #include "me3k/util.h"
 #include "me3k/energy.h"
 
-#define u8 uint8_t
-
-
 /* 0x26B60 - System Information: serial, software versions, hardware version */
 void SystemInfo_Draw(void)
 {
 	char buf[0x38] = {0};
-	u8 col = 1;
-	u8 row = 1;
+	uint8_t col = 1;
+	uint8_t row = 1;
 	LCD_Clear();
 	if (g_accessLevel >= ACCESS_LEVEL2)
 	{

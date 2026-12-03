@@ -14,9 +14,6 @@
 #include "me3k/ui.h"
 #include "me3k/bms.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
 #define EE_DEFAULT(name, var, val, save) \
 void name(void) \
 { \
@@ -24,15 +21,11 @@ void name(void) \
 	save(); \
 }
 
-
-
-
-
 EE_DEFAULT(Ee_Default2A, g_sofarFc44Value, 10, Ee_Save2A)
 
 void EnergyCalib_Default(void)
 {
-	u8 i;
+	uint8_t i;
 
 	for (i = 0; i < 8; i++)
 		g_energyCalib[i] = 100;
@@ -89,7 +82,7 @@ void Ee16_Save(void)
 }
 
 /* 1 if all n bytes at p equal v */
-int MemAllEqual(const u8 *p, u16 n, u8 v)
+int MemAllEqual(const uint8_t *p, uint16_t n, uint8_t v)
 {
 	while (n--) {
 		if (*p++ != v)

@@ -7,17 +7,14 @@
 #include "me3k/clock.h"
 #include "me3k/os.h"
 
-#define u8 uint8_t
-
 #define OS_ENTER_CRITICAL()  OS_Svc(2)
 #define OS_EXIT_CRITICAL()   OS_Svc(3)
 
-
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 
-void EventCsv_Add(const u8 *s, u8 n)
+void EventCsv_Add(const uint8_t *s, uint8_t n)
 {
-	u8 i;
+	uint8_t i;
 
 #ifndef __CC_ARM
 	/* Bug of the original: the guard below returns when the flag is 0, and nothing ever sets

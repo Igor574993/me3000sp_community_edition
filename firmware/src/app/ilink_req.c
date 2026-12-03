@@ -19,28 +19,21 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 typedef struct {
-	volatile u32 r[0x58 / 4];
-	volatile u32 FIO2SET;                /* +0x58 (P2 FIOSET) */
+	volatile uint32_t r[0x58 / 4];
+	volatile uint32_t FIO2SET;                /* +0x58 (P2 FIOSET) */
 } GpioAll_T;
 #define GPIO ((GpioAll_T *)0x2009C000)
 #define LPC_UART1 ((void *)0x40010000)
 
-
-
 #define ILINK_REQ(name, CMD, RXCMD, LEN, cnt) \
-u8 name(u8 *data) \
+uint8_t name(uint8_t *data) \
 { \
-	u8 err; \
-	u8 len; \
-	u32 sum; \
-	u8 i; \
-	u16 tmo; \
+	uint8_t err; \
+	uint8_t len; \
+	uint32_t sum; \
+	uint8_t i; \
+	uint16_t tmo; \
 	g_sysFlags.b1.reqDone = 0; \
 	GPIO->FIO2SET |= 1 << 10; \
 	tmo = 100; \
@@ -123,13 +116,13 @@ u8 name(u8 *data) \
 
 /* the same request without data bytes: len = 2 is the frame's length byte */
 #define ILINK_REQ0(name, CMD, RXCMD, cnt) \
-u8 name(void) \
+uint8_t name(void) \
 { \
-	u8 err; \
-	u8 len; \
-	u32 sum; \
-	u8 i; \
-	u16 tmo; \
+	uint8_t err; \
+	uint8_t len; \
+	uint32_t sum; \
+	uint8_t i; \
+	uint16_t tmo; \
 	g_sysFlags.b1.reqDone = 0; \
 	GPIO->FIO2SET |= 1 << 10; \
 	tmo = 100; \
@@ -224,16 +217,15 @@ ILINK_REQ0(ILink_Req50, 0x50, 0x50, g_ilinkReq50Errs)
 /* 0x42B08 - command 0x40, no data */
 ILINK_REQ0(ILink_Req40, 0x40, 0x40, g_ilinkReq40Errs)
 
-
 /* 0x40F9C - read DSP parameter id (command 0x60): 64 data bytes for 0x36/0x37/0x3A/0x3B, else
  * 32 (0x39: 2 bytes, also kept in g_dspParam39) into dst; error counting as above */
-u8 ILink_ReadParam(u8 id, u8 *dst)
+uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 {
-	u8 err;
-	u8 len;
-	u32 sum;
-	u8 i;
-	u16 tmo;
+	uint8_t err;
+	uint8_t len;
+	uint32_t sum;
+	uint8_t i;
+	uint16_t tmo;
 	g_sysFlags.b1.reqDone = 0;
 	GPIO->FIO2SET |= 1 << 10;
 	tmo = 100;
@@ -315,17 +307,16 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 	return g_ilinkReadErrs;
 }
 
-
 /* 0x50110 - write DSP parameter id (command 0x06): 64 data bytes for 0x36/0x37/0x3A/0x3B, else
  * 32; acknowledged with 0x55 at [4]; error counting as above */
-u8 ILink_WriteParam(u8 id, u8 *src)
+uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 {
-	u8 err;
-	u8 len;
-	u32 sum;
-	u8 i;
-	u8 n;
-	u16 tmo;
+	uint8_t err;
+	uint8_t len;
+	uint32_t sum;
+	uint8_t i;
+	uint8_t n;
+	uint16_t tmo;
 	g_sysFlags.b1.reqDone = 0;
 	GPIO->FIO2SET |= 1 << 10;
 	tmo = 50;
@@ -415,9 +406,9 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 }
 
 typedef struct {
-	volatile u32 r0[0x54 / 4];
-	volatile u32 FIO2PIN;                /* +0x54 */
-	volatile u32 FIO2SET;                /* +0x58 */
+	volatile uint32_t r0[0x54 / 4];
+	volatile uint32_t FIO2PIN;                /* +0x54 */
+	volatile uint32_t FIO2SET;                /* +0x58 */
 } GpioP2_T;
 #define GPIOP2 ((GpioP2_T *)0x2009C000)
 
@@ -428,11 +419,11 @@ typedef struct {
  * refuses (0x66) and carries the DSP versions / serial */
 void ILink_Hello(void)
 {
-	u8 err;
-	u8 len;
-	u32 sum;
-	u8 i;
-	u16 tmo;
+	uint8_t err;
+	uint8_t len;
+	uint32_t sum;
+	uint8_t i;
+	uint16_t tmo;
 
 	if (!(GPIOP2->FIO2PIN & 0x800)) {
 		g_sysFlags.b0.dspReady = 0;

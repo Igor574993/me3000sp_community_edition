@@ -13,10 +13,6 @@
 #include "me3k/ui.h"
 #include "me3k/bms.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 #define EE_LOAD_MAX(name, var, addr, max, def, save) \
 void name(void) \
 { \
@@ -42,8 +38,6 @@ void name(void) \
 		} \
 	} \
 }
-
-
 
 EE_LOAD_MAX(CountryCode_Load, g_countryCode, 0x28, 129, 0, CountryCode_Save)
 EE_LOAD_MAX(ModbusAddr_Load, g_modbusAddr, 0x29, 99, 1, ModbusAddr_Save)
@@ -76,7 +70,6 @@ void name(void) \
 	} \
 }
 
-
 EE_LOAD(CtDirection_Load, g_ctDirection, 0x1311, g_ctDirection > 1, (g_ctDirection = 0, CtDirection_Save()))
 EE_LOAD(LogicIf_Load, g_logicIf, 0x3A, g_logicIf != SETTING_ON && g_logicIf != SETTING_OFF, (g_logicIf = SETTING_OFF, LogicIf_Save()))
 EE_LOAD(EpsMode_Load, g_epsMode, 0x35, g_epsMode != SETTING_ON && g_epsMode != SETTING_OFF, EpsMode_Default())
@@ -89,11 +82,11 @@ EE_LOAD(Ee_Load13BC, g_forceChargeDue, 0x13BC, g_forceChargeDue != 0 && g_forceC
 EE_LOAD_RC(Ee_Load16, g_versionEe16, 0x16, Ee16_Default())
 EE_LOAD_RC(Cmd104Value_Load, g_cmd104Value, 0x1398, Cmd104Value_Default())
 
-/* u16 from a little-endian buffer; default on read error or when > max */
+/* uint16_t from a little-endian buffer; default on read error or when > max */
 #define EE_LOAD16(name, var, addr, max, fail) \
 void name(void) \
 { \
-	u8 b[2]; \
+	uint8_t b[2]; \
 	if (Eeprom_Read(b, (addr), 2)) { \
 		if (Eeprom_Read(b, (addr) + 0x4000, 2)) { \
 			fail; \
@@ -106,14 +99,13 @@ void name(void) \
 	} \
 }
 
-
 EE_LOAD16(EpsChangeoverTime_Load, g_epsChangeoverTime, 0x38, 600, (g_epsChangeoverTime = 5, EpsChangeoverTime_Save()))
 EE_LOAD16(PfTime_Load, g_pfTime, 0x3B, 1000, PfTime_Default())
 
 #define EE_LOAD16_2(name, var, addr, max, failRead, failRange) \
 void name(void) \
 { \
-	u8 b[2]; \
+	uint8_t b[2]; \
 	if (Eeprom_Read(b, (addr), 2)) { \
 		if (Eeprom_Read(b, (addr) + 0x4000, 2)) { \
 			failRead; \
@@ -125,7 +117,6 @@ void name(void) \
 		failRange; \
 	} \
 }
-
 
 EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default6(), (g_bms.type = BATTYPE_DEFAULT, BatType_Save()))
 EE_LOAD16_2(Bms34_Load, g_bms.ahChoice.w, 0x49, 2, Bms34_Default(), (g_bms.ahChoice.w = 0, Bms34_Save()))
@@ -142,8 +133,8 @@ EE_LOAD16_2(Bms34_Load, g_bms.ahChoice.w, 0x49, 2, Bms34_Default(), (g_bms.ahCho
 	}
 
 #define PCC_RD(off, addr) \
-	Eeprom_Read((u8 *)&g_pccCfg + (off), (addr), 1); \
-	Eeprom_Read((u8 *)&g_pccCfg + (off), (addr) + 0x4000, 1)
+	Eeprom_Read((uint8_t *)&g_pccCfg + (off), (addr), 1); \
+	Eeprom_Read((uint8_t *)&g_pccCfg + (off), (addr) + 0x4000, 1)
 
 #define PCC_RD_TIME(rec, addr, last) \
 	PCC_RD((rec) + 6, (addr)); \
@@ -189,7 +180,6 @@ void Pcc_LoadAll(void)
 		g_pccCfg.changed = 1;
 	}
 }
-
 
 /* factory defaults for the PCC limitation scheme, all saved */
 void Pcc_SaveAll(void)

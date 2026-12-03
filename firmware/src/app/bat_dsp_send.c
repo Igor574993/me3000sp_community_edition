@@ -6,16 +6,12 @@
 #include "me3k/bms.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* 0x28E40 - send the edited battery settings (big-endian words) to the DSP, up to 6 tries; on success
  * make them current and restart the BMS link. Returns 0 on success. */
-u8 BatSet_SendToDsp(void)
+uint8_t BatSet_SendToDsp(void)
 {
-	u8 r = 1;
-	u8 j = 0;
+	uint8_t r = 1;
+	uint8_t j = 0;
 	g_dspParamBuf[0] = g_batteryTypeSetting.h[0x12] >> 8;
 	g_dspParamBuf[1] = g_batteryTypeSetting.h[0x12];
 	g_dspParamBuf[2] = g_batteryTypeSetting.h[1] >> 8;

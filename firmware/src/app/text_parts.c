@@ -10,22 +10,17 @@
 #include "me3k/modbus.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 /* 0x21000 - Modbus address as two decimal digits */
-void ModbusAddr_ToText(u8 *buf)
+void ModbusAddr_ToText(uint8_t *buf)
 {
 	buf[0] = g_modbusAddr / 10 + '0';
 	buf[1] = g_modbusAddr % 10 + '0';
 }
 
 /* 0x213E4 - the 14-character product serial number */
-void ProductSN_Copy(u8 *dst)
+void ProductSN_Copy(uint8_t *dst)
 {
-	u8 i;
+	uint8_t i;
 	for (i = 0; i < 14; i++)
 		dst[i] = g_productSN[i];
 }

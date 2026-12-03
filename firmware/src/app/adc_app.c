@@ -3,10 +3,6 @@
 #include "lpc17xx_adc.h"
 #include "me3k/system.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
-
 /* 0x1A890 */
 void Adc_Setup(void)
 {
@@ -25,7 +21,7 @@ void Adc_Setup(void)
 }
 
 /* 0x1A910 - read the five channels once any of them has a result (always returns 1) */
-u8 Adc_Read(void)
+uint8_t Adc_Read(void)
 {
 	if ((LPC_ADC->ADSTAT & 0x2F) == 0)
 		return 1;

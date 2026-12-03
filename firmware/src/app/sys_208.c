@@ -10,17 +10,13 @@
 #include "me3k/os.h"
 ME3K_AS_BUILT(uint8_t, EventRec_Offset_u8, EventRec_Offset, (uint8_t x));   /* defined returning int; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 void ActiveEvents_Collect(void)
 {
-	u8 err;
-	u8 i;
-	u8 n = 0;
-	u8 idx;
-	u8 j;
+	uint8_t err;
+	uint8_t i;
+	uint8_t n = 0;
+	uint8_t idx;
+	uint8_t j;
 
 	OSMutexPend(g_mtx3, 0, &err);
 	for (i = 0; i < maybe_g_activeEvents.count; i++) {
@@ -44,7 +40,7 @@ void ActiveEvents_Collect(void)
 
 /* 0x2133C - version of the grid standard for the country: "V2.60", "V2.80", "V2.00" or "V1.00" */
 
-void CountryStdVersion_Text(u8 *buf)
+void CountryStdVersion_Text(uint8_t *buf)
 {
 	if (g_countryCode == 0 || g_countryCode == 13 || g_countryCode == 14 || g_countryCode == 28
 	    || g_countryCode == 34 || g_countryCode == 105 || g_countryCode == 106) {

@@ -10,11 +10,6 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 void SoftClock_Tick(void)
 {
 	if (g_stateFlags.b1.tick) {
@@ -59,13 +54,12 @@ void SoftClock_Tick(void)
 	}
 }
 
-
 /* 0x38C04 - Task09: woken every second by the soft clock; runs the per-second jobs and the
  * minute / hour / day / week / month / year roll-overs (date counting, energy statistics) */
 void Task09_Calendar(void *pdata)
 {
-	u8 err;
-	u32 timeout;
+	uint8_t err;
+	uint32_t timeout;
 
 	pdata = pdata;
 	g_semTask09 = OSSemCreate(0);

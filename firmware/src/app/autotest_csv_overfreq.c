@@ -6,17 +6,13 @@
 #include "me3k/util.h"
 #include "me3k/events.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 #define HI(k) APPEND('0' + ((unsigned)g_bcdScratch[k] >> 4))
 #define LO(k) APPEND((g_bcdScratch[k] & 0x0F) + '0')
 
-void maybe_AutotestCsv_OverFreq(u8 ph)
+void maybe_AutotestCsv_OverFreq(uint8_t ph)
 {
-	u16 v;
+	uint16_t v;
 
 	g_csvLen = 0;
 	APPEND('C');

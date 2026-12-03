@@ -9,20 +9,12 @@
 #include "me3k/settings.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
-
-
 /* 0x1E084 - event list with trigger time (g_eventListView == 0) or event text */
 void EventList_Draw(void)
 {
-	u8 err;
-	u32 v;
-	u8 i, col, idx, j, n, d1, d2;
+	uint8_t err;
+	uint32_t v;
+	uint8_t i, col, idx, j, n, d1, d2;
 	LCD_Clear();
 	if (g_eventRecCount == 0)
 	{
@@ -89,8 +81,8 @@ void EventList_Draw(void)
 			for (j = 0; j < 16; j++)
 				LCD_PutGlyph(col++, i + 1, g_dateGlyphs[j]);
 		}
-		else if (*(u8 *)&v)
-			LCD_DrawText(col, i + 1, g_txtEvents[*(u8 *)&v - 1][g_language > 1 ? 1 : g_language], 0);
+		else if (*(uint8_t *)&v)
+			LCD_DrawText(col, i + 1, g_txtEvents[*(uint8_t *)&v - 1][g_language > 1 ? 1 : g_language], 0);
 	}
 	OSMutexPost(g_mtx3);
 }
@@ -98,9 +90,9 @@ void EventList_Draw(void)
 /* 0x1D688 */
 void EventList_DrawActive(void)
 {
-	u32 v;
-	u8 err;
-	u8 n, i, col, idx, d1, d2;
+	uint32_t v;
+	uint8_t err;
+	uint8_t n, i, col, idx, d1, d2;
 	LCD_Clear();
 	if (maybe_g_activeEvents.count == 0)
 	{
@@ -143,8 +135,8 @@ void EventList_DrawActive(void)
 		LCD_PutGlyph(col++, i + 1, g_bcdScratch[0] & 0xF);
 		if (!g_bcdScratch[1])
 			LCD_PutGlyph(col++, i + 1, 0x0D);
-		if (*(u8 *)&v)
-			LCD_DrawText(col + 1, i + 1, g_txtEvents[*(u8 *)&v - 1][g_language > 1 ? 1 : g_language], 0);
+		if (*(uint8_t *)&v)
+			LCD_DrawText(col + 1, i + 1, g_txtEvents[*(uint8_t *)&v - 1][g_language > 1 ? 1 : g_language], 0);
 	}
 	OSMutexPost(g_mtx3);
 }

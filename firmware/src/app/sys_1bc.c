@@ -18,17 +18,11 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
-
 /* 0x1BC80 - count the leading valid records (first byte < 200) */
 void Records_CountValid(void)
 {
-	u8 err;
-	u8 i;
+	uint8_t err;
+	uint8_t i;
 	OSMutexPend(g_mtx3, 0, &err);
 	g_eventRecCount = 0;
 	for (i = 0; i < 100; i++)
@@ -42,7 +36,7 @@ void Records_CountValid(void)
 }
 
 /* 0x1BCFC - 1 when a byte is not valid BCD */
-u8 Bcd_IsInvalid(u8 b)
+uint8_t Bcd_IsInvalid(uint8_t b)
 {
 	if ((b & 0x0F) >= 10 || (b & 0xF0) >= 0xA0)
 		return 1;
@@ -51,7 +45,7 @@ u8 Bcd_IsInvalid(u8 b)
 }
 
 /* 0x1BCD4 - 1 when any of n bytes is not valid BCD */
-u8 Bcd_AnyInvalid(const u8 *p, u16 n)
+uint8_t Bcd_AnyInvalid(const uint8_t *p, uint16_t n)
 {
 	if (n == 0)
 		return 0;
@@ -65,12 +59,11 @@ u8 Bcd_AnyInvalid(const u8 *p, u16 n)
 #endif
 }
 
-
 /* 0x1BD48 */
-u8 WorkMode_Allowed(u8 mode)
+uint8_t WorkMode_Allowed(uint8_t mode)
 {
-	u8 r = 0;
-	u8 i;
+	uint8_t r = 0;
+	uint8_t i;
 	if (mode == 0)
 	{
 	}
@@ -96,9 +89,8 @@ u8 WorkMode_Allowed(u8 mode)
 	return r;
 }
 
-
 /* 0x1BE64 - 1 when the 8-byte signature at EEPROM addr is not "P0165195" */
-u8 EeSig_Bad(u16 addr)
+uint8_t EeSig_Bad(uint16_t addr)
 {
 	MemFill(g_rtcReadBuf, 0, 8);
 	Eeprom_Read(g_rtcReadBuf, addr, 8);
@@ -106,7 +98,6 @@ u8 EeSig_Bad(u16 addr)
 		return 0;
 	return 1;
 }
-
 
 /* 0x1BD94 - no valid signature in any of the three copies: write all defaults */
 void EeSig_WriteDefaults(void)
@@ -158,10 +149,10 @@ void EeSig_WriteDefaults(void)
 	}
 }
 
-/* 0x1BE98 - 1 when one of the first three big-endian u16 values is above 1 */
-u8 likely_Words_AnyAbove1(const u8 *p)
+/* 0x1BE98 - 1 when one of the first three big-endian uint16_t values is above 1 */
+uint8_t likely_Words_AnyAbove1(const uint8_t *p)
 {
-	u16 a, b, c, d;
+	uint16_t a, b, c, d;
 	a = p[0]; a <<= 8; a |= p[1];
 	b = p[2]; b <<= 8; b |= p[3];
 	c = p[4]; c <<= 8; c |= p[5];
@@ -176,7 +167,7 @@ u8 likely_Words_AnyAbove1(const u8 *p)
 }
 
 /* 0x1BEF0 */
-u8 Bcd_IsLeapYear(u8 x)
+uint8_t Bcd_IsLeapYear(uint8_t x)
 {
 	if (x & 0x10)
 	{
@@ -191,13 +182,12 @@ u8 Bcd_IsLeapYear(u8 x)
 	return 0;
 }
 
-
 /* 0x1BF14 - start the auto test: DSP parameter 0x30 with the limits set to 0x0A00 */
 int AutoTest_Start(void)
 {
-	u8 buf[32] = {0};
+	uint8_t buf[32] = {0};
 	int r;
-	u8 i;
+	uint8_t i;
 	if (g_invStatus.state == INVSTATE_CHARGE || g_invStatus.state == INVSTATE_DISCHARGE)
 		return 0;
 	g_stateFlags.b6.autotest = 1;
@@ -243,9 +233,8 @@ int AutoTest_Start(void)
 	return -1;
 }
 
-
 /* 0x24B90 - days in a month (BCD); in this file because it keeps r2/r3 over the call */
-u8 Bcd_DaysInMonth(u8 year, u8 mon)
+uint8_t Bcd_DaysInMonth(uint8_t year, uint8_t mon)
 {
 	if (mon == 2)
 	{

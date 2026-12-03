@@ -7,12 +7,9 @@
 #include "me3k/util.h"
 #include "me3k/clock.h"
 
-#define u8 uint8_t
-
-
-u8 Modbus_Fn10_Handler(u8 *req, u8 *resp)
+uint8_t Modbus_Fn10_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 n;
+	uint8_t n;
 	uint16_t crc;
 	uint16_t reg;
 	if (Modbus_CrcMismatch(req, 6)) {

@@ -4,10 +4,6 @@
 #include "me3k/modbus.h"
 #include "me3k/util.h"
 
-#define u32 uint32_t
-
-
-
 /* 0x50900 */
 void Uart0Timeout_Nop(void)
 {

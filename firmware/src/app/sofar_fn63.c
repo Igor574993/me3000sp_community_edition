@@ -5,17 +5,13 @@
 #include "me3k/util.h"
 #include "me3k/battery.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-u8 Sofar_Fn63_Handler(u8 *rx, u8 *tx)
+uint8_t Sofar_Fn63_Handler(uint8_t *rx, uint8_t *tx)
 {
 	int reg;
-	u8 k;
-	u8 g;
+	uint8_t k;
+	uint8_t g;
 	int cnt;
-	u8 r;
+	uint8_t r;
 
 	cnt = rx[4] << 8 | rx[5];
 	if (cnt > 0x30)
@@ -116,20 +112,20 @@ u8 Sofar_Fn63_Handler(u8 *rx, u8 *tx)
 	return r;
 }
 
-                     /* 92 bytes; a u16 member >> 8 gives ldrh+asrs, an int16 one
+                     /* 92 bytes; a uint16_t member >> 8 gives ldrh+asrs, an int16 one
                                     ldrh+ubfx (the byte store drops the sign) */
 
 #define R g_sofarFn63Recs[g][k]
 
 /* 0x35114 - Sofar FC 0x63 reply: record [g][k] as big-endian registers */
-u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 g, u8 k)
+uint8_t Sofar_Fn63_Record(uint8_t *rx, uint8_t *tx, uint8_t g, uint8_t k)
 {
-	u8 t[2] = {0};
+	uint8_t t[2] = {0};
 	int cnt;
-	u8 n;
-	u8 len;
-	u8 i;
-	u16 crc;
+	uint8_t n;
+	uint8_t len;
+	uint8_t i;
+	uint16_t crc;
 
 	cnt = rx[4] << 8 | rx[5];
 	if (Modbus_CrcMismatch(rx, 6))
@@ -148,7 +144,7 @@ u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 g, u8 k)
 	n += len;
 	len = 16;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (u8 *)&R.w1e[i], 2);
+		MemCopy16(t, (uint8_t *)&R.w1e[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -158,7 +154,7 @@ u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 g, u8 k)
 	tx[n++] = R.w40;
 	len = 4;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (u8 *)&R.s42[i], 2);
+		MemCopy16(t, (uint8_t *)&R.s42[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -196,19 +192,17 @@ u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 g, u8 k)
 	return n;
 }
 
-
-
 #define Q g_batModules[b]
 
 /* 0x35A50 - Sofar FC 0x62 reply: record b as big-endian registers */
-u8 Sofar_Fn62_Record(u8 *rx, u8 *tx, u8 b)
+uint8_t Sofar_Fn62_Record(uint8_t *rx, uint8_t *tx, uint8_t b)
 {
-	u8 t[2] = {0};
+	uint8_t t[2] = {0};
 	int cnt;
-	u8 n;
-	u8 len;
-	u8 i;
-	u16 crc;
+	uint8_t n;
+	uint8_t len;
+	uint8_t i;
+	uint16_t crc;
 
 	cnt = rx[4] << 8 | rx[5];
 	if (Modbus_CrcMismatch(rx, 6))
@@ -227,7 +221,7 @@ tx[n++] = Q.v04 >> 24 & 0xFF;      /* the mask moves the value to r1 (Sofar_Fn63
 	n += len;
 	len = 16;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (u8 *)&Q.w1e[i], 2);
+		MemCopy16(t, (uint8_t *)&Q.w1e[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -237,7 +231,7 @@ tx[n++] = Q.v04 >> 24 & 0xFF;      /* the mask moves the value to r1 (Sofar_Fn63
 	tx[n++] = Q.w40;
 	len = 4;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (u8 *)&Q.s42[i], 2);
+		MemCopy16(t, (uint8_t *)&Q.s42[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}

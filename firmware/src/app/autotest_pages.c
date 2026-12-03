@@ -8,11 +8,6 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 #define G(c, i) LCD_PutGlyph((c), 2, (i));
 #define BE16(p, o) (((p)[(o)] << 8) | (p)[(o) + 1])
 
@@ -57,7 +52,6 @@ PAGE(AutoTest_ResultPage3, TITLE17(2, 7, 0x0A, 1), SUB(2, 7, 0x0A, 1),
 PAGE(AutoTest_ResultPage4, TITLE17(2, 7, 0x0A, 2), SUB(2, 7, 0x0A, 2),
 	AutoTest_DrawDfltRslt(3, BE16(likely_g_autoTestVoltLimits, 14), BE16(likely_g_autoTestVoltLimits, 16) * 10, likely_g_at27S2Value, likely_g_at27S2Time),
 	OK_TEXT(k_txtOk81oS1))
-
 
 PAGE(AutoTest_ResultPage5, TITLE16(8, 1, 0x47, 1), SUB(8, 1, 0x47, 1),
 	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 2), BE16(likely_g_autoTestFreqLimits, 4) * 10, likely_g_at81oS1Value, likely_g_at81oS1Time),

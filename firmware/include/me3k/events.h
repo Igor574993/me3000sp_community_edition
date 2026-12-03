@@ -285,7 +285,7 @@ extern EeRec11_t g_eeRec107D;   /* 0x10001695 EEPROM record ring state at 0x107D
 extern EeRec11_t g_eeRec10BE;   /* 0x100016A0 EEPROM record ring state at 0x10BE */
 /* logic interface input state 0x55 / 0x66 (sent to the DSP) */
 extern uint8_t g_logicIfState;   /* 0x2007C067 */
-/* u8 Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */
+/* uint8_t Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */
 extern uint8_t g_logicIf;   /* 0x2007C068 */
 /* logic interface (DRM) power limit 1 in % (100 = none), sent to the DSP */
 extern uint8_t likely_g_logicIfExportPct;   /* 0x2007C069 */

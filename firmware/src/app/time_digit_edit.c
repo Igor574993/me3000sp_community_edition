@@ -6,9 +6,6 @@
 #include "me3k_enums.h"
 #include "me3k/ui.h"
 
-#define u8  uint8_t
-
-
 #define D g_touEditDigits
 #define S g_menuSel
 
@@ -62,7 +59,7 @@ void maybe_TimeDigitEdit_Key(void)
 	} else if (S == 1 || S == 5 || S == 13 || S == 17) {
 		switch (g_key) {
 		case KEY_UP:
-			if ((u8)D[S - 1] == 0 || (u8)D[S - 1] == 1) {
+			if ((uint8_t)D[S - 1] == 0 || (uint8_t)D[S - 1] == 1) {
 				D[S]++;
 				if (D[S] > 9)
 					D[S] = 0;
@@ -73,7 +70,7 @@ void maybe_TimeDigitEdit_Key(void)
 			}
 			break;
 		case KEY_DOWN:
-			if ((u8)D[S - 1] == 0 || (u8)D[S - 1] == 1) {
+			if ((uint8_t)D[S - 1] == 0 || (uint8_t)D[S - 1] == 1) {
 				D[S]--;
 				if (D[S] < 0)
 					D[S] = 9;

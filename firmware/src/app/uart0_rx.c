@@ -4,15 +4,11 @@
 #include "me3k_enums.h"
 #include "me3k/modbus.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 void Uart0_RxFrame(void)
 {
-	u8 b;
-	u16 n;
-	u8 r;
+	uint8_t b;
+	uint16_t n;
+	uint8_t r;
 
 	while (1) {
 		r = Uart0_GetByte(&b);
@@ -96,14 +92,13 @@ void Uart0_RxFrame(void)
 	}
 }
 
-
 /* 0x3C87C - RS485 (UART3) receive: the same frame assembly for our Modbus address, 0x88 or the
  * broadcast address 0; a complete frame goes to Rs485_HandleFrame */
 void Rs485_RxFrame(void)
 {
-	u8 b;
-	u16 n;
-	u8 r;
+	uint8_t b;
+	uint16_t n;
+	uint8_t r;
 
 	while (1) {
 		r = Uart3_GetByte(&b);

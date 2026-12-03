@@ -15,14 +15,10 @@
 #include "me3k/state_flags.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-
-
-
 /* Set Communication */
 void Menu_Communication(void)
 {
-	u8 i;
+	uint8_t i;
 
 	g_menuLast = 4;
 	for (i = 0; i <= g_menuLast; i++) {
@@ -62,12 +58,11 @@ void Menu_SystemInfo(void)
 	g_sysFlags.b2.liveScreen = 1;
 }
 
-
 /* password prompt: 4 digits at text columns 11..14, row 4 */
 void Menu_Password(void)
 {
-	u8 row = 4;
-	u8 i, j;
+	uint8_t row = 4;
+	uint8_t i, j;
 
 	g_menuLast = 3;
 	g_menuSel = 0;
@@ -95,8 +90,8 @@ void Menu_Password(void)
 /* password digit Down: blank (10) -> 0, else count down 9..0 with wrap; redraw */
 void Password_DigitDown(void)
 {
-	u8 row = 4;
-	u8 j;
+	uint8_t row = 4;
+	uint8_t j;
 
 #ifndef __CC_ARM
 	CE_Pwd_EditKey();   /* Community Edition: a remembered password on the screen is dropped first */
@@ -119,8 +114,8 @@ void Password_DigitDown(void)
 /* password digit Up: blank (10) -> 0, else count up 0..9 with wrap; redraw */
 void Password_DigitUp(void)
 {
-	u8 row = 4;
-	u8 j;
+	uint8_t row = 4;
+	uint8_t j;
 
 #ifndef __CC_ARM
 	CE_Pwd_EditKey();
@@ -142,7 +137,7 @@ void Password_DigitUp(void)
 /* Energy Statistic: 5 pages (Today .. Lifetime), Down = next page */
 void Menu_EnergyStat(void)
 {
-	u8 i;
+	uint8_t i;
 
 	g_menuLast = 4;
 	g_sysFlags.b2.liveScreen = 0;
@@ -165,7 +160,6 @@ void Menu_EnergyStat(void)
 }
 
 /* uC/OS-II critical section through the SVC handler: 2 = enter, 3 = exit */
-
 
 /* home screen (energy-flow picture); Back -> Menu_Main via Home_Back */
 void Screen_Home(void)
@@ -202,11 +196,10 @@ void Screen_Home(void)
 	for (row = 0; row < (last != page ? 9 : g_menuLast + 1 - last * 9); row++, i++) \
 		Menu_DrawLine(i + 1, row, txt[i][g_language], g_menuSel == i ? 1 : 0)
 
-
 /* Event List: Current EventList / history */
 void Menu_EventList(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 	g_menuLast = 1;
 	g_sysFlags.b2.liveScreen = 0;
@@ -225,7 +218,7 @@ void Menu_EventList(void)
 /* Auto Test list */
 void Menu_AutoTest(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 	g_sysFlags.b2.liveScreen = 0;
 	g_menuLast = 4;
@@ -248,11 +241,10 @@ void Menu_AutoTest(void)
 	MENU_DRAW_LIST(g_txtAutoTest);
 }
 
-
 /* Work Mode Set: Auto / Time-of-use / Timing / Passive / Peak Shaving, cursor on the current mode */
 void Menu_WorkMode(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 	g_menuLast = 4;
 	g_sysFlags.b3.inWorkMode = 1;
@@ -294,7 +286,7 @@ void Menu_WorkMode(void)
 
 void Menu_Settings(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 
 	g_sysFlags.b2.liveScreen = 0;
 	LCD_Clear();
@@ -354,7 +346,7 @@ void Menu_Settings(void)
 /* 0x2755C - Up/Down in the Event List menu */
 void EventListMenu_UpDown(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 	switch (g_key)
 	{
@@ -386,8 +378,6 @@ void name(void) \
 	Menu_Password(); \
 }
 
-
-
 /* 0x2FC38, 0x30E50, 0x31134, 0x3151C, 0x315A8 */
 PWD_GATE(Settings_OkMeterCtrl, Menu_MeterCtrl)
 PWD_GATE(Settings_OkCtCalib, Menu_CtCalibration)
@@ -395,13 +385,12 @@ PWD_GATE(Settings_OkClearEnergy, Menu_ClearProd)
 PWD_GATE(Settings_OkSafetyParams, StartParams_Open)
 PWD_GATE(Settings_OkSetCountry, Menu_CountryUnlock)
 
-
 /* 0x27B30 - load the insulation test parameters from /Insulation.txt and send them (DSP 0x38) */
 void Insulation_LoadAndSend(void)
 {
-	u8 i;
-	u8 r;
-	u8 buf[0x20];
+	uint8_t i;
+	uint8_t r;
+	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
 		g_menu[i].back = Menu_StartParams;
@@ -433,9 +422,9 @@ void Insulation_LoadAndSend(void)
 /* 0x28C6C: clone of Insulation_LoadAndSend (tools/clonegen.py) */
 void SafetyStart_LoadAndSend(void)
 {
-	u8 i;
-	u8 r;
-	u8 buf[0x20];
+	uint8_t i;
+	uint8_t r;
+	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
 		g_menu[i].back = Menu_StartParams;
@@ -468,9 +457,9 @@ void SafetyStart_LoadAndSend(void)
 /* 0x28D08: clone of Insulation_LoadAndSend (tools/clonegen.py) */
 void SafetyFreq_LoadAndSend(void)
 {
-	u8 i;
-	u8 r;
-	u8 buf[0x20];
+	uint8_t i;
+	uint8_t r;
+	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
 		g_menu[i].back = Menu_StartParams;
@@ -503,9 +492,9 @@ void SafetyFreq_LoadAndSend(void)
 /* 0x28DA4: clone of Insulation_LoadAndSend (tools/clonegen.py) */
 void SafetyVolt_LoadAndSend(void)
 {
-	u8 i;
-	u8 r;
-	u8 buf[0x20];
+	uint8_t i;
+	uint8_t r;
+	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
 		g_menu[i].back = Menu_StartParams;
@@ -538,7 +527,7 @@ void SafetyVolt_LoadAndSend(void)
 /* 0x290A0: clone of EventListMenu_UpDown (tools/clonegen.py) */
 void WorkModeMenu_UpDown(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 	switch (g_key)
 	{
@@ -561,7 +550,7 @@ void WorkModeMenu_UpDown(void)
 /* 0x2F670: clone of EventListMenu_UpDown (tools/clonegen.py) */
 void TwoLineMenu_UpDown(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 	switch (g_key)
 	{
@@ -584,7 +573,7 @@ void TwoLineMenu_UpDown(void)
 /* 0x342DC: clone of EventListMenu_UpDown (tools/clonegen.py) */
 void AutoTestMenu_UpDown(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 	switch (g_key)
 	{
@@ -607,7 +596,7 @@ void AutoTestMenu_UpDown(void)
 /* 0x343AC: clone of EventListMenu_UpDown (tools/clonegen.py) */
 void MainMenu_UpDown(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 
 #ifndef __CC_ARM
 	/* Community Edition: six lines, Up/Down wrap around (gcc/port/ce_menu.c) */
@@ -630,7 +619,6 @@ void MainMenu_UpDown(void)
 	MENU_DRAW_LIST(g_txtMainMenu);
 }
 
-
 /* 0x29F88 - Back to the installer or the user settings list */
 void Menu_BackToSettingsList(void)
 {
@@ -641,11 +629,10 @@ void Menu_BackToSettingsList(void)
 		maybe_Menu_BatteryParamListFull();
 }
 
-
 /* 0x26170 - Up in the country list */
 void CountryList_Up(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	maybe_NumEdit_StepCodes(12, row + 1, 1, "");
 	LCD_DrawText(0, row, "                           ", 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
@@ -684,17 +671,16 @@ void BatBrand_Back(void)
 /* 0x261D0 - Down in the country list */
 void CountryList_Down(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	maybe_NumEdit_StepCodes(12, row + 1, 0, "");
 	LCD_DrawText(0, row, "                           ", 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
 
-
 /* 0x337D8 - Set Country: list of country names 0..0x81 */
 void Menu_SetCountry(void)
 {
-	u8 i, row;
+	uint8_t i, row;
 	row = 3;
 	g_menuLast = 1;
 	g_menuSel = 0;
@@ -717,7 +703,7 @@ void Menu_SetCountry(void)
 /* 0x2EBA8 - Control 81.S1: Enable / Disable */
 void Menu_Control81S1(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 	NAV_PUSH_SEL();
 	g_menuLast = 1;
 	g_menuSel = 0;
@@ -736,7 +722,7 @@ void Menu_Control81S1(void)
 /* 0x2ECB0 - Up/Down in Control 81.S1: 0 = enable (0x0F), 1 = disable (0x0A) */
 void Ctrl81S1_UpDown(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -777,7 +763,7 @@ void Ctrl81S1_UpDown(void)
 /* 0x340D8 - Up/Down in a g_menu[].text list (clears the screen when the page changes) */
 void Menu_ListUpDown(void)
 {
-	u8 k, row, page, pages;
+	uint8_t k, row, page, pages;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -825,7 +811,7 @@ void Menu_ListUpDown(void)
 /* 0x32E9C - QV Time Setting: two digits "dd s" */
 void Menu_QvTime(void)
 {
-	u8 i;
+	uint8_t i;
 	NAV_PUSH_SEL();
 	g_menuLast = 1;
 	g_menuSel = 0;
@@ -856,7 +842,7 @@ void Menu_QvTime(void)
 /* 0x32BF4 - PF Time Setting: four digits "d.ddd s" */
 void Menu_PfTime(void)
 {
-	u8 i;
+	uint8_t i;
 	NAV_PUSH_SEL();
 	g_menuLast = 3;
 	g_menuSel = 0;
@@ -891,7 +877,7 @@ void Menu_PfTime(void)
 /* 0x28FE0 - Up/Down in a g_menu[].text list (no page-change clear) */
 void TextList_UpDown(void)
 {
-	u8 k, row, page, pages;
+	uint8_t k, row, page, pages;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -934,7 +920,7 @@ void Settings_OkPcc(void)
 /* 0x34018: clone of TextList_UpDown (tools/clonegen.py) */
 void CommMenu_UpDown(void)
 {
-	u8 k, row, page, pages;
+	uint8_t k, row, page, pages;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -960,7 +946,7 @@ void CommMenu_UpDown(void)
 /* 0x2791C - Up/Down in a g_menu[].text list, clearing the screen at a page edge */
 void TextList_UpDownClear(void)
 {
-	u8 k, row, page, pages;
+	uint8_t k, row, page, pages;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -994,7 +980,7 @@ void TextList_UpDownClear(void)
 /* 0x27440 - Update menu: Update(PCS) / Update(BMS) */
 void Menu_Update(void)
 {
-	u8 j, i, row, page, last;
+	uint8_t j, i, row, page, last;
 	g_menuLast = 1;
 	g_menuSel = 0;
 	LCD_Clear();
@@ -1028,7 +1014,7 @@ void Menu_Update(void)
 /* 0x29CF0 - Anti-reflux menu */
 void Menu_AntiReflux(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 	LCD_Clear();
 	i = 0;
 	g_menu[i].text = g_txtAntiReflux[4][g_language];
@@ -1058,7 +1044,7 @@ void Menu_AntiReflux(void)
 /* 0x2E9A8 - language list Up/Down */
 void LanguageList_UpDown(void)
 {
-	u8 k, row, page, pages;
+	uint8_t k, row, page, pages;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -1082,9 +1068,8 @@ void LanguageList_UpDown(void)
 		Menu_DrawLine(k + 1, row, g_txtLanguages[k], g_menuSel == k ? 1 : 0);
 }
 
-
 /* 0x2FA68 - glyphs "20yy-mm-dd hh:mm" of record idx */
-void Record_DrawTime(u8 idx)
+void Record_DrawTime(uint8_t idx)
 {
 	g_dateGlyphs[0] = 2;
 	g_dateGlyphs[1] = 0;
@@ -1107,7 +1092,7 @@ void Record_DrawTime(u8 idx)
 /* 0x2FCC4 - start parameters menu */
 void Menu_StartParams(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 	g_menuLast = 2;
 	g_menu[0].back = StartParams_Back;
 	g_menu[0].ok = SafetyStart_LoadAndSend;
@@ -1132,7 +1117,7 @@ void Menu_StartParams(void)
 /* 0x2FDC8 - start parameters menu Up/Down */
 void StartParams_UpDown(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -1155,7 +1140,7 @@ void StartParams_UpDown(void)
 /* 0x2FE9C - Up/Down in a g_menu[].text list (clears the screen when the page changes) */
 void TextList_UpDownPage(void)
 {
-	u8 k, row = 3, page, pages;
+	uint8_t k, row = 3, page, pages;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -1188,7 +1173,7 @@ void TextList_UpDownPage(void)
 /* 0x300D8 - two-line settings menu */
 void Menu_TwoLineSettings(void)
 {
-	u8 i, row, page, last;
+	uint8_t i, row, page, last;
 	g_menuLast = 1;
 	g_menu[0].back = TwoLineSettings_Back;
 	g_menu[0].ok = EpsModeCtrl_Open;
@@ -1202,7 +1187,6 @@ void Menu_TwoLineSettings(void)
 	LCD_Clear();
 	MENU_DRAW_LIST(g_txtEpsMode);
 }
-
 
 /* 0x28770 - QV Time digit Down: blank (10) -> 0, else count down to 0 (no wrap); redraw */
 void QvTime_DigitDown(void)
@@ -1229,7 +1213,6 @@ void QvTime_DigitDown(void)
 	LCD_PutGlyph(14, 2, 0x0D);
 	LCD_PutGlyph(15, 2, 0x0D);
 }
-
 
 #define PF_TIME_DRAW() \
 	LCD_PutGlyph(0, 2, 0x24); \
@@ -1310,14 +1293,13 @@ void QvTime_DigitUp(void)
 	QV_TIME_DRAW();
 }
 
-
 /* 0x2C9D0 - OK on the password prompt: next digit, or after the 4th compare with the passwords
  * (level 3 / 2 / user 1; only 3 and 2 in the factory / service states) */
 void Menu_PasswordCheck(void)
 {
-	u8 j;
+	uint8_t j;
 	int bad;
-	u8 row;
+	uint8_t row;
 
 	if (g_pwdShown[g_menuSel] == 14)
 		return;

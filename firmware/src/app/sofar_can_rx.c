@@ -7,19 +7,13 @@
 #include "me3k/modbus.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
 #define Q  g_batModules[g_batCanModule]
 #define Q2 g_sofarFn63Recs[g_batCanModule][g_batCanSubIdx]
 #define W(a, b) m.a | m.b << 8
 
 void maybe_SofarCan_RxCluster(BmsCanMsg_t m)
 {
-	u8 x = 0;
+	uint8_t x = 0;
 
 	if (g_batCanReqId == 0x605) {
 		switch (m.id) {

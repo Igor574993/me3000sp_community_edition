@@ -9,18 +9,13 @@
 #include "me3k/util.h"
 #include "me3k/settings.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 #define G(c, i) LCD_PutGlyph((c), 2, (i));
 #define BE16(p, o) (((p)[(o)] << 8) | (p)[(o) + 1])
 
 #define DETAIL81(name, x, o1, o2, gb, o3, c3) \
-void name(u8 k) \
+void name(uint8_t k) \
 { \
-	u16 v; \
+	uint16_t v; \
 	LCD_FillRow13(3); \
 	LCD_FillRow13(4); \
 	G(0, 8) G(1, 1) G(2, x) G(3, 0x24) G(4, k) G(5, 0x0C) \
@@ -76,9 +71,9 @@ DETAIL81(AutoTest_Detail81Under, 0x48, 10, 14, 4, 12, 400)
 
 /* detail line of a voltage test, 59 or 27 (the digits d1 d2), stage k: threshold (V) and trip time */
 #define DETAIL27(name, d1, d2, v1a, v1b, v2a, v2b) \
-void name(u8 k) \
+void name(uint8_t k) \
 { \
-	u16 v; \
+	uint16_t v; \
 	LCD_FillRow13(3); \
 	LCD_FillRow13(4); \
 	G(0, d1) G(1, d2) G(2, 0x0A) G(3, 0x24) G(4, k) G(5, 0x0C) \
@@ -123,7 +118,6 @@ void name(u8 k) \
 	G(18, 0x3E) \
 }
 
-
 /* 0x1F3B0 - detail line of test 59 (over-voltage), stage k: threshold (V), trip time (ms). */
 DETAIL27(AutoTest_Detail59, 5, 9, BE16(likely_g_autoTestVoltLimits, 0x12), BE16(likely_g_autoTestVoltLimits, 6), 90, BE16(likely_g_autoTestVoltLimits, 8))
 /* 0x1F560 - detail line of test 27 (under-voltage), stage k: threshold (V), trip time (ms). */
@@ -131,7 +125,7 @@ DETAIL27(AutoTest_Detail27, 2, 7, BE16(likely_g_autoTestVoltLimits, 0x0A), BE16(
 	BE16(likely_g_autoTestVoltLimits, 0x10))
 /* 0x21400 - draw "ff.ffHz ttt0ms"-style line at (col,row): f / 100 Hz, t in 10 ms with blank
  * leading digits */
-void likely_AutoTest_DrawFreqLine(u8 col, u8 row, u16 f, u16 t)
+void likely_AutoTest_DrawFreqLine(uint8_t col, uint8_t row, uint16_t f, uint16_t t)
 {
 	BinToBcd16(g_bcdScratch, &f);
 	LCD_PutGlyph(col++, row, (g_bcdScratch[1] & 0xF0) >> 4);
@@ -164,7 +158,7 @@ void likely_AutoTest_DrawFreqLine(u8 col, u8 row, u16 f, u16 t)
 }
 
 /* 0x21588 - draw "vvv.vV ttt0ms"-style line at (col,row): v / 10 V (blank leading digit) */
-void likely_AutoTest_DrawVoltLine(u8 col, u8 row, u16 v, u16 t)
+void likely_AutoTest_DrawVoltLine(uint8_t col, uint8_t row, uint16_t v, uint16_t t)
 {
 	BinToBcd16(g_bcdScratch, &v);
 	if (g_bcdScratch[1] & 0xF0)

@@ -5,13 +5,9 @@
 #include "me3k/energy.h"
 #include "me3k/events.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-void likely_Energy_SaveYear(u8 year, u8 *le32)
+void likely_Energy_SaveYear(uint8_t year, uint8_t *le32)
 {
-	u16 a;
+	uint16_t a;
 	if (year < 1 || year > 20)
 		return;
 	a = YearRec_Addr(0x13F + (year - 1) * 4);

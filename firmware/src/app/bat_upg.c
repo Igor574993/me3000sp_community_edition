@@ -16,25 +16,18 @@
 #include "me3k/battery.h"
 ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp, uint8_t tmo, uint8_t rounds));   /* defined returning int, tmo uint32_t; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
-
 /* 0x1AA80 */
-u8 BatUpg_FlashApp(void)
+uint8_t BatUpg_FlashApp(void)
 {
 	FIL_t fil;
 	DIR_t dir;
 	FILINFO_t fno = {0};
 	char path[40] = "/ES3000firmware/";
 	char text[32];
-	u8 r;
+	uint8_t r;
 	int res;
-	u8 st;
-	u32 i = 0;
+	uint8_t st;
+	uint32_t i = 0;
 
 	g_bmsUpdatePct = 0;
 	res = f_findfirst(&dir, &g_bmsFileInfo, "0:/ES3000firmware", k_bmsAppPattern);
@@ -99,22 +92,21 @@ fail:
 	return r;
 }
 
-
 /* 0x1AC38 - core image, then check that every module reports the version of the APP file */
-u8 BatUpg_FlashCore(void)
+uint8_t BatUpg_FlashCore(void)
 {
 	FIL_t fil;
 	DIR_t dir;
 	FILINFO_t info;
 	FILINFO_t fno = {0};
-	u8 ok = 0;
+	uint8_t ok = 0;
 	char path[44] = "/ES3000firmware/";
 	char text[32];
-	u8 r;
+	uint8_t r;
 	int res;
-	u8 st;
-	u32 i = 0;
-	u8 j = 0;
+	uint8_t st;
+	uint32_t i = 0;
+	uint8_t j = 0;
 
 	res = f_findfirst(&dir, &info, "0:/ES3000firmware", k_bmsCorePattern);
 	if (res) {

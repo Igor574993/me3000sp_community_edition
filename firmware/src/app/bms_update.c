@@ -11,9 +11,6 @@
 #include "me3k/inv_status.h"
 #include "me3k/fs.h"
 
-#define u8 uint8_t
-
-
 typedef struct {
 	volatile uint32_t FIODIR;
 	uint32_t RESERVED0[3];
@@ -24,12 +21,11 @@ typedef struct {
 } GPIO_T;
 #define GPIO0 ((GPIO_T *)0x2009C000)
 
-
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */
 void Menu_StartBmsUpdate(void)
 {
-	u8 tries = 0;
-	u8 err = 0;
+	uint8_t tries = 0;
+	uint8_t err = 0;
 	DIR_t dir;
 	int res;
 	g_stateFlags.b5.serviceHold = 1;

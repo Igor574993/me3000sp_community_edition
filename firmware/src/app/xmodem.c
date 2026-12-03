@@ -11,9 +11,6 @@
 #include "me3k/util.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
 #define SOH 0x01
 #define STX 0x02
 #define ETX 0x03
@@ -24,18 +21,17 @@
 #define DLY_1S 1000
 #define MAXRETRANS 10
 
-
-int xmodemReceive(u8 *buf, int n)   /* buf, n: unused, the packets go to DspUpg_SendHex (the caller passes them) */
+int xmodemReceive(uint8_t *buf, int n)   /* buf, n: unused, the packets go to DspUpg_SendHex (the caller passes them) */
 {
-	u8 c;
-	u8 *p;
+	uint8_t c;
+	uint8_t *p;
 	int bufsz;
 	int crc = 0;
-	u8 trychar = 'C';
-	u8 packetno = 1;
-	u32 i;
-	u8 retry;
-	u8 retrans = MAXRETRANS;
+	uint8_t trychar = 'C';
+	uint8_t packetno = 1;
+	uint32_t i;
+	uint8_t retry;
+	uint8_t retrans = MAXRETRANS;
 
 	for (;;) {
 		for (retry = 0; retry < 10; ++retry) {
@@ -103,8 +99,8 @@ int xmodemReceive(u8 *buf, int n)   /* buf, n: unused, the packets go to DspUpg_
 				goto reject;
 			*p++ = c;
 		}
-		if (g_xmodemBuf[1] == (u8)(~g_xmodemBuf[2]) &&
-		    (g_xmodemBuf[1] == packetno || g_xmodemBuf[1] == (u8)packetno - 1) &&
+		if (g_xmodemBuf[1] == (uint8_t)(~g_xmodemBuf[2]) &&
+		    (g_xmodemBuf[1] == packetno || g_xmodemBuf[1] == (uint8_t)packetno - 1) &&
 		    FrameCheck(crc, &g_xmodemBuf[3], bufsz)) {
 			if (g_xmodemBuf[1] == packetno) {
 				if (bufsz) {

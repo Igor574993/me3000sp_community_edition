@@ -4,9 +4,6 @@
 #include "me3k/lcd.h"
 #include "me3k/modbus.h"
 
-#define u8 uint8_t
-
-
 /* 0x3CA8C - RS485 receive timeout: back to the idle state when it runs out */
 void Rs485_RxTimeoutTick(void)
 {
@@ -28,9 +25,9 @@ void Port2_RxTimeoutTick(void)
 }
 
 /* 0x1D1BC - fill text row `row` (30 columns) with glyph 13 */
-void LCD_FillRow13(u8 row)
+void LCD_FillRow13(uint8_t row)
 {
-	u8 i;
+	uint8_t i;
 	for (i = 0; i < 30; i++)
 		LCD_PutGlyph(i, row, 13);
 }

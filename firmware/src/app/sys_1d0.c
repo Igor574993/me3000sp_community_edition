@@ -8,16 +8,10 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
 /* 0x1D0EC - one text line with a 4-digit number and '%' (glyph 0x25), then next row */
 void LCD_PctLine(void)
 {
-	u32 v = g_invStatus.battCycles;
+	uint32_t v = g_invStatus.battCycles;
 	BinToBcd16(g_bcdScratch, &v);
 	LCD_DrawText(0, g_msgRow, g_unk_2007df20[g_language], 0);
 	LCD_PutGlyph(0x15, g_msgRow, (unsigned)g_bcdScratch[1] >> 4);
@@ -28,8 +22,7 @@ void LCD_PctLine(void)
 	g_msgRow++;
 }
 
-
-typedef struct { volatile u32 ISER[8]; u32 r0[24]; volatile u32 ICER[8]; } NVIC_T;
+typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; } NVIC_T;
 #define NVIC ((NVIC_T *)0xE000E100)
 
 /* CMSIS 5 style __NVIC_DisableIRQ (inlined even at -O0) */

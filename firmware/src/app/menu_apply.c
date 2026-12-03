@@ -15,20 +15,14 @@
 ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
  * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
-
 /* Battery Capacity 1..999 Ah */
 void Bat_ApplyCapacity(void)
 {
-	u8 row, col;
+	uint8_t row, col;
 
 	col = 10;
 	row = 3;
-	u16 v;
+	uint16_t v;
 
 	if (!NumEdit_Step(col, row, 2, "Ah")) {
 		v = g_numEdit.value;
@@ -48,8 +42,8 @@ void Bat_ApplyCapacity(void)
 /* Max Discharge(A) x0.01, max 70.00 */
 void Bat_ApplyMaxDischargeA(void)
 {
-	u8 row = 3;
-	u16 v;
+	uint8_t row = 3;
+	uint16_t v;
 
 	if (!NumEdit_Step(10, row, 2, "A")) {
 		v = g_numEdit.value;
@@ -87,13 +81,12 @@ void Ctpv_ApplyScale(void)
 	Msg_SetOk();
 }
 
-
 /* battery-parameter apply with an upper limit / a range (same code in the original, per field) */
 #define BAT_APPLY_MAX(name, unit, hi, field, next) \
 void name(void) \
 { \
-	u8 row = 3; \
-	u16 v; \
+	uint8_t row = 3; \
+	uint16_t v; \
 	if (!NumEdit_Step(10, row, 2, unit)) { \
 		v = g_numEdit.value; \
 		if (v <= (hi)) { \
@@ -112,8 +105,8 @@ void name(void) \
 #define BAT_APPLY_RANGE(name, unit, lo, hi, field, next) \
 void name(void) \
 { \
-	u8 row = 3; \
-	u16 v; \
+	uint8_t row = 3; \
+	uint16_t v; \
 	if (!NumEdit_Step(10, row, 2, unit)) { \
 		v = g_numEdit.value; \
 		if (v >= (lo) && v <= (hi)) { \
@@ -134,14 +127,13 @@ BAT_APPLY_MAX(Bat_ApplyMaxChargeA, "A", 6500, maxChargeA, BatMaxChargeA_Back)   
 BAT_APPLY_RANGE(Bat_ApplyEmptyV, "V", 4250, 5400, emptyV, BatEmptyV_Back)    /* Empty Discharged(V) 42.50..54.00 */
 BAT_APPLY_RANGE(Bat_ApplyFullV, "V", 4701, 5890, fullV, BatFullV_Back)     /* Full Charged(V) 47.01..58.90 */
 
-
 #define BAT_KNOWN_TYPE(t) ((t) == BATTYPE_AMASS || (t) == BATTYPE_PYLON || (t) == BATTYPE_ALPHA || (t) == BATTYPE_LG || (t) == BATTYPE_GENERAL || (t) == BATTYPE_DOWELL)
 
 /* Max Charge(V) <= 58.9 V (both branches are the same in the original) */
 void Bat_ApplyMaxChargeV(void)
 {
-	u8 row = 3;
-	u16 v;
+	uint8_t row = 3;
+	uint16_t v;
 
 	if (!NumEdit_Step(10, row, 2, "V")) {
 		v = g_numEdit.value;
@@ -174,8 +166,8 @@ void Bat_ApplyMaxChargeV(void)
 /* Min Discharge(V): 47.0..52.0 V for known types, else 43.5..54.0 V */
 void Bat_ApplyMinDischargeV(void)
 {
-	u8 row = 3;
-	u16 v;
+	uint8_t row = 3;
+	uint16_t v;
 
 	if (!NumEdit_Step(10, row, 2, "V")) {
 		v = g_numEdit.value;
@@ -204,9 +196,9 @@ void Bat_ApplyMinDischargeV(void)
 /* Low(V)Protection: 46.0..54.0 V for known types, else 42.5..54.0 V */
 void Bat_ApplyLowVProt(void)
 {
-	u16 v;
-	u16 lo, hi;
-	u8 row = 3;
+	uint16_t v;
+	uint16_t lo, hi;
+	uint8_t row = 3;
 
 	if (!NumEdit_Step(10, row, 2, "V")) {
 		v = g_numEdit.value;
@@ -229,7 +221,6 @@ void Bat_ApplyLowVProt(void)
 		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
-
 
 /* export limits to the DSP (internal link command 3): power big-endian, AA AA = limit off */
 #define ANTIREFLUX_SEND(buf) \
@@ -254,7 +245,7 @@ void Bat_ApplyLowVProt(void)
 /* Anti Reflux Control on/off */
 void AntiReflux_ApplyEnable(void)
 {
-	u8 buf[4];
+	uint8_t buf[4];
 
 	g_antiRefluxEn = g_numEdit.value;
 	ANTIREFLUX_SEND(buf);
@@ -263,7 +254,7 @@ void AntiReflux_ApplyEnable(void)
 /* Reflux Power */
 void AntiReflux_ApplyPower(void)
 {
-	u8 buf[4];
+	uint8_t buf[4];
 
 	g_antiRefluxPower = g_numEdit.value;
 	ANTIREFLUX_SEND(buf);
@@ -272,7 +263,7 @@ void AntiReflux_ApplyPower(void)
 /* Hard Anti Reflux Control on/off */
 void AntiReflux_ApplyHardEnable(void)
 {
-	u8 buf[4];
+	uint8_t buf[4];
 
 	g_hardRefluxEn = g_numEdit.value;
 	ANTIREFLUX_SEND(buf);
@@ -281,7 +272,7 @@ void AntiReflux_ApplyHardEnable(void)
 /* Hard Reflux Power */
 void AntiReflux_ApplyHardPower(void)
 {
-	u8 buf[4];
+	uint8_t buf[4];
 
 	g_hardRefluxPower = g_numEdit.value;
 	ANTIREFLUX_SEND(buf);
@@ -383,7 +374,6 @@ void Pcc_ApplyLockEnable(void)
 	PCC_DONE();
 }
 
-
 /* Settings -> Auto Test: open the autotest screen */
 void Menu_Settings_OkAutoTest(void)
 {
@@ -395,7 +385,7 @@ void Menu_Settings_OkAutoTest(void)
 /* Baudrate editor Up/Down */
 void Comm_BaudUpDown(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 
 	switch (g_key) {
 	case KEY_UP: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtBaud); break;
@@ -446,15 +436,14 @@ void WorkMode_ApplyTou(void)
 		Menu_WorkMode();
 }
 
-
 /* CT Direction: tell the DSP (internal link command 1), then save */
 void CtDir_Apply(void)
 {
-	uint32_t v = (u8)g_numEdit.value;
+	uint32_t v = (uint8_t)g_numEdit.value;
 
 	g_uiPeriodicFn = 0;
 	g_sysFlags.b2.liveScreen = 0;
-	if (!InternalLink_SendLocked(1, (u8 *)&v, 1)) {
+	if (!InternalLink_SendLocked(1, (uint8_t *)&v, 1)) {
 		g_ctDirection = g_numEdit.value;
 		CtDirection_Save();
 		Msg_SetOk();
@@ -468,8 +457,8 @@ void CtDir_Apply(void)
 /* Set EPS Changeover Time 1..600 */
 void EpsChangeover_Apply(void)
 {
-	u8 row = 3;
-	u16 v;
+	uint8_t row = 3;
+	uint16_t v;
 
 	if (!NumEdit_Step(12, row + 1, 2, "s")) {
 		v = g_numEdit.value;
@@ -489,7 +478,7 @@ void EpsChangeover_Apply(void)
 /* battery screen: remember the selected line, back to the brand screen for the access level */
 void Bat_RememberLine(void)
 {
-	*(u16 *)((u8 *)&g_batteryTypeSetting + 0x34) = g_menuSel;
+	*(uint16_t *)((uint8_t *)&g_batteryTypeSetting + 0x34) = g_menuSel;
 	NAV_POP_SEL();
 	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
@@ -497,11 +486,10 @@ void Bat_RememberLine(void)
 		maybe_Menu_BatteryParamListFull();
 }
 
-
 /* PF Time Setting: OK moves to the next of 4 digits; on the last one assemble and check <= 1000 */
 void PfTime_Apply(void)
 {
-	u16 v;
+	uint16_t v;
 
 	if (g_menuSel <= 2) {
 		g_menuSel++;
@@ -523,12 +511,12 @@ void PfTime_Apply(void)
 /* QV Time Setting: 2 BCD digits, <= 30 */
 void QvTime_Apply(void)
 {
-	u8 v;
+	uint8_t v;
 
 	if (g_menuSel == 0) {
 		g_menuSel = 1;
 	} else {
-		v = g_digitEdit2[0]; v = (u8)(v << 4); v |= g_digitEdit2[1];
+		v = g_digitEdit2[0]; v = (uint8_t)(v << 4); v |= g_digitEdit2[1];
 		v = BcdToBin(v);
 		if (v <= 30) {
 			g_qvTime = v;
@@ -546,7 +534,7 @@ void QvTime_Apply(void)
 /* Control 81.S1: read DSP parameter 0x32, set byte 1, write it back */
 void Control81S1_Apply(void)
 {
-	u8 r = 0xFF;
+	uint8_t r = 0xFF;
 
 	r = DspParam_Read(0x32, g_dspParamBuf);
 	if (r) {
@@ -565,7 +553,6 @@ void Control81S1_Apply(void)
 	g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
 	;
 }
-
 
 /* Peak Shaving Mode: Charge Threshold (line 0), then Discharge Threshold; then switch to mode 4 */
 void PeakShave_Apply(void)
@@ -643,7 +630,7 @@ void Settings_OkCommunication(void)
 /* 0x3447C: clone of Comm_BaudUpDown (tools/clonegen.py) */
 void CommParity_UpDown(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 
 	switch (g_key) {
 	case KEY_UP: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtParity); break;
@@ -651,7 +638,6 @@ void CommParity_UpDown(void)
 	default: break;
 	}
 }
-
 
 /* 0x2950C - force charge time editor Back/step: previous field, or leave */
 void ForceChargeTime_Back(void)
@@ -678,11 +664,10 @@ void ForceChargeTime_Back(void)
 	}
 }
 
-
 /* 0x29B08 - open the TOU slot editor on slot 0 (copied to g_touEditRec) */
 void TouEdit_Open(void)
 {
-	u8 i;
+	uint8_t i;
 	g_menuSel = 0;
 	g_touEditIdx = 0;
 	for (i = 0; i < 19; i++)
@@ -698,7 +683,7 @@ void TouEdit_Open(void)
 /* 0x29A0C - TOU slot editor Back: save the slot (field 0) or step back one field */
 void TouEdit_Back(void)
 {
-	u8 done;
+	uint8_t done;
 	if (g_menuSel == 0)
 	{
 		MemCopy16(g_touSchedule[g_touEditIdx].b, g_touEditRec.b, 36);
@@ -712,7 +697,7 @@ void TouEdit_Back(void)
 			done = NumEdit_StepOption(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, 3, g_txtTouOptions[g_menuSel][g_language]) == 0;
 		if (done)
 		{
-			g_touEditRec.h[g_menuSel - 1] = (u16)g_numEdit.value;
+			g_touEditRec.h[g_menuSel - 1] = (uint16_t)g_numEdit.value;
 			g_menuSel--;
 			TouEdit_DrawPage(0);
 		}
@@ -753,7 +738,7 @@ void TouEdit_UpDown(void)
 /* 0x29170 - draw the TOU editor digit rows: "hh:mm" time rows or 4-digit value rows */
 void TouEdit_DrawRows(void)
 {
-	u8 i, j;
+	uint8_t i, j;
 	for (i = 0; i < 6; i++)
 	{
 		if (g_timingCfg[i].kind != 0)
@@ -789,9 +774,9 @@ int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active no
 		NumEdit_StepOption(k_touEditFields[i].b1, k_touEditFields[i].b0, mode, g_txtTouOptions[i][g_language]);
 
 /* 0x289F4 - TOU slot editor: draw the page (redraw) and the selected field */
-void TouEdit_DrawPage(u8 redraw)
+void TouEdit_DrawPage(uint8_t redraw)
 {
-	u8 i;
+	uint8_t i;
 	if (redraw)
 	{
 		LCD_Clear();
@@ -830,7 +815,7 @@ void TouEdit_DrawPage(u8 redraw)
 /* 0x2961C - timing editor: split the 6 values into digits (BCD times, decimal for every third) and draw */
 void TimingEdit_Open(void)
 {
-	u8 i, j;
+	uint8_t i, j;
 	for (i = 0; i < 6; i++)
 	{
 		if (i % 3 == 2)
@@ -890,7 +875,7 @@ void TimingEdit_Open(void)
 /* 0x2CBD4 - TOU slot editor OK: store the field and go to the next one (wraps after 18) */
 void TouEdit_Ok(void)
 {
-	u8 done;
+	uint8_t done;
 	if (k_touEditFields[g_menuSel].unit)
 		done = NumEdit_Step(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, 2, k_touEditFields[g_menuSel].unit) == 0;
 	else
@@ -900,20 +885,20 @@ void TouEdit_Ok(void)
 		if (g_menuSel == 0)
 			g_touEditIdx = g_numEdit.value;
 		else
-			g_touEditRec.h[g_menuSel - 1] = (u16)g_numEdit.value;
+			g_touEditRec.h[g_menuSel - 1] = (uint16_t)g_numEdit.value;
 		g_menuSel++;
 		if (g_menuSel > 18)
 			g_menuSel = 0;
 		TouEdit_DrawPage(0);
 	}
 }
-typedef struct { u16 f[11]; u16 day[7]; } TouRule_t;   /* g_touEditRec viewed as fields */
+typedef struct { uint16_t f[11]; uint16_t day[7]; } TouRule_t;   /* g_touEditRec viewed as fields */
 #define tou (*(TouRule_t *)&g_touEditRec)
 
 /* 0x4D704 - TOU editor field idx as a Modbus register value */
-u16 TouEdit_FieldToReg(u8 idx)
+uint16_t TouEdit_FieldToReg(uint8_t idx)
 {
-	u16 v = 0;
+	uint16_t v = 0;
 	switch (idx)
 	{
 	case 0:
@@ -942,7 +927,7 @@ u16 TouEdit_FieldToReg(u8 idx)
 		break;
 	case 8:
 	{
-		u8 i;
+		uint8_t i;
 		for (i = 0; i < 7; i++)
 		{
 			v <<= 1;
@@ -979,12 +964,12 @@ int Tou_RuleInactive(Clock7_t now)
 #define TOU_RULE(i) ((TouRule_t *)&g_touSchedule[i])
 
 /* 0x4DAFC - power of the TOU rule active at time now (-1 = none; 0 when soc >= its SOC limit) */
-int Tou_ActivePower(u8 force, Clock7_t now, int soc)
+int Tou_ActivePower(uint8_t force, Clock7_t now, int soc)
 {
 	int res = -1;
-	u8 i;
+	uint8_t i;
 	uint32_t start, end, cur;
-	u16 hm;
+	uint16_t hm;
 	cur = (BcdToBin(now.b[5]) << 24) | (BcdToBin(now.b[4]) << 16) | (BcdToBin(now.b[2]) << 8) | BcdToBin(now.b[1]);
 	for (i = 0; i < 4; i++)
 	{
@@ -1021,9 +1006,9 @@ int Tou_ActivePower(u8 force, Clock7_t now, int soc)
 	return res;
 }
 /* 0x4D7AC - Modbus write of TOU editor field idx; 1 = rejected */
-u8 TouEdit_WriteReg(u8 idx, u16 v)
+uint8_t TouEdit_WriteReg(uint8_t idx, uint16_t v)
 {
-	u16 j;
+	uint16_t j;
 	switch (idx)
 	{
 	case 0:
@@ -1036,16 +1021,16 @@ u8 TouEdit_WriteReg(u8 idx, u16 v)
 		MemCopy16(g_touSchedule[g_touEditIdx].b, g_touEditRec.b, 36);
 		break;
 	case 2:
-		if ((v >> 8) > 23 || (u8)v > 59)
+		if ((v >> 8) > 23 || (uint8_t)v > 59)
 			return 1;
 		tou.f[1] = v >> 8;
-		tou.f[2] = (u8)v;
+		tou.f[2] = (uint8_t)v;
 		break;
 	case 3:
-		if ((v >> 8) > 23 || (u8)v > 59)
+		if ((v >> 8) > 23 || (uint8_t)v > 59)
 			return 1;
 		tou.f[3] = v >> 8;
-		tou.f[4] = (u8)v;
+		tou.f[4] = (uint8_t)v;
 		break;
 	case 4:
 		if (v > 100)
@@ -1058,16 +1043,16 @@ u8 TouEdit_WriteReg(u8 idx, u16 v)
 		tou.f[6] = v;
 		break;
 	case 6:
-		if ((v >> 8) == 0 || (v >> 8) > 12 || (u8)v > 31 || (u8)v == 0)
+		if ((v >> 8) == 0 || (v >> 8) > 12 || (uint8_t)v > 31 || (uint8_t)v == 0)
 			return 1;
 		tou.f[7] = (v >> 8) - 1;
-		tou.f[8] = (u8)v;
+		tou.f[8] = (uint8_t)v;
 		break;
 	case 7:
-		if ((v >> 8) == 0 || (v >> 8) > 12 || (u8)v > 31 || (u8)v == 0)
+		if ((v >> 8) == 0 || (v >> 8) > 12 || (uint8_t)v > 31 || (uint8_t)v == 0)
 			return 1;
 		tou.f[9] = (v >> 8) - 1;
-		tou.f[10] = (u8)v;
+		tou.f[10] = (uint8_t)v;
 		break;
 	case 8:
 		for (j = 0; j < 7; j++)
@@ -1083,8 +1068,8 @@ u8 TouEdit_WriteReg(u8 idx, u16 v)
  * +0x14 and becomes the minimum of the second (row 6, +0x12) */
 void maybe_BatPctPair_Apply(void)
 {
-	u16 v;
-	u8 row = 2;
+	uint16_t v;
+	uint8_t row = 2;
 	int r;
 
 	if (g_menuSel == 0)
@@ -1094,14 +1079,14 @@ void maybe_BatPctPair_Apply(void)
 	if (r == 0) {
 		if (g_menuSel == 0) {
 			g_menuSel = 1;
-			v = (u16)g_numEdit.value;
-			*(u16 *)((u8 *)&g_batteryTypeSetting + 0x14) = v;
+			v = (uint16_t)g_numEdit.value;
+			*(uint16_t *)((uint8_t *)&g_batteryTypeSetting + 0x14) = v;
 			g_numEdit._0d = 0;
 			g_numEdit.min = v;
 			g_numEdit.value = v;
 			NumEdit_Step(10, row + 4, 4, "%");
 		} else {
-			*(u16 *)((u8 *)&g_batteryTypeSetting + 0x12) = g_numEdit.value;
+			*(uint16_t *)((uint8_t *)&g_batteryTypeSetting + 0x12) = g_numEdit.value;
 			Msg_SetOk();
 			g_menuSel = 0;
 			g_menu[0].back = Menu_Nop;
@@ -1110,7 +1095,6 @@ void maybe_BatPctPair_Apply(void)
 		}
 	}
 }
-
 
 /* 0x29B8C - Peak Shaving thresholds: discharge (row 6) and charge (row 3), 100..2500 W */
 void Menu_PeakShaveThresh(void)
@@ -1142,11 +1126,10 @@ void Menu_PeakShaveThresh(void)
 	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
 }
 
-
 /* 0x2AF3C - battery brand list (3 lines, the stored one selected) */
 void Menu_BatBrand(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
@@ -1167,19 +1150,18 @@ void Menu_BatBrand(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
-
 /* 0x318AC - Set ForceChargeTime: start / end hour and minute as four number fields */
 void Menu_ForceChargeTime(void)
 {
-	u8 i;
+	uint8_t i;
 
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
 	g_menuSel = 0;
 	g_forceChargeTime[0] = BcdToBin(g_forceChargeTimeEe.start >> 8);
-	g_forceChargeTime[1] = BcdToBin((u8)g_forceChargeTimeEe.start);
+	g_forceChargeTime[1] = BcdToBin((uint8_t)g_forceChargeTimeEe.start);
 	g_forceChargeTime[2] = BcdToBin(g_forceChargeTimeEe.end >> 8);
-	g_forceChargeTime[3] = BcdToBin((u8)g_forceChargeTimeEe.end);
+	g_forceChargeTime[3] = BcdToBin((uint8_t)g_forceChargeTimeEe.end);
 	LCD_Clear();
 	for (i = 1; i < 4; i++) {
 		g_numEdit.max = g_forceChargeTimeEdit[i].max;

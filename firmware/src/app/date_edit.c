@@ -5,16 +5,13 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 
-#define u8 uint8_t
-
-
 /* 0x26D7C - draw "20yy-mm-dd hh:mm:ss" with the selected digit inverted */
 void DateEdit_Draw(void)
 {
-	u8 i;
-	u8 pos;
-	u8 row = 3;
-	u8 g[28];
+	uint8_t i;
+	uint8_t pos;
+	uint8_t row = 3;
+	uint8_t g[28];
 	g[0] = 13;
 	g[1] = 13;
 	g[2] = 2;
@@ -74,7 +71,7 @@ void DateEdit_Draw(void)
  * a copy of the clock, install the digit handlers and draw */
 void DateEdit_Open(void)
 {
-	u8 i;
+	uint8_t i;
 	g_dateEditDigits[0] = g_clockBcd[6] >> 4;
 	g_dateEditDigits[1] = g_clockBcd[6] & 0xF;
 	g_dateEditDigits[2] = g_clockBcd[5] >> 4;
@@ -100,11 +97,10 @@ void DateEdit_Open(void)
 	DateEdit_Draw();
 }
 
-
 /* 0x33074 - "Set Time" screen: the date/time editor with its own Back */
 void Menu_SetTime(void)
 {
-	u8 i;
+	uint8_t i;
 	NAV_PUSH_SEL();
 	g_dateEditDigits[0] = g_clockBcd[6] >> 4;
 	g_dateEditDigits[1] = g_clockBcd[6] & 0xF;
@@ -136,8 +132,8 @@ void Menu_SetTime(void)
  * not below 1 with a 0 tens digit) */
 void DateEdit_Down(void)
 {
-	u8 d = g_dateEditDigits[g_menuSel];
-	u8 ok = 0;
+	uint8_t d = g_dateEditDigits[g_menuSel];
+	uint8_t ok = 0;
 
 	switch (g_menuSel) {
 	case 0:
@@ -227,13 +223,12 @@ void DateEdit_Down(void)
 	DateEdit_Draw();
 }
 
-
 /* 0x333C4 - date/time editor Up: the selected BCD digit +1 within the month / day (leap year,
  * 30-day months) / hour / minute limits */
 void DateEdit_Up(void)
 {
-	u8 d = g_dateEditDigits[g_menuSel];
-	u8 ok = 0;
+	uint8_t d = g_dateEditDigits[g_menuSel];
+	uint8_t ok = 0;
 
 	switch (g_menuSel) {
 	case 0:

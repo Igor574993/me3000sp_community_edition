@@ -12,11 +12,6 @@
 #include "me3k/sys_flags.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 /* 0x4FDF4 - run the energy management of the selected storage mode; entering mode 0 clears
  * the passive set-points */
 void EnergyMode_Run(void)
@@ -42,12 +37,11 @@ void EnergyMode_Run(void)
 	}
 }
 
-
 /* 0x38724 */
 void Task07_Rs485(void *pdata)
 {
-	u8 err;
-	u16 tmo;
+	uint8_t err;
+	uint16_t tmo;
 	Uart3_SetupFromSettings();
 	g_semTask07 = OSSemCreate(1);
 	tmo = 0;

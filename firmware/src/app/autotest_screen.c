@@ -11,11 +11,6 @@
 #include "me3k/state_flags.h"
 #include "me3k/clock.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 #define SHOW_PAGE(fn) \
 	s = g_menuSel; \
 	g_menuSel = 1; \
@@ -49,8 +44,8 @@
 /* 0x1D334 */
 void AutoTest_DrawRunning(void)
 {
-	u8 s;
-	u8 i;
+	uint8_t s;
+	uint8_t i;
 	g_menuSel = 0;
 	g_menuLast = 10;
 	g_menu[0].back = AutoTest_Exit;
@@ -72,7 +67,7 @@ void AutoTest_DrawRunning(void)
 /* 0x1D50C - Up/Down: previous / next page */
 void AutoTest_PageUpDown(void)
 {
-	u8 s;
+	uint8_t s;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -123,7 +118,6 @@ void AutoTest_RunUpDown(void)
 	}
 }
 
-
 /* 0x4B640 - auto test: start the next protection test of an even step (show "Testing ...", the
  * step becomes odd = running), back to the menu flags, step timer 0 */
 void likely_AutoTest_NextStep(void)
@@ -151,14 +145,13 @@ void likely_AutoTest_NextStep(void)
 	g_autoTestTimer = 0;
 }
 
-
 /* 0x25C74 - auto test: a step finished (g_autoTestStep even); store its trip value / time
  * (time with the seconds digit as offset) and show its result page; after the last step set the
  * test results, save and restore the DSP parameters */
 void likely_AutoTest_StepDone(void)
 {
-	u16 v;
-	u8 j = g_clockBcd[0] & 0xF;
+	uint16_t v;
+	uint8_t j = g_clockBcd[0] & 0xF;
 
 	g_menuLast = 2;
 	g_menuSel = 0;

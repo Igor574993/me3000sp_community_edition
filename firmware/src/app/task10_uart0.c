@@ -8,17 +8,13 @@
 #include "me3k/dsplink.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* NOT 1:1 (Task10_Uart0): 3 bytes: the linkAct = 0 bit clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (registers swapped, same value stored to the same byte; the next instruction branches to the loop head, which overwrites r0 and r1 first) */
 void Task10_Uart0(void *pdata)
 {
-	u8 err;
-	u8 c;
-	u8 n;
-	u16 tmo;
+	uint8_t err;
+	uint8_t c;
+	uint8_t n;
+	uint16_t tmo;
 
 	Uart0_Setup();
 	g_semTask10 = OSSemCreate(1);

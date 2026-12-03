@@ -12,12 +12,6 @@
 #include "me3k/clock.h"
 #include "me3k/energy.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
 #define SNAP() \
 	g_energyStatsAtStart[0] = g_energyStats[0].w[4]; \
 	g_energyStatsAtStart[2] = g_energyStats[0].w[2]; \
@@ -29,11 +23,11 @@
 
 void EnergyLog_Tick(void)
 {
-	u8 b[4] = {0};
-	u32 sum;
+	uint8_t b[4] = {0};
+	uint32_t sum;
 	int min;
-	u16 v;
-	u8 hour;
+	uint16_t v;
+	uint8_t hour;
 	int day;
 	int mon;
 

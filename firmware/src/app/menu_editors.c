@@ -8,14 +8,10 @@
 #include "me3k/as_built.h"
 ME3K_AS_BUILT_DATA(const char *, g_unk_2007ca08Pairs[][2], g_unk_2007ca08);   /* the table as [n][2] pairs */
 
-#define u8  uint8_t
-
-
 MENU_OPTION_SCREEN(Menu_AntiRefluxCtrl, AntiReflux_ApplyEnable, g_optLimitBit, g_antiRefluxEn ? 1 : 0, g_txtAntiRefluxCtrl)
 MENU_EDIT_SCREEN(Menu_RefluxPower, AntiReflux_ApplyPower, "W", 0, 3100, g_antiRefluxPower, g_txtRefluxPower)
 MENU_OPTION_SCREEN(Menu_HardAntiRefluxCtrl, AntiReflux_ApplyHardEnable, g_optLimitBit, g_hardRefluxEn ? 1 : 0, g_txtHardAntiRefluxCtrl)
 MENU_EDIT_SCREEN(Menu_HardRefluxPower, AntiReflux_ApplyHardPower, "W", 0, 3100, g_hardRefluxPower, g_txtHardRefluxPower)
-
 
 #define OPTION_KEYS() \
 	g_menuSel = g_menuLast = 0; \
@@ -63,7 +59,7 @@ void Menu_LogicInterface(void)
 /* 0x2F530 - EPS mode on/off */
 void Menu_EpsModeCtrl(void)
 {
-	u8 i;
+	uint8_t i;
 	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
@@ -129,8 +125,8 @@ void Menu_CtpvScale(void)
 /* 0x3133C - Set EPS Changeover Time 1..600 s */
 void Menu_EpsChangeoverTime(void)
 {
-	u8 i;
-	u8 row = 3;
+	uint8_t i;
+	uint8_t row = 3;
 	g_menuLast = 2;
 	g_menuSel = 0;
 	for (i = 0; i <= g_menuLast; i++)

@@ -11,11 +11,7 @@
 #include "me3k/util.h"
 #include "me3k/as_built.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-typedef struct { u16 y, m, d, dow; } Date_t;
+typedef struct { uint16_t y, m, d, dow; } Date_t;
 ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* defined uint16_t (Hms_t, Hms_t); see me3k/as_built.h */
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])
@@ -37,9 +33,9 @@ ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* 
 #define CLEAR(k) MemFill(&((uint32_t *)g_energyStats)[k], 0, 32)
 
 /* NO BIN MATCH, SAME EFFECT (EnergyStats_RollOver): 88 bytes larger: in the s[k] += t[i] runs the original keeps the sum in r1 and reloads the base into r0 (add r1,r0; ldr r0,=E; str r1; the next load reuses r0), 5.06u7 uses add r0,r1 and a mov r0,r1 per statement */
-void EnergyStats_RollOver(u32 last)
+void EnergyStats_RollOver(uint32_t last)
 {
-	u8 t[7];                 /* previous date, laid out like the clock: [3] x, [4] day, [5] month, [6] year */
+	uint8_t t[7];                 /* previous date, laid out like the clock: [3] x, [4] day, [5] month, [6] year */
 	Date_t prev, now;
 	int days;
 

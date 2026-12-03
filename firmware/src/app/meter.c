@@ -11,15 +11,9 @@
 #include "me3k/os.h"
 ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint16_t len));   /* defined uint8_t (uint8_t *buf, uint8_t len); see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define s16 int16_t
-
-
-
 /* 0x22680 - FC 3 reply with one register: the CT ratio */
 
-u8 Meter_ReplyCtRatio(const u8 *rx)
+uint8_t Meter_ReplyCtRatio(const uint8_t *rx)
 {
 	if (Modbus_CrcMismatch_int(rx, 5))
 		return 1;
@@ -28,9 +22,9 @@ u8 Meter_ReplyCtRatio(const u8 *rx)
 }
 
 /* 0x226A8 - FC 3 reply with two registers: the power as a big-endian float */
-u8 Meter_ReplyFloatPower(const u8 *rx)
+uint8_t Meter_ReplyFloatPower(const uint8_t *rx)
 {
-	union { u8 b[4]; float f; } u;
+	union { uint8_t b[4]; float f; } u;
 	if (Modbus_CrcMismatch_int(rx, 7))
 		return 1;
 	u.b[0] = rx[6];
@@ -43,9 +37,9 @@ u8 Meter_ReplyFloatPower(const u8 *rx)
 }
 
 /* 0x22638 - check address / function code 3 and dispatch on the byte count */
-u8 Meter_CheckReply(const u8 *req, const u8 *rx)
+uint8_t Meter_CheckReply(const uint8_t *req, const uint8_t *rx)
 {
-	u8 r = 0;
+	uint8_t r = 0;
 	if (rx[0] == req[0] && rx[1] == 3)
 	{
 		if (rx[2] == req[2] * 2)
@@ -60,14 +54,12 @@ u8 Meter_CheckReply(const u8 *req, const u8 *rx)
 	return r;
 }
 
-
-
 /* 0x22718 - send request 0xA0 / 0xA1 */
-void Meter_SendRequest(MeterCfg_t *cfg, u8 req)
+void Meter_SendRequest(MeterCfg_t *cfg, uint8_t req)
 {
-	u8 addr = cfg->addr;
-	u16 reg;
-	u8 n;
+	uint8_t addr = cfg->addr;
+	uint16_t reg;
+	uint8_t n;
 	switch (req)
 	{
 	case 0xA0:
@@ -165,9 +157,9 @@ void Timer0Irq_EnablePriv(void)
 	OS_Svc(3);
 }
 /* 0x5540C: clone of Meter_CheckReply (tools/clonegen.py) */
-u8 Meter_CheckReply2(const u8 *req, const u8 *rx)
+uint8_t Meter_CheckReply2(const uint8_t *req, const uint8_t *rx)
 {
-	u8 r = 0;
+	uint8_t r = 0;
 	if (rx[0] == req[0] && rx[1] == 3)
 	{
 		if (rx[2] == req[2] * 2)
@@ -183,7 +175,7 @@ u8 Meter_CheckReply2(const u8 *req, const u8 *rx)
 }
 
 /* 0x57EE0: clone of Meter_ReplyCtRatio (tools/clonegen.py) */
-u8 Meter_ReplyCtRatio2(const u8 *rx)
+uint8_t Meter_ReplyCtRatio2(const uint8_t *rx)
 {
 	if (Modbus_CrcMismatch_int(rx, 5))
 		return 1;
@@ -193,9 +185,9 @@ u8 Meter_ReplyCtRatio2(const u8 *rx)
 
 /* 0x57E74 - 4-byte float reply (power, already in kW*10?): power = ratio * value,
  * g_meterPowerW = (power + 5) / 10 */
-u8 Meter_ReplyFloatKw(const u8 *rx)
+uint8_t Meter_ReplyFloatKw(const uint8_t *rx)
 {
-	union { u8 b[4]; float f; } u;
+	union { uint8_t b[4]; float f; } u;
 	if (Modbus_CrcMismatch_int(rx, 7))
 		return 1;
 	u.b[0] = rx[6];
@@ -203,7 +195,7 @@ u8 Meter_ReplyFloatKw(const u8 *rx)
 	u.b[2] = rx[4];
 	u.b[3] = rx[3];
 	g_meterScale.power = g_meterScale.ratio * u.f;
-	g_meterPowerW = (s16)(g_meterScale.power + 5.0f) / 10;
+	g_meterPowerW = (int16_t)(g_meterScale.power + 5.0f) / 10;
 	return 0;
 }
 
@@ -212,13 +204,13 @@ u8 Meter_ReplyFloatKw(const u8 *rx)
 /* 0x55454 - probe the RS485 meter: read holding register 0x000B of slave 1; 0x55 = it answers
  * 0x00A6 (meter model id), 0 = other value, 1 = no / bad reply */
 /* NOT 1:1 (Meter_Probe): bic-r1 bit-clear shape of g_invStatus (3 instructions) */
-u8 Meter_Probe(void)
+uint8_t Meter_Probe(void)
 {
-	u8 err;
-	u8 len = 0;
-	u8 buf[20] = {0};
+	uint8_t err;
+	uint8_t len = 0;
+	uint8_t buf[20] = {0};
 	unsigned int reg, n, crc;
-	u16 val;
+	uint16_t val;
 	val = 0;
 	reg = 11;
 	n = 1;
@@ -259,10 +251,10 @@ u8 Meter_Probe(void)
 /* NO BIN MATCH, SAME EFFECT (Meter_PollStep): same size; bic-r1 bit-clear shape of g_invStatus (3 places); not NEAR only because regmap cannot size the indirect calls */
 void Meter_PollStep(MeterCfg_t *cfg)
 {
-	u8 len;
+	uint8_t len;
 	int want = 0;
-	u8 i = 0;
-	u8 r = 0;
+	uint8_t i = 0;
+	uint8_t r = 0;
 	if (g_meterCtrl != SETTING_ON) {
 		g_meterProbeCnt = 0;
 		return;
@@ -305,7 +297,7 @@ void Meter_PollStep(MeterCfg_t *cfg)
 			len = Rs485_CollectRx(g_rs485RxBuf);
 			want = cfg->n1 * 2;
 			if (len == want + 5) {
-				if (cfg->rx((const u8 *)cfg, g_rs485RxBuf) == 0) {
+				if (cfg->rx((const uint8_t *)cfg, g_rs485RxBuf) == 0) {
 					g_stateFlags.meterTmo = 5;
 					g_meterProbeCnt++;
 				}
@@ -317,7 +309,7 @@ void Meter_PollStep(MeterCfg_t *cfg)
 			len = Rs485_CollectRx(g_rs485RxBuf);
 			want = cfg->n2 * 2;
 			if (len == want + 5) {
-				if (cfg->rx((const u8 *)cfg, g_rs485RxBuf) == 0) {
+				if (cfg->rx((const uint8_t *)cfg, g_rs485RxBuf) == 0) {
 					g_stateFlags.meterTmo = 5;
 					g_invStatus.armFaults.meterLost = 0;
 					g_meterProbeCnt++;

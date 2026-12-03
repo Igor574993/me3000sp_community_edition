@@ -4,13 +4,10 @@
 #include "me3k/ui.h"
 #include "me3k/clock.h"
 
-#define u8 uint8_t
-
-
 void Home_DrawDateLine(void)
 {
-	u8 g[27];
-	u8 i;
+	uint8_t g[27];
+	uint8_t i;
 	g[0] = 2;
 	g[1] = 0;
 	g[2] = g_clockBcd[6] >> 4;

@@ -6,15 +6,11 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 void Wizard_NumToDigits(int val, int dec, int w)
 {
-	u8 n;
+	uint8_t n;
 	int v = val;
-	u8 d[8] = {0};
+	uint8_t d[8] = {0};
 	n = 5;
 	d[0] = v / 10000 + '0';
 	d[1] = v % 10000 / 1000 + '0';

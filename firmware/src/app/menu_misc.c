@@ -12,8 +12,6 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/clock.h"
-#define u8 uint8_t
-
 
 /* 0x26230 - Back from an event page */
 void EventPage_Back(void)
@@ -46,7 +44,6 @@ void ForceChargeEn_Back(void)
 	maybe_Menu_BatteryParamListFull();
 }
 
-
 /* 0x2F408 - open an event page */
 void EventPage_Open(void)
 {
@@ -71,8 +68,6 @@ void name(void) \
 	Menu_Password(); \
 }
 
-
-
 /* 0x3146C, 0x32E1C */
 PWD_GATE_KEEP(Settings_OkLogicIf, Menu_LogicInterface)
 PWD_GATE_KEEP(Settings_OkCtpvScale, Menu_CtpvScale)
@@ -88,21 +83,19 @@ void EventPage_Open2(void)
 	*(uint32_t *)&g_uiPeriodicFn = (uint32_t)EventPage_Refresh;   /* stored as the integer it was built with */
 }
 
-
 /* 0x260A0 - "Success" message */
 void Msg_Success(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSuccess2[g_language], 0);
 	g_stateFlags.b4.clrEvents = 1;
 }
 
-
 /* 0x260DC - clear production data ("ClearProd") */
 void Menu_ClearProd(void)
 {
-	u8 n;
+	uint8_t n;
 	g_sysFlags.b1.dspNewDay = 1;
 	ILink_Exchange();
 	Energy_ClearAll();
@@ -113,7 +106,6 @@ void Menu_ClearProd(void)
 	EventCount_Add();
 	Msg_SetOk();
 }
-
 
 /* 0x2612C - CT calibration editor OK */
 void CtCalib_Ok(void)
@@ -136,7 +128,6 @@ void EventList_ToggleView(void)
 	EventList_Draw();
 }
 
-
 /* 0x285E8 - password screen Back: leave on the first digit, else re-enter */
 void Password_Back(void)
 {
@@ -154,14 +145,12 @@ void Password_Back(void)
 		Menu_Password();
 }
 
-
 /* 0x29604 */
 void TimingEdit_Back(void)
 {
 	g_menuSel--;
 	TouEdit_DrawRows();
 }
-
 
 /* 0x299D4 - work mode 3 selected */
 void WorkMode_SelectPassive(void)
@@ -175,7 +164,6 @@ void WorkMode_SelectPassive(void)
 	WorkMode_Set(WORKMODE_PASSIVE);
 	Msg_SetOk();
 }
-
 
 /* 0x26D30 - password, then SystemInfo_Draw */
 void Menu_PasswordThen26b60(void)
@@ -222,7 +210,6 @@ void EnergyStat_UpDown(void)
 	Energy_DrawPage(g_menuSel);
 }
 
-
 /* 0x2898C - Up/Down with wrap-around, then redraw Home_Draw */
 void Menu_UpDownWrap(void)
 {
@@ -250,7 +237,7 @@ void Menu_UpDownWrap(void)
 /* 0x2627C - event list pages: 8 events per page */
 void EventList_Pages(void)
 {
-	u8 i;
+	uint8_t i;
 	ActiveEvents_Collect();
 	g_menuLast = (maybe_g_activeEvents.count - 1) / 8;
 	for (i = 0; i < g_menuLast + 1; i++)
@@ -278,7 +265,7 @@ void EventList_Pages(void)
 /* 0x27A74 - fault record pages: 8 per page; OK toggles the view (EventList_ToggleView) */
 void FaultRecord_Pages(void)
 {
-	u8 i;
+	uint8_t i;
 	Records_CountValid();
 	g_menuLast = (g_eventRecCount - 1) / 8;
 	for (i = 0; i < g_menuLast + 1; i++)
@@ -315,7 +302,7 @@ void CtDir_Back(void)
 /* 0x2B904 - Up/Down on the country number (Set Country) */
 void CountryNum_UpDown(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	switch (g_key)
 	{
 	case KEY_UP:
@@ -336,7 +323,6 @@ void Wizard_Finish(void)
 	Screen_Home();
 }
 
-
 /* 0x2F1FC - settings list by access level */
 void Menu_SettingsList(void)
 {
@@ -346,7 +332,6 @@ void Menu_SettingsList(void)
 	else
 		Menu_BatteryParamList();
 }
-
 
 /* 0x2FB50 - password, then the Update menu */
 void Menu_PasswordUpdate(void)
@@ -360,7 +345,7 @@ void Menu_PasswordUpdate(void)
 /* 0x2D3E8 - open the event list pages */
 void EventList_Open(void)
 {
-	u8 i;
+	uint8_t i;
 	ActiveEvents_Collect();
 	g_menuLast = (maybe_g_activeEvents.count - 1) / 8;
 	for (i = 0; i < g_menuLast + 1; i++)
@@ -371,7 +356,6 @@ void EventList_Open(void)
 	}
 	EventList_DrawActive();
 }
-
 
 /* 0x2D180 - language selected (unknown index -> English) */
 void Language_Ok(void)
@@ -420,7 +404,6 @@ void Menu_ClearEvents(void)
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 }
 
-
 /* 0x317E0 - Back from Work Mode */
 void WorkMode_Back(void)
 {
@@ -467,7 +450,6 @@ void Menu_PasswordCtDir(void)
 	g_pwdOkScreen = Menu_CtDirection;
 	Menu_Password();
 }
-
 
 /* 0x31218 - EPS Mode Control OK (not in storage mode 3) */
 void EpsMode_Ok(void)
@@ -519,7 +501,7 @@ void Menu_BackToMain(void)
 /* 0x33718 - Set Country (only in the first 24 h of operation, or when unlocked) */
 void Menu_SetCountryLocked(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 0;
 	LCD_Clear();
@@ -546,7 +528,7 @@ void Menu_SetCountryLocked(void)
 
 void EventList_Open2(void)
 {
-	u8 i;
+	uint8_t i;
 	Records_CountValid();
 	g_menuLast = (g_eventRecCount - 1) / 8;
 	for (i = 0; i < g_menuLast + 1; i++)

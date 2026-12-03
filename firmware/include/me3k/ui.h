@@ -673,58 +673,58 @@ extern const char k_txtTest81oS2[];   /* 0x63762 */
 extern const char k_txtTest81uS1[];   /* 0x63773 */
 /* "Testing 81<S2..." */
 extern const char k_txtTest81uS2[];   /* 0x63784 */
-/* u16 Back+OK hold time 0..250 */
+/* uint16_t Back+OK hold time 0..250 */
 extern uint16_t g_keyHoldCnt;   /* 0x10000006 */
-/* u16 key auto-repeat timer */
+/* uint16_t key auto-repeat timer */
 extern uint16_t g_keyRepeatCnt;   /* 0x10000008 */
-/* u8[4] glyph indices of the password digits on screen (14 = blank) */
+/* uint8_t[4] glyph indices of the password digits on screen (14 = blank) */
 extern uint8_t g_pwdShown[4];   /* 0x1000001E */
 /* time-of-use editor option texts; option texts per field */
 extern const char *g_txtTouOptions[][10];   /* 0x10000560 */
 extern uint16_t g_unk_10001568;   /* 0x10001568 */
 extern char g_wizText[30];   /* 0x100051E6 */
 extern int8_t g_touEditDigits[24];   /* 0x10005F44 time-of-use editor digits: hh mm hh mm pppp (charge), the same (discharge) */
-/* u8 selected line = index into g_menu */
+/* uint8_t selected line = index into g_menu */
 extern volatile uint8_t g_menuSel;   /* 0x2007C04C */
 /* home screen selection */
 extern uint8_t g_homeSel;   /* 0x2007C04D */
-/* u8 last line index of the current list */
+/* uint8_t last line index of the current list */
 extern uint8_t g_menuLast;   /* 0x2007C04E */
-/* u8[] password digits being entered (Menu_Password) */
+/* uint8_t[] password digits being entered (Menu_Password) */
 extern uint8_t g_pwdDigits[4];   /* 0x2007C058 */
-/* u8 hardware variant: 0 = keys on P0.23..26, else P1.18..21; 0 = keys on P0, else on P1 */
+/* uint8_t hardware variant: 0 = keys on P0.23..26, else P1.18..21; 0 = keys on P0, else on P1 */
 extern uint8_t g_keyPinsAlt;   /* 0x2007C06B */
-/* u8 released key code (set by Key_Process, consumed by Task05); released key code for Task05 */
+/* uint8_t released key code (set by Key_Process, consumed by Task05); released key code for Task05 */
 extern uint8_t g_keyEvent;   /* 0x2007C0A0 */
-/* u8 current key for the menu code: 1 Back, 2 OK, 4 Up, 8 Down */
+/* uint8_t current key for the menu code: 1 Back, 2 OK, 4 Up, 8 Down */
 extern uint8_t g_key;   /* 0x2007C0A1 */
-/* u8 set by the password check: 1 user, 2 / 3 higher levels */
+/* uint8_t set by the password check: 1 user, 2 / 3 higher levels */
 extern uint8_t g_accessLevel;   /* 0x2007C0DA */
 /* 0x55 = setup wizard done, EEPROM 0x33 */
 extern uint8_t g_wizardDone;   /* 0x2007C0F8 */
 /* menu timeout (ticks), 0 = stay */
 extern uint32_t g_menuTimeout;   /* 0x2007C0FC */
-/* u16 CTpv Scale Factor x100 (1.00..5.00), EEPROM 0x130B */
+/* uint16_t CTpv Scale Factor x100 (1.00..5.00), EEPROM 0x130B */
 extern uint16_t g_ctpvScale;   /* 0x2007C154 */
-/* u16 Hard Reflux Power (W), 0..3100, EEPROM 0x1304 */
+/* uint16_t Hard Reflux Power (W), 0..3100, EEPROM 0x1304 */
 extern uint16_t g_hardRefluxPower;   /* 0x2007C176 */
-/* u8 Hard Anti Reflux Control on/off, EEPROM 0x1306 */
+/* uint8_t Hard Anti Reflux Control on/off, EEPROM 0x1306 */
 extern uint8_t g_hardRefluxEn;   /* 0x2007C178 */
-/* u8 1 when g_productSN[0] == 'T' (4-line battery list AMASS/Trinabess/LG/Alpha); 1 = echo requests
+/* uint8_t 1 when g_productSN[0] == 'T' (4-line battery list AMASS/Trinabess/LG/Alpha); 1 = echo requests
  * instead of answering */
 extern uint8_t g_oemTrina;   /* 0x2007C186 */
 /* state texts for the SD log [state] */
 extern const char *g_txtState[];   /* 0x2007C190 */
-/* u8 Control 81.S1 choice */
+/* uint8_t Control 81.S1 choice */
 extern uint8_t g_ctrl81S1;   /* 0x2007C212 */
 /* text row of the status messages; message row */
 extern uint8_t g_msgRow;   /* 0x2007C213 */
 extern uint8_t g_wizDigits[4];   /* 0x2007C218 */
 extern uint16_t g_wizValue;   /* 0x2007C220 */
 extern uint16_t g_wizValue2;   /* 0x2007C222 */
-/* u8 digits of the digit-by-digit editors (PF time: 4 digits at +0; QV time: 2 at +8) */
+/* uint8_t digits of the digit-by-digit editors (PF time: 4 digits at +0; QV time: 2 at +8) */
 extern uint8_t g_digitEdit[4];   /* 0x2007C228 */
-/* u8 digits of the QV Time Setting editor (2 BCD digits) */
+/* uint8_t digits of the QV Time Setting editor (2 BCD digits) */
 extern uint8_t g_digitEdit2[];   /* 0x2007C230 */
 extern char g_wizNumText[8];   /* 0x2007C240 */
 /* setup wizard step (index into k_wizardSteps); country index */

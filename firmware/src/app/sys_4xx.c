@@ -17,14 +17,10 @@
 #include "me3k/hw.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* 0x4927C */
 void CsvLine_Clear(void)
 {
-	u8 i;
+	uint8_t i;
 	for (i = 0; i < 200; i++)
 		g_csvLine[i] = 0;
 }
@@ -66,7 +62,7 @@ void Uart0_AtPoll(void)
 }
 
 /* 0x4FC68 - build a frame from g_uart0RxBuf and send it on UART0; 1 = nothing to send */
-u8 Uart0_HandleFrame(void)
+uint8_t Uart0_HandleFrame(void)
 {
 	__aeabi_memclr(g_uart0TxBuf, 200);
 	g_uart0TxLen = Modbus_SlaveDispatch2(g_uart0RxBuf, g_uart0TxBuf);
@@ -98,7 +94,7 @@ void EnergyMode_4(void)
 	g_dspCmdMode = DSPCMD_AUTO;
 }
 /* 0x4CFF4 - reset: 0/1 = system reset request, 2 = core (VECTRESET) */
-void Sys_Reset(u8 mode)
+void Sys_Reset(uint8_t mode)
 {
 	switch (mode)
 	{
@@ -121,7 +117,7 @@ void Sys_Reset(u8 mode)
 /* 0x49B0C - save the storage mode when it changed, then run it */
 void StorageMode_SaveIfChanged(void)
 {
-	u8 b;
+	uint8_t b;
 	Eeprom_Read(&b, 0x3E, 1);
 	if (g_storageMode != b)
 	{
@@ -152,10 +148,10 @@ void ProductSN_Default(void)
 }
 
 /* 0x49230 - read the SD card CSD (CMD9); sets/clears the SD fault flag */
-u8 Sd_ReadCsd(void)
+uint8_t Sd_ReadCsd(void)
 {
-	u8 buf[16];
-	u8 r;
+	uint8_t buf[16];
+	uint8_t r;
 	r = SD_SendCommand(9, 0, 0xFF);
 	if (r)
 	{
@@ -168,9 +164,9 @@ u8 Sd_ReadCsd(void)
 }
 
 /* 0x4B480 - send the peak shaving thresholds and the enable flag to the DSP (command 2) */
-u8 PeakShave_SendToDsp(u8 on)
+uint8_t PeakShave_SendToDsp(uint8_t on)
 {
-	u8 buf[5];
+	uint8_t buf[5];
 	buf[0] = g_peakShave.chargeThresh >> 8;
 	buf[1] = g_peakShave.chargeThresh;
 	buf[2] = g_peakShave.dischargeThresh >> 8;

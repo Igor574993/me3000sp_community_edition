@@ -11,23 +11,18 @@
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
 #endif
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x478F8 - /20yy/Monthly/20yy-mm_SF.csv: the 31 daily PV values of month q[1] of year q[0] */
-u8 Log_ReadMonthFile(u8 *q, u8 *out)
+uint8_t Log_ReadMonthFile(uint8_t *q, uint8_t *out)
 {
 	char path[32];
 	char head[44];
-	u8 rec[48];
-	u8 num[8];
+	uint8_t rec[48];
+	uint8_t num[8];
 	int res;
-	u8 i;
-	u32 len;
+	uint8_t i;
+	uint32_t len;
 	int v;
-	u8 hlen;
+	uint8_t hlen;
 
 	ME3K_COPY_LIT(path, "/2013/Monthly/2013-11_SF.csv");
 	ME3K_COPY_LIT(head, "date,pv,sell,buy,load,charge,discharge\r\n");
@@ -68,17 +63,17 @@ end:
 }
 
 /* 0x47A34 - /20yy/Daily/yy-mm-dd_SF.csv: the 24 hourly PV values of day q[2] */
-u8 Log_ReadDayFile(u8 *q, u8 *out)
+uint8_t Log_ReadDayFile(uint8_t *q, uint8_t *out)
 {
 	char path[28];
 	char head[44];
-	u8 rec[48];
-	u8 num[8];
+	uint8_t rec[48];
+	uint8_t num[8];
 	int res;
-	u8 i;
-	u32 len;
+	uint8_t i;
+	uint32_t len;
 	int v;
-	u8 hlen;
+	uint8_t hlen;
 
 	ME3K_COPY_LIT(path, "/2013/Daily/13-11-11_SF.csv");
 	ME3K_COPY_LIT(head, "hour,pv,sell,buy,load,charge,discharge\r\n");
@@ -121,17 +116,17 @@ end:
 }
 
 /* 0x47B80 - /20yy/20yy_SF.csv: the 12 monthly PV values (7 digits, 32-bit big-endian) */
-u8 Log_ReadYearFile(u8 *q, u8 *out)
+uint8_t Log_ReadYearFile(uint8_t *q, uint8_t *out)
 {
 	char path[20];
 	char head[44];
-	u8 rec[52];
-	u8 num[8];
-	u8 i;
+	uint8_t rec[52];
+	uint8_t num[8];
+	uint8_t i;
 	int v;
 	int res;
-	u32 len;
-	u8 hlen;
+	uint32_t len;
+	uint8_t hlen;
 
 	ME3K_COPY_LIT(path, "/2013/2013_SF.csv");
 	ME3K_COPY_LIT(head, "month,pv,sell,buy,load,charge,discharge\r\n");
@@ -171,14 +166,13 @@ end:
 	return 0;
 }
 
-
 /* 0x47CC0 - read the first 512 bytes of a file and convert n 4-digit fields (5 bytes apart) */
-u8 Log_ReadFields4(u8 *out, const char *path, u8 n)
+uint8_t Log_ReadFields4(uint8_t *out, const char *path, uint8_t n)
 {
-	u8 b[4];
-	u8 i;
+	uint8_t b[4];
+	uint8_t i;
 	int res;
-	u16 v = 0;
+	uint16_t v = 0;
 	res = f_open(&g_logFile, path, FA_READ);
 	if (res)
 		return 1;

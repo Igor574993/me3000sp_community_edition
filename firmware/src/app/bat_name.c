@@ -8,16 +8,12 @@
 #include "me3k/ui.h"
 #include "me3k/bms.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 #define LANG01 (g_language > 1 ? 1 : g_language)
 
 void Bat_FormatName(char *out)
 {
-	u8 i;
-	u8 a = 0, b = 0, c = 0;
+	uint8_t i;
+	uint8_t a = 0, b = 0, c = 0;
 	char ver[12];
 	if (g_bms.type == BATTYPE_AMASS && g_batUpgradeAvail == 1)
 	{

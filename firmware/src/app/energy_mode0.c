@@ -12,10 +12,6 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 #define STOP_BOTH() \
 	g_sysFlags.b2.forcedCharge = 1; \
 	g_sysFlags.b2.dischargeBlocked = 1
@@ -31,9 +27,9 @@
 	Ee_Save13A0(); \
 	Ee_Save13BC()
 
-u8 EnergyMode_0(void)
+uint8_t EnergyMode_0(void)
 {
-	u16 p;
+	uint16_t p;
 	int c;
 
 	c = g_bms.capacity >> 2;

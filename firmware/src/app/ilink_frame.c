@@ -7,10 +7,6 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 typedef struct {
 	volatile uint32_t FIODIR;
 	uint32_t RESERVED0[3];
@@ -22,14 +18,12 @@ typedef struct {
 #define GPIO2 ((GPIO_T *)0x2009C040)
 #define LPC_UART1 ((void *)0x40010000)
 
-
-
 /* 0x5062C - send command 0xB2 <sub> <data> to the master DSP; 0 = sent, 0xFF = UART error */
-u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)
+uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 {
-	u8 err;
+	uint8_t err;
 	uint32_t sum;
-	u8 n;
+	uint8_t n;
 	g_sysFlags.b1.reqDone = 0;
 	GPIO2->FIOSET |= 1 << 10;
 	Uart1_FlushRx();
@@ -56,11 +50,11 @@ u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)
 }
 
 /* 0x5055C: clone of InternalLink_SendFrame (tools/clonegen.py) */
-u8 ILink_SendFrame2(u8 sub, u8 *data, u8 len)
+uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 {
-	u8 err;
+	uint8_t err;
 	uint32_t sum;
-	u8 n;
+	uint8_t n;
 	g_sysFlags.b1.reqDone = 0;
 	GPIO2->FIOSET |= 1 << 10;
 	Uart1_FlushRx();

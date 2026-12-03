@@ -14,13 +14,8 @@
 #include "me3k/fs.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
 #define OS_ENTER_CRITICAL() OS_Svc(2)
 #define OS_EXIT_CRITICAL()  OS_Svc(3)
-
 
 /* 0x496AC - a log record is pending (g_sysFlags.b1.logPending): write it (maybe_EventCsv_Snapshot); on
  * failure set g_sysFlags.b1.logFailed, else clear both flags and CsvLine_Clear */
@@ -41,7 +36,6 @@ void LogPending_Flush(void)
 	}
 }
 
-
 /* 0x427F8 - default for the FC 0x38 block: length 2, data 0C 38, rest 0; saved at 0xB00 */
 void Fc38Block_Default(void)
 {
@@ -55,12 +49,11 @@ void Fc38Block_Default(void)
 	Eeprom_Write(g_fc38Data, 0x4B01, 100);
 }
 
-
 /* 0x568F4 - FatFs time stamp from the BCD clock (seconds not halved, as found) */
-u32 get_fattime(void)
+uint32_t get_fattime(void)
 {
-	u32 t = 0;
-	t = ((u32)(BcdToBin2(g_clockBcd[6]) + 20) << 25)
+	uint32_t t = 0;
+	t = ((uint32_t)(BcdToBin2(g_clockBcd[6]) + 20) << 25)
 	    | (BcdToBin2(g_clockBcd[5]) << 21)
 	    | (BcdToBin2(g_clockBcd[4]) << 16)
 	    | (BcdToBin2(g_clockBcd[2]) << 11)
@@ -68,7 +61,6 @@ u32 get_fattime(void)
 	    | BcdToBin2(g_clockBcd[0]);
 	return t;
 }
-
 
 /* 0x57F68 - TIMER1: 1 MHz tick (prescale 24), match 0 every 10000 ticks, interrupt + reset */
 void Timer1_Setup(void)
@@ -107,19 +99,18 @@ void Timer3_Setup(void)
 	TIM_Cmd(LPC_TIM3, ENABLE);
 }
 
-typedef struct { u16 x0, x1, x2; } Hms_t;
+typedef struct { uint16_t x0, x1, x2; } Hms_t;
 
-/* 0x57B9C - a < b for two (hi, mid, lo) u16 triples */
-u8 Hms_Less(Hms_t a, Hms_t b)
+/* 0x57B9C - a < b for two (hi, mid, lo) uint16_t triples */
+uint8_t Hms_Less(Hms_t a, Hms_t b)
 {
 	if (a.x0 < b.x0 || (a.x0 == b.x0 && a.x1 < b.x1) || (a.x0 == b.x0 && a.x1 == b.x1 && a.x2 < b.x2))
 		return 1;
 	return 0;
 }
 
-
 /* 0x42E1C - read n bytes from the RTC chip (I2C 0xD0) from register reg on; 0 ok */
-u8 Rtc_ReadRegs(u8 *dst, u8 reg, u8 n)
+uint8_t Rtc_ReadRegs(uint8_t *dst, uint8_t reg, uint8_t n)
 {
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(0xD0) == 0 && I2cRtc_WriteByte(reg) == 0) {
@@ -159,13 +150,12 @@ void Timer0_Setup(void)
 	TIM_Cmd(LPC_TIM0, ENABLE);
 }
 
-
 /* 0x401D0 - load the daily values of this month up to today (EEPROM 0xD0 + 2 * day) */
 void likely_Energy_LoadDaily(void)
 {
-	u8 b[2];
-	u32 i;
-	u8 day;
+	uint8_t b[2];
+	uint32_t i;
+	uint8_t day;
 	day = BcdToBin(g_clockBcd[4]);
 	if (day <= 31) {
 		for (i = 0; i < day; i++) {
@@ -176,7 +166,7 @@ void likely_Energy_LoadDaily(void)
 	}
 }
 
-/* 0x3D370 - EEPROM 0x13A0 (mirror 0x53A0): three u16 limits 2880 / 30 / 43200 */
+/* 0x3D370 - EEPROM 0x13A0 (mirror 0x53A0): three uint16_t limits 2880 / 30 / 43200 */
 void Ee_Load13A0(void)
 {
 	Eeprom_Read(maybe_g_forceChargeState, 0x13A0, 6);
@@ -186,7 +176,6 @@ void Ee_Load13A0(void)
 			Ee13A0_Clear();
 	}
 }
-
 
 /* 0x491C0 - mount the SD card and open the log folder (two tries); g_sysFlags.b0.sdOk = ok */
 int Sd_Mount(void)
@@ -208,15 +197,14 @@ int Sd_Mount(void)
 	return res;
 }
 
-
 /* 0x57AE4 - days from date a to date b ((year, month, day) triples); 0 when b < a */
-u16 Days_Between(Hms_t a, Hms_t b)
+uint16_t Days_Between(Hms_t a, Hms_t b)
 {
-	u16 n = 0;
+	uint16_t n = 0;
 	if (Hms_Less(b, a))
 		return 0;
 	do {
-		u8 leap = a.x0 % 4 == 0 ? 1 : 0;
+		uint8_t leap = a.x0 % 4 == 0 ? 1 : 0;
 		do {
 			if (a.x0 == b.x0 && a.x1 == b.x1) {
 				n = n + (b.x2 - a.x2);
@@ -234,12 +222,11 @@ u16 Days_Between(Hms_t a, Hms_t b)
 	} while (1);
 }
 
-
 /* 0x4B778 - the BCD clock as a time_t (mktime) */
 time_t Clock_ToTimeT(void)
 {
 	struct tm t;
-	u8 d[12];
+	uint8_t d[12];
 	Clock7_t c;
 	time_t r;
 	c = *(Clock7_t *)g_clockBcd;

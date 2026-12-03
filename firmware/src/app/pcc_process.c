@@ -9,18 +9,14 @@
 #include "me3k/clock.h"
 #include "me3k/as_built.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-ME3K_AS_BUILT(u32, BcdTime_ToTimeT_pcc, BcdTime_ToTimeT, (PccTime_t t));   /* defined time_t (BcdTime_t); see me3k/as_built.h */
+ME3K_AS_BUILT(uint32_t, BcdTime_ToTimeT_pcc, BcdTime_ToTimeT, (PccTime_t t));   /* defined time_t (BcdTime_t); see me3k/as_built.h */
 
 /* NO BIN MATCH, SAME EFFECT (Pcc_Process): 4 bytes larger: the two places that shift the time stamps (t4 = t5, t5 = t6 and t1 = t2, t2 = t3) hold the destination / source pointers in the other registers and reload the base once more; everything else is identical */
 void Pcc_Process(void)
 {
-	u8 n = 0;
-	u16 a = 0;
-	u16 b = 0;
+	uint8_t n = 0;
+	uint16_t a = 0;
+	uint16_t b = 0;
 
 	g_pccStatus.b[0] = g_pccCfg.flags.reset;
 	g_pccStatus.b[1] = g_pccCfg.lockClearReq;
@@ -91,7 +87,7 @@ void Pcc_Process(void)
 			g_pccCfg.f0f = 0;
 	}
 	if (g_pccCfg.f0f == 1) {
-		u32 t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t7) >= 14400) {
 			g_pccCfg.f0f = 0;
 			g_pccCfg.f49 = 1;
@@ -188,7 +184,7 @@ void Pcc_Process(void)
 		Pcc_SaveFlags();
 	}
 	if (g_pccCfg.f2c != 0 && g_pccCfg.deviceType == 0 && !g_pccCfg.flags.locked) {
-		u32 t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t4) >= 2592000) {
 			g_pccCfg.t4 = g_pccCfg.t5;
 			memset(&g_pccCfg.t5, 0, sizeof(PccTime_t));
@@ -202,14 +198,14 @@ void Pcc_Process(void)
 		}
 	}
 	if (g_pccCfg.f01 != 0 && g_pccCfg.state < 2) {
-		u32 t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t0) >= 600) {
 			g_pccCfg.f01 = 0;
 			Pcc_Save01();
 		}
 	}
 	if (g_pccCfg.f02 != 0 && g_pccCfg.state < 2) {
-		u32 t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
+		uint32_t t = BcdTime_ToTimeT_pcc(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t1) >= 86400) {
 			g_pccCfg.t1 = g_pccCfg.t2;
 			memset(&g_pccCfg.t2, 0, sizeof(PccTime_t));

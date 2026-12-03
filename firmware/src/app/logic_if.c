@@ -9,10 +9,6 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
-
 void LogicIf_Update(void)
 {
 	if (g_countryCode == 2 || g_countryCode == 27 || g_countryCode == 45 || g_countryCode == 49

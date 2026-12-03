@@ -7,15 +7,10 @@
 #include "me3k/util.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 /* 0x4D8F4 - time stamp the current record and write it */
 void EventLog_StampWrite(void)
 {
-	u16 a;
+	uint16_t a;
 	BcdTime_CopyNoWday(g_eventLogState.time);
 	a = EventLogRec_Addr(0x1005);
 	Eeprom_Write(g_eventLogState.rec, a, 12);
@@ -34,7 +29,7 @@ void EventLog_Clear(void)
 /* 0x4D944 - load the event log header; clear it when it is invalid */
 void EventLog_LoadHeader(void)
 {
-	u16 a;
+	uint16_t a;
 	Eeprom_Read(&g_eventLogState, 0x1000, 5);
 	a = EventLogRec_Addr(0x1005);
 	Eeprom_Read(g_eventLogState.rec, a, 12);
@@ -45,7 +40,7 @@ void EventLog_LoadHeader(void)
 /* 0x4D98C - start a new event record (ring of 10) */
 void EventLog_NewRecord(void)
 {
-	u16 a;
+	uint16_t a;
 	Bcd_IncN(g_eventLogState.r2, 3);
 	if (g_eventLogState.count)
 		g_eventLogState.count--;

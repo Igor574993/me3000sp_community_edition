@@ -25,36 +25,29 @@
 #include "me3k/as_built.h"
 #include "me3k/hw.h"
 ME3K_AS_BUILT(void, OSSemPend_tmo32, OSSemPend, (OS_EVENT *pevent, uint32_t timeout, uint8_t *err));   /* defined
- * with a uint16_t timeout; this file passes its u32 tmo whole; see me3k/as_built.h */
+ * with a uint16_t timeout; this file passes its uint32_t tmo whole; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
-typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK, FIOPIN, FIOSET, FIOCLR; } GPIO_T;
+typedef struct { volatile uint32_t FIODIR; uint32_t r0[3]; volatile uint32_t FIOMASK, FIOPIN, FIOSET, FIOCLR; } GPIO_T;
 #define GPIO2 ((GPIO_T *)0x2009C040)
 #define UART1 ((void *)0x40010000)
-
 
 #define PUT16(k, v) d[k] = (v) >> 8; d[k + 1] = (v)
 
 /* NOT 1:1 (ILink_Exchange): 5 instructions: in the first 'g_ilinkTx[n++] = 0xAA' of the no-meter branch the index / base temporaries r0 and r1 are swapped (same value stored to the same byte) */
-u8 ILink_Exchange(void)
+uint8_t ILink_Exchange(void)
 {
-	volatile u32 tmo;
-	u8 err;
-	u8 d[10];
-	volatile u32 tmp;
-	u8 n;
-	u8 len;
-	u32 e;
+	volatile uint32_t tmo;
+	uint8_t err;
+	uint8_t d[10];
+	volatile uint32_t tmp;
+	uint8_t n;
+	uint8_t len;
+	uint32_t e;
 	int day;
 	int mon;
-	u32 sum;
-	u8 tries;
-	u16 w22;
+	uint32_t sum;
+	uint8_t tries;
+	uint16_t w22;
 
 	if (!g_sysFlags.b0.dspReady)
 		return 1;
@@ -343,21 +336,21 @@ u8 ILink_Exchange(void)
 	n += 2;
 	((int16_t *)g_mbInfoRegs)[60] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	*(u32 *)&g_mbInfoRegs[70] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[70] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(u32 *)&g_mbInfoRegs[72] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[72] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(u32 *)&g_mbInfoRegs[74] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[74] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(u32 *)&g_mbInfoRegs[76] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[76] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(u32 *)&g_mbInfoRegs[78] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[78] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(u32 *)&g_mbInfoRegs[80] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[80] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(u32 *)&g_mbInfoRegs[82] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[82] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(u32 *)&g_mbInfoRegs[84] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[84] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
 	g_pccCfg.state = g_ilinkRx[n];
 	n++;
@@ -366,8 +359,8 @@ u8 ILink_Exchange(void)
 	g_pccCfg.f0c = g_ilinkRx[n];
 	n++;
 	MemCopy16(&g_invStatus, g_mbInfoRegs, 12);
-	MemCopy16((u8 *)&g_invStatus + 0x42, (u8 *)g_mbInfoRegs + 0x56, 2);
-	MemCopy16(g_energyStats, (u8 *)g_mbInfoRegs + 0x8C, 32);
+	MemCopy16((uint8_t *)&g_invStatus + 0x42, (uint8_t *)g_mbInfoRegs + 0x56, 2);
+	MemCopy16(g_energyStats, (uint8_t *)g_mbInfoRegs + 0x8C, 32);
 	if (g_bms.type != BATTYPE_AMASS && g_bms.type != BATTYPE_PYLON && g_bms.type != BATTYPE_ALPHA && g_bms.type != BATTYPE_LG && g_bms.type != BATTYPE_GENERAL && g_bms.type != BATTYPE_DOWELL) {
 		g_invStatus.soc = g_mbInfoRegs[16];
 		g_mbInfoRegs[17] = w22;

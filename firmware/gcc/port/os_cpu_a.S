@@ -26,7 +26,7 @@
 
 	.text
 
-/* void JumpToImage(const u32 *vectors): SP = vectors[0], PC = vectors[1] */
+/* void JumpToImage(const uint32_t *vectors): SP = vectors[0], PC = vectors[1] */
 	.p2align 1
 FUNC JumpToImage
 	ldr.w	sp, [r0, #0]

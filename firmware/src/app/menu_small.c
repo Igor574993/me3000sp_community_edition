@@ -5,9 +5,6 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 
-#define u8 uint8_t
-
-
 /* 0x25BF0 - auto test running: only Back (leave the test) works; restore the DSP limits */
 /* NO BIN MATCH, SAME EFFECT (AutoTest_RunKeys): same size; bic-r1 bit-clear shape of g_stateFlags in the original */
 void AutoTest_RunKeys(void)
@@ -30,7 +27,7 @@ void AutoTest_RunKeys(void)
 /* NOT 1:1 (Menu_SystemInfoPages): bic-r1 bit-clear shape of g_stateFlags (3 instructions) */
 void Menu_SystemInfoPages(void)
 {
-	u8 i = 0;
+	uint8_t i = 0;
 	g_stateFlags.b6.sysInfoPwd = 0;
 	g_menuSel = 0;
 	g_menuLast = 3;

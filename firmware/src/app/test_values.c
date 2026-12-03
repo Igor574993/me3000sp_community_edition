@@ -14,15 +14,11 @@
 #include "me3k/as_built.h"
 ME3K_AS_BUILT_DATA(uint16_t, g_energyStatsU16[5][20], g_energyStats);   /* g_energyStats as halfwords, the clearing below counts in them; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* NO BIN MATCH, SAME EFFECT (maybe_TestValues_Load): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
 void maybe_TestValues_Load(void)
 {
-	u16 i;
-	u16 k;
+	uint16_t i;
+	uint16_t k;
 
 #ifdef __CC_ARM
 	for (k = 0; k < 5; k++)
@@ -33,7 +29,7 @@ void maybe_TestValues_Load(void)
 		/* the original clears 360 bytes from g_energyStats on: each row k gets sizeof(whole array)
 		 * / 2 halfwords, past the end of the array into the next globals (maybe_g_energyPending ...).
 		 * Same stores, through a pointer the compiler cannot bound (indexing past an array is UB) */
-		u16 *p = &g_energyStatsU16[0][0];
+		uint16_t *p = &g_energyStatsU16[0][0];
 		__asm__ ("" : "+r" (p));
 		for (k = 0; k < 5; k++)
 			for (i = 0; i < sizeof(g_energyStatsU16) / 2; i++)

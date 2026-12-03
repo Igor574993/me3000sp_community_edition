@@ -12,10 +12,6 @@
 #include "me3k/ui.h"
 #include "me3k/bms.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* plain copy */
 #define EE_SAVE(name, var, addr, len) \
 void name(void) \
@@ -24,22 +20,22 @@ void name(void) \
 	Eeprom_Write(&(var), (addr) + 0x4000, (len)); \
 }
 
-/* u16 through a little-endian byte buffer */
+/* uint16_t through a little-endian byte buffer */
 #define EE_SAVE16(name, var, addr) \
 void name(void) \
 { \
-	u8 b[2]; \
+	uint8_t b[2]; \
 	b[0] = (var); \
 	b[1] = (var) >> 8; \
 	Eeprom_Write(b, (addr), 2); \
 	Eeprom_Write(b, (addr) + 0x4000, 2); \
 }
 
-/* u16 whose variable is unsigned int-like: the shift is LSRS */
+/* uint16_t whose variable is unsigned int-like: the shift is LSRS */
 #define EE_SAVE16U(name, var, addr) \
 void name(void) \
 { \
-	u8 b[2]; \
+	uint8_t b[2]; \
 	b[0] = (var); \
 	b[1] = (unsigned)(var) >> 8; \
 	Eeprom_Write(b, (addr), 2); \
@@ -51,11 +47,9 @@ void name(void) \
 void name(void) \
 { \
 	g_pccCfg.writes++; \
-	Eeprom_Write((u8 *)&g_pccCfg + (off), (addr), 1); \
-	Eeprom_Write((u8 *)&g_pccCfg + (off), (addr) + 0x4000, 1); \
+	Eeprom_Write((uint8_t *)&g_pccCfg + (off), (addr), 1); \
+	Eeprom_Write((uint8_t *)&g_pccCfg + (off), (addr) + 0x4000, 1); \
 }
-
-
 
 EE_SAVE(Ee_Save13A0, maybe_g_forceChargeState, 0x13A0, 6)
 EE_SAVE16U(CtCalib_Save, *(const uint16_t *)&g_ctCalib, 0x13B1)   /* the word as it is saved */
@@ -103,12 +97,12 @@ void CountryValid_Save(void)
 	Eeprom_Write(&g_countryValid, 0x37 + 0x4000, 1);
 }
 
-/* write-if-changed u16 save: read the slot; write both copies if unreadable or different */
+/* write-if-changed uint16_t save: read the slot; write both copies if unreadable or different */
 
 #define EE_SAVE16_IFCHANGED(name, var, addr, init) \
 void name(void) \
 { \
-	u8 b[2] init; \
+	uint8_t b[2] init; \
 	if (Eeprom_Read(b, (addr), 2)) { \
 		if (Eeprom_Read(b, (addr) + 0x4000, 2)) { \
 			b[0] = (var); \
@@ -126,7 +120,6 @@ void name(void) \
 	} \
 }
 
-
 #define INIT_FFFF = { 0xFF, 0xFF }
 EE_SAVE16_IFCHANGED(BatType_Save, g_bms.type, 0x31, INIT_FFFF)
 EE_SAVE16_IFCHANGED(Bms34_Save, g_bms.ahChoice.w, 0x49, )
@@ -134,8 +127,8 @@ EE_SAVE16_IFCHANGED(Bms34_Save, g_bms.ahChoice.w, 0x49, )
 /* g_pccCfg time stamps: 8 records of 7 bytes (+0x10 + 7n); bytes 6,5,4,2,1,0 are saved
  * (byte 3, the weekday, is not) to EEPROM a..a+5 */
 #define PCC_W(off, addr) \
-	Eeprom_Write((u8 *)&g_pccCfg + (off), (addr), 1); \
-	Eeprom_Write((u8 *)&g_pccCfg + (off), (addr) + 0x4000, 1)
+	Eeprom_Write((uint8_t *)&g_pccCfg + (off), (addr), 1); \
+	Eeprom_Write((uint8_t *)&g_pccCfg + (off), (addr) + 0x4000, 1)
 
 #define EE_SAVE_PCC_TIME(name, rec, addr, last) \
 void name(void) \

@@ -10,13 +10,10 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 
-#define u8 uint8_t
-
-
 /* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_fc38Data, save, echo */
-u8 Sofar_Fn38_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn38_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 n;
+	uint8_t n;
 	if (Modbus_CrcMismatch(req, req[4] + 5))
 		return 0;
 #ifndef __CC_ARM
@@ -34,10 +31,10 @@ u8 Sofar_Fn38_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x37078 - FC 0x39: set the Modbus address (1 byte at [5], <= 99), no reply */
-u8 Sofar_Fn39_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn39_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 v;
-	u8 r = 0;
+	uint8_t v;
+	uint8_t r = 0;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	v = req[5];
@@ -50,9 +47,9 @@ u8 Sofar_Fn39_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x3695C - FC 0x44: set g_sofarFc44Value (EEPROM 0x2A) to [5] = 10..15, echo */
-u8 Sofar_Fn44_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn44_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 v;
+	uint8_t v;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	v = req[5];
@@ -64,12 +61,11 @@ u8 Sofar_Fn44_Handler(u8 *req, u8 *resp)
 	return 8;
 }
 
-
 /* 0x36914 - FC 0x41: EPS mode, [6..7] = 0x0055 enables, anything else disables (0xAA); echo 10 */
-u8 Sofar_Fn41_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn41_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 v;
-	u8 n = 0;
+	uint8_t v;
+	uint8_t n = 0;
 	if (Modbus_CrcMismatch(req, 8))
 		return 0;
 	v = req[7];
@@ -84,9 +80,9 @@ u8 Sofar_Fn41_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x370F4 - FC 0x43: language [5] < 10, echo */
-u8 Sofar_Fn43_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn43_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 v;
+	uint8_t v;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	v = req[5];
@@ -99,9 +95,9 @@ u8 Sofar_Fn43_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x370BC - FC 0x46: g_sofarFc46Value (EEPROM 0x2B) = [5] <= 7, echo */
-u8 Sofar_Fn46_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn46_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 v;
+	uint8_t v;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	v = req[5];
@@ -114,7 +110,7 @@ u8 Sofar_Fn46_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x36C08 - FC 0x47: g_sofarFc47Value (EEPROM 0x2E) = [4..5] <= 500 or 0xAAAA, echo */
-u8 Sofar_Fn47_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn47_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint16_t v;
 	if (Modbus_CrcMismatch(req, 6))
@@ -128,11 +124,10 @@ u8 Sofar_Fn47_Handler(u8 *req, u8 *resp)
 	return 8;
 }
 
-
 /* 0x37128 - FC 0x36: g_sofarFc36Value (EEPROM 0x27) = [5], echo */
-u8 Sofar_Fn36_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn36_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 n;
+	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	g_sofarFc36Value = req[5];
@@ -143,9 +138,9 @@ u8 Sofar_Fn36_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x3715C - FC 0x01 from the service address 0x88: DSP link commands 0x42 / 0x41 / 0x61 / 0x62 */
-u8 Sofar_Fn01_Handler(u8 *req)
+uint8_t Sofar_Fn01_Handler(uint8_t *req)
 {
-	u8 r;
+	uint8_t r;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	if (req[0] != MODBUS_ADDR_SOFAR)
@@ -168,9 +163,9 @@ u8 Sofar_Fn01_Handler(u8 *req)
 }
 
 /* 0x371C8 - FC 0x37: read back the 100-byte block of FC 0x38 (unused bytes 0xFF) */
-u8 Sofar_Fn37_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn37_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 n;
+	uint8_t n;
 	uint16_t crc;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
@@ -184,7 +179,7 @@ u8 Sofar_Fn37_Handler(u8 *req, u8 *resp)
 	 * stored length above 100 gives a negative count. Both wrote 0xFF over the RAM behind the
 	 * reply buffer; Modbus stopped answering afterwards. */
 	{
-		u8 len = g_fc38Len > 100 ? 100 : g_fc38Len;
+		uint8_t len = g_fc38Len > 100 ? 100 : g_fc38Len;
 		MemCopy16(resp + 3, g_fc38Data, len);
 		if (len < 100)
 			MemFill(resp + 3 + len, 0xFF, 100 - len);
@@ -201,9 +196,9 @@ u8 Sofar_Fn37_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x37240 - FC 0x35: read g_sofarFc36Value */
-u8 Sofar_Fn35_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn35_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 n;
+	uint8_t n;
 	uint16_t crc;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
@@ -219,13 +214,12 @@ u8 Sofar_Fn35_Handler(u8 *req, u8 *resp)
 	return n;
 }
 
-
 /* 0x504E0 - FC 0x21: write registers 0x2000..0x200F (data handed to Sofar_Fn21_Data), echo */
-u8 Sofar_Fn21_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn21_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint16_t n;
 	uint16_t reg;
-	u8 len;
+	uint8_t len;
 	n = req[4];
 	n <<= 8;
 	n |= req[5];
@@ -249,12 +243,12 @@ u8 Sofar_Fn21_Handler(u8 *req, u8 *resp)
 }
 
 /* 0x5038C - FC 0x07: write registers 0x3000..0x301F = DSP parameter block 0x3A, echo */
-u8 Sofar_Fn07_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn07_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint16_t n;
 	uint16_t reg;
-	u8 len;
-	u8 r;
+	uint8_t len;
+	uint8_t r;
 	n = req[4];
 	n <<= 8;
 	n |= req[5];
@@ -279,13 +273,12 @@ u8 Sofar_Fn07_Handler(u8 *req, u8 *resp)
 	return len;
 }
 
-
 /* 0x50412 - FC 0x51: write one of the settings blocks 0x6000..0x6004, echo */
-u8 Sofar_Fn51_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn51_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 len;
+	uint8_t len;
 	uint16_t reg;
-	u8 r = 0;
+	uint8_t r = 0;
 	reg = req[2];
 	reg <<= 8;
 	reg |= req[3];
@@ -307,13 +300,12 @@ u8 Sofar_Fn51_Handler(u8 *req, u8 *resp)
 	return len;
 }
 
-
 /* 0x3684C - FC 0x40: set the country code [5] (some codes are refused; codes 1/15/23/32 and
  * 50..99 become 0x83 unless the serial number starts with 'Z'); echo 8 */
-u8 Sofar_Fn40_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn40_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 cc;
-	u8 n = 0;
+	uint8_t cc;
+	uint8_t n = 0;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	if (req[5] > 49 && req[5] < 100)
@@ -341,17 +333,15 @@ u8 Sofar_Fn40_Handler(u8 *req, u8 *resp)
 	return n;
 }
 
-
-
 /* 0x419EC - FC 0x60: read a record from the SD card logs: register 0x7000 / 0x7002 (48 bytes)
  * or 0x7001 (62 bytes); 1 from the reader = not found, no reply */
 /* NOT 1:1 (Sofar_Fn60_Handler): the result r and crc are in r8 / r9 swapped (original: r in r9, crc in r8). Both are callee-saved, pushed and popped by the same push / pop, and every instruction is the original with r8 and r9 exchanged (tools/deadregs.py --rename r8:r9 SAFE) */
-u8 Sofar_Fn60_Handler(u8 *req, u8 *resp)
+uint8_t Sofar_Fn60_Handler(uint8_t *req, uint8_t *resp)
 {
-	u8 n;
+	uint8_t n;
 	uint16_t reg;
 	uint16_t crc;
-	u8 r = 0;
+	uint8_t r = 0;
 	if (Modbus_CrcMismatch(req, 7))
 		return 0;
 	reg = req[2];

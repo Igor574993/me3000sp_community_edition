@@ -19,19 +19,12 @@
 #include "me3k/os.h"
 #include "menu.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
-
 void Task08_Supervisor(void *pdata)
 {
-	u8 err;
-	u16 tmo;
-	u8 done;
-	u8 len;
+	uint8_t err;
+	uint16_t tmo;
+	uint8_t done;
+	uint8_t len;
 
 	done = 0;
 	pdata = pdata;

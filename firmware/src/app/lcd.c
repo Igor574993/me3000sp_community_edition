@@ -50,13 +50,6 @@ void LCD_WriteData(uint8_t d)
 	LPC_GPIO1->FIOSET |= 1 << 0;
 }
 
-#define u8  uint8_t
-
-
-
-
-
-
 /* Window = columns x0..x1 (3-pixel units, after g_lcdColOffset), rows y0..y1, then memory write */
 #define LCD_WINDOW(x0, x1, y0, y1) \
 	LCD_WriteCmd(0x2A); \
@@ -72,7 +65,7 @@ void LCD_WriteData(uint8_t d)
 	LCD_WriteCmd(0x2C)
 
 /* 3 pixels -> one data byte, 2 bits per pixel */
-void LCD_Put3(u8 v)
+void LCD_Put3(uint8_t v)
 {
 	switch (v) {
 	case 0: LCD_WriteData(0x00); break;
@@ -88,19 +81,19 @@ void LCD_Put3(u8 v)
 }
 
 /* 8 pixels -> 3 data bytes (the last pixel triple has only 2 real pixels) */
-void LCD_Put8(u8 b)
+void LCD_Put8(uint8_t b)
 {
 	LCD_Put3((b & 0xE0) >> 5);
 	LCD_Put3((b >> 2) & 7);
 	LCD_Put3((b << 1) & 7);
 }
 
-void LCD_PutChar(u8 col, u8 row, u8 ch)
+void LCD_PutChar(uint8_t col, uint8_t row, uint8_t ch)
 {
-	u8 i = 0;
+	uint8_t i = 0;
 	int n = 74;
 	const Glyph8x16_t *g = g_font8x16;
-	u8 j, x, y, yEnd;
+	uint8_t j, x, y, yEnd;
 
 	while (i++ < n) {
 		if (g->code != ch) {
@@ -129,10 +122,10 @@ void LCD_PutChar(u8 col, u8 row, u8 ch)
 	}
 }
 
-void LCD_TextCentered(u8 row, const char *s)
+void LCD_TextCentered(uint8_t row, const char *s)
 {
-	u8 len = 0;
-	u8 col;
+	uint8_t len = 0;
+	uint8_t col;
 	const char *p = s;
 
 	while (*p) {
@@ -149,7 +142,7 @@ void LCD_TextCentered(u8 row, const char *s)
 	}
 }
 
-void LCD_Text(u8 col, u8 row, const char *s)
+void LCD_Text(uint8_t col, uint8_t row, const char *s)
 {
 	const char *p = s;
 
@@ -159,9 +152,9 @@ void LCD_Text(u8 col, u8 row, const char *s)
 	}
 }
 
-void LCD_Put16(u8 hi, u8 lo)
+void LCD_Put16(uint8_t hi, uint8_t lo)
 {
-	u8 v;
+	uint8_t v;
 
 	LCD_Put3((hi & 0xE0) >> 5);
 	LCD_Put3((hi >> 2) & 7);
@@ -175,9 +168,9 @@ void LCD_Put16(u8 hi, u8 lo)
 	LCD_Put3((lo << 2) & 4);
 }
 
-void LCD_Put16Inv(u8 hi, u8 lo)
+void LCD_Put16Inv(uint8_t hi, uint8_t lo)
 {
-	u8 v;
+	uint8_t v;
 
 	LCD_Put3(~(hi >> 5) & 7);
 	LCD_Put3(~(hi >> 2) & 7);
@@ -192,9 +185,9 @@ void LCD_Put16Inv(u8 hi, u8 lo)
 }
 
 /* 24 pixels from 3 bytes */
-void LCD_Put24(u8 a, u8 b, u8 c)
+void LCD_Put24(uint8_t a, uint8_t b, uint8_t c)
 {
-	u8 v, t;
+	uint8_t v, t;
 
 	LCD_Put3((a & 0xE0) >> 5);
 	LCD_Put3((a >> 2) & 7);
@@ -215,9 +208,9 @@ void LCD_Put24(u8 a, u8 b, u8 c)
 }
 
 /* 32 pixels from 4 bytes */
-void LCD_Put32(u8 a, u8 b, u8 c, u8 d)
+void LCD_Put32(uint8_t a, uint8_t b, uint8_t c, uint8_t d)
 {
-	u8 v, t;
+	uint8_t v, t;
 
 	LCD_Put3((a & 0xE0) >> 5);
 	LCD_Put3((a >> 2) & 7);
@@ -241,10 +234,10 @@ void LCD_Put32(u8 a, u8 b, u8 c, u8 d)
 }
 
 /* string with the character at index sel drawn inverted (cursor) */
-void LCD_TextSel(u8 col, u8 row, const char *s, u8 sel)
+void LCD_TextSel(uint8_t col, uint8_t row, const char *s, uint8_t sel)
 {
 	const char *p = s;
-	u8 i = 0;
+	uint8_t i = 0;
 
 	while (*p) {
 		if (i++ == sel)
@@ -256,9 +249,9 @@ void LCD_TextSel(u8 col, u8 row, const char *s, u8 sel)
 }
 
 /* 24-pixel wide image, 41 rows */
-void LCD_Image24(u8 x, u8 y, const u8 *img)
+void LCD_Image24(uint8_t x, uint8_t y, const uint8_t *img)
 {
-	u8 i, j, a, b, c;
+	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 41; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -272,9 +265,9 @@ void LCD_Image24(u8 x, u8 y, const u8 *img)
 	}
 }
 
-void LCD_Icon63E33(u8 x, u8 y)
+void LCD_Icon63E33(uint8_t x, uint8_t y)
 {
-	u8 i, j, a, b, c;
+	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 37; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -288,9 +281,9 @@ void LCD_Icon63E33(u8 x, u8 y)
 	}
 }
 
-void LCD_Icon6416C(u8 x, u8 y)
+void LCD_Icon6416C(uint8_t x, uint8_t y)
 {
-	u8 i, j, a, b, c;
+	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 78; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -304,9 +297,9 @@ void LCD_Icon6416C(u8 x, u8 y)
 	}
 }
 
-void LCD_Icon640F4(u8 x, u8 y)
+void LCD_Icon640F4(uint8_t x, uint8_t y)
 {
-	u8 i, j, a, b, c;
+	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 40; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -321,9 +314,9 @@ void LCD_Icon640F4(u8 x, u8 y)
 }
 
 /* 56-pixel solid line, 1 row */
-void LCD_Bar56(u8 x, u8 y)
+void LCD_Bar56(uint8_t x, uint8_t y)
 {
-	u8 i, j, d;
+	uint8_t i, j, d;
 
 	for (i = 0; i < 1; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -336,9 +329,9 @@ void LCD_Bar56(u8 x, u8 y)
 }
 
 /* 8x16 bitmap g_glyph16[idx] at text column/row */
-void LCD_PutGlyph(u8 col, u8 row, u8 idx)
+void LCD_PutGlyph(uint8_t col, uint8_t row, uint8_t idx)
 {
-	u8 j, y, x, yEnd;
+	uint8_t j, y, x, yEnd;
 
 	x = col * 3;
 	y = row * 17;
@@ -350,12 +343,12 @@ void LCD_PutGlyph(u8 col, u8 row, u8 idx)
 	}
 }
 
-void LCD_PutCharInv(u8 col, u8 row, u8 ch)
+void LCD_PutCharInv(uint8_t col, uint8_t row, uint8_t ch)
 {
-	u8 i = 0;
+	uint8_t i = 0;
 	int n = 74;
 	const Glyph8x16_t *g = g_font8x16;
-	u8 j, x, y, yEnd;
+	uint8_t j, x, y, yEnd;
 
 	while (i++ < n) {
 		if (g->code != ch) {
@@ -374,9 +367,9 @@ void LCD_PutCharInv(u8 col, u8 row, u8 ch)
 	}
 }
 
-void LCD_PutGlyphInv(u8 col, u8 row, u8 idx)
+void LCD_PutGlyphInv(uint8_t col, uint8_t row, uint8_t idx)
 {
-	u8 j, y, x, yEnd;
+	uint8_t j, y, x, yEnd;
 
 	x = col * 3;
 	y = row * 17;
@@ -389,9 +382,9 @@ void LCD_PutGlyphInv(u8 col, u8 row, u8 idx)
 }
 
 /* 32-pixel wide image, 15 rows */
-void LCD_Image32(u8 x, u8 y, const u8 *img)
+void LCD_Image32(uint8_t x, uint8_t y, const uint8_t *img)
 {
-	u8 i, a, b, c, d;
+	uint8_t i, a, b, c, d;
 
 	for (i = 0; i < 15; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -404,9 +397,9 @@ void LCD_Image32(u8 x, u8 y, const u8 *img)
 	}
 }
 
-void LCD_Icon63F86(u8 x, u8 y)
+void LCD_Icon63F86(uint8_t x, uint8_t y)
 {
-	u8 i, j, a, b, c;
+	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 28; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -421,9 +414,9 @@ void LCD_Icon63F86(u8 x, u8 y)
 }
 
 /* 8x7 icon, blank when on != 1. j is never set: the inner loop was removed but its index kept */
-void LCD_Icon640CE(u8 x, u8 y, u8 on)
+void LCD_Icon640CE(uint8_t x, uint8_t y, uint8_t on)
 {
-	u8 i, j, d;
+	uint8_t i, j, d;
 
 #ifndef __CC_ARM
 	/* j is r8 in the original and never written: r8 is 0 on every path to this function (tasks
@@ -442,9 +435,9 @@ void LCD_Icon640CE(u8 x, u8 y, u8 on)
 	}
 }
 
-void LCD_Icon640D5(u8 x, u8 y, u8 on)
+void LCD_Icon640D5(uint8_t x, uint8_t y, uint8_t on)
 {
-	u8 i, j, d;
+	uint8_t i, j, d;
 
 	for (i = 0; i < 7; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
@@ -459,7 +452,7 @@ void LCD_Icon640D5(u8 x, u8 y, u8 on)
 	}
 }
 
-void LCD_Put8Inv(u8 b)
+void LCD_Put8Inv(uint8_t b)
 {
 	LCD_Put3(~(b >> 5) & 7);
 	LCD_Put3(~(b >> 2) & 7);
@@ -467,9 +460,9 @@ void LCD_Put8Inv(u8 b)
 }
 
 /* whole screen: rows alternate data bytes a and b (80 bytes = 240 pixels per row) */
-void LCD_Fill(u8 a, u8 b)
+void LCD_Fill(uint8_t a, uint8_t b)
 {
-	u8 i, j;
+	uint8_t i, j;
 
 	LCD_WINDOW(0, 0x4F, 0, 0x9F);
 	for (i = 0; i < 80; i++) {
@@ -486,12 +479,12 @@ void LCD_Fill(u8 a, u8 b)
 /* Text at text column col (< 28) and row (< 9); '\n' starts the next row; bytes >= 0x80 are GB2312
  * pairs drawn from the 16x16 font (2 columns wide, lead bytes 0xA6..0xA8 count as 1). Returns the
  * column after the text. */
-u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv)
+uint8_t LCD_DrawText(uint8_t col, uint8_t row, const char *s, uint8_t inv)
 {
-	u8 ascii = 1;
-	u8 off = g_lcdColOffset;
+	uint8_t ascii = 1;
+	uint8_t off = g_lcdColOffset;
 	uint16_t idx;
-	u8 j, x, y, yEnd;
+	uint8_t j, x, y, yEnd;
 
 	if (col >= 28)
 		col = 27;
@@ -505,12 +498,12 @@ u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv)
 			col = 0;
 			row++;
 		}
-		if ((u8)*s < 0x80)
+		if ((uint8_t)*s < 0x80)
 			ascii = 1;
 		else
 			ascii = 0;
 		if (ascii) {
-			idx = g_asciiGlyphIdx[(u8)*s];
+			idx = g_asciiGlyphIdx[(uint8_t)*s];
 			off = g_lcdColOffset;
 		} else {
 			if (col % 2)
@@ -519,12 +512,12 @@ u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv)
 				off = g_lcdColOffset;
 			if (!s[1])
 				break;
-			if ((((u8)s[0] >= 0xA1 && (u8)s[0] <= 0xA9) || ((u8)s[0] >= 0xB0 && (u8)s[0] <= 0xF7)) &&
-			    (u8)s[1] >= 0xA0) {
-				if ((u8)s[0] <= 0xA9)
-					idx = g_gbGlyphIdx[((u8)s[0] - 0xA1) * 96 + (u8)s[1] - 0xA0];
+			if ((((uint8_t)s[0] >= 0xA1 && (uint8_t)s[0] <= 0xA9) || ((uint8_t)s[0] >= 0xB0 && (uint8_t)s[0] <= 0xF7)) &&
+			    (uint8_t)s[1] >= 0xA0) {
+				if ((uint8_t)s[0] <= 0xA9)
+					idx = g_gbGlyphIdx[((uint8_t)s[0] - 0xA1) * 96 + (uint8_t)s[1] - 0xA0];
 				else
-					idx = g_gbGlyphIdx[((u8)s[0] - 0xA7) * 96 + (u8)s[1] - 0xA0];
+					idx = g_gbGlyphIdx[((uint8_t)s[0] - 0xA7) * 96 + (uint8_t)s[1] - 0xA0];
 			} else {
 				s += 2;
 				continue;
@@ -568,7 +561,7 @@ u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv)
 			s++;
 			col++;
 		} else {
-			if ((u8)*s == 0xA8 || (u8)*s == 0xA7 || (u8)*s == 0xA6)
+			if ((uint8_t)*s == 0xA8 || (uint8_t)*s == 0xA7 || (uint8_t)*s == 0xA6)
 				col++;
 			else
 				col += 2;
@@ -579,24 +572,24 @@ u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv)
 }
 
 /* 0x2B694 - LCD_DrawText without '\n', inverted where bit (1 << col) of mask is set */
-u8 LCD_DrawTextMask(u8 col, u8 row, uint32_t mask, const char *s)
+uint8_t LCD_DrawTextMask(uint8_t col, uint8_t row, uint32_t mask, const char *s)
 {
-	u8 ascii = 1;
-	u8 off = g_lcdColOffset;
+	uint8_t ascii = 1;
+	uint8_t off = g_lcdColOffset;
 	uint16_t idx;
-	u8 j, x, y, yEnd;
+	uint8_t j, x, y, yEnd;
 
 	if (col >= 28)
 		col = 27;
 	if (row >= 9)
 		row = 8;
 	while (*s && col < 28) {
-		if ((u8)*s < 0x80)
+		if ((uint8_t)*s < 0x80)
 			ascii = 1;
 		else
 			ascii = 0;
 		if (ascii) {
-			idx = g_asciiGlyphIdx[(u8)*s];
+			idx = g_asciiGlyphIdx[(uint8_t)*s];
 			off = g_lcdColOffset;
 		} else {
 			if (col % 2)
@@ -605,12 +598,12 @@ u8 LCD_DrawTextMask(u8 col, u8 row, uint32_t mask, const char *s)
 				off = g_lcdColOffset;
 			if (!s[1])
 				break;
-			if ((((u8)s[0] >= 0xA1 && (u8)s[0] <= 0xA9) || ((u8)s[0] >= 0xB0 && (u8)s[0] <= 0xF7)) &&
-			    (u8)s[1] >= 0xA0) {
-				if ((u8)s[0] <= 0xA9)
-					idx = g_gbGlyphIdx[((u8)s[0] - 0xA1) * 96 + (u8)s[1] - 0xA0];
+			if ((((uint8_t)s[0] >= 0xA1 && (uint8_t)s[0] <= 0xA9) || ((uint8_t)s[0] >= 0xB0 && (uint8_t)s[0] <= 0xF7)) &&
+			    (uint8_t)s[1] >= 0xA0) {
+				if ((uint8_t)s[0] <= 0xA9)
+					idx = g_gbGlyphIdx[((uint8_t)s[0] - 0xA1) * 96 + (uint8_t)s[1] - 0xA0];
 				else
-					idx = g_gbGlyphIdx[((u8)s[0] - 0xA7) * 96 + (u8)s[1] - 0xA0];
+					idx = g_gbGlyphIdx[((uint8_t)s[0] - 0xA7) * 96 + (uint8_t)s[1] - 0xA0];
 			} else {
 				s += 2;
 				continue;
@@ -654,7 +647,7 @@ u8 LCD_DrawTextMask(u8 col, u8 row, uint32_t mask, const char *s)
 			s++;
 			col++;
 		} else {
-			if ((u8)*s == 0xA8 || (u8)*s == 0xA7 || (u8)*s == 0xA6)
+			if ((uint8_t)*s == 0xA8 || (uint8_t)*s == 0xA7 || (uint8_t)*s == 0xA6)
 				col++;
 			else
 				col += 2;
@@ -666,23 +659,21 @@ u8 LCD_DrawTextMask(u8 col, u8 row, uint32_t mask, const char *s)
 /* ==== menu helpers (were menu_common.c): same source file as the LCD driver - their frames show
  * armcc knew LCD_DrawText's call tree (see README 'frame not 8-byte aligned') ==== */
 
-
-
 /* mode 1: centre on the 27-column line, mode 2: right-align, else at col.
  * Width: ASCII 1, GB2312 2 (lead bytes 0xA6..0xA8 are 1 column wide). */
-void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv)
+void LCD_DrawTextAligned(uint8_t mode, uint8_t col, uint8_t row, const char *s, uint8_t inv)
 {
-	u8 w = 0;
-	u8 i = 0;
+	uint8_t w = 0;
+	uint8_t i = 0;
 
 	while (s[i]) {
-		if ((u8)s[i] < 0x80) {
+		if ((uint8_t)s[i] < 0x80) {
 			w++;
 			i++;
 		} else {
 			if (!(s + i)[1])
 				break;
-			if ((u8)s[i] != 0xA8 && (u8)s[i] != 0xA7 && (u8)s[i] != 0xA6) {
+			if ((uint8_t)s[i] != 0xA8 && (uint8_t)s[i] != 0xA7 && (uint8_t)s[i] != 0xA6) {
 				w += 2;
 				i += 2;
 			} else {
@@ -779,7 +770,7 @@ void Menu_Back(void)
 }
 
 /* number-editor key steps with a fixed unit: (col 10, row 3), 0 = up, 1 = down */
-#define NUM_STEP(name, dir, unit) void name(void) { u8 row = 3; NumEdit_Step(10, row, dir, unit); }
+#define NUM_STEP(name, dir, unit) void name(void) { uint8_t row = 3; NumEdit_Step(10, row, dir, unit); }
 NUM_STEP(BatAmps_Down, 1, "A")
 NUM_STEP(BatAmps_Up, 0, "A")
 NUM_STEP(BatOverVProt_Down, 1, "V")
@@ -798,9 +789,9 @@ NUM_STEP(BatFullV_Down, 1, "V")
 NUM_STEP(BatFullV_Up, 0, "V")
 
 /* list line: "n." (n capped at 99, digits from `zero`) then the text, rest of the line blanked */
-void Menu_DrawItem(u8 n, u8 zero, u8 sep, u8 row, const char *text, u8 inv)
+void Menu_DrawItem(uint8_t n, uint8_t zero, uint8_t sep, uint8_t row, const char *text, uint8_t inv)
 {
-	u8 col = 0;
+	uint8_t col = 0;
 	char buf[4];
 
 	if (n > 99)
@@ -820,15 +811,14 @@ void Menu_DrawItem(u8 n, u8 zero, u8 sep, u8 row, const char *text, u8 inv)
 		LCD_DrawText(col, row, "                          ", inv);
 }
 
-void Menu_DrawLine(u8 n, u8 row, const char *text, u8 sel)
+void Menu_DrawLine(uint8_t n, uint8_t row, const char *text, uint8_t sel)
 {
 	Menu_DrawItem(n, '0', '.', row, text, sel);
 }
 
-
 void Msg_SysInit(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSysInit[0][g_language], 0);
 #ifndef __CC_ARM
@@ -836,18 +826,16 @@ void Msg_SysInit(void)
 #endif
 }
 
-
-
 /* 0x25F7C / 0x25F94 */
-void BatCapacity_Down(void) { u8 row, col; col = 10; row = 3; NumEdit_Step(col, row, 1, "Ah"); }
-void BatCapacity_Up(void) { u8 row, col; col = 10; row = 3; NumEdit_Step(col, row, 0, "Ah"); }
+void BatCapacity_Down(void) { uint8_t row, col; col = 10; row = 3; NumEdit_Step(col, row, 1, "Ah"); }
+void BatCapacity_Up(void) { uint8_t row, col; col = 10; row = 3; NumEdit_Step(col, row, 0, "Ah"); }
 /* 0x26F98 / 0x26FB0 */
-void EpsChangeover_Down(void) { u8 row = 3; NumEdit_Step(12, row + 1, 1, "s"); }
-void EpsChangeover_Up(void) { u8 row = 3; NumEdit_Step(12, row + 1, 0, "s"); }
+void EpsChangeover_Down(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, 1, "s"); }
+void EpsChangeover_Up(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, 0, "s"); }
 /* 0x26B00 - number step on row 2 or 6 */
 void NumStep_Row2or6(void)
 {
-	u8 row = 2;
+	uint8_t row = 2;
 	if (g_menuSel == 0)
 		NumEdit_Step(10, row, 1, "%");
 	else
@@ -856,7 +844,7 @@ void NumStep_Row2or6(void)
 /* 0x26B30: clone of NumStep_Row2or6 (tools/clonegen.py) */
 void BatDischargeDepth_Up(void)
 {
-	u8 row = 2;
+	uint8_t row = 2;
 	if (g_menuSel == 0)
 		NumEdit_Step(10, row, 0x0, "%");
 	else
@@ -869,10 +857,10 @@ void LCD_Clear(void)
 	LCD_Fill(0, 0);
 }
 /* 0x26EF0 - fill pixel row `row` (all 80 columns) with byte v */
-void LCD_FillPixelRow(u8 row, u8 v)
+void LCD_FillPixelRow(uint8_t row, uint8_t v)
 {
-	u8 i;
-	u8 t;
+	uint8_t i;
+	uint8_t t;
 	LCD_WriteCmd(0x2A);
 	t = g_lcdColOffset / 240;
 	LCD_WriteData(t);
@@ -894,7 +882,7 @@ void LCD_FillPixelRow(u8 row, u8 v)
 }
 /* 0x57A82 - clock chip register 0 (control) = 0; returns Rtc_WriteReg's result (a tail call;
  * Rtc_SetTime tests it). Clone of LCD_Clear (tools/clonegen.py). */
-u8 Rtc_ClearReg0(void)
+uint8_t Rtc_ClearReg0(void)
 {
 	return Rtc_WriteReg(0, 0);
 }

@@ -4,14 +4,10 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
-
-void Pct_Format(u32 v, char *out)
+void Pct_Format(uint32_t v, char *out)
 {
 	int8_t i = 0;
-	u32 n = v;
+	uint32_t n = v;
 	char d[12] = {0};
 	char *p = out;
 	__nop();
@@ -55,10 +51,10 @@ void Pct_Format(u32 v, char *out)
 }
 
 /* 0x588BC - format an energy value (1/100 kWh) as "d.ddKWh" with up to 8 integer digits */
-void Energy_FormatKwh(u32 v, char *out)
+void Energy_FormatKwh(uint32_t v, char *out)
 {
 	int8_t i = 0;
-	u32 n = v;
+	uint32_t n = v;
 	char d[12] = {0};
 	char *p = out;
 	__nop();

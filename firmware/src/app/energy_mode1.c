@@ -9,12 +9,8 @@
 #include "me3k/clock.h"
 #include "me3k/as_built.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
-ME3K_AS_BUILT(int, Tou_ActivePower_bcd8, Tou_ActivePower, (u8 a, BcdTime8_t t, u16 x));   /* defined (uint8_t, Clock7_t, int); the caller passes 8 clock bytes and a uint16_t; see me3k/as_built.h */
+typedef struct { uint8_t sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
+ME3K_AS_BUILT(int, Tou_ActivePower_bcd8, Tou_ActivePower, (uint8_t a, BcdTime8_t t, uint16_t x));   /* defined (uint8_t, Clock7_t, int); the caller passes 8 clock bytes and a uint16_t; see me3k/as_built.h */
 
 /* 0x4F978 */
 void EnergyMode_1(void)
@@ -47,24 +43,24 @@ void EnergyMode_1(void)
 
 typedef struct
 {
-	u32 tot1;   /* +0x00 */
-	u32 rest1;  /* +0x04 */
-	u16 inv1;   /* +0x08 */
-	u32 part1;  /* +0x0C */
-	u16 pct1;   /* +0x10 per 10000 */
-	u32 tot2;   /* +0x14 */
-	u32 rest2;  /* +0x18 */
-	u16 inv2;   /* +0x1C */
-	u32 part2;  /* +0x20 */
-	u16 pct2;   /* +0x24 */
+	uint32_t tot1;   /* +0x00 */
+	uint32_t rest1;  /* +0x04 */
+	uint16_t inv1;   /* +0x08 */
+	uint32_t part1;  /* +0x0C */
+	uint16_t pct1;   /* +0x10 per 10000 */
+	uint32_t tot2;   /* +0x14 */
+	uint32_t rest2;  /* +0x18 */
+	uint16_t inv2;   /* +0x1C */
+	uint32_t part2;  /* +0x20 */
+	uint16_t pct2;   /* +0x24 */
 } Ratio_t;
-typedef struct { u32 w0, w1, part2, part1, tot1, tot2; } RatioIn_t;
+typedef struct { uint32_t w0, w1, part2, part1, tot1, tot2; } RatioIn_t;
 
 /* 0x56710 - two ratios (per 10000) of part / total, with the rests */
 void Ratio_Calc(Ratio_t *r, RatioIn_t q)
 {
 	unsigned long long num;
-	u32 den;
+	uint32_t den;
 	r->tot1 = q.tot1;
 	r->part1 = q.part1;
 	if (r->tot1 > r->part1) {

@@ -7,18 +7,12 @@
 #include "me3k/fs.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-#define u16 uint16_t
-
-
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
-
-u8 BatUpg_SendCmd7FD(u32 *d)
+uint8_t BatUpg_SendCmd7FD(uint32_t *d)
 {
-	u8 r = 0;
+	uint8_t r = 0;
 	g_batUpgState.id.f.cmd = 0x7FD;
 	g_bmsOps.txMsg.id = g_batUpgState.id.w;
 	g_bmsOps.txMsg.format = 1;
@@ -30,11 +24,10 @@ u8 BatUpg_SendCmd7FD(u32 *d)
 	return r;
 }
 
-
 /* 0x50D58 - set up the update: id fields, 1 KiB blocks, block count from the file size */
-u8 BatUpg_Setup(u8 a, u8 b, uint16_t c, u8 d, u8 e)
+uint8_t BatUpg_Setup(uint8_t a, uint8_t b, uint16_t c, uint8_t d, uint8_t e)
 {
-	u32 size = 0;
+	uint32_t size = 0;
 	g_batUpgState.b849 = e;
 	g_batUpgState.w0 = c;
 	g_batUpgState.b858 = b;
@@ -54,10 +47,10 @@ u8 BatUpg_Setup(u8 a, u8 b, uint16_t c, u8 d, u8 e)
 }
 
 /* 0x50E74 - announce a block (number, size, CRC) with command 0x7FC and wait for the answer */
-u8 BatUpg_SendBlockHdr(uint16_t crc, u32 tmo)
+uint8_t BatUpg_SendBlockHdr(uint16_t crc, uint32_t tmo)
 {
-	struct { u8 a, b; uint16_t block, size, crc; } h;
-	u8 r = 1;
+	struct { uint8_t a, b; uint16_t block, size, crc; } h;
+	uint8_t r = 1;
 	h.a = 0;
 	h.b = 0;
 	h.block = g_batUpgState.block;
@@ -88,11 +81,11 @@ u8 BatUpg_SendBlockHdr(uint16_t crc, u32 tmo)
 
 /* 0x50F48 - announce the update (command 0x7FB: last block number, block size); retries n times,
  * a timeout (1) waits 800 */
-u8 BatUpg_SendStart(u32 tmo, u8 n)
+uint8_t BatUpg_SendStart(uint32_t tmo, uint8_t n)
 {
-	struct { u8 a, b; uint16_t c, last, size; } h;
-	u8 r = 1;
-	u8 i = 0;
+	struct { uint8_t a, b; uint16_t c, last, size; } h;
+	uint8_t r = 1;
+	uint8_t i = 0;
 	h.a = 0;
 	h.b = g_batUpgState.b858;
 	h.c = g_batUpgState.w0;
@@ -127,13 +120,12 @@ u8 BatUpg_SendStart(u32 tmo, u8 n)
 	return r;
 }
 
-
 /* 0x56410 - command 0x7FF (start = 3 / end = 2 of module a), n tries */
-u8 BatUpg_SendCmd7FF(u8 a, u32 tmo, u8 n)
+uint8_t BatUpg_SendCmd7FF(uint8_t a, uint32_t tmo, uint8_t n)
 {
-	struct { u8 a, b; uint16_t c; u8 d, e; } h;
-	u8 r = 1;
-	u8 i = 0;
+	struct { uint8_t a, b; uint16_t c; uint8_t d, e; } h;
+	uint8_t r = 1;
+	uint8_t i = 0;
 	g_bmsUpdModule = 0;
 	h.a = 0;
 	h.b = g_batUpgState.b858;
@@ -167,14 +159,14 @@ u8 BatUpg_SendCmd7FF(u8 a, u32 tmo, u8 n)
 	return r;
 }
 
-typedef struct { u8 a, b; uint16_t c; u8 d; u8 pad[3]; u32 e; } BatUpgAns_t;
+typedef struct { uint8_t a, b; uint16_t c; uint8_t d; uint8_t pad[3]; uint32_t e; } BatUpgAns_t;
 
 /* 0x510B8 - CAN receive while a BMS update runs: track the highest module that answered 0x7FC,
  * take the answers to 0x7FB (block count from the BMS block size), 0x7FC, 0x7FE (status record)
  * and 0x7FF; state 1 -> 2 = answered */
 void BatUpg_RxMsg(CanMsg_t msg)
 {
-	u8 n = 0;
+	uint8_t n = 0;
 	BatUpgId_t id;
 	id.w = msg.id;
 	if (g_bmsUpdateRunning == 1) {
@@ -220,16 +212,14 @@ void BatUpg_RxMsg(CanMsg_t msg)
 	}
 }
 
-
-
 /* 0x50C88 - BMS updater: read the current block from the file, send its header (CRC) and then
  * the data in 8-byte CAN frames; 1 = failed */
-u8 likely_BatUpg_SendBlock(FIL_t *f)
+uint8_t likely_BatUpg_SendBlock(FIL_t *f)
 {
-	u8 r = 1;
-	u16 crc = 0;
-	u32 i = 0;
-	u8 rd;
+	uint8_t r = 1;
+	uint16_t crc = 0;
+	uint32_t i = 0;
+	uint8_t rd;
 
 	f_lseek(f, g_batUpgState.block * g_batUpgState.blockSize);
 	rd = File_ReadAll(f, &g_batUpgState.buf[0x40], g_batUpgState.blockSize);
@@ -244,7 +234,7 @@ u8 likely_BatUpg_SendBlock(FIL_t *f)
 		return r;
 	SoftDelay(20);
 	for (i = 0; i < g_batUpgState.blockSize / 8; i++) {
-		r = BatUpg_SendCmd7FD((u32 *)(&g_batUpgState.buf[0x40] + i * 8));
+		r = BatUpg_SendCmd7FD((uint32_t *)(&g_batUpgState.buf[0x40] + i * 8));
 		if (r == 1)
 			return r;
 		SoftDelay(4);
@@ -252,20 +242,19 @@ u8 likely_BatUpg_SendBlock(FIL_t *f)
 	return r;
 }
 
-
 /* 0x50AA8 - after the blocks were sent: ask every module (command 0x7FE) for its missing-block
  * mask and resend those blocks, up to rounds times; 0 = all modules complete */
 /* NO BIN MATCH, SAME EFFECT (BatUpg_ResendMissing): 4 bytes larger than the original; register allocation of the locals differs (the original keeps r in a stack slot) */
-int BatUpg_ResendMissing(void *fp, u32 tmo, u8 rounds)
+int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 {
 	volatile int r = 1;
-	u8 tries = 0;
-	u8 round = 0;
-	u8 i = 0;
-	struct { u8 a, b; uint16_t c, d, e; } h = {0};
+	uint8_t tries = 0;
+	uint8_t round = 0;
+	uint8_t i = 0;
+	struct { uint8_t a, b; uint16_t c, d, e; } h = {0};
 	int blk = 0;
-	u8 wait = 0;
-	u8 mod = 1;
+	uint8_t wait = 0;
+	uint8_t mod = 1;
 
 	g_bmsUpdModule = 0;
 	h.a = 0;

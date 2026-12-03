@@ -10,16 +10,12 @@
 #include "me3k/as_built.h"
 ME3K_AS_BUILT(int, LCD_Printf_inv32, LCD_Printf, (uint8_t col, uint8_t row, uint32_t inv, const char *fmt, ...));   /* defined with a uint8_t inv; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u32 uint32_t
-
-
 /* 0x269FC - option list editor: options[value] is shown */
-int NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options)
+int NumEdit_StepOption(uint8_t col, uint8_t row, uint8_t mode, const char *options)
 {
-	u32 inv = 0;
+	uint32_t inv = 0;
 	int ret = 1;
-	u8 i;
+	uint8_t i;
 
 	if (mode == 0) {
 		g_numEdit.value++;
@@ -51,19 +47,17 @@ int NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options)
 	return ret;
 }
 
-
 /* 0x26338 - number editor: digit-wise editing (g_numEdit._0d = cursor digit from the left),
  * value shown with g_numEdit.dec decimals, sign column at col - 1 when min < 0 */
-int NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit)
+int NumEdit_Step(uint8_t col, uint8_t row, uint8_t mode, const char *unit)
 {
-	u32 val;
-	u32 inv = 0;
+	uint32_t val;
+	uint32_t inv = 0;
 	
-	u8 digits = 0;
+	uint8_t digits = 0;
 	int ret = 1;
-	u32 p = 10;
-	int absmax; u8 i;
-	
+	uint32_t p = 10;
+	int absmax; uint8_t i;
 
 	digits = 1;
 	absmax = g_numEdit.max > 0 ? g_numEdit.max : -g_numEdit.max;
@@ -139,16 +133,15 @@ int NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit)
 
 /* 0x265E8 - NumEdit_Step for a code with gaps: Up / Down jump over 50..104, 110..115 and
  * 118..127 (only 0..49, 105..109, 116, 117 and 128.. can be entered) */
-int maybe_NumEdit_StepCodes(u8 col, u8 row, u8 mode, const char *unit)
+int maybe_NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *unit)
 {
-	u32 val;
-	u32 inv = 0;
+	uint32_t val;
+	uint32_t inv = 0;
 	
-	u8 digits = 0;
+	uint8_t digits = 0;
 	int ret = 1;
-	u32 p = 10;
-	int absmax; u8 i;
-	
+	uint32_t p = 10;
+	int absmax; uint8_t i;
 
 	digits = 1;
 	absmax = g_numEdit.max > 0 ? g_numEdit.max : -g_numEdit.max;

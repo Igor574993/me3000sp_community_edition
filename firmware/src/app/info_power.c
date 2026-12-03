@@ -7,24 +7,18 @@
 #include "me3k/modbus.h"
 #include "menu.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define s16 int16_t
-#define u32 uint32_t
-
-
 typedef struct {
-	u8 b0[0x0C];
-	u16 f0c;          /* +0x0C */
-	u8 b0e[0x1C];
-	s16 s2a;          /* +0x2A CT PV power */
-	u8 b2c[0x36];
-	u16 f62;          /* +0x62 rated power per phase? */
-	u8 b64[2];
-	u16 f66;          /* +0x66 */
-	u8 b68[2];
-	u16 f6a;          /* +0x6A */
-	s16 s6c;          /* +0x6C */
+	uint8_t b0[0x0C];
+	uint16_t f0c;          /* +0x0C */
+	uint8_t b0e[0x1C];
+	int16_t s2a;          /* +0x2A CT PV power */
+	uint8_t b2c[0x36];
+	uint16_t f62;          /* +0x62 rated power per phase? */
+	uint8_t b64[2];
+	uint16_t f66;          /* +0x66 */
+	uint8_t b68[2];
+	uint16_t f6a;          /* +0x6A */
+	int16_t s6c;          /* +0x6C */
 } MbInfoPower_t;
 
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
@@ -47,8 +41,8 @@ typedef struct {
 void PowerPage_DrawPhases(void)
 {
 	NumEdit_t e;
-	u16 pct;
-	u32 d;
+	uint16_t pct;
+	uint32_t d;
 	e.min = 0;
 	e.max = 9999;
 	e.col = 8;
@@ -121,8 +115,8 @@ void PowerPage_DrawPhases(void)
 void Info_DrawCtPowers(void)
 {
 	NumEdit_t e;
-	u16 pct;
-	u32 d;
+	uint16_t pct;
+	uint32_t d;
 	LCD_DrawText(3, 1, "CTA", 0);
 	LCD_DrawText(3, 2, " PF", 0);
 	LCD_DrawText(3, 3, "CTB", 0);

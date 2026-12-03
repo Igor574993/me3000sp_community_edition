@@ -10,17 +10,12 @@
 ME3K_AS_BUILT(uint8_t, ILink_SendFrame2_len16, ILink_SendFrame2, (uint8_t sub, uint8_t *data, uint16_t len));   /* defined with a uint8_t len; see me3k/as_built.h */
 ME3K_AS_BUILT(uint8_t, InternalLink_SendFrame_len16, InternalLink_SendFrame, (uint8_t sub, uint8_t *data, uint16_t len));   /* defined with a uint8_t len; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 #define LINK_LOCKED_D(name, params, call, dly) \
-u8 name params \
+uint8_t name params \
 { \
-	u8 err; \
-	u8 r; \
-	u8 retry; \
+	uint8_t err; \
+	uint8_t r; \
+	uint8_t retry; \
 	OSMutexPend(g_mtxInternalLink, 0, &err); \
 	retry = 0; \
 	while ((g_sysFlags.b0.byte & 1) != 0) \
@@ -51,32 +46,30 @@ u8 name params \
 
 #define LINK_LOCKED(name, params, call) LINK_LOCKED_D(name, params, call, 10)
 
-
 /* 0x23A88 */
-LINK_LOCKED(ILink_Req84Locked, (u8 *x), ILink_Req84(x))
-
+LINK_LOCKED(ILink_Req84Locked, (uint8_t *x), ILink_Req84(x))
 
 /* 0x236FC */
-LINK_LOCKED(ILink_Req81Locked, (u8 *x), ILink_Req81(x))
+LINK_LOCKED(ILink_Req81Locked, (uint8_t *x), ILink_Req81(x))
 /* 0x237B8 */
 LINK_LOCKED(ILink_Req50Locked, (void), ILink_Req50())
 /* 0x23B44 */
-LINK_LOCKED(ILink_Req82Locked, (u8 *x), ILink_Req82(x))
+LINK_LOCKED(ILink_Req82Locked, (uint8_t *x), ILink_Req82(x))
 /* 0x23C00 */
-LINK_LOCKED(ILink_Req83Locked, (u8 *x), ILink_Req83(x))
+LINK_LOCKED(ILink_Req83Locked, (uint8_t *x), ILink_Req83(x))
 /* 0x23CBC - read DSP parameter block id into buf */
-LINK_LOCKED_D(DspParam_Read, (u8 id, u8 *buf), ILink_ReadParam(id, buf), 15)
+LINK_LOCKED_D(DspParam_Read, (uint8_t id, uint8_t *buf), ILink_ReadParam(id, buf), 15)
 /* 0x23E48 - read DSP parameter 0x3A */
-LINK_LOCKED_D(ILink_ReadParam3ALocked, (u8 *buf), ILink_ReadParam(0x3A, buf), 15)
+LINK_LOCKED_D(ILink_ReadParam3ALocked, (uint8_t *buf), ILink_ReadParam(0x3A, buf), 15)
 /* 0x23F50 */
-LINK_LOCKED_D(ILink_Req80Locked, (u8 *x), ILink_Req80(x), 15)
+LINK_LOCKED_D(ILink_Req80Locked, (uint8_t *x), ILink_Req80(x), 15)
 /* 0x2400C */
 LINK_LOCKED(ILink_Req40Locked, (void), ILink_Req40())
 /* 0x240C4 - write DSP parameter block id from buf */
-LINK_LOCKED_D(DspParam_Write, (u8 id, u8 *buf), ILink_WriteParam(id, buf), 15)
+LINK_LOCKED_D(DspParam_Write, (uint8_t id, uint8_t *buf), ILink_WriteParam(id, buf), 15)
 /* 0x24184 - write DSP parameter 0x3A */
-LINK_LOCKED_D(ILink_WriteParam3ALocked, (u8 *buf), ILink_WriteParam(0x3A, buf), 15)
+LINK_LOCKED_D(ILink_WriteParam3ALocked, (uint8_t *buf), ILink_WriteParam(0x3A, buf), 15)
 /* 0x24244 */
-LINK_LOCKED_D(ILink_SendFrameLocked, (u8 a, u8 *b, u16 n), ILink_SendFrame2_len16(a, b, n), 15)
+LINK_LOCKED_D(ILink_SendFrameLocked, (uint8_t a, uint8_t *b, uint16_t n), ILink_SendFrame2_len16(a, b, n), 15)
 /* 0x2430C */
-LINK_LOCKED_D(InternalLink_SendLocked, (u8 cmd, u8 *data, u16 len), InternalLink_SendFrame_len16(cmd, data, len), 15)
+LINK_LOCKED_D(InternalLink_SendLocked, (uint8_t cmd, uint8_t *data, uint16_t len), InternalLink_SendFrame_len16(cmd, data, len), 15)

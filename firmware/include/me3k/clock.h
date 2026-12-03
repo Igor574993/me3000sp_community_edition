@@ -152,7 +152,7 @@ typedef struct { uint8_t f0, f1; uint16_t f2; uint32_t hours; } RunTime_t;
 extern const uint8_t k_daysInMonth[2][13];   /* 0x59EB4 */
 /* days per month (BCD), [1..12] */
 extern const uint8_t k_bcdDaysInMonth[];   /* 0x5A0FE */
-/* const u8[] day-of-week month offsets; indexed by month 1..12 */
+/* const uint8_t[] day-of-week month offsets; indexed by month 1..12 */
 extern const uint8_t g_dowMonthOffset[];   /* 0x5A111 */
 extern uint8_t g_rtcReadBuf[14];   /* 0x10000E28 two reads of the clock chip, compared */
 /* date / time editor digits; edited date/time digits */

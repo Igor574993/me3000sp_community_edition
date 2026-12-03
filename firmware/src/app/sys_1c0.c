@@ -1,4 +1,4 @@
-/* Application functions 0x1C01C..0x1C41F: range checks of big-endian u16 tables, byte sum, BCD
+/* Application functions 0x1C01C..0x1C41F: range checks of big-endian uint16_t tables, byte sum, BCD
  * date/time check, energy statistics reset and counter resets. */
 #include <stdint.h>
 #include "me3k_enums.h"
@@ -13,15 +13,10 @@
 #include "me3k/inv_status.h"
 ME3K_AS_BUILT(int, Bcd_DaysInMonth_int, Bcd_DaysInMonth, (uint8_t year, uint8_t mon));   /* defined returning uint8_t; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x1C01C */
-u8 SafetyStart_Check(const u8 *p)
+uint8_t SafetyStart_Check(const uint8_t *p)
 {
-	u16 a, b, c, d;
+	uint16_t a, b, c, d;
 	a = p[8]; a <<= 8; a |= p[9];
 	b = p[10]; b <<= 8; b |= p[11];
 	c = p[12]; c <<= 8; c |= p[13];
@@ -38,9 +33,9 @@ u8 SafetyStart_Check(const u8 *p)
 }
 
 /* 0x1C0A4 */
-u8 SafetyFreq_Check(const u8 *p)
+uint8_t SafetyFreq_Check(const uint8_t *p)
 {
-	u16 a, b, c, d;
+	uint16_t a, b, c, d;
 	a = p[2]; a <<= 8; a |= p[3];
 	b = p[6]; b <<= 8; b |= p[7];
 	c = p[10]; c <<= 8; c |= p[11];
@@ -57,9 +52,9 @@ u8 SafetyFreq_Check(const u8 *p)
 }
 
 /* 0x1C12C */
-u8 SafetyVolt_Check(const u8 *p)
+uint8_t SafetyVolt_Check(const uint8_t *p)
 {
-	u16 a, b, c, d, e;
+	uint16_t a, b, c, d, e;
 	a = p[2]; a <<= 8; a |= p[3];
 	b = p[6]; b <<= 8; b |= p[7];
 	c = p[10]; c <<= 8; c |= p[11];
@@ -79,19 +74,19 @@ u8 SafetyVolt_Check(const u8 *p)
 }
 
 /* 0x1C1D4 - byte sum */
-u16 ByteSum(const u8 *p, u16 n)
+uint16_t ByteSum(const uint8_t *p, uint16_t n)
 {
-	u16 s = 0;
-	u16 i;
+	uint16_t s = 0;
+	uint16_t i;
 	for (i = 0; i < n; i++)
 		s += p[i];
 	return s;
 }
 
 /* 0x1C1F0 - 1 when a BCD {sec, min, hour, wday, mday, mon, year} is invalid */
-u8 BcdTime_Invalid(const void *time)
+uint8_t BcdTime_Invalid(const void *time)
 {
-	const u8 *t = time;
+	const uint8_t *t = time;
 
 	if (Bcd_AnyInvalid(t, 7) == 0 && t[5] != 0 && t[5] < 0x13 && t[4] != 0
 		&& Bcd_DaysInMonth_int(t[6], t[5]) >= t[4] && t[3] < 8 && t[2] < 0x24
@@ -100,15 +95,13 @@ u8 BcdTime_Invalid(const void *time)
 	return 1;
 }
 
-
 /* 0x1C23C */
-u8 Inv_NotRunning(void)
+uint8_t Inv_NotRunning(void)
 {
 	if (g_invStatus.state == INVSTATE_CHARGE || g_invStatus.state == INVSTATE_DISCHARGE)
 		return 0;
 	return 1;
 }
-
 
 /* 0x1C258 - default for EEPROM 0x57 */
 void Ee57_Default(void)
@@ -116,7 +109,6 @@ void Ee57_Default(void)
 	MemCopy16(likely_g_lastDateStamp, k_defaultLastDate, 7);
 	Ee57_Save();
 }
-
 
 void EnergyTotalB_Clear(void)
 {
@@ -142,11 +134,10 @@ void EnergyTotalCBase_Clear(void)
 	EnergyTotalCBase_Save();
 }
 
-
 /* 0x1C2C4 - clear all energy statistics and save them */
 void EnergyStats_ClearAll(void)
 {
-	u8 i;
+	uint8_t i;
 	for (i = 0; i < 5; i++)
 	{
 		g_energyStats[i].v[0] = 0;
@@ -159,12 +150,11 @@ void EnergyStats_ClearAll(void)
 		g_energyStats[i].v[7] = 0;
 		g_energyStats[i].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16)
 			| (g_clockBcd[3] << 8) | g_clockBcd[4];
-		g_energyStats[i].sum = SumWords((u8 *)&g_energyStats[i], 9);
+		g_energyStats[i].sum = SumWords((uint8_t *)&g_energyStats[i], 9);
 		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40, 40);
 		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40 + 0x4000, 40);
 	}
 }
-
 
 /* 0x1C3AC */
 void Energy_ClearAll(void)
@@ -190,7 +180,6 @@ void Energy_ClearAll(void)
 	g_energyStatsAtStart[4] = 0;
 	g_energyStatsAtStart[5] = 0;
 }
-
 
 /* 0x1C408 */
 void RunTime_Clear(void)
@@ -227,7 +216,7 @@ void RunTime_Tick(void)
 /* 0x3A524 - save the run time counter (EEPROM 0x6D) */
 void RunTime_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = g_runTime6D.f1;
 	b[1] = g_runTime6D.hours;
 	b[2] = g_runTime6D.hours >> 8;
@@ -254,7 +243,7 @@ void RunTime69_Tick(void)
 /* 0x3AD58: clone of RunTime_Save (tools/clonegen.py) */
 void RunTime69_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = g_runTime69.f1;
 	b[1] = g_runTime69.hours;
 	b[2] = g_runTime69.hours >> 8;

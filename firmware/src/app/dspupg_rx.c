@@ -4,17 +4,12 @@
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-u8 DspUpg_RxAnswer(void)
+uint8_t DspUpg_RxAnswer(void)
 {
-	u16 n = 0;
-	u8 c;
-	u8 r;
-	u32 cnt = 0;
+	uint16_t n = 0;
+	uint8_t c;
+	uint8_t r;
+	uint32_t cnt = 0;
 	while (1) {
 		r = Uart1_GetByte(&c);
 		cnt++;

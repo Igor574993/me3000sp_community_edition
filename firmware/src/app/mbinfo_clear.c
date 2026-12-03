@@ -4,16 +4,12 @@
 #include "me3k/modbus.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 void MbInfoRegs_Clear(void)
 {
-	u16 a = g_mbInfoRegs[0x18];
-	u16 b = g_mbInfoRegs[0x19];
-	u16 c = g_mbInfoRegs[0x1A];
-	u16 d = g_mbInfoRegs[0x1B];
+	uint16_t a = g_mbInfoRegs[0x18];
+	uint16_t b = g_mbInfoRegs[0x19];
+	uint16_t c = g_mbInfoRegs[0x1A];
+	uint16_t d = g_mbInfoRegs[0x1B];
 	MemFill(g_mbInfoRegs, 0, 0x70);
 	g_mbInfoRegs[0x18] = a;
 	g_mbInfoRegs[0x19] = b;
@@ -22,11 +18,11 @@ void MbInfoRegs_Clear(void)
 }
 
 /* 0x23F08 - read DSP parameter 0x39 and keep its first word (big-endian) in g_dspParam39 */
-u8 DspParam39_Read(void)
+uint8_t DspParam39_Read(void)
 {
-	u8 b[2];
-	u8 i;
-	u8 r;
+	uint8_t b[2];
+	uint8_t i;
+	uint8_t r;
 
 	r = DspParam_Read(0x39, g_dspParamBuf);
 	if (r == 0) {

@@ -15,10 +15,6 @@
 #include "me3k/fs.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
 #define UART1 ((void *)0x40010000)
 
 /* LCD rows of the two progress texts. The Community Edition has them one row higher than
@@ -32,21 +28,21 @@
 #define DSP2_ROW 4
 #endif
 
-u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
+uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 {
 	volatile int res;
 	FIL_t file;
-	volatile u32 sum;
-	u8 pkt[16];
-	volatile u32 addr;
-	volatile u32 flag;
-	u32 n;
-	u8 retry;
-	u32 remain;
-	u16 sum16;
-	u8 rr;
-	u8 state;
-	u8 i;
+	volatile uint32_t sum;
+	uint8_t pkt[16];
+	volatile uint32_t addr;
+	volatile uint32_t flag;
+	uint32_t n;
+	uint8_t retry;
+	uint32_t remain;
+	uint16_t sum16;
+	uint8_t rr;
+	uint8_t state;
+	uint8_t i;
 
 	retry = 0;
 	addr = 0;
@@ -81,10 +77,10 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 	retry = 0;
 	if (g_dspUpgRx[1] == 2) {
 		SoftDelay(10);
-		Uart1_Send(UART1, (u8 *)id, 5);
+		Uart1_Send(UART1, (uint8_t *)id, 5);
 		if (DspUpg_RxAnswer() != 0 && (g_dspUpgRx[1] == 1 || g_dspUpgRx[1] == 2)) {
 			SoftDelay(10);
-			Uart1_Send(UART1, (u8 *)k_dspUpgEof, 6);
+			Uart1_Send(UART1, (uint8_t *)k_dspUpgEof, 6);
 			if (DspUpg_RxAnswer() != 0) {
 				if (path[0x13] == 'S')
 					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP2_ROW, g_txtUpdatingDsp2[g_language], 0);
@@ -139,7 +135,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 							}
 							remain -= n;
 							addr += 16;
-							if ((u16)addr < 16)
+							if ((uint16_t)addr < 16)
 								flag = 0;
 							if (MemAllEqual(g_dspUpgPacket + 5, n, 0xFF))
 								continue;

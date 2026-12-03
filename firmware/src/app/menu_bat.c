@@ -14,10 +14,6 @@
 ME3K_AS_BUILT_DATA(const char *, g_txtBatVoltLimitsFlat[], g_txtBatVoltLimits);   /* the table as a flat
  * array: Menu_BatteryParamList was built indexing it through a cast; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 #define BAT_KEYS(i, back_, ok_) BAT_KEYS2(i, back_, ok_, BatAmps_Up, BatAmps_Down)
 #define BAT_KEYS2(i, back_, ok_, up_, down_) \
 	g_menu[i].back = back_; \
@@ -25,11 +21,10 @@ ME3K_AS_BUILT_DATA(const char *, g_txtBatVoltLimitsFlat[], g_txtBatVoltLimits); 
 	g_menu[i].up = up_; \
 	g_menu[i].down = down_;
 
-
 /* 0x2A750 - Max Discharge(A) 0..70.00 */
 void Menu_BatMaxDischargeA(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 3;
 	g_menuSel = 0;
@@ -49,7 +44,7 @@ void Menu_BatMaxDischargeA(void)
 /* 0x2A99C - Max Charge(A) 0..65.00 */
 void Menu_BatMaxChargeA(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 3;
 	g_menuSel = 0;
@@ -69,7 +64,7 @@ void Menu_BatMaxChargeA(void)
 /* 0x2A874 - Over(V)Protection: at least the max charge voltage (47.0 V) .. 59.3 V */
 void Menu_BatOverVProt(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
 	g_menuSel = 0;
@@ -94,7 +89,7 @@ void Menu_BatOverVProt(void)
 /* 0x29EA8 - Battery Capacity 1..999 Ah */
 void Menu_BatCapacity(void)
 {
-	u8 col, row;
+	uint8_t col, row;
 	row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
@@ -115,7 +110,7 @@ void Menu_BatCapacity(void)
 /* 0x2B0CC - Empty Discharged(V) 42.50 .. min(54.00, full - 0.01) */
 void Menu_BatEmptyV(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 3;
 	g_menuSel = 0;
@@ -138,7 +133,7 @@ void Menu_BatEmptyV(void)
 /* 0x2B20C - Full Charged(V) max(47.01, empty + 0.01) .. 58.90 */
 void Menu_BatFullV(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 3;
 	g_menuSel = 0;
@@ -161,7 +156,7 @@ void Menu_BatFullV(void)
 /* 0x2AAC0 - Max Charge(V): max(46.0, min discharge + 0.1) .. min(58.9, over protection - 0.1) */
 void Menu_BatMaxChargeV(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
 	g_menuSel = 0;
@@ -186,7 +181,7 @@ void Menu_BatMaxChargeV(void)
 /* 0x2AC04 - Min Discharge(V): limits depend on the battery type */
 void Menu_BatMinDischargeV(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
 	g_menuSel = 0;
@@ -226,7 +221,7 @@ void Menu_BatMinDischargeV(void)
 /* 0x2ADB8 - Low(V)Protection: below the min discharge voltage (max 54.0 V) */
 void Menu_BatLowVProt(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
 	g_menuSel = 0;
@@ -260,7 +255,7 @@ void Menu_BatLowVProt(void)
 /* 0x2A598 - Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (80 % for type 1 unless Trina) */
 void Menu_BatDischargeDepth(void)
 {
-	u8 row = 2;
+	uint8_t row = 2;
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
 	g_menuSel = 0;
@@ -308,11 +303,10 @@ void Menu_Settings_OkBattery(void)
 	Menu_GoBatteryParam();
 }
 
-
 /* 0x2E350 - battery type selected: save it, keep the edited parameters, restart the BMS link */
 void Bat_ApplySettings(void)
 {
-	*(u16 *)&g_bms = g_menuSel;
+	*(uint16_t *)&g_bms = g_menuSel;
 	BatType_Save();
 	MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
 	BatType_CopyName();
@@ -322,12 +316,11 @@ void Bat_ApplySettings(void)
 	likely_SetupWizard_Next();
 }
 
-
 /* 0x2BCCC - OK on the battery type list: the line becomes the battery type (the list order
  * depends on Trina / SN 0x5A / standard), take its parameters, confirm */
 void Menu_BatteryParam_Ok(void)
 {
-	u8 i;
+	uint8_t i;
 	g_unk_2007c21f = 0;
 	MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
 	if (g_oemTrina == 1) {
@@ -379,12 +372,11 @@ void Menu_BatteryParam_Ok(void)
 	g_stateFlags.b2.f1 = 1;
 }
 
-
 /* 0x2F220 - Battery Parameter list: type, capacity (not for the BMS battery types 0..5),
  * discharge depth, brand (type 1 only), Save */
 void Menu_BatteryParamList(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 
 	LCD_Clear();
 	i = 0;
@@ -421,7 +413,7 @@ void Menu_BatteryParamList(void)
  * currents; only for the types that need them) and ForceCharge for lead-acid / AZZURRO */
 void maybe_Menu_BatteryParamListFull(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 
 	LCD_Clear();
 	i = 0;
@@ -493,7 +485,7 @@ void maybe_Menu_BatteryParamListFull(void)
  * cursor on the configured type (g_bms[0]); Back is locked while g_stateFlags +2 bit 1 is 0 */
 void Menu_BatteryParam(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 
 	do {
 		g_navSel.sel[g_navSel.depth] = 0;

@@ -8,10 +8,6 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* 0x25040 - logic interface default: on (0x55) for these country codes when the alternate key
  * pins are fitted */
 void LogicIf_Default(void)
@@ -49,7 +45,6 @@ void LCD_Reset(void)
 	LCD_InitController();
 	LCD_Clear();
 }
-
 
 /* 0x25548 - LCD controller init sequence */
 void LCD_InitController(void)

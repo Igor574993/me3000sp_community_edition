@@ -9,11 +9,6 @@
 #include "me3k/as_built.h"
 ME3K_AS_BUILT_DATA(const char *, g_unk_2007ca08Pairs[][2], g_unk_2007ca08);   /* the table as [n][2] pairs */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 /* 0x1F964 - level icon (5 steps of 20) at (1, 0x5A) */
 void Info_DrawLevelIcon(void)
 {
@@ -28,7 +23,6 @@ void Info_DrawLevelIcon(void)
 	else
 		LCD_Image24(1, 0x5A, k_batLevelIcon4);
 }
-
 
 /* 0x1FE28 - CT direction text (language 0/1) into buf */
 void CtDir_Text(char *buf)

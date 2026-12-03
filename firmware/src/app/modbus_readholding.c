@@ -9,13 +9,9 @@
 #include "me3k/events.h"
 #include "me3k/lcd.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
+uint8_t Modbus_ReadHoldingReg(uint16_t *val, uint16_t reg)
 {
-	u8 r = 0;
+	uint8_t r = 0;
 
 	switch (reg) {
 	case 0x1200:

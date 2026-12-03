@@ -20,15 +20,9 @@
 #include "me3k/hw.h"
 #include "menu.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
 typedef struct {
-	volatile u32 FIODIR; u32 r0[3];
-	volatile u32 FIOMASK, FIOPIN, FIOSET, FIOCLR;
+	volatile uint32_t FIODIR; uint32_t r0[3];
+	volatile uint32_t FIOMASK, FIOPIN, FIOSET, FIOCLR;
 } GPIO_T;
 #define GPIO1 ((GPIO_T *)0x2009C020)
 #define LCD_BL (1 << 4)
@@ -37,13 +31,12 @@ typedef struct {
 	do { g_navSel.depth = 0; } while (0); \
 	do { g_navScr.depth = 0; } while (0)
 
-
 /* NO BIN MATCH, SAME EFFECT (Task06_InternalLink): same size; registers of tmo / r swapped (original tmo r5, r r6) and one bic-r1 bit clear */
 void Task06_InternalLink(void *pdata)
 {
-	u8 err, err2, err3;
-	u8 sel;
-	u32 tmo;
+	uint8_t err, err2, err3;
+	uint8_t sel;
+	uint32_t tmo;
 
 	pdata = pdata;
 	g_semTask06 = OSSemCreate(1);

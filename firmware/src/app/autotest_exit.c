@@ -9,10 +9,6 @@
 #include "me3k/os.h"
 ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
 typedef void (*Fn_t)(void);
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Exit): same size; the bit clears of g_stateFlags use the bic-r1 shape in the original (address reloaded for each clear), 5.06u7 keeps the address register */

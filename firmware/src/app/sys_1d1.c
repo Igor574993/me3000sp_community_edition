@@ -7,15 +7,10 @@
 #include "me3k/modbus.h"
 #include "me3k/inv_status.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 /* 0x1D26C - status icons at x 0 (blinking when both a and the meter are on) and x 0x45 */
-void Status_DrawIcons(u8 a, u8 b)
+void Status_DrawIcons(uint8_t a, uint8_t b)
 {
-	u8 on = 0;
+	uint8_t on = 0;
 	if (g_meterCtrl == SETTING_ON && !g_invStatus.armFaults.meterLost)
 		on = 1;
 	else

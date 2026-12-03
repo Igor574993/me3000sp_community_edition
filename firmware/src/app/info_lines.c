@@ -8,19 +8,13 @@
 #include "me3k/settings.h"
 #include "me3k/inv_status.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define s16 int16_t
-
-
-
 #define HI(x) ((x) & 0xF0) >> 4
 
 /* 0x1F718 - |f5c| / 10 as "d.dd" + 2 unit glyphs at column 4, row 5 */
 void Info_DrawF5c(void)
 {
-	u16 v;
-	u8 col, row;
+	uint16_t v;
+	uint8_t col, row;
 	row = 5;
 	col = 4;
 	if (g_invStatus.invPower >= 0)
@@ -55,7 +49,7 @@ void Info_DrawF5c(void)
 /* 0x1F7C4 - positive part of f50 */
 void Info_DrawF50Pos(void)
 {
-	u16 v;
+	uint16_t v;
 	if (g_invStatus.battI < 0)
 		v = 0;
 	else
@@ -68,7 +62,7 @@ void Info_DrawF50Pos(void)
 /* 0x1F894 - negative part of f50 */
 void Info_DrawF50Neg(void)
 {
-	u16 v;
+	uint16_t v;
 	if (g_invStatus.battI < 0)
 		v = -g_invStatus.battI;
 	else
@@ -81,7 +75,7 @@ void Info_DrawF50Neg(void)
 /* 0x1F9E4 - temperature f36, "-dd" (limited to 99) and the degree sign */
 void Info_DrawTempF36(void)
 {
-	u16 v;
+	uint16_t v;
 	if (g_invStatus.battTempC < 0)
 		v = -g_invStatus.battTempC;
 	else

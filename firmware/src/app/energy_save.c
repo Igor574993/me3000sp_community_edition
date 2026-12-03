@@ -9,19 +9,14 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 void likely_Energy_SaveAll(void)
 {
-	u8 b[12] = {0};
-	u8 h;
-	u16 v;
-	u16 t;
-	u8 d;
-	u8 m;
+	uint8_t b[12] = {0};
+	uint8_t h;
+	uint16_t v;
+	uint16_t t;
+	uint8_t d;
+	uint8_t m;
 
 	RunClock_Save();
 	RunTime69_Save();

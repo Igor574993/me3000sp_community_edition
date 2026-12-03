@@ -18,11 +18,6 @@
 #include "me3k/bms.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x34674 - start-up: clear the state blocks, load every setting from the EEPROM (unless the
  * EEPROM marker check fails), make sure the "ARM image valid" byte (EEPROM 0x2000) is 0x55 and
  * set the RAM defaults (service passwords 0715 / 5170, menu timeout 6000 ticks) */

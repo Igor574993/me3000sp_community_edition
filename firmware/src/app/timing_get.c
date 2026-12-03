@@ -5,15 +5,11 @@
 #include "me3k/energy.h"
 #include "me3k/ui.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 #define BCD2BIN(x) (((x) & 0xF) + ((x) >> 4) * 10)
 
-u16 maybe_TimingCfg_GetValue(u8 n)
+uint16_t maybe_TimingCfg_GetValue(uint8_t n)
 {
-	u16 r = 0;
+	uint16_t r = 0;
 	int hi, lo;
 	switch (n) {
 	case 0:
@@ -48,14 +44,14 @@ u16 maybe_TimingCfg_GetValue(u8 n)
 	return r;
 }
 
-#define D(i) ((u8)g_touEditDigits[i])
+#define D(i) ((uint8_t)g_touEditDigits[i])
 #define S(i) (g_touEditDigits[i])
 
 /* 0x56BAC - Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from
  * the digits; 1 when all fields are valid and the two windows do not overlap */
-u8 maybe_Timing_CheckWindows(void)
+uint8_t maybe_Timing_CheckWindows(void)
 {
-	struct { u8 csH, csM, ceH, ceM; u16 cp; u8 dsH, dsM, deH, deM; u16 dp; } t;
+	struct { uint8_t csH, csM, ceH, ceM; uint16_t cp; uint8_t dsH, dsM, deH, deM; uint16_t dp; } t;
 
 	t.csH = D(1) + (D(0) << 4);
 	t.csM = D(3) + (D(2) << 4);

@@ -47,9 +47,9 @@ void Ee27_Load(void);
 void UserPassword_Load(void);
 /* product serial number, EEPROM 0x08 (mirror 0x4008); 'T...' = Trina OEM variant */
 void ProductSN_Load(void);
-/* u16 at EEPROM 0x2E (mirror 0x402E): <= 500 or 0xAAAA (both unreadable -> 0xAAAA) */
+/* uint16_t at EEPROM 0x2E (mirror 0x402E): <= 500 or 0xAAAA (both unreadable -> 0xAAAA) */
 void Ee_Load2E(void);
-/* u16 at EEPROM 0x71 (mirror 0x4071); nonzero sets g_stateFlags +4 bit 4 */
+/* uint16_t at EEPROM 0x71 (mirror 0x4071); nonzero sets g_stateFlags +4 bit 4 */
 void CountryUnlock_Load(void);
 
 /* ---- src/app/ee_save.c ---- */
@@ -128,7 +128,7 @@ void CountryCode_Default(void);
 void ProductSN_Default(void);
 
 /* ---- src/app/sys_misc2.c ---- */
-/* EEPROM 0x13A0 (mirror 0x53A0): three u16 limits 2880 / 30 / 43200 */
+/* EEPROM 0x13A0 (mirror 0x53A0): three uint16_t limits 2880 / 30 / 43200 */
 void Ee_Load13A0(void);
 
 /* ---- src/app/test_values.c ---- */
@@ -159,11 +159,11 @@ extern uint8_t g_userPassword[4];   /* 0x2007C0DB user password, 4 digits, EEPRO
 extern uint8_t g_password2[4];   /* 0x2007C0DF */
 /* 4 digits for access level 3, set at start-up by FUN_00034674 */
 extern uint8_t g_password3[4];   /* 0x2007C0E3 */
-/* u8 country / grid standard, EEPROM 0x28 (+0x4028) */
+/* uint8_t country / grid standard, EEPROM 0x28 (+0x4028) */
 extern uint8_t g_countryCode;   /* 0x2007C0E7 */
-/* u8 display language 0..9 (index into the text tables) */
+/* uint8_t display language 0..9 (index into the text tables) */
 extern uint8_t g_language;   /* 0x2007C0EA */
-/* u8 0xA5 = country code set, EEPROM 0x37 */
+/* uint8_t 0xA5 = country code set, EEPROM 0x37 */
 extern uint8_t g_countryValid;   /* 0x2007C0FB */
 
 #endif

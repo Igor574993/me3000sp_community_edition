@@ -9,9 +9,6 @@
 #include "me3k/ui.h"
 #include "me3k/bms.h"
 
-#define u8 uint8_t
-
-
 /* 0x25FAC - Back: two levels up, to Settings */
 void Menu_BackToSettings(void)
 {
@@ -23,7 +20,7 @@ void Menu_BackToSettings(void)
 /* 0x25FFC - apply the battery parameters (BatSet_SendToDsp), show the result, mark them as set */
 void BatParam_Apply(void)
 {
-	u8 r;
+	uint8_t r;
 	NAV_PUSH_SEL();
 	r = BatSet_SendToDsp();
 	LCD_Clear();

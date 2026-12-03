@@ -1,4 +1,4 @@
-/* u32 counters saved little-endian in EEPROM (two copies): save / load pairs. The other copies of
+/* uint32_t counters saved little-endian in EEPROM (two copies): save / load pairs. The other copies of
  * these two functions are added by tools/clonegen.py. */
 #include <stdint.h>
 #include "me3k/clock.h"
@@ -7,15 +7,10 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x4FEA4 - save g_energyTotalB to EEPROM 0x19B */
 void Ee19B_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = g_energyTotalB;
 	b[1] = g_energyTotalB >> 8;
 	b[2] = g_energyTotalB >> 16;
@@ -27,7 +22,7 @@ void Ee19B_Save(void)
 /* 0x3D71C - load g_energyTotalB from EEPROM 0x19B (either copy) */
 void Ee19B_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x19B, 4) != 0 && Eeprom_Read(b, 0x19B + 0x4000, 4) != 0)
 		return;
 	g_energyTotalB = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
@@ -36,7 +31,7 @@ void Ee19B_Load(void)
 /* 0x3D764: clone of Ee19B_Load (tools/clonegen.py) */
 void EnergyTotalBBase_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x19f, 4) != 0 && Eeprom_Read(b, 0x19f + 0x4000, 4) != 0)
 		return;
 	g_energyTotalBBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
@@ -45,7 +40,7 @@ void EnergyTotalBBase_Load(void)
 /* 0x3DDA4: clone of Ee19B_Load (tools/clonegen.py) */
 void EnergyTotalC_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x1a3, 4) != 0 && Eeprom_Read(b, 0x1a3 + 0x4000, 4) != 0)
 		return;
 	g_energyTotalC = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
@@ -54,7 +49,7 @@ void EnergyTotalC_Load(void)
 /* 0x3DDEC: clone of Ee19B_Load (tools/clonegen.py) */
 void EnergyTotalCBase_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x1a7, 4) != 0 && Eeprom_Read(b, 0x1a7 + 0x4000, 4) != 0)
 		return;
 	g_energyTotalCBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
@@ -63,7 +58,7 @@ void EnergyTotalCBase_Load(void)
 /* 0x40234: clone of Ee19B_Load (tools/clonegen.py) */
 void likely_PvEnergyTotal_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x18f, 4) != 0 && Eeprom_Read(b, 0x18f + 0x4000, 4) != 0)
 		return;
 	likely_g_pvEnergyTotal = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
@@ -72,7 +67,7 @@ void likely_PvEnergyTotal_Load(void)
 /* 0x4027C: clone of Ee19B_Load (tools/clonegen.py) */
 void likely_PvEnergyTotalBase_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x193, 4) != 0 && Eeprom_Read(b, 0x193 + 0x4000, 4) != 0)
 		return;
 	likely_g_pvEnergyTotalBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
@@ -81,7 +76,7 @@ void likely_PvEnergyTotalBase_Load(void)
 /* 0x402C4: clone of Ee19B_Load (tools/clonegen.py) */
 void maybe_PvEnergyTodaySaved_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x197, 4) != 0 && Eeprom_Read(b, 0x197 + 0x4000, 4) != 0)
 		return;
 	maybe_g_pvEnergyTodaySaved = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
@@ -90,7 +85,7 @@ void maybe_PvEnergyTodaySaved_Load(void)
 /* 0x4FEEC: clone of Ee19B_Save (tools/clonegen.py) */
 void EnergyTotalBBase_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = g_energyTotalBBase;
 	b[1] = g_energyTotalBBase >> 8;
 	b[2] = g_energyTotalBBase >> 16;
@@ -102,7 +97,7 @@ void EnergyTotalBBase_Save(void)
 /* 0x4FF34: clone of Ee19B_Save (tools/clonegen.py) */
 void EnergyTotalC_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = g_energyTotalC;
 	b[1] = g_energyTotalC >> 8;
 	b[2] = g_energyTotalC >> 16;
@@ -114,7 +109,7 @@ void EnergyTotalC_Save(void)
 /* 0x4FF7C: clone of Ee19B_Save (tools/clonegen.py) */
 void EnergyTotalCBase_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = g_energyTotalCBase;
 	b[1] = g_energyTotalCBase >> 8;
 	b[2] = g_energyTotalCBase >> 16;
@@ -126,7 +121,7 @@ void EnergyTotalCBase_Save(void)
 /* 0x4FFC4: clone of Ee19B_Save (tools/clonegen.py) */
 void likely_PvEnergyTotal_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = likely_g_pvEnergyTotal;
 	b[1] = likely_g_pvEnergyTotal >> 8;
 	b[2] = likely_g_pvEnergyTotal >> 16;
@@ -138,7 +133,7 @@ void likely_PvEnergyTotal_Save(void)
 /* 0x5000C: clone of Ee19B_Save (tools/clonegen.py) */
 void likely_PvEnergyTotalBase_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = likely_g_pvEnergyTotalBase;
 	b[1] = likely_g_pvEnergyTotalBase >> 8;
 	b[2] = likely_g_pvEnergyTotalBase >> 16;
@@ -150,7 +145,7 @@ void likely_PvEnergyTotalBase_Save(void)
 /* 0x50054: clone of Ee19B_Save (tools/clonegen.py) */
 void maybe_PvEnergyTodaySaved_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = maybe_g_pvEnergyTodaySaved;
 	b[1] = maybe_g_pvEnergyTodaySaved >> 8;
 	b[2] = maybe_g_pvEnergyTodaySaved >> 16;
@@ -159,11 +154,10 @@ void maybe_PvEnergyTodaySaved_Save(void)
 	Eeprom_Write(b, 0x197 + 0x4000, 4);
 }
 
-
 /* 0x4005C - load g_runTime6D from EEPROM 0x6D (either copy): byte 0 -> .f1, bytes 1..3 -> .f4 */
 void Ee6D_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x6D, 4) != 0 && Eeprom_Read(b, 0x6D + 0x4000, 4) != 0)
 		return;
 	g_runTime6D.hours = (b[3] << 16) | (b[2] << 8) | b[1];
@@ -173,7 +167,7 @@ void Ee6D_Load(void)
 /* 0x40388: clone of Ee6D_Load (tools/clonegen.py) */
 void RunTime69_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x69, 4) != 0 && Eeprom_Read(b, 0x69 + 0x4000, 4) != 0)
 		return;
 	g_runTime69.hours = (b[3] << 16) | (b[2] << 8) | b[1];
@@ -181,17 +175,15 @@ void RunTime69_Load(void)
 	g_runTime69.f0 = 0;
 }
 
-
 /* 0x4ABF0 - save 4 bytes at the record address for 0x13F (both copies) */
-void EeRec13F_Save(const u8 *p)
+void EeRec13F_Save(const uint8_t *p)
 {
-	u16 a;
+	uint16_t a;
 	a = YearRec_Addr(0x13F);
 	Eeprom_Write(p, a, 4);
 	a = YearRec_Addr(0x13F) + 0x4000;
 	Eeprom_Write(p, a, 4);
 }
-
 
 /* 0x4AC24 - step the record ring index back and save it */
 void EeRing_StepBack(void)
@@ -203,7 +195,6 @@ void EeRing_StepBack(void)
 	Eeprom_Write(&g_yearRecIdx, 0x13E, 1);
 	Eeprom_Write(&g_yearRecIdx, 0x413E, 1);
 }
-
 
 /* 0x4AC7C - save the count g_fc38Len and its g_fc38Data bytes at 0xB00 */
 void EeB00_Save(void)

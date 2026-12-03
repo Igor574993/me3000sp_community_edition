@@ -7,10 +7,6 @@
 #include "me3k/events.h"
 #include "me3k/state_flags.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* 0x4DD34 - save the clock to EEPROM (both copies) */
 void Clock_SaveEeprom(void)
 {
@@ -61,7 +57,7 @@ void RtcChip_Read(void)
 /* 0x4DDCC - save g_countryUnlockMin (little endian) to EEPROM 0x71 */
 void CountryUnlock_Save(void)
 {
-	u8 b[2];
+	uint8_t b[2];
 	b[0] = g_countryUnlockMin;
 	b[1] = g_countryUnlockMin >> 8;
 	Eeprom_Write(b, 0x71, 2);

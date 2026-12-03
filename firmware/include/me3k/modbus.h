@@ -270,7 +270,7 @@ void Meter_PollStep(MeterCfg_t *cfg);
 typedef struct { uint16_t a[4]; uint16_t alarm[8]; } MbReg0239_t;
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
-/* u16[88] test values for the Modbus info registers (FUN_00058c04) */
+/* uint16_t[88] test values for the Modbus info registers (FUN_00058c04) */
 extern const uint16_t k_mbTestRegs[88];   /* 0x59E04 */
 /* Modbus CRC high-byte table (const, flash) */
 extern const uint8_t auchCRCHi[256];   /* 0x5A124 */
@@ -296,17 +296,17 @@ extern MeterScale_t g_meterScale;   /* 0x100016AC the meter's power and scale */
 extern uint8_t g_rs485RxBuf[150];   /* 0x10004D38 */
 /* 200 bytes */
 extern uint8_t g_rs485TxBuf[200];   /* 0x10004DCE */
-/* u8 0..2 or 0xAA set by FC 0x36, read by FC 0x35 (only stored); EEPROM 0x27 */
+/* uint8_t 0..2 or 0xAA set by FC 0x36, read by FC 0x35 (only stored); EEPROM 0x27 */
 extern uint8_t g_sofarFc36Value;   /* 0x2007C0A3 */
 /* own RS485 slave address (menu "RS485 Address") */
 extern uint8_t g_modbusAddr;   /* 0x2007C0A5 */
-/* u8 10..15 set by Sofar FC 0x44 (only stored and echoed); EEPROM 0x2A */
+/* uint8_t 10..15 set by Sofar FC 0x44 (only stored and echoed); EEPROM 0x2A */
 extern uint8_t g_sofarFc44Value;   /* 0x2007C0EB */
-/* u8 <= 7 set by FC 0x46, read by FC 0x45 (only stored); EEPROM 0x2B */
+/* uint8_t <= 7 set by FC 0x46, read by FC 0x45 (only stored); EEPROM 0x2B */
 extern uint8_t g_sofarFc46Value;   /* 0x2007C0EC */
-/* u16 <= 500 or 0xAAAA set by FC 0x47, read by FC 0x48 (only stored); EEPROM 0x2E */
+/* uint16_t <= 500 or 0xAAAA set by FC 0x47, read by FC 0x48 (only stored); EEPROM 0x2E */
 extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
-/* u8 Meter Control: 0xAA = off, no external meter (Task07 runs the Modbus slave), 0x55 = on
+/* uint8_t Meter Control: 0xAA = off, no external meter (Task07 runs the Modbus slave), 0x55 = on
  * (Meter_PollStep asks the meter), else RS485 is silent; EEPROM 0x1307, copy 0x5307 */
 extern uint8_t g_meterCtrl;   /* 0x2007C179 */
 extern int16_t g_meterPowerW;   /* 0x2007C17A power from the external meter, W (signed) */

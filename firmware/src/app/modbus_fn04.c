@@ -10,18 +10,16 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/clock.h"
-#define u8  uint8_t
-#define u16 uint16_t
 
 /* 0x41840 - FC 0x04 read input registers: 0x1000.. DSP parameter blocks 0x30..0x3B (16 registers
  * each), 0x2000.. device info, 0x3000.. ILink_ReadParam3ALocked, 0x3100 DSP parameter 0x39 */
-u8 Modbus_Fn04_Handler(u8 *rx, u8 *tx)
+uint8_t Modbus_Fn04_Handler(uint8_t *rx, uint8_t *tx)
 {
-	u16 reg;
-	u16 cnt;
-	u8 n;
-	u16 crc;
-	u8 err = 0;
+	uint16_t reg;
+	uint16_t cnt;
+	uint8_t n;
+	uint16_t crc;
+	uint8_t err = 0;
 
 	if (Modbus_CrcMismatch(rx, 6))
 		return 0;
@@ -77,20 +75,17 @@ u8 Modbus_Fn04_Handler(u8 *rx, u8 *tx)
 	return n;
 }
 
-
-
-
 /* 0x36A24 - FC 0x13 write registers: 0x1000.. DSP parameter blocks 0x30..0x3B (0x10B0 = the
  * battery settings: also into g_bms, battery type looked up, saved, BMS links restarted),
  * 0x3100 DSP parameter 0x39; the reply echoes the first 8 + 2 n bytes */
-u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
+uint8_t Sofar_Fn13_Handler(uint8_t *rx, uint8_t *tx)
 {
-	u8 t[2];
-	u8 i;
-	u16 reg;
-	u16 cnt;
-	u8 n;
-	u8 err = 0;
+	uint8_t t[2];
+	uint8_t i;
+	uint16_t reg;
+	uint16_t cnt;
+	uint8_t n;
+	uint8_t err = 0;
 
 	cnt = rx[4];
 	cnt <<= 8;
@@ -152,20 +147,17 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 	return n;
 }
 
-
-
-
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and
  * status values refreshed first); above 0x1000 Modbus_Fn03_ReadRegsExt (not for 0x88 / broadcast) */
-u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
+uint8_t Modbus_Fn03_ReadRegs(uint8_t *rx, uint8_t *tx)
 {
-	u8 t[2];
+	uint8_t t[2];
 	uint32_t v;
-	u8 n;
-	u16 crc;
-	u16 i;
-	u16 cnt;
-	u16 reg;
+	uint8_t n;
+	uint16_t crc;
+	uint16_t i;
+	uint16_t cnt;
+	uint16_t reg;
 
 	if (Modbus_CrcMismatch(rx, 6))
 		return 0;
@@ -241,7 +233,7 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w & 0xFF5F;
 	g_mbInfoRegs[0x43] = g_runClock.b[3] + g_runClock.b[2] * 60;
 	g_mbInfoRegs[0x44] = g_runTime69.hours >> 16;
-	g_mbInfoRegs[0x45] = (u16)g_runTime69.hours;
+	g_mbInfoRegs[0x45] = (uint16_t)g_runTime69.hours;
 	for (i = 0; i < cnt; i++) {
 		MemCopy16(t, &g_mbInfoRegs[reg - 0x200] + i, 2);
 		tx[i * 2 + 3] = t[1];
@@ -254,18 +246,17 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	return n;
 }
 
-
 /* 0x41208 - Sofar FC 0x50: energy history (0x6000 hours, 0x6001 days, 0x6002 months, 0x6003
  * total, 0x6004 years (n or 0xFF = all), 0x6005 event records, 0x6006..0x6008 record n) */
 /* NOT 1:1 (Sofar_Fn50_Handler): 4 bytes: in the 0x6004 all-years loop the first store tx[4*i+3] = y[i] >> 24 has value / index in r1 / r0 instead of r0 / r1 (same operations; the registers are rewritten before use - tools/deadregs.py SAFE) */
-u8 Sofar_Fn50_Handler(u8 *rx, u8 *tx)
+uint8_t Sofar_Fn50_Handler(uint8_t *rx, uint8_t *tx)
 {
-	u16 i;
-	u8 *p;
-	u16 crc;
-	u8 n;
-	u16 reg;
-	u16 cnt;
+	uint16_t i;
+	uint8_t *p;
+	uint16_t crc;
+	uint8_t n;
+	uint16_t reg;
+	uint16_t cnt;
 
 	if (Modbus_CrcMismatch(rx, 6))
 		return 0;
@@ -279,46 +270,46 @@ u8 Sofar_Fn50_Handler(u8 *rx, u8 *tx)
 	case 0x6000:
 		for (i = 0; i < 24; i++) {
 			tx[i * 2 + 3] = likely_g_energyHourly[i] >> 8;
-			tx[i * 2 + 4] = (u8)likely_g_energyHourly[i];
+			tx[i * 2 + 4] = (uint8_t)likely_g_energyHourly[i];
 		}
 		n = 0x30;
 		break;
 	case 0x6001:
 		for (i = 0; i < 31; i++) {
 			tx[i * 2 + 3] = likely_g_energyDaily[i] >> 8;
-			tx[i * 2 + 4] = (u8)likely_g_energyDaily[i];
+			tx[i * 2 + 4] = (uint8_t)likely_g_energyDaily[i];
 		}
 		n = 0x3E;
 		break;
 	case 0x6002:
 		for (i = 0; i < 12; i++) {
 			tx[i * 4 + 3] = likely_g_energyMonthly[i] >> 24;
-			tx[i * 4 + 3 + 1] = (u8)(likely_g_energyMonthly[i] >> 16);
-			tx[i * 4 + 3 + 2] = (u8)((u16)likely_g_energyMonthly[i] >> 8);
-			tx[i * 4 + 3 + 3] = (u8)likely_g_energyMonthly[i];
+			tx[i * 4 + 3 + 1] = (uint8_t)(likely_g_energyMonthly[i] >> 16);
+			tx[i * 4 + 3 + 2] = (uint8_t)((uint16_t)likely_g_energyMonthly[i] >> 8);
+			tx[i * 4 + 3 + 3] = (uint8_t)likely_g_energyMonthly[i];
 		}
 		n = 0x30;
 		break;
 	case 0x6003:
 		tx[3] = likely_g_pvEnergyTotal >> 24;
 		tx[4] = likely_g_pvEnergyTotal >> 16;
-		tx[5] = (u16)likely_g_pvEnergyTotal >> 8;
-		tx[6] = (u8)likely_g_pvEnergyTotal;
+		tx[5] = (uint16_t)likely_g_pvEnergyTotal >> 8;
+		tx[6] = (uint8_t)likely_g_pvEnergyTotal;
 		n = 4;
 		break;
 	case 0x6004:
 		if (cnt > 0 && cnt <= 20) {
 			tx[3] = likely_g_energyYearly[cnt - 1] >> 24;
 			tx[4] = likely_g_energyYearly[cnt - 1] >> 16;
-			tx[5] = (u16)likely_g_energyYearly[cnt - 1] >> 8;
-			tx[6] = (u8)likely_g_energyYearly[cnt - 1];
+			tx[5] = (uint16_t)likely_g_energyYearly[cnt - 1] >> 8;
+			tx[6] = (uint8_t)likely_g_energyYearly[cnt - 1];
 			n = 4;
 		} else if (cnt == 0xFF) {
 			for (i = 0; i < 20; i++) {
-				tx[4 * i + 3] = (u8)(likely_g_energyYearly[i] >> 24);
-				tx[4 * i + 4] = (u8)(likely_g_energyYearly[i] >> 16);
-				tx[4 * i + 5] = (u8)((u16)likely_g_energyYearly[i] >> 8);
-				tx[4 * i + 6] = (u8)likely_g_energyYearly[i];
+				tx[4 * i + 3] = (uint8_t)(likely_g_energyYearly[i] >> 24);
+				tx[4 * i + 4] = (uint8_t)(likely_g_energyYearly[i] >> 16);
+				tx[4 * i + 5] = (uint8_t)((uint16_t)likely_g_energyYearly[i] >> 8);
+				tx[4 * i + 6] = (uint8_t)likely_g_energyYearly[i];
 			}
 			n = 0x50;
 		} else {

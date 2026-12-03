@@ -4,11 +4,8 @@
 #include <stdio.h>
 #include "me3k/lcd.h"
 
-#define u8 uint8_t
-
-
 /* 0x28738 - format into a 32-byte buffer and draw it */
-int LCD_Printf(u8 col, u8 row, u8 inv, const char *fmt, ...)
+int LCD_Printf(uint8_t col, uint8_t row, uint8_t inv, const char *fmt, ...)
 {
 	va_list ap;
 	char buf[32];

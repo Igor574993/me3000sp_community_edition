@@ -8,18 +8,13 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x2595C - auto test run: write the report header, read the DSP protection limits (blocks
  * 0x30..0x32), write the test limits, take the trip thresholds for the report and install the
  * step callback AutoTest_Step */
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Run): same size; bic-r1 bit-clear shape of g_stateFlags (three clears at the end) */
 void AutoTest_Run(void)
 {
-	u8 r = 0;
+	uint8_t r = 0;
 	g_menuTimeout = 0;
 	g_stateFlags.b6.autotest = 1;
 	g_menuLast = 0;

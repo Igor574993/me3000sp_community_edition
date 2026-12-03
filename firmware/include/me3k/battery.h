@@ -133,7 +133,7 @@ uint8_t likely_Pylon_LinkTest(void);
 uint16_t Pylon_FrameChecksum(uint8_t *buf, uint16_t len);
 
 /* ---- src/app/sys_1bc.c ---- */
-/* 1 when one of the first three big-endian u16 values is above 1 */
+/* 1 when one of the first three big-endian uint16_t values is above 1 */
 uint8_t likely_Words_AnyAbove1(const uint8_t *p);
 
 /* ---- src/app/sys_24x.c ---- */
@@ -287,7 +287,7 @@ extern const char k_bmsAppPattern[];   /* 0x62DE6 */
 /* "GTX5000S_CORE*.bin" */
 extern const char k_bmsCorePattern[];   /* 0x62E0C */
 extern const BatTypeEntry_t k_batTypes[7];   /* 0x62E8C the battery types */
-/* u16[7]: battery type -> index into g_bmsOps handlers +0x24; battery type -> rx[] index, 0xFFFF =
+/* uint16_t[7]: battery type -> index into g_bmsOps handlers +0x24; battery type -> rx[] index, 0xFFFF =
  * none */
 extern const uint16_t g_bmsCanRxIndex[7];   /* 0x63314 */
 extern const CanTestFrame_t g_canTestFrame[1];   /* 0x6333C the CAN self-test frame */
@@ -304,7 +304,7 @@ extern uint8_t g_pylonNameSeen;   /* 0x10000405 */
 extern uint8_t g_bmsCapChangePending;   /* 0x10000406 */
 /* battery type change request */
 extern uint8_t g_batTypeChangeReq;   /* 0x10000407 */
-/* requested battery type (u16) */
+/* requested battery type (uint16_t) */
 extern uint16_t g_batTypeRequested;   /* 0x10000408 */
 extern char g_bmsMfrName[9];   /* 0x1000040A manufacturer name from CAN frame 0x35E (8 characters and a 0) */
 /* sub index of the CAN poll burst */
@@ -351,7 +351,7 @@ extern uint8_t g_pylonBattIdx;   /* 0x2007C1BB */
 extern uint8_t g_bmsUseCan;   /* 0x2007C1BE */
 /* set on the pass where g_bmsUseCan was toggled (auto-detect CAN vs RS485) */
 extern uint8_t g_bmsToggled;   /* 0x2007C1BF */
-/* u32, incremented on every CAN interrupt */
+/* uint32_t, incremented on every CAN interrupt */
 extern uint32_t g_canIrqCount;   /* 0x2007C1D0 */
 extern uint32_t g_canErrCount;   /* 0x2007C1D4 CAN2 error count (SR.ES); the controller is reset after bus errors */
 /* active charge current limit, 0.01 A (ramped 10 A per round, capped at g_bms.maxChgCurrent) */

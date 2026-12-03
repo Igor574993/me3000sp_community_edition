@@ -1,6 +1,6 @@
 /* Names for the numbers that are used in many files.
  *
- * Constants only, on purpose: the variables keep their types (u8 / u16). An enum TYPE would
+ * Constants only, on purpose: the variables keep their types (uint8_t / uint16_t). An enum TYPE would
  * change the size of objects that lie at fixed RAM addresses and in the EEPROM: this compiler
  * makes an enum one byte when its values fit, and the battery type, for example, is two bytes.
  * Introducing these names did not change the image: it is byte-identical before and after. */

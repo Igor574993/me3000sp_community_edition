@@ -82,9 +82,9 @@ void LCD_FillRow13(uint8_t row);
 typedef struct { uint8_t rows[16]; uint8_t code; } Glyph8x16_t;
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
-/* u16[]: GB2312 (rows A1..A9, B0..F7) -> index into g_font16x16 */
+/* uint16_t[]: GB2312 (rows A1..A9, B0..F7) -> index into g_font16x16 */
 extern const uint16_t g_gbGlyphIdx[];   /* 0x5A32C */
-/* u8[128]: ASCII -> index into g_font8x16 */
+/* uint8_t[128]: ASCII -> index into g_font8x16 */
 extern const uint8_t g_asciiGlyphIdx[128];   /* 0x5DFEC */
 /* 16x16 glyphs, 34 bytes each (rows[16][2] + 2) */
 extern const uint8_t g_font16x16[][34];   /* 0x5E06C */
@@ -129,7 +129,7 @@ extern uint8_t g_lcdPanelType;   /* 0x2007C166 */
 extern uint8_t g_pfTimeGlyphs[4];   /* 0x2007C22C */
 /* QV time editor glyphs */
 extern uint8_t g_qvTimeGlyphs[];   /* 0x2007C232 */
-/* LCD column offset (u8) */
+/* LCD column offset (uint8_t) */
 extern uint8_t g_lcdColOffset;   /* 0x2007E150 */
 extern uint8_t g_iconBlink;   /* 0x2007E151 */
 /* date glyph line of an event record */

@@ -14,12 +14,6 @@
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
 #endif
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
 /* NOT 1:1 (EnergyCsv_AddYear): 14 bytes: in the digit store of both 2-digit loops (d = '0' + v % 10; buf[1 - k] = d) the scratch registers r0 / r1 / r2 are permuted (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...); same operations and the same byte stored to the same address - tools/regmap.py PROVEN */
 int EnergyCsv_AddYear(Energy6_t e)
 {
@@ -27,14 +21,14 @@ int EnergyCsv_AddYear(Energy6_t e)
 	char head[44];
 	char dir[20];
 	char row[52];
-	u8 tmp[8];
-	u8 i;
+	uint8_t tmp[8];
+	uint8_t i;
 	int res;
-	u8 len;
-	u8 k;
-	u16 mon;
-	u8 hlen;
-	u16 n;
+	uint8_t len;
+	uint8_t k;
+	uint16_t mon;
+	uint8_t hlen;
+	uint16_t n;
 	int v;
 	int made;
 
@@ -83,7 +77,7 @@ int EnergyCsv_AddYear(Energy6_t e)
 			for (i = 0; i < 12; i++) {
 				n = i + 1;
 				for (k = 0; k < 2; k++) {
-					{ u8 d = n % 10 + '0'; row[1 - k] = d; }
+					{ uint8_t d = n % 10 + '0'; row[1 - k] = d; }
 					n = n / 10;
 				}
 				res = f_write(&g_logFile, row, len, &g_fileBytesWritten);
@@ -128,7 +122,7 @@ int EnergyCsv_AddYear(Energy6_t e)
 			row[len - 1] = '\n';
 			n = mon + 1;
 			for (k = 0; k < 2; k++) {
-				{ u8 d = n % 10 + '0'; row[1 - k] = d; }
+				{ uint8_t d = n % 10 + '0'; row[1 - k] = d; }
 				n = n / 10;
 			}
 			res = f_write(&g_logFile, row, len, &g_fileBytesWritten);

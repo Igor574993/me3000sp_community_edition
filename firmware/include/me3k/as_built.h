@@ -3,7 +3,7 @@
  *
  * Until then every C file declared the functions it called itself, and a few of those
  * declarations did not match the definition (a result taken as uint8_t from a function defined
- * returning int, a length passed as u16 to a u8 parameter, ...). The compiler generates the caller's
+ * returning int, a length passed as uint16_t to a uint8_t parameter, ...). The compiler generates the caller's
  * code from the caller's view, so replacing such a declaration by the header prototype changes the
  * machine code of that caller (an added or dropped uxtb / uxth, a signed instead of an unsigned
  * compare). To keep the image byte-identical, these files call the function through an alias with

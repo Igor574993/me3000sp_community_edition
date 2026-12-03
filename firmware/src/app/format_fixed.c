@@ -4,12 +4,10 @@
 #include <stdio.h>
 #include "me3k/util.h"
 
-#define u8 uint8_t
-
-u8 FormatFixed(char *buf, int size, int v, int dec)
+uint8_t FormatFixed(char *buf, int size, int v, int dec)
 {
-	u8 i;
-	u8 n;
+	uint8_t i;
+	uint8_t n;
 	int neg;
 	int a;
 	a = v;

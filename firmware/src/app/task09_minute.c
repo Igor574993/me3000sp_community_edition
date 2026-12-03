@@ -16,14 +16,10 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 void Task09_MinuteJobs(void)
 {
-	u8 i;
-	u8 n;
+	uint8_t i;
+	uint8_t n;
 
 	g_invStatus.armFaults.eepromFault = Eeprom_CheckMarker();
 	if (g_countryUnlockMin) {

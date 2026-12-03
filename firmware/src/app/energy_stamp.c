@@ -6,14 +6,11 @@
 #include "me3k/util.h"
 #include "me3k/clock.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
-typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
+typedef struct { uint32_t total; uint32_t v[7]; uint32_t date; uint32_t sum; } EnergyBlk_t;
 
 void EnergyStats_StampAll(void)
 {
-	u8 i;
+	uint8_t i;
 	for (i = 0; i < 5; i++) {
 		g_energyStats[i].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
 		g_energyStats[i].sum = SumWords(&g_energyStats[i], 9);

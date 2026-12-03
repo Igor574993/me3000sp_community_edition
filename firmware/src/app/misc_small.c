@@ -14,11 +14,6 @@
 #include "me3k/hw.h"
 #include "me3k/bms.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x42E74 - write the BCD clock g_clockBcd to the RTC (registers 0..6) */
 void Rtc_WriteClock(void)
 {
@@ -34,7 +29,7 @@ void EnergyMode_Passive(void)
 }
 
 /* 0x3A5D8 - 1 when Bcd_AnyInvalid(p, 4) reports a problem */
-u8 likely_Rec_CheckBad(u8 *p)
+uint8_t likely_Rec_CheckBad(uint8_t *p)
 {
 	if (Bcd_AnyInvalid(p, 4))
 		return 1;
@@ -42,32 +37,31 @@ u8 likely_Rec_CheckBad(u8 *p)
 }
 
 /* 0x57ACA - sum of n 32-bit words */
-u32 SumWords(const void *words, int8_t n)
+uint32_t SumWords(const void *words, int8_t n)
 {
-	const u32 *p = words;
-	u32 s = 0;
+	const uint32_t *p = words;
+	uint32_t s = 0;
 	while (n--)
 		s += *p++;
 	return s;
 }
 
 /* 0x56B10 - 0..99 to BCD */
-u8 BinToBcd(int v)
+uint8_t BinToBcd(int v)
 {
 	return v % 10 + (v / 10 << 4);
 }
 
 /* 0x57190 - b ** n */
-u32 PowU32(u32 b, u8 n)
+uint32_t PowU32(uint32_t b, uint8_t n)
 {
-	u32 r = b;
+	uint32_t r = b;
 	if (n == 0)
 		return 1;
 	while (--n)
 		r *= b;
 	return r;
 }
-
 
 /* 0x3D318 - the defaults of the selected battery type: 18 words of k_batTypes[type].s to the
  * settings from +0x02 (capacity ...) */
@@ -76,7 +70,6 @@ void BatType_CopyName(void)
 	MemCopyHalf(&g_batteryTypeSetting.h[1], k_batTypes[g_batteryTypeSetting.type].s, 18);
 }
 
-
 /* 0x3A4C8 - checksum of the 16 bytes after g_eventLogState, saved at EEPROM 0x1000 */
 void EeRec1684_Save(void)
 {
@@ -84,11 +77,10 @@ void EeRec1684_Save(void)
 	Eeprom_Write(&g_eventLogState.sum, 0x1000, 1);
 }
 
-
 /* 0x427D4 - new year: shift the yearly values up by one */
 void likely_Energy_ShiftYears(void)
 {
-	u8 i;
+	uint8_t i;
 	for (i = 19; i >= 1; i--)
 		likely_g_energyYearly[i] = likely_g_energyYearly[i - 1];
 	likely_g_energyYearly[0] = 0;
@@ -97,7 +89,7 @@ void likely_Energy_ShiftYears(void)
 /* 0x50D38 */
 int BatUpg_Begin(void)
 {
-	u8 r = 1;
+	uint8_t r = 1;
 	BatUpg_SetStatus(0);
 	r = BatUpg_SendStart(800, 10);
 	if (r)
@@ -106,10 +98,10 @@ int BatUpg_Begin(void)
 }
 
 /* 0x3CB0C - collect bytes from Uart3_GetByte until it reports none; returns the count */
-u8 Rs485_CollectRx(u8 *dst)
+uint8_t Rs485_CollectRx(uint8_t *dst)
 {
-	u8 b;
-	u8 n = 0;
+	uint8_t b;
+	uint8_t n = 0;
 	while (1) {
 		if (Uart3_GetByte(&b) == 0) {
 			dst[n] = b;
@@ -122,9 +114,9 @@ u8 Rs485_CollectRx(u8 *dst)
 }
 
 /* 0x500E8 - write DSP parameter block 0x30, one retry; 0 ok, -1 failed */
-int DspParam30_Write(u8 *p)
+int DspParam30_Write(uint8_t *p)
 {
-	u8 r;
+	uint8_t r;
 	r = DspParam_Write(0x30, p);
 	if (r) {
 		r = DspParam_Write(0x30, p);
@@ -135,16 +127,15 @@ int DspParam30_Write(u8 *p)
 }
 
 /* 0x3E47C - read the 6-byte record idx (1-based) at EEPROM 0x10C3 + 6 * (idx - 1) */
-void EeRec10C3_Read(u8 idx, u8 *dst)
+void EeRec10C3_Read(uint8_t idx, uint8_t *dst)
 {
-	u16 a;
+	uint16_t a;
 	a = EeRec10C3_Addr(0x10C3 + (idx - 1) * 6);
 	Eeprom_Read(dst, a, 6);
 }
 
-
 /* 0x3D2E4 - select battery type t (< 7) and copy its name */
-u8 BatType_Set(u16 t)
+uint8_t BatType_Set(uint16_t t)
 {
 	if (t >= 7)
 		return 1;
@@ -165,7 +156,7 @@ void Rtc_SyncEvery3(void)
 }
 
 /* 0x504AC - Sofar FC 0x21 data: product serial number (14) and 4 bytes to g_versionEe16 */
-void Sofar_Fn21_Data(u8 *d)
+void Sofar_Fn21_Data(uint8_t *d)
 {
 	MemCopy16(g_productSN, d + 2, 14);
 	g_versionEe16[0] = d[0x14];
@@ -177,9 +168,9 @@ void Sofar_Fn21_Data(u8 *d)
 }
 
 /* 0x570D4 - n hex nibble pairs of g_hexText[src..] into bytes of g_dspUpgPacket[dst..] */
-void HexPairs_ToBytes(u8 dst, u8 src, u8 n)
+void HexPairs_ToBytes(uint8_t dst, uint8_t src, uint8_t n)
 {
-	u8 i = 0;
+	uint8_t i = 0;
 	__nop();
 	for (; i < n; i++) {
 		g_dspUpgPacket[dst] = (g_hexText[src] << 4) + g_hexText[src + 1];
@@ -189,7 +180,7 @@ void HexPairs_ToBytes(u8 dst, u8 src, u8 n)
 }
 
 /* 0x59462 */
-u8 Xm_GetByte(u8 *p)
+uint8_t Xm_GetByte(uint8_t *p)
 {
 	if (Uart0_GetByte(p))
 		return 0;
@@ -197,9 +188,9 @@ u8 Xm_GetByte(u8 *p)
 }
 
 /* 0x59438 - up to n + 1 tries of Xm_GetByte */
-u8 Xm_InByte(u32 n, u8 *p)
+uint8_t Xm_InByte(uint32_t n, uint8_t *p)
 {
-	u32 i = 1;
+	uint32_t i = 1;
 	while (i) {
 		if (Xm_GetByte(p) == 1)
 			return 1;
@@ -212,19 +203,19 @@ u8 Xm_InByte(u32 n, u8 *p)
 /* 0x59420 */
 void Xm_FlushInput(void)
 {
-	u8 b;
+	uint8_t b;
 	while (Xm_InByte(1000, &b) == 1)
 		break;
 }
 
 /* 0x59478 - one byte to UART0 */
-void Uart0_PutByte(u8 c)
+void Uart0_PutByte(uint8_t c)
 {
 	Uart0_Send((void *)0x4000C000, &c, 1);
 }
 
 /* 0x5948C */
-void Xm_OutByte(u8 c)
+void Xm_OutByte(uint8_t c)
 {
 	Uart0_PutByte(c);
 }
@@ -247,7 +238,7 @@ void Ee57Stamp_Load(void)
 }
 
 /* 0x57A9A - write register reg of the RTC chip (I2C address 0xA2); 0 ok */
-u8 Rtc_WriteReg(u8 val, u8 reg)
+uint8_t Rtc_WriteReg(uint8_t val, uint8_t reg)
 {
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(0xA2) == 0 && I2cRtc_WriteByte(reg) == 0) {
@@ -260,7 +251,7 @@ u8 Rtc_WriteReg(u8 val, u8 reg)
 }
 
 /* 0x56B74 - 1 when the country-valid marker (EEPROM 0x37 / 0x4037) is 0xA5 */
-u8 CountryValid_Load(void)
+uint8_t CountryValid_Load(void)
 {
 	Eeprom_Read(&g_countryValid, 0x37, 1);
 	if (g_countryValid != 0xA5) {

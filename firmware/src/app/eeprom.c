@@ -10,10 +10,6 @@
 ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
 ME3K_AS_BUILT(uint8_t, Eeprom_VerifyWrite_u8, Eeprom_VerifyWrite, (const uint8_t *src, uint16_t addr, uint16_t len));   /* defined returning int; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* NO BIN MATCH, SAME EFFECT (Eeprom_FillPage): branch layout of the write loop exit differs (original: shared cbnz target with 'nop; b; nop'), 4 bytes larger */
 
 typedef struct {
@@ -27,12 +23,11 @@ typedef struct {
 #define GPIO1 ((GPIO_T *)0x2009C020)
 #define EE_WP (1 << 30)
 
-
 /* 0x551B8 - read len bytes from addr */
-u8 Eeprom_ReadRaw(u8 *dst, u16 addr, u16 len)
+uint8_t Eeprom_ReadRaw(uint8_t *dst, uint16_t addr, uint16_t len)
 {
-	u8 err = 0;
-	u8 v;
+	uint8_t err = 0;
+	uint8_t v;
 	if (len == 0)
 		return 0;
 	OSMutexPend(g_mtx0, 0, &err);
@@ -64,9 +59,9 @@ u8 Eeprom_ReadRaw(u8 *dst, u16 addr, u16 len)
 }
 
 /* 0x22310 - read with 3 tries; 0 = ok */
-u8 Eeprom_Read(void *dst, u16 addr, u16 len)
+uint8_t Eeprom_Read(void *dst, uint16_t addr, uint16_t len)
 {
-	u8 retry = 0;
+	uint8_t retry = 0;
 	if (len == 0)
 		return 0;
 	while (retry < 3)
@@ -80,9 +75,9 @@ u8 Eeprom_Read(void *dst, u16 addr, u16 len)
 }
 
 /* 0x22348 - fill len bytes from addr with v, page by page */
-u8 Eeprom_Fill(u16 addr, u16 len, u8 v)
+uint8_t Eeprom_Fill(uint16_t addr, uint16_t len, uint8_t v)
 {
-	u16 k;
+	uint16_t k;
 	while (len)
 	{
 		k = addr & 0x3F;
@@ -99,9 +94,9 @@ u8 Eeprom_Fill(u16 addr, u16 len, u8 v)
 }
 
 /* 0x224E8 - write n bytes inside one page */
-u8 Eeprom_WritePage(const u8 *src, u16 addr, u8 n)
+uint8_t Eeprom_WritePage(const uint8_t *src, uint16_t addr, uint8_t n)
 {
-	u8 err;
+	uint8_t err;
 	GPIO1->FIOCLR |= EE_WP;
 	OSMutexPend(g_mtx0, 0, &err);
 	I2cEe_Restart();
@@ -127,9 +122,9 @@ fail:
 }
 
 /* 0x22414 - check the EEPROM marker 0xAA55 at 0x7FFE (write it once); 1 = not working */
-u8 Eeprom_CheckMarker(void)
+uint8_t Eeprom_CheckMarker(void)
 {
-	u16 v = 0x55AA;
+	uint16_t v = 0x55AA;
 	Eeprom_Read(&v, 0x7FFE, 2);
 	if (v != 0xAA55)
 	{
@@ -144,12 +139,12 @@ u8 Eeprom_CheckMarker(void)
 }
 
 /* 0x2246A - write page by page and verify; up to 3 tries; 0 = ok */
-u8 Eeprom_Write(const void *src, u16 addr, u16 len)
+uint8_t Eeprom_Write(const void *src, uint16_t addr, uint16_t len)
 {
-	u16 k;
-	u8 ret, retry;
-	u16 n0, a0;
-	const u8 *s0;
+	uint16_t k;
+	uint8_t ret, retry;
+	uint16_t n0, a0;
+	const uint8_t *s0;
 	ret = 1;
 	n0 = len;
 	a0 = addr;
@@ -169,7 +164,7 @@ u8 Eeprom_Write(const void *src, u16 addr, u16 len)
 				k = len;
 			if (Eeprom_WritePage(src, addr, k))
 				break;
-			src = (const u8 *)src + k;
+			src = (const uint8_t *)src + k;
 			addr += k;
 			len -= k;
 		}
@@ -181,10 +176,10 @@ u8 Eeprom_Write(const void *src, u16 addr, u16 len)
 }
 
 /* 0x2238C - fill n bytes inside one page with v */
-u8 Eeprom_FillPage(u16 addr, u8 n, u8 v)
+uint8_t Eeprom_FillPage(uint16_t addr, uint8_t n, uint8_t v)
 {
-	u8 err;
-	u8 ret = 0;
+	uint8_t err;
+	uint8_t ret = 0;
 	OSMutexPend(g_mtx0, 0, &err);
 	GPIO1->FIOCLR |= EE_WP;
 	I2cEe_Restart();

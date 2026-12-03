@@ -8,15 +8,11 @@
 #include "me3k/hw.h"
 #include "me3k/energy.h"
 
-#define u8  uint8_t
+typedef uint8_t (*Handler)(uint8_t *rx, uint8_t *tx);
 
-typedef u8 (*Handler)(u8 *rx, u8 *tx);
-
-
-
-u8 Modbus_SlaveDispatch(u8 *rx, u8 *tx)
+uint8_t Modbus_SlaveDispatch(uint8_t *rx, uint8_t *tx)
 {
-	u8 r = 0xFF;
+	uint8_t r = 0xFF;
 
 	switch (rx[1]) {
 	case 0x10: g_modbusNoReply = 0; r = Modbus_Fn10_Handler(rx, tx); break;
@@ -61,13 +57,11 @@ u8 Modbus_SlaveDispatch(u8 *rx, u8 *tx)
 	return r;
 }
 
-
-
 /* 0x1CB98 - the second port's dispatcher (Task09 / Uart0_HandleFrame): no g_modbusNoReply, no
  * remote-alive marking; unknown function codes return 0 */
-u8 Modbus_SlaveDispatch2(u8 *rx, u8 *tx)
+uint8_t Modbus_SlaveDispatch2(uint8_t *rx, uint8_t *tx)
 {
-	u8 r = 0xFF;
+	uint8_t r = 0xFF;
 
 	switch (rx[1]) {
 	case 0x10: r = Modbus_Fn10_Handler(rx, tx); break;
@@ -100,10 +94,9 @@ u8 Modbus_SlaveDispatch2(u8 *rx, u8 *tx)
 	return r;
 }
 
-
 /* 0x3CAB4 - answer one received RS485 Modbus frame: dispatch, then send the reply on UART3
  * unless it is empty, 0xFF (not for us) or suppressed; mark the remote side alive */
-u8 Rs485_HandleFrame(void)
+uint8_t Rs485_HandleFrame(void)
 {
 	memset(g_rs485TxBuf, 0, 200);
 	g_rs485ReplyLen = Modbus_SlaveDispatch(g_rs485RxBuf, g_rs485TxBuf);

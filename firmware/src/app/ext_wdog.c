@@ -4,9 +4,6 @@
 #include "me3k/system.h"
 #include "me3k/state_flags.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
 typedef struct {
 	volatile uint32_t FIODIR;
 	uint32_t RESERVED0[3];
@@ -17,7 +14,6 @@ typedef struct {
 } GPIO_T;
 #define GPIO2 ((GPIO_T *)0x2009C040)
 #define GPIO3 ((GPIO_T *)0x2009C060)
-
 
 void maybe_ExtWatchdog_Poll(void)
 {

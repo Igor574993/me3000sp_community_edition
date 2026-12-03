@@ -8,15 +8,11 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
 typedef struct {
-	volatile u32 r[0x34 / 4];
-	volatile u32 FIO1PIN;                /* +0x34 */
+	volatile uint32_t r[0x34 / 4];
+	volatile uint32_t FIO1PIN;                /* +0x34 */
 } GpioAll_T;
 #define GPIO ((GpioAll_T *)0x2009C000)
-
 
 void Pin29State_Update(void)
 {

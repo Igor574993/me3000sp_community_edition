@@ -7,10 +7,6 @@
 #include "me3k/dsplink.h"
 #include "me3k/sys_flags.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 void EnergyMode_PassiveApply(void)
 {
 	if (g_storageMode != WORKMODE_PASSIVE || g_sysFlags.b2.forcedCharge)

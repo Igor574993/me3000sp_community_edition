@@ -1,5 +1,5 @@
 /* EEPROM read-back compare (0x22588), part of the I2C EEPROM code in eeprom.c. In its own file
- * because the function returns int here while Eeprom_Write uses it through a u8 prototype (the
+ * because the function returns int here while Eeprom_Write uses it through a uint8_t prototype (the
  * caller has no narrowing, the callee no uxtb). */
 #include <stdint.h>
 #include <stdlib.h>
@@ -8,20 +8,16 @@
 #include "me3k/os.h"
 ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* 0x22588 - compare len bytes at addr with src; 1 = different or bus error */
 /* NO BIN MATCH, SAME EFFECT (Eeprom_VerifyWrite): same size; only the order of 'mov r0,r9' (free argument) and 'ldr r10,[sp]' (return value) before free() is swapped */
-int Eeprom_VerifyWrite(const u8 *src, u16 addr, u16 len)
+int Eeprom_VerifyWrite(const uint8_t *src, uint16_t addr, uint16_t len)
 {
-	u8 err;
+	uint8_t err;
 	volatile int bad = 0;
-	u8 *buf, *p;
-	u8 v;
+	uint8_t *buf, *p;
+	uint8_t v;
 	int ret;
-	u16 n = len;
+	uint16_t n = len;
 	buf = malloc(n);
 	if (len == 0)
 	{

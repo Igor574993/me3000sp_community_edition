@@ -5,19 +5,15 @@
 #include "me3k/as_built.h"
 ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint8_t len));   /* defined returning uint8_t; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-u8 Modbus_WriteRegs(u8 *rx, u8 *tx)
+uint8_t Modbus_WriteRegs(uint8_t *rx, uint8_t *tx)
 {
-	u16 crc;
-	u8 i;
-	u8 n;
+	uint16_t crc;
+	uint8_t i;
+	uint8_t n;
 	int cnt;
 	int reg;
-	u8 err = 0;
-	u16 a;                 /* no register left: kept on the stack */
+	uint8_t err = 0;
+	uint16_t a;                 /* no register left: kept on the stack */
 
 	if (rx[6] >= 0x8D) {
 		err = 2;

@@ -2,19 +2,14 @@
 #include <stdint.h>
 #include "me3k/battery.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x50C7C */
-u8 BatUpg_GetState849(void)
+uint8_t BatUpg_GetState849(void)
 {
 	return g_batUpgState.b849;
 }
 
 /* 0x51058 */
-void BatUpg_SetStatus(u32 v)
+void BatUpg_SetStatus(uint32_t v)
 {
 	g_batUpgStatus.w0 = BatUpg_GetState849();
 	g_batUpgStatus.w2 = v;
@@ -22,7 +17,7 @@ void BatUpg_SetStatus(u32 v)
 }
 
 /* 0x57DC4 */
-void BatUpg_SetVersionWord(u8 hi)
+void BatUpg_SetVersionWord(uint8_t hi)
 {
 	g_batUpgStatus.wA = (hi << 8) | g_batUpgBmsVer;
 }

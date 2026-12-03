@@ -7,15 +7,11 @@
 #include "me3k/ui.h"
 #include "me3k/settings.h"
 
-#define u8  uint8_t
-
-
-
 /* numeric editor screen: push nav state, install the editor keys, draw the title and the value */
 #define PCC_EDIT_SCREEN(name, fn_, unit_, hi, field, title) \
 void name(void) \
 { \
-	u8 row; \
+	uint8_t row; \
 	NAV_PUSH_SEL(); \
 	NAV_PUSH_SCR(g_curScreen); \
 	row = 3; \
@@ -43,19 +39,18 @@ PCC_EDIT_SCREEN(Menu_PccExportLimit, Pcc_ApplyExportLimit, "(%)", 100, exportLim
 PCC_EDIT_SCREEN(Menu_PccProtectTime, Pcc_ApplyProtectTime, "(s)", 255, protectTime, g_txtPccProtectTime)
 
 typedef struct {
-	union { u8 byte; struct { u8 limitOn : 1; u8 lockEn : 1; u8 b2 : 6; } bit; } fl;
-	u8 b1[6];
-	u8 deviceType;           /* +7 */
-	u8 resetReq;             /* +8 */
+	union { uint8_t byte; struct { uint8_t limitOn : 1; uint8_t lockEn : 1; uint8_t b2 : 6; } bit; } fl;
+	uint8_t b1[6];
+	uint8_t deviceType;           /* +7 */
+	uint8_t resetReq;             /* +8 */
 } PccFlagsView_t;
 #define g_pcc (*(PccFlagsView_t *)&g_pccCfg)
-
 
 /* on/off option screen */
 #define PCC_OPTION_SCREEN(name, fn_, opts, valexpr, title) \
 void name(void) \
 { \
-	u8 row; \
+	uint8_t row; \
 	NAV_PUSH_SEL(); \
 	NAV_PUSH_SCR(g_curScreen); \
 	row = 3; \
@@ -82,12 +77,12 @@ PCC_OPTION_SCREEN(Menu_PccLimitBit, Pcc_ApplyLimitBit, g_optLimitBit, g_pcc.fl.b
 PCC_OPTION_SCREEN(Menu_PccLockEnable, Pcc_ApplyLockEnable, g_optLockEnable, g_pcc.fl.bit.lockEn, g_txtPccLockEnable)
 PCC_OPTION_SCREEN(Menu_PccResetFlag, Pcc_ApplyResetFlag, g_optResetFlag, (g_pcc.resetReq == 1 ? 1 : 0) & 1, g_txtPccResetFlag)
 
-typedef struct { u8 b[9]; u8 lockClearReq; } PccClearView_t;
+typedef struct { uint8_t b[9]; uint8_t lockClearReq; } PccClearView_t;
 
 /* Lock flag bit cleared (the caller pushed the navigation state) */
 void Menu_PccLockFlagClear(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 
 	g_menuLast = 0;
 	g_menuSel = 0;
@@ -111,7 +106,7 @@ void Menu_PccLockFlagClear(void)
 
 void Menu_Pcc(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 
 	LCD_Clear();
 	i = 0;
@@ -153,7 +148,7 @@ void Menu_Pcc(void)
  * line 3, redraw the 9-line page */
 void maybe_MenuList_UpDown(void)
 {
-	u8 k, row = 3, page, pages;
+	uint8_t k, row = 3, page, pages;
 
 	switch (g_key) {
 	case KEY_UP:
@@ -183,11 +178,10 @@ void maybe_MenuList_UpDown(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
-
 /* 0x338E8 - language list (10 entries, the current one selected) */
 void Menu_Language(void)
 {
-	u8 i, k, row, page, pages;
+	uint8_t i, k, row, page, pages;
 
 	NAV_PUSH_SEL();
 	g_menuLast = 9;
@@ -206,7 +200,7 @@ void Menu_Language(void)
 		Menu_DrawLine(k + 1, row, g_txtLanguages[k], g_menuSel == k ? 1 : 0);
 }
 
-#define PCC_B(i) (((u8 *)&g_pccCfg)[i])
+#define PCC_B(i) (((uint8_t *)&g_pccCfg)[i])
 
 /* 0x31EC0 - PCC status query: state (+0x0A), fault bits (+0x0B), lock flag, remaining resets */
 void Menu_PccStatus(void)

@@ -7,17 +7,12 @@
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x36F20 - block 0x6000: 24 hourly values (big-endian); likely_g_pvEnergyHoursSum = sum of the hours
  * already passed today */
-u8 likely_Energy_SetHourly(u8 *d)
+uint8_t likely_Energy_SetHourly(uint8_t *d)
 {
-	u8 i;
-	u8 hour;
+	uint8_t i;
+	uint8_t hour;
 	if (d[0] != 0x30)
 		return 1;
 	hour = BcdToBin(g_clockBcd[2]);
@@ -33,7 +28,7 @@ u8 likely_Energy_SetHourly(u8 *d)
 
 /* 0x36DD8 - block 0x6003: 32-bit total (big-endian) into likely_g_pvEnergyTotal; likely_g_pvEnergyTotalBase = what
  * is left after the status value at +0x32 */
-u8 likely_Energy_SetTotal(u8 *d)
+uint8_t likely_Energy_SetTotal(uint8_t *d)
 {
 	if (d[0] != 4)
 		return 1;
@@ -48,15 +43,14 @@ u8 likely_Energy_SetTotal(u8 *d)
 	return 0;
 }
 
-
 /* 0x36CF4 - block 0x6001: 31 daily values (EEPROM 0xD0 + 2 * day); likely_g_pvEnergyMonthBase = this month
  * up to yesterday, likely_g_pvEnergyYearBase = that plus the months already passed */
-u8 likely_Energy_SetDaily(u8 *d)
+uint8_t likely_Energy_SetDaily(uint8_t *d)
 {
-	u8 b[2];
-	u8 i;
-	u8 month;
-	u8 day;
+	uint8_t b[2];
+	uint8_t i;
+	uint8_t month;
+	uint8_t day;
 	if (d[0] != 0x3E)
 		return 1;
 	day = BcdToBin(g_clockBcd[4]);
@@ -80,11 +74,11 @@ u8 likely_Energy_SetDaily(u8 *d)
 }
 
 /* 0x36E44 - block 0x6002: 12 monthly values (EEPROM 0x10E + 4 * month) */
-u8 likely_Energy_SetMonthly(u8 *d)
+uint8_t likely_Energy_SetMonthly(uint8_t *d)
 {
-	u8 b[4];
-	u8 i;
-	u8 month;
+	uint8_t b[4];
+	uint8_t i;
+	uint8_t month;
 	if (d[0] != 0x30)
 		return 1;
 	month = BcdToBin(g_clockBcd[5]);
@@ -104,11 +98,11 @@ u8 likely_Energy_SetMonthly(u8 *d)
 }
 
 /* 0x36F8C - block 0x6004: one yearly value (d[0] = year 1..20) or all 20 (d[0] = 0xFF) */
-u8 likely_Energy_SetYearly(u8 *d)
+uint8_t likely_Energy_SetYearly(uint8_t *d)
 {
-	u8 b[4];
-	u8 i;
-	u8 n;
+	uint8_t b[4];
+	uint8_t i;
+	uint8_t n;
 	n = d[0];
 	if (n > 0 && n <= 20) {
 		if (d[1] != 4)

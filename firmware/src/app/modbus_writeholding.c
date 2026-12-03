@@ -16,10 +16,6 @@
 #include "me3k/system.h"
 ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, uint16_t v));   /* defined with an int16_t v; see me3k/as_built.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
 #define QUEUE_PUSH(q, x) \
 	do { \
 		(q).e[(q).count] = (x); \
@@ -27,26 +23,25 @@ ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, u
 			(q).count++; \
 	} while (0)
 
-
-u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
+uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 {
 	DspCmd_t cmd;
-	u32 t;
-	u8 r = 0;
+	uint32_t t;
+	uint8_t r = 0;
 
 	if (reg >= 0x1200 && reg <= 0x1210 && g_sysFlags.b3.inWorkMode)
 		return 7;
 	switch (reg) {
 	case 0x1042:
 		if (val == 0x55 || val == 0x66) {
-			t = (u8)val;
-			ILink_Req80Locked((u8 *)&t);
+			t = (uint8_t)val;
+			ILink_Req80Locked((uint8_t *)&t);
 		} else {
 			r = 3;
 		}
 		break;
 	case 0x1200:
-		if (WorkMode_Allowed((u8)val)) {
+		if (WorkMode_Allowed((uint8_t)val)) {
 			r = 3;
 		} else {
 			cmd.cmd = reg;
@@ -306,13 +301,13 @@ u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 		}
 		break;
 	case 0x1262:
-		if ((val >> 8) > 23 || (u8)val > 59)
+		if ((val >> 8) > 23 || (uint8_t)val > 59)
 			r = 3;
 		else
 			g_forceChargeTimeEe.start = val;
 		break;
 	case 0x1263:
-		if ((val >> 8) > 23 || (u8)val > 59)
+		if ((val >> 8) > 23 || (uint8_t)val > 59)
 			r = 3;
 		else
 			g_forceChargeTimeEe.end = val;

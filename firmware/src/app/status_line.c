@@ -14,13 +14,10 @@
 #include "me3k/clock.h"
 #include "me3k/dsplink.h"
 
-#define u8 uint8_t
-
-
 void Home_DrawStatus(void)
 {
 	char buf[32];
-	u8 i;
+	uint8_t i;
 
 #ifndef __CC_ARM
 	/* Community Edition: "Standby (low cell)" while a cell protection holds the inverter in

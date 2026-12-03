@@ -6,8 +6,6 @@
 #include "me3k/eeprom.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-
 typedef struct {
 	volatile uint32_t FIODIR;
 	uint32_t RESERVED0[3];
@@ -77,7 +75,7 @@ void I2cEe_Nack(void)
 }
 
 /* 0x2201C - write a byte, MSB first, then clock the ACK bit (not checked: returns 0) */
-int I2cEe_WriteByte(u8 b)
+int I2cEe_WriteByte(uint8_t b)
 {
 	do
 	{
@@ -148,21 +146,4 @@ void I2cEe_Restart(void)
 	DELAY();
 	I2cEe_Start();
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

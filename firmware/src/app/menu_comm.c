@@ -5,9 +5,6 @@
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
 
-#define u8 uint8_t
-
-
 #define COMM_KEYS(ok_, updown_) \
 	NAV_PUSH_SEL(); \
 	g_menuSel = g_menuLast = 0; \
@@ -22,8 +19,8 @@
 /* 0x33AE0 - Modbus address 1..99 */
 void Menu_CommAddr(void)
 {
-	u8 i;
-	u8 row = 3;
+	uint8_t i;
+	uint8_t row = 3;
 	COMM_KEYS(Comm_ApplyAddr, CountryNum_UpDown)
 	g_numEdit.max = 99;
 	g_numEdit.min = 1;
@@ -36,8 +33,8 @@ void Menu_CommAddr(void)
 /* 0x33BEC - baud rate 9600 / 19200 / 38400 / 57600 / 115200 (option list) */
 void Menu_CommBaud(void)
 {
-	u8 i;
-	u8 row = 3;
+	uint8_t i;
+	uint8_t row = 3;
 	COMM_KEYS(Comm_ApplyBaud, Comm_BaudUpDown)
 	g_numEdit.max = 4;
 	g_numEdit.min = 0;
@@ -57,8 +54,8 @@ void Menu_CommBaud(void)
 /* 0x33D20 - data bits 5..8 */
 void Menu_CommDataBits(void)
 {
-	u8 i;
-	u8 row = 3;
+	uint8_t i;
+	uint8_t row = 3;
 	COMM_KEYS(Comm_ApplyDataBits, CountryNum_UpDown)
 	g_numEdit.max = 8;
 	g_numEdit.min = 5;
@@ -71,8 +68,8 @@ void Menu_CommDataBits(void)
 /* 0x33DFC - parity None / Odd / Even */
 void Menu_CommParity(void)
 {
-	u8 i;
-	u8 row = 3;
+	uint8_t i;
+	uint8_t row = 3;
 	COMM_KEYS(Comm_ApplyParity, CommParity_UpDown)
 	g_numEdit.max = 2;
 	g_numEdit.min = 0;
@@ -85,8 +82,8 @@ void Menu_CommParity(void)
 /* 0x33ED4 - stop bits 1..2 */
 void Menu_CommStopBits(void)
 {
-	u8 i;
-	u8 row = 3;
+	uint8_t i;
+	uint8_t row = 3;
 	COMM_KEYS(Comm_ApplyStopBits, CountryNum_UpDown)
 	g_numEdit.max = 2;
 	g_numEdit.min = 1;
@@ -101,8 +98,8 @@ void Menu_CommStopBits(void)
 /* 0x2D1F8 */
 void Comm_ApplyAddr(void)
 {
-	u8 v;
-	u8 row = 3;
+	uint8_t v;
+	uint8_t row = 3;
 	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
 		v = g_numEdit.value;
 		if (v <= 99) {
@@ -119,7 +116,7 @@ void Comm_ApplyAddr(void)
 /* 0x2D24C - 9600 / 19200 / 38400 / 57600 / 115200 */
 void Comm_ApplyBaud(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	if (NumEdit_StepOption(9, row + 1, 2, (const char *)g_txtBaud) == 0) {
 		switch (g_numEdit.value) {
 		case 0: g_rs485Cfg.baud = 9600; break;
@@ -138,7 +135,7 @@ void Comm_ApplyBaud(void)
 /* 0x2D2C8 */
 void Comm_ApplyDataBits(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
 		switch (g_numEdit.value) {
 		case 5: g_rs485Cfg.dataBits = 0; break;
@@ -156,7 +153,7 @@ void Comm_ApplyDataBits(void)
 /* 0x2D334 */
 void Comm_ApplyParity(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	if (NumEdit_StepOption(9, row + 1, 2, (const char *)g_txtParity) == 0) {
 		switch (g_numEdit.value) {
 		case 0: g_rs485Cfg.parity = 0; break;
@@ -173,7 +170,7 @@ void Comm_ApplyParity(void)
 /* 0x2D394 */
 void Comm_ApplyStopBits(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
 		switch (g_numEdit.value) {
 		case 1: g_rs485Cfg.stopBits = 0; break;

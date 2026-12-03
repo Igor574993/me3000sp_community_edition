@@ -4,23 +4,19 @@
 #include "me3k/lcd.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
-
 /* 0x26948 - draw e.value right-aligned in the width of e.max, with e.dec decimals and e.unit */
 int NumEdit_DrawValue(NumEdit_t e)
 {
-	u8 inv = 0;
-	u8 w = 0;
+	uint8_t inv = 0;
+	uint8_t w = 0;
 	int ok = 1;
-	u32 p;
-	u8 i;
+	uint32_t p;
+	uint8_t i;
 	p = 10;
 	w = 1;
 	for (i = 0; i < 10; i++)
 	{
-		if ((u32)e.max < p)
+		if ((uint32_t)e.max < p)
 			break;
 		w++;
 		p *= 10;
@@ -30,7 +26,7 @@ int NumEdit_DrawValue(NumEdit_t e)
 	else
 	{
 		p = PowU32(10, e.dec);
-		LCD_Printf(e.col, e.row, inv, "%*d.%0*d%s", w - e.dec, (u32)e.value / p, e.dec, (u32)e.value % p, e.unit);
+		LCD_Printf(e.col, e.row, inv, "%*d.%0*d%s", w - e.dec, (uint32_t)e.value / p, e.dec, (uint32_t)e.value % p, e.unit);
 	}
 	return ok;
 }

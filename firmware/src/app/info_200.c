@@ -12,17 +12,11 @@
 #include "me3k/settings.h"
 #include "me3k/inv_status.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define s16 int16_t
-
-
-
 /* 0x201E0 - |f5a| in kW at (4, 2) */
 void Info_DrawKwAbsF5a(void)
 {
-	u16 v;
-	u8 row, col;
+	uint16_t v;
+	uint8_t row, col;
 	row = 2;
 	col = 4;
 	if (g_invStatus.pvPower >= 0)
@@ -45,8 +39,8 @@ void Info_DrawKwAbsF5a(void)
 /* 0x20250 - positive f5e in kW at (0x11, 5) */
 void Info_DrawKwPosF5e(void)
 {
-	u16 v;
-	u8 row, col;
+	uint16_t v;
+	uint8_t row, col;
 	row = 5;
 	col = 0x11;
 	if (g_invStatus.loadPower >= 0)
@@ -66,7 +60,6 @@ void Info_DrawKwPosF5e(void)
 	NumEdit_Step(col, row, 5, "kW");
 }
 
-
 /* 0x202B8 - append the country name */
 void Info_AppendCountry(char *buf)
 {
@@ -77,7 +70,6 @@ void Info_AppendCountry(char *buf)
 	else
 		strcat(buf, g_txtInvalidCountry[g_language]);
 }
-
 
 /* 0x20318 - "Enabled  5s" */
 void Info_DrawEnabled5s(char *buf)
@@ -139,8 +131,8 @@ void Info_DrawF20(void)
 /* 0x20A10 - |f18| in kW at (0x11, 2) */
 void Info_DrawKwAbsF18(void)
 {
-	u16 v;
-	u8 row, col;
+	uint16_t v;
+	uint8_t row, col;
 	row = 2;
 	col = 0x11;
 	if (g_invStatus.gridPower >= 0)

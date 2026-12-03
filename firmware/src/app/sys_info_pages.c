@@ -14,18 +14,14 @@
 #include "me3k/autotest.h"
 #include "me3k/bms.h"
 
-#define u8 uint8_t
-#define u16 uint16_t
-
-
 #define LINE(label) Info_LabelValue(label[g_language], buf, col, row++)
 
 /* NO BIN MATCH, SAME EFFECT (maybe_SystemInfo_Page): callee-saved register assignment differs (original r4 row, r5 key, r6 col, r7..r10 a..d); 12 bytes larger */
-void maybe_SystemInfo_Page(u8 key)
+void maybe_SystemInfo_Page(uint8_t key)
 {
 	char buf[28];
-	u8 col = 1;
-	u8 row = 1;
+	uint8_t col = 1;
+	uint8_t row = 1;
 	int a, b, c, d;
 
 	if (g_bms.type == BATTYPE_AMASS || g_bms.type == BATTYPE_PYLON || g_bms.type == BATTYPE_ALPHA || g_bms.type == BATTYPE_LG || g_bms.type == BATTYPE_GENERAL

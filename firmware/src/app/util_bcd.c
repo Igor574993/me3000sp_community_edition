@@ -9,15 +9,11 @@
 #include "me3k/energy.h"
 #include "me3k/clock.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* 0x1AF0C - add 1 to a little-endian BCD counter of n bytes */
-u8 Bcd_IncN(u8 *p, u8 n)
+uint8_t Bcd_IncN(uint8_t *p, uint8_t n)
 {
-	u8 c = 1;
-	u8 v;
+	uint8_t c = 1;
+	uint8_t v;
 	while (n--)
 	{
 		v = *p + c;
@@ -38,11 +34,10 @@ u8 Bcd_IncN(u8 *p, u8 n)
 }
 
 /* 0x1AF52 - BCD byte to binary (a second copy of BcdToBin) */
-u8 BcdToBin2(u8 b)
+uint8_t BcdToBin2(uint8_t b)
 {
 	return (b & 0xF) + (b >> 4) * 10;
 }
-
 
 /* 0x1AF68 - save 7 bytes to EEPROM 0x57 */
 void Ee57_Save(void)
@@ -52,7 +47,7 @@ void Ee57_Save(void)
 }
 
 /* 0x1AF88 - compare n bytes from the end; no return statement after the loop (r0 is then 0) */
-int MemCmp(const u8 *a, const u8 *b, u16 n)
+int MemCmp(const uint8_t *a, const uint8_t *b, uint16_t n)
 {
 	a += n;
 	b += n;
@@ -74,10 +69,10 @@ int MemCmp(const u8 *a, const u8 *b, u16 n)
 }
 
 /* 0x1AFD6 - copy n halfwords */
-void MemCopyHalf(void *dst, const void *src, u16 n)
+void MemCopyHalf(void *dst, const void *src, uint16_t n)
 {
-	u16 *d = dst;
-	const u16 *s = src;
+	uint16_t *d = dst;
+	const uint16_t *s = src;
 
 	while (n--)
 	{
@@ -88,36 +83,35 @@ void MemCopyHalf(void *dst, const void *src, u16 n)
 }
 
 /* 0x1AFEE - zero n bytes */
-void MemZero(u8 *p, u16 n)
+void MemZero(uint8_t *p, uint16_t n)
 {
-	u16 i;
+	uint16_t i;
 	for (i = 0; i < n; i++)
 		p[i] = 0;
 }
 
 /* 0x1B7EE - two's complement of the byte sum */
-u8 ByteSum_Neg(const u8 *p, u16 n)
+uint8_t ByteSum_Neg(const uint8_t *p, uint16_t n)
 {
-	u16 s = 0;
-	u16 i;
+	uint16_t s = 0;
+	uint16_t i;
 	for (i = 0; i < n; i++)
 		s += p[i];
 	s = ~s;
 	s = s + 1;
-	return (u8)s;
+	return (uint8_t)s;
 }
 
 /* 0x1B814 - byte sum plus 1 */
-u8 ByteSum_Plus1(const u8 *p, u16 n)
+uint8_t ByteSum_Plus1(const uint8_t *p, uint16_t n)
 {
-	u8 s = 1;
+	uint8_t s = 1;
 	while (n--)
 		s += *p++;
 	return s;
 }
 
-
-u16 EeRec1082_Addr(u16 v)
+uint16_t EeRec1082_Addr(uint16_t v)
 {
 	if (g_eeRec107D.val < 10)
 	{
@@ -128,7 +122,7 @@ u16 EeRec1082_Addr(u16 v)
 	return v;
 }
 
-u16 EeRec10C3_Addr(u16 v)
+uint16_t EeRec10C3_Addr(uint16_t v)
 {
 	if (g_eeRec10BE.val < 10)
 	{
@@ -139,7 +133,7 @@ u16 EeRec10C3_Addr(u16 v)
 	return v;
 }
 
-u16 EventRec_Addr(u16 v)
+uint16_t EventRec_Addr(uint16_t v)
 {
 	if (g_eventRingHead < 100)
 	{
@@ -150,7 +144,7 @@ u16 EventRec_Addr(u16 v)
 	return v;
 }
 
-int EventRec_Offset(u8 x)
+int EventRec_Offset(uint8_t x)
 {
 	int r;
 	if (x < 100)
@@ -163,7 +157,7 @@ int EventRec_Offset(u8 x)
 	return r;
 }
 
-u16 YearRec_Addr(u16 v)
+uint16_t YearRec_Addr(uint16_t v)
 {
 	if (g_yearRecIdx < 20)
 	{
@@ -174,7 +168,7 @@ u16 YearRec_Addr(u16 v)
 	return v;
 }
 
-u16 EventLogRec_Addr(u16 v)
+uint16_t EventLogRec_Addr(uint16_t v)
 {
 	if (g_eventLogState.count < 10)
 	{
@@ -186,12 +180,12 @@ u16 EventLogRec_Addr(u16 v)
 }
 
 /* 0x1B6B8 - BCD date/time {sec, min, hour, wday, mday, mon, year} -> struct tm */
-typedef struct { u8 sec, min, hour, wday, mday, mon, year, pad; } BcdTime_t;
+typedef struct { uint8_t sec, min, hour, wday, mday, mon, year, pad; } BcdTime_t;
 
 struct tm BcdTime_ToTm(BcdTime_t t)
 {
 	struct tm r;
-	u8 d[12];
+	uint8_t d[12];
 	d[0] = t.year >> 4;
 	d[1] = t.year & 0xF;
 	r.tm_year = 2000 + d[0] * 10 + d[1] - 1900;

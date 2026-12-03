@@ -15,25 +15,21 @@
 #include "me3k/dsplink.h"
 #include "me3k/modbus.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-typedef struct { u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
-#define B(sym, off, n) (((Bits8_t *)((u8 *)&(sym) + (off)))->b##n)
-
+typedef struct { uint8_t b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
+#define B(sym, off, n) (((Bits8_t *)((uint8_t *)&(sym) + (off)))->b##n)
 
 /* NOT 1:1 (likely_Event_ScanAll): 2 bytes differ, same size and same relocations. In
  * `g_activeEventCodes.list[maybe_g_activeEvents.idx] = code;` the original loads `code` (ldr r0,[sp,#0x48])
  * before the list address (ldr r2,=g_activeEventCodes); armcc 5.06u7 loads the address first.
  * Both are independent loads into the same registers before the same strb, so the effect is
  * identical. */
-u8 likely_Event_ScanAll(void)
+uint8_t likely_Event_ScanAll(void)
 {
 int code;
-	u8 w;
-	u8 b;
-	u8 cnt;
-	u8 len;
+	uint8_t w;
+	uint8_t b;
+	uint8_t cnt;
+	uint8_t len;
 	char buf[40];
 
 #ifndef __CC_ARM

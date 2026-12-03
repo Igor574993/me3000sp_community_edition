@@ -12,20 +12,16 @@
 #include "me3k/hw.h"
 #include "me3k/system.h"
 
-#define u8  uint8_t
-#define u32 uint32_t
-
-typedef struct { u8 r[0x180]; volatile u32 RSID; } SC_T;
-typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK; volatile u32 FIOPIN; } GPIO_T;
+typedef struct { uint8_t r[0x180]; volatile uint32_t RSID; } SC_T;
+typedef struct { volatile uint32_t FIODIR; uint32_t r0[3]; volatile uint32_t FIOMASK; volatile uint32_t FIOPIN; } GPIO_T;
 #define LPC_SC     ((SC_T *)0x400FC000)
-#define RSID_REG   (*(volatile u32 *)0x400FC180)
+#define RSID_REG   (*(volatile uint32_t *)0x400FC180)
 #define LPC_GPIO0  ((GPIO_T *)0x2009C000)
-
 
 int main(void)
 {
-	u8 err;
-	u8 rsid;
+	uint8_t err;
+	uint8_t rsid;
 	rsid = RSID_REG;
 	rsid = rsid;
 	RSID_REG = LPC_SC->RSID & 0xF;

@@ -13,17 +13,12 @@
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
 #endif
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 int AutotestCsv_Append(void)
 {
 	char path[28];
 	char dir[20];
 	int res;
-	u32 len;
+	uint32_t len;
 
 	ME3K_COPY_LIT(path, "/Italy/Autotest/0001.csv");
 	memset(dir, 0, sizeof(dir));

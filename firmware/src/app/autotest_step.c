@@ -20,17 +20,13 @@
 #include "menu.h"
 ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
 typedef void (*Fn_t)(void);
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Step): same size; bic-r1 bit-clear shape of g_stateFlags in the original (five clears); everything else identical */
 void AutoTest_Step(void)
 {
-	u8 r = 0;
-	u8 param = 0;
+	uint8_t r = 0;
+	uint8_t param = 0;
 
 	if (g_stateFlagsAlign1.b7.f2) {
 		r = Inv_NotRunning();

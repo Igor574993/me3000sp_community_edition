@@ -12,23 +12,16 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
 typedef struct
 {
-	u8 sec, min, hour, wday;
-	u8 day, month, year, pad;
+	uint8_t sec, min, hour, wday;
+	uint8_t day, month, year, pad;
 } BcdTime_t;
 
-
-
-
 /* 0x1BB24 - "Calictime yy-MM-dd hh:mm:ss" (26 characters, not terminated) */
-void FormatCalibTimeText(u8 *buf, BcdTime_t t)
+void FormatCalibTimeText(uint8_t *buf, BcdTime_t t)
 {
-	u8 n = 0;
+	uint8_t n = 0;
 
 	buf[n++] = 'C';
 	buf[n++] = 'a';
@@ -59,11 +52,11 @@ void FormatCalibTimeText(u8 *buf, BcdTime_t t)
 }
 
 /* 0x1B994 */
-u8 Modbus_Fn02_Handler(const u8 *rx)
+uint8_t Modbus_Fn02_Handler(const uint8_t *rx)
 {
 	BcdTime_t t = {0};
-	u8 buf[32];
-	u8 r;
+	uint8_t buf[32];
+	uint8_t r;
 
 	if (Modbus_CrcMismatch(rx, 12))
 		return 0;
@@ -116,14 +109,13 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 	return r;
 }
 
-
 /* 0x2CD48 - OK in the date/time editor: next digit, after the last one check and set the clock
  * (logged like the RS485 clock set), clear the energy blocks of a changed year / month and roll
  * the counters over; inside the setup wizard go to the next step */
 void DateEdit_Ok(void)
 {
-	u8 txt[32];
-	u8 old[8];
+	uint8_t txt[32];
+	uint8_t old[8];
 	BcdTime_t t;
 
 	if (g_menuSel != 11) {

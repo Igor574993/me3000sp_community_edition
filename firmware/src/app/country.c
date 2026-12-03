@@ -12,13 +12,10 @@
 #include "me3k/bms.h"
 #include "me3k/util.h"
 
-#define u8 uint8_t
-
-
 /* 0x2E5A0 - country list (0..0x81) */
 void Menu_CountryList(void)
 {
-	u8 i;
+	uint8_t i;
 	g_menuLast = 0x81;
 	g_menuSel = 0;
 	for (i = 0; i < 64; i++)
@@ -36,7 +33,7 @@ void Menu_CountryList(void)
 /* 0x2E774 - country selected; some codes are not allowed here */
 void Country_ListOk(void)
 {
-	u8 row = 3;
+	uint8_t row = 3;
 	g_countryCode = g_menuSel;
 	if (g_countryCode != 0x22 && g_countryCode != 0x23 && g_countryCode != 0x24 && g_countryCode != 0x25
 		&& g_countryCode != 0x26 && g_countryCode != 0x28 && g_countryCode != 0x29 && g_countryCode != 0x2A
@@ -122,9 +119,9 @@ void Country_ListDown(void)
  * after the last one show "Wait...", take the battery settings and send them (3 tries) */
 void likely_SetupWizard_Next(void)
 {
-	u8 tries;
-	u8 r;
-	u8 steps = 13;
+	uint8_t tries;
+	uint8_t r;
+	uint8_t steps = 13;
 	tries = 3;
 	if (g_bms.type == BATTYPE_AMASS || g_bms.type == BATTYPE_PYLON || g_bms.type == BATTYPE_ALPHA || g_bms.type == BATTYPE_LG || g_bms.type == BATTYPE_GENERAL
 		|| g_bms.type == BATTYPE_DOWELL)
@@ -160,11 +157,10 @@ void likely_SetupWizard_Next(void)
 	}
 }
 
-
 /* 0x2DFD4 - setup wizard: battery type list (Trina / SN 0x5A / standard name tables) */
 void maybe_Wizard_BatteryType(void)
 {
-	u8 i;
+	uint8_t i;
 	g_menuLast = 7;
 	g_menuSel = 1;
 	g_menu[0].back = Wizard_CountryStep;
@@ -186,7 +182,6 @@ void maybe_Wizard_BatteryType(void)
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0);
 }
-
 
 #define WIZ_BAT_DRAW() \
 	LCD_Clear(); \
@@ -289,7 +284,6 @@ void maybe_Wizard_BatteryTypeUp(void)
 	WIZ_BAT_DRAW();
 }
 
-
 #define COUNTRY_LOCKED(c) ((c) >= 0x82 || (c) == 0x22 || (c) == 0x23 || (c) == 0x24 || (c) == 0x25 \
 	|| (c) == 0x26 || (c) == 0x28 || (c) == 0x29 || (c) == 0x2A || (c) == 0x2C || (c) == 0x2E \
 	|| (c) == 0x2F || (c) == 0x30)
@@ -300,10 +294,10 @@ void maybe_Wizard_BatteryTypeUp(void)
 /* NO BIN MATCH, SAME EFFECT (Country_ApplyCode): for 'if (g_sysFlags.b2.inWizard == 0)' the original has cmp r0,#0 / bne, 5.06u7 emits cbnz (2 bytes shorter) */
 void Country_ApplyCode(void)
 {
-	u8 row = 3;
-	u8 c;
+	uint8_t row = 3;
+	uint8_t c;
 	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
-		c = (u8)g_numEdit.value;
+		c = (uint8_t)g_numEdit.value;
 		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(c))
 			c = 0x83;
 		if (g_sysFlags.b2.inWizard == 0) {

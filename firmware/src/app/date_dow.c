@@ -4,20 +4,17 @@
 #include "me3k/clock.h"
 #include "me3k/util.h"
 
-#define u8  uint8_t
-
-
 /* 0x5090A */
-u8 BcdToBin(u8 b)
+uint8_t BcdToBin(uint8_t b)
 {
 	return (b & 0xF) + (b >> 4) * 10;
 }
 
 /* 0x1B924 - day of the week 1..7 from a BCD year, a binary month and a BCD day */
-u8 Bcd_DayOfWeek(u8 yBcd, u8 mon, u8 dBcd)
+uint8_t Bcd_DayOfWeek(uint8_t yBcd, uint8_t mon, uint8_t dBcd)
 {
-	u8 y;
-	u8 w;
+	uint8_t y;
+	uint8_t w;
 	y = BcdToBin(yBcd);
 	if (y >= 96)
 		y -= 96;

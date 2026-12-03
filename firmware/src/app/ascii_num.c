@@ -2,14 +2,11 @@
 #include <stdint.h>
 #include "me3k/util.h"
 
-#define u8  uint8_t
-
-
 /* 0x1A9B8 - decimal value of n characters, skipping '.' and ' ' */
-int DecStrToInt(const u8 *s, u8 n)
+int DecStrToInt(const uint8_t *s, uint8_t n)
 {
 	int v = 0;
-	u8 i = 0;
+	uint8_t i = 0;
 
 	for (; i < n; i++) {
 		if (s[i] != '.' && s[i] != ' ')
@@ -19,9 +16,9 @@ int DecStrToInt(const u8 *s, u8 n)
 }
 
 /* 0x1A9E4 - convert n hex digits ('0'-'9', 'A'-'F') of g_hexText[] in place to 0..15 */
-void HexCharsToNibbles(u8 i, u8 n)
+void HexCharsToNibbles(uint8_t i, uint8_t n)
 {
-	u8 k;
+	uint8_t k;
 
 	for (k = 0; k < n; k++) {
 		if (g_hexText[i] <= '9')

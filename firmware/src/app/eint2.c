@@ -4,10 +4,6 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 
-#define u8  uint8_t
-
-
-
 /* 0x2217C */
 void EINT2_IRQHandler(void)
 {

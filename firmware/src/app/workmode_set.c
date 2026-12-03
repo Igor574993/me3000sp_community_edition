@@ -7,22 +7,18 @@
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
 /* NOT 1:1 (WorkMode_Set): 4 instructions: in the Timing branch the constant 0x2010 is built in r2 instead of r3 (movw r2 / add r1,r2,r4,lsl #1, twice); r2 is overwritten right after and r3 is not an argument of Eeprom_Write - tools/regmap.py PROVEN */
-u8 WorkMode_Set(u8 mode)
+uint8_t WorkMode_Set(uint8_t mode)
 {
-	u8 i;
-	u8 err = 0;
+	uint8_t i;
+	uint8_t err = 0;
 	if (mode == WORKMODE_AUTO) { } else if (mode == WORKMODE_TIME_OF_USE) {
 		err = 1;
 		for (i = 0; i < 4; i++) {
 			if (g_touSchedule[i].en)
 				err = 0;
 			Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36, 36);
-			Eeprom_Write(&g_touSchedule[i], (u16)(0x1200 + i * 36) + 0x4000, 36);
+			Eeprom_Write(&g_touSchedule[i], (uint16_t)(0x1200 + i * 36) + 0x4000, 36);
 		}
 	} else if (mode == WORKMODE_TIMING) {
 		if (maybe_Timing_CheckWindows()) {

@@ -11,9 +11,6 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 
-#define u8 uint8_t
-
-
 void Home_Draw(void)
 {
 	if (!g_stateFlags.b2.shown)

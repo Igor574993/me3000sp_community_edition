@@ -16,12 +16,6 @@ ME3K_AS_BUILT(int, BcdToBin_int, BcdToBin, (uint8_t b));   /* defined returning 
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
 #endif
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
 /* NOT 1:1 (EnergyCsv_AddDay): 14 bytes: the same digit-store register permutation as EnergyCsv_AddYear (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...) in both 2-digit loops - tools/regmap.py PROVEN */
 int EnergyCsv_AddDay(Energy6_t e)
 {
@@ -29,14 +23,14 @@ int EnergyCsv_AddDay(Energy6_t e)
 	char head[44];
 	char dir[20];
 	char row[46];
-	u8 tmp[8];
-	u8 i;
+	uint8_t tmp[8];
+	uint8_t i;
 	int res;
-	u8 len;
-	u16 mon;
-	u8 k;
-	u8 hlen;
-	u16 n;
+	uint8_t len;
+	uint16_t mon;
+	uint8_t k;
+	uint8_t hlen;
+	uint16_t n;
 	int made;
 	int v;
 
@@ -95,7 +89,7 @@ int EnergyCsv_AddDay(Energy6_t e)
 			for (i = 0; i < 24; i++) {
 				n = i;
 				for (k = 0; k < 2; k++) {
-					{ u8 d = n % 10 + '0'; row[1 - k] = d; }
+					{ uint8_t d = n % 10 + '0'; row[1 - k] = d; }
 					n = n / 10;
 				}
 				res = f_write(&g_logFile, row, len, &g_fileBytesWritten);
@@ -140,7 +134,7 @@ int EnergyCsv_AddDay(Energy6_t e)
 			row[len - 1] = '\n';
 			n = mon & 0xFFFF;
 			for (k = 0; k < 2; k++) {
-				{ u8 d = n % 10 + '0'; row[1 - k] = d; }
+				{ uint8_t d = n % 10 + '0'; row[1 - k] = d; }
 				n = n / 10;
 			}
 			res = f_write(&g_logFile, row, len, &g_fileBytesWritten);

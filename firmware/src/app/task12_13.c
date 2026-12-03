@@ -7,13 +7,10 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 
-#define u8 uint8_t
-
-
 /* every 5 ticks; likely_BatCan_PollStep every 21st pass while the battery type is 0 */
 void Task12_Poll(void *pdata)
 {
-	u8 n = 0;
+	uint8_t n = 0;
 	pdata = pdata;
 	while (1) {
 		if (g_bms.type == BATTYPE_AMASS) {

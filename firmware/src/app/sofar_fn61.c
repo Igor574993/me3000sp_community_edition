@@ -6,21 +6,16 @@
 #include "me3k/clock.h"
 #include "me3k/battery.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-
-
-
 /* 0x34E80 - Sofar FC 0x61 (registers 0xA070..0xA083): time stamp (packed binary), BMS and Pylon
  * battery data */
 /* NO BIN MATCH, SAME EFFECT (Sofar_Fn61_Handler): same size; r0/r1 phase of the tx[n++] index temporaries, and asr vs lsr before a strb (only the low byte is stored) */
-u8 Sofar_Fn61_Handler(u8 *rx, u8 *tx)
+uint8_t Sofar_Fn61_Handler(uint8_t *rx, uint8_t *tx)
 {
-	u8 n;
+	uint8_t n;
 	uint32_t t;
-	u16 crc;
-	u16 reg;
-	u16 cnt;
+	uint16_t crc;
+	uint16_t reg;
+	uint16_t cnt;
 
 	cnt = rx[5] | rx[4] << 8;
 	if (cnt > 20)
@@ -37,39 +32,39 @@ u8 Sofar_Fn61_Handler(u8 *rx, u8 *tx)
 	t = BcdToBin(g_clockBcd[0]) | BcdToBin(g_clockBcd[1]) << 6 | BcdToBin(g_clockBcd[2]) << 12
 		| BcdToBin(g_clockBcd[4]) << 17 | BcdToBin(g_clockBcd[5]) << 22 | BcdToBin(g_clockBcd[6]) << 26;
 	tx[n++] = t >> 24 & 0xFF;      /* fixes the first store (+0x9A) */
-	tx[n++] = (u8)(t >> 16);
-	tx[n++] = (u8)(t >> 8);
+	tx[n++] = (uint8_t)(t >> 16);
+	tx[n++] = (uint8_t)(t >> 8);
 	tx[n++] = t;
 	tx[n++] = (unsigned)g_bms.ver >> 8;
-	tx[n++] = (u8)g_bms.ver;
+	tx[n++] = (uint8_t)g_bms.ver;
 	MemCopy16(tx + n, g_bmsMfrName, 8);
 	n += 8;
 	tx[n++] = (unsigned)g_bms.x3a >> 8;
-	tx[n++] = (u8)g_bms.x3a;
+	tx[n++] = (uint8_t)g_bms.x3a;
 	tx[n++] = (unsigned)g_bms.x3c >> 8;
-	tx[n++] = (u8)g_bms.x3c;
+	tx[n++] = (uint8_t)g_bms.x3c;
 	tx[n++] = g_bms.modules;
 	tx[n++] = g_bms.b37;
 	tx[n++] = (unsigned)g_bms.x3e >> 8;
-	tx[n++] = (u8)g_bms.x3e;
+	tx[n++] = (uint8_t)g_bms.x3e;
 	tx[n++] = (unsigned)g_pylonCan.voltage >> 8;
-	tx[n++] = (u8)g_pylonCan.voltage;
+	tx[n++] = (uint8_t)g_pylonCan.voltage;
 	tx[n++] = (unsigned)g_pylonCan.current >> 8;
-	tx[n++] = (u8)g_pylonCan.current;
+	tx[n++] = (uint8_t)g_pylonCan.current;
 	tx[n++] = (unsigned)g_pylonCan.temp >> 8;
-	tx[n++] = (u8)g_pylonCan.temp;
+	tx[n++] = (uint8_t)g_pylonCan.temp;
 	tx[n++] = (unsigned)g_pylonCan.soc >> 8;
-	tx[n++] = (u8)g_pylonCan.soc;
+	tx[n++] = (uint8_t)g_pylonCan.soc;
 	tx[n++] = (unsigned)g_bms.soh >> 8;
-	tx[n++] = (u8)g_bms.soh;
+	tx[n++] = (uint8_t)g_bms.soh;
 	tx[n++] = (unsigned)g_mbInfoRegs[0x3E] >> 8;
-	tx[n++] = (u8)g_mbInfoRegs[0x3E];
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x3E];
 	tx[n++] = (unsigned)g_mbInfoRegs[0x3F] >> 8;
-	tx[n++] = (u8)g_mbInfoRegs[0x3F];
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x3F];
 	tx[n++] = (unsigned)g_mbInfoRegs[0x40] >> 8;
-	tx[n++] = (u8)g_mbInfoRegs[0x40];
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x40];
 	tx[n++] = (unsigned)g_mbInfoRegs[0x41] >> 8;
-	tx[n++] = (u8)g_mbInfoRegs[0x41];
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x41];
 	crc = Modbus_CRC16(tx, n);
 	tx[n++] = crc >> 8;
 	tx[n++] = crc;

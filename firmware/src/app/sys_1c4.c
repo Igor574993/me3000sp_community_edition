@@ -19,12 +19,6 @@
 #include "me3k/modbus.h"
 #endif
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
-
 /* 0x1C420 */
 void EeRec1695_Clear(void)
 {
@@ -33,19 +27,17 @@ void EeRec1695_Clear(void)
 	EeRec1695_Save();
 }
 
-
 /* 0x1C444 */
 void Energy_ClearMonth(void)
 {
-	u8 buf[0x40] = {0};
-	u8 i;
+	uint8_t buf[0x40] = {0};
+	uint8_t i;
 	for (i = 0; i < 31; i++)
 		likely_g_energyDaily[i] = 0;
 	likely_g_pvEnergyMonthBase = 0;
 	Eeprom_Write(buf, 0xD0, 0x3E);
 	Eeprom_Write(buf, 0xD0 + 0x4000, 0x3E);
 }
-
 
 void likely_PvEnergyTotal_Clear(void)
 {
@@ -69,21 +61,20 @@ void maybe_PvEnergyTodaySaved_Clear(void)
 /* 0x1C4DC - load the record at EEPROM 0x107D; reset it when invalid */
 void EeRec107D_Load(void)
 {
-	u16 a;
+	uint16_t a;
 	Eeprom_Read(&g_eeRec107D, 0x107D, 5);
 	a = EeRec1082_Addr(0x1082);
-	Eeprom_Read((u8 *)&g_eeRec107D + 5, a, 6);
+	Eeprom_Read((uint8_t *)&g_eeRec107D + 5, a, 6);
 	if (g_eeRec107D.val >= 10)
 		EeRec1695_Clear();
 	else if (ByteSum_Plus1(&g_eeRec107D.val, 10) != g_eeRec107D.sum)
 		EeRec1695_Clear();
 }
 
-
 /* 0x1C52C */
 void Energy_ClearYear(void)
 {
-	u8 buf[0x30] = {0};
+	uint8_t buf[0x30] = {0};
 	unsigned int i;
 	for (i = 0; i < 12; i++)
 		likely_g_energyMonthly[i] = 0;
@@ -93,7 +84,6 @@ void Energy_ClearYear(void)
 	Eeprom_Write(buf, 0x10E + 0x4000, 0x30);
 }
 
-
 /* 0x1C57C */
 void RunTime69_Clear(void)
 {
@@ -102,7 +92,6 @@ void RunTime69_Clear(void)
 	g_runTime69.hours = 0;
 	RunTime69_Save();
 }
-
 
 /* 0x1C594 */
 void EnergyDate_SetToday(void)
@@ -115,12 +104,11 @@ void EnergyDate_SetToday(void)
 	RunClock_Save();
 }
 
-
 /* 0x1C5BC */
 void Energy_ClearToday(void)
 {
-	u8 buf[0x30] = {0};
-	u8 i;
+	uint8_t buf[0x30] = {0};
+	uint8_t i;
 	for (i = 0; i < 24; i++)
 		likely_g_energyHourly[i] = 0;
 	g_invStatus.pvToday = 0;
@@ -130,11 +118,10 @@ void Energy_ClearToday(void)
 	Eeprom_Write(buf, 0xA0 + 0x4000, 0x30);
 }
 
-
 /* 0x1C610 */
 void Energy_ClearYears(void)
 {
-	u8 buf[0x51] = {0};
+	uint8_t buf[0x51] = {0};
 	unsigned int i;
 	for (i = 0; i < 20; i++)
 		likely_g_energyYearly[i] = 0;
@@ -142,7 +129,6 @@ void Energy_ClearYears(void)
 	Eeprom_Write(buf, 0x13E, 0x51);
 	Eeprom_Write(buf, 0x13E + 0x4000, 0x51);
 }
-
 
 /* 0x1C658 */
 void RunCounters_ClearAll(void)
@@ -153,14 +139,12 @@ void RunCounters_ClearAll(void)
 	Ee57_Default();
 }
 
-
 /* 0x1C66C */
 void CountryUnlock_Clear(void)
 {
 	g_countryUnlockMin = 0;
 	CountryUnlock_Save();
 }
-
 
 /* 0x230E0 */
 void EeRec10BE_Clear(void)
@@ -174,16 +158,15 @@ void EeRec10BE_Clear(void)
 /* 0x2310C - load the record at EEPROM 0x10BE; reset it when invalid */
 void EeRec10BE_Load(void)
 {
-	u16 a;
+	uint16_t a;
 	Eeprom_Read(&g_eeRec10BE, 0x10BE, 5);
 	a = EeRec10C3_Addr(0x10C3);
-	Eeprom_Read((u8 *)&g_eeRec10BE + 5, a, 6);
+	Eeprom_Read((uint8_t *)&g_eeRec10BE + 5, a, 6);
 	if (g_eeRec10BE.val >= 10)
 		EeRec10BE_Clear();
 	else if (ByteSum_Plus1(&g_eeRec10BE.val, 10) != g_eeRec10BE.sum)
 		EeRec10BE_Clear();
 }
-
 
 /* 0x2315C - clear the event records (RAM and EEPROM 0x650..) */
 void EventRec_Clear(void)
@@ -208,12 +191,11 @@ void EventRec_Clear(void)
 	Eeprom_Fill(0x651 + 0x4000, 1000, 0xFF);
 }
 
-
 /* 0x231E0 - load the event records (100 x 8 bytes, 10-byte EEPROM slots) */
 void EventRec_Load(void)
 {
-	u8 buf[10];
-	u8 i;
+	uint8_t buf[10];
+	uint8_t i;
 	uint32_t p;
 	g_dspTripFlags[0] = 0;
 	g_dspTripFlags[1] = 0;
@@ -247,7 +229,7 @@ void EventRec_Load(void)
 		p = (uint32_t)EventRec_Addr(0x651 + i * 10);
 		Eeprom_Read(buf, p, 10);
 		p = (uint32_t)(EventRec_Offset(i) + g_eventRecs);
-		MemCopy16((u8 *)p, buf, 8);
+		MemCopy16((uint8_t *)p, buf, 8);
 	}
 }
 
@@ -261,7 +243,7 @@ void EeRec1695_Save(void)
 /* 0x49A1C - count an event: BCD counter +1, ring index, time stamp, save */
 void EventCount_Add(void)
 {
-	u16 a;
+	uint16_t a;
 	Bcd_IncN(&g_eeRec107D.b[0], 3);
 	if (g_eeRec107D.val)
 		g_eeRec107D.val--;
@@ -274,7 +256,6 @@ void EventCount_Add(void)
 	EeRec1695_Save();
 }
 
-
 /* 0x3A4A4: clone of EeRec1695_Save (tools/clonegen.py) */
 void EeRec10BE_Save(void)
 {
@@ -285,7 +266,7 @@ void EeRec10BE_Save(void)
 /* 0x49C8C: clone of EventCount_Add (tools/clonegen.py) */
 void EeRec10BE_Count(void)
 {
-	u16 a;
+	uint16_t a;
 	Bcd_IncN(&g_eeRec10BE.b[0], 3);
 	if (g_eeRec10BE.val)
 		g_eeRec10BE.val--;
@@ -298,13 +279,13 @@ void EeRec10BE_Count(void)
 	EeRec10BE_Save();
 }
 
-#define LPC_GPIO2_FIOCLR (*(volatile u32 *)0x2009C05C)
+#define LPC_GPIO2_FIOCLR (*(volatile uint32_t *)0x2009C05C)
 
 /* 0x23324 - log a new event record when any fault/alarm word changed since the last one */
 /* NO BIN MATCH, SAME EFFECT (likely_EventLog_CheckChange): same size; operand load order in the compare chain differs (same comparisons) */
 void likely_EventLog_CheckChange(void)
 {
-	u8 err;
+	uint8_t err;
 	OSMutexPend(g_mtx3, 0, &err);
 	if (g_stateFlags.b4.eventPage) {
 		LPC_GPIO2_FIOCLR |= 8;

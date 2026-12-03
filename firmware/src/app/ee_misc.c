@@ -23,17 +23,12 @@
 #include "me3k/hw.h"
 #include "me3k/system.h"
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 /* 0x3E4E8 - read n bytes (FatFs may return them in pieces); 1 on error */
-u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n)
+uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n)
 {
-	u32 br = 0;
+	uint32_t br = 0;
 	int res;
-	u16 left;
+	uint16_t left;
 	left = n;
 	while (left != 0) {
 		res = f_read(fp, buf, left, &br);
@@ -51,7 +46,6 @@ u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n)
 	return 0;
 }
 
-
 /* 0x40C6C - EEPROM 0x27 (mirror 0x4027): values 3.. other than 0xAA -> SofarFc36Value_Default */
 void Ee27_Load(void)
 {
@@ -62,7 +56,6 @@ void Ee27_Load(void)
 			SofarFc36Value_Default();
 	}
 }
-
 
 /* 0x3A598 - user password, EEPROM 0x23 (mirror 0x4023), default k_defaultUserPassword */
 void UserPassword_Load(void)
@@ -77,7 +70,6 @@ void UserPassword_Load(void)
 	}
 }
 
-
 /* 0x40D40 - product serial number, EEPROM 0x08 (mirror 0x4008); 'T...' = Trina OEM variant */
 void ProductSN_Load(void)
 {
@@ -91,11 +83,10 @@ void ProductSN_Load(void)
 		g_oemTrina = 0;
 }
 
-
 /* 0x3ADD4 - save the run clock, EEPROM 0x65 / 0x4065, big-endian */
 void RunClock_Save(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	b[0] = g_runClock.b[3];
 	b[1] = g_runClock.b[2];
 	b[2] = g_runClock.b[1];
@@ -141,13 +132,12 @@ void LinkWatchdog_Check(void)
 	}
 }
 
-
 /* 0x51078 - wait (2-unit steps) until the updater state g_batUpgState+0x848 becomes 2;
  * 0 = it did, 1 = timeout */
-u8 BatUpg_WaitAnswer(u32 tmo)
+uint8_t BatUpg_WaitAnswer(uint32_t tmo)
 {
-	u32 i = 0;
-	u8 r = 1;
+	uint32_t i = 0;
+	uint8_t r = 1;
 	while (1) {
 		SoftDelay(2);
 		i++;
@@ -165,10 +155,10 @@ u8 BatUpg_WaitAnswer(u32 tmo)
 }
 
 /* 0x58AF4 - 8 hex digits of v ('0' + nibble, no A-F) into s[0..7], s[8] = 0 */
-void Hex8_ToText(u32 v, char *s)
+void Hex8_ToText(uint32_t v, char *s)
 {
 	int8_t i = 0;
-	u32 x = v;
+	uint32_t x = v;
 	char *p = s;
 	__nop();
 	for (; i < 9; i++)
@@ -180,7 +170,7 @@ void Hex8_ToText(u32 v, char *s)
 /* 0x403D0 - run clock, EEPROM 0x65 (mirror 0x4065), big-endian */
 void RunClock_Load(void)
 {
-	u8 b[4];
+	uint8_t b[4];
 	if (Eeprom_Read(b, 0x65, 4) && Eeprom_Read(b, 0x4065, 4))
 		return;
 	g_runClock.b[3] = b[0];
@@ -191,11 +181,11 @@ void RunClock_Load(void)
 
 /* 0x50A64 - lowest set bit of *mask (24 bits): clear it and return its number (1..24) + 24 * k;
  * 0 when none */
-u16 BitMask_PopLowest(u8 k, u32 *mask)
+uint16_t BitMask_PopLowest(uint8_t k, uint32_t *mask)
 {
-	u16 n = 0;
-	u32 m = 0;
-	u8 i = 0;
+	uint16_t n = 0;
+	uint32_t m = 0;
+	uint8_t i = 0;
 	m = *mask;
 	__nop();
 	for (; i < 24; i++) {
@@ -211,10 +201,10 @@ u16 BitMask_PopLowest(u8 k, u32 *mask)
 }
 
 /* 0x593DE - CRC-16/CCITT (poly 0x1021, init 0) */
-u16 Crc16Ccitt(const u8 *p, u32 n)
+uint16_t Crc16Ccitt(const uint8_t *p, uint32_t n)
 {
-	u16 crc = 0;
-	u8 i;
+	uint16_t crc = 0;
+	uint8_t i;
 	while (n--) {
 		crc ^= *p++ << 8;
 		for (i = 0; i < 8; i++) {
@@ -227,9 +217,8 @@ u16 Crc16Ccitt(const u8 *p, u32 n)
 	return crc;
 }
 
-
 /* 0x42F14 - write n bytes to the RTC chip (I2C 0xD0) from register reg on; 0 ok */
-u8 Rtc_WriteRegs(u8 *src, u8 reg, u8 n)
+uint8_t Rtc_WriteRegs(uint8_t *src, uint8_t reg, uint8_t n)
 {
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(0xD0) == 0 && I2cRtc_WriteByte(reg) == 0) {
@@ -244,12 +233,11 @@ u8 Rtc_WriteRegs(u8 *src, u8 reg, u8 n)
 	return 1;
 }
 
-
 /* 0x5009C - save the 24 hourly values, EEPROM 0xA0 + 2 * hour */
 void likely_Energy_SaveHourly(void)
 {
-	u8 b[2];
-	u8 i;
+	uint8_t b[2];
+	uint8_t i;
 	for (i = 0; i < 24; i++) {
 		b[0] = likely_g_energyHourly[i];
 		b[1] = (unsigned)likely_g_energyHourly[i] >> 8;
@@ -270,26 +258,25 @@ void PeakShave_Load(void)
 }
 
 /* 0x56B2A - 4-digit binary to BCD */
-void BinToBcd16(void *dst, const void *src)   /* both point to a u16 */
+void BinToBcd16(void *dst, const void *src)   /* both point to a uint16_t */
 {
-	union { u16 h; u32 w; } v = { 0 };
-	v.h = *(const u16 *)src;
-	u8 n = 4;
-	u8 sh = 0;
-	union { u16 h; u32 w; } r = { 0 };
+	union { uint16_t h; uint32_t w; } v = { 0 };
+	v.h = *(const uint16_t *)src;
+	uint8_t n = 4;
+	uint8_t sh = 0;
+	union { uint16_t h; uint32_t w; } r = { 0 };
 	while (n--) {
 		r.w |= (v.w % 10) << sh;
 		v.w = v.w / 10;
 		sh += 4;
 	}
-	*(u16 *)dst = r.h;
+	*(uint16_t *)dst = r.h;
 }
 
-
-/* 0x3FFCC - u16 at EEPROM 0x2E (mirror 0x402E): <= 500 or 0xAAAA (both unreadable -> 0xAAAA) */
+/* 0x3FFCC - uint16_t at EEPROM 0x2E (mirror 0x402E): <= 500 or 0xAAAA (both unreadable -> 0xAAAA) */
 void Ee_Load2E(void)
 {
-	u8 b[2];
+	uint8_t b[2];
 	if (Eeprom_Read(b, 0x2E, 2) && Eeprom_Read(b, 0x402E, 2)) {
 		g_sofarFc47Value = 0xAAAA;
 		return;
@@ -314,10 +301,10 @@ void Fc38Block_Load(void)
 	}
 }
 
-/* 0x40EE4 - u16 at EEPROM 0x71 (mirror 0x4071); nonzero sets g_stateFlags +4 bit 4 */
+/* 0x40EE4 - uint16_t at EEPROM 0x71 (mirror 0x4071); nonzero sets g_stateFlags +4 bit 4 */
 void CountryUnlock_Load(void)
 {
-	u8 b[2];
+	uint8_t b[2];
 	if (Eeprom_Read(b, 0x71, 2) && Eeprom_Read(b, 0x4071, 2))
 		return;
 	g_countryUnlockMin = (b[1] << 8) | b[0];
@@ -329,9 +316,9 @@ void CountryUnlock_Load(void)
 
 /* 0x4F8F8 - when ForceCharge_WindowLong allows it, save g_forceChargeStart / 23e at EEPROM 0x2020 / 0x2022;
  * 1 = not saved */
-u8 ForceChargeTime_Save(void)
+uint8_t ForceChargeTime_Save(void)
 {
-	u8 r = 0;
+	uint8_t r = 0;
 	if (ForceCharge_WindowLong()) {
 		g_forceChargeTimeEe.start = g_forceChargeStart;
 		g_forceChargeTimeEe.end = g_forceChargeEnd;
@@ -345,8 +332,7 @@ u8 ForceChargeTime_Save(void)
 	return r;
 }
 
-typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
-
+typedef struct { uint8_t sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 
 /* 0x3A324 - start a new block 1 (EEPROM 0x2228): zero, date stamp, checksum, save */
 void EnergyStats_ResetBlk1(void)
@@ -383,11 +369,10 @@ void EnergyStats_ResetBlk2(void)
 	Eeprom_Write(&g_energyStats[2], 0x6250, 0x28);
 }
 
-
 /* 0x400EC - CT/PV scale, EEPROM 0x130B (mirror 0x530B), 100..500, default 100 */
 void CtpvScale_Load(void)
 {
-	u8 b[2];
+	uint8_t b[2];
 	Eeprom_Read(b, 0x130B, 2);
 	g_ctpvScale = (b[1] << 8) | b[0];
 	if (g_ctpvScale < 100 || g_ctpvScale > 500) {
@@ -400,12 +385,11 @@ void CtpvScale_Load(void)
 	}
 }
 
-
 /* 0x3DECC - Modbus master: send "read holding registers" (FC 3) on RS485 (UART3) */
-void Rs485_SendReadRegs(u8 addr, u16 reg, u8 *buf, u8 n)
+void Rs485_SendReadRegs(uint8_t addr, uint16_t reg, uint8_t *buf, uint8_t n)
 {
-	u8 err;
-	u8 len = 0;
+	uint8_t err;
+	uint8_t len = 0;
 	unsigned int crc;
 	buf[len++] = addr;
 	buf[len++] = 3;
@@ -420,13 +404,12 @@ void Rs485_SendReadRegs(u8 addr, u16 reg, u8 *buf, u8 n)
 	Uart3_Send((void *)0x4009C000, buf, len);
 }
 
-
 /* 0x4030C - load the monthly values of this year up to this month (EEPROM 0x10E + 4 * m) */
 void likely_Energy_LoadMonthly(void)
 {
-	u8 b[4];
-	u32 i;
-	u8 month;
+	uint8_t b[4];
+	uint32_t i;
+	uint8_t month;
 	month = BcdToBin(g_clockBcd[5]);
 	if (month > 0 && month <= 12) {
 		for (i = 0; i < month; i++) {
@@ -441,9 +424,9 @@ void likely_Energy_LoadMonthly(void)
  * likely_g_pvEnergyHoursSum = sum of the hours already passed */
 void likely_Energy_LoadHourly(void)
 {
-	u8 b[2];
-	u32 i;
-	u8 hour;
+	uint8_t b[2];
+	uint32_t i;
+	uint8_t hour;
 	likely_g_pvEnergyHoursSum = 0;
 	hour = BcdToBin(g_clockBcd[2]);
 	if (hour < 24) {
@@ -457,23 +440,22 @@ void likely_Energy_LoadHourly(void)
 	}
 }
 
-
 /* 0x49CEC - add an event record (8 bytes to the RAM list, 10 bytes to the EEPROM ring at the
  * position EventRec_Addr maps 0x651 to); g_eventRingHead = ring index 99..0 */
-void EventLog_Add(u8 *rec)
+void EventLog_Add(uint8_t *rec)
 {
 	if (g_eventRingHead)
 		g_eventRingHead--;
 	else
 		g_eventRingHead = 99;
 	{
-		u8 *p = g_eventRecs + EventRec_Offset(0);
+		uint8_t *p = g_eventRecs + EventRec_Offset(0);
 		MemCopy16(p, rec, 8);
 	}
 	Eeprom_Write(&g_eventRingHead, 0x650, 1);
 	Eeprom_Write(&g_eventRingHead, 0x4650, 1);
 	{
-		u16 a;
+		uint16_t a;
 		a = EventRec_Addr(0x651);
 		Eeprom_Write(rec, a, 10);
 		a = EventRec_Addr(0x651) + 0x4000;
@@ -481,10 +463,9 @@ void EventLog_Add(u8 *rec)
 	}
 }
 
-
 /* 0x56514 - start the BMS firmware update unless the battery is in a state where it must not
  * (both values < 1800, flag +2 bit 1 set and +0x1E <= 500: returns 1) */
-u8 BatUpg_Start(void)
+uint8_t BatUpg_Start(void)
 {
 	int r = 1;
 	if (g_invStatus.x0c < 1800 && g_invStatus.x10 < 1800 && g_invStatus.fault1.f1
@@ -501,9 +482,8 @@ u8 BatUpg_Start(void)
 	return r;
 }
 
-
 /* 0x417AC - device info block (32 bytes) */
-void DeviceInfo_Fill(u8 *d)
+void DeviceInfo_Fill(uint8_t *d)
 {
 	d[0] = g_dspModelIdx >> 8;
 	d[1] = g_dspModelIdx;
@@ -526,9 +506,8 @@ void DeviceInfo_Fill(u8 *d)
 	d[0x1F] = g_versionDigits[3];
 }
 
-
 /* 0x579CC - set the RTC time from a BCD time (sec min hour wday day month year) */
-u8 Rtc_SetTime(u8 *t)
+uint8_t Rtc_SetTime(uint8_t *t)
 {
 	if (Rtc_ClearReg20())
 		return 1;
@@ -551,11 +530,10 @@ u8 Rtc_SetTime(u8 *t)
 	return 0;
 }
 
-
 /* 0x42E88 - read the RTC until two reads agree (10 tries); a valid time goes to the BCD clock */
-u8 Rtc_ReadClock(void)
+uint8_t Rtc_ReadClock(void)
 {
-	u8 n;
+	uint8_t n;
 	MemFill(g_rtcReadBuf, 0, 14);
 	Rtc_ReadRegs(g_rtcReadBuf, 0, 7);
 	n = 10;
@@ -580,11 +558,10 @@ u8 Rtc_ReadClock(void)
 #endif
 }
 
-
 /* 0x3D3D0 - CT calibration, EEPROM 0x13B1 (mirror 0x53B1), -500..500, default 0 */
 void CtCalib_Load(void)
 {
-	u8 b[2];
+	uint8_t b[2];
 	b[0] = g_ctCalib;
 	b[1] = (unsigned)g_ctCalib >> 8;
 	Eeprom_Read(b, 0x13B1, 2);
@@ -599,13 +576,12 @@ void CtCalib_Load(void)
 	}
 }
 
-
 /* 0x40490 - load the 20 yearly values (EEPROM 0x13F + 4 * y, through YearRec_Addr) */
 void likely_Energy_LoadYearly(void)
 {
-	u8 b[4];
-	u8 i;
-	u16 a;
+	uint8_t b[4];
+	uint8_t i;
+	uint16_t a;
 	Eeprom_Read(&g_yearRecIdx, 0x13E, 1);
 	if (g_yearRecIdx >= 20) {
 		Eeprom_Read(&g_yearRecIdx, 0x413E, 1);
@@ -623,7 +599,6 @@ void likely_Energy_LoadYearly(void)
 	}
 }
 
-
 /* 0x40CA8 - RS485 settings, EEPROM 0x1380 (mirror 0x5380): valid marker 0xA5 at [8] and a
  * known baud rate */
 void Rs485Cfg_Load(void)
@@ -638,12 +613,11 @@ void Rs485Cfg_Load(void)
 	}
 }
 
-
 /* 0x49968 - save the anti-reflux (export limit) settings, EEPROM 0x1301..0x1307 (+0x4000) */
 void AntiReflux_SaveAll(void)
 {
-	u8 a[2];
-	u8 h[2];
+	uint8_t a[2];
+	uint8_t h[2];
 	a[0] = g_antiRefluxPower;
 	a[1] = g_antiRefluxPower >> 8;
 	h[0] = g_hardRefluxPower;
@@ -660,7 +634,7 @@ void AntiReflux_SaveAll(void)
 	Eeprom_Write(&g_meterCtrl, 0x5307, 1);
 }
 
-typedef struct { u8 sec, min, hour, wday, day, month, year; } BcdTime7_t;
+typedef struct { uint8_t sec, min, hour, wday, day, month, year; } BcdTime7_t;
 
 /* 0x57904 - read the time from the RTC chip at I2C 0xA2 (PCF8563 layout, registers 2..8) */
 void Pcf8563_ReadTime(BcdTime7_t *out)
@@ -689,9 +663,6 @@ void Pcf8563_ReadTime(BcdTime7_t *out)
 	}
 	*out = t;
 }
-
-
-
 
 /* 0x3AC5C - Sofar's daily restart of the controller. Called by TIMER3_IRQHandler -> Timer3_Jobs
  * every 0.25 s, it evaluates every 600th call (150 s): outside 00:00..00:04, once per day
@@ -787,7 +758,6 @@ void DailyRestart_SaveFlags(void)
 }
 #endif
 
-
 /* 0x3A394 - after the year shift: start new blocks 2 (EEPROM 0x2250) and 3 (0x2278) */
 void maybe_EnergyStats_NewYear(void)
 {
@@ -820,7 +790,6 @@ void maybe_EnergyStats_NewYear(void)
 	Eeprom_Write(&g_energyStats[3], 0x6278, 0x28);
 }
 
-
 /* 0x3DF90 - load the energy calibration (EEPROM 0x13B3, backup 0x53B3); entries 0 and 7 must be
  * in 50..150 (percent), else load the defaults */
 void EnergyCalib_Load(void)
@@ -832,7 +801,6 @@ void EnergyCalib_Load(void)
 			EnergyCalib_Default();
 	}
 }
-
 
 /* 0x3D49C - load the anti-reflux settings (EEPROM 0x1301..0x1307, backup +0x4000); bad values
  * load the defaults (AntiReflux_Default).
@@ -876,8 +844,8 @@ void EnergyCalib_Load(void)
  *   - Nothing is written: a failed read of the EEPROM must not overwrite a good setting. */
 void AntiReflux_Load(void)
 {
-	u8 a[2];
-	u8 h[2];
+	uint8_t a[2];
+	uint8_t h[2];
 	Eeprom_Read(&g_meterCtrl, 0x1307, 1);
 	if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF) {   /* && : it was || in V3.60, always true */
 		Eeprom_Read(&g_meterCtrl, 0x5307, 1);
@@ -923,9 +891,9 @@ void AntiReflux_Load(void)
 /* 0x42D30 - read the RTC registers 0x20..0x22 twice; when they agree read the time until two
  * reads agree (10 tries) into the BCD clock; 0 = ok */
 /* NOT 1:1 (Rtc_ReadClockChecked): 3 bytes: the store of 0 to g_stateFlags +8 uses movs r1,#0 / ldr r0 / strb r1,[r0] instead of movs r0,#0 / ldr r1 / strb r0,[r1]; the next calls are void(void) and the function then sets r0 = 0 for its return (tools/deadregs.py SAFE) */
-u8 Rtc_ReadClockChecked(void)
+uint8_t Rtc_ReadClockChecked(void)
 {
-	u8 n;
+	uint8_t n;
 	MemFill(g_rtcReadBuf, 0, 14);
 	Rtc_ReadRegs(g_rtcReadBuf, 0x20, 3);
 	Rtc_ReadRegs(g_rtcReadBuf + 3, 0x20, 3);
@@ -956,16 +924,16 @@ u8 Rtc_ReadClockChecked(void)
  * rtcSyncCnt = 0 after a good read; 3 when all tries failed, so that the next Rtc_SyncEvery3
  * writes the clock back to the chip */
 /* NOT 1:1 (Rtc_LoadClock): 3 bytes: on the fail path the constant 3 goes to g_stateFlags +8 via movs r1,#3 / ldr r0 / strb r1,[r0] instead of movs r0,#3 / ldr r1 / strb r0,[r1]; the next instruction sets r0 = 1 and the return reads only r0 (tools/deadregs.py SAFE) */
-u8 Rtc_LoadClock(void)
+uint8_t Rtc_LoadClock(void)
 {
 	BcdTime8_t t2;
 	BcdTime8_t t;
-	u8 i = 0;
+	uint8_t i = 0;
 	while (i++ < 3) {
 		Pcf8563_ReadTime((BcdTime7_t *)&t);
 		t2 = t;
 		if (BcdTime_Invalid(&t2) == 0) {
-			MemCopy16(g_clockBcd, (u8 *)&t2, 7);
+			MemCopy16(g_clockBcd, (uint8_t *)&t2, 7);
 			g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
 			return g_stateFlags.rtcSyncCnt = 0;
 		}

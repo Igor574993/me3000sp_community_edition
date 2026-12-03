@@ -16,11 +16,6 @@
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
 #endif
 
-#define u8  uint8_t
-#define u16 uint16_t
-#define u32 uint32_t
-
-
 #define R g_lastReadings.r[k].v
 
 /* NO BIN MATCH, SAME EFFECT (maybe_EventCsv_Snapshot): register order of the sprintf vararg loads (arguments 5..8) differs; 8 bytes shorter */
@@ -31,9 +26,9 @@ int maybe_EventCsv_Snapshot(void)
 	char dir[28];
 	int k;                    /* also holds strlen(head) */
 	int res;
-	u8 i;
-	u8 fixed;
-	u8 len;
+	uint8_t i;
+	uint8_t fixed;
+	uint8_t len;
 
 	ME3K_COPY_LIT(path, "/2013/Event/Ev_13-01-01.csv");
 	ME3K_COPY_LIT(head, ",Vg,Fg,Io,Vbus,Vmid,Ibb,Vbat,Ibat,Tinv,Tbat,SOC,DCI,Ibcl,Ibdl\r\n");
@@ -99,7 +94,7 @@ int maybe_EventCsv_Snapshot(void)
 		res = f_write(&g_logFile, g_csvLine, g_csvLen, &g_fileBytesWritten);
 		if (res)
 			return res;
-		for (i = 0, k = g_lastReadings.idx; i < 4; i++, k = (u8)((g_lastReadings.idx + i) % 4)) {
+		for (i = 0, k = g_lastReadings.idx; i < 4; i++, k = (uint8_t)((g_lastReadings.idx + i) % 4)) {
 			if (!fixed && i != 3)
 				continue;
 			if (i == 0 || !fixed)
