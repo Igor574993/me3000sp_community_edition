@@ -16,6 +16,7 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -493,7 +494,6 @@ void EventLog_Add(u8 *rec)
 	}
 }
 
-extern struct { union { u16 w0; struct { u8 b0, b1; } b; } u0; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b2; u8 b3[9]; int16_t x0c; u16 x0e; int16_t x10; u8 b12[0xC]; u16 x1e; } g_invStatus;   /* 0x100014D6 */
 extern struct { u16 w0, w2, w4, w6, w8, wA, wC; } g_batUpgStatus;   /* 0x10005462 */
 extern struct { u8 b[0x36]; u8 b36; } g_bms;
 
@@ -502,8 +502,8 @@ extern struct { u8 b[0x36]; u8 b36; } g_bms;
 u8 BatUpg_Start(void)
 {
 	int r = 1;
-	if (g_invStatus.x0c < 1800 && g_invStatus.x10 < 1800 && g_invStatus.b2.f1
-	    && g_invStatus.x1e <= 500)
+	if (g_invStatus.x0c < 1800 && g_invStatus.x10 < 1800 && g_invStatus.fault1.f1
+	    && g_invStatus.gridV <= 500)
 		return 1;
 	g_bmsUpdateRunning = 1;
 	g_batUpgStatus.wA = 0;
@@ -749,7 +749,7 @@ void DailyRestart_Check(void)
 	g_dailyRestartTicks = 0;
 	if (g_clockBcd[2] != 0 || g_clockBcd[1] >= 5) {
 		if (g_dailyRestartDone == 0) {
-			if (g_invStatus.u0.w0 == 0 || g_invStatus.u0.w0 == 6 || g_invStatus.u0.w0 == 7) {
+			if (g_invStatus.state == 0 || g_invStatus.state == 6 || g_invStatus.state == 7) {
 #ifndef __CC_ARM
 				CE_DailyRestart_Request();   /* Community Edition: a task saves first, see above */
 #else
@@ -781,7 +781,7 @@ void DailyRestart_Check(void)
 /* the state test of the decision: 0 Wait, 6 Fault, 7 Permanent fault */
 int DailyRestart_StateOk(void)
 {
-	return g_invStatus.u0.w0 == 0 || g_invStatus.u0.w0 == 6 || g_invStatus.u0.w0 == 7;
+	return g_invStatus.state == 0 || g_invStatus.state == 6 || g_invStatus.state == 7;
 }
 
 /* serviceHold: an update or a service screen runs; an update restarts by itself (the original

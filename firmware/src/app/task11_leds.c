@@ -6,24 +6,12 @@
 #include "me3k_enums.h"
 #include "me3k/system.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);
 extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
 
-typedef struct
-{
-	uint16_t state;            /* +0x00 inverter state 0..7 */
-	uint16_t fault02;          /* +0x02 fault / alarm words: any bit -> fault LED on */
-	uint16_t fault04;
-	uint16_t fault06;
-	uint16_t fault08;
-	uint16_t fault0A;          /* +0x0A */
-	uint8_t  unk0C[0x36];
-	uint8_t  flags42;          /* +0x42 bits 1..3 = faults */
-	uint8_t  unk43[3];
-	uint16_t flags46;          /* +0x46 bits except 5 and 7 = faults */
-} LedStatusView_t;             /* 0x100014D6 */
 
 typedef struct
 {
@@ -34,7 +22,6 @@ typedef struct
 
 extern OS_EVENT        *g_semTask11;     /* 0x2007C034 */
 extern uint16_t         g_taskAlive[];   /* 0x10001668: one counter per task */
-extern LedStatusView_t  g_invStatus;   /* 0x100014D6 */
 extern LedBmsView_t     g_bms;
 
 #define LED_OFF    1
@@ -107,9 +94,9 @@ void Task11_Indicators(void *pdata)
 			g_ledMode2 = LED_OFF;
 			break;
 		}
-		if (g_invStatus.fault02 || g_invStatus.fault04 || g_invStatus.fault06 ||
-		    g_invStatus.fault08 || g_invStatus.fault0A || (g_invStatus.flags42 & 0x0E) ||
-		    (g_invStatus.flags46 & 0xFF5F) || g_bms.fault2A || !g_sysFlags.b0.dspReady)
+		if (g_invStatus.fault1.w || g_invStatus.fault2 || g_invStatus.fault3 ||
+		    g_invStatus.fault4 || g_invStatus.fault5 || (g_invStatus.alerts.byte & 0x0E) ||
+		    (g_invStatus.armFaults.w & 0xFF5F) || g_bms.fault2A || !g_sysFlags.b0.dspReady)
 		{
 			g_ledMode2 = LED_ON;
 		}

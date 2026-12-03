@@ -10,10 +10,10 @@
 #include "me3k/util.h"
 #include "me3k/settings.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8 uint8_t
 
-extern struct { uint16_t state; u8 b2[0x3E]; uint16_t x40; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_bcdScratch[2], g_rtcReadBuf[2];   /* 0x10000E28 0x10000E38 */
 extern u8 g_dspParam39;   /* 0x2007C18C */
 extern const char *g_txtStatusMsgs[][10], *g_txtEps[][10];   /* 0x2007DFC0 0x2007DB38 */
@@ -36,11 +36,11 @@ void Home_DrawStatus(void)
 	}
 	switch (g_invStatus.state) {
 	case INVSTATE_STANDBY:
-		if (g_invStatus.x40 == 0) {
+		if (g_invStatus.wait == 0) {
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[1][g_language], 0);
 		} else {
-			g_bcdScratch[0] = g_invStatus.x40;
-			g_bcdScratch[1] = g_invStatus.x40 >> 8;
+			g_bcdScratch[0] = g_invStatus.wait;
+			g_bcdScratch[1] = g_invStatus.wait >> 8;
 			BinToBcd16(g_rtcReadBuf, g_bcdScratch);
 			sprintf(buf, "%s", g_txtEps[2][g_language]);
 			for (i = 0; i < 26; i++) {

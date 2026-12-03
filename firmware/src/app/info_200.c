@@ -10,25 +10,13 @@
 #include "me3k/util.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
 
-typedef struct {
-	u8 b0[0x18];
-	s16 f18;          /* +0x18 */
-	u8 b1a[2];
-	u16 f1c;          /* +0x1C */
-	u16 f1e;          /* +0x1E */
-	u16 f20;          /* +0x20 */
-	u8 b22[0x38];
-	s16 f5a;          /* +0x5A */
-	u8 b5c[2];
-	s16 f5e;          /* +0x5E */
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 
 /* 0x201E0 - |f5a| in kW at (4, 2) */
 void Info_DrawKwAbsF5a(void)
@@ -37,10 +25,10 @@ void Info_DrawKwAbsF5a(void)
 	u8 row, col;
 	row = 2;
 	col = 4;
-	if (g_invStatus.f5a >= 0)
-		v = g_invStatus.f5a;
+	if (g_invStatus.pvPower >= 0)
+		v = g_invStatus.pvPower;
 	else
-		v = -g_invStatus.f5a;
+		v = -g_invStatus.pvPower;
 	g_numEdit.max = 999;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 2;
@@ -61,8 +49,8 @@ void Info_DrawKwPosF5e(void)
 	u8 row, col;
 	row = 5;
 	col = 0x11;
-	if (g_invStatus.f5e >= 0)
-		v = g_invStatus.f5e;
+	if (g_invStatus.loadPower >= 0)
+		v = g_invStatus.loadPower;
 	else
 		v = 0;
 	g_numEdit.max = 999;
@@ -122,7 +110,7 @@ void Info_DrawPctLine(void)
 /* 0x208C0 - "dd.dd" + 0x19 0x45 (Hz) from f1c */
 void Info_DrawHzF1c(void)
 {
-	BinToBcd16(g_bcdScratch, &g_invStatus.f1c);
+	BinToBcd16(g_bcdScratch, &g_invStatus.gridFreq);
 	LCD_DrawText(0, g_msgRow, g_unk_2007ded0[g_language], 0);
 	LCD_PutGlyph(0x13, g_msgRow, HI(g_bcdScratch[1]));
 	LCD_PutGlyph(0x14, g_msgRow, g_bcdScratch[1] & 0xF);
@@ -137,7 +125,7 @@ void Info_DrawHzF1c(void)
 /* 0x20968 - "dd.dd" + unit 0x12 from f20 */
 void Info_DrawF20(void)
 {
-	BinToBcd16(g_bcdScratch, &g_invStatus.f20);
+	BinToBcd16(g_bcdScratch, &g_invStatus.gridI);
 	LCD_DrawText(0, g_msgRow, g_unk_2007dea8[g_language], 0);
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
@@ -156,10 +144,10 @@ void Info_DrawKwAbsF18(void)
 	u8 row, col;
 	row = 2;
 	col = 0x11;
-	if (g_invStatus.f18 >= 0)
-		v = g_invStatus.f18;
+	if (g_invStatus.gridPower >= 0)
+		v = g_invStatus.gridPower;
 	else
-		v = -g_invStatus.f18;
+		v = -g_invStatus.gridPower;
 	g_numEdit.max = 999;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 2;
@@ -176,7 +164,7 @@ void Info_DrawKwAbsF18(void)
 /* 0x20A7C - "ddd.d%" line from f1e */
 void Info_DrawPctF1e(void)
 {
-	BinToBcd16(g_bcdScratch, &g_invStatus.f1e);
+	BinToBcd16(g_bcdScratch, &g_invStatus.gridV);
 	LCD_DrawText(0, g_msgRow, g_unk_2007de80[g_language], 0);
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));

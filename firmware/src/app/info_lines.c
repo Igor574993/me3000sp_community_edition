@@ -6,21 +6,13 @@
 #include "me3k/util.h"
 #include "me3k/battery.h"
 #include "me3k/settings.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
 
-typedef struct {
-	u8 b0[0x36];
-	s16 f36;          /* +0x36 */
-	u8 b38[0x18];
-	s16 f50;          /* +0x50 */
-	u8 b52[0x0A];
-	s16 f5c;          /* +0x5C */
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 extern const char *g_txtStatusMsgs[];   /* 0x2007DFC0 */
 
@@ -33,10 +25,10 @@ void Info_DrawF5c(void)
 	u8 col, row;
 	row = 5;
 	col = 4;
-	if (g_invStatus.f5c >= 0)
-		v = g_invStatus.f5c;
+	if (g_invStatus.invPower >= 0)
+		v = g_invStatus.invPower;
 	else
-		v = -g_invStatus.f5c;
+		v = -g_invStatus.invPower;
 	v = v / 10;
 	BinToBcd16(g_bcdScratch, &v);
 	LCD_PutGlyph(col++, row, g_bcdScratch[1] & 0xF);
@@ -66,10 +58,10 @@ void Info_DrawF5c(void)
 void Info_DrawF50Pos(void)
 {
 	u16 v;
-	if (g_invStatus.f50 < 0)
+	if (g_invStatus.battI < 0)
 		v = 0;
 	else
-		v = g_invStatus.f50;
+		v = g_invStatus.battI;
 #define TEXT g_unk_2007df48
 	LINE_DD_DD(v)
 #undef TEXT
@@ -79,8 +71,8 @@ void Info_DrawF50Pos(void)
 void Info_DrawF50Neg(void)
 {
 	u16 v;
-	if (g_invStatus.f50 < 0)
-		v = -g_invStatus.f50;
+	if (g_invStatus.battI < 0)
+		v = -g_invStatus.battI;
 	else
 		v = 0;
 #define TEXT g_unk_2007df70
@@ -92,15 +84,15 @@ void Info_DrawF50Neg(void)
 void Info_DrawTempF36(void)
 {
 	u16 v;
-	if (g_invStatus.f36 < 0)
-		v = -g_invStatus.f36;
+	if (g_invStatus.battTempC < 0)
+		v = -g_invStatus.battTempC;
 	else
-		v = g_invStatus.f36;
+		v = g_invStatus.battTempC;
 	if (v > 99)
 		v = 99;
 	BinToBcd16(g_bcdScratch, &v);
 	LCD_DrawText(0, g_msgRow, g_unk_2007df98[g_language], 0);
-	if (g_invStatus.f36 < 0)
+	if (g_invStatus.battTempC < 0)
 		LCD_PutGlyph(0x15, g_msgRow, 0x0B);
 	LCD_PutGlyph(0x16, g_msgRow, HI(g_bcdScratch[0]));
 	LCD_PutGlyph(0x17, g_msgRow, g_bcdScratch[0] & 0xF);
@@ -111,7 +103,7 @@ void Info_DrawTempF36(void)
 /* 0x1FA98 - "ddd.d%" (the line only with g_menuSel == 1) */
 void Info_DrawPctSel1(void)
 {
-	BinToBcd16(g_bcdScratch, &g_unk_1000152c);
+	BinToBcd16(g_bcdScratch, &g_invStatus.battV);
 	LCD_DrawText(0, g_msgRow, g_unk_2007def8[g_language], 0);
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
@@ -129,7 +121,7 @@ void Info_DrawPctSel1(void)
 /* 0x1FB5C - battery SOC "1dd" + '%' (0x49) */
 void Info_DrawSoc(void)
 {
-	BinToBcd16(g_bcdScratch, &g_battSocMin);
+	BinToBcd16(g_bcdScratch, &g_invStatus.soc);
 	LCD_DrawText(0, g_msgRow, g_txtStatusMsgs[g_language], 0);
 	if (g_bcdScratch[1])
 		LCD_PutGlyph(0x16, g_msgRow, 1);

@@ -6,6 +6,7 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/energy.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -81,17 +82,9 @@ typedef struct
 	uint8_t  x40[4];         /* +0x40  0x359 bytes 0..3 */
 } BmsView0_t;
 
-typedef struct
-{
-	uint8_t  unk00[0x36];
-	int16_t  battTempC;      /* +0x36 */
-	uint8_t  unk38[0x20];
-	uint16_t battSoc;        /* +0x58 */
-} StatusView0_t;
 
 extern PylonCan0_t   g_pylonCan;
 extern BmsView0_t    g_bms;
-extern StatusView0_t g_invStatus;   /* 0x100014D6 */
 extern char          g_bmsMfrName[9];
 extern u8 g_clockBcd[7];         /* 0x2007C0A6 BCD clock: +1 minute, +2 hour */
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
@@ -161,7 +154,7 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 		break;
 	case 0x355:
 		g_pylonCan.soc = m.d0[0] | (m.d0[1] << 8);
-		g_invStatus.battSoc = g_pylonCan.soc;
+		g_invStatus.soc = g_pylonCan.soc;
 		if (m.len > 2)
 			g_bms.soh = m.d0[2] | (m.d0[3] << 8);
 		g_bms.x3e = m.d4[2] | (m.d4[3] << 8);

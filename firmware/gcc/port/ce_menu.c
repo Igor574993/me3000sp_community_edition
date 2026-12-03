@@ -32,6 +32,7 @@
 #include "me3k/ui.h"
 #include "me3k/battery.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 #define MAIN_LINES_ORIG 5
 
@@ -1719,7 +1720,7 @@ void CE_Prot_Clamp(void)
 }
 
 /* -- on the home screen (power flow page): see "the home screen while the battery is held" below -- */
-extern struct { uint16_t state; uint8_t pad[0x3E]; uint16_t wait; } g_invStatus;   /* state 0 = standby; wait != 0: the
+   /* state 0 = standby; wait != 0: the
                                                  original shows a countdown there */
 
 int CE_InEps(void)

@@ -15,6 +15,7 @@
 #include "me3k/modbus.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -34,7 +35,6 @@ typedef struct { Fn_t ok, back, up, down; const char *text; } MenuLine_t;
 extern MenuLine_t g_menu[64];
 extern struct { u8 depth; u8 sel[10]; } g_navSel;
 extern struct { u8 depth; Fn_t scr[10]; } g_navScr;
-extern struct { u8 b[0x32]; u16 w32; } g_invStatus;   /* 0x100014D6 */
 extern struct { u16 w[8]; } g_taskAlive;
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
 extern u8 g_fwUpdatePending;                  /* 0x2007E15C firmware update pending */
@@ -67,7 +67,7 @@ void Task06_InternalLink(void *pdata)
 	g_sysFlags.b1.reqDone = 1;
 	g_uiPeriodicFn = 0;
 	maybe_g_uiPeriodicFnPrev = 0;
-	g_invStatus.w32 = 0;
+	g_invStatus.pvToday = 0;
 	MbInfoRegs_Clear();
 	LCD_Reset();
 	Settings_LoadAll();

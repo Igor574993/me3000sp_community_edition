@@ -5,13 +5,13 @@
 #include "me3k/util.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 void __svc(0) OS_Svc(int op);
-extern struct { u8 b[0x1C]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
 extern u8 likely_g_autoTestFreqLimits[32];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
 
@@ -71,8 +71,8 @@ void AutoTest_Run(void)
 		}
 	}
 	ILink_Exchange();
-	g_autoTestGridV = g_invStatus.w1e;
-	g_autoTestGridF = g_invStatus.w1c;
+	g_autoTestGridV = g_invStatus.gridV;
+	g_autoTestGridF = g_invStatus.gridFreq;
 	r = DspParam_Read(0x31, likely_g_autoTestVoltLimits);
 	if (r) {
 		AutoTest_RunKeys();
@@ -93,7 +93,7 @@ void AutoTest_Run(void)
 	likely_g_at81uS1Value = likely_g_autoTestFreqLimits[10] << 8 | likely_g_autoTestFreqLimits[11];
 	likely_g_at81uS2Value = likely_g_autoTestFreqLimits[14] << 8 | likely_g_autoTestFreqLimits[15];
 	likely_g_at81uS2bValue = likely_g_autoTestFreqLimits[14] << 8 | likely_g_autoTestFreqLimits[15];
-	g_autoTestVoltStep = g_invStatus.w1e / 20;
+	g_autoTestVoltStep = g_invStatus.gridV / 20;
 	g_autoTestFreqStep = 10;
 	g_autoTestTimer = 0;
 	g_stateFlags.b7.f2 = 0;

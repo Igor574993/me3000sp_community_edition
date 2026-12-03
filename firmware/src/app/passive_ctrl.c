@@ -9,6 +9,7 @@
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 typedef struct
 {
@@ -37,21 +38,8 @@ typedef struct
 
 /* Status block at 0x100014D6. The Modbus handlers read byte +0x42 whole (>> 4 = state);
  * here its top bits are bit-fields. */
-typedef struct
-{
-	uint8_t unk00[0x42];
-	uint8_t s0 : 1;
-	uint8_t s1 : 1;
-	uint8_t s2 : 1;
-	uint8_t s3 : 1;
-	uint8_t s4 : 1;
-	uint8_t s5 : 1;
-	uint8_t chargeBlocked : 1;     /* bit 6 */
-	uint8_t dischargeBlocked : 1;  /* bit 7 */
-} StatusBlock_t;
 
 extern PassiveCtrl_t g_passive;          /* 0x2007C278 */
-extern StatusBlock_t g_invStatus;     /* 0x100014D6 */
 /* Signedness read from the code: armcc extracts the high byte of a signed 16-bit value with LSR
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
 extern int16_t       g_dspPowerOffsetW;   /* 0x2007C1E6 */
@@ -122,7 +110,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		break;
 	case SOFAR_FN_DISCHARGE:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
-		if (g_invStatus.dischargeBlocked || g_sysFlags.b2.dischargeBlocked
+		if (g_invStatus.alerts.dischargeBlocked || g_sysFlags.b2.dischargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW
 		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
 		{
@@ -140,7 +128,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		break;
 	case SOFAR_FN_CHARGE:     /* charge; BUSY while it is not possible, the mode is taken over anyway */
-		if (g_invStatus.chargeBlocked
+		if (g_invStatus.alerts.chargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH
 		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
 		{

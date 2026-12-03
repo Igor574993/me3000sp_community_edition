@@ -1153,10 +1153,10 @@
 0x5A124 auchCRCHi data   # Modbus CRC high-byte table (const, flash)
 0x5A224 auchCRCLo data   # Modbus CRC low-byte table (const, flash)
 0x2007C186 g_oemTrina data   # u8 1 when g_productSN[0] == 'T' (4-line battery list AMASS/Trinabess/LG/Alpha)
-0x100014D6 g_invStatus data   # inverter status block from the DSP link (+0x00.. copy of info regs 0x200.., +0x42 state byte, +0x46 fault bits, +0x32 PV energy today)
+0x100014D6 g_invStatus data   # InvStatus_t, include/me3k/inv_status.h; every member: docs/inv_status.md
 0x1000043C g_storageMode data   # work mode (EEPROM 0x3E): 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; must be 3 (Passive) for remote commands except 0x104/0x2201
 0x2007C14A g_sysFlags_2007c14a data   # = g_sysFlags byte 2 (forcedCharge bit 5, dischargeBlocked bit 6); not used in the source
-0x10001518 g_stateByte_10001518 data   # = g_unk_100014d6[0x42]; bit7 blocks discharge, bit6 blocks charge; >>4 sent in FC42/49 replies
+0x10001518 g_stateByte_10001518 data   # = g_invStatus.alerts (reg 0x22B); bit 7 dischargeBlocked, bit 6 chargeBlocked
 0x2007C279 g_passiveMode data   # 0 standby, 1 discharge, 2 charge, 3 auto, 4 power set-points
 0x2007C27A g_passivePowerW data   # int16 charge/discharge power, 0..3000 W (out of range -> 3000)
 0x2007C27C g_autoOffsetW data   # int16 auto-mode offset, |v| < 10000 (cmd 0x103)
@@ -1240,11 +1240,11 @@
 0x2007F49C g_bms data   # 1 = Pylontech RS485 on UART2 (115200); 0,2..5 via function pointer 0x2007F5A0 (likely CAN); 6 = other UART2 protocol
 0x2007C1BA g_pylonPollStep data   # 0..7: even = 0x42, odd = 0x92, battery = step >> 1 (max 4 modules)
 0x2007C150 g_bmsCommLost data   # likely: cleared by every valid Pylontech reply
-0x1000150C g_battTempC data   # (raw K*10 - 2731) / 10 from battery 0; copied to Modbus reg 0x211
+0x1000150C g_battTempC data   # = g_invStatus.battTempC (raw K*10 - 2731) / 10 from battery 0
 0x2007F4C8 g_battCurrent data   # battery 0 current * 10 (0.01 A)
 0x2007F4CA g_battVoltage data   # battery 0 voltage / 100 (0.1 V)
-0x10001536 g_battCycles data   # battery 0 cycle count
-0x1000152E g_battSocMin data   # minimum SOC over responding modules
+0x10001536 g_battCycles data   # = g_invStatus.battCycles (battery 0)
+0x1000152E g_battSocMin data   # = g_invStatus.soc (minimum SOC over responding modules for BMS types)
 0x2007F0F8 g_uart2Ring data   # UartRing_t: 4 x u32 indices, 2 x 256-byte buffers (zeroed by Uart2_Setup)
 0x5A0EE g_hexDigits data   # "0123456789ABCDEF"
 0x100003FE g_uart2TxIntStat data   # NXP example TxIntStat for UART2
@@ -1682,7 +1682,7 @@
 0x100003FD g_eventListView data   # event list view (0 / 1)
 0x2007D408 g_txtEventHeader data   # "EventID   TrigTime"
 0x2007F0E8 g_dateGlyphs data   # date glyph line of an event record
-0x1000152C g_unk_1000152c data
+0x1000152C g_unk_1000152c data   # = g_invStatus.battV
 0x2007DEF8 g_unk_2007def8 data
 0x2007DF48 g_unk_2007df48 data
 0x2007DF70 g_unk_2007df70 data

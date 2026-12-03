@@ -8,6 +8,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8 uint8_t
 
@@ -24,7 +25,6 @@ typedef struct {
 } GPIO_T;
 #define GPIO0 ((GPIO_T *)0x2009C000)
 
-extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
 
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */
 void Menu_StartBmsUpdate(void)
@@ -41,17 +41,17 @@ void Menu_StartBmsUpdate(void)
 		res = f_opendir(&dir, "0:/");
 		if (res != 0 || Sd_ReadCsd() != 0)
 		{
-			g_invStatus.b46.sdFault = 1;
+			g_invStatus.armFaults.sdFault = 1;
 			Sd_Mount();
 		}
 		else
 		{
-			g_invStatus.b46.sdFault = 0;
+			g_invStatus.armFaults.sdFault = 0;
 			break;
 		}
 	}
 	SoftDelay(50);
-	if (g_invStatus.b46.sdFault)
+	if (g_invStatus.armFaults.sdFault)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
 		return;

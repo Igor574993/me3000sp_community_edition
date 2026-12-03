@@ -15,6 +15,7 @@
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -31,7 +32,6 @@ extern OS_EVENT *g_semTask08, *g_semTask11, *g_semTask06, *g_mtx1;
 extern struct { u16 w[8]; } g_taskAlive;
 extern u8 g_productSN[14];
 extern u8 g_clockBcd[7], likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
-extern struct { u16 state; u8 b[0x44]; struct { u8 f0 : 5; u8 rtcRetry : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
 extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
 extern u8 g_fwUpdatePending;   /* 0x2007E15C */
 
@@ -68,9 +68,9 @@ void Task08_Supervisor(void *pdata)
 				maybe_Rtc_Init();
 			}
 		}
-		if (g_invStatus.b46.rtcRetry) {
+		if (g_invStatus.armFaults.rtcFault) {
 			if (err != OS_TIMEOUT) {
-				g_invStatus.b46.rtcRetry = 0;
+				g_invStatus.armFaults.rtcFault = 0;
 				if (g_rtcType == 0)
 					Rtc_WriteClock();
 				else if (g_rtcType == 1)
@@ -89,7 +89,7 @@ void Task08_Supervisor(void *pdata)
 				SoftDelay(100);
 				maybe_Rtc_Init();
 			}
-			g_invStatus.b46.rtcRetry = 1;
+			g_invStatus.armFaults.rtcFault = 1;
 			tmo = 100;
 		}
 		DspCmdQueue_Run();

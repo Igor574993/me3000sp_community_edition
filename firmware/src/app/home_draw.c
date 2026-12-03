@@ -9,10 +9,10 @@
 #include "me3k/modbus.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8 uint8_t
 
-extern struct { uint16_t state; u8 b2[0x16]; int16_t x18; u8 b1a[0x36]; int16_t x50; } g_invStatus;   /* 0x100014D6 */
 
 void Home_Draw(void)
 {
@@ -30,7 +30,7 @@ void Home_Draw(void)
 	if (g_menuSel == 0) {
 		Info_DrawLevelIcon();
 		if (g_stateFlags.b2.blink) {
-			if (g_invStatus.x50 >= 0) {
+			if (g_invStatus.battI >= 0) {
 				LCD_Icon640CE(0x0E, 0x6B, 1);
 				LCD_Icon640CE(0x19, 0x6B, 0);
 			} else {
@@ -39,7 +39,7 @@ void Home_Draw(void)
 			}
 			LCD_Icon640D5(0x0E, 0x35, 0);
 			LCD_Icon640D5(0x19, 0x35, 1);
-			if (g_invStatus.x18 >= 0) {
+			if (g_invStatus.gridPower >= 0) {
 				LCD_Icon640D5(0x36, 0x35, 0);
 				LCD_Icon640D5(0x42, 0x35, 1);
 			} else {
@@ -50,7 +50,7 @@ void Home_Draw(void)
 			LCD_Icon640D5(0x42, 0x6B, 1);
 			g_stateFlags.b2.blink = 0;
 		} else {
-			if (g_invStatus.x50 >= 0) {
+			if (g_invStatus.battI >= 0) {
 				LCD_Icon640CE(0x0E, 0x6B, 0);
 				LCD_Icon640CE(0x19, 0x6B, 1);
 			} else {
@@ -59,7 +59,7 @@ void Home_Draw(void)
 			}
 			LCD_Icon640D5(0x19, 0x35, 0);
 			LCD_Icon640D5(0x0E, 0x35, 1);
-			if (g_invStatus.x18 >= 0) {
+			if (g_invStatus.gridPower >= 0) {
 				LCD_Icon640D5(0x36, 0x35, 1);
 				LCD_Icon640D5(0x42, 0x35, 0);
 			} else {

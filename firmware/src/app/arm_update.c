@@ -13,6 +13,7 @@
 #include "me3k/util.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8 uint8_t
 
@@ -29,7 +30,6 @@ typedef struct {
 } GPIO_T;
 #define GPIO0 ((GPIO_T *)0x2009C000)
 
-extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
 
 
 typedef struct { uint32_t w[0x228 / 4]; } FIL_t;   /* FatFs FIL */
@@ -46,14 +46,14 @@ void ArmUpdate_Start(void)
 	g_stateFlags.b5.serviceHold = 1;
 	LCD_Clear();
 	g_msgRow = 2;
-	while (g_invStatus.b46.sdFault && tries++ <= 3)
+	while (g_invStatus.armFaults.sdFault && tries++ <= 3)
 	{
 		SD_Init();
 		SoftDelay(1);
 		Sd_ReadCsd();
 	}
 	SoftDelay(5);
-	if (g_invStatus.b46.sdFault)
+	if (g_invStatus.armFaults.sdFault)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
 		return;

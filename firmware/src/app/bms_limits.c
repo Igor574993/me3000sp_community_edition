@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"
+#include "me3k/inv_status.h"
 
 /* Bms_SetCurrentLimits: apply BMS charge/discharge current requests (0.01 A units). Each call
  * moves the active limit at most 10 A (1000) towards the request, then caps it at the configured
@@ -55,17 +56,8 @@ typedef struct
 	int16_t  tempC;          /* +0x32 */
 } BmsView3_t;
 
-typedef struct
-{
-	uint16_t state;          /* +0x00 */
-	uint8_t  unk02[0x34];
-	int16_t  battTempC;      /* +0x36 */
-	uint8_t  unk38[0x20];
-	uint16_t battSoc;        /* +0x58 */
-} Status3View_t;
 
 extern BmsView3_t    g_bms;
-extern Status3View_t g_invStatus;   /* 0x100014D6 */
 
 
 /* 0x000345E8 */
@@ -170,7 +162,7 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 		v = m.d0[0] * 4 / 10;
 		if (g_bms.perm.f.chgOk && g_invStatus.state == INVSTATE_CHARGE && v >= 100)
 			v = 99;
-		g_invStatus.battSoc = v;
+		g_invStatus.soc = v;
 		v = m.d0[1] << 8 | m.d0[2];
 		g_bms.voltage = v / 5;
 		v = m.d0[3] << 8 | m.d4[0];

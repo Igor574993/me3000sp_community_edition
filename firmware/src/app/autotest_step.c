@@ -14,6 +14,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/as_built.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 #define u8  uint8_t
@@ -22,7 +23,6 @@ ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* b
 
 void __svc(0) OS_Svc(int op);
 typedef void (*Fn_t)(void);
-extern struct { u16 w0; u8 b[0x1A]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
 extern struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } g_dspTripFlags;   /* 0x100014CC trip flags from the DSP */
 extern u8 likely_g_autoTestFreqLimits[32];   /* 0x10000DC8 0x10000DE8 0x10005DF0 */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
@@ -61,12 +61,12 @@ void AutoTest_Step(void)
 		param = 0;
 		g_autoTestDir = 1;
 	} else if (g_autoTestStep == 1) {
-		if (likely_g_at59S1Value - g_invStatus.w1e > g_autoTestVoltStep) {
+		if (likely_g_at59S1Value - g_invStatus.gridV > g_autoTestVoltStep) {
 			likely_g_at59S1Value = likely_g_at59S1Value - g_autoTestVoltStep;
-		} else if (likely_g_at59S1Value - g_invStatus.w1e > 10) {
+		} else if (likely_g_at59S1Value - g_invStatus.gridV > 10) {
 			likely_g_at59S1Value -= 8;
 		} else {
-			likely_g_at59S1Value = g_invStatus.w1e - 5;
+			likely_g_at59S1Value = g_invStatus.gridV - 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestVoltLimits, 32);
@@ -82,12 +82,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTesting59S1, 0);
 		}
 	} else if (g_autoTestStep == 3) {
-		if (likely_g_at59S2Value - g_invStatus.w1e > g_autoTestVoltStep) {
+		if (likely_g_at59S2Value - g_invStatus.gridV > g_autoTestVoltStep) {
 			likely_g_at59S2Value = likely_g_at59S2Value - g_autoTestVoltStep;
-		} else if (likely_g_at59S2Value - g_invStatus.w1e > 10) {
+		} else if (likely_g_at59S2Value - g_invStatus.gridV > 10) {
 			likely_g_at59S2Value -= 8;
 		} else {
-			likely_g_at59S2Value = g_invStatus.w1e - 5;
+			likely_g_at59S2Value = g_invStatus.gridV - 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestVoltLimits, 32);
@@ -103,12 +103,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest59S2, 0);
 		}
 	} else if (g_autoTestStep == 5) {
-		if (g_invStatus.w1e - likely_g_at27S1Value > g_autoTestVoltStep) {
+		if (g_invStatus.gridV - likely_g_at27S1Value > g_autoTestVoltStep) {
 			likely_g_at27S1Value = likely_g_at27S1Value + g_autoTestVoltStep;
-		} else if (g_invStatus.w1e - likely_g_at27S1Value > 10) {
+		} else if (g_invStatus.gridV - likely_g_at27S1Value > 10) {
 			likely_g_at27S1Value += 8;
 		} else {
-			likely_g_at27S1Value = g_invStatus.w1e + 5;
+			likely_g_at27S1Value = g_invStatus.gridV + 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestVoltLimits, 32);
@@ -124,12 +124,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest27S1, 0);
 		}
 	} else if (g_autoTestStep == 7) {
-		if (g_invStatus.w1e - likely_g_at27S2Value > g_autoTestVoltStep) {
+		if (g_invStatus.gridV - likely_g_at27S2Value > g_autoTestVoltStep) {
 			likely_g_at27S2Value = likely_g_at27S2Value + g_autoTestVoltStep;
-		} else if (g_invStatus.w1e - likely_g_at27S2Value > 10) {
+		} else if (g_invStatus.gridV - likely_g_at27S2Value > 10) {
 			likely_g_at27S2Value += 8;
 		} else {
-			likely_g_at27S2Value = g_invStatus.w1e + 5;
+			likely_g_at27S2Value = g_invStatus.gridV + 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestVoltLimits, 32);
@@ -145,12 +145,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest27S2, 0);
 		}
 	} else if (g_autoTestStep == 9) {
-		if (likely_g_at81oS1Value - g_invStatus.w1c > g_autoTestFreqStep) {
+		if (likely_g_at81oS1Value - g_invStatus.gridFreq > g_autoTestFreqStep) {
 			likely_g_at81oS1Value = likely_g_at81oS1Value - g_autoTestFreqStep;
-		} else if (likely_g_at81oS1Value - g_invStatus.w1c > 3) {
+		} else if (likely_g_at81oS1Value - g_invStatus.gridFreq > 3) {
 			likely_g_at81oS1Value -= 2;
 		} else {
-			likely_g_at81oS1Value = g_invStatus.w1c - 5;
+			likely_g_at81oS1Value = g_invStatus.gridFreq - 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestFreqLimits, 32);
@@ -166,12 +166,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest81oS1, 0);
 		}
 	} else if (g_autoTestStep == 11) {
-		if (likely_g_at81oS2Value - g_invStatus.w1c > g_autoTestFreqStep) {
+		if (likely_g_at81oS2Value - g_invStatus.gridFreq > g_autoTestFreqStep) {
 			likely_g_at81oS2Value = likely_g_at81oS2Value - g_autoTestFreqStep;
-		} else if (likely_g_at81oS2Value - g_invStatus.w1c > 3) {
+		} else if (likely_g_at81oS2Value - g_invStatus.gridFreq > 3) {
 			likely_g_at81oS2Value -= 2;
 		} else {
-			likely_g_at81oS2Value = g_invStatus.w1c - 5;
+			likely_g_at81oS2Value = g_invStatus.gridFreq - 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestFreqLimits, 32);
@@ -187,12 +187,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest81oS2, 0);
 		}
 	} else if (g_autoTestStep == 13) {
-		if (likely_g_at81oS2bValue - g_invStatus.w1c > g_autoTestFreqStep) {
+		if (likely_g_at81oS2bValue - g_invStatus.gridFreq > g_autoTestFreqStep) {
 			likely_g_at81oS2bValue = likely_g_at81oS2bValue - g_autoTestFreqStep;
-		} else if (likely_g_at81oS2bValue - g_invStatus.w1c > 3) {
+		} else if (likely_g_at81oS2bValue - g_invStatus.gridFreq > 3) {
 			likely_g_at81oS2bValue -= 2;
 		} else {
-			likely_g_at81oS2bValue = g_invStatus.w1c - 5;
+			likely_g_at81oS2bValue = g_invStatus.gridFreq - 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestFreqLimits, 32);
@@ -208,12 +208,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest81oS2, 0);
 		}
 	} else if (g_autoTestStep == 15) {
-		if (g_invStatus.w1c - likely_g_at81uS1Value > g_autoTestFreqStep) {
+		if (g_invStatus.gridFreq - likely_g_at81uS1Value > g_autoTestFreqStep) {
 			likely_g_at81uS1Value = likely_g_at81uS1Value + g_autoTestFreqStep;
-		} else if (g_invStatus.w1c - likely_g_at81uS1Value > 3) {
+		} else if (g_invStatus.gridFreq - likely_g_at81uS1Value > 3) {
 			likely_g_at81uS1Value += 2;
 		} else {
-			likely_g_at81uS1Value = g_invStatus.w1c + 5;
+			likely_g_at81uS1Value = g_invStatus.gridFreq + 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestFreqLimits, 32);
@@ -229,12 +229,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest81uS1, 0);
 		}
 	} else if (g_autoTestStep == 17) {
-		if (g_invStatus.w1c - likely_g_at81uS2Value > g_autoTestFreqStep) {
+		if (g_invStatus.gridFreq - likely_g_at81uS2Value > g_autoTestFreqStep) {
 			likely_g_at81uS2Value = likely_g_at81uS2Value + g_autoTestFreqStep;
-		} else if (g_invStatus.w1c - likely_g_at81uS2Value > 3) {
+		} else if (g_invStatus.gridFreq - likely_g_at81uS2Value > 3) {
 			likely_g_at81uS2Value += 2;
 		} else {
-			likely_g_at81uS2Value = g_invStatus.w1c + 5;
+			likely_g_at81uS2Value = g_invStatus.gridFreq + 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestFreqLimits, 32);
@@ -250,12 +250,12 @@ void AutoTest_Step(void)
 			LCD_DrawText(0, 0, k_txtTest81uS2, 0);
 		}
 	} else if (g_autoTestStep == 19) {
-		if (g_invStatus.w1c - likely_g_at81uS2bValue > g_autoTestFreqStep) {
+		if (g_invStatus.gridFreq - likely_g_at81uS2bValue > g_autoTestFreqStep) {
 			likely_g_at81uS2bValue = likely_g_at81uS2bValue + g_autoTestFreqStep;
-		} else if (g_invStatus.w1c - likely_g_at81uS2bValue > 3) {
+		} else if (g_invStatus.gridFreq - likely_g_at81uS2bValue > 3) {
 			likely_g_at81uS2bValue += 2;
 		} else {
-			likely_g_at81uS2bValue = g_invStatus.w1c + 5;
+			likely_g_at81uS2bValue = g_invStatus.gridFreq + 5;
 			g_stateFlagsAlign1.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, likely_g_autoTestFreqLimits, 32);
@@ -294,7 +294,7 @@ void AutoTest_Step(void)
 	if (g_stateFlagsAlign1.b5.f6) {
 		g_stateFlagsAlign1.b5.f6 = 0;
 		ILink_Exchange();
-		if (g_invStatus.w0 == INVSTATE_FAULT) {
+		if (g_invStatus.state == INVSTATE_FAULT) {
 			if (g_autoTestStep == 1) {
 				if (g_dspTripFlags.f0) {
 					g_autoTestStep = 2;

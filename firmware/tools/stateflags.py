@@ -124,6 +124,7 @@ def layout(body, typedefs, union=False):
 BLOCKS = {   # symbol: (header, type, doc)
     "g_stateFlags": ("state_flags.h", "StateFlags_t", "state_flags.md"),
     "g_sysFlags": ("sys_flags.h", "SysFlags_t", "sys_flags.md"),
+    "g_invStatus": ("inv_status.h", "InvStatus_t", "inv_status.md"),
 }
 
 
@@ -180,7 +181,7 @@ def named_members(fields):
     for p, b, bi, nb, sz in fields:
         leaf = p.split(".")[-1]
         pl = place_of(b, bi, sz)
-        if pl and (bi is None or nb == 1) and not generic(leaf) and not re.fullmatch(r"b\d+|b[0-9a-f]{2}|w", leaf):
+        if pl and (bi is None or nb == 1) and not generic(leaf) and not re.fullmatch(r"b\d+|b[0-9a-f]{2}|w|hi|[rx][0-9a-f]{2}", leaf):
             named[leaf] = pl
     return named
 

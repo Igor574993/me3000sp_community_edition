@@ -19,6 +19,7 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -32,24 +33,6 @@ extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 extern OS_EVENT *g_mtxInternalLink, *g_semInternalLinkRx;
 
-extern struct {
-	u16 w0;
-	struct { u8 f0 : 2; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } b2;
-	u8 b3;
-	u8 p4[0x14];
-	u16 w18, w1a, w1c, w1e, w20, w22, w24, w26, w28;
-	u8 p2a[8];
-	u16 w32, w34;
-	int16_t w36;
-	u16 w38;
-	u8 p3a[6];
-	u16 w40, w42, w44;
-	union { u16 w; u8 byte; struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b; } w46;
-	u8 p48[8];
-	u16 w50, w52, w54, w56, w58, w5a, w5c;
-	int16_t w5e;
-	u16 w60;
-} g_invStatus;   /* 0x100014D6 */
 extern struct {
 	u16 w0, w2, w4, w6, w8, wa, wc, we;
 	u8 p10[0x12];
@@ -114,7 +97,7 @@ u8 ILink_Exchange(void)
 	tmo = 100;
 	Uart1_FlushRx();
 	GPIO2->FIOSET |= 1 << 10;
-	if (g_invStatus.w46.b.f6) {
+	if (g_invStatus.armFaults.bmsCommFault) {
 #ifndef __CC_ARM
 		/* Changed in the Community Edition. The original answers a battery communication fault
 		 * (no frame from the BMS for 60 s, 10 s for some types) by sending the configured
@@ -172,7 +155,7 @@ u8 ILink_Exchange(void)
 		PUT16(8, g_bms.w6);
 		break;
 	case 2:
-		PUT16(0, g_invStatus.w58);
+		PUT16(0, g_invStatus.soc);
 		PUT16(2, g_bmsDischgLimitActive);
 		PUT16(4, g_dspChargePowerW);
 		PUT16(6, g_dspDischargePowerW);
@@ -196,7 +179,7 @@ u8 ILink_Exchange(void)
 	g_ilinkTx[n++] = g_epsMode;
 #endif
 	g_ilinkTx[n++] = g_sysFlags.b2.forcedCharge + (g_sysFlags.b2.dischargeBlocked << 1) + (g_dspCmdMode << 2);
-	g_ilinkTx[n++] = g_invStatus.w46.byte;
+	g_ilinkTx[n++] = g_invStatus.armFaults.byte;
 	g_ilinkTx[n++] = g_sysFlags.b1.bmsCommOk;
 	g_ilinkTx[n++] = g_logicIfState;
 	g_ilinkTx[n++] = g_ilinkSetIdx;
@@ -220,7 +203,7 @@ u8 ILink_Exchange(void)
 		g_ilinkTx[n++] = 0xAA;
 		g_ilinkTx[n++] = 0xAA;
 	}
-	g_ilinkTx[n++] = (g_invStatus.w46.w & 0x800) >> 8;
+	g_ilinkTx[n++] = (g_invStatus.armFaults.w & 0x800) >> 8;
 	sum = ByteSum(g_ilinkTx + 2, len + 2);
 	g_ilinkTx[4 + len] = sum;
 	g_ilinkTx[5 + len] = sum >> 8;
@@ -268,58 +251,58 @@ u8 ILink_Exchange(void)
 	n += 2;
 	g_mbInfoRegs[6] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.w1e = g_mbInfoRegs[6];
+	g_invStatus.gridV = g_mbInfoRegs[6];
 	((int16_t *)g_mbInfoRegs)[7] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.w20 = g_mbInfoRegs[7];
+	g_invStatus.gridI = g_mbInfoRegs[7];
 	g_mbInfoRegs[8] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.w22 = g_mbInfoRegs[8];
+	g_invStatus.gridBV = g_mbInfoRegs[8];
 	((int16_t *)g_mbInfoRegs)[9] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.w24 = g_mbInfoRegs[9];
+	g_invStatus.gridBI = g_mbInfoRegs[9];
 	g_mbInfoRegs[10] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.w26 = g_mbInfoRegs[10];
+	g_invStatus.gridCV = g_mbInfoRegs[10];
 	((int16_t *)g_mbInfoRegs)[11] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.w28 = g_mbInfoRegs[11];
+	g_invStatus.gridCI = g_mbInfoRegs[11];
 	g_mbInfoRegs[12] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.w1c = g_mbInfoRegs[12];
+	g_invStatus.gridFreq = g_mbInfoRegs[12];
 	((int16_t *)g_mbInfoRegs)[13] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
 	g_mbInfoRegs[14] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.w56 = g_mbInfoRegs[14];
+	g_invStatus.battV = g_mbInfoRegs[14];
 	g_mbInfoRegs[14] = g_mbInfoRegs[14] * 10;
 	((int16_t *)g_mbInfoRegs)[15] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.w50 = g_mbInfoRegs[15];
+	INV_SET_WORD(battI, g_mbInfoRegs[15]);
 	g_mbInfoRegs[16] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	w22 = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	((int16_t *)g_mbInfoRegs)[18] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.w18 = g_mbInfoRegs[18];
+	INV_SET_WORD(gridPower, g_mbInfoRegs[18]);
 	g_mbInfoRegs[19] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.w5e = (int16_t)g_mbInfoRegs[19];
+	g_invStatus.loadPower = (int16_t)g_mbInfoRegs[19];
 	((int16_t *)g_mbInfoRegs)[20] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.w5c = g_mbInfoRegs[20];
+	INV_SET_WORD(invPower, g_mbInfoRegs[20]);
 	((int16_t *)g_mbInfoRegs)[21] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
 	if (((int16_t *)g_mbInfoRegs)[21] < 0)
 		((int16_t *)g_mbInfoRegs)[21] = -g_mbInfoRegs[21];
-	g_invStatus.w5a = g_mbInfoRegs[21];
+	INV_SET_WORD(pvPower, g_mbInfoRegs[21]);
 	g_mbInfoRegs[22] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	g_mbInfoRegs[23] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	if (g_productSN[3] == 'F') {
-		((int16_t *)g_mbInfoRegs)[15] = g_invStatus.w56 % 2 + g_mbInfoRegs[15] * 2;
+		((int16_t *)g_mbInfoRegs)[15] = g_invStatus.battV % 2 + g_mbInfoRegs[15] * 2;
 	} else {
 		((int16_t *)g_mbInfoRegs)[13] = ((int16_t *)g_mbInfoRegs)[13] / 10;
 		((int16_t *)g_mbInfoRegs)[18] = ((int16_t *)g_mbInfoRegs)[18] / 10;
@@ -342,7 +325,7 @@ u8 ILink_Exchange(void)
 	n += 2;
 	g_mbInfoRegs[42] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.w40 = g_mbInfoRegs[42];
+	g_invStatus.wait = g_mbInfoRegs[42];
 	g_mbInfoRegs[43] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	g_mbInfoRegs[44] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
@@ -373,7 +356,7 @@ u8 ILink_Exchange(void)
 	n += 2;
 	((int16_t *)g_mbInfoRegs)[56] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.w38 = g_mbInfoRegs[56];
+	g_invStatus.innerTempC = g_mbInfoRegs[56];
 	((int16_t *)g_mbInfoRegs)[57] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
 	g_mbInfoRegs[58] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
@@ -408,22 +391,22 @@ u8 ILink_Exchange(void)
 	MemCopy16((u8 *)&g_invStatus + 0x42, (u8 *)g_mbInfoRegs + 0x56, 2);
 	MemCopy16(g_energyStats, (u8 *)g_mbInfoRegs + 0x8C, 32);
 	if (g_bms.w0 != BATTYPE_AMASS && g_bms.w0 != BATTYPE_PYLON && g_bms.w0 != BATTYPE_ALPHA && g_bms.w0 != BATTYPE_LG && g_bms.w0 != BATTYPE_GENERAL && g_bms.w0 != BATTYPE_DOWELL) {
-		g_invStatus.w58 = g_mbInfoRegs[16];
+		g_invStatus.soc = g_mbInfoRegs[16];
 		g_mbInfoRegs[17] = w22;
-		g_invStatus.w36 = (int16_t)g_mbInfoRegs[17];
+		g_invStatus.battTempC = (int16_t)g_mbInfoRegs[17];
 	} else {
-		g_mbInfoRegs[17] = g_invStatus.w36;
+		g_mbInfoRegs[17] = g_invStatus.battTempC;
 	}
 	if (g_bms.w0 == BATTYPE_AMASS) {
 		g_mbInfoRegs[44] = g_bms.w22;
-		g_invStatus.w60 = g_mbInfoRegs[44];
+		g_invStatus.battCycles = g_mbInfoRegs[44];
 	} else if (g_bms.w22 == 0) {
-		g_invStatus.w60 = g_mbInfoRegs[44];
+		g_invStatus.battCycles = g_mbInfoRegs[44];
 	}
-	if ((g_invStatus.b2.f2 || g_invStatus.b2.f3) && g_invStatus.w1e < 500)
-		g_invStatus.w1c = 0;
-	g_lastReadings.r[g_lastReadings.idx].w0 = (int16_t)g_invStatus.w1e;
-	g_lastReadings.r[g_lastReadings.idx].w2 = (int16_t)g_invStatus.w1c;
+	if ((g_invStatus.fault1.f2 || g_invStatus.fault1.f3) && g_invStatus.gridV < 500)
+		g_invStatus.gridFreq = 0;
+	g_lastReadings.r[g_lastReadings.idx].w0 = (int16_t)g_invStatus.gridV;
+	g_lastReadings.r[g_lastReadings.idx].w2 = (int16_t)g_invStatus.gridFreq;
 	g_lastReadings.r[g_lastReadings.idx].w4 = ((int16_t *)g_mbInfoRegs)[7];
 	g_lastReadings.r[g_lastReadings.idx].w6 = (int16_t)g_mbInfoRegs[45];
 	g_lastReadings.r[g_lastReadings.idx].w8 = (int16_t)g_mbInfoRegs[46];
@@ -458,25 +441,25 @@ u8 ILink_Exchange(void)
 			EnergyTotalCBase_Load();
 		} else {
 			likely_PvEnergyTotal_Load();
-			if (g_invStatus.w32 > 100) {
+			if (g_invStatus.pvToday > 100) {
 				likely_PvEnergyTotalBase_Load();
 			} else {
 				likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 				likely_PvEnergyTotalBase_Save();
 				EnergyDate_SetToday();
-				tmp = g_invStatus.w32;
+				tmp = g_invStatus.pvToday;
 				Energy_ClearToday();
-				g_invStatus.w32 = tmp;
+				g_invStatus.pvToday = tmp;
 			}
 			Ee19B_Load();
-			if (g_invStatus.w52 > 100) {
+			if (g_invStatus.todayB > 100) {
 				EnergyTotalBBase_Load();
 			} else {
 				g_energyTotalBBase = g_energyTotalB;
 				EnergyTotalBBase_Save();
 			}
 			EnergyTotalC_Load();
-			if (g_invStatus.w54 > 100) {
+			if (g_invStatus.todayC > 100) {
 				EnergyTotalCBase_Load();
 			} else {
 				g_energyTotalCBase = g_energyTotalC;
@@ -485,11 +468,11 @@ u8 ILink_Exchange(void)
 			g_stateFlags.b5.f2 = 1;
 		}
 		likely_g_pvEnergyTotalPrev = likely_g_pvEnergyTotal;
-		e = g_invStatus.w32 + likely_g_pvEnergyTotalBase;
+		e = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
 		if (likely_g_pvEnergyTotalPrev > 50) {
 			if (likely_g_pvEnergyTotalPrev - 50 > e) {
 				e = likely_g_pvEnergyTotalPrev;
-				likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotalPrev - g_invStatus.w32;
+				likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotalPrev - g_invStatus.pvToday;
 				likely_PvEnergyTotalBase_Save();
 			}
 			likely_g_pvEnergyTotalPrev = 50;
@@ -497,11 +480,11 @@ u8 ILink_Exchange(void)
 		likely_g_pvEnergyTotal = e;
 		likely_PvEnergyTotal_Save();
 		g_energyTotalBPrev = g_energyTotalB;
-		e = g_invStatus.w52 + g_energyTotalBBase;
+		e = g_invStatus.todayB + g_energyTotalBBase;
 		if (g_energyTotalBPrev > 50) {
 			if (g_energyTotalBPrev - 50 > e) {
 				e = g_energyTotalBPrev;
-				g_energyTotalBBase = g_energyTotalBPrev - g_invStatus.w52;
+				g_energyTotalBBase = g_energyTotalBPrev - g_invStatus.todayB;
 				EnergyTotalBBase_Save();
 			}
 			g_energyTotalBPrev = 50;
@@ -509,11 +492,11 @@ u8 ILink_Exchange(void)
 		g_energyTotalB = e;
 		Ee19B_Save();
 		g_energyTotalCPrev = g_energyTotalC;
-		e = g_invStatus.w54 + g_energyTotalCBase;
+		e = g_invStatus.todayC + g_energyTotalCBase;
 		if (g_energyTotalCPrev > 50) {
 			if (g_energyTotalCPrev - 50 > e) {
 				e = g_energyTotalCPrev;
-				g_energyTotalCBase = g_energyTotalCPrev - g_invStatus.w54;
+				g_energyTotalCBase = g_energyTotalCPrev - g_invStatus.todayC;
 				EnergyTotalCBase_Save();
 			}
 			g_energyTotalCPrev = 50;

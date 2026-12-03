@@ -6,12 +6,12 @@
 #include "me3k/energy.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern struct { u8 b[0x32]; u16 today; u8 b34[0x1E]; u16 x52; u16 x54; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u16 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C12C 0x2007C130 0x2007C134 */
 extern void OSTimeDly(u16 ticks);
@@ -31,8 +31,8 @@ void likely_Energy_SaveAll(void)
 	CountryUnlock_Save();
 	OSTimeDly(20);
 	EnergyStats_StampAll();
-	if (g_invStatus.today > likely_g_pvEnergyHoursSum) {
-		v = g_invStatus.today - likely_g_pvEnergyHoursSum;
+	if (g_invStatus.pvToday > likely_g_pvEnergyHoursSum) {
+		v = g_invStatus.pvToday - likely_g_pvEnergyHoursSum;
 		h = BcdToBin(g_clockBcd[2]);
 		if (h < 24) {
 			likely_g_energyHourly[h] = v;
@@ -43,13 +43,13 @@ void likely_Energy_SaveAll(void)
 		}
 	}
 	OSTimeDly(20);
-	likely_g_pvEnergyTotal = g_invStatus.today + likely_g_pvEnergyTotalBase;
+	likely_g_pvEnergyTotal = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
 	likely_PvEnergyTotal_Save();
-	g_energyTotalB = g_invStatus.x52 + g_energyTotalBBase;
+	g_energyTotalB = g_invStatus.todayB + g_energyTotalBBase;
 	Ee19B_Save();
-	g_energyTotalC = g_invStatus.x54 + g_energyTotalCBase;
+	g_energyTotalC = g_invStatus.todayC + g_energyTotalCBase;
 	EnergyTotalC_Save();
-	v = g_invStatus.today;
+	v = g_invStatus.pvToday;
 	d = BcdToBin(g_clockBcd[4]);
 	if (d > 0 && d <= 31) {
 		likely_g_energyDaily[d - 1] = v;
@@ -58,7 +58,7 @@ void likely_Energy_SaveAll(void)
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2, 2);
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2 + 0x4000, 2);
 	}
-	t = g_invStatus.today + likely_g_pvEnergyMonthBase;
+	t = g_invStatus.pvToday + likely_g_pvEnergyMonthBase;
 	m = BcdToBin(g_clockBcd[5]);
 	if (m > 0 && m <= 12) {
 		likely_g_energyMonthly[m - 1] = t;
@@ -69,7 +69,7 @@ void likely_Energy_SaveAll(void)
 		Eeprom_Write(b, 0x10E + (m - 1) * 4, 4);
 		Eeprom_Write(b, 0x10E + (m - 1) * 4 + 0x4000, 4);
 	}
-	t = g_invStatus.today + likely_g_pvEnergyYearBase;
+	t = g_invStatus.pvToday + likely_g_pvEnergyYearBase;
 	likely_g_energyYearly[0] = t;
 	b[0] = t;
 	b[1] = (unsigned)t >> 8;

@@ -4,6 +4,7 @@
 #include "me3k_enums.h"
 #include "me3k/energy.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 typedef struct
 {
@@ -54,7 +55,6 @@ void PassiveCtrl_Snapshot(void)
 	g_passiveSnap.sp10A = g_passive.sp10A;
 }
 
-extern struct { uint8_t b[0x5A]; int16_t x5a; int16_t x5c; int16_t x5e; } g_invStatus;   /* 0x100014D6 */
 extern uint32_t Clock_ToTimeT(void);
 
 /* 0x344BC - passive control state: 0 = auto (mode 7), 1 = band sp106..sp10A, 2 = time window:
@@ -66,17 +66,17 @@ void PassiveCtrl_Apply(void)
 	if (g_passive.ctrlState == 0) {
 		g_passive.mode = PASSIVE_MODE_BAND_AUTO;
 	} else if (g_passive.ctrlState == 1) {
-		Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
+		Passive_ClampPower(g_invStatus.pvPower, g_invStatus.loadPower, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
 	} else if (g_passive.ctrlState == 2) {
 		if (g_stateFlags.b1.day)
 			return;
 		t = Clock_ToTimeT();
 		if (g_passive.sp118 > t) {
 			g_passive.mode = PASSIVE_MODE_BAND;
-			Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp10C, g_passive.sp10E, g_passive.sp110);
+			Passive_ClampPower(g_invStatus.pvPower, g_invStatus.loadPower, g_passive.sp10C, g_passive.sp10E, g_passive.sp110);
 		} else if (g_passive.sp118 + g_passive.sp11A >= t) {
 			g_passive.mode = PASSIVE_MODE_BAND;
-			Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp112, g_passive.sp114, g_passive.sp116);
+			Passive_ClampPower(g_invStatus.pvPower, g_invStatus.loadPower, g_passive.sp112, g_passive.sp114, g_passive.sp116);
 		} else if (g_passive.sp118 + g_passive.sp11A < t) {
 			if (g_passiveSnap.ctrlState == 0 || g_passiveSnap.ctrlState == 3) {
 				g_passive.mode = g_passiveSnap.mode;
@@ -87,7 +87,7 @@ void PassiveCtrl_Apply(void)
 				g_passive.sp108 = g_passiveSnap.sp108;
 				g_passive.sp10A = g_passiveSnap.sp10A;
 				g_passive.mode = PASSIVE_MODE_BAND;
-				Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
+				Passive_ClampPower(g_invStatus.pvPower, g_invStatus.loadPower, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
 			}
 		}
 	}

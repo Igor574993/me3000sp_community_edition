@@ -16,6 +16,7 @@
 #include "me3k/battery.h"
 #include "me3k/ce.h"
 #include "me3k/system.h"
+#include "me3k/inv_status.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
@@ -103,18 +104,10 @@ typedef struct
 	uint8_t  r83_3 : 5;
 } MbAlarmView_t;
 
-typedef struct
-{
-	uint8_t  unk00[0x36];
-	int16_t  battTempC;      /* +0x36 */
-	uint8_t  unk38[0x20];
-	uint16_t battSocMin;     /* +0x58 */
-} StatusView_t;
 
 extern PylonCan_t    g_pylonCan;          /* 0x2007F570 */
 extern BmsView_t     g_bms;               /* 0x2007F49C */
 extern MbAlarmView_t g_mbInfoRegs;        /* 0x1000153C */
-extern StatusView_t  g_invStatus;      /* 0x100014D6 */
 
 
 typedef void (*BmsCanRxFn)(BmsCanMsg_t msg);
@@ -310,7 +303,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 	case 0x355:     /* SOC, SOH */
 		g_pylonCan.soc = msg.d0[0];
 		g_pylonCan.soh = msg.d0[2] | (msg.d0[3] << 8);
-		g_invStatus.battSocMin = g_pylonCan.soc;
+		g_invStatus.soc = g_pylonCan.soc;
 		g_bms.soh = g_pylonCan.soh;
 		break;
 	case 0x356:     /* voltage, current, temperature */

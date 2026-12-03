@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "me3k/battery.h"
 #include "me3k/system.h"
+#include "me3k/inv_status.h"
 
 typedef struct
 {
@@ -63,15 +64,6 @@ typedef struct
 	uint8_t  moduleCount;    /* +0x36 */
 } BmsView5_t;
 
-typedef struct
-{
-	uint8_t  unk00[0x36];
-	int16_t  battTempC;      /* +0x36 */
-	uint8_t  unk38[0x20];
-	uint16_t battSoc;        /* +0x58 */
-	uint8_t  unk5a[6];
-	uint16_t x60;            /* +0x60 */
-} StatusView5_t;
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
@@ -79,7 +71,6 @@ extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 
 extern PylonCan5_t   g_pylonCan;
 extern BmsView5_t    g_bms;
-extern StatusView5_t g_invStatus;   /* 0x100014D6 */
 extern char          g_bmsMfrName[9];
 
 void BmsCan_RxType5(BmsCanMsg_t m)
@@ -159,7 +150,7 @@ void BmsCan_RxType5(BmsCanMsg_t m)
 	case 0x355:
 		g_pylonCan.soc = m.d0[0] | (m.d0[1] << 8);
 		g_pylonCan.soh = m.d0[2] | (m.d0[3] << 8);
-		g_invStatus.battSoc = g_pylonCan.soc;
+		g_invStatus.soc = g_pylonCan.soc;
 		g_bms.soh = g_pylonCan.soh;
 		upd = 1;
 		break;
@@ -199,7 +190,7 @@ void BmsCan_RxType5(BmsCanMsg_t m)
 		else
 			g_bms.perm &= ~4;
 		g_bms.x22 = m.d0[1] | (m.d0[2] << 8);
-		g_invStatus.x60 = g_bms.x22;
+		g_invStatus.battCycles = g_bms.x22;
 		upd = 1;
 		break;
 	case 0x370:

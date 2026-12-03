@@ -18,21 +18,10 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 
-typedef struct
-{
-	uint8_t  unk00[0x46];
-	uint8_t  f46_0 : 4;
-	uint8_t  f46_4 : 1;         /* +0x46 bit 4 */
-	uint8_t  f46_5 : 1;
-	uint8_t  bmsCommFault : 1;  /* +0x46 bit 6 */
-	uint8_t  f46_7 : 1;         /* +0x46 bit 7 */
-	uint8_t  unk47[0x0F];
-	uint16_t battVoltage56;     /* +0x56  0x1000152C */
-	uint16_t battSocMin;        /* +0x58  0x1000152E */
-} StatusView_t;                 /* 0x100014D6 */
 
 typedef struct
 {
@@ -97,7 +86,6 @@ typedef struct
 typedef struct os_event OS_EVENT;
 extern uint8_t OSSemPost(OS_EVENT *pevent);
 
-extern StatusView_t  g_invStatus;   /* 0x100014D6 */
 extern BmsView_t     g_bms;
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
 extern Ops8c8_t      g_menu;
@@ -147,9 +135,9 @@ void Task09_PeriodicJobs(void)
 		x = g_energyStatsDate;
 		EnergyStats_RollOver(x);
 	}
-	if (g_invStatus.f46_4)
+	if (g_invStatus.armFaults.eepromFault)
 	{
-		g_invStatus.f46_4 = Eeprom_CheckMarker();
+		g_invStatus.armFaults.eepromFault = Eeprom_CheckMarker();
 	}
 	if (g_clockBcd == '0')
 	{
@@ -217,8 +205,8 @@ void Task09_PeriodicJobs(void)
 		if (g_bmsFailCnt > 10)
 		{
 			g_sysFlags.b1.bmsCommOk = 0;
-			if ((g_invStatus.battVoltage56 + 20 > g_bms.limit06) ||
-			    (g_invStatus.battVoltage56 < g_bms.limit0C + 10))
+			if ((g_invStatus.battV + 20 > g_bms.limit06) ||
+			    (g_invStatus.battV < g_bms.limit0C + 10))
 			{
 				Bms_SetCurrentLimits(500, 500);
 			}
@@ -276,7 +264,7 @@ void Task09_PeriodicJobs(void)
 				if (cnt != 0)
 				{
 					Bms_SetCurrentLimits(chgSum * 10, dischgSum * 10);
-					g_invStatus.battSocMin = socMin;
+					g_invStatus.soc = socMin;
 					if ((g_bmsCapChangePending == 0) && (g_bms.capacitySum != capSum))
 					{
 						g_bms.capacitySum = capSum;
@@ -316,7 +304,7 @@ void Task09_PeriodicJobs(void)
 	{
 		g_bmsCommLost = 0;
 		g_bmsFailCnt = 0;
-		g_invStatus.bmsCommFault = 0;
+		g_invStatus.armFaults.bmsCommFault = 0;
 		g_bmsChgLimitActive = g_bms.maxChgCurrent;
 		g_bmsDischgLimitActive = g_bms.maxDischgCurrent;
 	}
@@ -346,7 +334,7 @@ void Task09_PeriodicJobs(void)
 		{
 			g_bmsFailCnt = thr;
 			g_sysFlags.b1.bmsCommOk = 0;
-			g_invStatus.bmsCommFault = 1;
+			g_invStatus.armFaults.bmsCommFault = 1;
 			BmsCan_Reinit();
 		}
 		else
@@ -355,7 +343,7 @@ void Task09_PeriodicJobs(void)
 			{
 				BmsCan_Reinit();
 			}
-			g_invStatus.bmsCommFault = 0;
+			g_invStatus.armFaults.bmsCommFault = 0;
 		}
 		if (g_bmsCapChangePending)
 		{
@@ -375,7 +363,7 @@ void Task09_PeriodicJobs(void)
 	if (++g_stateFlags.cnt13 >= 10)
 	{
 		g_stateFlags.cnt13 = 0;
-		if (g_invStatus.f46_7)
+		if (g_invStatus.armFaults.sdFault)
 		{
 			SD_Init();
 		}

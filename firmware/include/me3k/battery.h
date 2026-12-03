@@ -205,8 +205,6 @@ extern uint8_t g_unk_1000042a;   /* 0x1000042A */
 /* CAN poll group */
 extern uint8_t g_batCanPollGroup;   /* 0x1000042B */
 extern uint8_t g_unk_1000042c;   /* 0x1000042C */
-/* minimum SOC over responding modules */
-extern uint16_t g_battSocMin;   /* 0x1000152E */
 /* second flag set for the BMS events (Event_Raise) */
 extern uint16_t g_bmsAlarmMask[5];   /* 0x100015EC */
 /* likely: cleared by every valid Pylontech reply */

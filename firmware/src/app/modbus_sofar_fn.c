@@ -14,9 +14,9 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 
-extern uint8_t g_invStatus[];    /* 0x100014D6 status block; byte [0x42] >> 4 is returned in replies */
 
 /* 0x00036C50 - FC 0x42 "passive mode": frame = addr 42 CMDhi CMDlo VALhi VALlo CRC CRC.
  * Reply: addr 42 02 <reasons> <result> CRC CRC (7 bytes); the values are named in
@@ -55,7 +55,7 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = (g_invStatus[0x42] >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
+	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
 	resp[4] = status;
 	len = 7;
 	crc = Modbus_CRC16(resp, len - 2);
@@ -94,7 +94,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = (g_invStatus[0x42] >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
+	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
 	resp[4] = status;
 	crc = Modbus_CRC16(resp, 5);
 	resp[5] = crc >> 8;

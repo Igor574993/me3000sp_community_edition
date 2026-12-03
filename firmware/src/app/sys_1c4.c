@@ -13,6 +13,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 #endif
 
 #define u8  uint8_t
@@ -122,17 +123,6 @@ void EnergyDate_SetToday(void)
 	RunClock_Save();
 }
 
-typedef struct {
-	u16 state;
-	u16 f2, f4, f6, f8, fa;
-	u8 b0c[0x26];
-	u16 f32;
-	u8 b34[0x0E];
-	u16 f42;
-	u8 b44[2];
-	u16 f46;
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 
 /* 0x1C5BC */
 void Energy_ClearToday(void)
@@ -141,7 +131,7 @@ void Energy_ClearToday(void)
 	u8 i;
 	for (i = 0; i < 24; i++)
 		likely_g_energyHourly[i] = 0;
-	g_invStatus.f32 = 0;
+	g_invStatus.pvToday = 0;
 	likely_g_pvEnergyHoursSum = 0;
 	maybe_PvEnergyTodaySaved_Clear();
 	Eeprom_Write(buf, 0xA0, 0x30);
@@ -255,13 +245,13 @@ void EventRec_Load(void)
 	g_bmsAlarmMask[2] = 0;
 	g_bmsAlarmMask[3] = 0;
 	g_bmsAlarmMask[4] = 0;
-	g_invStatus.f2 = 0;
-	g_invStatus.f4 = 0;
-	g_invStatus.f6 = 0;
-	g_invStatus.f8 = 0;
-	g_invStatus.fa = 0;
-	g_invStatus.f42 = 0;
-	g_invStatus.f46 = 0;
+	g_invStatus.fault1.w = 0;
+	g_invStatus.fault2 = 0;
+	g_invStatus.fault3 = 0;
+	g_invStatus.fault4 = 0;
+	g_invStatus.fault5 = 0;
+	g_invStatus.alerts.w = 0;
+	g_invStatus.armFaults.w = 0;
 	g_bms.f2a = 0;
 	Eeprom_Read(&g_eventRingHead, 0x650, 1);
 	if (g_eventRingHead >= 100)
@@ -356,20 +346,20 @@ void likely_EventLog_CheckChange(void)
 			g_eventMask16A |= 0xA0;
 		g_dspParam39Logged = g_dspParam39.w;
 	}
-	if (g_dspTripFlags[0] != g_invStatus.f2 || g_dspTripFlags[1] != g_invStatus.f4
-		|| g_dspTripFlags[2] != g_invStatus.f6 || g_dspTripFlags[3] != g_invStatus.f8
-		|| g_dspTripFlags[4] != g_invStatus.fa || g_eventMask168 != g_invStatus.f42
-		|| g_eventMask16A != g_invStatus.f46 || g_bmsAlarmMask[0] != g_bms.f2a
+	if (g_dspTripFlags[0] != g_invStatus.fault1.w || g_dspTripFlags[1] != g_invStatus.fault2
+		|| g_dspTripFlags[2] != g_invStatus.fault3 || g_dspTripFlags[3] != g_invStatus.fault4
+		|| g_dspTripFlags[4] != g_invStatus.fault5 || g_eventMask168 != g_invStatus.alerts.w
+		|| g_eventMask16A != g_invStatus.armFaults.w || g_bmsAlarmMask[0] != g_bms.f2a
 		|| g_bmsAlarmMask[1] != g_mbInfoRegs[0x3E] || g_bmsAlarmMask[2] != g_mbInfoRegs[0x3F]
 		|| g_bmsAlarmMask[3] != g_mbInfoRegs[0x40] || g_bmsAlarmMask[4] != g_mbInfoRegs[0x41]) {
 		if (likely_Event_ScanAll()) {
-			g_dspTripFlags[0] = g_invStatus.f2;
-			g_dspTripFlags[1] = g_invStatus.f4;
-			g_dspTripFlags[2] = g_invStatus.f6;
-			g_dspTripFlags[3] = g_invStatus.f8;
-			g_dspTripFlags[4] = g_invStatus.fa;
-			g_eventMask168 = g_invStatus.f42;
-			g_eventMask16A = g_invStatus.f46;
+			g_dspTripFlags[0] = g_invStatus.fault1.w;
+			g_dspTripFlags[1] = g_invStatus.fault2;
+			g_dspTripFlags[2] = g_invStatus.fault3;
+			g_dspTripFlags[3] = g_invStatus.fault4;
+			g_dspTripFlags[4] = g_invStatus.fault5;
+			g_eventMask168 = g_invStatus.alerts.w;
+			g_eventMask16A = g_invStatus.armFaults.w;
 			g_bmsAlarmMask[0] = g_bms.f2a;
 			g_bmsAlarmMask[1] = g_mbInfoRegs[0x3E];
 			g_bmsAlarmMask[2] = g_mbInfoRegs[0x3F];

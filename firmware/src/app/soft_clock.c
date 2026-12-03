@@ -7,6 +7,7 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -14,7 +15,6 @@
 
 typedef struct OS_EVENT OS_EVENT;
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern struct { u8 b[0x32]; u16 x32; } g_invStatus;   /* 0x100014D6 */
 extern OS_EVENT *g_semTask09;
 extern u8 OSSemPost(OS_EVENT *pevent);
 
@@ -43,7 +43,7 @@ void SoftClock_Tick(void)
 							g_stateFlags.b1.day = 1;
 							g_clockBcd[2] = 0;
 							Bcd_IncN(&g_clockBcd[3], 1);
-							g_invStatus.x32 = 0;
+							g_invStatus.pvToday = 0;
 							likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 							likely_PvEnergyTotalBase_Save();
 							g_energyTotalBBase = g_energyTotalB;

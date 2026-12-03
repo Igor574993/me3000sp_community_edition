@@ -660,7 +660,6 @@ extern uint16_t g_keyRepeatCnt;   /* 0x10000008 */
 extern uint8_t g_pwdShown[4];   /* 0x1000001E */
 /* time-of-use editor option texts; option texts per field */
 extern const char *g_txtTouOptions[][10];   /* 0x10000560 */
-extern uint16_t g_unk_1000152c;   /* 0x1000152C */
 extern uint16_t g_unk_10001568;   /* 0x10001568 */
 extern char g_wizText[30];   /* 0x100051E6 */
 /* u8 selected line = index into g_menu */

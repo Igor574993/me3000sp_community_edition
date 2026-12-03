@@ -5,23 +5,19 @@
 #include "me3k/util.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 
-typedef struct {
-	u8 b[0x60];
-	u16 f60;
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 
 /* 0x1D0EC - one text line with a 4-digit number and '%' (glyph 0x25), then next row */
 void LCD_PctLine(void)
 {
-	u32 v = g_invStatus.f60;
+	u32 v = g_invStatus.battCycles;
 	BinToBcd16(g_bcdScratch, &v);
 	LCD_DrawText(0, g_msgRow, g_unk_2007df20[g_language], 0);
 	LCD_PutGlyph(0x15, g_msgRow, (unsigned)g_bcdScratch[1] >> 4);

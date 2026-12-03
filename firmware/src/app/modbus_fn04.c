@@ -7,6 +7,7 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/energy.h"
+#include "me3k/inv_status.h"
 #define u8  uint8_t
 #define u16 uint16_t
 
@@ -159,7 +160,6 @@ extern u16 g_mbInfoRegs[];
 extern u16 g_dspParam39;   /* 0x2007C18C */
 extern u8 g_runClock[4];
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
-extern struct { u8 b[0x46]; u16 x46; } g_invStatus;   /* 0x100014D6 */
 
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and
  * status values refreshed first); above 0x1000 Modbus_Fn03_ReadRegsExt (not for 0x88 / broadcast) */
@@ -242,9 +242,9 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	g_mbInfoRegs[0x3D] = g_bms[0x15];
 	((int16_t *)g_mbInfoRegs)[0x37] = (int16_t)g_bms[0x18];
 	if (*(u8 *)&g_dspParam39 & 0x80)
-		g_mbInfoRegs[0x42] = g_invStatus.x46;
+		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w;
 	else
-		g_mbInfoRegs[0x42] = g_invStatus.x46 & 0xFF5F;
+		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w & 0xFF5F;
 	g_mbInfoRegs[0x43] = g_runClock[3] + g_runClock[2] * 60;
 	g_mbInfoRegs[0x44] = g_runTime69.f4 >> 16;
 	g_mbInfoRegs[0x45] = (u16)g_runTime69.f4;

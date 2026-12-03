@@ -6,6 +6,7 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/system.h"
+#include "me3k/inv_status.h"
 
 typedef struct
 {
@@ -63,13 +64,6 @@ typedef struct
 	int16_t  tempC;          /* +0x32 */
 } BmsView4_t;
 
-typedef struct
-{
-	uint8_t  unk00[0x36];
-	int16_t  battTempC;      /* +0x36 */
-	uint8_t  unk38[0x20];
-	uint16_t battSoc;        /* +0x58 */
-} StatusView4_t;
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
@@ -77,7 +71,6 @@ extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 
 extern PylonCan4_t   g_pylonCan;
 extern BmsView4_t    g_bms;
-extern StatusView4_t g_invStatus;   /* 0x100014D6 */
 extern char          g_bmsMfrName[9];
 
 void BmsCan_RxType4(BmsCanMsg_t m)
@@ -129,7 +122,7 @@ void BmsCan_RxType4(BmsCanMsg_t m)
 		break;
 	case 0x355:
 		g_pylonCan.soc = m.d0[0] | (m.d0[1] << 8);
-		g_invStatus.battSoc = g_pylonCan.soc;
+		g_invStatus.soc = g_pylonCan.soc;
 		if (m.len > 2)
 			g_bms.soh = m.d0[2] | (m.d0[3] << 8);
 		break;

@@ -10,6 +10,7 @@
 #include "me3k/util.h"
 #include "me3k/as_built.h"
 #include "me3k/events.h"
+#include "me3k/inv_status.h"
 ME3K_AS_BUILT(int, Bcd_DaysInMonth_int, Bcd_DaysInMonth, (uint8_t year, uint8_t mon));   /* defined returning uint8_t; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -99,10 +100,6 @@ u8 BcdTime_Invalid(const void *time)
 	return 1;
 }
 
-typedef struct {
-	u16 state;
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 
 /* 0x1C23C */
 u8 Inv_NotRunning(void)

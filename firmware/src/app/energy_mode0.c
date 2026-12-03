@@ -9,6 +9,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/ui.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -25,7 +26,6 @@ extern struct {
 	u8  b16[4];
 	u8  perm;                /* +0x1A 2 = discharge allowed, 4 = force charge */
 } g_bms;
-extern struct { u8 b[0x56]; u16 volt; u16 soc; } g_invStatus;   /* 0x100014D6 */
 extern struct { u8 f0 : 5; u8 b5 : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
@@ -71,19 +71,19 @@ u8 EnergyMode_0(void)
 				g_dspDischargePowerW = 0;
 			}
 		} else if (g_oemTrina == 1) {
-			if (g_invStatus.volt < 466) {
+			if (g_invStatus.battV < 466) {
 				STOP_BOTH();
 				g_dspChargePowerW = 500;
-			} else if (g_invStatus.volt > 496) {
+			} else if (g_invStatus.battV > 496) {
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
 			g_dspCmdMode = DSPCMD_AUTO;
 		} else {
-			if (g_invStatus.volt < 466 || g_invStatus.soc <= 15) {
+			if (g_invStatus.battV < 466 || g_invStatus.soc <= 15) {
 				STOP_BOTH();
 				g_dspChargePowerW = 500;
-			} else if ((g_invStatus.volt > 496 || g_invStatus.soc >= 19) && !g_forceChargeActive) {
+			} else if ((g_invStatus.battV > 496 || g_invStatus.soc >= 19) && !g_forceChargeActive) {
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
@@ -99,14 +99,14 @@ u8 EnergyMode_0(void)
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_AMASS) {
-		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
+		if (g_invStatus.battV <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
 			STOP_BOTH();
 			if (g_bms.perm & 4)
 				g_dspChargePowerW = p;
 			else
 				g_dspChargePowerW = 500;
-		} else if (g_invStatus.volt >= g_bms.x0c + 13 && g_invStatus.soc >= -g_bms.x12 + 101) {
+		} else if (g_invStatus.battV >= g_bms.x0c + 13 && g_invStatus.soc >= -g_bms.x12 + 101) {
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
 		} else if (!(g_bms.perm & 2)) {
@@ -114,11 +114,11 @@ u8 EnergyMode_0(void)
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_LG) {
-		if (g_invStatus.volt <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
+		if (g_invStatus.battV <= g_bms.x0c - 10 || g_invStatus.soc <= (100 - g_bms.x12) >> 1
 		    || (g_bms.perm & 4)) {
 			STOP_BOTH();
 			g_dspChargePowerW = 500;
-		} else if (g_invStatus.volt >= g_bms.x0c + 13 && g_invStatus.soc >= -g_bms.x12 + 101) {
+		} else if (g_invStatus.battV >= g_bms.x0c + 13 && g_invStatus.soc >= -g_bms.x12 + 101) {
 			if (!g_forceChargeActive) {
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
@@ -128,7 +128,7 @@ u8 EnergyMode_0(void)
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else {
-		if (g_invStatus.volt <= (g_bms.x10 > 430 ? g_bms.x10 : 430) || g_invStatus.soc <= 10) {
+		if (g_invStatus.battV <= (g_bms.x10 > 430 ? g_bms.x10 : 430) || g_invStatus.soc <= 10) {
 			if (g_lowVoltDebounce)
 				g_lowVoltDebounce--;
 			if (!g_lowVoltDebounce) {

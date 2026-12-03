@@ -8,6 +8,7 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -19,7 +20,6 @@ extern u32 g_energyStats[6];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern Energy6_t g_energyDelta;
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern struct { u8 b[0x32]; u16 x32; u8 c[0x1E]; u16 x52; u16 x54; } g_invStatus;   /* 0x100014D6 */
 extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C130 0x2007C134 0x2007C138 0x2007C13C 0x2007C140 */
 extern int EnergyCsv_AddDay(Energy6_t e), EnergyCsv_AddMonth(Energy6_t e), EnergyCsv_AddYear(Energy6_t e);
 
@@ -51,10 +51,10 @@ void EnergyLog_Tick(void)
 	min = BcdToBin(g_clockBcd[1]);
 	hour = BcdToBin(g_clockBcd[2]);
 	if (min % 2 == 1 && g_clockBcd[0] == 0x58) {
-		if (g_invStatus.x32 > likely_g_pvEnergyHoursSum) {
-			v = g_invStatus.x32 - likely_g_pvEnergyHoursSum;
+		if (g_invStatus.pvToday > likely_g_pvEnergyHoursSum) {
+			v = g_invStatus.pvToday - likely_g_pvEnergyHoursSum;
 			if (g_clockBcd[1] == 0x59)
-				likely_g_pvEnergyHoursSum = g_invStatus.x32;
+				likely_g_pvEnergyHoursSum = g_invStatus.pvToday;
 		} else {
 			v = 0;
 		}
@@ -68,9 +68,9 @@ void EnergyLog_Tick(void)
 		}
 	}
 	if (g_clockBcd[1] == 0x59 && g_clockBcd[0] >= 0x58)
-		likely_g_pvEnergyHoursSum = g_invStatus.x32;
+		likely_g_pvEnergyHoursSum = g_invStatus.pvToday;
 	if (min % 5 == 4 && g_clockBcd[0] == 0x50) {
-		v = g_invStatus.x32;
+		v = g_invStatus.pvToday;
 		day = BcdToBin(g_clockBcd[4]);
 		if (day > 0 && day <= 31) {
 			likely_g_energyDaily[day - 1] = v;
@@ -81,7 +81,7 @@ void EnergyLog_Tick(void)
 		}
 	}
 	if (min % 5 == 4 && g_clockBcd[0] == 0x47) {
-		sum = g_invStatus.x32 + likely_g_pvEnergyMonthBase;
+		sum = g_invStatus.pvToday + likely_g_pvEnergyMonthBase;
 		mon = BcdToBin(g_clockBcd[5]);
 		if (mon > 0 && mon <= 12) {
 			likely_g_energyMonthly[mon - 1] = sum;
@@ -94,7 +94,7 @@ void EnergyLog_Tick(void)
 		}
 	}
 	if (min % 5 == 4 && g_clockBcd[0] == 0x45) {
-		sum = g_invStatus.x32 + likely_g_pvEnergyYearBase;
+		sum = g_invStatus.pvToday + likely_g_pvEnergyYearBase;
 		likely_g_energyYearly[0] = sum;
 		b[0] = sum;
 		b[1] = sum >> 8;
@@ -102,15 +102,15 @@ void EnergyLog_Tick(void)
 		b[3] = sum >> 24;
 		EeRec13F_Save(b);
 	}
-	sum = g_invStatus.x32 + likely_g_pvEnergyTotalBase;
+	sum = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
 	likely_g_pvEnergyTotal = sum;
 	if (min % 12 == 11 && g_clockBcd[0] == 0x38)
 		likely_PvEnergyTotal_Save();
-	sum = g_invStatus.x52 + g_energyTotalBBase;
+	sum = g_invStatus.todayB + g_energyTotalBBase;
 	g_energyTotalB = sum;
 	if (min % 12 == 9 && g_clockBcd[0] == 0x28)
 		Ee19B_Save();
-	sum = g_invStatus.x54 + g_energyTotalCBase;
+	sum = g_invStatus.todayC + g_energyTotalCBase;
 	g_energyTotalC = sum;
 	if (min % 12 == 7 && g_clockBcd[0] == 0x18)
 		EnergyTotalC_Save();
@@ -123,7 +123,7 @@ void EnergyLog_Tick(void)
 		DELTA(5, 0);
 		SNAP();
 		EnergyCsv_AddDay(g_energyDelta);
-		maybe_g_pvEnergyTodaySaved = g_invStatus.x32;
+		maybe_g_pvEnergyTodaySaved = g_invStatus.pvToday;
 		maybe_PvEnergyTodaySaved_Save();
 	}
 	if (min % 15 == 10 && g_clockBcd[0] == 0x20)

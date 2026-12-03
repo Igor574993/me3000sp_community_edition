@@ -14,12 +14,12 @@
 #include "me3k/system.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern struct { u8 b[0x46]; struct { u8 f0 : 4; u8 eeBlank : 1; u8 f5 : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_bms[0x44];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern void WDT_Feed(void);
@@ -34,12 +34,12 @@ void Settings_LoadAll(void)
 	MemFill(&g_stateFlags, 0, 0x1C);
 	MemFill(g_bms, 0, 0x44);
 	g_sysFlags.w = 0;
-	g_invStatus.b46.f5 = 0;
+	g_invStatus.armFaults.rtcFault = 0;
 	if (Eeprom_CheckMarker())
-		g_invStatus.b46.eeBlank = 1;
+		g_invStatus.armFaults.eepromFault = 1;
 	else
-		g_invStatus.b46.eeBlank = 0;
-	if (g_invStatus.b46.eeBlank == 0) {
+		g_invStatus.armFaults.eepromFault = 0;
+	if (g_invStatus.armFaults.eepromFault == 0) {
 		EeSig_WriteDefaults();
 		Language_Load();
 		Msg_SysInit();

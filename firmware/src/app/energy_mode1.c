@@ -5,6 +5,7 @@
 #include "me3k/energy.h"
 #include "me3k/dsplink.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -12,7 +13,6 @@
 
 typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 extern u8 g_clockBcd[8];   /* 0x2007C0A6 */
-extern struct { u8 b[0x58]; u16 x58; } g_invStatus;   /* 0x100014D6 */
 extern int Tou_ActivePower(u8 a, BcdTime8_t t, u16 x);
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
@@ -20,7 +20,7 @@ extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 void EnergyMode_1(void)
 {
 	int p;
-	p = Tou_ActivePower(0, *(BcdTime8_t *)g_clockBcd, g_invStatus.x58);
+	p = Tou_ActivePower(0, *(BcdTime8_t *)g_clockBcd, g_invStatus.soc);
 	if (p < 0) {
 		if (g_unk_2007c1b2 == 1) {
 			EnergyMode_0();

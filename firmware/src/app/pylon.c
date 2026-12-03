@@ -7,6 +7,7 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/util.h"
+#include "me3k/inv_status.h"
 
 typedef struct os_event OS_EVENT;
 extern void OSSemSet(OS_EVENT *pevent, uint16_t cnt, uint8_t *err);
@@ -44,16 +45,8 @@ typedef struct
 } BmsData_t;
 
 /* View of the status block at 0x100014D6 (fields used here). */
-typedef struct
-{
-	uint8_t  unk00[0x36];
-	int16_t  battTempC;      /* +0x36  0x1000150C */
-	uint8_t  unk38[0x28];
-	uint16_t battCycles;     /* +0x60  0x10001536 */
-} StatusBattView_t;
 
 extern BmsData_t        g_bms;            /* 0x2007F49C */
-extern StatusBattView_t g_invStatus;   /* 0x100014D6 */
 extern uint16_t         g_mbInfoRegs[];   /* 0x1000153C, Modbus reg r at [r - 0x200] */
 
 extern PylonBatt_t g_pylonBatt[8];  /* 0x2007F4E0 */

@@ -5,6 +5,7 @@
 #include "me3k/system.h"
 #include "me3k/as_built.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint16_t len));   /* defined uint8_t (uint8_t *buf, uint8_t len); see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -77,11 +78,6 @@ typedef struct MeterCfg {
 } MeterCfg_t;
 extern MeterCfg_t g_meterProto;   /* 0x20080748 */
 
-typedef struct {
-	u8 b0[0x47];
-	struct { u8 f0 : 3; u8 meterLost : 1; u8 f4 : 4; } b47;
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 
 /* 0x22718 - send request 0xA0 / 0xA1 */
 void Meter_SendRequest(MeterCfg_t *cfg, u8 req)
@@ -114,7 +110,7 @@ void Meter_ReplyTimeout(void)
 		g_stateFlags.meterTmo--;
 		if (g_stateFlags.meterTmo == 0)
 		{
-			g_invStatus.b47.meterLost = 1;
+			g_invStatus.armFaults.meterLost = 1;
 			g_meterPowerW = 0;
 		}
 	}
@@ -269,7 +265,7 @@ u8 Meter_Probe(void)
 			return 1;
 		if (g_rs485RxBuf[0] != 1 || g_rs485RxBuf[1] != 3)
 			return 1;
-		g_invStatus.b47.meterLost = 0;
+		g_invStatus.armFaults.meterLost = 0;
 		len = g_rs485RxBuf[2];
 		if (len != 2)
 			return 1;
@@ -298,7 +294,7 @@ void Meter_PollStep(MeterCfg_t *cfg)
 	for (i = 0; i < 3; i++) {
 		r = Meter_Probe();
 		if (r == 0x55) {
-			g_invStatus.b47.meterLost = 0;
+			g_invStatus.armFaults.meterLost = 0;
 			g_meterType = 0x55;
 			g_meterProto.addr = 1;
 			g_meterProto.n1 = 1;
@@ -320,7 +316,7 @@ void Meter_PollStep(MeterCfg_t *cfg)
 			g_meterProto.f8 = 0x101E;
 			g_meterProto.tx = Meter_SendRequest;
 			g_meterProto.rx = Meter_CheckReply2;
-			g_invStatus.b47.meterLost = 0;
+			g_invStatus.armFaults.meterLost = 0;
 			g_meterType = 0x5A;
 			break;
 		}
@@ -347,7 +343,7 @@ void Meter_PollStep(MeterCfg_t *cfg)
 			if (len == want + 5) {
 				if (cfg->rx((const u8 *)cfg, g_rs485RxBuf) == 0) {
 					g_stateFlags.meterTmo = 5;
-					g_invStatus.b47.meterLost = 0;
+					g_invStatus.armFaults.meterLost = 0;
 					g_meterProbeCnt++;
 					if (g_meterProbeCnt == 60)
 						g_meterProbeCnt = 0;

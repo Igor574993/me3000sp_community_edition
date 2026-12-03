@@ -9,6 +9,7 @@
 #include "me3k/modbus.h"
 #include "me3k/system.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -16,7 +17,6 @@
 extern u16 g_energyStats[5][20];
 extern u16 maybe_g_energyPending[20];   /* 0x100052CC */
 extern u16 g_mbInfoRegs[88];
-extern u16 g_invStatus[49];   /* 0x100014D6 */
 extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
 extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
 extern struct { u16 w[11]; u16 days[7]; } g_touSchedule[4];   /* +0x16: days[7] (all 1 by default) */
@@ -47,30 +47,30 @@ void maybe_TestValues_Load(void)
 		maybe_g_energyPending[i] = 0;
 	for (i = 0; i < sizeof(g_mbInfoRegs) / 2; i++)
 		g_mbInfoRegs[i] = k_mbTestRegs[i];
-	g_invStatus[15] = g_mbInfoRegs[6];
-	g_invStatus[16] = g_mbInfoRegs[7];
-	g_invStatus[17] = g_mbInfoRegs[8];
-	g_invStatus[18] = g_mbInfoRegs[9];
-	g_invStatus[19] = g_mbInfoRegs[10];
-	g_invStatus[20] = g_mbInfoRegs[11];
-	g_invStatus[14] = g_mbInfoRegs[12];
-	g_invStatus[43] = 0x237;
-	g_invStatus[40] = g_mbInfoRegs[15];
-	g_invStatus[12] = g_mbInfoRegs[18];
+	g_invStatus.gridV = g_mbInfoRegs[6];
+	g_invStatus.gridI = g_mbInfoRegs[7];
+	g_invStatus.gridBV = g_mbInfoRegs[8];
+	g_invStatus.gridBI = g_mbInfoRegs[9];
+	g_invStatus.gridCV = g_mbInfoRegs[10];
+	g_invStatus.gridCI = g_mbInfoRegs[11];
+	g_invStatus.gridFreq = g_mbInfoRegs[12];
+	g_invStatus.battV = 0x237;
+	INV_SET_WORD(battI, g_mbInfoRegs[15]);
+	INV_SET_WORD(gridPower, g_mbInfoRegs[18]);
 	((int16_t *)g_mbInfoRegs)[18] = ((int16_t *)g_mbInfoRegs)[18] / 10;
-	((int16_t *)g_invStatus)[47] = (int16_t)g_mbInfoRegs[19];
+	g_invStatus.loadPower = (int16_t)g_mbInfoRegs[19];
 	g_mbInfoRegs[19] = g_mbInfoRegs[19] / 10;
-	g_invStatus[46] = g_mbInfoRegs[20];
+	INV_SET_WORD(invPower, g_mbInfoRegs[20]);
 	((int16_t *)g_mbInfoRegs)[20] = ((int16_t *)g_mbInfoRegs)[20] / 10;
-	g_invStatus[45] = g_mbInfoRegs[21];
+	INV_SET_WORD(pvPower, g_mbInfoRegs[21]);
 	((int16_t *)g_mbInfoRegs)[21] = ((int16_t *)g_mbInfoRegs)[21] / 10;
-	g_invStatus[32] = g_mbInfoRegs[42];
-	g_invStatus[28] = g_mbInfoRegs[56];
-	MemCopy16(g_invStatus, g_mbInfoRegs, 12);
-	MemCopy16(&g_invStatus[33], &g_mbInfoRegs[43], 2);
-	g_invStatus[44] = g_mbInfoRegs[16];
-	((int16_t *)g_invStatus)[27] = (int16_t)g_mbInfoRegs[17];
-	g_invStatus[48] = g_mbInfoRegs[44];
+	g_invStatus.wait = g_mbInfoRegs[42];
+	g_invStatus.innerTempC = g_mbInfoRegs[56];
+	MemCopy16(&g_invStatus, g_mbInfoRegs, 12);
+	MemCopy16(&g_invStatus.alerts.w, &g_mbInfoRegs[43], 2);
+	g_invStatus.soc = g_mbInfoRegs[16];
+	g_invStatus.battTempC = (int16_t)g_mbInfoRegs[17];
+	g_invStatus.battCycles = g_mbInfoRegs[44];
 	for (i = 0; i < 8; i++) {
 		g_pylonBatt[i].soc = 80;
 		g_pylonBatt[i].failCount = 6;

@@ -5,27 +5,23 @@
 #include "me3k/ui.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 
-typedef struct {
-	u8 b0[0x58];
-	u16 f58;          /* +0x58 */
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 
 /* 0x1F964 - level icon (5 steps of 20) at (1, 0x5A) */
 void Info_DrawLevelIcon(void)
 {
-	if (g_invStatus.f58 <= 20)
+	if (g_invStatus.soc <= 20)
 		LCD_Image24(1, 0x5A, k_batLevelIcon0);
-	else if (g_invStatus.f58 <= 40)
+	else if (g_invStatus.soc <= 40)
 		LCD_Image24(1, 0x5A, k_batLevelIcon1);
-	else if (g_invStatus.f58 <= 60)
+	else if (g_invStatus.soc <= 60)
 		LCD_Image24(1, 0x5A, k_batLevelIcon2);
-	else if (g_invStatus.f58 <= 80)
+	else if (g_invStatus.soc <= 80)
 		LCD_Image24(1, 0x5A, k_batLevelIcon3);
 	else
 		LCD_Image24(1, 0x5A, k_batLevelIcon4);

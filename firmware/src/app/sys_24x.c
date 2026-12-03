@@ -15,6 +15,7 @@
 #include "me3k/util.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -253,12 +254,6 @@ u8 ForceCharge_WindowLong(void)
 
 typedef struct { u16 start; u16 f2; u16 end; } TimeWin_t;
 extern TimeWin_t g_forceChargeTimeEe;   /* 0x2007C26E */
-typedef struct {
-	u8 b0[0x56];
-	u16 f56;          /* +0x56 */
-	u16 f58;          /* +0x58 SOC */
-} Status14d6_t;
-extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 
 /* 0x24748 - force charge request (battery types 1 and 4) */
@@ -269,9 +264,9 @@ void ForceCharge_Request(void)
 	g_forceChargeEnd = g_forceChargeTimeEe.end;
 	if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_PYLON)
 	{
-		if (g_invStatus.f58 < 95)
+		if (g_invStatus.soc < 95)
 		{
-			if (g_invStatus.f56 > 400)
+			if (g_invStatus.battV > 400)
 				maybe_g_forceChargeState[2]++;
 			if (maybe_g_forceChargeState[2] >= 43200)
 			{
@@ -310,8 +305,14 @@ typedef struct {
 	u8 b6[4];
 	Bits8_t fa;         /* +0x0A */
 	u8 b0b[0x3B];
-	u8 f46;             /* +0x46 bit 7: SD logging off */
+	u8 f46;             /* +0x46 bit 7 = armFaults.sdFault: no SD logging */
 } Status14d6c_t;
+/* A byte view of g_invStatus (me3k/inv_status.h) for single fault bits: +0x03 is the high byte of
+ * fault1 (reg 0x201), +0x05 of fault2, +0x0A the low byte of fault5; bit N of a fault register is
+ * fault ID N + 1 (docs/rs485-modbus.md). FaultOut_Update tests the overcurrent faults: f3.b2 / b3 /
+ * b6 = IDs 11 HwBuckBoostOCP, 12 HwBatOCP, 15 HwAcOCP; f5.b2 / b4 / b5 / b6 = 27 BatOCP,
+ * 29 SwOCPInstant, 30 BuckOCP, 31 AcRmsOCP; fa.b2 / b5 = 67 unrecoverBatOCP, 70
+ * unrecoverOCPInstant. f46 = armFaults.byte. */
 #define g_st (*(Status14d6c_t *)&g_invStatus)
 typedef struct { u8 b0; u8 count; } EvtCount_t;
 extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */

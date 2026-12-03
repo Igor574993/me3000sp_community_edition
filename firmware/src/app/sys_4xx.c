@@ -12,6 +12,7 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/sys_flags.h"
+#include "me3k/inv_status.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -157,7 +158,6 @@ void ProductSN_Default(void)
 }
 
 /* 0x49230 - read the SD card CSD (CMD9); sets/clears the SD fault flag */
-extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
 u8 Sd_ReadCsd(void)
 {
 	u8 buf[16];
@@ -165,10 +165,10 @@ u8 Sd_ReadCsd(void)
 	r = SD_SendCommand(9, 0, 0xFF);
 	if (r)
 	{
-		g_invStatus.b46.sdFault = 1;
+		g_invStatus.armFaults.sdFault = 1;
 		return r;
 	}
-	g_invStatus.b46.sdFault = 0;
+	g_invStatus.armFaults.sdFault = 0;
 	SD_ReceiveData(buf, 16, 1);
 	return 0;
 }
