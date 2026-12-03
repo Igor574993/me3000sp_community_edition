@@ -29,8 +29,8 @@ uint8_t Sofar_Fn61_Handler(uint8_t *rx, uint8_t *tx)
 	tx[1] = rx[1];
 	tx[2] = n;
 	n = 3;
-	t = BcdToBin(g_clockBcd[0]) | BcdToBin(g_clockBcd[1]) << 6 | BcdToBin(g_clockBcd[2]) << 12
-		| BcdToBin(g_clockBcd[4]) << 17 | BcdToBin(g_clockBcd[5]) << 22 | BcdToBin(g_clockBcd[6]) << 26;
+	t = BcdToBin(g_clockBcd.sec) | BcdToBin(g_clockBcd.min) << 6 | BcdToBin(g_clockBcd.hour) << 12
+		| BcdToBin(g_clockBcd.day) << 17 | BcdToBin(g_clockBcd.month) << 22 | BcdToBin(g_clockBcd.year) << 26;
 	tx[n++] = t >> 24 & 0xFF;      /* fixes the first store (+0x9A) */
 	tx[n++] = (uint8_t)(t >> 16);
 	tx[n++] = (uint8_t)(t >> 8);
@@ -57,14 +57,14 @@ uint8_t Sofar_Fn61_Handler(uint8_t *rx, uint8_t *tx)
 	tx[n++] = (uint8_t)g_pylonCan.soc;
 	tx[n++] = (unsigned)g_bms.soh >> 8;
 	tx[n++] = (uint8_t)g_bms.soh;
-	tx[n++] = (unsigned)g_mbInfoRegs[0x3E] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x3E];
-	tx[n++] = (unsigned)g_mbInfoRegs[0x3F] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x3F];
-	tx[n++] = (unsigned)g_mbInfoRegs[0x40] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x40];
-	tx[n++] = (unsigned)g_mbInfoRegs[0x41] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x41];
+	tx[n++] = (unsigned)g_mbInfoRegs[0x23E - 0x200] >> 8;
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x23E - 0x200];
+	tx[n++] = (unsigned)g_mbInfoRegs[0x23F - 0x200] >> 8;
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x23F - 0x200];
+	tx[n++] = (unsigned)g_mbInfoRegs[0x240 - 0x200] >> 8;
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x240 - 0x200];
+	tx[n++] = (unsigned)g_mbInfoRegs[0x241 - 0x200] >> 8;
+	tx[n++] = (uint8_t)g_mbInfoRegs[0x241 - 0x200];
 	crc = Modbus_CRC16(tx, n);
 	tx[n++] = crc >> 8;
 	tx[n++] = crc;

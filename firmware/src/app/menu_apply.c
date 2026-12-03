@@ -798,7 +798,7 @@ void TouEdit_DrawPage(uint8_t redraw)
 			TOU_FIELD(i, 6)
 		}
 	}
-	if (Tou_RuleInactive(*(BcdClock_t *)g_clockBcd) == 0)
+	if (Tou_RuleInactive(g_clockBcd) == 0)
 		LCD_DrawText(25, 1, "*", 0);
 	else
 		LCD_DrawText(25, 1, " ", 0);

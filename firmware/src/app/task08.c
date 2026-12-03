@@ -38,7 +38,7 @@ void Task08_Supervisor(void *pdata)
 			g_oemTrina = 1;
 		else
 			g_oemTrina = 0;
-		if (err == OS_TIMEOUT && g_clockBcd[0] == 0) {
+		if (err == OS_TIMEOUT && g_clockBcd.sec == 0) {
 			if (g_rtcType == 0) {
 				Rtc_StopOsc();
 				SoftDelay(100);
@@ -155,8 +155,8 @@ void Task08_Supervisor(void *pdata)
 			if (!g_sysFlags.b0.dspSeen)
 				g_sysFlags.b0.dspSeen = 1;
 			if (!done) {
-				if (g_lastDateStamp[4] != g_clockBcd[4] || g_lastDateStamp[5] != g_clockBcd[5]
-				    || g_lastDateStamp[6] != g_clockBcd[6])
+				if (g_lastDateStamp[4] != g_clockBcd.day || g_lastDateStamp[5] != g_clockBcd.month
+				    || g_lastDateStamp[6] != g_clockBcd.year)
 					LastDateStamp_SetNow();
 			}
 			done = 1;

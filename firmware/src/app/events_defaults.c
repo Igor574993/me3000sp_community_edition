@@ -93,12 +93,12 @@ void CountryCode_Default(void)
 /* 0x24910 - copy the BCD date/time without the week day: {sec, min, hour, mday, mon, year} */
 void BcdTime_CopyNoWday(uint8_t *p)
 {
-	*p++ = g_clockBcd[0];
-	*p++ = g_clockBcd[1];
-	*p++ = g_clockBcd[2];
-	*p++ = g_clockBcd[4];
-	*p++ = g_clockBcd[5];
-	*p = g_clockBcd[6];
+	*p++ = g_clockBcd.sec;
+	*p++ = g_clockBcd.min;
+	*p++ = g_clockBcd.hour;
+	*p++ = g_clockBcd.day;
+	*p++ = g_clockBcd.month;
+	*p = g_clockBcd.year;
 }
 
 /* 0x24558 - 1 when v is one of the g_fc38Len listed codes */
@@ -156,7 +156,6 @@ void maybe_Rtc_WriteCtrl89(void)
 	v = 0x45;
 	Rtc_WriteRegs(&v, 0x09, 1);
 }
-#define g_time7 (*(BcdClock_t *)&g_clockBcd)
 
 /* 0x232A8 - log an event: {code, year, mon, mday, wday, hour, min, sec, 0x55, 0xAA} */
 uint8_t Event_Log(uint8_t code)
@@ -164,7 +163,7 @@ uint8_t Event_Log(uint8_t code)
 	struct { uint8_t code; BcdClock_t t; uint8_t x[4]; } e;   /* 12-byte event record */
 	uint8_t out[10];
 	e.code = code;
-	e.t = g_time7;
+	e.t = g_clockBcd;
 	out[0] = e.code;
 	out[1] = e.t.b[6];
 	out[2] = e.t.b[5];
@@ -229,7 +228,7 @@ uint8_t ForceCharge_WindowLong(void)
 /* 0x24748 - force charge request (battery types 1 and 4) */
 void ForceCharge_Request(void)
 {
-	int now = (g_clockBcd[2] << 8) | (g_clockBcd[1] & 0xFF);   /* BCD hhmm */
+	int now = (g_clockBcd.hour << 8) | (g_clockBcd.min & 0xFF);   /* BCD hhmm */
 	g_forceChargeStart = g_forceChargeTimeEe.start;
 	g_forceChargeEnd = g_forceChargeTimeEe.end;
 	if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_PYLON)

@@ -29,20 +29,20 @@ void Task09_MinuteJobs(void)
 			CountryUnlock_Save();
 		}
 	}
-	if ((g_clockBcd[1] & 0xF) == 5) {
+	if ((g_clockBcd.min & 0xF) == 5) {
 		Clock_SaveEeprom();
 		EnergyStats_StampAll();
 	}
-	if (g_clockBcd[1] % 0x15 == 0) {
-		g_runClock.b[1] = g_clockBcd[4];
-		g_runClock.b[0] = g_clockBcd[5];
+	if (g_clockBcd.min % 0x15 == 0) {
+		g_runClock.b[1] = g_clockBcd.day;
+		g_runClock.b[0] = g_clockBcd.month;
 		RunClock_Save();
 		ChargeTime_Save();
 		RunTime_Save();
 		CountryUnlock_Save();
 	}
 	if (g_invStatus.state != INVSTATE_STANDBY && g_invStatus.state != INVSTATE_FAULT && g_invStatus.state != INVSTATE_PERMANENT) {
-		if (g_clockBcd[1] % 16 == 0) {
+		if (g_clockBcd.min % 16 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
@@ -51,7 +51,7 @@ void Task09_MinuteJobs(void)
 		if (maybe_g_forceChargeState[1] == 0)
 			maybe_g_forceChargeState[0] = 0;
 	} else {
-		if (g_clockBcd[1] % 0x30 == 0) {
+		if (g_clockBcd.min % 0x30 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}

@@ -148,8 +148,8 @@ void EnergyStats_ClearAll(void)
 		g_energyStats[i].v[5] = 0;
 		g_energyStats[i].v[6] = 0;
 		g_energyStats[i].v[7] = 0;
-		g_energyStats[i].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16)
-			| (g_clockBcd[3] << 8) | g_clockBcd[4];
+		g_energyStats[i].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16)
+			| (g_clockBcd.wday << 8) | g_clockBcd.day;
 		g_energyStats[i].sum = SumWords((uint8_t *)&g_energyStats[i], 9);
 		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40, 40);
 		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40 + 0x4000, 40);

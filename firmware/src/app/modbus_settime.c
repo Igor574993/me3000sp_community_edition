@@ -74,15 +74,15 @@ uint8_t Modbus_Fn02_Handler(const uint8_t *rx)
 	EventLog_NewRecord();
 	FormatCalibTimeText(buf, t);
 	EventCsv_Add(buf, 26);
-	MemCopy16(g_clockBcd, rx + 6, 3);
-	MemCopy16(&g_clockBcd[4], rx + 9, 3);
+	MemCopy16(g_clockBcd.b, rx + 6, 3);
+	MemCopy16(&g_clockBcd.day, rx + 9, 3);
 	Clock_Set();
-	if (g_runClock.b[0] != g_clockBcd[5])
+	if (g_runClock.b[0] != g_clockBcd.month)
 		Energy_ClearMonth();
-	if (g_lastDateStamp[6] != g_clockBcd[6])
+	if (g_lastDateStamp[6] != g_clockBcd.year)
 		Energy_ClearYear();
-	if (g_runClock.b[0] != g_clockBcd[5] || g_runClock.b[1] != g_clockBcd[4]) {
-		if (g_runClock.b[1] == g_clockBcd[4])
+	if (g_runClock.b[0] != g_clockBcd.month || g_runClock.b[1] != g_clockBcd.day) {
+		if (g_runClock.b[1] == g_clockBcd.day)
 			g_sysFlags.b1.dspNewDay = 1;
 		likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 		likely_PvEnergyTotalBase_Save();
@@ -95,8 +95,8 @@ uint8_t Modbus_Fn02_Handler(const uint8_t *rx)
 		Energy_ClearToday();
 	}
 	if (g_sysFlags.b0.dspAlive) {
-		if (g_lastDateStamp[4] != g_clockBcd[4] || g_lastDateStamp[5] != g_clockBcd[5]
-		    || g_lastDateStamp[6] != g_clockBcd[6])
+		if (g_lastDateStamp[4] != g_clockBcd.day || g_lastDateStamp[5] != g_clockBcd.month
+		    || g_lastDateStamp[6] != g_clockBcd.year)
 			LastDateStamp_SetNow();
 	}
 	EventLog_StampWrite();
@@ -122,26 +122,26 @@ void DateEdit_Ok(void)
 			Msg_SetDisabled();
 		} else {
 			g_menuSel = 0;
-			MemCopy16(old, g_clockBcd, 7);
+			MemCopy16(old, g_clockBcd.b, 7);
 			*(BcdClock_t *)&t = g_clockSaved;
 			FormatCalibTimeText(txt, t);
 			EventCsv_Add(txt, 26);
 			EventLog_NewRecord();
-			MemCopy16(g_clockBcd, g_clockSaved.b, 7);
+			MemCopy16(g_clockBcd.b, g_clockSaved.b, 7);
 			Clock_Set();
-			if (old[6] != g_clockBcd[6]) {
+			if (old[6] != g_clockBcd.year) {
 				MemFill(&g_energyStats[3], 0, 32);
 				MemFill(&g_energyStats[2], 0, 32);
 			}
-			if (old[5] != g_clockBcd[5])
+			if (old[5] != g_clockBcd.month)
 				MemFill(&g_energyStats[2], 0, 32);
 			EnergyStats_StampAll();
-			if (g_runClock.b[0] != g_clockBcd[5])
+			if (g_runClock.b[0] != g_clockBcd.month)
 				Energy_ClearMonth();
-			if (g_lastDateStamp[6] != g_clockBcd[6])
+			if (g_lastDateStamp[6] != g_clockBcd.year)
 				Energy_ClearYear();
-			if (g_runClock.b[0] != g_clockBcd[5] || g_runClock.b[1] != g_clockBcd[4]) {
-				if (g_runClock.b[1] == g_clockBcd[4])
+			if (g_runClock.b[0] != g_clockBcd.month || g_runClock.b[1] != g_clockBcd.day) {
+				if (g_runClock.b[1] == g_clockBcd.day)
 					g_sysFlags.b1.dspNewDay = 1;
 				likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 				likely_PvEnergyTotalBase_Save();
@@ -154,8 +154,8 @@ void DateEdit_Ok(void)
 				Energy_ClearToday();
 			}
 			if (g_sysFlags.b0.dspAlive) {
-				if (g_lastDateStamp[4] != g_clockBcd[4] || g_lastDateStamp[5] != g_clockBcd[5]
-				    || g_lastDateStamp[6] != g_clockBcd[6])
+				if (g_lastDateStamp[4] != g_clockBcd.day || g_lastDateStamp[5] != g_clockBcd.month
+				    || g_lastDateStamp[6] != g_clockBcd.year)
 					LastDateStamp_SetNow();
 			}
 			EventLog_StampWrite();

@@ -72,22 +72,22 @@ void DateEdit_Draw(void)
 void DateEdit_Open(void)
 {
 	uint8_t i;
-	g_dateEditDigits[0] = g_clockBcd[6] >> 4;
-	g_dateEditDigits[1] = g_clockBcd[6] & 0xF;
-	g_dateEditDigits[2] = g_clockBcd[5] >> 4;
-	g_dateEditDigits[3] = g_clockBcd[5] & 0xF;
-	g_dateEditDigits[4] = g_clockBcd[4] >> 4;
-	g_dateEditDigits[5] = g_clockBcd[4] & 0xF;
-	g_dateEditDigits[6] = g_clockBcd[2] >> 4;
-	g_dateEditDigits[7] = g_clockBcd[2] & 0xF;
-	g_dateEditDigits[8] = g_clockBcd[1] >> 4;
-	g_dateEditDigits[9] = g_clockBcd[1] & 0xF;
-	g_dateEditDigits[10] = g_clockBcd[0] >> 4;
-	g_dateEditDigits[11] = g_clockBcd[0] & 0xF;
+	g_dateEditDigits[0] = g_clockBcd.year >> 4;
+	g_dateEditDigits[1] = g_clockBcd.year & 0xF;
+	g_dateEditDigits[2] = g_clockBcd.month >> 4;
+	g_dateEditDigits[3] = g_clockBcd.month & 0xF;
+	g_dateEditDigits[4] = g_clockBcd.day >> 4;
+	g_dateEditDigits[5] = g_clockBcd.day & 0xF;
+	g_dateEditDigits[6] = g_clockBcd.hour >> 4;
+	g_dateEditDigits[7] = g_clockBcd.hour & 0xF;
+	g_dateEditDigits[8] = g_clockBcd.min >> 4;
+	g_dateEditDigits[9] = g_clockBcd.min & 0xF;
+	g_dateEditDigits[10] = g_clockBcd.sec >> 4;
+	g_dateEditDigits[11] = g_clockBcd.sec & 0xF;
 	g_menuLast = 11;
 	g_menuSel = 0;
 	LCD_Clear();
-	g_clockSaved = *(BcdClock_t *)g_clockBcd;
+	g_clockSaved = g_clockBcd;
 	for (i = 0; i < 12; i++) {
 		g_menu[i].back = Wizard_DateStep;
 		g_menu[i].ok = DateEdit_Ok;
@@ -102,22 +102,22 @@ void Menu_SetTime(void)
 {
 	uint8_t i;
 	NAV_PUSH_SEL();
-	g_dateEditDigits[0] = g_clockBcd[6] >> 4;
-	g_dateEditDigits[1] = g_clockBcd[6] & 0xF;
-	g_dateEditDigits[2] = g_clockBcd[5] >> 4;
-	g_dateEditDigits[3] = g_clockBcd[5] & 0xF;
-	g_dateEditDigits[4] = g_clockBcd[4] >> 4;
-	g_dateEditDigits[5] = g_clockBcd[4] & 0xF;
-	g_dateEditDigits[6] = g_clockBcd[2] >> 4;
-	g_dateEditDigits[7] = g_clockBcd[2] & 0xF;
-	g_dateEditDigits[8] = g_clockBcd[1] >> 4;
-	g_dateEditDigits[9] = g_clockBcd[1] & 0xF;
-	g_dateEditDigits[10] = g_clockBcd[0] >> 4;
-	g_dateEditDigits[11] = g_clockBcd[0] & 0xF;
+	g_dateEditDigits[0] = g_clockBcd.year >> 4;
+	g_dateEditDigits[1] = g_clockBcd.year & 0xF;
+	g_dateEditDigits[2] = g_clockBcd.month >> 4;
+	g_dateEditDigits[3] = g_clockBcd.month & 0xF;
+	g_dateEditDigits[4] = g_clockBcd.day >> 4;
+	g_dateEditDigits[5] = g_clockBcd.day & 0xF;
+	g_dateEditDigits[6] = g_clockBcd.hour >> 4;
+	g_dateEditDigits[7] = g_clockBcd.hour & 0xF;
+	g_dateEditDigits[8] = g_clockBcd.min >> 4;
+	g_dateEditDigits[9] = g_clockBcd.min & 0xF;
+	g_dateEditDigits[10] = g_clockBcd.sec >> 4;
+	g_dateEditDigits[11] = g_clockBcd.sec & 0xF;
 	g_menuLast = 11;
 	g_menuSel = 0;
 	LCD_Clear();
-	g_clockSaved = *(BcdClock_t *)g_clockBcd;
+	g_clockSaved = g_clockBcd;
 	for (i = 0; i < 12; i++) {
 		g_menu[i].back = SetTime_Back;
 		g_menu[i].ok = DateEdit_Ok;

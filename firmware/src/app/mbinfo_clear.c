@@ -6,15 +6,15 @@
 
 void MbInfoRegs_Clear(void)
 {
-	uint16_t a = g_mbInfoRegs[0x18];
-	uint16_t b = g_mbInfoRegs[0x19];
-	uint16_t c = g_mbInfoRegs[0x1A];
-	uint16_t d = g_mbInfoRegs[0x1B];
+	uint16_t a = g_mbInfoRegs[0x218 - 0x200];
+	uint16_t b = g_mbInfoRegs[0x219 - 0x200];
+	uint16_t c = g_mbInfoRegs[0x21A - 0x200];
+	uint16_t d = g_mbInfoRegs[0x21B - 0x200];
 	MemFill(g_mbInfoRegs, 0, 0x70);
-	g_mbInfoRegs[0x18] = a;
-	g_mbInfoRegs[0x19] = b;
-	g_mbInfoRegs[0x1A] = c;
-	g_mbInfoRegs[0x1B] = d;
+	g_mbInfoRegs[0x218 - 0x200] = a;
+	g_mbInfoRegs[0x219 - 0x200] = b;
+	g_mbInfoRegs[0x21A - 0x200] = c;
+	g_mbInfoRegs[0x21B - 0x200] = d;
 }
 
 /* 0x23F08 - read DSP parameter 0x39 and keep its first word (big-endian) in g_dspParam39 */

@@ -35,11 +35,11 @@ int EnergyCsv_AddYear(EnergyCsv_t e)
 	made = 0;
 	len = 52;
 	hlen = strlen(head);
-	path[3] = '0' + (g_clockBcd[6] >> 4);
-	path[4] = (g_clockBcd[6] & 0x0F) + '0';
+	path[3] = '0' + (g_clockBcd.year >> 4);
+	path[4] = (g_clockBcd.year & 0x0F) + '0';
 	path[8] = path[3];
 	path[9] = path[4];
-	mon = BcdToBin(g_clockBcd[5]) - 1;
+	mon = BcdToBin(g_clockBcd.month) - 1;
 	res = f_stat(path, &g_fileStat);
 	if (res == 0) {
 		res = f_open(&g_logFile, path, FA_READ | FA_WRITE);

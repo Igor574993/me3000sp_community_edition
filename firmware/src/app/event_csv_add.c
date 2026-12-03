@@ -42,14 +42,14 @@ void EventCsv_Add(const uint8_t *s, uint8_t n)
 	g_sysFlags.b1.logPending = 1;
 	g_csvLen = 0;
 	if (g_csvLen + n < 200) {
-		CSV_PUT('0' + (g_clockBcd[2] >> 4));
-		CSV_PUT((g_clockBcd[2] & 0x0F) + '0');
+		CSV_PUT('0' + (g_clockBcd.hour >> 4));
+		CSV_PUT((g_clockBcd.hour & 0x0F) + '0');
 		CSV_PUT(':');
-		CSV_PUT('0' + (g_clockBcd[1] >> 4));
-		CSV_PUT((g_clockBcd[1] & 0x0F) + '0');
+		CSV_PUT('0' + (g_clockBcd.min >> 4));
+		CSV_PUT((g_clockBcd.min & 0x0F) + '0');
 		CSV_PUT(':');
-		CSV_PUT('0' + (g_clockBcd[0] >> 4));
-		CSV_PUT((g_clockBcd[0] & 0x0F) + '0');
+		CSV_PUT('0' + (g_clockBcd.sec >> 4));
+		CSV_PUT((g_clockBcd.sec & 0x0F) + '0');
 		CSV_PUT(',');
 		for (i = 0; i < n; i++) {
 			CSV_PUT(s[i]);

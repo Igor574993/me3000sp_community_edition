@@ -14,7 +14,7 @@
 typedef struct { uint16_t y, m, d, dow; } Date_t;
 ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* defined uint16_t (Ymd_t, Ymd_t); see me3k/as_built.h */
 
-#define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])
+#define STAMP (g_clockBcd.year << 24 | g_clockBcd.month << 16 | g_clockBcd.wday << 8 | g_clockBcd.day)
 #define BIN(x) (((x) & 0x0F) + ((x) >> 4) * 10)
 #define ADD8(r) \
 	g_energyStats[r].w[0] += maybe_g_energyPending[0]; \
@@ -43,22 +43,22 @@ void EnergyStats_RollOver(uint32_t last)
 	t[5] = last >> 16;
 	t[3] = last >> 8;
 	t[4] = last;
-	if (t[6] != g_clockBcd[6] || t[5] != g_clockBcd[5] || t[4] != g_clockBcd[4]) {
-		if (t[6] != g_clockBcd[6]) {
+	if (t[6] != g_clockBcd.year || t[5] != g_clockBcd.month || t[4] != g_clockBcd.day) {
+		if (t[6] != g_clockBcd.year) {
 			ADD8(4);
 			SAVE(4, 0x22A0);
 			CLEAR(3);
 			SAVE(3, 0x2278);
 			CLEAR(2);
 			SAVE(2, 0x2250);
-		} else if (t[5] != g_clockBcd[5]) {
+		} else if (t[5] != g_clockBcd.month) {
 			ADD8(4);
 			SAVE(4, 0x22A0);
 			ADD8(3);
 			SAVE(3, 0x2278);
 			CLEAR(2);
 			SAVE(2, 0x2250);
-		} else if (t[4] != g_clockBcd[4]) {
+		} else if (t[4] != g_clockBcd.day) {
 			ADD8(4);
 			SAVE(4, 0x22A0);
 			ADD8(3);
@@ -66,10 +66,10 @@ void EnergyStats_RollOver(uint32_t last)
 			ADD8(2);
 			SAVE(2, 0x2250);
 		}
-		now.y = BIN(g_clockBcd[6]);
-		now.m = BIN(g_clockBcd[5]);
-		now.d = BIN(g_clockBcd[4]);
-		now.dow = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
+		now.y = BIN(g_clockBcd.year);
+		now.m = BIN(g_clockBcd.month);
+		now.d = BIN(g_clockBcd.day);
+		now.dow = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 		prev.y = BIN(t[6]);
 		prev.m = BIN(t[5]);
 		prev.d = BIN(t[4]);

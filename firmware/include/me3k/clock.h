@@ -169,7 +169,7 @@ extern uint8_t g_rtcReadBuf[14];   /* 0x10000E28 two reads of the clock chip, co
 extern uint8_t g_dateEditDigits[12];   /* 0x10005114 */
 /* BCD min:sec saved at EEPROM 0x7FFC */
 extern uint16_t g_clockMinSecEe;   /* 0x2007C09E */
-extern uint8_t g_clockBcd[7];   /* 0x2007C0A6 BCD clock {sec, min, hour, wday, mday, month, year} */
+extern BcdClock_t g_clockBcd;   /* 0x2007C0A6 BCD clock {sec, min, hour, wday, mday, month, year} */
 extern BcdClock_t g_clockSaved;   /* 0x2007C0AD copy of the clock taken when the date editor opens */
 extern uint8_t g_lastDateStamp[7];   /* 0x2007C0B4 BCD date / time of the last day roll-over, EEPROM 0x57 */
 extern RunClock_t g_runClock;   /* 0x2007C0C2 run clock (RunClock_t above) */

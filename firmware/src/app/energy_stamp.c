@@ -11,7 +11,7 @@ void EnergyStats_StampAll(void)
 {
 	uint8_t i;
 	for (i = 0; i < 5; i++) {
-		g_energyStats[i].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+		g_energyStats[i].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
 		g_energyStats[i].sum = SumWords(&g_energyStats[i], 9);
 		if (g_energySaveBusy == 0) {
 			g_energySaveBusy = 1;

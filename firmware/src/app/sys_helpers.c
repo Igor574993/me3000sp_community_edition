@@ -37,7 +37,7 @@ void SysTick_Handler(void)
 /* 0x4F958 - copy the clock, then LastDateStamp_Save */
 void LastDateStamp_SetNow(void)
 {
-	*(BcdClock_t *)g_lastDateStamp = *(BcdClock_t *)g_clockBcd;
+	*(BcdClock_t *)g_lastDateStamp = g_clockBcd;
 	LastDateStamp_Save();
 }
 

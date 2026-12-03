@@ -100,8 +100,8 @@ void EnergyDate_SetToday(void)
 	g_runClock.b[4] = 0;
 	g_runClock.b[3] = 0;
 	g_runClock.b[2] = 0;
-	g_runClock.b[1] = g_clockBcd[4];
-	g_runClock.b[0] = g_clockBcd[5];
+	g_runClock.b[1] = g_clockBcd.day;
+	g_runClock.b[0] = g_clockBcd.month;
 	RunClock_Save();
 }
 
@@ -306,8 +306,8 @@ void EventLog_CheckChange(void)
 		|| g_dspTripFlags[2] != g_invStatus.fault3 || g_dspTripFlags[3] != g_invStatus.fault4
 		|| g_dspTripFlags[4] != g_invStatus.fault5 || g_alertsLogged != g_invStatus.alerts.w
 		|| g_armFaultsLogged != g_invStatus.armFaults.w || g_bmsAlarmMask[0] != g_bms.alarms.w
-		|| g_bmsAlarmMask[1] != g_mbInfoRegs[0x3E] || g_bmsAlarmMask[2] != g_mbInfoRegs[0x3F]
-		|| g_bmsAlarmMask[3] != g_mbInfoRegs[0x40] || g_bmsAlarmMask[4] != g_mbInfoRegs[0x41]) {
+		|| g_bmsAlarmMask[1] != g_mbInfoRegs[0x23E - 0x200] || g_bmsAlarmMask[2] != g_mbInfoRegs[0x23F - 0x200]
+		|| g_bmsAlarmMask[3] != g_mbInfoRegs[0x240 - 0x200] || g_bmsAlarmMask[4] != g_mbInfoRegs[0x241 - 0x200]) {
 		if (Event_ScanAll()) {
 			g_dspTripFlags[0] = g_invStatus.fault1.w;
 			g_dspTripFlags[1] = g_invStatus.fault2;
@@ -317,10 +317,10 @@ void EventLog_CheckChange(void)
 			g_alertsLogged = g_invStatus.alerts.w;
 			g_armFaultsLogged = g_invStatus.armFaults.w;
 			g_bmsAlarmMask[0] = g_bms.alarms.w;
-			g_bmsAlarmMask[1] = g_mbInfoRegs[0x3E];
-			g_bmsAlarmMask[2] = g_mbInfoRegs[0x3F];
-			g_bmsAlarmMask[3] = g_mbInfoRegs[0x40];
-			g_bmsAlarmMask[4] = g_mbInfoRegs[0x41];
+			g_bmsAlarmMask[1] = g_mbInfoRegs[0x23E - 0x200];
+			g_bmsAlarmMask[2] = g_mbInfoRegs[0x23F - 0x200];
+			g_bmsAlarmMask[3] = g_mbInfoRegs[0x240 - 0x200];
+			g_bmsAlarmMask[4] = g_mbInfoRegs[0x241 - 0x200];
 		}
 		if (g_stateFlags.b4.eventPage)
 			g_sysFlags.b2.redraw = 1;

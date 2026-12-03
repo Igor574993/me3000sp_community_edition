@@ -22,7 +22,7 @@ uint8_t Modbus_Fn10_Handler(uint8_t *req, uint8_t *resp)
 	reg <<= 8;
 	reg |= req[3];
 	switch (reg) {
-	case 0x8000: MemCopy16(resp + 3, g_clockBcd, 7); break;
+	case 0x8000: MemCopy16(resp + 3, g_clockBcd.b, 7); break;
 	case 0x8001: MemCopy16(resp + 3, g_lastDateStamp, 7); break;
 	default: return 0;
 	}

@@ -10,16 +10,16 @@
 /* 0x4DD34 - save the clock to EEPROM (both copies) */
 void Clock_SaveEeprom(void)
 {
-	g_clockMinSecEe = (g_clockBcd[1] << 8) | (g_clockBcd[0] & 0xFF);
+	g_clockMinSecEe = (g_clockBcd.min << 8) | (g_clockBcd.sec & 0xFF);
 	Eeprom_Write(&g_clockMinSecEe, 0x7FFC, 2);
-	Eeprom_Write(g_clockBcd, 0x50, 7);
-	Eeprom_Write(g_clockBcd, 0x4050, 7);
+	Eeprom_Write(g_clockBcd.b, 0x50, 7);
+	Eeprom_Write(g_clockBcd.b, 0x4050, 7);
 }
 
 /* 0x4DAB8 - reset the clock to the default */
 void Clock_Default(void)
 {
-	MemCopy16(g_clockBcd, (uint8_t *)k_defaultClock, 7);
+	MemCopy16(g_clockBcd.b, (uint8_t *)k_defaultClock, 7);
 	g_stateFlags.rtcSyncCnt = 3;
 	if (g_rtcType == 0)
 		Rtc_SyncEvery3();
@@ -34,7 +34,7 @@ void Clock_Default(void)
 /* 0x4DD70 - set the clock (day of week recomputed) */
 void Clock_Set(void)
 {
-	g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
+	g_clockBcd.wday = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 	if (g_rtcType == 0)
 		Rtc_WriteClock();
 	else if (g_rtcType == 1)
@@ -71,17 +71,17 @@ void Clock_LoadAtStart(void)
 	{
 		if (Rtc_ReadClockChecked() != 0)
 		{
-			if (BcdTime_Invalid(g_clockBcd))
+			if (BcdTime_Invalid(g_clockBcd.b))
 			{
-				Eeprom_Read(g_clockBcd, 0x50, 7);
-				if (BcdTime_Invalid(g_clockBcd))
+				Eeprom_Read(g_clockBcd.b, 0x50, 7);
+				if (BcdTime_Invalid(g_clockBcd.b))
 				{
-					Eeprom_Read(g_clockBcd, 0x4050, 7);
-					if (BcdTime_Invalid(g_clockBcd))
-						MemCopy16(g_clockBcd, (uint8_t *)k_defaultClock, 7);
+					Eeprom_Read(g_clockBcd.b, 0x4050, 7);
+					if (BcdTime_Invalid(g_clockBcd.b))
+						MemCopy16(g_clockBcd.b, (uint8_t *)k_defaultClock, 7);
 				}
 			}
-			g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
+			g_clockBcd.wday = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 			g_stateFlags.rtcSyncCnt = 3;
 			Rtc_SyncEvery3();
 		}
@@ -90,12 +90,12 @@ void Clock_LoadAtStart(void)
 	{
 		if (Rtc_LoadClock() == 1)
 		{
-			Eeprom_Read(g_clockBcd, 0x50, 7);
-			if (BcdTime_Invalid(g_clockBcd))
+			Eeprom_Read(g_clockBcd.b, 0x50, 7);
+			if (BcdTime_Invalid(g_clockBcd.b))
 			{
-				Eeprom_Read(g_clockBcd, 0x4050, 7);
-				if (BcdTime_Invalid(g_clockBcd))
-					MemCopy16(g_clockBcd, (uint8_t *)k_defaultClock, 7);
+				Eeprom_Read(g_clockBcd.b, 0x4050, 7);
+				if (BcdTime_Invalid(g_clockBcd.b))
+					MemCopy16(g_clockBcd.b, (uint8_t *)k_defaultClock, 7);
 			}
 			Rtc_SetFromClock();
 		}

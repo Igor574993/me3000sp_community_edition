@@ -18,7 +18,7 @@
 /* 0x42E74 - write the BCD clock g_clockBcd to the RTC (registers 0..6) */
 void Rtc_WriteClock(void)
 {
-	Rtc_WriteRegs(g_clockBcd, 0, 7);
+	Rtc_WriteRegs(g_clockBcd.b, 0, 7);
 }
 
 /* 0x3A60C */
@@ -152,7 +152,7 @@ void Rtc_SyncEvery3(void)
 		g_stateFlags.rtcSyncCnt = 0;
 		maybe_Rtc_WriteCtrl89();
 		maybe_Rtc_WriteSignature();
-		Rtc_WriteRegs(g_clockBcd, 0, 7);
+		Rtc_WriteRegs(g_clockBcd.b, 0, 7);
 	}
 }
 
@@ -224,7 +224,7 @@ void Xm_OutByte(uint8_t c)
 /* 0x579BC */
 void Rtc_SetFromClock(void)
 {
-	Rtc_SetTime(g_clockBcd);
+	Rtc_SetTime(g_clockBcd.b);
 }
 
 /* 0x3D33C - load the 7-byte BCD time stamp at EEPROM 0x57 (mirror 0x4057); both bad -> default */

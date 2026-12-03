@@ -37,15 +37,15 @@ int EnergyCsv_AddDay(EnergyCsv_t e)
 	v = 0;
 	len = 46;
 	hlen = strlen(head);
-	path[3] = '0' + (g_clockBcd[6] >> 4);
-	path[4] = (g_clockBcd[6] & 0x0F) + '0';
+	path[3] = '0' + (g_clockBcd.year >> 4);
+	path[4] = (g_clockBcd.year & 0x0F) + '0';
 	path[12] = path[3];
 	path[13] = path[4];
-	path[15] = '0' + (g_clockBcd[5] >> 4);
-	path[16] = (g_clockBcd[5] & 0x0F) + '0';
-	path[18] = '0' + (g_clockBcd[4] >> 4);
-	path[19] = (g_clockBcd[4] & 0x0F) + '0';
-	mon = BcdToBin_int(g_clockBcd[2]);
+	path[15] = '0' + (g_clockBcd.month >> 4);
+	path[16] = (g_clockBcd.month & 0x0F) + '0';
+	path[18] = '0' + (g_clockBcd.day >> 4);
+	path[19] = (g_clockBcd.day & 0x0F) + '0';
+	mon = BcdToBin_int(g_clockBcd.hour);
 	res = f_stat(path, &g_fileStat);
 	if (res == 0) {
 		res = f_open(&g_logFile, path, FA_READ | FA_WRITE);

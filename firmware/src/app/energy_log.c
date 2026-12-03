@@ -36,17 +36,17 @@ void EnergyLog_Tick(void)
 		g_energySnapValid = 1;
 		SNAP();
 	}
-	min = BcdToBin(g_clockBcd[1]);
-	hour = BcdToBin(g_clockBcd[2]);
-	if (min % 2 == 1 && g_clockBcd[0] == 0x58) {
+	min = BcdToBin(g_clockBcd.min);
+	hour = BcdToBin(g_clockBcd.hour);
+	if (min % 2 == 1 && g_clockBcd.sec == 0x58) {
 		if (g_invStatus.pvToday > likely_g_pvEnergyHoursSum) {
 			v = g_invStatus.pvToday - likely_g_pvEnergyHoursSum;
-			if (g_clockBcd[1] == 0x59)
+			if (g_clockBcd.min == 0x59)
 				likely_g_pvEnergyHoursSum = g_invStatus.pvToday;
 		} else {
 			v = 0;
 		}
-		hour = BcdToBin(g_clockBcd[2]);
+		hour = BcdToBin(g_clockBcd.hour);
 		if (hour < 24) {
 			g_energyHourly[hour] = v;
 			b[0] = v;
@@ -55,11 +55,11 @@ void EnergyLog_Tick(void)
 			Eeprom_Write(b, 0xA0 + hour * 2 + 0x4000, 2);
 		}
 	}
-	if (g_clockBcd[1] == 0x59 && g_clockBcd[0] >= 0x58)
+	if (g_clockBcd.min == 0x59 && g_clockBcd.sec >= 0x58)
 		likely_g_pvEnergyHoursSum = g_invStatus.pvToday;
-	if (min % 5 == 4 && g_clockBcd[0] == 0x50) {
+	if (min % 5 == 4 && g_clockBcd.sec == 0x50) {
 		v = g_invStatus.pvToday;
-		day = BcdToBin(g_clockBcd[4]);
+		day = BcdToBin(g_clockBcd.day);
 		if (day > 0 && day <= 31) {
 			g_energyDaily[day - 1] = v;
 			b[0] = v;
@@ -68,9 +68,9 @@ void EnergyLog_Tick(void)
 			Eeprom_Write(b, 0xD0 + (day - 1) * 2 + 0x4000, 2);
 		}
 	}
-	if (min % 5 == 4 && g_clockBcd[0] == 0x47) {
+	if (min % 5 == 4 && g_clockBcd.sec == 0x47) {
 		sum = g_invStatus.pvToday + likely_g_pvEnergyMonthBase;
-		mon = BcdToBin(g_clockBcd[5]);
+		mon = BcdToBin(g_clockBcd.month);
 		if (mon > 0 && mon <= 12) {
 			g_energyMonthly[mon - 1] = sum;
 			b[0] = sum;
@@ -81,7 +81,7 @@ void EnergyLog_Tick(void)
 			Eeprom_Write(b, 0x10E + (mon - 1) * 4 + 0x4000, 4);
 		}
 	}
-	if (min % 5 == 4 && g_clockBcd[0] == 0x45) {
+	if (min % 5 == 4 && g_clockBcd.sec == 0x45) {
 		sum = g_invStatus.pvToday + likely_g_pvEnergyYearBase;
 		g_energyYearly[0] = sum;
 		b[0] = sum;
@@ -92,17 +92,17 @@ void EnergyLog_Tick(void)
 	}
 	sum = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
 	likely_g_pvEnergyTotal = sum;
-	if (min % 12 == 11 && g_clockBcd[0] == 0x38)
+	if (min % 12 == 11 && g_clockBcd.sec == 0x38)
 		likely_PvEnergyTotal_Save();
 	sum = g_invStatus.todayB + g_energyTotalBBase;
 	g_energyTotalB = sum;
-	if (min % 12 == 9 && g_clockBcd[0] == 0x28)
+	if (min % 12 == 9 && g_clockBcd.sec == 0x28)
 		EnergyTotalB_Save();
 	sum = g_invStatus.todayC + g_energyTotalCBase;
 	g_energyTotalC = sum;
-	if (min % 12 == 7 && g_clockBcd[0] == 0x18)
+	if (min % 12 == 7 && g_clockBcd.sec == 0x18)
 		EnergyTotalC_Save();
-	if (min % 15 == 8 && g_clockBcd[0] == 0x10) {
+	if (min % 15 == 8 && g_clockBcd.sec == 0x10) {
 		DELTA(0, 4);
 		DELTA(2, 2);
 		DELTA(1, 3);
@@ -114,8 +114,8 @@ void EnergyLog_Tick(void)
 		maybe_g_pvEnergyTodaySaved = g_invStatus.pvToday;
 		maybe_PvEnergyTodaySaved_Save();
 	}
-	if (min % 15 == 10 && g_clockBcd[0] == 0x20)
+	if (min % 15 == 10 && g_clockBcd.sec == 0x20)
 		EnergyCsv_AddMonth(g_energyDelta);
-	if (min % 15 == 12 && g_clockBcd[0] == 0x40)
+	if (min % 15 == 12 && g_clockBcd.sec == 0x40)
 		EnergyCsv_AddYear(g_energyDelta);
 }

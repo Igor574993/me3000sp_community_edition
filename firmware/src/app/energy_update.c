@@ -8,7 +8,7 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 
-#define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | d)
+#define STAMP (g_clockBcd.year << 24 | g_clockBcd.month << 16 | g_clockBcd.wday << 8 | d)
 
 /* NO BIN MATCH, SAME EFFECT (Energy_Update): same size; the s[k] += s[i] runs use add r1,r0 in the original and add r0,r1 here (result register) */
 void Energy_Update(void)
@@ -19,12 +19,12 @@ void Energy_Update(void)
 	if (g_sysFlags.b0.dspAlive)
 		LastDateStamp_SetNow();
 	Energy_ClearToday();
-	d = BcdToBin(g_clockBcd[4]);
+	d = BcdToBin(g_clockBcd.day);
 	if (d > 1 && d <= 31) {
 		likely_g_pvEnergyMonthBase += g_energyDaily[d - 2];
 		likely_g_pvEnergyYearBase += g_energyDaily[d - 2];
 	}
-	d = g_clockBcd[4];
+	d = g_clockBcd.day;
 	Bcd_IncN(&d, 1);
 	g_energyStatsDate = STAMP;
 	g_energyStats[1].w[0] += g_energyStats[0].w[0];

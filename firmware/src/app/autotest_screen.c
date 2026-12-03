@@ -151,7 +151,7 @@ void AutoTest_NextStep(void)
 void AutoTest_StepDone(void)
 {
 	uint16_t v;
-	uint8_t j = g_clockBcd[0] & 0xF;
+	uint8_t j = g_clockBcd.sec & 0xF;
 
 	g_menuLast = 2;
 	g_menuSel = 0;

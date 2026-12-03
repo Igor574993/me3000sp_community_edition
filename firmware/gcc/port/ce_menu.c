@@ -2376,7 +2376,7 @@ static int CE_Tm_Overlap(uint16_t cs, uint16_t ce, uint16_t ds, uint16_t de)
 
 static uint16_t CE_Tm_Now(void)
 {
-	return (uint16_t)(g_clockBcd[1] + (g_clockBcd[2] << 8));
+	return (uint16_t)(g_clockBcd.min + (g_clockBcd.hour << 8));
 }
 
 /* now inside a window that is OFF (for the home screen's reason) */

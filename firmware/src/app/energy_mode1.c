@@ -15,7 +15,7 @@ ME3K_AS_BUILT(int, Tou_ActivePower_bcd8, Tou_ActivePower, (uint8_t a, BcdTime_t 
 void EnergyMode_1(void)
 {
 	int p;
-	p = Tou_ActivePower_bcd8(0, *(BcdTime_t *)g_clockBcd, g_invStatus.soc);
+	p = Tou_ActivePower_bcd8(0, *(BcdTime_t *)&g_clockBcd, g_invStatus.soc);
 	if (p < 0) {
 		if (g_touNoRule == 1) {
 			EnergyMode_0();
@@ -94,7 +94,7 @@ void EnergyMode_2(void)
 		g_tmDisStart = g_timingCfg[3].val;
 		g_tmDisEnd = g_timingCfg[4].val;
 		g_tmDisPower = g_timingCfg[5].val;
-		g_tmNow = g_clockBcd[1] + (g_clockBcd[2] << 8);
+		g_tmNow = g_clockBcd.min + (g_clockBcd.hour << 8);
 		if (CE_CHG_ON && ((g_tmNow >= g_tmChgStart && g_tmNow <= g_tmChgEnd)
 			|| (g_tmChgStart > g_tmChgEnd && (g_tmNow >= g_tmChgStart || g_tmNow <= g_tmChgEnd)))) {
 			g_dspCmdMode = DSPCMD_CHARGE;

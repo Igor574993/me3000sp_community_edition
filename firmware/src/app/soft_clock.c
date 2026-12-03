@@ -21,20 +21,20 @@ void SoftClock_Tick(void)
 			if (g_stateFlags.b0.div1 == 0) {
 				g_stateFlags.b1.sec = 1;
 				g_stateFlags.b0.div2 = !g_stateFlags.b0.div2;
-				Bcd_IncN(&g_clockBcd[0], 1);
+				Bcd_IncN(&g_clockBcd.sec, 1);
 				OSSemPost(g_semTask09);
-				if (g_clockBcd[0] >= 0x60) {
+				if (g_clockBcd.sec >= 0x60) {
 					g_stateFlags.b1.min = 1;
-					g_clockBcd[0] = 0;
-					Bcd_IncN(&g_clockBcd[1], 1);
-					if (g_clockBcd[1] >= 0x60) {
+					g_clockBcd.sec = 0;
+					Bcd_IncN(&g_clockBcd.min, 1);
+					if (g_clockBcd.min >= 0x60) {
 						g_stateFlags.b1.hour = 1;
-						g_clockBcd[1] = 0;
-						Bcd_IncN(&g_clockBcd[2], 1);
-						if (g_clockBcd[2] >= 0x24) {
+						g_clockBcd.min = 0;
+						Bcd_IncN(&g_clockBcd.hour, 1);
+						if (g_clockBcd.hour >= 0x24) {
 							g_stateFlags.b1.day = 1;
-							g_clockBcd[2] = 0;
-							Bcd_IncN(&g_clockBcd[3], 1);
+							g_clockBcd.hour = 0;
+							Bcd_IncN(&g_clockBcd.wday, 1);
 							g_invStatus.pvToday = 0;
 							likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 							likely_PvEnergyTotalBase_Save();
@@ -42,8 +42,8 @@ void SoftClock_Tick(void)
 							EnergyTotalBBase_Save();
 							g_energyTotalCBase = g_energyTotalC;
 							EnergyTotalCBase_Save();
-							if (g_clockBcd[3] >= 8) {
-								g_clockBcd[3] = 1;
+							if (g_clockBcd.wday >= 8) {
+								g_clockBcd.wday = 1;
 								g_stateFlags.b2.week = 1;
 							}
 						}
@@ -71,15 +71,15 @@ void Task09_Calendar(void *pdata)
 		if (g_stateFlags.b1.day) {
 			g_stateFlags.b1.day = 0;
 			Energy_Update();
-			Bcd_IncN(&g_clockBcd[4], 1);
-			if (Bcd_DaysInMonth(g_clockBcd[6], g_clockBcd[5]) < g_clockBcd[4]) {
+			Bcd_IncN(&g_clockBcd.day, 1);
+			if (Bcd_DaysInMonth(g_clockBcd.year, g_clockBcd.month) < g_clockBcd.day) {
 				g_stateFlags.b1.month = 1;
-				g_clockBcd[4] = 1;
-				Bcd_IncN(&g_clockBcd[5], 1);
-				if (g_clockBcd[5] >= 0x13) {
+				g_clockBcd.day = 1;
+				Bcd_IncN(&g_clockBcd.month, 1);
+				if (g_clockBcd.month >= 0x13) {
 					g_stateFlags.b1.year = 1;
-					g_clockBcd[5] = 1;
-					Bcd_IncN(&g_clockBcd[6], 1);
+					g_clockBcd.month = 1;
+					Bcd_IncN(&g_clockBcd.year, 1);
 				}
 			}
 		}

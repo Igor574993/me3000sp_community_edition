@@ -53,12 +53,12 @@ void Fc38Block_Default(void)
 uint32_t get_fattime(void)
 {
 	uint32_t t = 0;
-	t = ((uint32_t)(BcdToBin2(g_clockBcd[6]) + 20) << 25)
-	    | (BcdToBin2(g_clockBcd[5]) << 21)
-	    | (BcdToBin2(g_clockBcd[4]) << 16)
-	    | (BcdToBin2(g_clockBcd[2]) << 11)
-	    | (BcdToBin2(g_clockBcd[1]) << 5)
-	    | BcdToBin2(g_clockBcd[0]);
+	t = ((uint32_t)(BcdToBin2(g_clockBcd.year) + 20) << 25)
+	    | (BcdToBin2(g_clockBcd.month) << 21)
+	    | (BcdToBin2(g_clockBcd.day) << 16)
+	    | (BcdToBin2(g_clockBcd.hour) << 11)
+	    | (BcdToBin2(g_clockBcd.min) << 5)
+	    | BcdToBin2(g_clockBcd.sec);
 	return t;
 }
 
@@ -156,7 +156,7 @@ void Energy_LoadDaily(void)
 	uint8_t b[2];
 	uint32_t i;
 	uint8_t day;
-	day = BcdToBin(g_clockBcd[4]);
+	day = BcdToBin(g_clockBcd.day);
 	if (day <= 31) {
 		for (i = 0; i < day; i++) {
 			if (Eeprom_Read(b, 0xD0 + i * 2, 2) && Eeprom_Read(b, 0xD0 + i * 2 + 0x4000, 2))
@@ -229,7 +229,7 @@ time_t Clock_ToTimeT(void)
 	uint8_t d[12];
 	BcdClock_t c;
 	time_t r;
-	c = *(BcdClock_t *)g_clockBcd;
+	c = g_clockBcd;
 	d[0] = c.year >> 4;
 	d[1] = c.year & 0xF;
 	t.tm_year = 2000 + d[0] * 10 + d[1] - 1900;

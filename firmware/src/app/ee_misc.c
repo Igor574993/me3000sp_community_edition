@@ -344,7 +344,7 @@ void EnergyStats_ResetBlk1(void)
 	g_energyStats[1].v[5] = 0;
 	g_energyStats[1].v[6] = 0;
 	g_energyStats[1].v[7] = 0;
-	g_energyStats[1].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[1].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
 	g_energyStats[1].sum = SumWords(&g_energyStats[1].v[0], 9);
 	Eeprom_Write(&g_energyStats[1], 0x2228, 0x28);
 	Eeprom_Write(&g_energyStats[1], 0x6228, 0x28);
@@ -362,7 +362,7 @@ void EnergyStats_ResetBlk2(void)
 	g_energyStats[2].v[5] = 0;
 	g_energyStats[2].v[6] = 0;
 	g_energyStats[2].v[7] = 0;
-	g_energyStats[2].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[2].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
 	g_energyStats[2].sum = SumWords(&g_energyStats[2].v[0], 9);
 	Eeprom_Write(&g_energyStats[2], 0x2250, 0x28);
 	Eeprom_Write(&g_energyStats[2], 0x6250, 0x28);
@@ -409,7 +409,7 @@ void Energy_LoadMonthly(void)
 	uint8_t b[4];
 	uint32_t i;
 	uint8_t month;
-	month = BcdToBin(g_clockBcd[5]);
+	month = BcdToBin(g_clockBcd.month);
 	if (month > 0 && month <= 12) {
 		for (i = 0; i < month; i++) {
 			if (Eeprom_Read(b, 0x10E + i * 4, 4) && Eeprom_Read(b, 0x10E + i * 4 + 0x4000, 4))
@@ -427,7 +427,7 @@ void Energy_LoadHourly(void)
 	uint32_t i;
 	uint8_t hour;
 	likely_g_pvEnergyHoursSum = 0;
-	hour = BcdToBin(g_clockBcd[2]);
+	hour = BcdToBin(g_clockBcd.hour);
 	if (hour < 24) {
 		for (i = 0; i <= hour; i++) {
 			if (Eeprom_Read(b, 0xA0 + i * 2, 2) && Eeprom_Read(b, 0xA0 + i * 2 + 0x4000, 2))
@@ -542,8 +542,8 @@ uint8_t Rtc_ReadClock(void)
 			MemCopy16(g_rtcReadBuf, g_rtcReadBuf + 7, 7);
 		} else {
 			if (BcdTime_Invalid(g_rtcReadBuf) == 0) {
-				MemCopy16(g_clockBcd, g_rtcReadBuf, 7);
-				g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
+				MemCopy16(g_clockBcd.b, g_rtcReadBuf, 7);
+				g_clockBcd.wday = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 				return g_stateFlags.rtcSyncCnt = 0;
 			}
 			break;
@@ -697,7 +697,7 @@ void DailyRestart_Check(void)
 	if (g_dailyRestartTicks < 600)
 		return;
 	g_dailyRestartTicks = 0;
-	if (g_clockBcd[2] != 0 || g_clockBcd[1] >= 5) {
+	if (g_clockBcd.hour != 0 || g_clockBcd.min >= 5) {
 		if (g_dailyRestartDone == 0) {
 			if (g_invStatus.state == 0 || g_invStatus.state == 6 || g_invStatus.state == 7) {
 #ifndef __CC_ARM
@@ -770,7 +770,7 @@ void EnergyStats_NewYear(void)
 	g_energyStats[2].v[5] = 0;
 	g_energyStats[2].v[6] = 0;
 	g_energyStats[2].v[7] = 0;
-	g_energyStats[2].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[2].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
 	g_energyStats[2].sum = SumWords(&g_energyStats[2].v[0], 9);
 	Eeprom_Write(&g_energyStats[2], 0x2250, 0x28);
 	Eeprom_Write(&g_energyStats[2], 0x6250, 0x28);
@@ -782,7 +782,7 @@ void EnergyStats_NewYear(void)
 	g_energyStats[3].v[5] = 0;
 	g_energyStats[3].v[6] = 0;
 	g_energyStats[3].v[7] = 0;
-	g_energyStats[3].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[3].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
 	g_energyStats[3].sum = SumWords(&g_energyStats[3].v[0], 9);
 	Eeprom_Write(&g_energyStats[3], 0x2278, 0x28);
 	Eeprom_Write(&g_energyStats[3], 0x6278, 0x28);
@@ -904,8 +904,8 @@ uint8_t Rtc_ReadClockChecked(void)
 				MemCopy16(g_rtcReadBuf, g_rtcReadBuf + 7, 7);
 			} else {
 				if (BcdTime_Invalid(g_rtcReadBuf) == 0) {
-					MemCopy16(g_clockBcd, g_rtcReadBuf, 7);
-					g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
+					MemCopy16(g_clockBcd.b, g_rtcReadBuf, 7);
+					g_clockBcd.wday = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 					g_stateFlags.rtcSyncCnt = 0;
 					maybe_Rtc_WriteCtrl89();
 					maybe_Rtc_WriteSignature();
@@ -931,8 +931,8 @@ uint8_t Rtc_LoadClock(void)
 		Pcf8563_ReadTime((BcdClock_t *)&t);
 		t2 = t;
 		if (BcdTime_Invalid(&t2) == 0) {
-			MemCopy16(g_clockBcd, (uint8_t *)&t2, 7);
-			g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
+			MemCopy16(g_clockBcd.b, (uint8_t *)&t2, 7);
+			g_clockBcd.wday = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 			return g_stateFlags.rtcSyncCnt = 0;
 		}
 		maybe_Rtc_Init();

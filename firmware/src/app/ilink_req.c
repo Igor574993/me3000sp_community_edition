@@ -38,7 +38,7 @@ uint8_t name(uint8_t *data) \
 	g_ilinkTx[1] = 0xAA; \
 	g_ilinkTx[2] = 1; \
 	g_ilinkTx[3] = len + 2; \
-	g_ilinkTx[4] = BcdToBin(g_clockBcd[4]); \
+	g_ilinkTx[4] = BcdToBin(g_clockBcd.day); \
 	g_ilinkTx[5] = (CMD); \
 	MemCopy16(&g_ilinkTx[6], data, len); \
 	len = len + 2; \
@@ -127,7 +127,7 @@ uint8_t name(void) \
 	g_ilinkTx[1] = 0xAA; \
 	g_ilinkTx[2] = 1; \
 	g_ilinkTx[3] = len; \
-	g_ilinkTx[4] = BcdToBin(g_clockBcd[4]); \
+	g_ilinkTx[4] = BcdToBin(g_clockBcd.day); \
 	g_ilinkTx[5] = (CMD); \
 	sum = ByteSum(&g_ilinkTx[2], len + 2); \
 	g_ilinkTx[4 + len] = sum; \
@@ -230,7 +230,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	g_ilinkTx[1] = 0xAA;
 	g_ilinkTx[2] = 1;
 	g_ilinkTx[3] = len;
-	g_ilinkTx[4] = BcdToBin(g_clockBcd[4]);
+	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
 	g_ilinkTx[5] = 0x60;
 	g_ilinkTx[6] = id;
 	sum = ByteSum(&g_ilinkTx[2], len + 2);
@@ -324,7 +324,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	g_ilinkTx[1] = 0xAA;
 	g_ilinkTx[2] = 1;
 	g_ilinkTx[3] = len + 3;
-	g_ilinkTx[4] = BcdToBin(g_clockBcd[4]);
+	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
 	g_ilinkTx[5] = 6;
 	g_ilinkTx[6] = id;
 	MemCopy16(&g_ilinkTx[7], src, len);
@@ -429,7 +429,7 @@ void ILink_Hello(void)
 	g_ilinkTx[1] = 0xAA;
 	g_ilinkTx[2] = 1;
 	g_ilinkTx[3] = len;
-	g_ilinkTx[4] = BcdToBin(g_clockBcd[4]);
+	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
 	g_ilinkTx[5] = 0x10;
 	g_ilinkTx[6] = g_countryCode;
 	g_ilinkTx[7] = g_invStatus.b44;

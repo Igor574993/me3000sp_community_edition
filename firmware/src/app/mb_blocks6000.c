@@ -15,7 +15,7 @@ uint8_t Energy_SetHourly(uint8_t *d)
 	uint8_t hour;
 	if (d[0] != 0x30)
 		return 1;
-	hour = BcdToBin(g_clockBcd[2]);
+	hour = BcdToBin(g_clockBcd.hour);
 	likely_g_pvEnergyHoursSum = 0;
 	for (i = 0; i < 24; i++) {
 		g_energyHourly[i] = (d[1 + i * 2] << 8) | d[2 + i * 2];
@@ -53,7 +53,7 @@ uint8_t Energy_SetDaily(uint8_t *d)
 	uint8_t day;
 	if (d[0] != 0x3E)
 		return 1;
-	day = BcdToBin(g_clockBcd[4]);
+	day = BcdToBin(g_clockBcd.day);
 	likely_g_pvEnergyMonthBase = 0;
 	for (i = 0; i < 31; i++) {
 		g_energyDaily[i] = (d[1 + i * 2] << 8) | d[2 + i * 2];
@@ -65,7 +65,7 @@ uint8_t Energy_SetDaily(uint8_t *d)
 			likely_g_pvEnergyMonthBase += g_energyDaily[i];
 	}
 	likely_g_pvEnergyYearBase = likely_g_pvEnergyMonthBase;
-	month = BcdToBin(g_clockBcd[5]);
+	month = BcdToBin(g_clockBcd.month);
 	if (month > 0 && month <= 12) {
 		for (i = 0; i < month - 1; i++)
 			likely_g_pvEnergyYearBase += g_energyMonthly[i];
@@ -81,7 +81,7 @@ uint8_t Energy_SetMonthly(uint8_t *d)
 	uint8_t month;
 	if (d[0] != 0x30)
 		return 1;
-	month = BcdToBin(g_clockBcd[5]);
+	month = BcdToBin(g_clockBcd.month);
 	likely_g_pvEnergyYearBase = likely_g_pvEnergyMonthBase;
 	for (i = 0; i < 12; i++) {
 		g_energyMonthly[i] = (d[1 + i * 4] << 24) | (d[2 + i * 4] << 16) | (d[3 + i * 4] << 8) | d[4 + i * 4];

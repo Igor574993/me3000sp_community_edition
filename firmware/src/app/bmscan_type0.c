@@ -153,7 +153,7 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 			g_bms.perm.w &= ~1;
 			g_bms.perm.w &= ~4;
 		} else if (m.d0[0] == 3) {
-			now = (g_clockBcd[2] << 8) | (g_clockBcd[1] & 0xFF);   /* BCD hhmm */
+			now = (g_clockBcd.hour << 8) | (g_clockBcd.min & 0xFF);   /* BCD hhmm */
 			g_forceChargeStart = g_forceChargeTimeEe.start;
 			g_forceChargeEnd = g_forceChargeTimeEe.end;
 			if (((g_forceChargeEnd > g_forceChargeStart && now <= g_forceChargeEnd && now >= g_forceChargeStart) ||

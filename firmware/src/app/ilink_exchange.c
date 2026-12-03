@@ -96,13 +96,13 @@ uint8_t ILink_Exchange(void)
 	g_ilinkTx[2] = 1;
 	g_ilinkTx[3] = len;
 	if (g_sysFlags.b1.dspNewDay) {
-		if (Bcd_DaysInMonth(g_clockBcd[6], g_clockBcd[5]) > g_clockBcd[4])
-			g_ilinkTx[4] = BcdToBin(g_clockBcd[4]) + 1;
+		if (Bcd_DaysInMonth(g_clockBcd.year, g_clockBcd.month) > g_clockBcd.day)
+			g_ilinkTx[4] = BcdToBin(g_clockBcd.day) + 1;
 		else
 			g_ilinkTx[4] = 1;
 		g_sysFlags.b1.dspNewDay = 0;
 	} else {
-		g_ilinkTx[4] = BcdToBin(g_clockBcd[4]);
+		g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
 	}
 	if (g_ilinkSetIdx > 2)
 		g_ilinkSetIdx = 0;
@@ -206,83 +206,83 @@ uint8_t ILink_Exchange(void)
 		return 1;
 	}
 	n = 3;
-	g_mbInfoRegs[0] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x200 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[1] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x201 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[2] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x202 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[3] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x203 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[4] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x204 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[5] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x205 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[6] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x206 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridV = g_mbInfoRegs[6];
-	((int16_t *)g_mbInfoRegs)[7] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridV = g_mbInfoRegs[0x206 - 0x200];
+	((int16_t *)g_mbInfoRegs)[0x207 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.gridI = g_mbInfoRegs[7];
-	g_mbInfoRegs[8] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.gridI = g_mbInfoRegs[0x207 - 0x200];
+	g_mbInfoRegs[0x208 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridBV = g_mbInfoRegs[8];
-	((int16_t *)g_mbInfoRegs)[9] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridBV = g_mbInfoRegs[0x208 - 0x200];
+	((int16_t *)g_mbInfoRegs)[0x209 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.gridBI = g_mbInfoRegs[9];
-	g_mbInfoRegs[10] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.gridBI = g_mbInfoRegs[0x209 - 0x200];
+	g_mbInfoRegs[0x20A - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridCV = g_mbInfoRegs[10];
-	((int16_t *)g_mbInfoRegs)[11] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridCV = g_mbInfoRegs[0x20A - 0x200];
+	((int16_t *)g_mbInfoRegs)[0x20B - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.gridCI = g_mbInfoRegs[11];
-	g_mbInfoRegs[12] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.gridCI = g_mbInfoRegs[0x20B - 0x200];
+	g_mbInfoRegs[0x20C - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridFreq = g_mbInfoRegs[12];
-	((int16_t *)g_mbInfoRegs)[13] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridFreq = g_mbInfoRegs[0x20C - 0x200];
+	((int16_t *)g_mbInfoRegs)[0x20D - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_mbInfoRegs[14] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x20E - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.battV = g_mbInfoRegs[14];
-	g_mbInfoRegs[14] = g_mbInfoRegs[14] * 10;
-	((int16_t *)g_mbInfoRegs)[15] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.battV = g_mbInfoRegs[0x20E - 0x200];
+	g_mbInfoRegs[0x20E - 0x200] = g_mbInfoRegs[0x20E - 0x200] * 10;
+	((int16_t *)g_mbInfoRegs)[0x20F - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	INV_SET_WORD(battI, g_mbInfoRegs[15]);
-	g_mbInfoRegs[16] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INV_SET_WORD(battI, g_mbInfoRegs[0x20F - 0x200]);
+	g_mbInfoRegs[0x210 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	w22 = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[18] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	((int16_t *)g_mbInfoRegs)[0x212 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	INV_SET_WORD(gridPower, g_mbInfoRegs[18]);
-	g_mbInfoRegs[19] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INV_SET_WORD(gridPower, g_mbInfoRegs[0x212 - 0x200]);
+	g_mbInfoRegs[0x213 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.loadPower = (int16_t)g_mbInfoRegs[19];
-	((int16_t *)g_mbInfoRegs)[20] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.loadPower = (int16_t)g_mbInfoRegs[0x213 - 0x200];
+	((int16_t *)g_mbInfoRegs)[0x214 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	INV_SET_WORD(invPower, g_mbInfoRegs[20]);
-	((int16_t *)g_mbInfoRegs)[21] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	INV_SET_WORD(invPower, g_mbInfoRegs[0x214 - 0x200]);
+	((int16_t *)g_mbInfoRegs)[0x215 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	if (((int16_t *)g_mbInfoRegs)[21] < 0)
-		((int16_t *)g_mbInfoRegs)[21] = -g_mbInfoRegs[21];
-	INV_SET_WORD(pvPower, g_mbInfoRegs[21]);
-	g_mbInfoRegs[22] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	if (((int16_t *)g_mbInfoRegs)[0x215 - 0x200] < 0)
+		((int16_t *)g_mbInfoRegs)[0x215 - 0x200] = -g_mbInfoRegs[0x215 - 0x200];
+	INV_SET_WORD(pvPower, g_mbInfoRegs[0x215 - 0x200]);
+	g_mbInfoRegs[0x216 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[23] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x217 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	if (g_productSN[3] == 'F') {
-		((int16_t *)g_mbInfoRegs)[15] = g_invStatus.battV % 2 + g_mbInfoRegs[15] * 2;
+		((int16_t *)g_mbInfoRegs)[0x20F - 0x200] = g_invStatus.battV % 2 + g_mbInfoRegs[0x20F - 0x200] * 2;
 	} else {
-		((int16_t *)g_mbInfoRegs)[13] = ((int16_t *)g_mbInfoRegs)[13] / 10;
-		((int16_t *)g_mbInfoRegs)[18] = ((int16_t *)g_mbInfoRegs)[18] / 10;
-		g_mbInfoRegs[19] = g_mbInfoRegs[19] / 10;
-		((int16_t *)g_mbInfoRegs)[20] = ((int16_t *)g_mbInfoRegs)[20] / 10;
-		((int16_t *)g_mbInfoRegs)[21] = ((int16_t *)g_mbInfoRegs)[21] / 10;
-		g_mbInfoRegs[23] = g_mbInfoRegs[23] / 10;
+		((int16_t *)g_mbInfoRegs)[0x20D - 0x200] = ((int16_t *)g_mbInfoRegs)[0x20D - 0x200] / 10;
+		((int16_t *)g_mbInfoRegs)[0x212 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x212 - 0x200] / 10;
+		g_mbInfoRegs[0x213 - 0x200] = g_mbInfoRegs[0x213 - 0x200] / 10;
+		((int16_t *)g_mbInfoRegs)[0x214 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x214 - 0x200] / 10;
+		((int16_t *)g_mbInfoRegs)[0x215 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x215 - 0x200] / 10;
+		g_mbInfoRegs[0x217 - 0x200] = g_mbInfoRegs[0x217 - 0x200] / 10;
 	}
 	g_dspFlagsFA.byte = g_ilinkRx[n];
 	n += 2;
-	g_mbInfoRegs[86] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x256 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	g_phasePowerR = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
@@ -292,63 +292,63 @@ uint8_t ILink_Exchange(void)
 	g_phasePowerT = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
 	n += 2;
-	g_mbInfoRegs[42] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x22A - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.wait = g_mbInfoRegs[42];
-	g_mbInfoRegs[43] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.wait = g_mbInfoRegs[0x22A - 0x200];
+	g_mbInfoRegs[0x22B - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[44] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x22C - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[45] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x22D - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[46] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x22E - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[47] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x22F - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[48] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x230 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[49] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x231 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[50] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x232 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[51] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x233 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[52] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x234 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[53] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x235 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[54] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	((int16_t *)g_mbInfoRegs)[0x236 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
 	if (g_productSN[3] == 'F')
-		((int16_t *)g_mbInfoRegs)[54] = g_mbInfoRegs[54] * 10;
-	((int16_t *)g_mbInfoRegs)[55] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+		((int16_t *)g_mbInfoRegs)[0x236 - 0x200] = g_mbInfoRegs[0x236 - 0x200] * 10;
+	((int16_t *)g_mbInfoRegs)[0x237 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[56] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	((int16_t *)g_mbInfoRegs)[0x238 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.innerTempC = g_mbInfoRegs[56];
-	((int16_t *)g_mbInfoRegs)[57] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.innerTempC = g_mbInfoRegs[0x238 - 0x200];
+	((int16_t *)g_mbInfoRegs)[0x239 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_mbInfoRegs[58] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_mbInfoRegs[0x23A - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[59] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	((int16_t *)g_mbInfoRegs)[0x23B - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[60] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	((int16_t *)g_mbInfoRegs)[0x23C - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	*(uint32_t *)&g_mbInfoRegs[70] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x246 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[72] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x248 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[74] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x24A - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[76] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x24C - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[78] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x24E - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[80] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x250 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[82] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x252 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[84] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&g_mbInfoRegs[0x254 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
 	g_pccCfg.state = g_ilinkRx[n];
 	n++;
@@ -360,32 +360,32 @@ uint8_t ILink_Exchange(void)
 	MemCopy16((uint8_t *)&g_invStatus + 0x42, (uint8_t *)g_mbInfoRegs + 0x56, 2);
 	MemCopy16(g_energyStats, (uint8_t *)g_mbInfoRegs + 0x8C, 32);
 	if (g_bms.type != BATTYPE_AMASS && g_bms.type != BATTYPE_PYLON && g_bms.type != BATTYPE_ALPHA && g_bms.type != BATTYPE_LG && g_bms.type != BATTYPE_GENERAL && g_bms.type != BATTYPE_DOWELL) {
-		g_invStatus.soc = g_mbInfoRegs[16];
-		g_mbInfoRegs[17] = w22;
-		g_invStatus.battTempC = (int16_t)g_mbInfoRegs[17];
+		g_invStatus.soc = g_mbInfoRegs[0x210 - 0x200];
+		g_mbInfoRegs[0x211 - 0x200] = w22;
+		g_invStatus.battTempC = (int16_t)g_mbInfoRegs[0x211 - 0x200];
 	} else {
-		g_mbInfoRegs[17] = g_invStatus.battTempC;
+		g_mbInfoRegs[0x211 - 0x200] = g_invStatus.battTempC;
 	}
 	if (g_bms.type == BATTYPE_AMASS) {
-		g_mbInfoRegs[44] = g_bms.cycles;
-		g_invStatus.battCycles = g_mbInfoRegs[44];
+		g_mbInfoRegs[0x22C - 0x200] = g_bms.cycles;
+		g_invStatus.battCycles = g_mbInfoRegs[0x22C - 0x200];
 	} else if (g_bms.cycles == 0) {
-		g_invStatus.battCycles = g_mbInfoRegs[44];
+		g_invStatus.battCycles = g_mbInfoRegs[0x22C - 0x200];
 	}
 	if ((g_invStatus.fault1.f2 || g_invStatus.fault1.f3) && g_invStatus.gridV < 500)
 		g_invStatus.gridFreq = 0;
 	g_lastReadings.r[g_lastReadings.idx].gridV = (int16_t)g_invStatus.gridV;
 	g_lastReadings.r[g_lastReadings.idx].gridFreq = (int16_t)g_invStatus.gridFreq;
-	g_lastReadings.r[g_lastReadings.idx].outI = ((int16_t *)g_mbInfoRegs)[7];
-	g_lastReadings.r[g_lastReadings.idx].busV = (int16_t)g_mbInfoRegs[45];
-	g_lastReadings.r[g_lastReadings.idx].midV = (int16_t)g_mbInfoRegs[46];
-	g_lastReadings.r[g_lastReadings.idx].ibb = (int16_t)g_mbInfoRegs[47];
-	g_lastReadings.r[g_lastReadings.idx].battV = (int16_t)g_mbInfoRegs[14];
-	g_lastReadings.r[g_lastReadings.idx].battI = ((int16_t *)g_mbInfoRegs)[15];
-	g_lastReadings.r[g_lastReadings.idx].invTemp = ((int16_t *)g_mbInfoRegs)[56];
-	g_lastReadings.r[g_lastReadings.idx].battTemp = (int16_t)g_mbInfoRegs[17];
-	g_lastReadings.r[g_lastReadings.idx].soc = (int16_t)g_mbInfoRegs[16];
-	g_lastReadings.r[g_lastReadings.idx].dci = ((int16_t *)g_mbInfoRegs)[59];
+	g_lastReadings.r[g_lastReadings.idx].outI = ((int16_t *)g_mbInfoRegs)[0x207 - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].busV = (int16_t)g_mbInfoRegs[0x22D - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].midV = (int16_t)g_mbInfoRegs[0x22E - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].ibb = (int16_t)g_mbInfoRegs[0x22F - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].battV = (int16_t)g_mbInfoRegs[0x20E - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].battI = ((int16_t *)g_mbInfoRegs)[0x20F - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].invTemp = ((int16_t *)g_mbInfoRegs)[0x238 - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].battTemp = (int16_t)g_mbInfoRegs[0x211 - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].soc = (int16_t)g_mbInfoRegs[0x210 - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].dci = ((int16_t *)g_mbInfoRegs)[0x23B - 0x200];
 	g_lastReadings.r[g_lastReadings.idx].chgLimit = (int16_t)g_bmsChgLimitActive;
 	g_lastReadings.r[g_lastReadings.idx].dischgLimit = (int16_t)g_bmsDischgLimitActive;
 	do {
@@ -399,7 +399,7 @@ uint8_t ILink_Exchange(void)
 		g_stateFlags.b5.linkStarted = 1;
 		RunClock_Load();
 		RtcChip_Read();
-		if (g_runClock.b[0] == g_clockBcd[5] && g_runClock.b[1] == g_clockBcd[4]) {
+		if (g_runClock.b[0] == g_clockBcd.month && g_runClock.b[1] == g_clockBcd.day) {
 			g_runClock.b[4] = 0;
 			Energy_LoadHourly();
 			likely_PvEnergyTotal_Load();
@@ -472,9 +472,9 @@ uint8_t ILink_Exchange(void)
 		}
 		g_energyTotalC = e;
 		EnergyTotalC_Save();
-		if (g_lastDateStamp[5] != g_clockBcd[5])
+		if (g_lastDateStamp[5] != g_clockBcd.month)
 			Energy_ClearMonth();
-		if (g_lastDateStamp[6] != g_clockBcd[6]) {
+		if (g_lastDateStamp[6] != g_clockBcd.year) {
 			EeRing_StepBack();
 			Energy_ShiftYears();
 			Energy_ClearYear();
@@ -483,13 +483,13 @@ uint8_t ILink_Exchange(void)
 		Energy_LoadDaily();
 		Energy_LoadMonthly();
 		likely_g_pvEnergyMonthBase = 0;
-		day = BcdToBin(g_clockBcd[4]);
+		day = BcdToBin(g_clockBcd.day);
 		if (day > 0 && day <= 31) {
 			for (n = 0; day - 1 > n; n++)
 				likely_g_pvEnergyMonthBase += g_energyDaily[n];
 		}
 		likely_g_pvEnergyYearBase = likely_g_pvEnergyMonthBase;
-		mon = BcdToBin(g_clockBcd[5]);
+		mon = BcdToBin(g_clockBcd.month);
 		if (mon > 0 && mon <= 12) {
 			for (n = 0; mon - 1 > n; n++)
 				likely_g_pvEnergyYearBase += g_energyMonthly[n];

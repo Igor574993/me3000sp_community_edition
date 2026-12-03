@@ -26,7 +26,7 @@ void Energy_SaveAll(void)
 	EnergyStats_StampAll();
 	if (g_invStatus.pvToday > likely_g_pvEnergyHoursSum) {
 		v = g_invStatus.pvToday - likely_g_pvEnergyHoursSum;
-		h = BcdToBin(g_clockBcd[2]);
+		h = BcdToBin(g_clockBcd.hour);
 		if (h < 24) {
 			g_energyHourly[h] = v;
 			b[0] = v;
@@ -43,7 +43,7 @@ void Energy_SaveAll(void)
 	g_energyTotalC = g_invStatus.todayC + g_energyTotalCBase;
 	EnergyTotalC_Save();
 	v = g_invStatus.pvToday;
-	d = BcdToBin(g_clockBcd[4]);
+	d = BcdToBin(g_clockBcd.day);
 	if (d > 0 && d <= 31) {
 		g_energyDaily[d - 1] = v;
 		b[0] = v;
@@ -52,7 +52,7 @@ void Energy_SaveAll(void)
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2 + 0x4000, 2);
 	}
 	t = g_invStatus.pvToday + *(const uint16_t *)&likely_g_pvEnergyMonthBase;   /* its low half, as built */
-	m = BcdToBin(g_clockBcd[5]);
+	m = BcdToBin(g_clockBcd.month);
 	if (m > 0 && m <= 12) {
 		g_energyMonthly[m - 1] = t;
 		b[0] = t;

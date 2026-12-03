@@ -58,7 +58,7 @@ void Task09_PeriodicJobs(void)
 	{
 		g_invStatus.armFaults.eepromFault = Eeprom_CheckMarker();
 	}
-	if (g_clockBcd[0] == '0')
+	if (g_clockBcd.sec == '0')
 	{
 		RtcChip_Read();
 	}
