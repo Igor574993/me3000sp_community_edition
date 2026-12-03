@@ -12,6 +12,7 @@
 #include "me3k/os.h"
 #include "me3k/fs.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
 ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp, uint8_t tmo, uint8_t rounds));   /* defined returning int, tmo uint32_t; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -21,7 +22,6 @@ ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp,
 
 extern int memcmp(const void *a, const void *b, unsigned int n);
 extern int __2sprintf(char *buf, const char *fmt, ...);
-extern void likely_BatUpg_SendBlock(FIL_t *fp);
 
 
 /* 0x1AA80 */

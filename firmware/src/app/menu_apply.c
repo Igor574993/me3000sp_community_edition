@@ -566,8 +566,6 @@ void Control81S1_Apply(void)
 	;
 }
 
-typedef struct { u8 col, row; u16 min, max, _pad; const char *unit; } FieldEdit_t;
-extern const FieldEdit_t g_forceChargeTimeEdit[4];
 
 /* Peak Shaving Mode: Charge Threshold (line 0), then Discharge Threshold; then switch to mode 4 */
 void PeakShave_Apply(void)
@@ -680,8 +678,6 @@ void ForceChargeTime_Back(void)
 	}
 }
 
-typedef union { u8 b[36]; u16 h[18]; } TouSlot_t;
-extern TouSlot_t g_touEditRec;   /* 0x10005F20 4 slots, the slot being edited */
 
 /* 0x29B08 - open the TOU slot editor on slot 0 (copied to g_touEditRec) */
 void TouEdit_Open(void)
@@ -698,8 +694,6 @@ void TouEdit_Open(void)
 	MemCopy16(g_touEditRec.b, g_touSchedule[g_touEditIdx].b, 36);
 	TouEdit_DrawPage(1);
 }
-typedef struct { u8 b0, b1; u16 min, max; u8 _6[2]; const char *unit; } TouField_t;
-extern const TouField_t k_touEditFields[];         /* 0x633A4 TOU editor fields: unit == 0 -> option field */
 
 /* 0x29A0C - TOU slot editor Back: save the slot (field 0) or step back one field */
 void TouEdit_Back(void)
@@ -832,8 +826,6 @@ void TouEdit_DrawPage(u8 redraw)
 		g_numEdit.value = g_touEditIdx;
 	TOU_FIELD(g_menuSel, 4)
 }
-typedef struct { const char *text[10]; u8 row, col; u8 _2a[2]; } TimingLabel_t;
-extern const TimingLabel_t k_timingLabels[6];   /* 0x622F0 */
 
 /* 0x2961C - timing editor: split the 6 values into digits (BCD times, decimal for every third) and draw */
 void TimingEdit_Open(void)
@@ -1175,7 +1167,6 @@ void Menu_BatBrand(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
-extern const struct { const char *text[10]; u8 row, col; } k_fctLabels[2];   /* 0x623F8 */
 
 /* 0x318AC - Set ForceChargeTime: start / end hour and minute as four number fields */
 void Menu_ForceChargeTime(void)

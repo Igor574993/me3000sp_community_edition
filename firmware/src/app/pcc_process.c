@@ -12,8 +12,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u8 b[12]; } PccSnap_t;
-extern PccSnap_t g_pccStatus, g_pccStatusSent;   /* 0x10005F88 0x10005F7C settings snapshot: now / last sent */
 extern u32 BcdTime_ToTimeT(PccTime_t t);
 
 /* NO BIN MATCH, SAME EFFECT (Pcc_Process): 4 bytes larger: the two places that shift the time stamps (t4 = t5, t5 = t6 and t1 = t2, t2 = t3) hold the destination / source pointers in the other registers and reload the base once more; everything else is identical */

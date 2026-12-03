@@ -22,12 +22,10 @@
 #include "me3k/modbus.h"
 #include "me3k/as_built.h"
 #include "me3k/hw.h"
+#include "me3k/ce.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
-
-/* Last values received from a Pylontech-protocol battery (0x2007F570). */
-
 
 /* Alarm bits inside the Modbus info-register table (bytes 0x7F..0x83 of 0x1000153C). */
 typedef struct
@@ -55,20 +53,11 @@ typedef struct
 ME3K_AS_BUILT_DATA(MbAlarmView_t, g_mbInfoRegsAlarm, g_mbInfoRegs);   /* g_mbInfoRegs (me3k/modbus.h) seen
  * as its alarm bits of registers 0x23F..0x241; see me3k/as_built.h */
 
-
-
-
-
 /* BMS CAN driver table (0x2007F588), filled by BmsCan_InitOps. */
-
-/* Self-test frame (flash 0x6333C): ID 0x305, data 00 01 .. 07. */
-
-
 
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
 #ifndef __CC_ARM
 #ifdef CE_CAN_MONITOR
-extern void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, const uint8_t *d4, uint8_t len);
 #endif
 #endif
 void BmsCan_OnRx(BmsCanMsg_t msg)

@@ -50,4 +50,9 @@ extern OS_EVENT *g_mtx3;                /* 0x2007C024 mutex, priority 3 */
 extern OS_EVENT *g_mtx4;                /* 0x2007C020 mutex, priority 4 */
 extern OS_EVENT *g_mtxInternalLink;     /* 0x2007C028 mutex, priority 2: the UART1 senders to the DSPs */
 
+void OS_Sched(void);
+/* the task stacks (main) */
+extern OS_STK g_stkTask05[256], g_stkTask06[1024], g_stkTask07[256], g_stkTask08[512], g_stkTask09[512];
+extern OS_STK g_stkTask10[256], g_stkTask11[128], g_stkTask12[256], g_stkTask13[256];
+
 #endif

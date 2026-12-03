@@ -11,18 +11,9 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/modbus.h"
-
-/* Sofar's prototype passes the timeout as 32 bits (no narrowing at the call sites). */
-
-extern uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
-extern uint32_t Uart2_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen);
-
+#include "me3k/hw.h"
 
 /* BMS data block at 0x2007F49C (only the fields used here). */
-
-/* View of the status block at 0x100014D6 (fields used here). */
-
-
 
 /* 0x0004052C - CID2 0x42 "get analog value" for battery idx (address idx+2).
  * The 128-character reply is decoded at FIXED offsets (assumes 15 cells and 5 temperatures).

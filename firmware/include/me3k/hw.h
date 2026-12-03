@@ -61,10 +61,31 @@ void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);   /* 
 void WDT_Feed(void);
 #endif
 
+/* src/nxp/lpc17xx_can.c (this build's additions) */
+void Can_ClearErrCounters(LPC_CAN_TypeDef *CANx);
+void Can_EnterReset(LPC_CAN_TypeDef *CANx);
+void Can_LeaveReset(LPC_CAN_TypeDef *CANx);
+/* src/app/uart2.c */
+uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
+uint32_t Uart2_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen);
+/* the external interrupt and watchdog calls of the application, as built (enums as bytes) */
+typedef struct { uint8_t line; uint8_t mode; uint8_t polarity; } ExtiCfg_t;
+#ifndef __LPC17XX_EXTI_H_
+void EXTI_Init(void);
+void EXTI_Config(ExtiCfg_t *cfg);
+void EXTI_ClearEXTIFlag(int line);
+#endif
+#ifndef LPC17XX_WDT_H_
+void WDT_Init(uint8_t clk, uint8_t mode);
+void WDT_Start(uint32_t timeout);
+void WDT_UpdateTimeOut(uint32_t timeout);
+#endif
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern UART_RING_BUFFER_T g_uart3Ring;   /* 0x10004E98 UART3 (RS485) */
 extern UART_RING_BUFFER_T g_uart1Ring;   /* 0x2007E188 UART1 (the DSPs) */
 extern UART_RING_BUFFER_T g_uart0Ring;   /* 0x2007E4F8 UART0 */
 extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 UART2 (the battery) */
+extern CanMsg_t g_canRxMsg;   /* 0x2007F474 the CAN2 message received */
 
 #endif

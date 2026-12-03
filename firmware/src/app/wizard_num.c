@@ -13,8 +13,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct { u8 _0; u8 len; u8 _2[2]; const char *unit; u8 dec; u8 direct; u16 min; u16 max; u8 _e[2]; } WizNum_t;
-extern const WizNum_t k_wizNumSteps[];   /* 0x63244 */
 
 void likely_Wizard_NumOk(void)
 {

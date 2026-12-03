@@ -9,6 +9,8 @@
 #include "me3k/ui.h"
 #include "me3k/sys_flags.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -19,11 +21,6 @@ typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK; volatile 
 #define RSID_REG   (*(volatile u32 *)0x400FC180)
 #define LPC_GPIO0  ((GPIO_T *)0x2009C000)
 
-extern OS_STK g_stkTask05[256], g_stkTask06[1024], g_stkTask07[256], g_stkTask08[512], g_stkTask09[512];
-extern OS_STK g_stkTask10[256], g_stkTask11[128], g_stkTask12[256], g_stkTask13[256];
-extern void SystemInit(void), Gpio_Init(void);   /* 0x579AE */
-extern void WDT_Init(u8 clk, u8 mode);
-extern void WDT_Start(u32 timeout);
 
 int main(void)
 {

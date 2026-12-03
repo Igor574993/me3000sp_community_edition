@@ -5,13 +5,13 @@
 #include "me3k/ui.h"
 #include "me3k/dsplink.h"
 #include "me3k/modbus.h"
+#include "menu.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 #define u32 uint32_t
 
-extern void NumEdit_DrawValue(NumEdit_t e);      /* draws e.value with e.dec decimals and e.unit */
 
 typedef struct {
 	u8 b0[0x0C];

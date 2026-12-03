@@ -8,26 +8,8 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 
-
-
-
-/* one CAN frame to send (12 bytes) */
-
-/* per handler index: the frames polled each pass */
-typedef struct
-{
-	const CanTestFrame_t *frames;
-	uint8_t  count;
-	uint8_t  format;           /* 0 = 11-bit ID, 1 = 29-bit ID */
-	uint16_t timeout;          /* OS ticks to wait after each frame */
-} BmsCanPollCfg_t;
-
-
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
-
-
-extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];  /* 0x6336C */
 
 /* 0x0003D5E8 */
 int BmsCan_Poll(void)

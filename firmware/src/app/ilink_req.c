@@ -34,7 +34,6 @@ typedef struct {
 
 
 #define ILINK_REQ(name, CMD, RXCMD, LEN, cnt) \
-extern u8 cnt; \
 u8 name(u8 *data) \
 { \
 	u8 err; \
@@ -124,7 +123,6 @@ u8 name(u8 *data) \
 
 /* the same request without data bytes: len = 2 is the frame's length byte */
 #define ILINK_REQ0(name, CMD, RXCMD, cnt) \
-extern u8 cnt; \
 u8 name(void) \
 { \
 	u8 err; \

@@ -29,8 +29,6 @@ typedef struct {
 typedef struct { int v[10]; } EPeriod_t;
 extern void Ratio_Calc(Ratio_t *r, EPeriod_t q);
 
-extern struct { u32 idx; const char *text[10]; } g_energyPeriodNames[6];
-extern struct { const char *text[10]; u8 row; u8 col; u8 w; u8 vcol; u8 pad[4]; } g_energyRowLabels[10];
 
 #define CAL(p, i) e[p].v[i] = g_energyStatsInt[p][i] * g_energyCalib[i] / 100
 

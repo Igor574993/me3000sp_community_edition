@@ -611,16 +611,32 @@ void likely_Wizard_NumScreen(void);
 typedef struct { int id; const char *text[10]; } WizOpt_t;
 typedef struct { void (*fn)(void); const char *title[10]; const WizOpt_t *opts; } WizardStep_t;
 
+/* menu tables of src/app/menu_apply.c, energy_page.c, wizard_num.c */
+typedef struct { uint8_t col, row; uint16_t min, max, r6; const char *unit; } FieldEdit_t;
+typedef struct { uint8_t b0, b1; uint16_t min, max; uint8_t r6[2]; const char *unit; } TouField_t;
+typedef struct { const char *text[10]; uint8_t row, col; uint8_t r2a[2]; } TimingLabel_t;
+typedef struct { const char *text[10]; uint8_t row, col; } FctLabel_t;
+typedef struct { uint32_t idx; const char *text[10]; } EnergyPeriodName_t;
+typedef struct { const char *text[10]; uint8_t row; uint8_t col; uint8_t w; uint8_t vcol; uint8_t pad[4]; } EnergyRowLabel_t;
+typedef struct { uint8_t r0; uint8_t len; uint8_t r2[2]; const char *unit; uint8_t dec; uint8_t direct; uint16_t min; uint16_t max; uint8_t re[2]; } WizNum_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "ClearProd" */
 extern const char k_txtClearProd[];   /* 0x62224 */
 /* "ClearEvents" (event log text) */
 extern const char k_txtClearEvents[];   /* 0x6222E */
+extern const FieldEdit_t g_forceChargeTimeEdit[4];   /* 0x62270 the forced-charge time fields */
+extern const TimingLabel_t k_timingLabels[6];   /* 0x622F0 the timing mode labels */
+extern const FctLabel_t k_fctLabels[2];   /* 0x623F8 forced-charge time labels */
 extern const WizardStep_t k_wizardSteps[];   /* 0x62450 the setup wizard's steps */
 /* "DSPM" */
 extern const char k_txtDspM[];   /* 0x62D74 */
 /* "DSPS" */
 extern const char k_txtDspS[];   /* 0x62D79 */
+extern EnergyPeriodName_t g_energyPeriodNames[6];   /* 0x62F88 Energy Statistic: period names */
+extern EnergyRowLabel_t g_energyRowLabels[10];   /* 0x63064 Energy Statistic: row labels */
+extern const WizNum_t k_wizNumSteps[];   /* 0x63244 the setup wizard's number editors */
+extern const TouField_t k_touEditFields[];   /* 0x633A4 the time-of-use editor's fields */
 /* "Break!(ESC) exit" */
 extern const char k_txtBreakEsc[];   /* 0x6363C */
 /* "Testfail" */

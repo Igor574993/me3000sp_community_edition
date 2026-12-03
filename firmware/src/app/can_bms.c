@@ -9,23 +9,15 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
-
-/* CAN_MSG_Type as this (v2.x-era) driver lays it out: dataB at +0xA, 20 bytes in all. */
-
-
+#include "me3k/battery.h"
+#include "me3k/hw.h"
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
-extern void Can_EnterReset(LPC_CAN_TypeDef *CANx);
-extern void Can_ClearErrCounters(LPC_CAN_TypeDef *CANx);
-extern void Can_LeaveReset(LPC_CAN_TypeDef *CANx);
 
 typedef struct LPC_CANAF_TypeDef LPC_CANAF_TypeDef;
 #define LPC_CANAF ((LPC_CANAF_TypeDef *)0x4003C000)
-
-
-
 
 /* 0x0001B004: battery CAN (CAN2) start-up: 250 kbit/s for battery type 3, else 500 kbit/s; acceptance
  * filter bypassed (all frames received); the RX interrupt only once g_canStarted is set. */
@@ -76,7 +68,6 @@ void BmsCan_Reinit(void)
 	}
 }
 
-extern CanMsg_t g_canRxMsg;          /* 0x2007F474 */
 
 /* 0x0001B14C */
 void CAN_IRQHandler(void)
@@ -102,13 +93,6 @@ void CAN_IRQHandler(void)
 	OSIntExit();
 }
 
-extern void BmsCan_OnRx(CanMsg_t msg);
-extern void BmsCan_RxType0(CanMsg_t msg);
-extern void BmsCan_RxPylon(CanMsg_t msg);
-extern void BmsCan_RxType3(CanMsg_t msg);
-extern void BmsCan_RxType4(CanMsg_t msg);
-extern void BmsCan_RxType5(CanMsg_t msg);
-extern void BmsCan_RxType6(CanMsg_t msg);
 
 /* 0x0001B2C8 */
 void BmsCan_InitOps(void)

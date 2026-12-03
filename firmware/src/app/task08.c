@@ -24,7 +24,6 @@
 #define u32 uint32_t
 
 
-extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
 
 
 void Task08_Supervisor(void *pdata)

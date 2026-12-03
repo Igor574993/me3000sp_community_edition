@@ -148,6 +148,10 @@ typedef union {
 } LinkRec_t;
 typedef struct { LinkRec_t r[4]; uint8_t idx; } LastReadings_t;
 
+/* error counters of the ILINK_REQ requests (src/app/ilink_req.c) */
+extern uint8_t g_ilinkReq40Errs, g_ilinkReq50Errs, g_ilinkReq80Errs, g_ilinkReq81Errs, g_ilinkReq82Errs,
+	g_ilinkReq83Errs, g_ilinkReq84Errs;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern const uint8_t k_dspUpgEof[6];   /* 0x62E32 end-of-file record of a DSP update: ':' 00 00 00 ... */
 extern LastReadings_t g_lastReadings;   /* 0x100015F6 the last four sets of DSP readings */

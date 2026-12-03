@@ -384,6 +384,24 @@ typedef union {
 	uint16_t en;      /* = h[0], nonzero: the record is in use */
 } TouSchedule_t;
 
+/* six energy values passed to the CSV writers (pv, sell, buy, load, charge, discharge) */
+typedef struct { uint32_t v[6]; } Energy6_t;
+/* g_passiveSnap: the passive state as last reported */
+typedef struct {
+	uint8_t mode;                   /* +0x00 */
+	uint16_t powerW;                /* +0x02 */
+	int16_t autoOffsetW;            /* +0x04 */
+	uint16_t ctrlState;             /* +0x06 */
+	int32_t sp106;                  /* +0x08 */
+	int32_t sp108;                  /* +0x0C */
+	int32_t sp10A;                  /* +0x10 */
+} PassiveSnap_t;
+/* g_pccStatus / g_pccStatusSent: the PCC status bytes and the ones last sent */
+typedef struct { uint8_t b[12]; } PccSnap_t;
+int EnergyCsv_AddDay(Energy6_t e);
+int EnergyCsv_AddMonth(Energy6_t e);
+int EnergyCsv_AddYear(Energy6_t e);
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
 extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
@@ -417,9 +435,14 @@ extern uint32_t g_energyStatsAtStart[6];   /* 0x10000FB4 the energy totals at st
 extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t above) */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
+extern Energy6_t g_energyDelta;   /* 0x100050A8 the energy since the last log */
 extern EnergyRec_t g_energyStats[5];   /* 0x10005204 energy statistics: [0] today, [1] week, [2] month, [3] year, [4] lifetime */
 extern uint32_t maybe_g_energyPending[8];   /* 0x100052CC energy values not yet saved */
+extern EnergyRec_t g_energyBlkCopy[5];   /* 0x100052F4 a copy of g_energyStats */
 extern TouSchedule_t g_touSchedule[4];   /* 0x10005E90 time-of-use records */
+extern TouSchedule_t g_touEditRec;   /* 0x10005F20 the time-of-use record being edited */
+extern PccSnap_t g_pccStatus;   /* 0x10005F7C the PCC status bytes */
+extern PccSnap_t g_pccStatusSent;   /* 0x10005F88 the PCC status bytes last sent */
 /* u16 PF Time Setting 0..1000 (CEI 0-21 autotest menu), EEPROM 0x3B */
 extern uint16_t g_pfTime;   /* 0x2007C064 */
 /* u8 QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D */
@@ -505,6 +528,7 @@ extern ForceChargeTime_t g_forceChargeTimeEe;   /* 0x2007C26E the forced-charge 
 extern PassiveCtrl_t g_passive;   /* 0x2007C278 passive mode (PassiveCtrl_t above; docs/passive_commands.md) */
 /* int16 from cmd 0x104 (< 9999 or 0xFFFF) */
 extern uint16_t g_cmd104Value;   /* 0x2007C280 */
+extern PassiveSnap_t g_passiveSnap;   /* 0x2007C2B4 the passive state as last reported */
 extern PeakShave_t g_peakShave;   /* 0x2007C2C8 peak shaving thresholds (PeakShave_t above) */
 /* seconds over the limit */
 extern uint8_t g_pccLimitTimer;   /* 0x2007C37A */

@@ -8,6 +8,7 @@
 #include "me3k/events.h"
 #include "me3k/clock.h"
 #include "me3k/fs.h"
+#include "me3k/energy.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -18,7 +19,6 @@
 #define u32 uint32_t
 
 
-typedef struct { u32 v[6]; } Energy6_t;  /* pv, sell, buy, load, charge, discharge */
 
 /* NOT 1:1 (EnergyCsv_AddYear): 14 bytes: in the digit store of both 2-digit loops (d = '0' + v % 10; buf[1 - k] = d) the scratch registers r0 / r1 / r2 are permuted (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...); same operations and the same byte stored to the same address - tools/regmap.py PROVEN */
 int EnergyCsv_AddYear(Energy6_t e)

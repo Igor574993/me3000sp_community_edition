@@ -10,6 +10,7 @@
 #include "me3k/bms.h"
 #include "me3k/clock.h"
 #include "me3k/hw.h"
+#include "me3k/battery.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -18,8 +19,6 @@
 
 
 
-extern void BatUpg_RxMsg(BmsCanMsg_t m);
-extern void maybe_SofarCan_RxCluster(BmsCanMsg_t m);
 
 /* NO BIN MATCH, SAME EFFECT (BmsCan_RxType0): 4 bytes shorter than the original; the bitfield stores of g_bms +0x2A/+0x2B use the bic-r1 shape in the original (address reloaded for each clear) */
 void BmsCan_RxType0(BmsCanMsg_t m)

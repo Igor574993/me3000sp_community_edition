@@ -14,7 +14,6 @@
 
 #define u8 uint8_t
 
-extern const struct { int code; const char *name; } k_countries[];   /* 0x637BC */
 
 /* 0x2E5A0 - country list (0..0x81) */
 void Menu_CountryList(void)

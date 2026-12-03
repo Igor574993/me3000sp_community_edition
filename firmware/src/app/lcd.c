@@ -52,13 +52,8 @@ void LCD_WriteData(uint8_t d)
 
 #define u8  uint8_t
 
-typedef struct {
-	u8 rows[16];
-	u8 code;
-} Glyph8x16_t;
 
 
-extern const Glyph8x16_t g_font8x16[];   /* 0x61856, 74 glyphs */
 
 
 

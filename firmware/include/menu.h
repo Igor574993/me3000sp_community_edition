@@ -23,6 +23,7 @@ typedef struct {
 	const char *unit;        /* +0x14 */
 	Fn_t apply;              /* +0x18 */
 } NumEdit_t;                        /* g_numEdit, 0x20081C14 */
+int NumEdit_DrawValue(NumEdit_t e);   /* src/app/num_draw.c */
 
 typedef struct { uint8_t depth; uint8_t sel[10]; } NavSel_t;     /* g_navSel, 0x100051D0 */
 typedef struct { uint8_t depth; Fn_t scr[10]; } NavScr_t;        /* g_navScr, 0x100051A4 */

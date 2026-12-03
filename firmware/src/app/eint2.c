@@ -2,14 +2,11 @@
 #include <stdint.h>
 #include "me3k/system.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 
 
-typedef struct { u8 line; u8 mode; u8 polarity; } ExtiCfg_t;
-extern void EXTI_Init(void);
-extern void EXTI_Config(ExtiCfg_t *cfg);
-extern void EXTI_ClearEXTIFlag(int line);
 
 /* 0x2217C */
 void EINT2_IRQHandler(void)

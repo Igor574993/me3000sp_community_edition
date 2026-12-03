@@ -78,6 +78,9 @@ void LCD_InitController(void);
 /* fill text row `row` (30 columns) with glyph 13 */
 void LCD_FillRow13(uint8_t row);
 
+/* g_font8x16: an 8x16 glyph and its character code */
+typedef struct { uint8_t rows[16]; uint8_t code; } Glyph8x16_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u16[]: GB2312 (rows A1..A9, B0..F7) -> index into g_font16x16 */
 extern const uint16_t g_gbGlyphIdx[];   /* 0x5A32C */
@@ -85,6 +88,7 @@ extern const uint16_t g_gbGlyphIdx[];   /* 0x5A32C */
 extern const uint8_t g_asciiGlyphIdx[128];   /* 0x5DFEC */
 /* 16x16 glyphs, 34 bytes each (rows[16][2] + 2) */
 extern const uint8_t g_font16x16[][34];   /* 0x5E06C */
+extern const Glyph8x16_t g_font8x16[];   /* 0x61856 the 8x16 font */
 /* 8x16 bitmaps [n][16]; 8x16 bitmaps [idx * 16 + row] */
 extern const uint8_t g_glyph16[];   /* 0x61D73 */
 /* 24-px battery level icon */

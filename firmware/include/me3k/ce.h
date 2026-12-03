@@ -80,6 +80,8 @@ int CE_MenuEdgeKey(uint8_t sel);
 /* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to Sofar's ... */
 uint8_t CE_PassiveReasonBits(void);
 
+void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, const uint8_t *d4, uint8_t len);
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* 32-bit set-point being assembled: odd cmd = high word, even cmd = low word; high word of a 32-bit
  * set-point */

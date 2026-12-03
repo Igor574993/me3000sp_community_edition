@@ -10,15 +10,13 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u32 v[6]; } Energy6_t;   /* pv, sell, buy, load, charge, discharge */
 
-extern Energy6_t g_energyDelta;
-extern int EnergyCsv_AddDay(Energy6_t e), EnergyCsv_AddMonth(Energy6_t e), EnergyCsv_AddYear(Energy6_t e);
 
 #define SNAP() \
 	g_energyStatsAtStart[0] = g_energyStats[0].w[4]; \

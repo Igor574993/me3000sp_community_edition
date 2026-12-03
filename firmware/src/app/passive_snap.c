@@ -7,18 +7,7 @@
 #include "me3k/inv_status.h"
 
 
-typedef struct
-{
-	uint8_t  mode;           /* +0x00 */
-	uint16_t powerW;         /* +0x02 */
-	int16_t  autoOffsetW;    /* +0x04 */
-	uint16_t ctrlState;      /* +0x06 */
-	int32_t  sp106;          /* +0x08 */
-	int32_t  sp108;          /* +0x0C */
-	int32_t  sp10A;          /* +0x10 */
-} PassiveSnap_t;
 
-extern PassiveSnap_t g_passiveSnap;      /* 0x2007C2B4 */
 
 void PassiveCtrl_Snapshot(void)
 {

@@ -5,13 +5,13 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/hw.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern void JumpToImage2(u32 a);
-extern void WDT_UpdateTimeOut(u32 us);
 
 /* 0x59264 - firmware update by XMODEM on UART0: mode 1 = ARM (mark EEPROM, jump to the
  * bootloader), 2 / 3 = DSP 'M' / 'S' (start the DSP updater, then receive the file) */

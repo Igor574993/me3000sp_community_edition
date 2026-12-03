@@ -164,6 +164,11 @@ void JumpToImage(const uint32_t *vectors);
 /* g_fwUpdateReq: a firmware update requested over Modbus */
 typedef struct { uint8_t mode; uint8_t pad[3]; uint32_t value; } FwUpdateReq_t;
 
+/* gcc/port/os_cpu_a.S: the same as JumpToImage, with the vector table's address as a number */
+void JumpToImage2(uint32_t vectors);
+void SystemInit(void);                  /* src/nxp/system_LPC17xx.c */
+void Gpio_Init(void);                   /* src/nxp/gpio_init.c */
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* vector table (start of the application image); startup_lpc17xx.s */
 extern uint32_t __Vectors[];   /* 0x18000 */

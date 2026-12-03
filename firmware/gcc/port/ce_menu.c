@@ -39,6 +39,7 @@
 #include "me3k/os.h"
 #include "me3k/fs.h"
 #include "me3k/system.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
  * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
@@ -516,7 +517,6 @@ static const uint16_t k_pylIds[PF_COUNT] = {
 #define PYL_STALE   1000                     /* OS ticks (10 s) without a frame: no data */
 #define PYL_COLS    26                       /* full characters per LCD line */
 
-extern void (*g_uiPeriodicFn)(void);         /* Task08 calls it while a live screen is open */
 /* The same objects as halfwords, with no declared size: for members far behind the few that
  * the declarations here name (reading past a declared end is undefined behaviour). Both start
  * at an even address. The argument of the macros is the byte offset of the member. */
@@ -1265,7 +1265,6 @@ static void CE_Timing_RepairAfterUpdate(void)
  *   access in the middle of this one. Interrupts stay on. */
 #define CE_EVLOG_ADDR 0x3E20
 
-extern void OS_Sched(void);
 extern void OS_Svc(int op);                  /* 2 = enter critical, 3 = leave */
 
 static volatile uint8_t s_evLogOn;

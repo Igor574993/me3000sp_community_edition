@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 #include "me3k/hw.h"
+#include "me3k/fs.h"
 
 /* ---- src/app/bat_can_cmd.c ---- */
 void likely_BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id);
@@ -260,6 +261,24 @@ typedef struct {
 	uint16_t x860;                  /* +0x860 */
 } BatUpgState_t;
 
+/* g_bmsCanPollCfg: the frames each battery type polls with */
+typedef struct {
+	const CanTestFrame_t *frames;
+	uint8_t count;
+	uint8_t format;                 /* 0 = 11-bit ID, 1 = 29-bit ID */
+	uint16_t timeout;               /* OS ticks to wait after each frame */
+} BmsCanPollCfg_t;
+uint8_t likely_BatUpg_SendBlock(FIL_t *f);
+void BatUpg_RxMsg(CanMsg_t msg);
+void maybe_SofarCan_RxCluster(BmsCanMsg_t m);
+void BmsCan_OnRx(BmsCanMsg_t msg);
+void BmsCan_RxPylon(BmsCanMsg_t msg);
+void BmsCan_RxType0(BmsCanMsg_t m);
+void BmsCan_RxType3(BmsCanMsg_t m);
+void BmsCan_RxType4(BmsCanMsg_t m);
+void BmsCan_RxType5(BmsCanMsg_t m);
+void BmsCan_RxType6(BmsCanMsg_t m);
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "2.1.003" (compared with the BMS) followed by __DATE__ */
 extern const char k_bmsCompatVersion[];   /* 0x59DE5 */
@@ -272,6 +291,7 @@ extern const BatTypeEntry_t k_batTypes[7];   /* 0x62E8C the battery types */
  * none */
 extern const uint16_t g_bmsCanRxIndex[7];   /* 0x63314 */
 extern const CanTestFrame_t g_canTestFrame[1];   /* 0x6333C the CAN self-test frame */
+extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];   /* 0x6336C the poll frames per battery type */
 /* passes without a valid BMS reply; fault at the threshold (60, or 10 for types 2/6) */
 extern uint8_t g_bmsFailCnt;   /* 0x100003FF */
 extern uint8_t g_unk_10000400;   /* 0x10000400 */

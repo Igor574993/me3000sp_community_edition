@@ -26,25 +26,12 @@
 #include "me3k/util.h"
 #include "menu.h"
 
-/* ---- views of shared structures (only the fields used here) ---- */
-
-
-
-
-
-
-
 typedef struct
 {
 	uint8_t  unk00[0x10];
 	uint8_t  failCount;         /* +0x10 */
 	uint8_t  unk11;
 } PylonBattFail_t;
-
-
-
-
-
 
 /* 0x00039C04 */
 void Task09_PeriodicJobs(void)

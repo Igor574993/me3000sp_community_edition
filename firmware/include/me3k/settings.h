@@ -144,8 +144,12 @@ void Ee57_Save(void);
 uint16_t EeRec1082_Addr(uint16_t v);
 uint16_t EeRec10C3_Addr(uint16_t v);
 
+/* k_countries: the country codes and names */
+typedef struct { int code; const char *name; } CountryEntry_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern const uint8_t k_defaultUserPassword[4];   /* 0x62213 default user password */
+extern const CountryEntry_t k_countries[];   /* 0x637BC country codes and names */
 extern uint8_t g_productSN[];   /* 0x10000EB8 product serial number, 14 characters, EEPROM 0x0008 (+0x4008) */
 /* country setting unlocked for this many minutes (1440 after "Function To Set Country"); EEPROM
  * 0x71 */
