@@ -7,7 +7,6 @@
 
 #define u8 uint8_t
 
-extern const char g_txtParity[];
 
 #define COMM_KEYS(ok_, updown_) \
 	NAV_PUSH_SEL(); \
@@ -80,7 +79,7 @@ void Menu_CommParity(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_rs485Cfg.parity;
 	LCD_DrawText(0, 0, g_txtComm[3][g_language], 0);
-	NumEdit_StepOption(9, row + 1, 4, g_txtParity);
+	NumEdit_StepOption(9, row + 1, 4, (const char *)g_txtParity);
 }
 
 /* 0x33ED4 - stop bits 1..2 */
@@ -158,7 +157,7 @@ void Comm_ApplyDataBits(void)
 void Comm_ApplyParity(void)
 {
 	u8 row = 3;
-	if (NumEdit_StepOption(9, row + 1, 2, g_txtParity) == 0) {
+	if (NumEdit_StepOption(9, row + 1, 2, (const char *)g_txtParity) == 0) {
 		switch (g_numEdit.value) {
 		case 0: g_rs485Cfg.parity = 0; break;
 		case 1: g_rs485Cfg.parity = 1; break;

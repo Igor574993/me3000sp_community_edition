@@ -17,9 +17,6 @@
 #define u8 uint8_t
 #define u16 uint16_t
 
-extern const char *g_txtCtpvScale[][10];   /* 0x2007D1B0 */
-extern const char *g_txtBatMaxChargeA[][10];   /* 0x2007C508 */
-extern const char *g_txtBatVoltLimits[][10];   /* 0x2007C620 */
 
 #define LINE(label) Info_LabelValue(label[g_language], buf, col, row++)
 

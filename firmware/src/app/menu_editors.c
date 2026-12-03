@@ -87,7 +87,6 @@ void Menu_EpsModeCtrl(void)
 	LCD_DrawText(0, 0, g_txtEpsMode[0][g_language], 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
-extern const char *g_txtCtpvScale[];   /* 0x2007D1B0 "CTpv Scale Factor" */
 
 #define EDIT_KEYS() \
 	g_menuSel = g_menuLast = 0; \
@@ -123,7 +122,7 @@ void Menu_CtpvScale(void)
 	g_numEdit.apply = Ctpv_ApplyScale;
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_ctpvScale;
-	LCD_DrawText(0, 0, g_txtCtpvScale[g_language], 0);
+	LCD_DrawText(0, 0, g_txtCtpvScale[0][g_language], 0);
 	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
 }
 

@@ -10,6 +10,9 @@
 #include "me3k/bms.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT_DATA(const char *, g_txtBatVoltLimitsFlat[], g_txtBatVoltLimits);   /* the table as a flat
+ * array: Menu_BatteryParamList was built indexing it through a cast; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -42,7 +45,6 @@ void Menu_BatMaxDischargeA(void)
 	LCD_DrawText(0, 0, g_txtBatMaxDischargeA[g_language], 0);
 	NumEdit_Step(10, row, 4, "A");
 }
-extern const char *g_txtBatMaxChargeA[];   /* 0x2007C530 0x2007C508 "Max Charge(A)", "Over(V)Protection" */
 
 /* 0x2A99C - Max Charge(A) 0..65.00 */
 void Menu_BatMaxChargeA(void)
@@ -60,7 +62,7 @@ void Menu_BatMaxChargeA(void)
 	g_numEdit.min = 0;
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_batteryTypeSetting.maxChargeA;
-	LCD_DrawText(0, 0, g_txtBatMaxChargeA[g_language], 0);
+	LCD_DrawText(0, 0, g_txtBatMaxChargeA[0][g_language], 0);
 	NumEdit_Step(10, row, 4, "A");
 }
 
@@ -109,7 +111,6 @@ void Menu_BatCapacity(void)
 	LCD_DrawText(0, 0, g_txtBatCapacity[g_language], 0);
 	NumEdit_Step(col, row, 4, "Ah");
 }
-extern const char *g_txtBatVoltLimits[];   /* 0x2007C5F8 0x2007C620 "Empty Discharged(V)", "Full Charged(V)" */
 
 /* 0x2B0CC - Empty Discharged(V) 42.50 .. min(54.00, full - 0.01) */
 void Menu_BatEmptyV(void)
@@ -153,7 +154,7 @@ void Menu_BatFullV(void)
 		g_numEdit.min = g_batteryTypeSetting.emptyV + 1;
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_batteryTypeSetting.fullV;
-	LCD_DrawText(0, 0, g_txtBatVoltLimits[g_language], 0);
+	LCD_DrawText(0, 0, g_txtBatVoltLimits[0][g_language], 0);
 	NumEdit_Step(10, row, 4, "V");
 }
 
@@ -398,7 +399,7 @@ void Menu_BatteryParamList(void)
 	g_menu[i++].text = g_txtBatParam[2][g_language];
 	if (g_batteryTypeSetting.type == BATTYPE_PYLON) {
 		g_menu[i].ok = Menu_BatBrand;
-		g_menu[i++].text = ((const char *(*)[10])g_txtBatVoltLimits)[1][g_language];
+		g_menu[i++].text = ((const char *(*)[10])g_txtBatVoltLimitsFlat)[1][g_language];
 	}
 	g_menu[i].ok = BatParam_Apply;
 	g_menu[i].text = g_txtSysInit[1][g_language];

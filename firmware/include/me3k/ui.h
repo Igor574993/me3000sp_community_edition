@@ -712,6 +712,7 @@ extern uint8_t g_wizardStep;   /* 0x2007C247 */
 extern uint8_t g_wizardNumStep;   /* 0x2007C248 */
 /* const char *[5]: 9600 .. 115200bps (Baudrate options) */
 extern const char *g_txtBaud[];   /* 0x2007C2CC */
+extern const char *g_txtParity[3];   /* 0x2007C2E0 Parity options NONE, ODD, EVEN */
 extern uint8_t g_menuListPage;   /* 0x2007C2EC */
 extern uint8_t g_menuListPageShown;   /* 0x2007C2ED */
 extern uint8_t g_textListPage;   /* 0x2007C2EE */
@@ -731,6 +732,7 @@ extern const char *g_txtBatParam[][10];   /* 0x2007C490 */
 extern const char *g_txtBatCapacity[];   /* 0x2007C4B8 */
 /* "Discharge Depth" */
 extern const char *g_txtBatDischargeDepth[];   /* 0x2007C4E0 */
+extern const char *g_txtBatMaxChargeA[][10];   /* 0x2007C508 "Max Charge(A)", "Over(V)Protection" [n][language] */
 /* "Over(V)Protection" */
 extern const char *g_txtBatOverVProt[];   /* 0x2007C530 */
 /* "Max Charge(V)" */
@@ -743,6 +745,7 @@ extern const char *g_txtBatLowVProt[];   /* 0x2007C5A8 */
 extern const char *g_txtBatMinDischargeV[];   /* 0x2007C5D0 */
 /* "Empty Discharged(V)" */
 extern const char *g_txtBatEmptyV[];   /* 0x2007C5F8 */
+extern const char *g_txtBatVoltLimits[][10];   /* 0x2007C620 "Empty Discharged(V)", "Full Charged(V)" [n][language] */
 /* text tables x5: Auto, Time-of-use, Timing, Passive, Peak Shaving Mode */
 extern const char *g_txtWorkMode[][10];   /* 0x2007C6C0 */
 /* "Update(PCS)", "Update(BMS)", TOU rules; [2..5] TOU editor rules text */
@@ -801,6 +804,7 @@ extern const char *g_txtSettings[][10];   /* 0x2007CFA8 */
 extern const char *g_txtSetCountry[][10];   /* 0x2007D020 "Set Country" [n][language] */
 /* "Logic interface" */
 extern const char *g_txtLogicIf[];   /* 0x2007D110 */
+extern const char *g_txtCtpvScale[][10];   /* 0x2007D1B0 "CTpv Scale Factor" [n][language] */
 /* "CT Direction" */
 extern const char *g_txtCtDirection[];   /* 0x2007D1D8 */
 /* "Meter Control" */
@@ -855,6 +859,7 @@ extern const char *g_unk_2007dd18[];   /* 0x2007DD18 */
 extern const char *g_txtFail[];   /* 0x2007DD40 */
 /* "Success" */
 extern const char *g_txtSuccess2[];   /* 0x2007DD68 */
+extern const char *g_txtSetDisable[][10];   /* 0x2007DDB8 "Set Disable!", "Battery Paras set complete!" [n][language] */
 /* "Leading" / "Lagging" */
 extern const char *g_txtLeadLag[][10];   /* 0x2007DE08 */
 extern const char *g_unk_2007de58[];   /* 0x2007DE58 */

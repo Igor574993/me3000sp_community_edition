@@ -468,7 +468,6 @@ void Menu_PasswordCtDir(void)
 	Menu_Password();
 }
 
-extern const char *g_txtSetDisable[];   /* 0x2007DDB8 "Set Disable!" */
 
 /* 0x31218 - EPS Mode Control OK (not in storage mode 3) */
 void EpsMode_Ok(void)
@@ -477,7 +476,7 @@ void EpsMode_Ok(void)
 	if (g_storageMode == WORKMODE_PASSIVE)
 	{
 		LCD_Clear();
-		LCD_DrawText(0, 3, g_txtSetDisable[g_language], 0);
+		LCD_DrawText(0, 3, g_txtSetDisable[0][g_language], 0);
 	}
 	else
 	{
@@ -535,7 +534,7 @@ void Menu_SetCountryLocked(void)
 	}
 	else
 	{
-		LCD_DrawText(0, row, g_txtSetDisable[g_language], 0);
+		LCD_DrawText(0, row, g_txtSetDisable[0][g_language], 0);
 		g_menu[0].back = Menu_BackToSettings2;
 		g_menu[0].ok = Menu_Nop;
 		g_menu[0].up = Menu_Nop;

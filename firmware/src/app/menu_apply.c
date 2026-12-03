@@ -643,7 +643,6 @@ void Settings_OkCommunication(void)
 }
 
 /* 0x3447C: clone of Comm_BaudUpDown (tools/clonegen.py) */
-extern const char *g_txtParity[];
 void CommParity_UpDown(void)
 {
 	u8 row = 3;
