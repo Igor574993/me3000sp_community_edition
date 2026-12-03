@@ -116,8 +116,6 @@ u8 ByteSum_Plus1(const u8 *p, u16 n)
 	return s;
 }
 
-typedef struct { u8 sum; u8 val; } Rec2_t;
-extern Rec2_t g_eeRec107D, g_eeRec10BE;   /* 0x10001695 0x100016A0 0x10001684 */
 
 u16 EeRec1082_Addr(u16 v)
 {

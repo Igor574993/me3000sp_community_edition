@@ -70,8 +70,6 @@ void likely_Wizard_NumOk(void)
 	}
 }
 
-typedef struct { int id; const char *text[10]; } WizOpt_t;
-extern const struct { void (*fn)(void); const char *title[10]; const WizOpt_t *opts; } k_wizardSteps[];
 
 /* 0x2DC54 - setup wizard Up: next option of a direct step, else the selected digit +1 (wraps
  * to 0; refused outside min..max) */

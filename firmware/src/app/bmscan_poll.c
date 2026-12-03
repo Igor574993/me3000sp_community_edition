@@ -12,16 +12,11 @@
 
 
 /* one CAN frame to send (12 bytes) */
-typedef struct
-{
-	uint32_t id;
-	uint8_t  data[8];
-} BmsCanFrame_t;
 
 /* per handler index: the frames polled each pass */
 typedef struct
 {
-	const BmsCanFrame_t *frames;
+	const CanTestFrame_t *frames;
 	uint8_t  count;
 	uint8_t  format;           /* 0 = 11-bit ID, 1 = 29-bit ID */
 	uint16_t timeout;          /* OS ticks to wait after each frame */
@@ -33,7 +28,6 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 
 
 extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];  /* 0x6336C */
-extern const BmsCanFrame_t   g_canTestFrame[1];   /* 0x6333C */
 
 /* 0x0003D5E8 */
 int BmsCan_Poll(void)

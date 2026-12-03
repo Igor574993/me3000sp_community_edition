@@ -607,11 +607,16 @@ void likely_Wizard_NumDown(void);
 /* setup wizard number step: open the editor for the g_bms value of the step (digits from its current value), ... */
 void likely_Wizard_NumScreen(void);
 
+/* k_wizardSteps: the setup wizard's steps */
+typedef struct { int id; const char *text[10]; } WizOpt_t;
+typedef struct { void (*fn)(void); const char *title[10]; const WizOpt_t *opts; } WizardStep_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "ClearProd" */
 extern const char k_txtClearProd[];   /* 0x62224 */
 /* "ClearEvents" (event log text) */
 extern const char k_txtClearEvents[];   /* 0x6222E */
+extern const WizardStep_t k_wizardSteps[];   /* 0x62450 the setup wizard's steps */
 /* "DSPM" */
 extern const char k_txtDspM[];   /* 0x62D74 */
 /* "DSPS" */

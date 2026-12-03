@@ -12,35 +12,6 @@
 #define u32 uint32_t
 
 
-typedef struct {
-	u8 id; u8 pad1[3];
-	u32 v04;                 /* +0x04 */
-	int16_t w08;             /* +0x08 */
-	u8 name[20];             /* +0x0A */
-	u16 w1e[16];             /* +0x1E */
-	u16 w3e, w40;            /* +0x3E */
-	int16_t s42[4];          /* +0x42 */
-	int16_t w4a, w4c;        /* +0x4A */
-	u16 w4e, w50, w52;       /* +0x4E */
-	u8 b54, b55, b56, b57, b58, b59, b5a;
-	u8 x5b[4];               /* +0x5B */
-	u8 pad5f[5];
-} SofarRec_t;
-extern SofarRec_t g_batModules[6];       /* 0x2007F5C8 100 bytes each */
-typedef struct {
-	u8 id; u8 pad1[3];
-	u32 v04;
-	int16_t w08;
-	u8 name[20];
-	u16 w1e[16];
-	u16 w3e, w40;
-	int16_t s42[4];
-	int16_t w4a, w4c;
-	u16 w4e, w50, w52;
-	u8 b54, b55, b56, b57, b58;
-	u8 pad59[3];
-} SofarRec2_t;                            /* 92 bytes */
-extern SofarRec2_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 */
 
 #define Q  g_batModules[g_batCanModule]
 #define Q2 g_sofarFn63Recs[g_batCanModule][g_batCanSubIdx]
@@ -202,10 +173,10 @@ void maybe_SofarCan_RxCluster(BmsCanMsg_t m)
 		g_unk_1000041a |= 0x4000;
 		break;
 		case 0x6D1:
-		Q.x5b[0] = m.d0[1];
-		Q.x5b[1] = m.d0[2];
-		Q.x5b[2] = m.d0[3];
-		Q.x5b[3] = m.d4[0];
+		Q.ver[0] = m.d0[1];
+		Q.ver[1] = m.d0[2];
+		Q.ver[2] = m.d0[3];
+		Q.ver[3] = m.d4[0];
 		g_unk_1000041a |= 0x8000;
 		break;
 	default:

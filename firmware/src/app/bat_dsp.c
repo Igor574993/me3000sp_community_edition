@@ -12,11 +12,6 @@
 
 
 
-typedef struct {
-	u8 b0[0x22];
-	u16 code;          /* +0x22 */
-} BatBrand_t;
-extern const BatBrand_t k_batTypes[7];   /* 0x62E8C */
 
 u8 maybe_BatType_FromDsp(u8 keep)
 {

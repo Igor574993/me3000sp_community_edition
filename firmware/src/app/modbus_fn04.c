@@ -79,7 +79,6 @@ u8 Modbus_Fn04_Handler(u8 *rx, u8 *tx)
 
 
 
-extern const struct { u8 b[0x22]; u16 code; } k_batTypes[7];   /* 0x62E8C battery types */
 
 /* 0x36A24 - FC 0x13 write registers: 0x1000.. DSP parameter blocks 0x30..0x3B (0x10B0 = the
  * battery settings: also into g_bms, battery type looked up, saved, BMS links restarted),

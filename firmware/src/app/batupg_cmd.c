@@ -15,25 +15,6 @@
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
-typedef union { u32 w; struct { u32 b0 : 5; u32 b5 : 3; u32 b8 : 5; u32 b13 : 3; u32 cmd : 11; u32 b27 : 2; u32 b29 : 3; } f; } BatUpgId_t;
-extern struct {
-	u16 w0;              /* +0x000 */
-	u16 blocks;          /* +0x002 */
-	u16 block;           /* +0x004 */
-	u16 blockSize;       /* +0x006 */
-	u8  buf[0x840];      /* +0x008 */
-	u8  state;           /* +0x848 */
-	u8  b849;            /* +0x849 */
-	u8  verCheck;        /* +0x84A */
-	u8  modules;         /* +0x84B */
-	u8  b84c[4];
-	u8 *ptr;             /* +0x850 */
-	u8  b854[4];
-	u8  b858;            /* +0x858 */
-	u8  b859[3];
-	BatUpgId_t id;       /* +0x85C */
-	u16 x860;            /* +0x860 */
-} g_batUpgState;   /* 0x10005474 */
 
 u8 BatUpg_SendCmd7FD(u32 *d)
 {

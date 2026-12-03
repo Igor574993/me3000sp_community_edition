@@ -73,7 +73,6 @@ void likely_BatCan_Send606(u8 a)
 }
 
 #define u16 uint16_t
-extern struct { u8 b[0x84A]; u8 verCheck; } g_batUpgState;   /* 0x10005474 */
 
 /* 0x24944 - BMS CAN polling, every second call: request block pos of the modules (0x605 per
  * module, then 0x705 in groups of 5), next block when the answer came (or was 0xFFFF / 0x7FFF);

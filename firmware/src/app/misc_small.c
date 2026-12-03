@@ -68,8 +68,6 @@ u32 PowU32(u32 b, u8 n)
 	return r;
 }
 
-typedef struct { char s[36]; } BatTypeText_t;
-extern const BatTypeText_t k_batTypes[];   /* 0x62E8C */
 
 /* 0x3D318 - the defaults of the selected battery type: 18 words of k_batTypes[type].s to the
  * settings from +0x02 (capacity ...) */

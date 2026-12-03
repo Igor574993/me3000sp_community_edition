@@ -24,12 +24,6 @@
 #define u32 uint32_t
 
 
-typedef struct {
-	u8 sum;
-	u8 val;
-	u8 b[9];
-} Rec11_t;
-extern Rec11_t g_eeRec107D;   /* 0x10001695 */
 
 /* 0x1C420 */
 void EeRec1695_Clear(void)
@@ -167,12 +161,6 @@ void CountryUnlock_Clear(void)
 	CountryUnlock_Save();
 }
 
-typedef struct {
-	u8 sum;
-	u8 val;
-	u8 b[9];
-} Rec11b_t;
-extern Rec11b_t g_eeRec10BE;   /* 0x100016A0 */
 
 /* 0x230E0 */
 void EeRec10BE_Clear(void)

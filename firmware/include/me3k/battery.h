@@ -199,6 +199,67 @@ typedef struct {
 	uint8_t failCount;              /* +0x10 dropped from the totals at 6 */
 } PylonBatt_t;
 
+/* k_batTypes: a battery type's defaults (copied whole to the settings from +0x02) and its code */
+typedef union {
+	char s[36];
+	struct { uint8_t b0[0x22]; uint16_t code; };   /* +0x22 the type's code */
+} BatTypeEntry_t;
+/* g_canTestFrame: the CAN self-test frame (ID 0x305, data 00..07) */
+typedef struct { uint32_t id; uint8_t data[8]; } CanTestFrame_t;
+/* g_batModules: what a battery module reports (Sofar CAN, 100 bytes) */
+typedef struct {
+	union { uint32_t v00; struct { uint8_t id; uint8_t pad1[3]; }; };
+	uint32_t v04;                   /* +0x04 */
+	int16_t w08;                    /* +0x08 */
+	uint8_t name[20];               /* +0x0A */
+	uint16_t w1e[16];               /* +0x1E */
+	uint16_t w3e, w40;              /* +0x3E */
+	int16_t s42[4];                 /* +0x42 */
+	int16_t w4a, w4c;               /* +0x4A */
+	uint16_t w4e, w50, w52;         /* +0x4E */
+	uint8_t b54, b55, b56, b57, b58, b59, b5a;
+	uint8_t ver[4];                 /* +0x5B software version */
+	uint8_t pad5f[5];
+} BatModuleRec_t;
+/* g_sofarFn63Recs: the same values per cluster (Sofar Modbus function 0x63, 92 bytes) */
+typedef struct {
+	union { uint32_t v00; struct { uint8_t id; uint8_t pad1[3]; }; };
+	uint32_t v04;
+	int16_t w08;
+	uint8_t name[20];
+	uint16_t w1e[16];
+	uint16_t w3e, w40;
+	int16_t s42[4];
+	int16_t w4a, w4c;
+	uint16_t w4e, w50, w52;
+	uint8_t b54, b55, b56, b57, b58;
+	uint8_t pad59[3];
+} Fn63Rec_t;
+/* g_batUpgStatus / g_batUpgState: the BMS firmware update */
+typedef struct { uint16_t w0, w2, w4, w6, w8, wA, wC; } BatUpgStatus_t;
+typedef union {
+	uint32_t w;
+	struct { uint32_t b0 : 5; uint32_t b5 : 3; uint32_t b8 : 5; uint32_t b13 : 3; uint32_t cmd : 11; uint32_t b27 : 2; uint32_t b29 : 3; } f;
+} BatUpgId_t;
+typedef struct {
+	uint16_t w0;                    /* +0x000 */
+	uint16_t blocks;                /* +0x002 */
+	uint16_t block;                 /* +0x004 */
+	uint16_t blockSize;             /* +0x006 */
+	uint8_t buf[0x840];             /* +0x008 */
+	uint8_t state;                  /* +0x848 */
+	uint8_t b849;                   /* +0x849 */
+	uint8_t verCheck;               /* +0x84A */
+	uint8_t modules;                /* +0x84B */
+	uint8_t b84c[4];
+	uint8_t *ptr;                   /* +0x850 */
+	uint8_t b854[4];
+	uint8_t b858;                   /* +0x858 */
+	uint8_t b859[3];
+	BatUpgId_t id;                  /* +0x85C */
+	uint16_t x860;                  /* +0x860 */
+} BatUpgState_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "2.1.003" (compared with the BMS) followed by __DATE__ */
 extern const char k_bmsCompatVersion[];   /* 0x59DE5 */
@@ -206,9 +267,11 @@ extern const char k_bmsCompatVersion[];   /* 0x59DE5 */
 extern const char k_bmsAppPattern[];   /* 0x62DE6 */
 /* "GTX5000S_CORE*.bin" */
 extern const char k_bmsCorePattern[];   /* 0x62E0C */
+extern const BatTypeEntry_t k_batTypes[7];   /* 0x62E8C the battery types */
 /* u16[7]: battery type -> index into g_bmsOps handlers +0x24; battery type -> rx[] index, 0xFFFF =
  * none */
 extern const uint16_t g_bmsCanRxIndex[7];   /* 0x63314 */
+extern const CanTestFrame_t g_canTestFrame[1];   /* 0x6333C the CAN self-test frame */
 /* passes without a valid BMS reply; fault at the threshold (60, or 10 for types 2/6) */
 extern uint8_t g_bmsFailCnt;   /* 0x100003FF */
 extern uint8_t g_unk_10000400;   /* 0x10000400 */
@@ -249,6 +312,8 @@ extern uint8_t g_batCanPollGroup;   /* 0x1000042B */
 extern uint8_t g_unk_1000042c;   /* 0x1000042C */
 /* second flag set for the BMS events (Event_Raise) */
 extern uint16_t g_bmsAlarmMask[5];   /* 0x100015EC */
+extern BatUpgStatus_t g_batUpgStatus;   /* 0x10005462 BMS updater status words */
+extern BatUpgState_t g_batUpgState;   /* 0x10005474 BMS firmware updater state */
 /* likely: cleared by every valid Pylontech reply */
 extern uint8_t g_bmsCommLost;   /* 0x2007C150 */
 extern uint8_t g_unk_2007c151;   /* 0x2007C151 */
@@ -297,5 +362,7 @@ extern uint8_t g_pylonTx[];   /* 0x2007F39E */
 /* ASCII frame buffer (TX, then RX) */
 extern uint8_t g_pylonAscii[];   /* 0x2007F3DE */
 extern PylonBatt_t g_pylonBatt[8];   /* 0x2007F4E0 the Pylontech modules (RS485) */
+extern BatModuleRec_t g_batModules[6];   /* 0x2007F5C8 the battery modules, 100 bytes each */
+extern Fn63Rec_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 Sofar function 0x63: [6][5] records of 92 bytes */
 
 #endif

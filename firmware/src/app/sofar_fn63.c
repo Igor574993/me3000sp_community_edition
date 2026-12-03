@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "me3k/modbus.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -115,24 +116,8 @@ u8 Sofar_Fn63_Handler(u8 *rx, u8 *tx)
 	return r;
 }
 
-typedef struct {
-	uint32_t v00;
-	uint32_t v04;            /* +0x04 */
-	int16_t  w08;            /* +0x08 */
-	uint8_t  name[20];       /* +0x0A */
-	uint16_t w1e[16];        /* +0x1E */
-	uint16_t s3e;            /* +0x3E */
-	uint16_t s40;            /* +0x40 */
-	uint16_t w42[4];         /* +0x42 */
-	int16_t  w4a;            /* +0x4A */
-	int16_t  w4c;            /* +0x4C */
-	uint16_t s4e;            /* +0x4E */
-	uint16_t s50;            /* +0x50 */
-	uint16_t s52;            /* +0x52 */
-	uint8_t  b54, b55, b56, b57, b58;
-} Fn63Rec_t;                     /* 92 bytes; a u16 member >> 8 gives ldrh+asrs, an int16 one
+                     /* 92 bytes; a u16 member >> 8 gives ldrh+asrs, an int16 one
                                     ldrh+ubfx (the byte store drops the sign) */
-extern Fn63Rec_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 */
 
 #define R g_sofarFn63Recs[g][k]
 
@@ -167,13 +152,13 @@ u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 g, u8 k)
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
-	tx[n++] = R.s3e >> 8;
-	tx[n++] = R.s3e;
-	tx[n++] = R.s40 >> 8;
-	tx[n++] = R.s40;
+	tx[n++] = R.w3e >> 8;
+	tx[n++] = R.w3e;
+	tx[n++] = R.w40 >> 8;
+	tx[n++] = R.w40;
 	len = 4;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (u8 *)&R.w42[i], 2);
+		MemCopy16(t, (u8 *)&R.s42[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -183,12 +168,12 @@ u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 g, u8 k)
 	tx[n++] = R.w4c;
 	tx[n++] = R.w08 >> 8;
 	tx[n++] = R.w08;
-	tx[n++] = R.s4e >> 8;
-	tx[n++] = R.s4e;
-	tx[n++] = R.s50 >> 8;
-	tx[n++] = R.s50;
-	tx[n++] = R.s52 >> 8;
-	tx[n++] = R.s52;
+	tx[n++] = R.w4e >> 8;
+	tx[n++] = R.w4e;
+	tx[n++] = R.w50 >> 8;
+	tx[n++] = R.w50;
+	tx[n++] = R.w52 >> 8;
+	tx[n++] = R.w52;
 	tx[n++] = R.b55;
 	tx[n++] = R.b54;
 	tx[n++] = R.b57;
@@ -212,24 +197,6 @@ u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 g, u8 k)
 }
 
 
-typedef struct {
-	uint32_t v00;
-	uint32_t v04;            /* +0x04 */
-	int16_t  w08;            /* +0x08 */
-	uint8_t  name[20];       /* +0x0A */
-	uint16_t w1e[16];        /* +0x1E */
-	uint16_t s3e;            /* +0x3E */
-	uint16_t s40;            /* +0x40 */
-	uint16_t w42[4];         /* +0x42 */
-	int16_t  w4a;            /* +0x4A */
-	int16_t  w4c;            /* +0x4C */
-	uint16_t s4e;            /* +0x4E */
-	uint16_t s50;            /* +0x50 */
-	uint16_t s52;            /* +0x52 */
-	uint8_t  b54, b55, b56, b57, b58, b59, b5a;
-	uint8_t  pad5b[9];
-} Fn62Rec_t;                     /* 100 bytes; the u16 fields here are read as (unsigned)x >> 8 */
-extern Fn62Rec_t g_batModules[6];   /* 0x2007F5C8 */
 
 #define Q g_batModules[b]
 
@@ -264,13 +231,13 @@ tx[n++] = Q.v04 >> 24 & 0xFF;      /* the mask moves the value to r1 (Sofar_Fn63
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
-	tx[n++] = (unsigned)Q.s3e >> 8;
-	tx[n++] = Q.s3e;
-	tx[n++] = (unsigned)Q.s40 >> 8;
-	tx[n++] = Q.s40;
+	tx[n++] = (unsigned)Q.w3e >> 8;
+	tx[n++] = Q.w3e;
+	tx[n++] = (unsigned)Q.w40 >> 8;
+	tx[n++] = Q.w40;
 	len = 4;
 	for (i = 0; i < len; i++) {
-		MemCopy16(t, (u8 *)&Q.w42[i], 2);
+		MemCopy16(t, (u8 *)&Q.s42[i], 2);
 		tx[n++] = t[1];
 		tx[n++] = t[0];
 	}
@@ -280,12 +247,12 @@ tx[n++] = Q.v04 >> 24 & 0xFF;      /* the mask moves the value to r1 (Sofar_Fn63
 	tx[n++] = Q.w4c;
 	tx[n++] = Q.w08 >> 8;
 	tx[n++] = Q.w08;
-	tx[n++] = (unsigned)Q.s4e >> 8;
-	tx[n++] = Q.s4e;
-	tx[n++] = (unsigned)Q.s50 >> 8;
-	tx[n++] = Q.s50;
-	tx[n++] = (unsigned)Q.s52 >> 8;
-	tx[n++] = Q.s52;
+	tx[n++] = (unsigned)Q.w4e >> 8;
+	tx[n++] = Q.w4e;
+	tx[n++] = (unsigned)Q.w50 >> 8;
+	tx[n++] = Q.w50;
+	tx[n++] = (unsigned)Q.w52 >> 8;
+	tx[n++] = Q.w52;
 	tx[n++] = Q.b54;
 	tx[n++] = Q.b55;
 	tx[n++] = Q.b57;

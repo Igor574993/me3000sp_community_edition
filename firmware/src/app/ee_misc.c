@@ -91,7 +91,6 @@ void ProductSN_Load(void)
 		g_oemTrina = 0;
 }
 
-extern struct { u8 b[0x848]; u8 state; } g_batUpgState;   /* 0x10005474 */
 
 /* 0x3ADD4 - save the run clock, EEPROM 0x65 / 0x4065, big-endian */
 void RunClock_Save(void)
@@ -482,7 +481,6 @@ void EventLog_Add(u8 *rec)
 	}
 }
 
-extern struct { u16 w0, w2, w4, w6, w8, wA, wC; } g_batUpgStatus;   /* 0x10005462 */
 
 /* 0x56514 - start the BMS firmware update unless the battery is in a state where it must not
  * (both values < 1800, flag +2 bit 1 set and +0x1E <= 500: returns 1) */

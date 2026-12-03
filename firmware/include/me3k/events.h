@@ -126,6 +126,9 @@ typedef struct {
 	uint8_t time[6];                /* +0x0B its time stamp */
 } EventLog_t;
 
+/* g_eeRec107D / 10BE: state of an EEPROM record ring {checksum, value, ...} */
+typedef struct { uint8_t sum; uint8_t val; uint8_t b[9]; } EeRec11_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* default BCD clock; default clock */
 extern const uint8_t k_defaultClock[7];   /* 0x5A324 */
@@ -278,6 +281,8 @@ extern uint8_t g_activeEventRecs[][8];   /* 0x100012EC the event records of the 
 extern uint8_t g_activeEventCodes[50];   /* 0x1000147C the codes of the active events */
 extern uint16_t g_dspTripFlags[5];   /* 0x100014CC trip flags from the DSPs (second flag of Event_Raise) */
 extern EventLog_t g_eventLogState;   /* 0x10001684 the event log record being written */
+extern EeRec11_t g_eeRec107D;   /* 0x10001695 EEPROM record ring state at 0x107D */
+extern EeRec11_t g_eeRec10BE;   /* 0x100016A0 EEPROM record ring state at 0x10BE */
 /* logic interface input state 0x55 / 0x66 (sent to the DSP) */
 extern uint8_t g_logicIfState;   /* 0x2007C067 */
 /* u8 Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */

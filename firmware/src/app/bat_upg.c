@@ -23,7 +23,6 @@ extern int memcmp(const void *a, const void *b, unsigned int n);
 extern int __2sprintf(char *buf, const char *fmt, ...);
 extern void likely_BatUpg_SendBlock(FIL_t *fp);
 
-extern struct { u16 unk0; u16 blocks; u16 block; u8 b6[0x84A - 6]; u8 verCheck; u8 modules; } g_batUpgState;   /* 0x10005474 */
 
 /* 0x1AA80 */
 u8 BatUpg_FlashApp(void)
@@ -101,8 +100,6 @@ fail:
 	return r;
 }
 
-typedef struct { u8 b[0x5B]; u8 ver[4]; u8 rest[100 - 0x5F]; } BatModule_t;
-extern BatModule_t g_batModules[];      /* 0x2007F5C8 per battery module, 100 bytes */
 
 /* 0x1AC38 - core image, then check that every module reports the version of the APP file */
 u8 BatUpg_FlashCore(void)

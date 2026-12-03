@@ -62,14 +62,8 @@ ME3K_AS_BUILT_DATA(MbAlarmView_t, g_mbInfoRegsAlarm, g_mbInfoRegs);   /* g_mbInf
 /* BMS CAN driver table (0x2007F588), filled by BmsCan_InitOps. */
 
 /* Self-test frame (flash 0x6333C): ID 0x305, data 00 01 .. 07. */
-typedef struct
-{
-	uint32_t id;
-	uint8_t  data[8];
-} CanTestFrame_t;
 
 
-extern const CanTestFrame_t g_canTestFrame;      /* 0x6333C */
 
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
 #ifndef __CC_ARM
@@ -101,10 +95,10 @@ void BmsCan_OnRx(BmsCanMsg_t msg)
 	}
 	else if (msg.id == 0x305)
 	{
-		if ((msg.d0[0] == g_canTestFrame.data[0]) && (msg.d0[1] == g_canTestFrame.data[1]) &&
-		    (msg.d0[2] == g_canTestFrame.data[2]) && (msg.d0[3] == g_canTestFrame.data[3]) &&
-		    (msg.d4[0] == g_canTestFrame.data[4]) && (msg.d4[1] == g_canTestFrame.data[5]) &&
-		    (msg.d4[2] == g_canTestFrame.data[6]) && (msg.d4[3] == g_canTestFrame.data[7]))
+		if ((msg.d0[0] == g_canTestFrame[0].data[0]) && (msg.d0[1] == g_canTestFrame[0].data[1]) &&
+		    (msg.d0[2] == g_canTestFrame[0].data[2]) && (msg.d0[3] == g_canTestFrame[0].data[3]) &&
+		    (msg.d4[0] == g_canTestFrame[0].data[4]) && (msg.d4[1] == g_canTestFrame[0].data[5]) &&
+		    (msg.d4[2] == g_canTestFrame[0].data[6]) && (msg.d4[3] == g_canTestFrame[0].data[7]))
 		{
 			OSSemPost(g_semUart2Rx);
 		}

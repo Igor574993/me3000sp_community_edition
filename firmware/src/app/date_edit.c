@@ -7,7 +7,6 @@
 
 #define u8 uint8_t
 
-extern const struct { void (*fn)(void); const char *name[11]; } k_wizardSteps[];   /* setup wizard steps */
 
 /* 0x26D7C - draw "20yy-mm-dd hh:mm:ss" with the selected digit inverted */
 void DateEdit_Draw(void)
@@ -61,7 +60,7 @@ void DateEdit_Draw(void)
 	default: break;
 	}
 	if (g_sysFlags.b2.inWizard)
-		LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0);
+		LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0);
 	for (i = 0; i < 27; i++)
 	{
 		if (i == pos)

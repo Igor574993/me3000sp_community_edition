@@ -14,7 +14,6 @@
 
 #define u8 uint8_t
 
-extern const struct { void (*fn)(void); const char *name[11]; } k_wizardSteps[];   /* setup wizard steps */
 extern const struct { int code; const char *name; } k_countries[];   /* 0x637BC */
 
 /* 0x2E5A0 - country list (0..0x81) */
@@ -31,7 +30,7 @@ void Menu_CountryList(void)
 		g_menu[i].down = Country_ListUp;
 	}
 	LCD_Clear();
-	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0);
+	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0);
 	LCD_TextCentered(3, k_countries[g_menuSel].name);
 }
 
@@ -57,7 +56,7 @@ void Country_ListOk(void)
 #define COUNTRY_HIDDEN(c) ((c) == 1 || (c) == 0x0F || (c) == 0x17 || (c) == 0x20)
 #define COUNTRY_DRAW() \
 	LCD_Clear(); \
-	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0); \
+	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0); \
 	LCD_TextCentered(3, k_countries[g_menuSel].name)
 
 /* 0x2E650 - country list Up: skip the hidden codes (unless 0x5A) and the 50..99 / 110..127 gaps */
@@ -180,7 +179,7 @@ void maybe_Wizard_BatteryType(void)
 		g_menu[i].down = maybe_Wizard_BatteryTypeDown;
 	}
 	LCD_Clear();
-	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0);
+	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0);
 	if (g_oemTrina == 1)
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0);
 	else if (g_productSN[0] == 0x5A)
@@ -192,7 +191,7 @@ void maybe_Wizard_BatteryType(void)
 
 #define WIZ_BAT_DRAW() \
 	LCD_Clear(); \
-	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0); \
+	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0); \
 	LCD_DrawText(0, 3, "                           ", 0); \
 	if (g_oemTrina == 1) \
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
