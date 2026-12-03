@@ -16,6 +16,7 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -34,12 +35,6 @@ void Nop_24f80(void)
 {
 }
 
-typedef struct {
-	u16 type;
-	u8 b02[0x24];
-	u8 f26;
-} BmsDef_t;
-extern BmsDef_t g_bms;
 
 /* 0x24F84 - battery type 6 */
 void BatType_Default6(void)
@@ -51,7 +46,7 @@ void BatType_Default6(void)
 /* 0x24F98 - (saves with ModbusAddr_Save: firmware slip, kept as found) */
 void Bms26_Default(void)
 {
-	g_bms.f26 = 1;
+	g_bms.b26 = 1;
 	ModbusAddr_Save();
 }
 

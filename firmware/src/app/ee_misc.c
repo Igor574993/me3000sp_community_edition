@@ -17,6 +17,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -495,7 +496,6 @@ void EventLog_Add(u8 *rec)
 }
 
 extern struct { u16 w0, w2, w4, w6, w8, wA, wC; } g_batUpgStatus;   /* 0x10005462 */
-extern struct { u8 b[0x36]; u8 b36; } g_bms;
 
 /* 0x56514 - start the BMS firmware update unless the battery is in a state where it must not
  * (both values < 1800, flag +2 bit 1 set and +0x1E <= 500: returns 1) */
@@ -508,10 +508,10 @@ u8 BatUpg_Start(void)
 	g_bmsUpdateRunning = 1;
 	g_batUpgStatus.wA = 0;
 	g_batUpgStatus.wC = 0;
-	g_batUpgStatus.wA = g_bms.b36;
-	g_batUpgBmsVer = g_bms.b36;
+	g_batUpgStatus.wA = g_bms.modules;
+	g_batUpgBmsVer = g_bms.modules;
 	BatUpg_SetVersionWord(0);
-	BatUpg_Setup(0, 0x24, 0x4530, 0x1F, g_bms.b36);
+	BatUpg_Setup(0, 0x24, 0x4530, 0x1F, g_bms.modules);
 	r = BatUpg_Begin();
 	return r;
 }

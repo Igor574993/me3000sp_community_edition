@@ -9,6 +9,7 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/bms.h"
 
 #define u8 uint8_t
 
@@ -118,7 +119,6 @@ void Country_ListDown(void)
 	}
 	COUNTRY_DRAW();
 }
-extern struct { uint16_t type; uint16_t h[8]; uint16_t x12; uint16_t x14; } g_bms;
 extern struct { uint16_t h[0x22]; } g_batteryTypeSetting;
 extern const char *g_txtSysInit[][10];
 extern void MemCopy(void *dst, const void *src, uint16_t n);
@@ -137,7 +137,7 @@ void likely_SetupWizard_Next(void)
 	if (++g_wizardStep >= steps) {
 		LCD_Clear();
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, g_txtSysInit[3][g_language], 0);
-		g_bms.x14 = g_bms.x12;
+		g_bms.depthOnGrid = g_bms.depthOffGrid;
 		MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
 		while (tries) {
 			r = BatSet_SendToDsp();

@@ -11,6 +11,7 @@
 #include "me3k/events.h"
 #include "me3k/system.h"
 #include "me3k/ui.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -42,23 +43,14 @@ void name(void) \
 	} \
 }
 
-typedef struct {
-	u16 type;                /* +0x00 battery type, EEPROM 0x31 (0..6) */
-	u8 b[0x24];
-	u8 f26;                  /* +0x26, EEPROM 0x30 (0..31) */
-	u8 _27;
-	u8 c[0xC];
-	u16 f34;                 /* +0x34, EEPROM 0x49 (0..2) */
-} BmsView_t;
 
-extern BmsView_t g_bms;
 
 EE_LOAD_MAX(CountryCode_Load, g_countryCode, 0x28, 129, 0, CountryCode_Save)
 EE_LOAD_MAX(ModbusAddr_Load, g_modbusAddr, 0x29, 99, 1, ModbusAddr_Save)
 EE_LOAD_MAX(Ee_Load2B, g_sofarFc46Value, 0x2B, 7, 0, Ee_Save2B)
 EE_LOAD_GE(Language_Load, g_language, 0x1A, 10, 1, Language_Save)
 /* the original saves the default with ModbusAddr_Save (copy-paste slip) */
-EE_LOAD_MAX(Bms26_Load, g_bms.f26, 0x30, 31, 1, ModbusAddr_Save)
+EE_LOAD_MAX(Bms26_Load, g_bms.b26, 0x30, 31, 1, ModbusAddr_Save)
 
 /* general form: bad = test on the value just read, fail = what to do when both copies are bad */
 #define EE_LOAD(name, var, addr, bad, fail) \
@@ -136,7 +128,7 @@ void name(void) \
 
 
 EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default6(), (g_bms.type = BATTYPE_DEFAULT, BatType_Save()))
-EE_LOAD16_2(Bms34_Load, g_bms.f34, 0x49, 2, Bms34_Default(), (g_bms.f34 = 0, Bms34_Save()))
+EE_LOAD16_2(Bms34_Load, g_bms.ahChoice.w, 0x49, 2, Bms34_Default(), (g_bms.ahChoice.w = 0, Bms34_Save()))
 /* ---- Pcc_LoadAll (0x3E520): load g_pccCfg from EEPROM 0x13BD..0x13FE ---- */
 typedef struct { u8 b[7]; } PccTime_t;
 typedef struct {

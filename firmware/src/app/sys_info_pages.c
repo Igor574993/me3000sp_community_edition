@@ -12,6 +12,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/autotest.h"
+#include "me3k/bms.h"
 
 #define u8 uint8_t
 #define u16 uint16_t
@@ -22,9 +23,6 @@ extern const char *g_txtSysInit[][10];
 extern const char *g_txtCtpvScale[][10];   /* 0x2007D1B0 */
 extern const char *g_txtBatMaxChargeA[][10];   /* 0x2007C508 */
 extern const char *g_txtBatVoltLimits[][10];   /* 0x2007C620 */
-extern struct {
-	u16 type, capacity, _04, x06, x08, x0a, x0c, x0e, x10, x12, x14, x16, x18;
-} g_bms;
 
 #define LINE(label) Info_LabelValue(label[g_language], buf, col, row++)
 
@@ -131,36 +129,36 @@ void maybe_SystemInfo_Page(u8 key)
 			LINE(g_txtBatParam[1]);
 		}
 #ifdef __CC_ARM
-		sprintf(buf, "%d%%(off-grid) %d%%(on-grid)", g_bms.x12, g_bms.x14);
+		sprintf(buf, "%d%%(off-grid) %d%%(on-grid)", g_bms.depthOffGrid, g_bms.depthOnGrid);
 #else
 		/* 28 characters + NUL for two 3-digit depths would overflow buf[28] (the menu allows 0..80) */
-		snprintf(buf, sizeof(buf), "%d%%(off-grid) %d%%(on-grid)", g_bms.x12, g_bms.x14);
+		snprintf(buf, sizeof(buf), "%d%%(off-grid) %d%%(on-grid)", g_bms.depthOffGrid, g_bms.depthOnGrid);
 #endif
 		LINE(g_txtBatParam[2]);
-		a = g_bms.x08 % 100;
-		b = g_bms.x08 / 100;
+		a = g_bms.maxChargeA % 100;
+		b = g_bms.maxChargeA / 100;
 		c = g_bmsChgLimitActive % 100;
 		d = g_bmsChgLimitActive / 100;
 		sprintf(buf, "BMS:%d.%02dA SET:%d.%02dA", d, c, b, a);
 		LINE(g_txtBatMaxChargeA[0]);
 		break;
 	case 5:
-		a = g_bms.x0a % 10;
-		b = g_bms.x0a / 10;
+		a = g_bms.overVProt % 10;
+		b = g_bms.overVProt / 10;
 		sprintf(buf, "%d.%dV", b, a);
 		LINE(g_txtBatMaxChargeA[1]);
-		a = g_bms.x06 % 10;
-		b = g_bms.x06 / 10;
+		a = g_bms.maxChargeV % 10;
+		b = g_bms.maxChargeV / 10;
 		sprintf(buf, "%d.%dV", b, a);
 		LINE(g_txtBatMaxChargeA[2]);
-		a = g_bms.x0e % 100;
-		b = g_bms.x0e / 100;
+		a = g_bms.maxDischargeA % 100;
+		b = g_bms.maxDischargeA / 100;
 		c = g_bmsDischgLimitActive % 100;
 		d = g_bmsDischgLimitActive / 100;
 		sprintf(buf, "BMS:%d.%02dA SET:%d.%02dA", d, c, b, a);
 		LINE(g_txtBatMaxChargeA[3]);
-		a = g_bms.x0c % 10;
-		b = g_bms.x0c / 10;
+		a = g_bms.minDischargeV % 10;
+		b = g_bms.minDischargeV / 10;
 		sprintf(buf, "%d.%dV", b, a);
 		LINE(g_txtBatMaxChargeA[5]);
 		break;
@@ -171,16 +169,16 @@ void maybe_SystemInfo_Page(u8 key)
 			Nop_1d1d8();
 			Nop_1d1d8();
 		} else {
-			a = g_bms.x10 % 10;
-			b = g_bms.x10 / 10;
+			a = g_bms.lowVProt % 10;
+			b = g_bms.lowVProt / 10;
 			sprintf(buf, "%d.%dV", b, a);
 			LINE(g_txtBatMaxChargeA[4]);
-			a = g_bms.x16 % 100;
-			b = g_bms.x16 / 100;
+			a = g_bms.emptyV % 100;
+			b = g_bms.emptyV / 100;
 			sprintf(buf, "%d.%02dV", b, a);
 			LINE(g_txtBatMaxChargeA[6]);
-			a = g_bms.x18 % 100;
-			b = g_bms.x18 / 100;
+			a = g_bms.fullV % 100;
+			b = g_bms.fullV / 100;
 			sprintf(buf, "%d.%02dV", b, a);
 			LINE(g_txtBatVoltLimits[0]);
 		}

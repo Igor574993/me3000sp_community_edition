@@ -8,6 +8,7 @@
 #include "me3k/battery.h"
 #include "me3k/util.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 typedef struct os_event OS_EVENT;
 extern void OSSemSet(OS_EVENT *pevent, uint16_t cnt, uint8_t *err);
@@ -32,21 +33,9 @@ typedef struct
 } PylonBatt_t;               /* 18 bytes */
 
 /* BMS data block at 0x2007F49C (only the fields used here). */
-typedef struct
-{
-	uint16_t batteryType;    /* +0x00  1 = Pylontech RS485 */
-	uint8_t  unk02[0x20];
-	uint16_t cycles;         /* +0x22 */
-	uint8_t  unk24[0x08];
-	int16_t  current;        /* +0x2C  0.01 A */
-	uint16_t voltage;        /* +0x2E  0.1 V */
-	uint8_t  unk30[0x02];
-	int16_t  tempC;          /* +0x32  °C */
-} BmsData_t;
 
 /* View of the status block at 0x100014D6 (fields used here). */
 
-extern BmsData_t        g_bms;            /* 0x2007F49C */
 extern uint16_t         g_mbInfoRegs[];   /* 0x1000153C, Modbus reg r at [r - 0x200] */
 
 extern PylonBatt_t g_pylonBatt[8];  /* 0x2007F4E0 */

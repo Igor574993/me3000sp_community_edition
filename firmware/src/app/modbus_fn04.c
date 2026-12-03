@@ -8,6 +8,7 @@
 #include "me3k/util.h"
 #include "me3k/energy.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 #define u8  uint8_t
 #define u16 uint16_t
 
@@ -77,7 +78,6 @@ u8 Modbus_Fn04_Handler(u8 *rx, u8 *tx)
 
 
 
-extern u16 g_bms[];
 extern const struct { u8 b[0x22]; u16 code; } k_batTypes[7];   /* 0x62E8C battery types */
 extern u16 g_dspParam39;   /* 0x2007C18C */
 
@@ -120,12 +120,12 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 			for (i = 0; i < 19; i++) {
 				t[1] = rx[i * 2 + 6];
 				t[0] = rx[i * 2 + 1 + 6];
-				MemCopy16(&g_bms[i], t, 2);
+				MemCopy16(&g_bms.h[i], t, 2);
 			}
-			g_bms[0x12] = g_bms[0];
+			g_bms.x24 = g_bms.type;
 			for (i = 0; i < 7; i++) {
-				if (g_bms[0x12] == k_batTypes[i].code) {
-					g_bms[0] = i;
+				if (g_bms.x24 == k_batTypes[i].code) {
+					g_bms.type = i;
 					break;
 				}
 			}
@@ -239,8 +239,8 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	g_mbInfoRegs[0x29] = v;
 	g_mbInfoRegs[0x28] = v >> 16;
 	g_mbInfoRegs[0x3A] = g_countryCode;
-	g_mbInfoRegs[0x3D] = g_bms[0x15];
-	((int16_t *)g_mbInfoRegs)[0x37] = (int16_t)g_bms[0x18];
+	g_mbInfoRegs[0x3D] = g_bms.alarms.w;
+	((int16_t *)g_mbInfoRegs)[0x37] = (int16_t)g_bms.soh;
 	if (*(u8 *)&g_dspParam39 & 0x80)
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w;
 	else

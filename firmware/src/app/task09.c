@@ -19,21 +19,11 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 
 
-typedef struct
-{
-	uint16_t batteryType;       /* +0x00 */
-	uint16_t capacitySum;       /* +0x02 */
-	uint16_t unk04;
-	uint16_t limit06;           /* +0x06 */
-	uint16_t maxChgCurrent;     /* +0x08 */
-	uint16_t unk0A;             /* +0x0A  sent with capacitySum */
-	uint16_t limit0C;           /* +0x0C */
-	uint16_t maxDischgCurrent;  /* +0x0E */
-} BmsView_t;                    /* 0x2007F49C */
 
 
 typedef struct
@@ -86,7 +76,6 @@ typedef struct
 typedef struct os_event OS_EVENT;
 extern uint8_t OSSemPost(OS_EVENT *pevent);
 
-extern BmsView_t     g_bms;
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
 extern Ops8c8_t      g_menu;
 extern PassiveView_t g_passive;
@@ -170,7 +159,7 @@ void Task09_PeriodicJobs(void)
 
 	if (g_batTypeChangeReq)
 	{
-		if (g_bms.batteryType != g_batTypeRequested)
+		if (g_bms.type != g_batTypeRequested)
 		{
 			g_batteryTypeSetting = g_batTypeRequested;
 			BatType_CopyName();
@@ -189,11 +178,11 @@ void Task09_PeriodicJobs(void)
 	{
 		g_bmsFailCnt = 0;
 	}
-	else if ((g_bms.batteryType == BATTYPE_LG) || (g_bms.batteryType == BATTYPE_ALPHA) || (g_bms.batteryType == BATTYPE_GENERAL) ||
-	         (g_bms.batteryType == BATTYPE_AMASS) || (g_bms.batteryType == BATTYPE_DOWELL))
+	else if ((g_bms.type == BATTYPE_LG) || (g_bms.type == BATTYPE_ALPHA) || (g_bms.type == BATTYPE_GENERAL) ||
+	         (g_bms.type == BATTYPE_AMASS) || (g_bms.type == BATTYPE_DOWELL))
 	{
 		g_bmsOps.poll();
-		if (g_bms.batteryType == BATTYPE_LG)
+		if (g_bms.type == BATTYPE_LG)
 		{
 			thr = 10;
 		}
@@ -205,14 +194,14 @@ void Task09_PeriodicJobs(void)
 		if (g_bmsFailCnt > 10)
 		{
 			g_sysFlags.b1.bmsCommOk = 0;
-			if ((g_invStatus.battV + 20 > g_bms.limit06) ||
-			    (g_invStatus.battV < g_bms.limit0C + 10))
+			if ((g_invStatus.battV + 20 > g_bms.maxChargeV) ||
+			    (g_invStatus.battV < g_bms.minDischargeV + 10))
 			{
 				Bms_SetCurrentLimits(500, 500);
 			}
 		}
 	}
-	else if (g_bms.batteryType == BATTYPE_PYLON)
+	else if (g_bms.type == BATTYPE_PYLON)
 	{
 		/* Pylontech: use CAN if something already cleared g_bmsCommLost since the last pass,
 		 * otherwise poll the modules over RS485 (UART2). */
@@ -265,9 +254,9 @@ void Task09_PeriodicJobs(void)
 				{
 					Bms_SetCurrentLimits(chgSum * 10, dischgSum * 10);
 					g_invStatus.soc = socMin;
-					if ((g_bmsCapChangePending == 0) && (g_bms.capacitySum != capSum))
+					if ((g_bmsCapChangePending == 0) && (g_bms.capacity != capSum))
 					{
-						g_bms.capacitySum = capSum;
+						g_bms.capacity = capSum;
 						g_bmsCapChangePending = 1;
 					}
 				}
@@ -278,7 +267,7 @@ void Task09_PeriodicJobs(void)
 			}
 		}
 	}
-	else if ((g_bms.batteryType == BATTYPE_DEFAULT) && (g_dspParam39 & 0x80) && ((g_sofarFc46Value & 1) == 0))
+	else if ((g_bms.type == BATTYPE_DEFAULT) && (g_dspParam39 & 0x80) && ((g_sofarFc46Value & 1) == 0))
 	{
 		if (likely_Pylon_LinkTest() == 0)
 		{
@@ -288,8 +277,8 @@ void Task09_PeriodicJobs(void)
 		{
 			fails++;
 		}
-		g_bmsChgLimitActive = g_bms.maxChgCurrent;
-		g_bmsDischgLimitActive = g_bms.maxDischgCurrent;
+		g_bmsChgLimitActive = g_bms.maxChargeA;
+		g_bmsDischgLimitActive = g_bms.maxDischargeA;
 		if (fails)
 		{
 			g_bmsCommLost = 1;
@@ -305,8 +294,8 @@ void Task09_PeriodicJobs(void)
 		g_bmsCommLost = 0;
 		g_bmsFailCnt = 0;
 		g_invStatus.armFaults.bmsCommFault = 0;
-		g_bmsChgLimitActive = g_bms.maxChgCurrent;
-		g_bmsDischgLimitActive = g_bms.maxDischgCurrent;
+		g_bmsChgLimitActive = g_bms.maxChargeA;
+		g_bmsDischgLimitActive = g_bms.maxDischargeA;
 	}
 
 	if (g_canStarted)
@@ -347,10 +336,10 @@ void Task09_PeriodicJobs(void)
 		}
 		if (g_bmsCapChangePending)
 		{
-			rec[0] = g_bms.capacitySum >> 8;
-			rec[1] = g_bms.capacitySum;
-			rec[2] = g_bms.unk0A >> 8;
-			rec[3] = g_bms.unk0A;
+			rec[0] = g_bms.capacity >> 8;
+			rec[1] = g_bms.capacity;
+			rec[2] = g_bms.overVProt >> 8;
+			rec[3] = g_bms.overVProt;
 			if (InternalLink_SendLocked(6, rec, 4) == 0)
 			{
 				g_bmsCapChangePending = 0;

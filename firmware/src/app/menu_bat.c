@@ -7,6 +7,7 @@
 #include "me3k/ui.h"
 #include "me3k/dsplink.h"
 #include "me3k/state_flags.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -268,7 +269,6 @@ void Menu_BatLowVProt(void)
 	LCD_DrawText(0, 0, g_txtBatLowVProt[g_language], 0);
 	NumEdit_Step(10, row, 4, "V");
 }
-extern struct { u8 b0[0x12]; u16 depthOffGrid; u16 depthOnGrid; } g_bms;
 
 /* 0x2A598 - Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (80 % for type 1 unless Trina) */
 void Menu_BatDischargeDepth(void)
@@ -524,7 +524,7 @@ void Menu_BatteryParam(void)
 		g_menuLast = 5;
 	else
 		g_menuLast = 6;
-	g_menuSel = g_bms.b0[0];
+	g_menuSel = *(const uint8_t *)&g_bms.type;   /* its low byte */
 	if (g_oemTrina == 1) {
 		if (g_menuSel == 0)
 			g_menuSel = 0;

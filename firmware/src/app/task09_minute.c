@@ -14,6 +14,7 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -21,7 +22,6 @@
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u8 g_runClock[4];
 extern struct { u16 x0, x2, x4; } maybe_g_forceChargeState;   /* 0x2007C16C */
-extern struct { u8 b[0x1A]; u16 x1a; } g_bms;
 extern u16 g_taskAlive[];
 extern u8 g_productSN;   /* 0x2007C17E 0x2007C18E */
 
@@ -78,7 +78,7 @@ void Task09_MinuteJobs(void)
 	if (g_bmsType0Hold) {
 		g_bmsType0Hold--;
 		if (g_bmsType0Hold == 0)
-			g_bms.x1a = 0;
+			g_bms.perm.w = 0;
 	}
 	for (i = 0; i < 7; i++) {
 		(g_taskAlive + 7)[i] = g_taskAlive[i];

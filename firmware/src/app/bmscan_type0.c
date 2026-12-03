@@ -7,6 +7,7 @@
 #include "me3k/battery.h"
 #include "me3k/energy.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -37,54 +38,9 @@ typedef struct
 	uint16_t temp;           /* +0x14  0.1 deg C, signed */
 } PylonCan0_t;
 
-typedef struct
-{
-	uint16_t batteryType;    /* +0x00 */
-	uint16_t capacitySum;    /* +0x02  Ah */
-	uint16_t unk04;
-	uint16_t chgVoltLimit;   /* +0x06  0.1 V */
-	uint16_t unk08;
-	uint16_t chgVoltLimit2;  /* +0x0A  0.1 V */
-	uint16_t dischgVoltLimit; /* +0x0C 0.1 V */
-	uint8_t  unk0E[0x0C];
-	uint16_t perm;           /* +0x1A  1 = charge allowed, 2 = discharge allowed, 4 = forced charge */
-	uint16_t capacity;       /* +0x1C */
-	uint8_t  unk1E[4];
-	uint16_t x22;            /* +0x22 */
-	uint8_t  unk24[6];
-	uint8_t  a0 : 1;         /* +0x2A  alarm bits */
-	uint8_t  a1 : 1;
-	uint8_t  a2 : 1;
-	uint8_t  a3 : 1;
-	uint8_t  a4 : 1;
-	uint8_t  a5 : 1;
-	uint8_t  a6 : 1;
-	uint8_t  a7 : 1;
-	uint8_t  b0 : 1;         /* +0x2B  protection bits */
-	uint8_t  b1 : 1;
-	uint8_t  b2 : 1;
-	uint8_t  b3 : 1;
-	uint8_t  b4 : 1;
-	uint8_t  noCap : 1;      /* bit 5: 0x35F capacity word = 0xFFFF */
-	uint8_t  noVer : 1;      /* bit 6: 0x359 version word = 0xFFFF */
-	uint8_t  newVer : 1;     /* bit 7: BMS reports a newer version than k_bmsCompatVersion */
-	int16_t  current;        /* +0x2C  0.01 A */
-	uint16_t voltage;        /* +0x2E  0.1 V */
-	uint16_t soh;            /* +0x30 */
-	int16_t  tempC;          /* +0x32 */
-	uint8_t  unk34[2];
-	uint8_t  x36;            /* +0x36  0x359 byte 4 (1..8) */
-	uint8_t  x37;            /* +0x37  0x359 byte 7 */
-	uint16_t ver;            /* +0x38  0x359 bytes 5..6 */
-	uint16_t x3a;            /* +0x3A  0x35F bytes 2..3 */
-	uint16_t x3c;            /* +0x3C  0x35F bytes 0..1 */
-	uint16_t x3e;            /* +0x3E  0x355 bytes 6..7 */
-	uint8_t  x40[4];         /* +0x40  0x359 bytes 0..3 */
-} BmsView0_t;
 
 
 extern PylonCan0_t   g_pylonCan;
-extern BmsView0_t    g_bms;
 extern char          g_bmsMfrName[9];
 extern u8 g_clockBcd[7];         /* 0x2007C0A6 BCD clock: +1 minute, +2 hour */
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
@@ -125,28 +81,28 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 			g_pylonCan.chgVoltage = 460;
 		else if (g_pylonCan.chgVoltage > 589)
 			g_pylonCan.chgVoltage = 589;
-		g_bms.chgVoltLimit = g_pylonCan.chgVoltage;
+		g_bms.maxChargeV = g_pylonCan.chgVoltage;
 		if (g_pylonCan.dischgVoltage < 450)
 			g_pylonCan.dischgVoltage = 450;
 		else if (g_pylonCan.dischgVoltage > 520)
 			g_pylonCan.dischgVoltage = 520;
-		g_bms.dischgVoltLimit = g_pylonCan.dischgVoltage;
+		g_bms.minDischargeV = g_pylonCan.dischgVoltage;
 		v = g_pylonCan.chgVoltage + 10;
 		if (v > 593)
 			v = 593;
 		else if (v < 470)
 			v = 470;
-		g_bms.chgVoltLimit2 = v;
+		g_bms.overVProt = v;
 		g_bmsCapChangePending = 1;
-		if (!(g_bms.perm & 1) && !(g_bms.perm & 4))
+		if (!(g_bms.perm.w & 1) && !(g_bms.perm.w & 4))
 			chg = 0;
 		else
 			chg = g_pylonCan.chgCurrent * 10;
-		if (!(g_bms.perm & 2))
+		if (!(g_bms.perm.w & 2))
 			dis = 0;
 		else
 			dis = g_pylonCan.dischgCurrent * 10;
-		if (g_bms.noCap || g_bms.noVer || g_bms.newVer) {
+		if (g_bms.alarms.noCap || g_bms.alarms.noVer || g_bms.alarms.newVer) {
 			chg = 0;
 			dis = 0;
 		}
@@ -168,22 +124,22 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 		g_invStatus.battTempC = (int16_t)g_pylonCan.temp / 10;
 		g_bms.tempC = (int16_t)g_pylonCan.temp / 10;
 		if (m.len > 6)
-			g_bms.x22 = m.d4[2] | (m.d4[3] << 8);
+			g_bms.cycles = m.d4[2] | (m.d4[3] << 8);
 		break;
 	case 0x35A:
-		g_bms.a0 = m.d0[1] >> 6;
-		g_bms.a1 = m.d0[2] >> 4;
-		g_bms.a2 = m.d0[0] >> 2;
-		g_bms.a3 = m.d0[0] >> 4;
-		g_bms.a4 = m.d0[0] >> 6;
-		g_bms.a5 = m.d0[1] >> 2;
-		g_bms.a6 = m.d0[1];
-		g_bms.a7 = m.d0[1] >> 4;
-		g_bms.b0 = m.d0[2];
-		g_bms.b1 = m.d0[2] >> 6;
-		g_bms.b2 = m.d0[3] >> 2;
-		g_bms.b3 = m.d0[3] >> 4;
-		g_bms.b4 = m.d0[3] >> 6;
+		g_bms.alarms.a0 = m.d0[1] >> 6;
+		g_bms.alarms.a1 = m.d0[2] >> 4;
+		g_bms.alarms.a2 = m.d0[0] >> 2;
+		g_bms.alarms.a3 = m.d0[0] >> 4;
+		g_bms.alarms.a4 = m.d0[0] >> 6;
+		g_bms.alarms.a5 = m.d0[1] >> 2;
+		g_bms.alarms.a6 = m.d0[1];
+		g_bms.alarms.a7 = m.d0[1] >> 4;
+		g_bms.alarms.b0 = m.d0[2];
+		g_bms.alarms.b1 = m.d0[2] >> 6;
+		g_bms.alarms.b2 = m.d0[3] >> 2;
+		g_bms.alarms.b3 = m.d0[3] >> 4;
+		g_bms.alarms.b4 = m.d0[3] >> 6;
 		break;
 	case 0x35F:
 		g_bms.x3c = m.d0[0] | (m.d0[1] << 8);
@@ -191,15 +147,15 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 		g_bms.x3a = v;
 		if (g_bmsCapChangePending == 0) {
 			v = m.d4[0] | (m.d4[1] << 8);
-			if (g_bms.capacitySum != v) {
-				g_bms.capacitySum = v;
+			if (g_bms.capacity != v) {
+				g_bms.capacity = v;
 				g_bmsCapChangePending = 1;
 			}
 		}
 		if (g_bms.x3a == 0xFFFF)
-			g_bms.noCap = 1;
+			g_bms.alarms.noCap = 1;
 		else
-			g_bms.noCap = 0;
+			g_bms.alarms.noCap = 0;
 		break;
 	case 0x35E:
 		if (m.d0[0] == 'P' && m.d0[1] == 'Y' && m.d0[2] == 'L' && m.d0[3] == 'O' && m.d4[0] == 'N') {
@@ -226,12 +182,12 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 			g_bmsMfrName[4 + v] = m.d4[v];
 		break;
 	case 0x30F:
-		g_bms.perm = 0;
+		g_bms.perm.w = 0;
 		if (m.d0[0] == 1) {
 		} else if (m.d0[0] == 2) {
-			g_bms.perm &= ~2;
-			g_bms.perm &= ~1;
-			g_bms.perm &= ~4;
+			g_bms.perm.w &= ~2;
+			g_bms.perm.w &= ~1;
+			g_bms.perm.w &= ~4;
 		} else if (m.d0[0] == 3) {
 			now = (g_clockBcd[2] << 8) | (g_clockBcd[1] & 0xFF);   /* BCD hhmm */
 			g_forceChargeStart = g_forceChargeTimeEe.a;
@@ -239,25 +195,25 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 			if (((g_forceChargeEnd > g_forceChargeStart && now <= g_forceChargeEnd && now >= g_forceChargeStart) ||
 			     (g_forceChargeEnd < g_forceChargeStart && (now <= g_forceChargeEnd || now >= g_forceChargeStart))) &&
 			    g_forceChargeEn == SETTING_ON)
-				g_bms.perm |= 4;
+				g_bms.perm.w |= 4;
 			else
-				g_bms.perm &= ~4;
+				g_bms.perm.w &= ~4;
 		} else {
-			g_bms.perm |= 2;
-			g_bms.perm |= 1;
-			g_bms.perm &= ~4;
+			g_bms.perm.w |= 2;
+			g_bms.perm.w |= 1;
+			g_bms.perm.w &= ~4;
 		}
 		v = m.d0[1];
 		if (v & 1) {
-			g_bms.perm |= 1;
+			g_bms.perm.w |= 1;
 		} else {
-			g_bms.perm &= ~1;
-			g_bms.perm &= ~4;
+			g_bms.perm.w &= ~1;
+			g_bms.perm.w &= ~4;
 		}
 		if (v & 2)
-			g_bms.perm |= 2;
+			g_bms.perm.w |= 2;
 		else
-			g_bms.perm &= ~2;
+			g_bms.perm.w &= ~2;
 		g_bmsType0Hold = 10;
 		break;
 	case 0x359:
@@ -266,26 +222,26 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 			g_batTypeRequested = BATTYPE_PYLON;
 			break;
 		}
-		g_bms.x40[0] = m.d0[0];
-		g_bms.x40[1] = m.d0[1];
-		g_bms.x40[2] = m.d0[2];
-		g_bms.x40[3] = m.d0[3];
-		g_bms.x36 = m.d4[0];
-		if (g_bms.x36 > 8)
-			g_bms.x36 = 1;
+		g_bms.b40 = m.d0[0];
+		g_bms.b41 = m.d0[1];
+		g_bms.b42 = m.d0[2];
+		g_bms.b43 = m.d0[3];
+		g_bms.modules = m.d4[0];
+		if (g_bms.modules > 8)
+			g_bms.modules = 1;
 		g_bms.ver = m.d4[1] | (m.d4[2] << 8);
-		g_bms.x37 = m.d4[3];
+		g_bms.b37 = m.d4[3];
 		ver = (k_bmsCompatVersion[0] - '0') * 10000 + (k_bmsCompatVersion[2] - '0') * 1000 +
 		      (k_bmsCompatVersion[4] - '0') * 100 + (k_bmsCompatVersion[5] - '0') * 10 + (k_bmsCompatVersion[6] - '0');
 		if (g_bms.ver == 0xFFFF) {
-			g_bms.noVer = 1;
-			g_bms.newVer = 0;
+			g_bms.alarms.noVer = 1;
+			g_bms.alarms.newVer = 0;
 		} else if (g_bms.ver > ver) {
-			g_bms.noVer = 0;
-			g_bms.newVer = 1;
+			g_bms.alarms.noVer = 0;
+			g_bms.alarms.newVer = 1;
 		} else {
-			g_bms.noVer = 0;
-			g_bms.newVer = 0;
+			g_bms.alarms.noVer = 0;
+			g_bms.alarms.newVer = 0;
 		}
 		break;
 	case 0x71C:

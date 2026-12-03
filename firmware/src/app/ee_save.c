@@ -10,6 +10,7 @@
 #include "me3k/events.h"
 #include "me3k/system.h"
 #include "me3k/ui.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -112,12 +113,6 @@ void CountryValid_Save(void)
 }
 
 /* write-if-changed u16 save: read the slot; write both copies if unreadable or different */
-typedef struct {
-	u16 type;
-	u8 b[0x32];
-	u16 f34;
-} BmsSave_t;
-extern BmsSave_t g_bms;
 
 #define EE_SAVE16_IFCHANGED(name, var, addr, init) \
 void name(void) \
@@ -143,7 +138,7 @@ void name(void) \
 
 #define INIT_FFFF = { 0xFF, 0xFF }
 EE_SAVE16_IFCHANGED(BatType_Save, g_bms.type, 0x31, INIT_FFFF)
-EE_SAVE16_IFCHANGED(Bms34_Save, g_bms.f34, 0x49, )
+EE_SAVE16_IFCHANGED(Bms34_Save, g_bms.ahChoice.w, 0x49, )
 
 /* g_pccCfg time stamps: 8 records of 7 bytes (+0x10 + 7n); bytes 6,5,4,2,1,0 are saved
  * (byte 3, the weekday, is not) to EEPROM a..a+5 */

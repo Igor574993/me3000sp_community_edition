@@ -12,6 +12,7 @@
 #include "me3k/util.h"
 #include "me3k/system.h"
 #include "me3k/ui.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -28,12 +29,10 @@ typedef struct {
 	u8 parity, dataBits, stopBits, _7;
 	u8 valid;                /* +8 0xA5 */
 } Rs485Cfg_t;
-typedef struct { u8 b[0x34]; u16 f34; } BmsView34_t;
 typedef struct { u16 chargeThresh, dischargeThresh; } PeakShave_t;
 typedef struct { u8 b[8]; u16 cmd104Value; } Passive_t;
 
 extern Rs485Cfg_t g_rs485Cfg;
-extern BmsView34_t g_bms;
 extern PeakShave_t g_peakShave;
 extern Passive_t g_passive;
 extern const char *g_txtSysInit[];       /* 0x2007E088 " System Initializing... " */
@@ -56,7 +55,7 @@ EE_DEFAULT(Ee_Default2E, g_sofarFc47Value, 0xAAAA, Ee_Save2E)
 EE_DEFAULT(ModbusAddr_Default, g_modbusAddr, 1, ModbusAddr_Save)
 EE_DEFAULT(PfTime_Default, g_pfTime, 0, PfTime_Save)
 EE_DEFAULT(CtpvScale_Default, g_ctpvScale, 100, CtpvScale_Save)
-EE_DEFAULT(Bms34_Default, g_bms.f34, 0, Bms34_Save)
+EE_DEFAULT(Bms34_Default, g_bms.ahChoice.w, 0, Bms34_Save)
 EE_DEFAULT(Cmd104Value_Default, g_passive.cmd104Value, 60, Rs485Cfg_Save)      /* slip: wrong save */
 EE_DEFAULT(QvTime_Default, g_qvTime, 3, PfTime_Save)                     /* slip: wrong save */
 

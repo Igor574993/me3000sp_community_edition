@@ -1237,7 +1237,7 @@
 0x2007C179 g_meterCtrl data   # u8 Meter Control: 0xAA = off, no external meter (Task07 runs the Modbus slave), 0x55 = on (Meter_PollStep asks the meter), else RS485 is silent; EEPROM 0x1307, copy 0x5307
 0x2007C200 g_modbusNoReply data   # set by Modbus_SlaveDispatch for unsupported function codes
 0x2007C03C g_semUart2Rx data   # posted per received UART2 byte; OSSemSet 0 before each request
-0x2007F49C g_bms data   # 1 = Pylontech RS485 on UART2 (115200); 0,2..5 via function pointer 0x2007F5A0 (likely CAN); 6 = other UART2 protocol
+0x2007F49C g_bms data   # Bms_t, include/me3k/bms.h; every member: docs/bms.md (type: 1 = Pylontech RS485 on UART2, 0,2..5 CAN, 6 other UART2)
 0x2007C1BA g_pylonPollStep data   # 0..7: even = 0x42, odd = 0x92, battery = step >> 1 (max 4 modules)
 0x2007C150 g_bmsCommLost data   # likely: cleared by every valid Pylontech reply
 0x1000150C g_battTempC data   # = g_invStatus.battTempC (raw K*10 - 2731) / 10 from battery 0

@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -84,7 +85,6 @@ void likely_BatCan_Send606(u8 a)
 }
 
 #define u16 uint16_t
-extern struct { u8 b[0x36]; u8 modules; } g_bms;
 extern struct { u8 b[0x84A]; u8 verCheck; } g_batUpgState;   /* 0x10005474 */
 extern void OSTimeDly(u16 ticks);
 

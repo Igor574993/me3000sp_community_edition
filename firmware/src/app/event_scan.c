@@ -11,6 +11,7 @@
 #include "me3k/eeprom.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -22,7 +23,7 @@ extern struct { u8 b0, idx; } maybe_g_activeEvents;   /* 0x2007C358 */
 extern struct { u8 list[50]; } g_activeEventCodes;   /* 0x1000147C */
 extern u8 g_dspTripFlags[10], g_eventMask168[2], g_eventMask16A[2];   /* 0x100014CC 0x2007C168 0x2007C16A */
 extern u8 g_dspParam39;   /* 0x2007C18C */
-extern u8 g_bms[0x2C], g_mbInfoRegs[0x84];
+extern u8 g_mbInfoRegs[0x84];
 extern struct { u16 a[4]; u16 alarm[8]; } g_mbReg0239_HSTemp;
 extern struct { u16 alarm[8]; } g_mbReg0239_HSTemp_8;
 extern const char *g_txtEvents[];   /* 0x10000024 */

@@ -125,6 +125,7 @@ BLOCKS = {   # symbol: (header, type, doc)
     "g_stateFlags": ("state_flags.h", "StateFlags_t", "state_flags.md"),
     "g_sysFlags": ("sys_flags.h", "SysFlags_t", "sys_flags.md"),
     "g_invStatus": ("inv_status.h", "InvStatus_t", "inv_status.md"),
+    "g_bms": ("bms.h", "Bms_t", "bms.md"),
 }
 
 

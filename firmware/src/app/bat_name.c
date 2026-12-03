@@ -6,20 +6,11 @@
 #include "me3k/battery.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct {
-	u16 type;          /* +0x00 battery type */
-	u8 b02[0x1A];
-	u16 f1c;           /* +0x1C BMS software version (type != 0) */
-	u8 b1e[0x1C];
-	u16 f3a;           /* +0x3A version (type 0) */
-	u8 b3c[4];
-	u8 b40, b41, b42, b43;   /* +0x40 GTX5000S upgrade version: letter + 3 numbers */
-} BmsName_t;
-extern BmsName_t g_bms;
 extern char g_bmsMfrName[9];
 extern char g_productSN[];
 
@@ -38,15 +29,15 @@ void Bat_FormatName(char *out)
 	{
 		if (g_bms.type == BATTYPE_AMASS)
 		{
-			a = g_bms.f3a / 10000;
-			b = g_bms.f3a % 10000 / 1000;
-			c = g_bms.f3a % 1000;
+			a = g_bms.x3a / 10000;
+			b = g_bms.x3a % 10000 / 1000;
+			c = g_bms.x3a % 1000;
 		}
 		else
 		{
-			a = g_bms.f1c / 10000;
-			b = g_bms.f1c % 10000 / 1000;
-			c = g_bms.f1c % 1000;
+			a = g_bms.bmsCapacity / 10000;
+			b = g_bms.bmsCapacity % 10000 / 1000;
+			c = g_bms.bmsCapacity % 1000;
 		}
 		if (a || b || c)
 			sprintf(ver, " V%d.%d.%d", a, b, c);

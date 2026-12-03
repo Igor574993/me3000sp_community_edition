@@ -5,23 +5,12 @@
 #include "me3k/battery.h"
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 
-typedef struct {
-	u16 type;          /* +0x00 */
-	u8 b02[4];
-	u16 f06;           /* +0x06 */
-	u8 b08[4];
-	u16 f0c;           /* +0x0C */
-	u8 b0e[0x0E];
-	u16 f1c;           /* +0x1C */
-	u8 b1e[6];
-	u16 f24;           /* +0x24 brand code from the DSP */
-} BmsDsp_t;
-extern BmsDsp_t g_bms;
 
 typedef struct {
 	u8 b0[0x22];
@@ -37,9 +26,9 @@ u8 maybe_BatType_FromDsp(u8 keep)
 	u16 a, b, c;
 	u8 buf[0x40];
 	u8 t[2];
-	a = g_bms.f1c;
-	b = g_bms.f06;
-	c = g_bms.f0c;
+	a = g_bms.bmsCapacity;
+	b = g_bms.maxChargeV;
+	c = g_bms.minDischargeV;
 	r = DspParam_Read(0x3B, buf);
 	if (r == 0)
 	{
@@ -50,11 +39,11 @@ u8 maybe_BatType_FromDsp(u8 keep)
 			t[0] = buf[1 + i * 2];
 			MemCopy16((u8 *)&g_bms + i * 2, t, 2);
 		}
-		g_bms.f24 = g_bms.type;
+		g_bms.x24 = g_bms.type;
 		g_bms.type = BATTYPE_PYLON;
 		for (j = 0; j < 7; j++)
 		{
-			if (k_batTypes[j].code == g_bms.f24)
+			if (k_batTypes[j].code == g_bms.x24)
 			{
 				g_bms.type = j;
 				break;
@@ -67,11 +56,11 @@ u8 maybe_BatType_FromDsp(u8 keep)
 			BmsCan_Init();
 		}
 	}
-	g_bms.f1c = a;
+	g_bms.bmsCapacity = a;
 	if (!keep)
 	{
-		g_bms.f06 = b;
-		g_bms.f0c = c;
+		g_bms.maxChargeV = b;
+		g_bms.minDischargeV = c;
 	}
 	return r;
 }

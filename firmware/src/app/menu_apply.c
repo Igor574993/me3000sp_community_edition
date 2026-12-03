@@ -9,6 +9,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -1198,7 +1199,6 @@ void Menu_PeakShaveThresh(void)
 	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
 }
 
-extern struct { u8 b[0x34]; u8 brand; } g_bms;   /* +0x34 battery brand line */
 
 /* 0x2AF3C - battery brand list (3 lines, the stored one selected) */
 void Menu_BatBrand(void)
@@ -1207,7 +1207,7 @@ void Menu_BatBrand(void)
 
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
-	g_menuSel = g_bms.brand;
+	g_menuSel = g_bms.ahChoice.byte;
 	if (g_menuSel > g_menuLast)
 		g_menuSel = g_menuLast;
 	for (i = 0; i < g_menuLast + 1; i++) {

@@ -2,11 +2,11 @@
 #include <stdint.h>
 #include "me3k/modbus.h"
 #include "me3k/util.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u8 b[0x30]; u16 x30; u8 b32[4]; u8 b36, b37; u16 x38, x3a, x3c, x3e; } g_bms;
 
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u8 g_bmsMfrName[8];
@@ -42,15 +42,15 @@ u8 Sofar_Fn61_Handler(u8 *rx, u8 *tx)
 	tx[n++] = (u8)(t >> 16);
 	tx[n++] = (u8)(t >> 8);
 	tx[n++] = t;
-	tx[n++] = (unsigned)g_bms.x38 >> 8;
-	tx[n++] = (u8)g_bms.x38;
+	tx[n++] = (unsigned)g_bms.ver >> 8;
+	tx[n++] = (u8)g_bms.ver;
 	MemCopy16(tx + n, g_bmsMfrName, 8);
 	n += 8;
 	tx[n++] = (unsigned)g_bms.x3a >> 8;
 	tx[n++] = (u8)g_bms.x3a;
 	tx[n++] = (unsigned)g_bms.x3c >> 8;
 	tx[n++] = (u8)g_bms.x3c;
-	tx[n++] = g_bms.b36;
+	tx[n++] = g_bms.modules;
 	tx[n++] = g_bms.b37;
 	tx[n++] = (unsigned)g_bms.x3e >> 8;
 	tx[n++] = (u8)g_bms.x3e;
@@ -62,8 +62,8 @@ u8 Sofar_Fn61_Handler(u8 *rx, u8 *tx)
 	tx[n++] = (u8)g_pylonCan.x14;
 	tx[n++] = (unsigned)g_pylonCan.x0c >> 8;
 	tx[n++] = (u8)g_pylonCan.x0c;
-	tx[n++] = (unsigned)g_bms.x30 >> 8;
-	tx[n++] = (u8)g_bms.x30;
+	tx[n++] = (unsigned)g_bms.soh >> 8;
+	tx[n++] = (u8)g_bms.soh;
 	tx[n++] = (unsigned)g_mbInfoRegs[0x3E] >> 8;
 	tx[n++] = (u8)g_mbInfoRegs[0x3E];
 	tx[n++] = (unsigned)g_mbInfoRegs[0x3F] >> 8;

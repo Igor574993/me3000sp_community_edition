@@ -6,6 +6,7 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 /* Bms_SetCurrentLimits: apply BMS charge/discharge current requests (0.01 A units). Each call
  * moves the active limit at most 10 A (1000) towards the request, then caps it at the configured
@@ -24,40 +25,8 @@ typedef struct
 	uint32_t unk10;
 } BmsCanMsg_t;
 
-typedef struct
-{
-	uint16_t batteryType;    /* +0x00 */
-	uint16_t capacitySum;    /* +0x02  Ah */
-	uint16_t unk04;
-	uint16_t chgVoltLimit;   /* +0x06  0.1 V */
-	uint16_t maxChgCurrent;  /* +0x08  configured maximum, 0.01 A */
-	uint16_t chgVoltLimit2;  /* +0x0A  0.1 V */
-	uint16_t unk0C;
-	uint16_t maxDischgCurrent; /* +0x0E */
-	uint8_t  unk10[0x0A];
-	union {
-		uint16_t w;
-		struct { uint16_t chgOk : 1; uint16_t dischgOk : 1; uint16_t chgOk2 : 1; uint16_t f3 : 13; } f;
-	} perm;                  /* +0x1A  1 = charge allowed, 2 = discharge allowed, 4 = forced charge */
-	uint16_t capacity;       /* +0x1C */
-	uint8_t  unk1E[0x0C];
-	uint8_t  a0 : 1;         /* +0x2A  alarm bits */
-	uint8_t  a1 : 1;
-	uint8_t  a2 : 1;
-	uint8_t  a3 : 1;
-	uint8_t  a4 : 1;
-	uint8_t  a5 : 1;
-	uint8_t  a6 : 1;
-	uint8_t  a7 : 1;
-	uint8_t  b2b;
-	int16_t  current;        /* +0x2C  0.01 A */
-	uint16_t voltage;        /* +0x2E  0.1 V */
-	uint16_t soh;            /* +0x30 */
-	int16_t  tempC;          /* +0x32 */
-} BmsView3_t;
 
 
-extern BmsView3_t    g_bms;
 
 
 /* 0x000345E8 */
@@ -80,9 +49,9 @@ void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg)
 		{
 			v = chg;
 		}
-		if (g_bms.maxChgCurrent < v)
+		if (g_bms.maxChargeA < v)
 		{
-			g_bmsChgLimitActive = g_bms.maxChgCurrent;
+			g_bmsChgLimitActive = g_bms.maxChargeA;
 		}
 		else
 		{
@@ -104,9 +73,9 @@ void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg)
 		{
 			v = dischg;
 		}
-		if (g_bms.maxDischgCurrent < v)
+		if (g_bms.maxDischargeA < v)
 		{
-			g_bmsDischgLimitActive = g_bms.maxDischgCurrent;
+			g_bmsDischgLimitActive = g_bms.maxDischargeA;
 		}
 		else
 		{
@@ -132,7 +101,7 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 			g_bms.perm.w |= 4;
 		if ((m.d0[0] & 0x30) == 0x10)
 			g_bms.perm.w |= 2;
-		if (!g_bms.perm.f.chgOk && !(g_bms.perm.w & 4))
+		if (!g_bms.perm.chgOk && !(g_bms.perm.w & 4))
 			chg = 0;
 		else if (g_bms.voltage > 300) {
 			v = m.d0[3] << 8 | m.d4[0];
@@ -152,15 +121,15 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 				v = m.d4[2] * 56;
 			else
 				v = m.d4[2] * 112;
-			if (g_bms.capacitySum != v) {
-				g_bms.capacitySum = v;
+			if (g_bms.capacity != v) {
+				g_bms.capacity = v;
 				g_bmsCapChangePending = 1;
 			}
 		}
 		break;
 	case 0x18F212F3:
 		v = m.d0[0] * 4 / 10;
-		if (g_bms.perm.f.chgOk && g_invStatus.state == INVSTATE_CHARGE && v >= 100)
+		if (g_bms.perm.chgOk && g_invStatus.state == INVSTATE_CHARGE && v >= 100)
 			v = 99;
 		g_invStatus.soc = v;
 		v = m.d0[1] << 8 | m.d0[2];
@@ -168,18 +137,18 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 		v = m.d0[3] << 8 | m.d4[0];
 		g_bms.current = (int16_t)((v - 32000) * 10);
 		v = m.d4[1] << 8 | m.d4[2];
-		g_bms.capacity = v % 100 + v / 100 * 10000;
+		g_bms.bmsCapacity = v % 100 + v / 100 * 10000;
 		if (g_bmsCapChangePending == 0) {
 			g_bmsType3Mode = m.d4[3];
 			if (g_bmsType3Mode == 3 || g_bmsType3Mode == 13) {
-				if (g_bms.chgVoltLimit != 540) {
-					g_bms.chgVoltLimit2 = 570;
-					g_bms.chgVoltLimit = 540;
+				if (g_bms.maxChargeV != 540) {
+					g_bms.overVProt = 570;
+					g_bms.maxChargeV = 540;
 					g_bmsCapChangePending = 1;
 				}
-			} else if (g_bms.chgVoltLimit != 576) {
-				g_bms.chgVoltLimit2 = 585;
-				g_bms.chgVoltLimit = 576;
+			} else if (g_bms.maxChargeV != 576) {
+				g_bms.overVProt = 585;
+				g_bms.maxChargeV = 576;
 				g_bmsCapChangePending = 1;
 			}
 		}
@@ -189,13 +158,13 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 		g_bms.tempC = g_invStatus.battTempC = (int16_t)v;
 		break;
 	case 0x18F214F3:
-g_bms.a0 = ((m.d0[2] & 0x20) >> 5) | ((m.d0[3] & 0x20) >> 5);
-g_bms.a2 = (m.d4[0] & 0x20) >> 5;
-		g_bms.a3 = (m.d4[2] & 0x20) >> 5;
-		g_bms.a4 = (m.d0[0] & 0x20) >> 5;
-		g_bms.a5 = (m.d0[0] & 0x20) >> 5;
-		g_bms.a6 = (m.d4[1] & 0x20) >> 5;
-		g_bms.a7 = (m.d4[1] & 0x20) >> 5;
+g_bms.alarms.a0 = ((m.d0[2] & 0x20) >> 5) | ((m.d0[3] & 0x20) >> 5);
+g_bms.alarms.a2 = (m.d4[0] & 0x20) >> 5;
+		g_bms.alarms.a3 = (m.d4[2] & 0x20) >> 5;
+		g_bms.alarms.a4 = (m.d0[0] & 0x20) >> 5;
+		g_bms.alarms.a5 = (m.d0[0] & 0x20) >> 5;
+		g_bms.alarms.a6 = (m.d4[1] & 0x20) >> 5;
+		g_bms.alarms.a7 = (m.d4[1] & 0x20) >> 5;
 		break;
 	default:
 		unknown = 1;

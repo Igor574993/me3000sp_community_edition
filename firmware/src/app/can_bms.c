@@ -6,6 +6,7 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/system.h"
+#include "me3k/bms.h"
 
 /* CAN_MSG_Type as this (v2.x-era) driver lays it out: dataB at +0xA, 20 bytes in all. */
 typedef struct
@@ -51,22 +52,15 @@ extern void CAN_Init(LPC_CAN_TypeDef *CANx, uint32_t baudrate);
 extern void CAN_SetAFMode(LPC_CANAF_TypeDef *CANAFx, uint32_t AFMode);
 extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 
-typedef struct
-{
-	uint16_t batteryType;          /* +0x00 */
-	uint8_t  pad02[0x1A];
-	uint16_t unk1C;                /* +0x1C */
-} BmsCanView_t;
 
-extern BmsCanView_t g_bms;           /* 0x2007F49C */
 
 /* 0x0001B004: battery CAN (CAN2) start-up: 250 kbit/s for battery type 3, else 500 kbit/s; acceptance
  * filter bypassed (all frames received); the RX interrupt only once g_canStarted is set. */
 void BmsCan_Init(void)
 {
 	BmsCan_InitOps();
-	g_bms.unk1C = 0;
-	if (g_bms.batteryType == BATTYPE_ALPHA)
+	g_bms.bmsCapacity = 0;
+	if (g_bms.type == BATTYPE_ALPHA)
 	{
 		CAN_Init(LPC_CAN2, 250000);
 	}
@@ -89,7 +83,7 @@ void BmsCan_Init(void)
 /* 0x0001B070: the same without resetting the ops table (re-init after a battery type change). */
 void BmsCan_Reinit(void)
 {
-	if (g_bms.batteryType == BATTYPE_ALPHA)
+	if (g_bms.type == BATTYPE_ALPHA)
 	{
 		CAN_Init(LPC_CAN2, 250000);
 	}

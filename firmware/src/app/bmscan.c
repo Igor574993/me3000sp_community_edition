@@ -17,6 +17,7 @@
 #include "me3k/ce.h"
 #include "me3k/system.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
@@ -52,33 +53,6 @@ typedef struct
 	uint16_t temp;           /* +0x14  0x356, 0.1 deg C */
 } PylonCan_t;
 
-typedef struct
-{
-	uint16_t batteryType;    /* +0x00 */
-	uint16_t capacitySum;    /* +0x02  Ah */
-	uint16_t unk04;
-	uint16_t chgVoltLimit;   /* +0x06  0.1 V */
-	uint16_t unk08;
-	uint16_t chgVoltLimit2;  /* +0x0A  0.1 V, chgVoltLimit + 1.0 V */
-	uint8_t  unk0C[0x1E];
-	uint8_t  a0 : 1;         /* +0x2A  BMS protection / alarm bits (16-bit word) */
-	uint8_t  a1 : 1;
-	uint8_t  a2 : 1;
-	uint8_t  a3 : 1;
-	uint8_t  a4 : 1;
-	uint8_t  a5 : 1;
-	uint8_t  a6 : 1;
-	uint8_t  a7 : 1;
-	uint8_t  b0 : 1;         /* +0x2B */
-	uint8_t  b1 : 1;
-	uint8_t  b2_7 : 6;
-	int16_t  current;        /* +0x2C  0.01 A */
-	uint16_t voltage;        /* +0x2E  0.1 V */
-	uint16_t soh;            /* +0x30  % */
-	int16_t  tempC;          /* +0x32 */
-	uint16_t moduleAh;       /* +0x34  0 = 50 Ah, 1 = 74 Ah, 2 = 100 Ah per module */
-	uint8_t  moduleCount;    /* +0x36 */
-} BmsView_t;
 
 /* Alarm bits inside the Modbus info-register table (bytes 0x7F..0x83 of 0x1000153C). */
 typedef struct
@@ -106,7 +80,6 @@ typedef struct
 
 
 extern PylonCan_t    g_pylonCan;          /* 0x2007F570 */
-extern BmsView_t     g_bms;               /* 0x2007F49C */
 extern MbAlarmView_t g_mbInfoRegs;        /* 0x1000153C */
 
 
@@ -155,15 +128,15 @@ void BmsCan_OnRx(BmsCanMsg_t msg)
 #endif
 	if (g_bmsOps.testMode == 0)
 	{
-		if (g_bms.batteryType >= BATTYPE_COUNT)
+		if (g_bms.type >= BATTYPE_COUNT)
 		{
 			return;
 		}
-		if (g_bmsCanRxIndex[g_bms.batteryType] == 0xFFFF)
+		if (g_bmsCanRxIndex[g_bms.type] == 0xFFFF)
 		{
 			return;
 		}
-		g_bmsOps.rx[g_bmsCanRxIndex[g_bms.batteryType]](msg);
+		g_bmsOps.rx[g_bmsCanRxIndex[g_bms.type]](msg);
 	}
 	else if (msg.id == 0x305)
 	{
@@ -187,19 +160,19 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 	case 0x359:     /* protection / alarm flags, module count, "PN" */
 		g_pylonCan.alarm.w[0] = msg.d0[0] | (msg.d0[1] << 8);
 		g_pylonCan.alarm.w[1] = msg.d0[2] | (msg.d0[3] << 8);
-		g_bms.a0 = (uint8_t)g_pylonCan.alarm.w[0] >> 7;
-		g_bms.b0 = g_pylonCan.alarm.w[0] >> 8;
-		g_bms.moduleCount = msg.d4[0];
-		if (g_bms.batteryType != BATTYPE_PYLON)
+		g_bms.alarms.a0 = (uint8_t)g_pylonCan.alarm.w[0] >> 7;
+		g_bms.alarms.b0 = g_pylonCan.alarm.w[0] >> 8;
+		g_bms.modules = msg.d4[0];
+		if (g_bms.type != BATTYPE_PYLON)
 		{
-			g_bms.a2 = (uint8_t)g_pylonCan.alarm.w[0] >> 1;
+			g_bms.alarms.a2 = (uint8_t)g_pylonCan.alarm.w[0] >> 1;
 		}
-		g_bms.a3 = (uint8_t)g_pylonCan.alarm.w[0] >> 2;
-		g_bms.a4 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 3;
-		g_bms.a5 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 3;
-		g_bms.a6 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 4;
-		g_bms.a7 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 4;
-		g_bms.b1 = (g_pylonCan.alarm.w[0] >> 11) & 1;
+		g_bms.alarms.a3 = (uint8_t)g_pylonCan.alarm.w[0] >> 2;
+		g_bms.alarms.a4 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 3;
+		g_bms.alarms.a5 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 3;
+		g_bms.alarms.a6 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 4;
+		g_bms.alarms.a7 = (g_pylonCan.alarm.b[0] | g_pylonCan.alarm.b[2]) >> 4;
+		g_bms.alarms.b1 = (g_pylonCan.alarm.w[0] >> 11) & 1;
 		/* The writes to the high bytes of the Modbus registers (+0x7F, +0x83) keep the base address
 		 * in r0 and the byte in r2: only a block-local value plus an inner block-local pointer
 		 * compiles like that (probably a macro in the original). */
@@ -238,27 +211,27 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		if ((g_bmsCapChangePending == 0) && (msg.len > 4))
 		{
 			/* Pylontech CAN carries no capacity: modules x configured module size. */
-			if (g_bms.moduleAh == 1)
+			if (g_bms.ahChoice.w == 1)
 			{
-				if (g_bms.capacitySum != 74 * msg.d4[0])
+				if (g_bms.capacity != 74 * msg.d4[0])
 				{
-					g_bms.capacitySum = 74 * msg.d4[0];
+					g_bms.capacity = 74 * msg.d4[0];
 					g_bmsCapChangePending = 1;
 				}
 			}
-			else if (g_bms.moduleAh == 0)
+			else if (g_bms.ahChoice.w == 0)
 			{
-				if (g_bms.capacitySum != 50 * msg.d4[0])
+				if (g_bms.capacity != 50 * msg.d4[0])
 				{
-					g_bms.capacitySum = 50 * msg.d4[0];
+					g_bms.capacity = 50 * msg.d4[0];
 					g_bmsCapChangePending = 1;
 				}
 			}
-			else if (g_bms.moduleAh == 2)
+			else if (g_bms.ahChoice.w == 2)
 			{
-				if (g_bms.capacitySum != 100 * msg.d4[0])
+				if (g_bms.capacity != 100 * msg.d4[0])
 				{
-					g_bms.capacitySum = 100 * msg.d4[0];
+					g_bms.capacity = 100 * msg.d4[0];
 					g_bmsCapChangePending = 1;
 				}
 			}
@@ -288,15 +261,15 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		{
 			g_pylonCan.chgVoltage = 589;
 		}
-		g_bms.chgVoltLimit = g_pylonCan.chgVoltage;
-		g_bms.chgVoltLimit2 = g_pylonCan.chgVoltage + 10;
-		if (g_bms.chgVoltLimit2 > 593)
+		g_bms.maxChargeV = g_pylonCan.chgVoltage;
+		g_bms.overVProt = g_pylonCan.chgVoltage + 10;
+		if (g_bms.overVProt > 593)
 		{
-			g_bms.chgVoltLimit2 = 593;
+			g_bms.overVProt = 593;
 		}
-		else if (g_bms.chgVoltLimit2 < 470)
+		else if (g_bms.overVProt < 470)
 		{
-			g_bms.chgVoltLimit2 = 470;
+			g_bms.overVProt = 470;
 		}
 		g_bmsCapChangePending = 1;
 		break;
@@ -328,7 +301,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		 * Lithium (EEPROM 0x31 / 0x4031) until the next 0x359 switches it back, 1-2 s later
 		 * (seen in the emulator). Someone who connects a General Lithium battery to an inverter
 		 * set to Pylontech now selects the type in the menu. docs/pylontech-can.md */
-		if (g_bms.batteryType == BATTYPE_PYLON)
+		if (g_bms.type == BATTYPE_PYLON)
 		{
 			break;
 		}
@@ -337,7 +310,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		g_batTypeRequested = BATTYPE_GENERAL;
 		break;
 	case 0x71C:     /* battery type 2 */
-		if (g_bms.batteryType != BATTYPE_LG)
+		if (g_bms.type != BATTYPE_LG)
 		{
 			g_batTypeChangeReq = 1;
 			g_batTypeRequested = BATTYPE_LG;
@@ -363,9 +336,9 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 				ah = 3;
 				break;
 			}
-			if ((g_bms.capacitySum != ah) && (ah > 0))
+			if ((g_bms.capacity != ah) && (ah > 0))
 			{
-				g_bms.capacitySum = ah;
+				g_bms.capacity = ah;
 				g_bmsCapChangePending = 1;
 			}
 		}
@@ -374,7 +347,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		if ((msg.d0[0] == 'P') && (msg.d0[1] == 'Y') && (msg.d0[2] == 'L') && (msg.d0[3] == 'O') &&
 		    (msg.d4[0] == 'N'))
 		{
-			if (g_bms.batteryType != BATTYPE_PYLON)
+			if (g_bms.type != BATTYPE_PYLON)
 			{
 				g_batTypeChangeReq = 1;
 				g_pylonNameSeen = 1;

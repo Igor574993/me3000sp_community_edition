@@ -15,12 +15,12 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 g_bms[0x44];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern void WDT_Feed(void);
 
@@ -32,7 +32,7 @@ void Settings_LoadAll(void)
 {
 	WDT_Feed();
 	MemFill(&g_stateFlags, 0, 0x1C);
-	MemFill(g_bms, 0, 0x44);
+	MemFill(&g_bms, 0, 0x44);
 	g_sysFlags.w = 0;
 	g_invStatus.armFaults.rtcFault = 0;
 	if (Eeprom_CheckMarker())

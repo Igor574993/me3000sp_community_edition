@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"
+#include "me3k/bms.h"
 
 typedef struct OS_EVENT OS_EVENT;
 
@@ -40,7 +41,6 @@ typedef struct
 	uint16_t timeout;          /* OS ticks to wait after each frame */
 } BmsCanPollCfg_t;
 
-typedef struct { uint16_t batteryType; } BmsTypeView_t;
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
@@ -49,7 +49,6 @@ extern uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
 
 extern BmsOpsTx_t            g_bmsOps;            /* 0x2007F588 */
-extern BmsTypeView_t         g_bms;               /* 0x2007F49C */
 extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];  /* 0x6336C */
 extern const BmsCanFrame_t   g_canTestFrame[1];   /* 0x6333C */
 extern OS_EVENT             *g_semUart2Rx;        /* 0x2007C03C */
@@ -65,15 +64,15 @@ int BmsCan_Poll(void)
 	{
 		return 0;
 	}
-	if (g_bms.batteryType >= BATTYPE_COUNT)
+	if (g_bms.type >= BATTYPE_COUNT)
 	{
 		return 0;
 	}
-	if (g_bmsCanRxIndex[g_bms.batteryType] == 0xFFFF)
+	if (g_bmsCanRxIndex[g_bms.type] == 0xFFFF)
 	{
 		return 0;
 	}
-	cfg = g_bmsCanPollCfg[g_bmsCanRxIndex[g_bms.batteryType]];
+	cfg = g_bmsCanPollCfg[g_bmsCanRxIndex[g_bms.type]];
 	g_bmsOps.txMsg.format = cfg.format;
 	for (i = 0; i < cfg.count; i++)
 	{
@@ -102,7 +101,7 @@ int BmsCan_Poll(void)
 	 * without 0x307 only 0x351..0x35E arrive. A US2000B sends them anyway, with or without it.
 	 * The values the inverter works with (0x351, 0x355, 0x356, 0x359, 0x35C) did not change.
 	 * Details: docs/pylontech-can.md. */
-	if (cfg.format == 0 && g_bms.batteryType == BATTYPE_PYLON)
+	if (cfg.format == 0 && g_bms.type == BATTYPE_PYLON)
 	{
 		static const uint8_t vic[8] = { 0x12, 0x34, 0x56, 0x78, 'V', 'I', 'C', 0x00 };
 

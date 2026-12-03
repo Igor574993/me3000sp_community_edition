@@ -20,6 +20,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -33,14 +34,6 @@ extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 extern OS_EVENT *g_mtxInternalLink, *g_semInternalLinkRx;
 
-extern struct {
-	u16 w0, w2, w4, w6, w8, wa, wc, we;
-	u8 p10[0x12];
-	u16 w22;
-	u8 p24[8];
-	int16_t w2c;
-	u16 w2e, w30, w32;
-} g_bms;
 extern u16 g_mbInfoRegs[];
 extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock (BCD) */
 extern u16 g_dspPowerOffsetW;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
@@ -105,17 +98,17 @@ u8 ILink_Exchange(void)
 		 * a battery that had asked for 10 A or 0 A is offered 65 A the moment it falls silent.
 		 * A battery with a BMS that does not answer is now given 0 A until it answers again.
 		 * Type 6 (no BMS protocol) keeps the original behaviour. */
-		if (g_bms.w0 != BATTYPE_DEFAULT && !CE_InEps()) {   /* not in EPS operation, see CE_InEps */
+		if (g_bms.type != BATTYPE_DEFAULT && !CE_InEps()) {   /* not in EPS operation, see CE_InEps */
 			g_bmsChgLimitActive = 0;
 			g_bmsDischgLimitActive = 0;
 			CE_NoteDischargeZero();   /* and no EPS in that state, see CE_EpsModeForDsp */
 		} else {
-			g_bmsChgLimitActive = g_bms.w8;
-			g_bmsDischgLimitActive = g_bms.we;
+			g_bmsChgLimitActive = g_bms.maxChargeA;
+			g_bmsDischgLimitActive = g_bms.maxDischargeA;
 		}
 #else
-		g_bmsChgLimitActive = g_bms.w8;
-		g_bmsDischgLimitActive = g_bms.we;
+		g_bmsChgLimitActive = g_bms.maxChargeA;
+		g_bmsDischgLimitActive = g_bms.maxDischargeA;
 #endif
 	}
 #ifndef __CC_ARM
@@ -150,16 +143,16 @@ u8 ILink_Exchange(void)
 		PUT16(0, g_ctpvScale);
 		PUT16(2, g_bmsDischgLimitActive);
 		PUT16(4, g_epsChangeoverTime);
-		d[6] = (unsigned)g_bms.w32 >> 8;
-		d[7] = g_bms.w32;
-		PUT16(8, g_bms.w6);
+		d[6] = g_bms.h[0x32 / 2] >> 8;   /* tempC, as the word it is sent */
+		d[7] = g_bms.h[0x32 / 2];
+		PUT16(8, g_bms.maxChargeV);
 		break;
 	case 2:
 		PUT16(0, g_invStatus.soc);
 		PUT16(2, g_bmsDischgLimitActive);
 		PUT16(4, g_dspChargePowerW);
 		PUT16(6, g_dspDischargePowerW);
-		PUT16(8, g_bms.wc);
+		PUT16(8, g_bms.minDischargeV);
 		break;
 	default:
 		break;
@@ -169,10 +162,10 @@ u8 ILink_Exchange(void)
 	g_ilinkTx[n++] = 100;
 	g_ilinkTx[n++] = likely_g_logicIfImportPct;
 	g_ilinkTx[n++] = likely_g_logicIfExportPct;
-	g_ilinkTx[n++] = g_bms.w2e >> 8;
-	g_ilinkTx[n++] = g_bms.w2e;
-	g_ilinkTx[n++] = g_bms.w2c >> 8;
-	g_ilinkTx[n++] = g_bms.w2c;
+	g_ilinkTx[n++] = g_bms.voltage >> 8;
+	g_ilinkTx[n++] = g_bms.voltage;
+	g_ilinkTx[n++] = g_bms.current >> 8;
+	g_ilinkTx[n++] = g_bms.current;
 #ifndef __CC_ARM
 	g_ilinkTx[n++] = CE_EpsModeForDsp(g_epsMode);   /* Community Edition: no EPS while it holds the discharge current at 0 A */
 #else
@@ -390,17 +383,17 @@ u8 ILink_Exchange(void)
 	MemCopy16(&g_invStatus, g_mbInfoRegs, 12);
 	MemCopy16((u8 *)&g_invStatus + 0x42, (u8 *)g_mbInfoRegs + 0x56, 2);
 	MemCopy16(g_energyStats, (u8 *)g_mbInfoRegs + 0x8C, 32);
-	if (g_bms.w0 != BATTYPE_AMASS && g_bms.w0 != BATTYPE_PYLON && g_bms.w0 != BATTYPE_ALPHA && g_bms.w0 != BATTYPE_LG && g_bms.w0 != BATTYPE_GENERAL && g_bms.w0 != BATTYPE_DOWELL) {
+	if (g_bms.type != BATTYPE_AMASS && g_bms.type != BATTYPE_PYLON && g_bms.type != BATTYPE_ALPHA && g_bms.type != BATTYPE_LG && g_bms.type != BATTYPE_GENERAL && g_bms.type != BATTYPE_DOWELL) {
 		g_invStatus.soc = g_mbInfoRegs[16];
 		g_mbInfoRegs[17] = w22;
 		g_invStatus.battTempC = (int16_t)g_mbInfoRegs[17];
 	} else {
 		g_mbInfoRegs[17] = g_invStatus.battTempC;
 	}
-	if (g_bms.w0 == BATTYPE_AMASS) {
-		g_mbInfoRegs[44] = g_bms.w22;
+	if (g_bms.type == BATTYPE_AMASS) {
+		g_mbInfoRegs[44] = g_bms.cycles;
 		g_invStatus.battCycles = g_mbInfoRegs[44];
-	} else if (g_bms.w22 == 0) {
+	} else if (g_bms.cycles == 0) {
 		g_invStatus.battCycles = g_mbInfoRegs[44];
 	}
 	if ((g_invStatus.fault1.f2 || g_invStatus.fault1.f3) && g_invStatus.gridV < 500)

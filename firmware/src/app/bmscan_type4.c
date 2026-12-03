@@ -7,6 +7,7 @@
 #include "me3k/battery.h"
 #include "me3k/system.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 typedef struct
 {
@@ -34,35 +35,6 @@ typedef struct
 	uint16_t temp;           /* +0x14  0.1 deg C, signed */
 } PylonCan4_t;
 
-typedef struct
-{
-	uint16_t batteryType;    /* +0x00 */
-	uint16_t capacitySum;    /* +0x02  Ah */
-	uint16_t unk04;
-	uint16_t chgVoltLimit;   /* +0x06  0.1 V */
-	uint16_t unk08;
-	uint16_t chgVoltLimit2;  /* +0x0A  0.1 V */
-	uint16_t dischgVoltLimit; /* +0x0C 0.1 V */
-	uint8_t  unk0E[0x0C];
-	uint16_t perm;           /* +0x1A  1 = charge allowed, 2 = discharge allowed, 4 = forced charge */
-	uint16_t capacity;       /* +0x1C */
-	uint8_t  unk1E[4];
-	uint16_t x22;            /* +0x22 */
-	uint8_t  unk24[6];
-	uint8_t  a0 : 1;         /* +0x2A  alarm bits */
-	uint8_t  a1 : 1;
-	uint8_t  a2 : 1;
-	uint8_t  a3 : 1;
-	uint8_t  a4 : 1;
-	uint8_t  a5 : 1;
-	uint8_t  a6 : 1;
-	uint8_t  a7 : 1;
-	uint8_t  b2b;
-	int16_t  current;        /* +0x2C  0.01 A */
-	uint16_t voltage;        /* +0x2E  0.1 V */
-	uint16_t soh;            /* +0x30 */
-	int16_t  tempC;          /* +0x32 */
-} BmsView4_t;
 
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
@@ -70,7 +42,6 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 
 extern PylonCan4_t   g_pylonCan;
-extern BmsView4_t    g_bms;
 extern char          g_bmsMfrName[9];
 
 void BmsCan_RxType4(BmsCanMsg_t m)
@@ -105,18 +76,18 @@ void BmsCan_RxType4(BmsCanMsg_t m)
 			g_pylonCan.chgVoltage = 460;
 		else if (g_pylonCan.chgVoltage > 589)
 			g_pylonCan.chgVoltage = 589;
-		g_bms.chgVoltLimit = g_pylonCan.chgVoltage;
+		g_bms.maxChargeV = g_pylonCan.chgVoltage;
 		if (g_pylonCan.dischgVoltage < 450)
 			g_pylonCan.dischgVoltage = 450;
 		else if (g_pylonCan.dischgVoltage > 520)
 			g_pylonCan.dischgVoltage = 520;
-		g_bms.dischgVoltLimit = g_pylonCan.dischgVoltage;
+		g_bms.minDischargeV = g_pylonCan.dischgVoltage;
 		v = g_pylonCan.chgVoltage + 10;
 		if (v > 593)
 			v = 593;
 		else if (v < 470)
 			v = 470;
-		g_bms.chgVoltLimit2 = v;
+		g_bms.overVProt = v;
 		g_bmsCapChangePending = 1;
 		Bms_SetCurrentLimits(g_pylonCan.chgCurrent * 10, g_pylonCan.dischgCurrent * 10);
 		break;
@@ -135,25 +106,25 @@ void BmsCan_RxType4(BmsCanMsg_t m)
 		g_invStatus.battTempC = (int16_t)g_pylonCan.temp / 10;
 		g_bms.tempC = (int16_t)g_pylonCan.temp / 10;
 		if (m.len > 6)
-			g_bms.x22 = m.d4[2] | (m.d4[3] << 8);
+			g_bms.cycles = m.d4[2] | (m.d4[3] << 8);
 		break;
 	case 0x35A:
-		g_bms.a0 = m.d0[2] | (m.d0[1] >> 6);
-		g_bms.a1 = (m.d0[2] & 0x10) >> 4;
-		g_bms.a2 = (m.d0[0] & 0x04) >> 2;
-		g_bms.a3 = (m.d0[0] & 0x10) >> 4;
-		g_bms.a4 = (m.d0[0] & 0x40) >> 6;
-		g_bms.a5 = (m.d0[0] & 0x40) >> 6;
-g_bms.a6 = m.d0[1] & 1;
-		g_bms.a7 = m.d0[1] & 1;
+		g_bms.alarms.a0 = m.d0[2] | (m.d0[1] >> 6);
+		g_bms.alarms.a1 = (m.d0[2] & 0x10) >> 4;
+		g_bms.alarms.a2 = (m.d0[0] & 0x04) >> 2;
+		g_bms.alarms.a3 = (m.d0[0] & 0x10) >> 4;
+		g_bms.alarms.a4 = (m.d0[0] & 0x40) >> 6;
+		g_bms.alarms.a5 = (m.d0[0] & 0x40) >> 6;
+g_bms.alarms.a6 = m.d0[1] & 1;
+		g_bms.alarms.a7 = m.d0[1] & 1;
 		break;
 	case 0x35F:
 		v = m.d0[2] | (m.d0[3] << 8);
-		g_bms.capacity = v;
+		g_bms.bmsCapacity = v;
 		if (g_bmsCapChangePending == 0) {
 			v = m.d4[0] | (m.d4[1] << 8);
-			if (g_bms.capacitySum != v) {
-				g_bms.capacitySum = v;
+			if (g_bms.capacity != v) {
+				g_bms.capacity = v;
 				g_bmsCapChangePending = 1;
 			}
 		}
@@ -186,17 +157,17 @@ g_bms.a6 = m.d0[1] & 1;
 			g_bmsMfrName[4 + v] = m.d4[v];
 		break;
 	case 0x30F:
-		g_bms.perm = 0;
+		g_bms.perm.w = 0;
 		if (m.d0[0] == 1) {
-			g_bms.perm |= 4;
+			g_bms.perm.w |= 4;
 		} else if (m.d0[0] == 2) {
-			g_bms.perm &= ~2;
-			g_bms.perm &= ~1;
-			g_bms.perm &= ~4;
+			g_bms.perm.w &= ~2;
+			g_bms.perm.w &= ~1;
+			g_bms.perm.w &= ~4;
 		} else {
-			g_bms.perm |= 2;
-			g_bms.perm |= 1;
-			g_bms.perm &= ~4;
+			g_bms.perm.w |= 2;
+			g_bms.perm.w |= 1;
+			g_bms.perm.w &= ~4;
 		}
 		g_bmsType0Hold = 10;
 		break;

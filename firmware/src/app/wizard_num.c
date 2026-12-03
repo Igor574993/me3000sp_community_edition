@@ -6,13 +6,13 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/settings.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 typedef struct { u8 _0; u8 len; u8 _2[2]; const char *unit; u8 dec; u8 direct; u16 min; u16 max; u8 _e[2]; } WizNum_t;
 extern const WizNum_t k_wizNumSteps[];   /* 0x63244 */
-extern u16 g_bms[];
 extern char *strcat(char *d, const char *s);
 
 void likely_Wizard_NumOk(void)
@@ -27,7 +27,7 @@ void likely_Wizard_NumOk(void)
 	direct = e.direct;
 	len = e.len;
 	if (direct == 1) {
-		g_bms[g_wizardNumStep] = g_menuSel;
+		g_bms.h[g_wizardNumStep] = g_menuSel;
 		likely_SetupWizard_Next();
 	} else if (g_menuLast - 1 > g_menuSel) {
 		g_menuSel++;
@@ -64,7 +64,7 @@ void likely_Wizard_NumOk(void)
 			break;
 		}
 		g_wizValue2 = v;
-		g_bms[g_wizardNumStep] = v;
+		g_bms.h[g_wizardNumStep] = v;
 		likely_SetupWizard_Next();
 	}
 }
@@ -196,7 +196,7 @@ void likely_Wizard_NumScreen(void)
 	u8 direct;
 	u8 len;
 
-	v = g_bms[g_wizardNumStep];
+	v = g_bms.h[g_wizardNumStep];
 	e = k_wizNumSteps[g_wizardNumStep];
 	g_menuLast = e.len;
 	g_menuSel = 0;

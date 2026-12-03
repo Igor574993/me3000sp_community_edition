@@ -7,11 +7,11 @@
 #include "me3k/lcd.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/bms.h"
 
 #define u8 uint8_t
 
 extern const char *g_txtSetDisable[][10];   /* 0x2007DDB8 [1] "Battery Paras set complete!" */
-extern struct { uint16_t type; } g_bms;
 
 /* 0x25FAC - Back: two levels up, to Settings */
 void Menu_BackToSettings(void)

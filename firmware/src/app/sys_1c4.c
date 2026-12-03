@@ -14,6 +14,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 #endif
 
 #define u8  uint8_t
@@ -224,8 +225,6 @@ void EventRec_Clear(void)
 	Eeprom_Fill(0x651 + 0x4000, 1000, 0xFF);
 }
 
-typedef struct { u8 b[0x2A]; u16 f2a; } Bms2a_t;
-extern Bms2a_t g_bms;
 
 /* 0x231E0 - load the event records (100 x 8 bytes, 10-byte EEPROM slots) */
 void EventRec_Load(void)
@@ -252,7 +251,7 @@ void EventRec_Load(void)
 	g_invStatus.fault5 = 0;
 	g_invStatus.alerts.w = 0;
 	g_invStatus.armFaults.w = 0;
-	g_bms.f2a = 0;
+	g_bms.alarms.w = 0;
 	Eeprom_Read(&g_eventRingHead, 0x650, 1);
 	if (g_eventRingHead >= 100)
 	{
@@ -349,7 +348,7 @@ void likely_EventLog_CheckChange(void)
 	if (g_dspTripFlags[0] != g_invStatus.fault1.w || g_dspTripFlags[1] != g_invStatus.fault2
 		|| g_dspTripFlags[2] != g_invStatus.fault3 || g_dspTripFlags[3] != g_invStatus.fault4
 		|| g_dspTripFlags[4] != g_invStatus.fault5 || g_eventMask168 != g_invStatus.alerts.w
-		|| g_eventMask16A != g_invStatus.armFaults.w || g_bmsAlarmMask[0] != g_bms.f2a
+		|| g_eventMask16A != g_invStatus.armFaults.w || g_bmsAlarmMask[0] != g_bms.alarms.w
 		|| g_bmsAlarmMask[1] != g_mbInfoRegs[0x3E] || g_bmsAlarmMask[2] != g_mbInfoRegs[0x3F]
 		|| g_bmsAlarmMask[3] != g_mbInfoRegs[0x40] || g_bmsAlarmMask[4] != g_mbInfoRegs[0x41]) {
 		if (likely_Event_ScanAll()) {
@@ -360,7 +359,7 @@ void likely_EventLog_CheckChange(void)
 			g_dspTripFlags[4] = g_invStatus.fault5;
 			g_eventMask168 = g_invStatus.alerts.w;
 			g_eventMask16A = g_invStatus.armFaults.w;
-			g_bmsAlarmMask[0] = g_bms.f2a;
+			g_bmsAlarmMask[0] = g_bms.alarms.w;
 			g_bmsAlarmMask[1] = g_mbInfoRegs[0x3E];
 			g_bmsAlarmMask[2] = g_mbInfoRegs[0x3F];
 			g_bmsAlarmMask[3] = g_mbInfoRegs[0x40];

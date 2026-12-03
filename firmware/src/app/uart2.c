@@ -11,6 +11,7 @@
 #include "me3k/battery.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/bms.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -41,8 +42,6 @@ extern uint8_t OSSemPost(OS_EVENT *pevent);
 extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 */
 extern __IO FlagStatus g_uart2TxIntStat; /* 0x100003FE */
 extern OS_EVENT *g_semUart2Rx;           /* 0x2007C03C */
-typedef struct { uint16_t batteryType; } BmsData_t;   /* 0x2007F49C, see pylon.c */
-extern BmsData_t g_bms;
 
 
 /* 0x0004DECC - RX callback: drain the FIFO into the ring buffer, then wake the reader. */
@@ -74,7 +73,7 @@ void Uart2_Setup(void)
 	uint32_t i;
 
 	UARTConfigStruct.Baud_rate = 9600;
-	if (g_bms.batteryType == BATTYPE_PYLON)
+	if (g_bms.type == BATTYPE_PYLON)
 	{
 		UARTConfigStruct.Baud_rate = 115200;
 	}

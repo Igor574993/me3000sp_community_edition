@@ -7,22 +7,17 @@
 #include "me3k/system.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/bms.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);
 extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
 
 
-typedef struct
-{
-	uint8_t  unk00[0x2A];
-	uint16_t fault2A;          /* +0x2A BMS fault word */
-} LedBmsView_t;                /* 0x2007F49C g_bms */
 
 
 extern OS_EVENT        *g_semTask11;     /* 0x2007C034 */
 extern uint16_t         g_taskAlive[];   /* 0x10001668: one counter per task */
-extern LedBmsView_t     g_bms;
 
 #define LED_OFF    1
 #define LED_BLINK  2
@@ -96,7 +91,7 @@ void Task11_Indicators(void *pdata)
 		}
 		if (g_invStatus.fault1.w || g_invStatus.fault2 || g_invStatus.fault3 ||
 		    g_invStatus.fault4 || g_invStatus.fault5 || (g_invStatus.alerts.byte & 0x0E) ||
-		    (g_invStatus.armFaults.w & 0xFF5F) || g_bms.fault2A || !g_sysFlags.b0.dspReady)
+		    (g_invStatus.armFaults.w & 0xFF5F) || g_bms.alarms.w || !g_sysFlags.b0.dspReady)
 		{
 			g_ledMode2 = LED_ON;
 		}
