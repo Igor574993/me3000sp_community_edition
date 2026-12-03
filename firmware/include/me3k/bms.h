@@ -95,4 +95,7 @@ typedef union {
 
 extern Bms_t g_bms;   /* 0x2007F49C */
 
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+extern Bms_t g_batteryTypeSetting;   /* 0x10005120 the battery settings being edited (the Battery Parameter menu); Bat_ApplySettings copies them to g_bms */
+
 #endif

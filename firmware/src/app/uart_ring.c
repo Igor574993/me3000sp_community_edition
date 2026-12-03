@@ -17,17 +17,7 @@
 #define __BUF_RESET(bufidx)	(bufidx=0)
 #define __BUF_INCR(bufidx)	(bufidx=(bufidx+1)&__BUF_MASK)
 
-typedef struct
-{
-    __IO uint32_t tx_head;                /*!< UART Tx ring buffer head index */
-    __IO uint32_t tx_tail;                /*!< UART Tx ring buffer tail index */
-    __IO uint32_t rx_head;                /*!< UART Rx ring buffer head index */
-    __IO uint32_t rx_tail;                /*!< UART Rx ring buffer tail index */
-    __IO uint8_t  tx[UART_RING_BUFSIZE];  /*!< UART Tx data ring buffer */
-    __IO uint8_t  rx[UART_RING_BUFSIZE];  /*!< UART Rx data ring buffer */
-} UART_RING_BUFFER_T;
 
-extern UART_RING_BUFFER_T g_uart1Ring;    /* 0x2007E188 UART1 ring buffers */
 extern __IO FlagStatus g_uart0TxIntStat;       /* 0x2007C1EC UART1 TxIntStat */
 
 #define rb g_uart1Ring
@@ -185,7 +175,6 @@ void Uart1_Setup(void)
 #undef TxIntStat
 
 /* UART3 = RS485 (Modbus): P2.13 is the driver enable */
-extern UART_RING_BUFFER_T g_uart3Ring;   /* 0x10004E98 */
 extern __IO FlagStatus g_uart1TxIntStat;   /* 0x10000001 */
 #define rb g_uart3Ring
 #define TxIntStat g_uart1TxIntStat
@@ -329,7 +318,6 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 #undef TxIntStat
 
 /* UART0: posts g_uart0Timeout when the transmit is complete */
-extern UART_RING_BUFFER_T g_uart0Ring;   /* 0x2007E4F8 */
 extern __IO FlagStatus g_uart3TxIntStat;   /* 0x2007C1FA */
 extern uint8_t g_uart0Timeout[];
 extern void Timeout_Clear(void *ev);

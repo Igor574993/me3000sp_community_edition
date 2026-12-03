@@ -119,7 +119,6 @@ void Country_ListDown(void)
 	}
 	COUNTRY_DRAW();
 }
-extern struct { uint16_t h[0x22]; } g_batteryTypeSetting;
 
 /* 0x52DB4 - setup wizard: next step (k_wizardSteps[n].fn; 13 steps, 3 for battery types 0..5);
  * after the last one show "Wait...", take the battery settings and send them (3 tries) */

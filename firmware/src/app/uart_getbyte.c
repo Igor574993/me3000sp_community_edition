@@ -4,25 +4,14 @@
 #include "me3k/dsplink.h"
 #include "me3k/modbus.h"
 #include "me3k/util.h"
+#include "me3k/hw.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
 #define __BUF_IS_EMPTY(head, tail) ((head&__BUF_MASK)==(tail&__BUF_MASK))
 #define __BUF_INCR(bufidx)	(bufidx=(bufidx+1)&__BUF_MASK)
 
-typedef struct
-{
-    __IO uint32_t tx_head;
-    __IO uint32_t tx_tail;
-    __IO uint32_t rx_head;
-    __IO uint32_t rx_tail;
-    __IO uint8_t  tx[UART_RING_BUFSIZE];
-    __IO uint8_t  rx[UART_RING_BUFSIZE];
-} UART_RING_BUFFER_T;
 
-extern UART_RING_BUFFER_T g_uart1Ring;    /* 0x2007E188 UART1 */
-extern UART_RING_BUFFER_T g_uart3Ring;    /* 0x10004E98 UART3 */
-extern UART_RING_BUFFER_T g_uart0Ring;    /* 0x2007E4F8 UART0 */
 
 #define RING_GETC(name, UARTx, rb) \
 uint8_t name(uint8_t *c) \

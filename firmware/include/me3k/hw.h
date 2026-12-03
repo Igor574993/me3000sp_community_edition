@@ -24,6 +24,17 @@ typedef struct {
 	uint8_t type;
 } CanMsg_t;
 
+/* the ring buffers of the UARTs (src/app/uart_ring.c, uart2.c, uart_getbyte.c) */
+#define UART_RING_BUFSIZE 256
+typedef struct {
+	volatile uint32_t tx_head;
+	volatile uint32_t tx_tail;
+	volatile uint32_t rx_head;
+	volatile uint32_t rx_tail;
+	volatile uint8_t tx[UART_RING_BUFSIZE];
+	volatile uint8_t rx[UART_RING_BUFSIZE];
+} UART_RING_BUFFER_T;
+
 /* src/app/uart_ring.c, uart2.c: send / read buflen bytes; the number of bytes */
 uint32_t Uart0_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
 uint32_t Uart1_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
@@ -41,5 +52,11 @@ uint32_t CAN_GetCTRLStatus(LPC_CAN_TypeDef *CANx, uint32_t arg);
 void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
 void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);
 void WDT_Feed(void);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+extern UART_RING_BUFFER_T g_uart3Ring;   /* 0x10004E98 UART3 (RS485) */
+extern UART_RING_BUFFER_T g_uart1Ring;   /* 0x2007E188 UART1 (the DSPs) */
+extern UART_RING_BUFFER_T g_uart0Ring;   /* 0x2007E4F8 UART0 */
+extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 UART2 (the battery) */
 
 #endif

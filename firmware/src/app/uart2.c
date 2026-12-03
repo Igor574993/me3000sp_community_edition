@@ -22,15 +22,6 @@
 #define __BUF_RESET(bufidx)	(bufidx=0)
 #define __BUF_INCR(bufidx)	(bufidx=(bufidx+1)&__BUF_MASK)
 
-typedef struct
-{
-    __IO uint32_t tx_head;
-    __IO uint32_t tx_tail;
-    __IO uint32_t rx_head;
-    __IO uint32_t rx_tail;
-    __IO uint8_t  tx[UART_RING_BUFSIZE];
-    __IO uint8_t  rx[UART_RING_BUFSIZE];
-} UART_RING_BUFFER_T;
 
 /* NXP driver library v2.x (removed in v3) */
 #define UART_CBS_RECEIVE    0
@@ -38,7 +29,6 @@ typedef struct
 #define UART_CBS_ERR        3
 
 
-extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 */
 extern __IO FlagStatus g_uart2TxIntStat; /* 0x100003FE */
 
 
@@ -192,7 +182,6 @@ uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 }
 
 /* 0x4E8E4: clone of Uart2_Read (tools/clonegen.py) */
-extern UART_RING_BUFFER_T g_uart1Ring;   /* 0x2007E188 0x2007F0F8 */
 uint32_t Uart1_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen)
 {
     uint8_t *data = (uint8_t *) rxbuf;

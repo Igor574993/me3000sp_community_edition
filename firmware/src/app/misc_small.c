@@ -12,6 +12,7 @@
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
 #include "me3k/hw.h"
+#include "me3k/bms.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -69,12 +70,12 @@ u32 PowU32(u32 b, u8 n)
 
 typedef struct { char s[36]; } BatTypeText_t;
 extern const BatTypeText_t k_batTypes[];   /* 0x62E8C */
-extern struct { u16 type; char name[18]; } g_batteryTypeSetting;
 
-/* 0x3D318 - copy the name text of the selected battery type */
+/* 0x3D318 - the defaults of the selected battery type: 18 words of k_batTypes[type].s to the
+ * settings from +0x02 (capacity ...) */
 void BatType_CopyName(void)
 {
-	MemCopyHalf(g_batteryTypeSetting.name, k_batTypes[g_batteryTypeSetting.type].s, 18);
+	MemCopyHalf(&g_batteryTypeSetting.h[1], k_batTypes[g_batteryTypeSetting.type].s, 18);
 }
 
 extern struct { u8 sum; u8 b[16]; } g_eventLogState;   /* 0x10001684 */
@@ -151,7 +152,7 @@ u8 BatType_Set(u16 t)
 	if (t >= 7)
 		return 1;
 	g_batteryTypeSetting.type = t;
-	MemCopyHalf(g_batteryTypeSetting.name, k_batTypes[g_batteryTypeSetting.type].s, 18);
+	MemCopyHalf(&g_batteryTypeSetting.h[1], k_batTypes[g_batteryTypeSetting.type].s, 18);
 	return 0;
 }
 

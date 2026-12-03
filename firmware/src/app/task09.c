@@ -74,7 +74,6 @@ extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
 extern PassiveView_t g_passive;
 extern PylonBatt_t   g_pylonBatt[8];
 
-extern uint16_t g_batteryTypeSetting;
 extern uint8_t  g_pccCfg[];
 extern uint8_t  g_uart0Timeout[];
 
@@ -146,7 +145,7 @@ void Task09_PeriodicJobs(void)
 	{
 		if (g_bms.type != g_batTypeRequested)
 		{
-			g_batteryTypeSetting = g_batTypeRequested;
+			g_batteryTypeSetting.type = g_batTypeRequested;
 			BatType_CopyName();
 			BatSet_SendToDsp();
 		}

@@ -14,22 +14,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct {
-	u16 type;                /* +0x00 */
-	u16 capacity;            /* +0x02 Ah */
-	u16 _04;
-	u16 maxChargeV;          /* +0x06 x0.1 V */
-	u16 maxChargeA;          /* +0x08 x0.01 A */
-	u16 overVProt;           /* +0x0A x0.1 V */
-	u16 minDischargeV;       /* +0x0C x0.1 V */
-	u16 maxDischargeA;       /* +0x0E x0.01 A */
-	u16 lowVProt;            /* +0x10 x0.1 V */
-	u16 depthOffGrid;        /* +0x12 % */
-	u16 depthOnGrid;         /* +0x14 % */
-	u16 emptyV;              /* +0x16 x0.01 V */
-	u16 fullV;               /* +0x18 x0.01 V */
-} BatSet_t;
-extern BatSet_t g_batteryTypeSetting;
 
 #define BAT_KEYS(i, back_, ok_) BAT_KEYS2(i, back_, ok_, BatAmps_Up, BatAmps_Down)
 #define BAT_KEYS2(i, back_, ok_, up_, down_) \
