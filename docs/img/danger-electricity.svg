@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 106" width="120" height="106" role="img" aria-label="Warning: electricity">
+  <path d="M60 6 L114 100 H6 Z" fill="#FFD100" stroke="#111" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M66 30 L44 66 H58 L50 90 L76 52 H62 L70 30 Z" fill="#111"/>
+</svg>
