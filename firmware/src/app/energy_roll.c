@@ -16,21 +16,21 @@ ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* 
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])
 #define BIN(x) (((x) & 0x0F) + ((x) >> 4) * 10)
-#define ADD8(k) \
-	((uint32_t *)g_energyStats)[k + 0] += maybe_g_energyPending[0]; \
-	((uint32_t *)g_energyStats)[k + 1] += maybe_g_energyPending[1]; \
-	((uint32_t *)g_energyStats)[k + 2] += maybe_g_energyPending[2]; \
-	((uint32_t *)g_energyStats)[k + 3] += maybe_g_energyPending[3]; \
-	((uint32_t *)g_energyStats)[k + 4] += maybe_g_energyPending[4]; \
-	((uint32_t *)g_energyStats)[k + 5] += maybe_g_energyPending[5]; \
-	((uint32_t *)g_energyStats)[k + 6] += maybe_g_energyPending[6]; \
-	((uint32_t *)g_energyStats)[k + 7] += maybe_g_energyPending[7]
-#define SAVE(k, ee) \
-	((uint32_t *)g_energyStats)[k + 8] = STAMP; \
-	((uint32_t *)g_energyStats)[k + 9] = SumWords(&((uint32_t *)g_energyStats)[k], 9); \
-	Eeprom_Write(&((uint32_t *)g_energyStats)[k], ee, 40); \
-	Eeprom_Write(&((uint32_t *)g_energyStats)[k], ee + 0x4000, 40)
-#define CLEAR(k) MemFill(&((uint32_t *)g_energyStats)[k], 0, 32)
+#define ADD8(r) \
+	g_energyStats[r].w[0] += maybe_g_energyPending[0]; \
+	g_energyStats[r].w[1] += maybe_g_energyPending[1]; \
+	g_energyStats[r].w[2] += maybe_g_energyPending[2]; \
+	g_energyStats[r].w[3] += maybe_g_energyPending[3]; \
+	g_energyStats[r].w[4] += maybe_g_energyPending[4]; \
+	g_energyStats[r].w[5] += maybe_g_energyPending[5]; \
+	g_energyStats[r].w[6] += maybe_g_energyPending[6]; \
+	g_energyStats[r].w[7] += maybe_g_energyPending[7]
+#define SAVE(r, ee) \
+	g_energyStats[r].w[8] = STAMP; \
+	g_energyStats[r].w[9] = SumWords(g_energyStats[r].w, 9); \
+	Eeprom_Write(g_energyStats[r].w, ee, 40); \
+	Eeprom_Write(g_energyStats[r].w, ee + 0x4000, 40)
+#define CLEAR(r) MemFill(g_energyStats[r].w, 0, 32)
 
 /* NO BIN MATCH, SAME EFFECT (EnergyStats_RollOver): 88 bytes larger: in the s[k] += t[i] runs the original keeps the sum in r1 and reloads the base into r0 (add r1,r0; ldr r0,=E; str r1; the next load reuses r0), 5.06u7 uses add r0,r1 and a mov r0,r1 per statement */
 void EnergyStats_RollOver(uint32_t last)
@@ -45,26 +45,26 @@ void EnergyStats_RollOver(uint32_t last)
 	t[4] = last;
 	if (t[6] != g_clockBcd[6] || t[5] != g_clockBcd[5] || t[4] != g_clockBcd[4]) {
 		if (t[6] != g_clockBcd[6]) {
-			ADD8(40);
-			SAVE(40, 0x22A0);
-			CLEAR(30);
-			SAVE(30, 0x2278);
-			CLEAR(20);
-			SAVE(20, 0x2250);
+			ADD8(4);
+			SAVE(4, 0x22A0);
+			CLEAR(3);
+			SAVE(3, 0x2278);
+			CLEAR(2);
+			SAVE(2, 0x2250);
 		} else if (t[5] != g_clockBcd[5]) {
-			ADD8(40);
-			SAVE(40, 0x22A0);
-			ADD8(30);
-			SAVE(30, 0x2278);
-			CLEAR(20);
-			SAVE(20, 0x2250);
+			ADD8(4);
+			SAVE(4, 0x22A0);
+			ADD8(3);
+			SAVE(3, 0x2278);
+			CLEAR(2);
+			SAVE(2, 0x2250);
 		} else if (t[4] != g_clockBcd[4]) {
-			ADD8(40);
-			SAVE(40, 0x22A0);
-			ADD8(30);
-			SAVE(30, 0x2278);
-			ADD8(20);
-			SAVE(20, 0x2250);
+			ADD8(4);
+			SAVE(4, 0x22A0);
+			ADD8(3);
+			SAVE(3, 0x2278);
+			ADD8(2);
+			SAVE(2, 0x2250);
 		}
 		now.y = BIN(g_clockBcd[6]);
 		now.m = BIN(g_clockBcd[5]);
@@ -76,11 +76,11 @@ void EnergyStats_RollOver(uint32_t last)
 		prev.dow = Bcd_DayOfWeek(t[6], t[5], t[4]);
 		days = Days_Between_date(prev, now);
 		if ((days > 0 && prev.dow > now.dow) || days > 6) {
-			CLEAR(10);
-			SAVE(10, 0x2228);
+			CLEAR(1);
+			SAVE(1, 0x2228);
 		} else {
-			ADD8(10);
-			SAVE(10, 0x2228);
+			ADD8(1);
+			SAVE(1, 0x2228);
 		}
 		MemFill(maybe_g_energyPending, 0, 32);
 	}

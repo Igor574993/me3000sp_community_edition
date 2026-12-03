@@ -18,7 +18,7 @@
 	g_energyStatsAtStart[3] = g_energyStats[0].w[5]; \
 	g_energyStatsAtStart[4] = g_energyStats[0].w[1]; \
 	g_energyStatsAtStart[5] = g_energyStats[0].w[0]
-#define DELTA(d, s) g_energyDelta.v[d] = ((uint32_t *)g_energyStats)[s] > g_energyStatsAtStart[d] ? ((uint32_t *)g_energyStats)[s] - g_energyStatsAtStart[d] : 0
+#define DELTA(d, s) g_energyDelta.v[d] = g_energyStats[0].w[s] > g_energyStatsAtStart[d] ? g_energyStats[0].w[s] - g_energyStatsAtStart[d] : 0
 
 void EnergyLog_Tick(void)
 {

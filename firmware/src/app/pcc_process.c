@@ -23,7 +23,7 @@ void Pcc_Process(void)
 	g_pccStatus.f01 = g_pccCfg.f01;
 	g_pccStatus.f02 = g_pccCfg.f02;
 	g_pccStatus.state = g_pccCfg.state;
-	g_pccStatus.f0b = g_pccCfg.f0b;
+	g_pccStatus.faultBits = g_pccCfg.faultBits;
 	g_pccStatus.f0c = g_pccCfg.f0c;
 	g_pccStatus.flags = g_pccCfg.flags.byte;
 	g_pccStatus.exportLimit = g_pccCfg.exportLimit;
@@ -107,7 +107,7 @@ void Pcc_Process(void)
 		g_pccCfg.flags.locked = 0;
 		g_pccCfg.flags.reset = 0;
 		g_pccCfg.state = 0;
-		g_pccCfg.f2c = 0;
+		g_pccCfg.resetCount = 0;
 		memset(&g_pccCfg.t4, 0, sizeof(BcdClock_t));
 		memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));
 		memset(&g_pccCfg.t6, 0, sizeof(BcdClock_t));
@@ -121,7 +121,7 @@ void Pcc_Process(void)
 		Pcc_Save0F();
 		Pcc_SaveState();
 		Pcc_SaveFlags();
-		Pcc_Save2C();
+		Pcc_SaveResetCount();
 		Pcc_SaveTime4();
 		Pcc_SaveTime5();
 		Pcc_SaveTime6();
@@ -137,10 +137,10 @@ void Pcc_Process(void)
 		g_pccCfg.resetReq = 1;
 		g_pccCfg.flags.byte |= 0x20;
 	}
-	if (g_pccCfg.resetReq != 0 && g_pccCfg.f2c < 4) {
+	if (g_pccCfg.resetReq != 0 && g_pccCfg.resetCount < 4) {
 		if (g_pccCfg.flags.lockEn) {
-			g_pccCfg.f2c++;
-			if (g_pccCfg.f2c == 1) {
+			g_pccCfg.resetCount++;
+			if (g_pccCfg.resetCount == 1) {
 			g_pccCfg.t4.b[6] = g_clockBcd[6];
 			g_pccCfg.t4.b[5] = g_clockBcd[5];
 			g_pccCfg.t4.b[4] = g_clockBcd[4];
@@ -148,7 +148,7 @@ void Pcc_Process(void)
 			g_pccCfg.t4.b[1] = g_clockBcd[1];
 			g_pccCfg.t4.b[0] = g_clockBcd[0];
 				Pcc_SaveTime4();
-			} else if (g_pccCfg.f2c == 2) {
+			} else if (g_pccCfg.resetCount == 2) {
 			g_pccCfg.t5.b[6] = g_clockBcd[6];
 			g_pccCfg.t5.b[5] = g_clockBcd[5];
 			g_pccCfg.t5.b[4] = g_clockBcd[4];
@@ -156,7 +156,7 @@ void Pcc_Process(void)
 			g_pccCfg.t5.b[1] = g_clockBcd[1];
 			g_pccCfg.t5.b[0] = g_clockBcd[0];
 				Pcc_SaveTime5();
-			} else if (g_pccCfg.f2c == 3) {
+			} else if (g_pccCfg.resetCount == 3) {
 			g_pccCfg.t6.b[6] = g_clockBcd[6];
 			g_pccCfg.t6.b[5] = g_clockBcd[5];
 			g_pccCfg.t6.b[4] = g_clockBcd[4];
@@ -178,20 +178,20 @@ void Pcc_Process(void)
 		memset(&g_pccCfg.t1, 0, sizeof(BcdClock_t));
 		memset(&g_pccCfg.t2, 0, sizeof(BcdClock_t));
 		memset(&g_pccCfg.t3, 0, sizeof(BcdClock_t));
-		Pcc_Save2C();
+		Pcc_SaveResetCount();
 		Pcc_Save01();
 		Pcc_Save02();
 		Pcc_SaveFlags();
 	}
-	if (g_pccCfg.f2c != 0 && g_pccCfg.deviceType == 0 && !g_pccCfg.flags.locked) {
+	if (g_pccCfg.resetCount != 0 && g_pccCfg.deviceType == 0 && !g_pccCfg.flags.locked) {
 		uint32_t t = BcdTime_ToTimeT_pcc(*(BcdClock_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t4) >= 2592000) {
 			g_pccCfg.t4 = g_pccCfg.t5;
 			memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));
 			g_pccCfg.t5 = g_pccCfg.t6;
 			memset(&g_pccCfg.t6, 0, sizeof(BcdClock_t));
-			g_pccCfg.f2c--;
-			Pcc_Save2C();
+			g_pccCfg.resetCount--;
+			Pcc_SaveResetCount();
 			Pcc_SaveTime4();
 			Pcc_SaveTime5();
 			Pcc_SaveTime6();

@@ -326,7 +326,7 @@ void Pcc_ApplyResetFlag(void)
 {
 	if (g_numEdit.value == 1 && g_pccCfg.state == 2 && !g_pccCfg.flags.locked && !g_pccCfg.f0f &&
 	    !g_pccCfg.deviceType) {
-		if (g_pccCfg.f2c >= 3 && g_pccCfg.flags.lockEn) {
+		if (g_pccCfg.resetCount >= 3 && g_pccCfg.flags.lockEn) {
 			g_pccCfg.flags.byte |= 0x10;
 			Msg_SetDisabled();
 		} else {

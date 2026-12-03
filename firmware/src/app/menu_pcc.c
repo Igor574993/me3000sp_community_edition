@@ -38,13 +38,6 @@ PCC_EDIT_SCREEN(Menu_PccLimitTime, Pcc_ApplyLimitTime, "(s)", 255, limitTime, g_
 PCC_EDIT_SCREEN(Menu_PccExportLimit, Pcc_ApplyExportLimit, "(%)", 100, exportLimit, g_txtPccExport)
 PCC_EDIT_SCREEN(Menu_PccProtectTime, Pcc_ApplyProtectTime, "(s)", 255, protectTime, g_txtPccProtectTime)
 
-typedef struct {
-	union { uint8_t byte; struct { uint8_t limitOn : 1; uint8_t lockEn : 1; uint8_t b2 : 6; } bit; } fl;
-	uint8_t b1[6];
-	uint8_t deviceType;           /* +7 */
-	uint8_t resetReq;             /* +8 */
-} PccFlagsView_t;
-#define g_pcc (*(PccFlagsView_t *)&g_pccCfg)
 
 /* on/off option screen */
 #define PCC_OPTION_SCREEN(name, fn_, opts, valexpr, title) \
@@ -72,12 +65,11 @@ void name(void) \
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options); \
 }
 
-PCC_OPTION_SCREEN(Menu_PccDeviceType, Pcc_ApplyDeviceType, g_optDeviceType, g_pcc.deviceType == 1 ? 1 : 0, g_txtPccDeviceType)
-PCC_OPTION_SCREEN(Menu_PccLimitBit, Pcc_ApplyLimitBit, g_optLimitBit, g_pcc.fl.byte & 1, g_txtPccLimitBit)
-PCC_OPTION_SCREEN(Menu_PccLockEnable, Pcc_ApplyLockEnable, g_optLockEnable, g_pcc.fl.bit.lockEn, g_txtPccLockEnable)
-PCC_OPTION_SCREEN(Menu_PccResetFlag, Pcc_ApplyResetFlag, g_optResetFlag, (g_pcc.resetReq == 1 ? 1 : 0) & 1, g_txtPccResetFlag)
+PCC_OPTION_SCREEN(Menu_PccDeviceType, Pcc_ApplyDeviceType, g_optDeviceType, g_pccCfg.deviceType == 1 ? 1 : 0, g_txtPccDeviceType)
+PCC_OPTION_SCREEN(Menu_PccLimitBit, Pcc_ApplyLimitBit, g_optLimitBit, g_pccCfg.flags.byte & 1, g_txtPccLimitBit)
+PCC_OPTION_SCREEN(Menu_PccLockEnable, Pcc_ApplyLockEnable, g_optLockEnable, g_pccCfg.flags.lockEn, g_txtPccLockEnable)
+PCC_OPTION_SCREEN(Menu_PccResetFlag, Pcc_ApplyResetFlag, g_optResetFlag, (g_pccCfg.resetReq == 1 ? 1 : 0) & 1, g_txtPccResetFlag)
 
-typedef struct { uint8_t b[9]; uint8_t lockClearReq; } PccClearView_t;
 
 /* Lock flag bit cleared (the caller pushed the navigation state) */
 void Menu_PccLockFlagClear(void)
@@ -97,7 +89,7 @@ void Menu_PccLockFlagClear(void)
 	g_numEdit.max = 1;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 0;
-	g_numEdit.value = (*(PccClearView_t *)&g_pccCfg).lockClearReq == 1 ? 1 : 0;
+	g_numEdit.value = g_pccCfg.lockClearReq == 1 ? 1 : 0;
 	LCD_DrawText(0, 0, g_txtPccLockFlagClear[g_language], 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
@@ -200,9 +192,8 @@ void Menu_Language(void)
 		Menu_DrawLine(k + 1, row, g_txtLanguages[k], g_menuSel == k ? 1 : 0);
 }
 
-#define PCC_B(i) (((uint8_t *)&g_pccCfg)[i])
 
-/* 0x31EC0 - PCC status query: state (+0x0A), fault bits (+0x0B), lock flag, remaining resets */
+/* 0x31EC0 - PCC status query: state, fault bits, lock flag, remaining resets */
 void Menu_PccStatus(void)
 {
 	char buf[28] = {0};
@@ -216,29 +207,29 @@ void Menu_PccStatus(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 	LCD_DrawText(0, 0, ((const char *(*)[10])g_txtPccLockFlagClear)[1][g_language], 0);
-	if (PCC_B(0xA) == 0) {
+	if (g_pccCfg.state == 0) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Normal state", 0);
-	} else if (PCC_B(0xA) == 1) {
+	} else if (g_pccCfg.state == 1) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Critical state", 0);
-	} else if (PCC_B(0xA) == 2) {
+	} else if (g_pccCfg.state == 2) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Low power state", 0);
-	} else if (PCC_B(0xA) == 3) {
+	} else if (g_pccCfg.state == 3) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Fault state", 0);
-		if (PCC_B(0xB) & 1)
+		if (g_pccCfg.faultBits & 1)
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "Communication fault", 0);
-		else if ((PCC_B(0xB) & 2) == 2)
+		else if ((g_pccCfg.faultBits & 2) == 2)
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "Internal fault", 0);
 		else
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "External fault", 0);
 	} else {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Status error", 0);
 	}
-	if (PCC_B(0) & 0x10)
+	if (g_pccCfg.flags.byte & 0x10)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "Lock Status", 0);
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "               ", 0);
-	if (PCC_B(0x2C) < 4 && PCC_B(7) == 0) {
-		sprintf(buf, "Resettable number:%d", 3 - PCC_B(0x2C));
+	if (g_pccCfg.resetCount < 4 && g_pccCfg.deviceType == 0) {
+		sprintf(buf, "Resettable number:%d", 3 - g_pccCfg.resetCount);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, buf, 0);
 	} else {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "No  reset  times\t  ", 0);

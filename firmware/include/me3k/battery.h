@@ -250,6 +250,9 @@ typedef union {
 	uint32_t w;
 	struct { uint32_t b0 : 5; uint32_t b5 : 3; uint32_t b8 : 5; uint32_t b13 : 3; uint32_t cmd : 11; uint32_t b27 : 2; uint32_t b29 : 3; } f;
 } BatUpgId_t;
+/* the "missing blocks" request and its answer (frame 0x7FE): bytes 0, 1, 2..3, then the group of
+ * 24 blocks and the bit mask of the blocks of that group still missing (BitMask_PopLowest) */
+typedef struct { uint8_t a, b; uint16_t c; uint8_t group; uint8_t pad[3]; uint32_t missing; } BatUpgMissing_t;
 typedef struct {
 	uint16_t w0;                    /* +0x000 */
 	uint16_t blocks;                /* +0x002 */
@@ -261,7 +264,7 @@ typedef struct {
 	uint8_t verCheck;               /* +0x84A */
 	uint8_t modules;                /* +0x84B */
 	uint8_t b84c[4];
-	uint8_t *ptr;                   /* +0x850 */
+	BatUpgMissing_t *answer;        /* +0x850 where the answer to 0x7FE goes (= buf) */
 	uint8_t b854[4];
 	uint8_t b858;                   /* +0x858 */
 	uint8_t b859[3];

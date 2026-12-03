@@ -352,7 +352,7 @@ uint8_t ILink_Exchange(void)
 	n += 4;
 	g_pccCfg.state = g_ilinkRx[n];
 	n++;
-	g_pccCfg.f0b = g_ilinkRx[n];
+	g_pccCfg.faultBits = g_ilinkRx[n];
 	n++;
 	g_pccCfg.f0c = g_ilinkRx[n];
 	n++;

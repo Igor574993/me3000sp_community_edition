@@ -73,7 +73,7 @@
 | 0x13C6 | 1 | &g_pccCfg+0x6 @100016C2 | m | Pcc_LoadAll | Pcc_SaveProtectTime |  |
 | 0x13C8 | 1 | &g_pccCfg+0x49 @10001705 | m | Pcc_LoadAll | Pcc_Save49 |  |
 | 0x13C9 | 1 | &g_pccCfg+0xA @100016C6 | m | Pcc_LoadAll | Pcc_SaveState |  |
-| 0x13CA | 1 | &g_pccCfg+0x2C @100016E8 | m | Pcc_LoadAll | Pcc_Save2C |  |
+| 0x13CA | 1 | &g_pccCfg+0x2C @100016E8 | m | Pcc_LoadAll | Pcc_SaveResetCount |  |
 | 0x13CB | 1 | &g_pccCfg+0xF @100016CB | m | Pcc_LoadAll | Pcc_Save0F |  |
 | 0x13CC | 1 | &g_pccCfg+0x1 @100016BD | m | Pcc_LoadAll | Pcc_Save01 |  |
 | 0x13CD | 1 | &g_pccCfg+0x2 @100016BE | m | Pcc_LoadAll | Pcc_Save02 |  |

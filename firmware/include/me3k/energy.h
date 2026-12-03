@@ -80,7 +80,7 @@ void Pcc_SaveDeviceType(void);
 void Pcc_SaveFlags(void);
 void Pcc_Save01(void);
 void Pcc_Save02(void);
-void Pcc_Save2C(void);
+void Pcc_SaveResetCount(void);
 void Pcc_Save0F(void);
 void Pcc_SaveState(void);
 void Pcc_SaveImportLimit(void);
@@ -359,11 +359,12 @@ typedef struct {
 	uint8_t resetReq;                               /* +0x08 */
 	uint8_t lockClearReq;                           /* +0x09 */
 	uint8_t state;                                  /* +0x0A 2 = limitation active */
-	uint8_t f0b, f0c;
+	uint8_t faultBits;                              /* +0x0B 1 communication, 2 internal, else external */
+	uint8_t f0c;
 	uint8_t changed;                                /* +0x0D */
 	uint8_t f0e, f0f;
 	BcdClock_t t0, t1, t2, t3;                       /* +0x10 time stamps */
-	uint8_t f2c;                                    /* +0x2C */
+	uint8_t resetCount;                             /* +0x2C resets used (Modbus / menu; 3: locked) */
 	BcdClock_t t4, t5, t6, t7;                       /* +0x2D */
 	uint8_t f49;                                    /* +0x49 */
 	uint8_t r4a[2];
@@ -416,7 +417,7 @@ typedef struct {
 } PassiveSnap_t;
 /* g_pccStatus / g_pccStatusSent: the PCC status bytes and the ones last sent */
 typedef struct {
-	uint8_t reset, lockClearReq, f01, f02, state, f0b, f0c;   /* copies of the g_pccCfg fields */
+	uint8_t reset, lockClearReq, f01, f02, state, faultBits, f0c;   /* copies of the g_pccCfg fields */
 	uint8_t flags, exportLimit, importLimit, limitTime, protectTime;
 } PccStatus_t;
 int EnergyCsv_AddDay(EnergyCsv_t e);

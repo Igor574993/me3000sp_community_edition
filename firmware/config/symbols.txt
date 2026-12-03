@@ -773,7 +773,7 @@
 0x49F34 Pcc_SaveTime4 code   # +0x2D -> 0x13E6
 0x49FF0 Pcc_SaveTime5 code   # +0x34 -> 0x13EC (last byte to 0x13E1: firmware slip)
 0x4A0AC Pcc_SaveTime6 code   # +0x3B -> 0x13F2
-0x4A168 Pcc_Save2C code   # g_pccCfg+0x2C -> EEPROM 0x13CA
+0x4A168 Pcc_SaveResetCount code   # g_pccCfg+0x2C -> EEPROM 0x13CA
 0x4A198 Pcc_Save0F code   # g_pccCfg+0xF -> EEPROM 0x13CB
 0x4A1C8 Pcc_SaveTime0 code   # g_pccCfg+0x10 time stamp -> EEPROM 0x13CE
 0x4A284 Pcc_SaveTime1 code   # +0x17 -> 0x13D4

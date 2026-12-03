@@ -30,7 +30,7 @@ uint8_t BatUpg_Setup(uint8_t a, uint8_t b, uint16_t c, uint8_t d, uint8_t e)
 	g_batUpgState.w0 = c;
 	g_batUpgState.b858 = b;
 	g_batUpgState.blockSize = 0x400;
-	g_batUpgState.ptr = g_batUpgState.buf;
+	g_batUpgState.answer = (BatUpgMissing_t *)g_batUpgState.buf;
 	g_batUpgState.block = g_batUpgState.modules = 0;
 	size = g_bmsFileSize;
 	g_batUpgState.id.f.b8 = d;
@@ -157,9 +157,6 @@ uint8_t BatUpg_SendCmd7FF(uint8_t a, uint32_t tmo, uint8_t n)
 	return r;
 }
 
-/* the "missing blocks" request and its answer (frame 0x7FE): bytes 0, 1, 2..3, then the group of
- * 24 blocks and the bit mask of the blocks of that group still missing (BitMask_PopLowest) */
-typedef struct { uint8_t a, b; uint16_t c; uint8_t group; uint8_t pad[3]; uint32_t missing; } BatUpgMissing_t;
 
 /* 0x510B8 - CAN receive while a BMS update runs: track the highest module that answered 0x7FC,
  * take the answers to 0x7FB (block count from the BMS block size), 0x7FC, 0x7FE (status record)
@@ -193,11 +190,11 @@ void BatUpg_RxMsg(CanMsg_t msg)
 		case 0x7FE:
 			if (msg.dataA[0] == 1 && g_batUpgState.state == 1) {
 				g_bmsUpdModule = id.f.b0;
-				((BatUpgMissing_t *)g_batUpgState.ptr)->a = msg.dataA[0];
-				((BatUpgMissing_t *)g_batUpgState.ptr)->b = msg.dataA[1];
-				((BatUpgMissing_t *)g_batUpgState.ptr)->c = msg.dataA[2] | msg.dataA[3] << 8;
-				((BatUpgMissing_t *)g_batUpgState.ptr)->group = msg.dataB[0];
-				((BatUpgMissing_t *)g_batUpgState.ptr)->missing = msg.dataB[3] << 16 | msg.dataB[2] << 8 | msg.dataB[1];
+				g_batUpgState.answer->a = msg.dataA[0];
+				g_batUpgState.answer->b = msg.dataA[1];
+				g_batUpgState.answer->c = msg.dataA[2] | msg.dataA[3] << 8;
+				g_batUpgState.answer->group = msg.dataB[0];
+				g_batUpgState.answer->missing = msg.dataB[3] << 16 | msg.dataB[2] << 8 | msg.dataB[1];
 				g_batUpgState.state = 2;
 			}
 			break;
@@ -286,8 +283,8 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 				g_batUpgState.state = 1;
 				r = BatUpg_WaitAnswer(tmo);
 				if (r == 0) {
-					if (((BatUpgMissing_t *)g_batUpgState.ptr)->group == 0 && ((BatUpgMissing_t *)g_batUpgState.ptr)->missing == 0
-						&& ((BatUpgMissing_t *)g_batUpgState.ptr)->b == 0) {
+					if (g_batUpgState.answer->group == 0 && g_batUpgState.answer->missing == 0
+						&& g_batUpgState.answer->b == 0) {
 						if (mod == g_bmsUpdModule) {
 							if (g_batUpgState.modules == mod)
 								return 0;
@@ -299,7 +296,7 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 							break;
 						}
 					} else {
-						__nop(); for (;;) { blk = BitMask_PopLowest(((BatUpgMissing_t *)g_batUpgState.ptr)->group, &((BatUpgMissing_t *)g_batUpgState.ptr)->missing); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; BatUpg_SendBlock(fp); }
+						__nop(); for (;;) { blk = BitMask_PopLowest(g_batUpgState.answer->group, &g_batUpgState.answer->missing); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; BatUpg_SendBlock(fp); }
 						r = 0;
 						break;
 					}

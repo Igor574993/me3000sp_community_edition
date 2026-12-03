@@ -133,17 +133,17 @@ EE_LOAD16_2(AhChoice_Load, g_bms.ahChoice.w, 0x49, 2, AhChoice_Default(), (g_bms
 		} \
 	}
 
-#define PCC_RD(off, addr) \
-	Eeprom_Read((uint8_t *)&g_pccCfg + (off), (addr), 1); \
-	Eeprom_Read((uint8_t *)&g_pccCfg + (off), (addr) + 0x4000, 1)
+#define PCC_RD(byte, addr) \
+	Eeprom_Read(&(byte), (addr), 1); \
+	Eeprom_Read(&(byte), (addr) + 0x4000, 1)
 
 #define PCC_RD_TIME(rec, addr, last) \
-	PCC_RD((rec) + 6, (addr)); \
-	PCC_RD((rec) + 5, (addr) + 1); \
-	PCC_RD((rec) + 4, (addr) + 2); \
-	PCC_RD((rec) + 2, (addr) + 3); \
-	PCC_RD((rec) + 1, (addr) + 4); \
-	PCC_RD((rec) + 0, (last))
+	PCC_RD(g_pccCfg.rec.year, (addr)); \
+	PCC_RD(g_pccCfg.rec.month, (addr) + 1); \
+	PCC_RD(g_pccCfg.rec.day, (addr) + 2); \
+	PCC_RD(g_pccCfg.rec.hour, (addr) + 3); \
+	PCC_RD(g_pccCfg.rec.min, (addr) + 4); \
+	PCC_RD(g_pccCfg.rec.sec, (last))
 
 void Pcc_LoadAll(void)
 {
@@ -156,25 +156,25 @@ void Pcc_LoadAll(void)
 	PCC_LOAD(protectTime, 0x13C6, g_pccCfg.protectTime > 10000, 60, Pcc_SaveProtectTime)
 	PCC_LOAD(f49, 0x13C8, g_pccCfg.f49 > 1, 0, Pcc_Save49)
 	PCC_LOAD(state, 0x13C9, g_pccCfg.state > 3, 0, Pcc_SaveState)
-	PCC_LOAD(f2c, 0x13CA, g_pccCfg.f2c > 4, 0, Pcc_Save2C)
+	PCC_LOAD(resetCount, 0x13CA, g_pccCfg.resetCount > 4, 0, Pcc_SaveResetCount)
 	PCC_LOAD(f0f, 0x13CB, g_pccCfg.f0f > 1, 0, Pcc_Save0F)
 	PCC_LOAD(f01, 0x13CC, g_pccCfg.f01 > 2, 0, Pcc_Save01)
 	PCC_LOAD(f02, 0x13CD, g_pccCfg.f02 > 4, 0, Pcc_Save02)
 	if (g_pccCfg.f01) {
-		PCC_RD_TIME(0x10, 0x13CE, 0x13D3);
+		PCC_RD_TIME(t0, 0x13CE, 0x13D3);
 	}
 	if (g_pccCfg.f02) {
-		PCC_RD_TIME(0x17, 0x13D4, 0x13D9);
-		PCC_RD_TIME(0x1E, 0x13DA, 0x13DF);
-		PCC_RD_TIME(0x25, 0x13E0, 0x13E5);
+		PCC_RD_TIME(t1, 0x13D4, 0x13D9);
+		PCC_RD_TIME(t2, 0x13DA, 0x13DF);
+		PCC_RD_TIME(t3, 0x13E0, 0x13E5);
 	}
-	if (g_pccCfg.f2c) {
-		PCC_RD_TIME(0x2D, 0x13E6, 0x13EB);
-		PCC_RD_TIME(0x34, 0x13EC, 0x13E1);      /* same slip as Pcc_SaveTime5 */
-		PCC_RD_TIME(0x3B, 0x13F2, 0x13F7);
+	if (g_pccCfg.resetCount) {
+		PCC_RD_TIME(t4, 0x13E6, 0x13EB);
+		PCC_RD_TIME(t5, 0x13EC, 0x13E1);      /* same slip as Pcc_SaveTime5 */
+		PCC_RD_TIME(t6, 0x13F2, 0x13F7);
 	}
 	if (g_pccCfg.f0f) {
-		PCC_RD_TIME(0x42, 0x13F8, 0x13FD);
+		PCC_RD_TIME(t7, 0x13F8, 0x13FD);
 	}
 	if (g_pccCfg.state == 2 && g_pccCfg.flags.lockEn) {
 		g_pccCfg.flags.byte |= 0x08;
@@ -196,8 +196,8 @@ void Pcc_SaveAll(void)
 	g_pccCfg.f01 = 0;
 	g_pccCfg.f02 = 0;
 	g_pccCfg.state = 0;
-	g_pccCfg.f0b = 0;
-	g_pccCfg.f2c = 0;
+	g_pccCfg.faultBits = 0;
+	g_pccCfg.resetCount = 0;
 	g_pccCfg.f0f = 0;
 	g_pccCfg.f49 = 0;
 	g_pccCfg.valid = 0xAA;
@@ -218,7 +218,7 @@ void Pcc_SaveAll(void)
 	Pcc_Save01();
 	Pcc_Save02();
 	Pcc_SaveState();
-	Pcc_Save2C();
+	Pcc_SaveResetCount();
 	Pcc_Save0F();
 	Pcc_SaveTime4();
 	Pcc_SaveTime5();
@@ -240,13 +240,13 @@ void Pcc_ResetRam(void)
 	g_pccCfg.f01 = 0;
 	g_pccCfg.f02 = 0;
 	g_pccCfg.state = 0;
-	g_pccCfg.f0b = 0;
+	g_pccCfg.faultBits = 0;
 	g_pccCfg.f49 = 0;
 	g_pccCfg.exportLimit = 100;
 	g_pccCfg.importLimit = 100;
 	g_pccCfg.limitTime = 15;
 	g_pccCfg.protectTime = 60;
-	g_pccCfg.f2c = 0;
+	g_pccCfg.resetCount = 0;
 	g_pccCfg.f0f = 0;
 	memset(&g_pccCfg.t4, 0, sizeof(BcdClock_t));
 	memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));

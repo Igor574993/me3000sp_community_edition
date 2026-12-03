@@ -17,7 +17,7 @@
 	g_energyStats[i].v[6] = 0; \
 	g_energyStats[i].v[7] = 0; \
 	g_energyStats[i].date = g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4]; \
-	g_energyStats[i].sum = SumWords((uint32_t *)&g_energyStats[i], 9); \
+	g_energyStats[i].sum = SumWords(&g_energyStats[i], 9); \
 	Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40, 40); \
 	Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40 + 0x4000, 40)
 
@@ -32,16 +32,16 @@ void Energy_Load(void)
 			if (Eeprom_Read(&g_energyStats[i], 0x2200 + i * 40 + 0x4000, 40)) {
 				g_energyLoadErr[i]++;
 				BLK_RESET(i);
-			} else if (SumWords((uint32_t *)&g_energyStats[i], 9) != g_energyStats[i].sum) {
+			} else if (SumWords(&g_energyStats[i], 9) != g_energyStats[i].sum) {
 				g_energyLoadErr[i] += 10;
 				BLK_RESET(i);
 			}
-		} else if (SumWords((uint32_t *)&g_energyStats[i], 9) != g_energyStats[i].sum) {
+		} else if (SumWords(&g_energyStats[i], 9) != g_energyStats[i].sum) {
 			g_energyLoadErr[i] += 10;
 			if (Eeprom_Read(&g_energyStats[i], 0x2200 + i * 40 + 0x4000, 40)) {
 				g_energyLoadErr[i]++;
 				BLK_RESET(i);
-			} else if (SumWords((uint32_t *)&g_energyStats[i], 9) != g_energyStats[i].sum) {
+			} else if (SumWords(&g_energyStats[i], 9) != g_energyStats[i].sum) {
 				g_energyLoadErr[i] += 10;
 				BLK_RESET(i);
 			}

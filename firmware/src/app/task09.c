@@ -25,13 +25,6 @@
 #include "me3k/hw.h"
 #include "menu.h"
 
-typedef struct
-{
-	uint8_t  unk00[0x10];
-	uint8_t  failCount;         /* +0x10 */
-	uint8_t  unk11;
-} PylonBattFail_t;
-
 /* 0x00039C04 */
 void Task09_PeriodicJobs(void)
 {
