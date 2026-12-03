@@ -34,9 +34,9 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `mkrelease [--quick]` | build, check, test and package a release (what `prepare_release.cmd` / `.sh` run; [releasing.md](../docs/releasing.md)) |
 | `releasetest IMAGE GROUP... [--jobs N]` | the functional tests of an image in the emulator (boot, rs485, battery, cells, display, update, timing, restart; `all`); several groups run in parallel processes |
 | `flashcheck` | static checks of the image: size, vector table, assembly port, islands, `-O0` against `-Og` per function, trap instructions |
-| `stateflags` | the declarations of `g_stateFlags` and `g_sysFlags` (`include/me3k/state_flags.h`, `sys_flags.h`) against docs/state_flags.md and docs/sys_flags.md; no file declares them itself |
+| `stateflags` | the declarations of the field blocks `g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms` (`include/me3k/*.h`) against their documents in docs/; no file declares them itself |
 | `samebin [--base REV]` | is `ARM.bin` byte-identical to the image of a commit (default `HEAD`)? Builds both now; for changes that must not change the code (declarations, names, comments) |
-| `externs` | the `extern` declarations left in the C files, by symbol: how many files declare each one and whether their declarations differ |
+| `externs` | the `extern` declarations left in the C files (all declarations are in `include/me3k/*.h`; only the NXP library and uC/OS-II keep a few), by symbol: how many files declare each one and whether their declarations differ |
 | `uninitcheck`, `protomismatch`, `protocheck`, `gccloops`, `stackcheck` | locals read before they are written, declarations that differ between files, loops the optimiser broke, stack depth per task |
 | `iocompare IMAGE --ref OTHER`, `emucompare IMAGE --ref OTHER` | two images in the emulator: every hardware register write and DSP frame; screens, LEDs, traffic, EEPROM |
 | `equivimg ELF [FUNC] --jobs 4` | each function of the image against Sofar's code on fuzzed inputs (long; [gcc/EQUIVIMG_STATUS.md](gcc/EQUIVIMG_STATUS.md)) |
@@ -49,7 +49,7 @@ What each check proves and when to run it: [docs/verification.md](../docs/verifi
 ## Names
 
 Every function and global of the recovered source has its address in the original image in
-`config/symbols.txt` and as a comment at its definition (data: at its `extern` declarations); the
+`config/symbols.txt` and as a comment at its definition (data: at its declaration in `include/me3k/`); the
 build places data at
 those addresses. Names that are inferred, not confirmed, start with `likely_` or `maybe_`;
 `g_unk_<address>` / `k_unk_<address>` are data whose meaning is not known yet. The Community

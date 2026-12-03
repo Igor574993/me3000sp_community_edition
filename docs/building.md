@@ -139,27 +139,40 @@ in the EEPROM. A change that only introduces names must leave the image byte-ide
 
 ### Declarations
 
-The prototypes of the functions are in `firmware/include/me3k/<subsystem>.h` (`battery.h`,
-`clock.h`, `dsplink.h`, `eeprom.h`, `energy.h`, `events.h`, `lcd.h`, `modbus.h`, `settings.h`,
-`system.h`, `ui.h`, `util.h`, `autotest.h`, and `ce.h` for the Community Edition's own code),
-grouped by the file that defines them, each with a one-line summary where the definition has one;
-at the end of each header the global data of its subsystem with plain C types (`uint8_t`,
-arrays, pointers), by address, with the notes of `config/symbols.txt`.
+Every function and every global is declared once, in a header of `firmware/include/me3k/`:
+
+| Header | Contents |
+|---|---|
+| `battery.h`, `bms.h` | battery types and protocols (CAN, Pylontech RS485, BMS update); `g_bms`, the battery's values ([bms.md](../firmware/docs/bms.md)) |
+| `inv_status.h` | `g_invStatus`, what the DSPs report ([inv_status.md](../firmware/docs/inv_status.md)) |
+| `state_flags.h`, `sys_flags.h` | `g_stateFlags`, `g_sysFlags` ([state_flags.md](../firmware/docs/state_flags.md), [sys_flags.md](../firmware/docs/sys_flags.md)) |
+| `energy.h`, `clock.h` | energy statistics, working modes (passive, time of use, PCC); the clock |
+| `dsplink.h`, `modbus.h` | the link to the DSPs; RS485 Modbus, the info registers, the meter |
+| `events.h`, `eeprom.h`, `settings.h` | event log; EEPROM; settings and country |
+| `lcd.h`, `ui.h` | display; menu texts and tables (`include/menu.h`: the menu itself) |
+| `os.h`, `fs.h`, `hw.h` | uC/OS-II calls, semaphores and task stacks; FatFs; the NXP drivers as the application calls them, UART rings, CAN messages |
+| `system.h`, `util.h`, `autotest.h` | start-up, firmware update, tasks; helpers; the auto test |
+| `ce.h` | the Community Edition's own code |
+
+The prototypes are grouped by the file that defines them, each with a one-line summary where the
+definition has one. The global data follows, by address, with the notes of
+`config/symbols.txt`: plain C types, or a struct whose members carry their offsets where the
+object is a block of fields.
 
 - A C file includes the headers of the functions it calls and of the functions it defines (so the
-  compiler checks the prototype against the definition). A new function gets its prototype in the
-  header of its subsystem; do not declare it `extern` in the files that call it.
-- A few files call a function through a second name declared with `ME3K_AS_BUILT`
-  (`include/me3k/as_built.h`): their code was built with a view of the function's types that
-  differs from its definition (e.g. a result taken as `uint8_t` from a function that returns
-  `int`), and the header prototype would change a few instructions of theirs. Replace such a
-  call by the function's own name only together with a check of the image.
-- Still declared in the C files: the functions with types that the headers do not know yet
-  (`FRESULT`, `OS_EVENT`, ...), the library and assembler functions, and the global data that
-  the files see as different structs or types (`g_stateFlags`, `g_bms`, `g_invStatus`, ...).
+  compiler checks the prototype against the definition). A new function or global gets its
+  declaration in the header of its subsystem; do not declare it `extern` in a C file.
+  `tools/externs.py` lists the `extern` statements left: only inside the NXP library and uC/OS-II.
+- A few files call a function, or read an object, through a second name declared with
+  `ME3K_AS_BUILT` / `ME3K_AS_BUILT_DATA` (`include/me3k/as_built.h`): their code was built with a
+  view of the types that differs from the definition (a result taken as `uint8_t` from a function
+  that returns `int`, a struct read as halfwords, a byte-aligned copy of a bit-field block), and
+  the header's declaration would change a few instructions of theirs. Replace such a name by the
+  real one only together with a check of the image.
 - `tools/samebin.py` checks that a change that only moves declarations (or renames, or edits
   comments) leaves `ARM.bin` byte-identical; `tools/protomismatch.py` lists the declarations
-  that still differ from their definitions.
+  that still differ from their definitions; `tools/stateflags.py` compares the block headers
+  with their documents.
 
 ### Rules
 

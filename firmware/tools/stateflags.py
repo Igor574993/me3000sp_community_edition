@@ -1,6 +1,6 @@
-"""The flag blocks g_stateFlags (0x100014B0) and g_sysFlags (0x2007C148): their declarations in
-include/me3k/state_flags.h and sys_flags.h against their documentation, docs/state_flags.md and
-docs/sys_flags.md.
+"""The field blocks g_stateFlags (0x100014B0), g_sysFlags (0x2007C148), g_invStatus and g_bms: their
+declarations in include/me3k/state_flags.h, sys_flags.h, inv_status.h and bms.h against their
+documentation, docs/state_flags.md, sys_flags.md, inv_status.md and bms.md (BLOCKS below).
 
 The flags were declared in every file that used them, each file with only the bytes it needed;
 now there is one declaration of each (StateFlags_t, SysFlags_t), so the compiler keeps one name
