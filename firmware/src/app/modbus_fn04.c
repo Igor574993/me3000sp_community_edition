@@ -155,7 +155,6 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 
 
 
-extern uint32_t g_energyStats[];
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and
@@ -193,45 +192,45 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	tx[0] = rx[0];
 	tx[1] = rx[1];
 	tx[2] = n;
-	v = g_energyStats[4] / 10;
+	v = g_energyStats[0].w[4] / 10;
 	v = g_energyCalib[4] * v / 100;
 	g_mbInfoRegs[0x18] = v;
-	v = g_energyStats[3] / 10;
+	v = g_energyStats[0].w[3] / 10;
 	v = g_energyCalib[3] * v / 100;
 	g_mbInfoRegs[0x19] = v;
-	v = g_energyStats[2] / 10;
+	v = g_energyStats[0].w[2] / 10;
 	v = g_energyCalib[2] * v / 100;
 	g_mbInfoRegs[0x1A] = v;
-	v = g_energyStats[5] / 10;
+	v = g_energyStats[0].w[5] / 10;
 	v = g_energyCalib[5] * v / 100;
 	g_mbInfoRegs[0x1B] = v;
-	v = (g_energyStats[44] + g_energyStats[4]) / 1000;
+	v = (g_energyStats[4].w[4] + g_energyStats[0].w[4]) / 1000;
 	v = g_energyCalib[4] * v / 100;
 	g_mbInfoRegs[0x1D] = v;
 	g_mbInfoRegs[0x1C] = v >> 16;
-	v = (g_energyStats[43] + g_energyStats[3]) / 1000;
+	v = (g_energyStats[4].w[3] + g_energyStats[0].w[3]) / 1000;
 	v = g_energyCalib[3] * v / 100;
 	g_mbInfoRegs[0x1F] = v;
 	g_mbInfoRegs[0x1E] = v >> 16;
-	v = (g_energyStats[42] + g_energyStats[2]) / 1000;
+	v = (g_energyStats[4].w[2] + g_energyStats[0].w[2]) / 1000;
 	v = g_energyCalib[2] * v / 100;
 	g_mbInfoRegs[0x21] = v;
 	g_mbInfoRegs[0x20] = v >> 16;
-	v = (g_energyStats[45] + g_energyStats[5]) / 1000;
+	v = (g_energyStats[4].w[5] + g_energyStats[0].w[5]) / 1000;
 	v = g_energyCalib[5] * v / 100;
 	g_mbInfoRegs[0x23] = v;
 	g_mbInfoRegs[0x22] = v >> 16;
-	v = g_energyStats[1] / 10;
+	v = g_energyStats[0].w[1] / 10;
 	v = g_energyCalib[1] * v / 100;
 	g_mbInfoRegs[0x24] = v;
-	v = g_energyStats[0] / 10;
+	v = g_energyStats[0].w[0] / 10;
 	v = g_energyCalib[0] * v / 100;
 	g_mbInfoRegs[0x25] = v;
-	v = (g_energyStats[41] + g_energyStats[1]) / 1000;
+	v = (g_energyStats[4].w[1] + g_energyStats[0].w[1]) / 1000;
 	v = g_energyCalib[1] * v / 100;
 	g_mbInfoRegs[0x27] = v;
 	g_mbInfoRegs[0x26] = v >> 16;
-	v = (g_energyStats[40] + g_energyStats[0]) / 1000;
+	v = (g_energyStats[4].w[0] + g_energyStats[0].w[0]) / 1000;
 	v = g_energyCalib[0] * v / 100;
 	g_mbInfoRegs[0x29] = v;
 	g_mbInfoRegs[0x28] = v >> 16;

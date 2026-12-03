@@ -349,42 +349,40 @@ u8 ForceChargeTime_Save(void)
 
 typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 
-typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
-extern struct { u32 a[10]; EnergyBlk_t b1; EnergyBlk_t b2; EnergyBlk_t b3; } g_energyStats;
 
 /* 0x3A324 - start a new block 1 (EEPROM 0x2228): zero, date stamp, checksum, save */
 void EnergyStats_ResetBlk1(void)
 {
-	g_energyStats.b1.total = 0;
-	g_energyStats.b1.v[0] = 0;
-	g_energyStats.b1.v[1] = 0;
-	g_energyStats.b1.v[2] = 0;
-	g_energyStats.b1.v[3] = 0;
-	g_energyStats.b1.v[4] = 0;
-	g_energyStats.b1.v[5] = 0;
-	g_energyStats.b1.v[6] = 0;
-	g_energyStats.b1.date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
-	g_energyStats.b1.sum = SumWords(&g_energyStats.b1.total, 9);
-	Eeprom_Write(&g_energyStats.b1, 0x2228, 0x28);
-	Eeprom_Write(&g_energyStats.b1, 0x6228, 0x28);
+	g_energyStats[1].v[0] = 0;
+	g_energyStats[1].v[1] = 0;
+	g_energyStats[1].v[2] = 0;
+	g_energyStats[1].v[3] = 0;
+	g_energyStats[1].v[4] = 0;
+	g_energyStats[1].v[5] = 0;
+	g_energyStats[1].v[6] = 0;
+	g_energyStats[1].v[7] = 0;
+	g_energyStats[1].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[1].sum = SumWords(&g_energyStats[1].v[0], 9);
+	Eeprom_Write(&g_energyStats[1], 0x2228, 0x28);
+	Eeprom_Write(&g_energyStats[1], 0x6228, 0x28);
 }
 
 /* 0x39B7C - the same for block 2 (EEPROM 0x2250), after Energy_ClearMonth */
 void EnergyStats_ResetBlk2(void)
 {
 	Energy_ClearMonth();
-	g_energyStats.b2.total = 0;
-	g_energyStats.b2.v[0] = 0;
-	g_energyStats.b2.v[1] = 0;
-	g_energyStats.b2.v[2] = 0;
-	g_energyStats.b2.v[3] = 0;
-	g_energyStats.b2.v[4] = 0;
-	g_energyStats.b2.v[5] = 0;
-	g_energyStats.b2.v[6] = 0;
-	g_energyStats.b2.date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
-	g_energyStats.b2.sum = SumWords(&g_energyStats.b2.total, 9);
-	Eeprom_Write(&g_energyStats.b2, 0x2250, 0x28);
-	Eeprom_Write(&g_energyStats.b2, 0x6250, 0x28);
+	g_energyStats[2].v[0] = 0;
+	g_energyStats[2].v[1] = 0;
+	g_energyStats[2].v[2] = 0;
+	g_energyStats[2].v[3] = 0;
+	g_energyStats[2].v[4] = 0;
+	g_energyStats[2].v[5] = 0;
+	g_energyStats[2].v[6] = 0;
+	g_energyStats[2].v[7] = 0;
+	g_energyStats[2].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[2].sum = SumWords(&g_energyStats[2].v[0], 9);
+	Eeprom_Write(&g_energyStats[2], 0x2250, 0x28);
+	Eeprom_Write(&g_energyStats[2], 0x6250, 0x28);
 }
 
 
@@ -800,30 +798,30 @@ void maybe_EnergyStats_NewYear(void)
 	EeRing_StepBack();
 	likely_Energy_ShiftYears();
 	Energy_ClearYear();
-	g_energyStats.b2.total = 0;
-	g_energyStats.b2.v[0] = 0;
-	g_energyStats.b2.v[1] = 0;
-	g_energyStats.b2.v[2] = 0;
-	g_energyStats.b2.v[3] = 0;
-	g_energyStats.b2.v[4] = 0;
-	g_energyStats.b2.v[5] = 0;
-	g_energyStats.b2.v[6] = 0;
-	g_energyStats.b2.date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
-	g_energyStats.b2.sum = SumWords(&g_energyStats.b2.total, 9);
-	Eeprom_Write(&g_energyStats.b2, 0x2250, 0x28);
-	Eeprom_Write(&g_energyStats.b2, 0x6250, 0x28);
-	g_energyStats.b3.total = 0;
-	g_energyStats.b3.v[0] = 0;
-	g_energyStats.b3.v[1] = 0;
-	g_energyStats.b3.v[2] = 0;
-	g_energyStats.b3.v[3] = 0;
-	g_energyStats.b3.v[4] = 0;
-	g_energyStats.b3.v[5] = 0;
-	g_energyStats.b3.v[6] = 0;
-	g_energyStats.b3.date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
-	g_energyStats.b3.sum = SumWords(&g_energyStats.b3.total, 9);
-	Eeprom_Write(&g_energyStats.b3, 0x2278, 0x28);
-	Eeprom_Write(&g_energyStats.b3, 0x6278, 0x28);
+	g_energyStats[2].v[0] = 0;
+	g_energyStats[2].v[1] = 0;
+	g_energyStats[2].v[2] = 0;
+	g_energyStats[2].v[3] = 0;
+	g_energyStats[2].v[4] = 0;
+	g_energyStats[2].v[5] = 0;
+	g_energyStats[2].v[6] = 0;
+	g_energyStats[2].v[7] = 0;
+	g_energyStats[2].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[2].sum = SumWords(&g_energyStats[2].v[0], 9);
+	Eeprom_Write(&g_energyStats[2], 0x2250, 0x28);
+	Eeprom_Write(&g_energyStats[2], 0x6250, 0x28);
+	g_energyStats[3].v[0] = 0;
+	g_energyStats[3].v[1] = 0;
+	g_energyStats[3].v[2] = 0;
+	g_energyStats[3].v[3] = 0;
+	g_energyStats[3].v[4] = 0;
+	g_energyStats[3].v[5] = 0;
+	g_energyStats[3].v[6] = 0;
+	g_energyStats[3].v[7] = 0;
+	g_energyStats[3].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16) | (g_clockBcd[3] << 8) | g_clockBcd[4];
+	g_energyStats[3].sum = SumWords(&g_energyStats[3].v[0], 9);
+	Eeprom_Write(&g_energyStats[3], 0x2278, 0x28);
+	Eeprom_Write(&g_energyStats[3], 0x6278, 0x28);
 }
 
 

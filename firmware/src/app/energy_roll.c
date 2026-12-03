@@ -15,26 +15,25 @@
 #define u32 uint32_t
 
 typedef struct { u16 y, m, d, dow; } Date_t;
-extern u32 g_energyStats[50];
 extern int Days_Between(Date_t a, Date_t b);
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])
 #define BIN(x) (((x) & 0x0F) + ((x) >> 4) * 10)
 #define ADD8(k) \
-	g_energyStats[k + 0] += maybe_g_energyPending[0]; \
-	g_energyStats[k + 1] += maybe_g_energyPending[1]; \
-	g_energyStats[k + 2] += maybe_g_energyPending[2]; \
-	g_energyStats[k + 3] += maybe_g_energyPending[3]; \
-	g_energyStats[k + 4] += maybe_g_energyPending[4]; \
-	g_energyStats[k + 5] += maybe_g_energyPending[5]; \
-	g_energyStats[k + 6] += maybe_g_energyPending[6]; \
-	g_energyStats[k + 7] += maybe_g_energyPending[7]
+	((uint32_t *)g_energyStats)[k + 0] += maybe_g_energyPending[0]; \
+	((uint32_t *)g_energyStats)[k + 1] += maybe_g_energyPending[1]; \
+	((uint32_t *)g_energyStats)[k + 2] += maybe_g_energyPending[2]; \
+	((uint32_t *)g_energyStats)[k + 3] += maybe_g_energyPending[3]; \
+	((uint32_t *)g_energyStats)[k + 4] += maybe_g_energyPending[4]; \
+	((uint32_t *)g_energyStats)[k + 5] += maybe_g_energyPending[5]; \
+	((uint32_t *)g_energyStats)[k + 6] += maybe_g_energyPending[6]; \
+	((uint32_t *)g_energyStats)[k + 7] += maybe_g_energyPending[7]
 #define SAVE(k, ee) \
-	g_energyStats[k + 8] = STAMP; \
-	g_energyStats[k + 9] = SumWords(&g_energyStats[k], 9); \
-	Eeprom_Write(&g_energyStats[k], ee, 40); \
-	Eeprom_Write(&g_energyStats[k], ee + 0x4000, 40)
-#define CLEAR(k) MemFill(&g_energyStats[k], 0, 32)
+	((uint32_t *)g_energyStats)[k + 8] = STAMP; \
+	((uint32_t *)g_energyStats)[k + 9] = SumWords(&((uint32_t *)g_energyStats)[k], 9); \
+	Eeprom_Write(&((uint32_t *)g_energyStats)[k], ee, 40); \
+	Eeprom_Write(&((uint32_t *)g_energyStats)[k], ee + 0x4000, 40)
+#define CLEAR(k) MemFill(&((uint32_t *)g_energyStats)[k], 0, 32)
 
 /* NO BIN MATCH, SAME EFFECT (EnergyStats_RollOver): 88 bytes larger: in the s[k] += t[i] runs the original keeps the sum in r1 and reloads the base into r0 (add r1,r0; ldr r0,=E; str r1; the next load reuses r0), 5.06u7 uses add r0,r1 and a mov r0,r1 per statement */
 void EnergyStats_RollOver(u32 last)

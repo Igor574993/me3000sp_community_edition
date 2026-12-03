@@ -10,7 +10,6 @@
 #define u32 uint32_t
 
 typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
-extern EnergyBlk_t g_energyStats[5];
 extern EnergyBlk_t g_energyBlkCopy[5];   /* 0x100052F4 */
 
 void EnergyStats_StampAll(void)

@@ -34,7 +34,6 @@ ME3K_AS_BUILT(void, OSSemPend_tmo32, OSSemPend, (OS_EVENT *pevent, uint32_t time
 
 extern u8 g_dspFlagsFA;   /* 0x2007C0FA */
 extern struct { u8 b[10]; u8 state, f0b, f0c; } g_pccCfg;
-extern u32 g_energyStats[];
 typedef struct { int16_t w0, w2, w4, w6, w8, wa, wc, we, w10, w12, w14, w16, w18, w1a; } LinkRec_t;
 extern struct { LinkRec_t r[4]; u8 idx; } g_lastReadings;      /* 0x100015F6 last four readings */
 

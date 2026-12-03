@@ -7,6 +7,8 @@
 #include "me3k/util.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT_DATA(int, g_energyStatsInt[5][10], g_energyStats);   /* g_energyStats (me3k/energy.h) as signed words: the page computes with int; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -27,11 +29,10 @@ typedef struct {
 typedef struct { int v[10]; } EPeriod_t;
 extern void Ratio_Calc(Ratio_t *r, EPeriod_t q);
 
-extern int g_energyStats[5][10];
 extern struct { u32 idx; const char *text[10]; } g_energyPeriodNames[6];
 extern struct { const char *text[10]; u8 row; u8 col; u8 w; u8 vcol; u8 pad[4]; } g_energyRowLabels[10];
 
-#define CAL(p, i) e[p].v[i] = g_energyStats[p][i] * g_energyCalib[i] / 100
+#define CAL(p, i) e[p].v[i] = g_energyStatsInt[p][i] * g_energyCalib[i] / 100
 
 void Energy_DrawPage(u8 page)
 {

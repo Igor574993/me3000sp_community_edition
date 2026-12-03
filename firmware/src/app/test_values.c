@@ -11,11 +11,12 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/energy.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT_DATA(uint16_t, g_energyStatsU16[5][20], g_energyStats);   /* g_energyStats as halfwords, the clearing below counts in them; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u16 g_energyStats[5][20];
 extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
 extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
 extern struct { u16 w[11]; u16 days[7]; } g_touSchedule[4];   /* +0x16: days[7] (all 1 by default) */
@@ -28,17 +29,17 @@ void maybe_TestValues_Load(void)
 
 #ifdef __CC_ARM
 	for (k = 0; k < 5; k++)
-		for (i = 0; i < sizeof(g_energyStats) / 2; i++)
-			g_energyStats[k][i] = 0;
+		for (i = 0; i < sizeof(g_energyStatsU16) / 2; i++)
+			g_energyStatsU16[k][i] = 0;
 #else
 	{
 		/* the original clears 360 bytes from g_energyStats on: each row k gets sizeof(whole array)
 		 * / 2 halfwords, past the end of the array into the next globals (maybe_g_energyPending ...).
 		 * Same stores, through a pointer the compiler cannot bound (indexing past an array is UB) */
-		u16 *p = &g_energyStats[0][0];
+		u16 *p = &g_energyStatsU16[0][0];
 		__asm__ ("" : "+r" (p));
 		for (k = 0; k < 5; k++)
-			for (i = 0; i < sizeof(g_energyStats) / 2; i++)
+			for (i = 0; i < sizeof(g_energyStatsU16) / 2; i++)
 				p[k * 20 + i] = 0;
 	}
 #endif

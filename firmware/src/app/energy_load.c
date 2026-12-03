@@ -11,8 +11,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u32 v[8]; u32 date; u32 sum; } EBlk_t;
-extern EBlk_t g_energyStats[5];
 
 #define BLK_RESET(i) \
 	g_energyStats[i].v[0] = 0; \

@@ -17,19 +17,18 @@
 
 typedef struct { u32 v[6]; } Energy6_t;   /* pv, sell, buy, load, charge, discharge */
 
-extern u32 g_energyStats[6];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern Energy6_t g_energyDelta;
 extern int EnergyCsv_AddDay(Energy6_t e), EnergyCsv_AddMonth(Energy6_t e), EnergyCsv_AddYear(Energy6_t e);
 
 #define SNAP() \
-	g_energyStatsAtStart[0] = g_energyStats[4]; \
-	g_energyStatsAtStart[2] = g_energyStats[2]; \
-	g_energyStatsAtStart[1] = g_energyStats[3]; \
-	g_energyStatsAtStart[3] = g_energyStats[5]; \
-	g_energyStatsAtStart[4] = g_energyStats[1]; \
-	g_energyStatsAtStart[5] = g_energyStats[0]
-#define DELTA(d, s) g_energyDelta.v[d] = g_energyStats[s] > g_energyStatsAtStart[d] ? g_energyStats[s] - g_energyStatsAtStart[d] : 0
+	g_energyStatsAtStart[0] = g_energyStats[0].w[4]; \
+	g_energyStatsAtStart[2] = g_energyStats[0].w[2]; \
+	g_energyStatsAtStart[1] = g_energyStats[0].w[3]; \
+	g_energyStatsAtStart[3] = g_energyStats[0].w[5]; \
+	g_energyStatsAtStart[4] = g_energyStats[0].w[1]; \
+	g_energyStatsAtStart[5] = g_energyStats[0].w[0]
+#define DELTA(d, s) g_energyDelta.v[d] = ((uint32_t *)g_energyStats)[s] > g_energyStatsAtStart[d] ? ((uint32_t *)g_energyStats)[s] - g_energyStatsAtStart[d] : 0
 
 void EnergyLog_Tick(void)
 {

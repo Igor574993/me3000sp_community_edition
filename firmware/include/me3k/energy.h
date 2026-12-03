@@ -296,6 +296,18 @@ typedef struct {
 	uint16_t dischargeThresh;
 } PeakShave_t;
 
+/* an energy statistics record (g_energyStats): 8 counters, the date stamp, a checksum; 40 bytes,
+ * EEPROM 0x2200 + 40n (+0x4000). Counters: [1] PV production, [2] PV self-use, [3] export,
+ * [5] load, [6] load self-use, [7] import ([0], [4] unlabelled). */
+typedef union {
+	uint32_t w[10];
+	struct {
+		uint32_t v[8];
+		uint32_t date;      /* year << 24 | month << 16 | wday << 8 | mday (BCD) */
+		uint32_t sum;       /* SumWords of v[] and date */
+	};
+} EnergyRec_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
 extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
@@ -327,6 +339,7 @@ extern uint32_t likely_g_energyMonthly[12];   /* 0x10000F34 */
 extern uint32_t likely_g_energyYearly[20];   /* 0x10000F64 */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
+extern EnergyRec_t g_energyStats[5];   /* 0x10005204 energy statistics: [0] today, [1] week, [2] month, [3] year, [4] lifetime */
 extern uint32_t maybe_g_energyPending[8];   /* 0x100052CC energy values not yet saved */
 /* u16 PF Time Setting 0..1000 (CEI 0-21 autotest menu), EEPROM 0x3B */
 extern uint16_t g_pfTime;   /* 0x2007C064 */

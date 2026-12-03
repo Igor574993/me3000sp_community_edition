@@ -116,8 +116,6 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 	return r;
 }
 
-typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
-extern struct { u32 a[10]; EnergyBlk_t b1, b2, b3; } g_energyStats;
 
 /* 0x2CD48 - OK in the date/time editor: next digit, after the last one check and set the clock
  * (logged like the RS485 clock set), clear the energy blocks of a changed year / month and roll
@@ -145,11 +143,11 @@ void DateEdit_Ok(void)
 			MemCopy16(g_clockBcd, g_clockSaved.b, 7);
 			Clock_Set();
 			if (old[6] != g_clockBcd[6]) {
-				MemFill(&g_energyStats.b3, 0, 32);
-				MemFill(&g_energyStats.b2, 0, 32);
+				MemFill(&g_energyStats[3], 0, 32);
+				MemFill(&g_energyStats[2], 0, 32);
 			}
 			if (old[5] != g_clockBcd[5])
-				MemFill(&g_energyStats.b2, 0, 32);
+				MemFill(&g_energyStats[2], 0, 32);
 			EnergyStats_StampAll();
 			if (g_runClock.b[0] != g_clockBcd[5])
 				Energy_ClearMonth();

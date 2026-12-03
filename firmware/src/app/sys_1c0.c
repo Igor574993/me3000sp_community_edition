@@ -142,12 +142,6 @@ void EnergyTotalCBase_Clear(void)
 	EnergyTotalCBase_Save();
 }
 
-typedef struct {
-	u32 f[8];
-	u32 date;
-	u32 crc;
-} EnergyRec_t;
-extern EnergyRec_t g_energyStats[5];
 
 /* 0x1C2C4 - clear all energy statistics and save them */
 void EnergyStats_ClearAll(void)
@@ -155,17 +149,17 @@ void EnergyStats_ClearAll(void)
 	u8 i;
 	for (i = 0; i < 5; i++)
 	{
-		g_energyStats[i].f[0] = 0;
-		g_energyStats[i].f[1] = 0;
-		g_energyStats[i].f[2] = 0;
-		g_energyStats[i].f[3] = 0;
-		g_energyStats[i].f[4] = 0;
-		g_energyStats[i].f[5] = 0;
-		g_energyStats[i].f[6] = 0;
-		g_energyStats[i].f[7] = 0;
+		g_energyStats[i].v[0] = 0;
+		g_energyStats[i].v[1] = 0;
+		g_energyStats[i].v[2] = 0;
+		g_energyStats[i].v[3] = 0;
+		g_energyStats[i].v[4] = 0;
+		g_energyStats[i].v[5] = 0;
+		g_energyStats[i].v[6] = 0;
+		g_energyStats[i].v[7] = 0;
 		g_energyStats[i].date = (g_clockBcd[6] << 24) | (g_clockBcd[5] << 16)
 			| (g_clockBcd[3] << 8) | g_clockBcd[4];
-		g_energyStats[i].crc = SumWords((u8 *)&g_energyStats[i], 9);
+		g_energyStats[i].sum = SumWords((u8 *)&g_energyStats[i], 9);
 		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40, 40);
 		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40 + 0x4000, 40);
 	}
