@@ -44,14 +44,14 @@ void likely_AutotestCsv_Serial(void);
 void likely_AutotestCsv_Version(void);
 
 /* ---- src/app/autotest_detail.c ---- */
-/* detail line of test 81>.S1 / 81>.S2 (over-frequency, stage k): threshold (Hz), trip time (ms). */
-void AutoTest_Detail81oS1(uint8_t k);
-/* detail line of test 81<.S1 / 81<.S2 (under-frequency, stage k): threshold (Hz), trip time (ms). */
-void AutoTest_Detail81uS1(uint8_t k);
-/* detail line of test 59.S1 / 59.S2 (over-voltage, stage k): threshold (V), trip time (ms). */
-void AutoTest_Detail27S1(uint8_t k);
-/* detail line of test 27.S1 / 27.S2 (under-voltage, stage k): threshold (V), trip time (ms). */
-void AutoTest_Detail27S2(uint8_t k);
+/* detail line of test 81> (over-frequency), stage k: threshold (Hz), trip time (ms). */
+void AutoTest_Detail81Over(uint8_t k);
+/* detail line of test 81< (under-frequency), stage k: threshold (Hz), trip time (ms). */
+void AutoTest_Detail81Under(uint8_t k);
+/* detail line of test 59 (over-voltage), stage k: threshold (V), trip time (ms). */
+void AutoTest_Detail59(uint8_t k);
+/* detail line of test 27 (under-voltage), stage k: threshold (V), trip time (ms). */
+void AutoTest_Detail27(uint8_t k);
 /* draw "ff.ffHz ttt0ms"-style line at (col,row): f / 100 Hz, t in 10 ms with blank leading digits */
 void likely_AutoTest_DrawFreqLine(uint8_t col, uint8_t row, uint16_t f, uint16_t t);
 /* draw "vvv.vV ttt0ms"-style line at (col,row): v / 10 V (blank leading digit) */

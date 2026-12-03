@@ -1,6 +1,8 @@
 /* Auto test detail lines, 0x1EFB8..: for one test stage, its threshold and trip time on display rows
- * 3..4, e.g. "81>.S1  51.50Hz  1000ms". Tests: 81> over-frequency, 81< under-frequency, 59
- * over-voltage, 27 under-voltage; stage S1 or S2 (the parameter k). */
+ * 3..4, like "81>.S1 ff.ffHz ttt0ms". Tests: 81> over-frequency, 81< under-frequency, 59
+ * over-voltage, 27 under-voltage. The parameter k is the stage shown after ".S": 1 or 2; the
+ * frequency tests also have k = 3, the second stage-2 step (AutoTest_Step 13 / 19: the stage-2
+ * threshold with a longer trip time). */
 #include <stdint.h>
 #include "me3k/autotest.h"
 #include "me3k/lcd.h"
@@ -68,13 +70,12 @@ void name(u8 k) \
 	} \
 }
 
-/* 0x1EFB8 - detail line of test 81>.S1 / 81>.S2 (over-frequency, stage k): threshold (Hz), trip time (ms).
- * The name says S1, it draws either stage. */
-DETAIL81(AutoTest_Detail81oS1, 0x47, 2, 6, 1, 4, 100)
-/* 0x1F1B4 - detail line of test 81<.S1 / 81<.S2 (under-frequency, stage k): threshold (Hz), trip time (ms). */
-DETAIL81(AutoTest_Detail81uS1, 0x48, 10, 14, 4, 12, 400)
+/* 0x1EFB8 - detail line of test 81> (over-frequency), stage k: threshold (Hz), trip time (ms). */
+DETAIL81(AutoTest_Detail81Over, 0x47, 2, 6, 1, 4, 100)
+/* 0x1F1B4 - detail line of test 81< (under-frequency), stage k: threshold (Hz), trip time (ms). */
+DETAIL81(AutoTest_Detail81Under, 0x48, 10, 14, 4, 12, 400)
 
-/* detail line of a voltage test, 59.Sk or 27.Sk (the digits d1 d2): threshold (V) and trip time */
+/* detail line of a voltage test, 59 or 27 (the digits d1 d2), stage k: threshold (V) and trip time */
 #define DETAIL27(name, d1, d2, v1a, v1b, v2a, v2b) \
 void name(u8 k) \
 { \
@@ -124,11 +125,10 @@ void name(u8 k) \
 }
 
 
-/* 0x1F3B0 - detail line of test 59.S1 / 59.S2 (over-voltage, stage k): threshold (V), trip time (ms).
- * The name says 27: it draws the 59 test. */
-DETAIL27(AutoTest_Detail27S1, 5, 9, BE16(likely_g_autoTestVoltLimits, 0x12), BE16(likely_g_autoTestVoltLimits, 6), 90, BE16(likely_g_autoTestVoltLimits, 8))
-/* 0x1F560 - detail line of test 27.S1 / 27.S2 (under-voltage, stage k): threshold (V), trip time (ms). */
-DETAIL27(AutoTest_Detail27S2, 2, 7, BE16(likely_g_autoTestVoltLimits, 0x0A), BE16(likely_g_autoTestVoltLimits, 0x0E), BE16(likely_g_autoTestVoltLimits, 0x0C),
+/* 0x1F3B0 - detail line of test 59 (over-voltage), stage k: threshold (V), trip time (ms). */
+DETAIL27(AutoTest_Detail59, 5, 9, BE16(likely_g_autoTestVoltLimits, 0x12), BE16(likely_g_autoTestVoltLimits, 6), 90, BE16(likely_g_autoTestVoltLimits, 8))
+/* 0x1F560 - detail line of test 27 (under-voltage), stage k: threshold (V), trip time (ms). */
+DETAIL27(AutoTest_Detail27, 2, 7, BE16(likely_g_autoTestVoltLimits, 0x0A), BE16(likely_g_autoTestVoltLimits, 0x0E), BE16(likely_g_autoTestVoltLimits, 0x0C),
 	BE16(likely_g_autoTestVoltLimits, 0x10))
 /* 0x21400 - draw "ff.ffHz ttt0ms"-style line at (col,row): f / 100 Hz, t in 10 ms with blank
  * leading digits */

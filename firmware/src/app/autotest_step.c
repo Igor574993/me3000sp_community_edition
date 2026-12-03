@@ -76,7 +76,7 @@ void AutoTest_Step(void)
 		param = 49;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail27S1(1);
+			AutoTest_Detail59(1);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTesting59S1, 0);
@@ -97,7 +97,7 @@ void AutoTest_Step(void)
 		param = 49;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail27S1(2);
+			AutoTest_Detail59(2);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest59S2, 0);
@@ -118,7 +118,7 @@ void AutoTest_Step(void)
 		param = 49;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail27S2(1);
+			AutoTest_Detail27(1);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest27S1, 0);
@@ -139,7 +139,7 @@ void AutoTest_Step(void)
 		param = 49;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail27S2(2);
+			AutoTest_Detail27(2);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest27S2, 0);
@@ -160,7 +160,7 @@ void AutoTest_Step(void)
 		param = 50;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail81oS1(1);
+			AutoTest_Detail81Over(1);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81oS1, 0);
@@ -181,7 +181,7 @@ void AutoTest_Step(void)
 		param = 50;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail81oS1(2);
+			AutoTest_Detail81Over(2);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81oS2, 0);
@@ -202,7 +202,7 @@ void AutoTest_Step(void)
 		param = 50;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail81oS1(3);
+			AutoTest_Detail81Over(3);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81oS2, 0);
@@ -223,7 +223,7 @@ void AutoTest_Step(void)
 		param = 50;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail81uS1(1);
+			AutoTest_Detail81Under(1);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81uS1, 0);
@@ -244,7 +244,7 @@ void AutoTest_Step(void)
 		param = 50;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail81uS1(2);
+			AutoTest_Detail81Under(2);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81uS2, 0);
@@ -265,7 +265,7 @@ void AutoTest_Step(void)
 		param = 50;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
-			AutoTest_Detail81uS1(3);
+			AutoTest_Detail81Under(3);
 		} else {
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81uS2, 0);

@@ -196,10 +196,10 @@
 0x1E824 AutoTest_ResultPage3 code
 0x1E984 AutoTest_ResultPage4 code
 0x1EAE4 Info_DrawCtPowers code
-0x1EFB8 AutoTest_Detail81oS1 code
-0x1F1B4 AutoTest_Detail81uS1 code
-0x1F3B0 AutoTest_Detail27S1 code
-0x1F560 AutoTest_Detail27S2 code
+0x1EFB8 AutoTest_Detail81Over code
+0x1F1B4 AutoTest_Detail81Under code
+0x1F3B0 AutoTest_Detail59 code
+0x1F560 AutoTest_Detail27 code
 0x1F718 Info_DrawF5c code
 0x1F7C4 Info_DrawF50Pos code
 0x1F894 Info_DrawF50Neg code
