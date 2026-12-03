@@ -52,6 +52,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x3E00 (copy 0x7E00) | 8 | remembered password: 'C' 'E', four digits 0..9, digit sum / 10, digit sum % 10. All zero = none. Written by Easy Password Entry (`gcc/port/ce_menu.c`). Not used by the vendor's V3.60 |
 | 0x3E10 (copy 0x7E10) | 8 | Pylontech Protections: 'C' 'E', on (0/1), max cell mV as 4 BCD digits, min cell mV as 4 BCD digits, check = sum of those five bytes (as two-digit numbers) % 100 in BCD. Not used by the vendor's V3.60 |
 | 0x3E20 (copy 0x7E20) | 8 | SD Card Event Log: 'C' 'E', on (0/1), 0x34, 0, 0, 0, 0x34 + on. Anything else = off. Written by Community Extras, SD Card Event Log |
+| 0x3E40 (copy 0x7E40) | 8 | Timing Mode windows ON/OFF: 'C' 'E', on (bit 0 charge, bit 1 discharge), 0x36, 0, 0, 0, 0x36 + on. Anything else = both ON (as in the vendor's firmware). Written by the Timing Mode menu (`gcc/port/ce_menu.c`) |
 | 0x3E30 (copy 0x7E30) | 8 | Pause Battery Current: 'C' 'E', paused (0/1), 0x35, 0, 0, 0, 0x35 + paused. Anything else = not paused. Written by Community Extras, Pause Battery Current |
 
 ## Open

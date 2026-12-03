@@ -273,7 +273,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | Reg | Content | Write |
 |---|---|---|
 | 0x1200 | work mode (energy storage mode; 3 = Passive) | only modes the model allows |
-| 0x1201..0x1206 | timing settings of the work modes | |
+| 0x1201..0x1206 | Timing mode: charge start, end, discharge start, end (`hh << 8 \| mm`), charge power, discharge power (W) | a window switched OFF in the menu **[CE]** cannot overlap |
 | 0x1207..0x120F | time-of-use settings | |
 | 0x1211..0x122F | remote-control commands as registers, see [below](#the-same-commands-as-registers) | |
 | 0x1218 | battery type | sent to the DSPs, code 4 if refused |
@@ -491,6 +491,7 @@ Everything else on this port behaves as in Sofar's V3.60.
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since 1.2) |
 | Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
+| Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one window is switched OFF in the menu; a window that is OFF is standby in its time |
 
 The cell protections and the pause hold the battery current at 0 A through the battery limits;
 they are not a work mode and do not change the work mode register 0x1200. While the Community

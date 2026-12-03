@@ -1347,6 +1347,8 @@ static void CE_PauseMenu_Open(void)
 	CE_PauseMenu();
 }
 
+static void CE_TmOn_Load(void);             /* Timing Mode windows ON/OFF, further down */
+
 /* Called once by Task06 after the settings are loaded */
 void CE_Init(void)
 {
@@ -1357,6 +1359,7 @@ void CE_Init(void)
 	CE_Timing_RepairAfterUpdate();
 	CE_EvLog_Load();
 	CE_Pause_Load();
+	CE_TmOn_Load();
 	for (k = 0; k < 2; k++)
 	{
 		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
@@ -1676,6 +1679,7 @@ static void CE_LineCentered(uint8_t row, const char *s)
  * the pause and the cell protection set those to 0 as well. Like the original, a frame whose
  * charge voltage is outside 30.0 .. 62.0 V is not believed. */
 extern uint8_t g_storageMode;                /* 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving */
+int CE_Tm_OffNow(void);                      /* Timing Mode: now inside a window that is OFF (further down) */
 extern uint8_t g_dspCmdMode;           /* 0 auto, 1 standby, 2 discharge, 3 charge */
 extern uint8_t g_unk_2007c1b2;               /* 0 while a time-of-use rule is active */
 extern uint16_t g_dspChargePowerW, g_dspDischargePowerW;
@@ -1797,7 +1801,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	else if (CE_Force_Find())
 		r = s_reasonLine;
 	else if (mode == WORKMODE_TIMING && cmd == DSPCMD_STANDBY)
-		r = "Timing: outside windows";
+		r = CE_Tm_OffNow() ? "Timing: window is OFF" : "Timing: outside windows";
 	else if (mode == WORKMODE_TIMING && ((cmd == DSPCMD_DISCHARGE && disW == 0) || (cmd == DSPCMD_CHARGE && chgW == 0)))
 		r = "Timing: power is 0 W";
 	else if (touHold && noDis && !gridChg)
@@ -2207,95 +2211,573 @@ static void CE_ProtMenu_FromExtras(void)
 	Menu_Password();
 }
 
-/* ---- Timing mode editor: a refused entry ----
- *
- * The original checks the two windows when OK is pressed on the last digit. If the check
- * fails it shows a general failure text, and the entries are gone when the editor is opened
- * again. Here the reason is named; OK returns to the editor with the entries as typed and the
- * cursor on the field to correct, Back leaves without saving. */
-extern uint8_t maybe_Timing_CheckWindows(void);   /* builds the six values from the digits, 1 = accepted */
-extern uint16_t g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd, g_tmChgPower, g_tmDisPower;
-extern void TimingEdit_Open(void), TouEdit_DrawRows(void), WorkModeTiming_Back(void);
+extern void WorkModeTiming_Back(void);      /* back to Work Mode Set, on the Timing Mode line */
 
-static uint8_t s_timingKeep;                 /* TimingEdit_Open: do not reload the digits */
-static uint8_t s_timingField;                /* 0..5: the field the cursor goes to */
-
-int CE_Timing_KeepDigits(void)
-{
-	return s_timingKeep;
-}
-
+/* 1 when a BCD hh << 8 | mm is not a time 00:00 .. 23:59 */
 static int CE_BcdTimeBad(uint16_t hhmm)
 {
 	return (hhmm >> 8) > 0x23 || (hhmm & 0xFF) > 0x59 || (hhmm & 0x0F) > 9 || ((hhmm >> 8) & 0x0F) > 9;
 }
 
-static void CE_Timing_Retry(void)
+/* ---- Timing Mode: overview and window editor ----
+ *
+ * Replaces the original editor (all six values on one screen, 24 digits in a row, OK to the
+ * next digit) behind Work Mode Set -> Timing Mode:
+ *   Overview: the charge and the discharge window with ON/OFF, times and power, what the
+ *     inverter does now; OK opens a window. Selecting Timing Mode makes it the work mode at once
+ *     (if the saved windows are refused, the reason is shown; saving a window activates it).
+ *   Window: Window ON/OFF (OK switches), Start, End, Power. OK on a value starts the digit
+ *     editor for that value only (Up/Down: digit, OK: next digit, Back: previous digit, Back on
+ *     the first: cancel). "Save" stores the window after the original's checks; Back on the
+ *     window drops its changes.
+ * The six values stay where the original keeps them (g_timingCfg, EEPROM 0x2010, Modbus
+ * 0x1201..0x1206).
+ * A window that is OFF counts as no window: in its time the inverter is in standby (Sofar's
+ * 0 W discharge still runs the power stage). Hooks: EnergyMode_2 and maybe_Timing_CheckWindows
+ * (a window that is OFF cannot overlap). The overlap rule itself is Sofar's: the end minute
+ * belongs to the window, so 06:00-15:00 and 15:00-17:00 overlap.
+ *   EEPROM CE_TMON_ADDR (+0x4000): 'C' 'E'  on  0x36  0 0 0  0x36 + on   (on: bit 0 charge,
+ *   bit 1 discharge; every byte valid BCD). No record: both ON, as in the original. */
+#define CE_TMON_ADDR 0x3E40
+
+/* g_timingCfg (CeTimingEntry_t, declared above): start, end, power of charge; the same of discharge */
+extern uint8_t g_touEditDigits[24];          /* the original editor's digits: WorkMode_Set(2) reads them */
+extern uint8_t g_clockBcd[8];                /* sec min hour ... (BCD) */
+extern uint8_t WorkMode_Set(uint8_t mode);
+
+static uint8_t s_tmOn = 3;                   /* bit 0 charge window ON, bit 1 discharge window ON */
+static uint16_t s_tmEdit[6];                 /* the values being edited (times BCD hh << 8 | mm, power W) */
+static uint8_t s_tmEditOn;
+static uint8_t s_tmWin;                      /* 0 charge, 1 discharge */
+static uint8_t s_tmDigit = 0xFF;             /* 0..3 while a value is edited, 0xFF choosing a line */
+static uint8_t s_tmDig[4];
+
+int CE_Timing_ChgOn(void) { return s_tmOn & 1; }
+int CE_Timing_DisOn(void) { return (s_tmOn >> 1) & 1; }
+
+static void CE_TmOn_Load(void)
 {
-	s_timingKeep = 1;
-	TimingEdit_Open();
-	s_timingKeep = 0;
-	g_menuSel = (uint8_t)(s_timingField * 4);
-	TouEdit_DrawRows();
+	uint8_t r[8];
+	uint8_t k;
+
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_TMON_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+		    && r[2] <= 3 && r[3] == 0x36 && r[7] == 0x36 + r[2])
+		{
+			s_tmOn = r[2];
+			return;
+		}
 }
 
-/* Hook in WorkMode_ApplyTiming, when WorkMode_Set(2) has refused */
-void CE_Timing_Failed(void)
+static void CE_TmOn_Save(void)
 {
-	const char *l1, *l2 = "";
+	uint8_t r[8] = { 'C', 'E', 0, 0x36, 0, 0, 0, 0 };
 
-	s_timingField = 0;
-	if (maybe_Timing_CheckWindows())
+	r[2] = s_tmOn;
+	r[7] = (uint8_t)(0x36 + s_tmOn);
+	Eeprom_Write(r, CE_TMON_ADDR, 8);
+	Eeprom_Write(r, CE_TMON_ADDR + 0x4000, 8);
+}
+
+/* the original's window test (energy manager): the end minute belongs to the window */
+static int CE_Tm_In(uint16_t s, uint16_t e, uint16_t now)
+{
+	return (now >= s && now <= e) || (s > e && (now >= s || now <= e));
+}
+
+/* the original's overlap test (maybe_Timing_CheckWindows), on BCD hh << 8 | mm */
+static int CE_Tm_Overlap(uint16_t cs, uint16_t ce, uint16_t ds, uint16_t de)
+{
+	if (cs <= ce && ((ds >= cs && ds <= ce) || (de >= cs && de <= ce)))
+		return 1;
+	if (cs >= ce && (ds >= cs || ds <= ce || de >= cs || de <= ce))
+		return 1;
+	if (ds <= de && ((cs >= ds && cs <= de) || (ce >= ds && ce <= de)))
+		return 1;
+	if (ds >= de && (cs >= ds || cs <= de || ce >= ds || ce <= de))
+		return 1;
+	return 0;
+}
+
+static uint16_t CE_Tm_Now(void)
+{
+	return (uint16_t)(g_clockBcd[1] + (g_clockBcd[2] << 8));
+}
+
+/* now inside a window that is OFF (for the home screen's reason) */
+int CE_Tm_OffNow(void)
+{
+	uint16_t now = CE_Tm_Now();
+
+	return (!(s_tmOn & 1) && CE_Tm_In(g_timingCfg[0].val, g_timingCfg[1].val, now))
+	    || (!(s_tmOn & 2) && CE_Tm_In(g_timingCfg[3].val, g_timingCfg[4].val, now));
+}
+
+static char *CE_Tm_Time(char *p, uint16_t v)
+{
+	*p++ = (char)('0' + ((v >> 12) & 0x0F));
+	*p++ = (char)('0' + ((v >> 8) & 0x0F));
+	*p++ = ':';
+	*p++ = (char)('0' + ((v >> 4) & 0x0F));
+	*p++ = (char)('0' + (v & 0x0F));
+	return p;
+}
+
+static void CE_TmMenu(void);
+static void CE_TmWin(void);
+static int CE_Tm_Activate(void);
+
+/* checks of the values being edited; 0 = fine, else the text (l1, l2) and the line to correct */
+static int CE_Tm_Check(const char **l1, const char **l2, char *l3, uint8_t *field, uint8_t *win)
+{
+	static const char *const what[2] = { "Charge ", "Discharge " };
+	static char s_l1[PYL_COLS + 1];
+	uint8_t w, i;
+	char *p;
+
+	*l1 = s_l1;
+	*l2 = "";
+	*l3 = 0;
+	for (w = 0; w < 2; w++)
 	{
-		/* the values are fine and have been stored; switching the mode failed afterwards */
-		l1 = "The times are stored, but";
-		l2 = "the mode was not switched.";
+		for (i = 0; i < 2; i++)
+			if (CE_BcdTimeBad(s_tmEdit[w * 3 + i]))
+			{
+				*CE_Str(CE_Str(s_l1, what[w]), i ? "end is not" : "start is not") = 0;
+				*l2 = "a time (00:00 .. 23:59).";
+				*field = (uint8_t)(1 + i);
+				*win = w;
+				return 1;
+			}
+		if (s_tmEdit[w * 3 + 2] > 3000)
+		{
+			*CE_Str(CE_Str(s_l1, what[w]), "power is above") = 0;
+			*l2 = "3000 W.";
+			*field = 3;
+			*win = w;
+			return 1;
+		}
+		if ((s_tmEditOn >> w & 1) && s_tmEdit[w * 3] == s_tmEdit[w * 3 + 1])
+		{
+			*CE_Str(CE_Str(s_l1, what[w]), "start and end") = 0;
+			*l2 = "are equal.";
+			*field = 2;
+			*win = w;
+			return 1;
+		}
 	}
-	else if (CE_BcdTimeBad(g_tmChgStart) || CE_BcdTimeBad(g_tmChgEnd))
+	if (s_tmEditOn == 3 && CE_Tm_Overlap(s_tmEdit[0], s_tmEdit[1], s_tmEdit[3], s_tmEdit[4]))
 	{
-		l1 = "A charge time is not a";
-		l2 = "time (00:00 .. 23:59).";
-		s_timingField = CE_BcdTimeBad(g_tmChgStart) ? 0 : 1;
+		*l1 = "The windows overlap: the";
+		*l2 = "end minute is in a window.";
+		*field = 1;
+		*win = s_tmWin;
+		if (s_tmEdit[3] == s_tmEdit[1] || s_tmEdit[0] == s_tmEdit[4])
+		{
+			/* back to back: suggest the next minute as the start */
+			uint16_t e = s_tmEdit[3] == s_tmEdit[1] ? s_tmEdit[1] : s_tmEdit[4];
+			uint8_t h = (uint8_t)((e >> 12) * 10 + ((e >> 8) & 0x0F)), m = (uint8_t)(((e >> 4) & 0x0F) * 10 + (e & 0x0F));
+
+			if (++m == 60)
+			{
+				m = 0;
+				h = (uint8_t)((h + 1) % 24);
+			}
+			*win = s_tmEdit[3] == s_tmEdit[1] ? 1 : 0;
+			p = CE_Str(l3, *win ? "Start discharge at " : "Start charge at ");
+			p = CE_Tm_Time(p, (uint16_t)((h / 10) << 12 | (h % 10) << 8 | (m / 10) << 4 | (m % 10)));
+			*p = 0;
+		}
+		return 1;
 	}
-	else if (CE_BcdTimeBad(g_tmDisStart) || CE_BcdTimeBad(g_tmDisEnd))
+	return 0;
+}
+
+static void CE_Tm_StoreAll(void)
+{
+	uint8_t i;
+
+	for (i = 0; i < 6; i++)
+		if (g_timingCfg[i].val != s_tmEdit[i])
+		{
+			g_timingCfg[i].val = s_tmEdit[i];
+			Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2);
+			Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2 + 0x4000, 2);
+		}
+	if (s_tmOn != s_tmEditOn)
 	{
-		l1 = "A discharge time is not a";
-		l2 = "time (00:00 .. 23:59).";
-		s_timingField = CE_BcdTimeBad(g_tmDisStart) ? 3 : 4;
+		s_tmOn = s_tmEditOn;
+		CE_TmOn_Save();
 	}
-	else if (g_tmChgPower > 3000 || g_tmDisPower > 3000)
+}
+
+static void CE_Tm_ToOverview(void)
+{
+	s_tmDigit = 0xFF;
+	g_menuSel = s_tmWin;
+	CE_TmMenu();
+}
+
+/* "Not saved": OK back into the window with the entries kept, Back drops them */
+static void CE_Tm_Refused(const char *head, const char *l1, const char *l2, const char *l3, Fn_t ok)
+{
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].ok = ok;
+	g_menu[0].back = CE_Tm_ToOverview;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	LCD_DrawText(0, 1, head, 0);
+	LCD_DrawText(0, 3, l1, 0);
+	LCD_DrawText(0, 4, l2, 0);
+	LCD_DrawText(0, 5, l3, 0);
+	LCD_DrawText(0, 7, ok == CE_Tm_ToOverview ? "OK, Back: return" : "OK: correct the entries", 0);
+	if (ok != CE_Tm_ToOverview)
+		LCD_DrawText(0, 8, "Back: discard the changes", 0);
+}
+
+static uint8_t s_tmRetryField;
+
+static void CE_Tm_Retry(void)
+{
+	s_tmDigit = 0xFF;
+	g_menuSel = s_tmRetryField;
+	CE_TmWin();
+}
+
+/* ---- the window ---- */
+
+static uint8_t CE_Tm_DigitMax(uint8_t f, uint8_t i)
+{
+	if (f == 3)                                  /* power 0000..3000 */
+		return i == 0 ? 3 : (s_tmDig[0] >= 3 ? 0 : 9);
+	switch (i)                                   /* time hh:mm */
 	{
-		l1 = "Power is above 3000 W.";
-		s_timingField = g_tmChgPower > 3000 ? 2 : 5;
+	case 0: return 2;
+	case 1: return s_tmDig[0] >= 2 ? 3 : 9;
+	case 2: return 5;
+	default: return 9;
 	}
-	else if (g_tmChgStart == g_tmChgEnd)
+}
+
+static void CE_TmWin_Draw(void)
+{
+	static const char *const label[4] = { "Window", "Start", "End", "Power" };
+	char line[PYL_COLS + 1];
+	char *p;
+	uint8_t f, i;
+	uint16_t v;
+
+	for (f = 0; f < 4; f++)
 	{
-		l1 = "Charge start and end must";
-		l2 = "be different times.";
-		s_timingField = 1;
+		p = CE_Pad(line, CE_Str(line, label[f]), 18);
+		v = f ? s_tmEdit[s_tmWin * 3 + f - 1] : 0;
+		if (f == 0)
+			p = CE_Str(p, (s_tmEditOn >> s_tmWin & 1) ? "ON" : "OFF");
+		else if (s_tmDigit != 0xFF && f == g_menuSel)
+		{
+			for (i = 0; i < 4; i++)              /* the digits being edited */
+			{
+				if (f < 3 && i == 2)
+					*p++ = ':';
+				*p++ = (char)('0' + s_tmDig[i]);
+			}
+			if (f == 3)
+				p = CE_Str(p, " W");
+		}
+		else if (f < 3)
+			p = CE_Tm_Time(p, v);
+		else
+			p = CE_Str(CE_Dec(p, v, 0), " W");
+		p = CE_Pad(line, p, PYL_COLS);
+		*p = 0;
+		LCD_DrawText(0, (uint8_t)(2 + f), line, s_tmDigit == 0xFF && f == g_menuSel);
+		if (s_tmDigit != 0xFF && f == g_menuSel)
+		{
+			char d[2] = { (char)('0' + s_tmDig[s_tmDigit]), 0 };
+
+			LCD_DrawText((uint8_t)(18 + s_tmDigit + (f < 3 && s_tmDigit >= 2)), (uint8_t)(2 + f), d, 1);
+		}
 	}
-	else if (g_tmDisStart == g_tmDisEnd)
+	p = CE_Pad(line, CE_Str(line, "Save"), PYL_COLS);
+	*p = 0;
+	LCD_DrawText(0, 6, line, s_tmDigit == 0xFF && g_menuSel == 4);
+	if (s_tmDigit == 0xFF)
 	{
-		l1 = "Discharge start and end";
-		l2 = "must be different times.";
-		s_timingField = 4;
+		CE_Line(7, line, CE_Str(line, ""));
+		CE_Line(8, line, CE_Str(line, "OK: change   Back: cancel"));
 	}
 	else
 	{
-		l1 = "The charge and discharge";
-		l2 = "times overlap.";
-		s_timingField = 3;
+		CE_Line(7, line, CE_Str(line, "Up, Down: digit  OK: next"));
+		CE_Line(8, line, CE_Str(line, "Back: previous digit"));
 	}
-	g_menuSel = 0;
-	g_menu[0].ok = CE_Timing_Retry;
-	g_menu[0].back = WorkModeTiming_Back;    /* as after the original's message: leave, nothing saved */
-	g_menu[0].down = g_menu[0].up = Menu_Nop;
+}
+
+static void CE_TmWin_UpDown(void)
+{
+	uint8_t f = g_menuSel, mx, i;
+
+	if (s_tmDigit == 0xFF)
+	{
+		CE_ListStep();
+		CE_TmWin_Draw();
+		return;
+	}
+	mx = CE_Tm_DigitMax(f, s_tmDigit);
+	if (g_key == KEY_UP)
+		s_tmDig[s_tmDigit] = s_tmDig[s_tmDigit] >= mx ? 0 : s_tmDig[s_tmDigit] + 1;
+	else if (g_key == KEY_DOWN)
+		s_tmDig[s_tmDigit] = s_tmDig[s_tmDigit] == 0 || s_tmDig[s_tmDigit] > mx ? mx : s_tmDig[s_tmDigit] - 1;
+	for (i = s_tmDigit + 1; i < 4; i++)          /* a later digit beyond its new range: down to it */
+		if (s_tmDig[i] > CE_Tm_DigitMax(f, i))
+			s_tmDig[i] = CE_Tm_DigitMax(f, i);
+	CE_TmWin_Draw();
+}
+
+/* "Save": the original's checks, then store; refused -> the reason, OK back to the line to fix */
+static void CE_TmWin_Save(void)
+{
+	const char *l1, *l2;
+	char l3[PYL_COLS + 1];
+	uint8_t field = 0, win = s_tmWin;
+
+	if (CE_Tm_Check(&l1, &l2, l3, &field, &win))
+	{
+		s_tmWin = win;
+		s_tmRetryField = field;
+		CE_Tm_Refused("Not saved:", l1, l2, l3, CE_Tm_Retry);
+		return;
+	}
+	CE_Tm_StoreAll();
+	CE_Tm_Activate();                        /* if it was refused when selected */
+	CE_Tm_ToOverview();
+}
+
+static void CE_TmWin_Ok(void)
+{
+	uint8_t f = g_menuSel;
+	uint16_t v;
+
+	if (s_tmDigit == 0xFF && f == 4)
+	{
+		CE_TmWin_Save();
+		return;
+	}
+	if (s_tmDigit == 0xFF)
+	{
+		if (f == 0)                                  /* ON / OFF at once */
+			s_tmEditOn ^= (uint8_t)(1 << s_tmWin);
+		else
+		{
+			v = s_tmEdit[s_tmWin * 3 + f - 1];
+			if (f < 3)
+			{
+				s_tmDig[0] = (uint8_t)((v >> 12) & 0x0F);
+				s_tmDig[1] = (uint8_t)((v >> 8) & 0x0F);
+				s_tmDig[2] = (uint8_t)((v >> 4) & 0x0F);
+				s_tmDig[3] = (uint8_t)(v & 0x0F);
+			}
+			else
+			{
+				if (v > 3000)
+					v = 3000;
+				s_tmDig[0] = (uint8_t)(v / 1000);
+				s_tmDig[1] = (uint8_t)(v / 100 % 10);
+				s_tmDig[2] = (uint8_t)(v / 10 % 10);
+				s_tmDig[3] = (uint8_t)(v % 10);
+			}
+			for (s_tmDigit = 0; s_tmDigit < 4; s_tmDigit++)   /* a stored value out of range */
+				if (s_tmDig[s_tmDigit] > CE_Tm_DigitMax(f, s_tmDigit))
+					s_tmDig[s_tmDigit] = CE_Tm_DigitMax(f, s_tmDigit);
+			s_tmDigit = 0;
+		}
+	}
+	else if (s_tmDigit < 3)
+		s_tmDigit++;
+	else
+	{
+		if (f < 3)
+			v = (uint16_t)(s_tmDig[0] << 12 | s_tmDig[1] << 8 | s_tmDig[2] << 4 | s_tmDig[3]);
+		else
+			v = (uint16_t)(s_tmDig[0] * 1000 + s_tmDig[1] * 100 + s_tmDig[2] * 10 + s_tmDig[3]);
+		s_tmEdit[s_tmWin * 3 + f - 1] = v;
+		s_tmDigit = 0xFF;
+	}
+	CE_TmWin_Draw();
+}
+
+static void CE_TmWin_Back(void)
+{
+	if (s_tmDigit != 0xFF)
+	{
+		if (s_tmDigit == 0)
+			s_tmDigit = 0xFF;                    /* cancel: the value stays as it was */
+		else
+			s_tmDigit--;
+		CE_TmWin_Draw();
+		return;
+	}
+	CE_Tm_ToOverview();                          /* cancel: the changes of this window are dropped */
+}
+
+static void CE_TmWin(void)
+{
+	uint8_t i;
+
+	g_curScreen = CE_TmWin;
+	g_menuLast = 4;                              /* Window, Start, End, Power, Save */
+	for (i = 0; i < 5; i++)
+	{
+		g_menu[i].ok = CE_TmWin_Ok;
+		g_menu[i].back = CE_TmWin_Back;
+		g_menu[i].down = g_menu[i].up = CE_TmWin_UpDown;
+	}
 	LCD_Clear();
-	LCD_DrawText(0, 1, "Not saved:", 0);
-	LCD_DrawText(0, 3, l1, 0);
-	LCD_DrawText(0, 4, l2, 0);
-	LCD_DrawText(0, 6, "OK: correct the entries", 0);
-	LCD_DrawText(0, 7, "Back: cancel", 0);
+	LCD_DrawText(0, 0, s_tmWin ? "Discharge window" : "Charge window", 0);
+	{
+		/* the other window, so that its times can be avoided (an overlap is refused) */
+		uint8_t o = (uint8_t)(1 - s_tmWin);
+		char line[PYL_COLS + 1];
+		char *p = CE_Str(line, o ? "Discharge: " : "Charge:    ");
+
+		if (s_tmEditOn >> o & 1)
+			p = CE_Tm_Time(CE_Str(CE_Tm_Time(p, s_tmEdit[o * 3]), " - "), s_tmEdit[o * 3 + 1]);
+		else
+			p = CE_Str(p, "OFF");
+		CE_Line(1, line, p);
+	}
+	CE_TmWin_Draw();
+}
+
+/* ---- the overview ---- */
+
+static void CE_TmMenu_Draw(void)
+{
+	static const char *const name[2] = { "Charge window", "Discharge window" };
+	char line[PYL_COLS + 1];
+	char *p;
+	uint8_t w, active = g_storageMode == WORKMODE_TIMING;
+	uint16_t now = CE_Tm_Now();
+
+	p = CE_Str(line, "Timing Mode");
+	if (!active)
+		p = CE_Str(CE_Pad(line, p, 14), "(not active)");
+	CE_Line(0, line, p);
+	for (w = 0; w < 2; w++)
+	{
+		p = CE_Str(CE_Pad(line, CE_Str(line, name[w]), 22), (s_tmOn >> w & 1) ? "ON" : "OFF");
+		p = CE_Pad(line, p, PYL_COLS);
+		*p = 0;
+		LCD_DrawText(0, (uint8_t)(2 + w * 2), line, g_menuSel == w);
+		p = CE_Tm_Time(CE_Str(line, "  "), g_timingCfg[w * 3].val);
+		p = CE_Tm_Time(CE_Str(p, " - "), g_timingCfg[w * 3 + 1].val);
+		p = CE_Str(CE_Dec(CE_Pad(line, p, 18), g_timingCfg[w * 3 + 2].val, 0), " W");
+		CE_Line((uint8_t)(3 + w * 2), line, p);
+	}
+	CE_Line(7, line, CE_Str(line, ""));
+	if (!active)
+		p = CE_Str(line, "Correct a window, Save.");
+	else if ((s_tmOn & 1) && CE_Tm_In(g_timingCfg[0].val, g_timingCfg[1].val, now))
+		p = CE_Str(CE_Dec(CE_Str(line, "Now: charge, "), g_timingCfg[2].val, 0), " W");
+	else if ((s_tmOn & 2) && CE_Tm_In(g_timingCfg[3].val, g_timingCfg[4].val, now))
+		p = CE_Str(CE_Dec(CE_Str(line, "Now: discharge, "), g_timingCfg[5].val, 0), " W");
+	else
+		p = CE_Str(line, CE_Tm_OffNow() ? "Now: standby (window OFF)" : "Now: standby (no window)");
+	CE_Line(8, line, p);
+}
+
+static void CE_TmMenu_UpDown(void)
+{
+	CE_ListStep();
+	CE_TmMenu_Draw();
+}
+
+/* switch the work mode to Timing with the saved values; 1 = done */
+static int CE_Tm_Activate(void)
+{
+	uint8_t i;
+
+	if (g_storageMode == WORKMODE_TIMING)
+		return 1;
+	for (i = 0; i < 6; i++)                      /* WorkMode_Set(2) takes the values from the digits */
+	{
+		uint16_t v = g_timingCfg[i].val;
+
+		if (i % 3 == 2)
+		{
+			g_touEditDigits[i * 4] = (uint8_t)(v % 10000 / 1000);
+			g_touEditDigits[i * 4 + 1] = (uint8_t)(v % 1000 / 100);
+			g_touEditDigits[i * 4 + 2] = (uint8_t)(v % 100 / 10);
+			g_touEditDigits[i * 4 + 3] = (uint8_t)(v % 10);
+		}
+		else
+		{
+			g_touEditDigits[i * 4] = (uint8_t)((v >> 12) & 0x0F);
+			g_touEditDigits[i * 4 + 1] = (uint8_t)((v >> 8) & 0x0F);
+			g_touEditDigits[i * 4 + 2] = (uint8_t)((v >> 4) & 0x0F);
+			g_touEditDigits[i * 4 + 3] = (uint8_t)(v & 0x0F);
+		}
+	}
+	return WorkMode_Set(WORKMODE_TIMING) == 0;
+}
+
+static void CE_TmMenu_Ok(void)
+{
+	uint8_t i;
+
+	s_tmWin = g_menuSel;
+	for (i = 0; i < 6; i++)
+		s_tmEdit[i] = g_timingCfg[i].val;
+	s_tmEditOn = s_tmOn;
+	s_tmDigit = 0xFF;
+	g_menuSel = 0;
+	CE_TmWin();
+}
+
+static void CE_TmMenu(void)
+{
+	uint8_t i;
+
+	g_curScreen = CE_TmMenu;
+	g_menuLast = 1;
+	if (g_menuSel > 1)
+		g_menuSel = 0;
+	for (i = 0; i < 2; i++)
+	{
+		g_menu[i].ok = CE_TmMenu_Ok;
+		g_menu[i].back = WorkModeTiming_Back;    /* back to Work Mode Set, on "Timing Mode" */
+		g_menu[i].down = g_menu[i].up = CE_TmMenu_UpDown;
+	}
+	LCD_Clear();
+	CE_TmMenu_Draw();
+}
+
+/* Work Mode Set -> Timing Mode (src/app/menu_screens.c): selecting it switches the work mode to
+ * Timing at once, with the saved windows. If they are not accepted (for example an overlap),
+ * the reason is shown and the overview opens "not active"; saving a window activates it. */
+void CE_TimingMenu_Open(void)
+{
+	const char *l1, *l2;
+	char l3[PYL_COLS + 1];
+	uint8_t i, field, win;
+
+	g_menuSel = 0;
+	s_tmWin = 0;
+	if (CE_Tm_Activate())
+	{
+		CE_TmMenu();
+		return;
+	}
+	for (i = 0; i < 6; i++)
+		s_tmEdit[i] = g_timingCfg[i].val;
+	s_tmEditOn = s_tmOn;
+	l3[0] = 0;
+	if (!CE_Tm_Check(&l1, &l2, l3, &field, &win))
+	{
+		l1 = "The inverter refused";
+		l2 = "the work mode.";
+	}
+	CE_Tm_Refused("Not activated:", l1, l2, l3, CE_Tm_ToOverview);
 }
 
 /* ---- Build Information ---- */

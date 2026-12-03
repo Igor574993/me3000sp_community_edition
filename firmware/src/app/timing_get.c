@@ -54,6 +54,9 @@ extern u16 g_tmChgStart, g_tmChgEnd, g_tmChgPower, g_tmDisStart, g_tmDisEnd, g_t
 
 /* 0x56BAC - Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from
  * the digits; 1 when all fields are valid and the two windows do not overlap */
+#ifndef __CC_ARM
+extern int CE_Timing_ChgOn(void), CE_Timing_DisOn(void);   /* gcc/port/ce_menu.c */
+#endif
 u8 maybe_Timing_CheckWindows(void)
 {
 	struct { u8 csH, csM, ceH, ceM; u16 cp; u8 dsH, dsM, deH, deM; u16 dp; } t;
@@ -76,6 +79,10 @@ u8 maybe_Timing_CheckWindows(void)
 	if (t.csH > 0x23 || t.ceH > 0x23 || t.dsH > 0x23 || t.deH > 0x23 || t.csM > 0x59 || t.ceM > 0x59
 		|| t.dsM > 0x59 || t.deM > 0x59 || t.cp > 3000 || t.dp > 3000)
 		return 0;
+#ifndef __CC_ARM
+	if (!CE_Timing_ChgOn() || !CE_Timing_DisOn())   /* Community Edition: a window that is OFF cannot overlap */
+		return 1;
+#endif
 	if ((g_tmChgStart <= g_tmChgEnd && g_tmDisStart >= g_tmChgStart && g_tmDisStart <= g_tmChgEnd)
 		|| (g_tmChgStart <= g_tmChgEnd && g_tmDisEnd >= g_tmChgStart && g_tmDisEnd <= g_tmChgEnd))
 		return 0;

@@ -98,6 +98,15 @@ typedef struct { u16 val; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
 extern TimingCfg_t g_timingCfg[6];
 extern u16 g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd, g_tmChgPower, g_tmDisPower;
 extern u16 g_tmNow;
+#ifndef __CC_ARM
+/* Community Edition: a window switched OFF in the Timing Mode menu counts as no window */
+extern int CE_Timing_ChgOn(void), CE_Timing_DisOn(void);
+#define CE_CHG_ON CE_Timing_ChgOn()
+#define CE_DIS_ON CE_Timing_DisOn()
+#else
+#define CE_CHG_ON 1
+#define CE_DIS_ON 1
+#endif
 
 /* 0x58F10 - Timing mode: charge with the set power inside the charge window, discharge inside
  * the discharge window (windows may wrap past midnight; times are BCD hour << 8 | minute) */
@@ -111,13 +120,13 @@ void EnergyMode_2(void)
 		g_tmDisEnd = g_timingCfg[4].val;
 		g_tmDisPower = g_timingCfg[5].val;
 		g_tmNow = g_clockBcd[1] + (g_clockBcd[2] << 8);
-		if ((g_tmNow >= g_tmChgStart && g_tmNow <= g_tmChgEnd)
-			|| (g_tmChgStart > g_tmChgEnd && (g_tmNow >= g_tmChgStart || g_tmNow <= g_tmChgEnd))) {
+		if (CE_CHG_ON && ((g_tmNow >= g_tmChgStart && g_tmNow <= g_tmChgEnd)
+			|| (g_tmChgStart > g_tmChgEnd && (g_tmNow >= g_tmChgStart || g_tmNow <= g_tmChgEnd)))) {
 			g_dspCmdMode = DSPCMD_CHARGE;
 			g_dspDischargePowerW = 0;
 			g_dspChargePowerW = g_tmChgPower;
-		} else if ((g_tmNow >= g_tmDisStart && g_tmNow <= g_tmDisEnd)
-			|| (g_tmDisStart > g_tmDisEnd && (g_tmNow >= g_tmDisStart || g_tmNow <= g_tmDisEnd))) {
+		} else if (CE_DIS_ON && ((g_tmNow >= g_tmDisStart && g_tmNow <= g_tmDisEnd)
+			|| (g_tmDisStart > g_tmDisEnd && (g_tmNow >= g_tmDisStart || g_tmNow <= g_tmDisEnd)))) {
 			g_dspCmdMode = DSPCMD_DISCHARGE;
 			g_dspDischargePowerW = g_tmDisPower;
 			g_dspChargePowerW = 0;

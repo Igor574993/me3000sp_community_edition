@@ -27,6 +27,7 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 | Work Mode Set | `g_storageMode` | 0x3E | 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving |
 | -> Time-of-use rules | `g_touSchedule` (4 x 36 B: From, To, SOC, Charge, Effective date, Weekday) | 0x1200 + 36n | |
 | -> Timing Mode | `g_timingCfg` (6 x 6 B) | 0x2010 + 2n | |
+| -> Timing Mode, Window ON/OFF (Community Edition) | `s_tmOn` (bit 0 charge, bit 1 discharge) | 0x3E40 (8 B record) | a window that is OFF is standby in its time |
 | -> Peak Shaving: Charge / Discharge Threshold | `g_peakShave` {u16 chargeThresh, dischargeThresh} | 0x130D (4 B) | 100..2500 W; then WorkMode_Set(4) |
 | Set ForceCharge Enable / Time | `g_forceChargeEn` (0x55 on, 0xAA off); `g_forceChargeTime` u16[4] (editor table `g_forceChargeTimeEdit`) | 0x13BB; time 0x2020.. | |
 | CTpv Scale Factor | `g_ctpvScale` (x100) | 0x130B | 1.00..5.00 |

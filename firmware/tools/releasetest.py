@@ -1,6 +1,6 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
-usage: releasetest.py IMAGE GROUP... [--jobs N]   groups: boot rs485 battery cells display update (or: all)
+usage: releasetest.py IMAGE GROUP... [--jobs N]   groups: boot rs485 battery cells display update timing (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the number of cores, at
 most 4); --jobs 1 runs them one after the other in this process.
@@ -19,6 +19,8 @@ test looks for, the test must see the fault there, else the test itself is worth
   display  the home screen while a cell protection or the pause holds; the pause in the Modbus replies
   update   the way to the boot loader: the update mark and the restart come in every case, without
            a key; the question "skip DSP update" only when it belongs there
+  timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
+           that is OFF is standby; Sofar's Modbus registers with a window OFF
 
 Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case has a limit of
 emulated time and the whole run one of wall-clock time (WALL seconds).
@@ -736,7 +738,191 @@ def update(image):
     check("no ARM file on the card: no update mark", not r["marks"], same_version(r))
 
 
-GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update}
+# ---------------------------------------------------------------------------------- timing
+DSPCMD_STANDBY, DSPCMD_DISCHARGE = 1, 2                          # include/me3k_enums.h
+
+
+def _sym(m, s):
+    return m.syms.addr(s)
+
+
+def _key(m, k, n=1):
+    for _ in range(n):
+        m.click(k)
+        run(m, 0.5)
+
+
+def _ok_fn(m):
+    """the OK handler of the selected menu line (MenuLine_t: ok first, 20 bytes)"""
+    return m.mem.read32(_sym(m, "g_menu") + 20 * m.mem.read8(_sym(m, "g_menuSel"))) & ~1
+
+
+def _go_line(m, fn, n=20):
+    """Down until the selected line opens fn"""
+    want = _sym(m, fn) & ~1
+    for _ in range(n):
+        if _ok_fn(m) == want:
+            return True
+        _key(m, "down")
+    return _ok_fn(m) == want
+
+
+def _screen(m):
+    return m.mem.read32(_sym(m, "g_curScreen")) & ~1
+
+
+def _tm(m):
+    """the six Timing values (start, end, power of charge, then discharge), ON/OFF bits, work mode"""
+    return ([m.mem.read16(_sym(m, "g_timingCfg") + 6 * i) for i in range(6)], m.mem.read8(_sym(m, "s_tmOn")),
+            m.mem.read8(_sym(m, "g_storageMode")))
+
+
+def _tm_open(m):
+    """home -> main menu -> Enter Setting -> Work Mode Set -> Timing Mode"""
+    _key(m, "back")
+    m.mem.write8(_sym(m, "g_menuSel"), 0)
+    _key(m, "ok")
+    found = _go_line(m, "Settings_OkWorkMode")
+    _key(m, "ok")
+    for _ in range(6):
+        sel = m.mem.read8(_sym(m, "g_menuSel"))
+        if sel == 2:
+            break
+        _key(m, "down" if sel < 2 else "up")
+    _key(m, "ok")
+    return found
+
+
+def _tm_value(m, digits):
+    """on a value line of a window: OK, the four digits (Up presses, wrapping as the editor does), OK each"""
+    _key(m, "ok")
+    for d in digits:
+        f, i = m.mem.read8(_sym(m, "g_menuSel")), m.mem.read8(_sym(m, "s_tmDigit"))
+        now = m.mem.read8(_sym(m, "s_tmDig") + i)
+        first = m.mem.read8(_sym(m, "s_tmDig"))
+        if f < 3:
+            mx = (2, 3 if first >= 2 else 9, 5, 9)[i]
+        else:
+            mx = 3 if i == 0 else (0 if first >= 3 else 9)
+        if (d - now) % (mx + 1):
+            _key(m, "up", (d - now) % (mx + 1))
+        _key(m, "ok")
+
+
+def _tm_save(m):
+    for _ in range(6):
+        if m.mem.read8(_sym(m, "g_menuSel")) == 4:
+            break
+        _key(m, "down")
+    _key(m, "ok")
+
+
+def timing(image):
+    """the Timing Mode menu of the Community Edition (gcc/port/ce_menu.c, CE_TimingMenu_Open)"""
+    ee, _, _ = base_eeprom(image)
+    m = machine(image, ee)
+    run(m, 20)
+    m.mem.write8(_sym(m, "maybe_g_nightlyJumpDone"), 1)          # Sofar's daily restart in standby: done today
+    menu, win = _sym(m, "CE_TmMenu") & ~1, _sym(m, "CE_TmWin") & ~1
+    check("Timing: Work Mode Set has the Timing Mode line", _tm_open(m))
+    check("Timing: a new inverter's windows (10:30 - 10:30) are refused when selected; the reason shows",
+          _tm(m)[2] == 0 and _screen(m) != menu, _tm(m))
+    _key(m, "ok")
+    check("Timing: OK opens the overview, not active", _screen(m) == menu)
+    _key(m, "ok")                                                # charge window
+    _key(m, "down")
+    _tm_value(m, [0, 5, 3, 0])                                   # Start 05:30
+    _key(m, "down")
+    _tm_value(m, [1, 4, 5, 9])                                   # End 14:59
+    _key(m, "down")
+    _tm_value(m, [1, 2, 3, 4])                                   # Power 1234
+    check("Timing: values are only edited, not stored, before Save", _tm(m)[0][0] == 0x1030
+          and m.mem.read16(_sym(m, "s_tmEdit")) == 0x0530, _tm(m))
+    _key(m, "up", 3)
+    _key(m, "ok")                                                # Window OFF
+    _tm_save(m)                                                  # refused: the discharge window is 10:30 - 10:30
+    _key(m, "ok")
+    check("Timing: Save refused because of the other window; OK opens it on the line to fix, entries kept",
+          _screen(m) == win and m.mem.read8(_sym(m, "s_tmWin")) == 1 and m.mem.read8(_sym(m, "g_menuSel")) == 2
+          and m.mem.read16(_sym(m, "s_tmEdit")) == 0x0530, (m.mem.read8(_sym(m, "s_tmWin")), m.mem.read8(_sym(m, "g_menuSel"))))
+    _key(m, "up")
+    _tm_value(m, [1, 5, 0, 0])                                   # Start 15:00 (back to back with 14:59)
+    _key(m, "down")
+    _tm_value(m, [1, 9, 4, 5])                                   # End 19:45
+    _key(m, "down")
+    _tm_value(m, [2, 5, 0, 0])                                   # Power 2500
+    _tm_save(m)
+    want = ([0x0530, 0x1459, 1234, 0x1500, 0x1945, 2500], 2, 2)
+    check("Timing: Save stores both windows and activates Timing mode", _tm(m) == want and _screen(m) == menu, _tm(m))
+    _key(m, "down")
+    _key(m, "ok")                                                # discharge window
+    _key(m, "ok")                                                # Window OFF ...
+    _key(m, "back")                                              # ... and Back: cancelled
+    check("Timing: Back drops the changes of a window", _tm(m) == want and _screen(m) == menu, _tm(m))
+    _key(m, "ok")
+    _key(m, "down", 3)                                           # Power
+    _key(m, "ok")
+    _key(m, "up")
+    _key(m, "ok")
+    _key(m, "back", 2)                                           # previous digit, then cancel the value
+    check("Timing: Back on the first digit cancels the value", m.mem.read16(_sym(m, "s_tmEdit") + 10) == 2500
+          and m.mem.read8(_sym(m, "s_tmDigit")) == 0xFF)
+    _key(m, "back")
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    check("Timing: EEPROM has the windows and the ON/OFF record (0x3E40) in both copies",
+          e[0x2010:0x201C] == e[0x6010:0x601C] == struct.pack("<6H", *want[0])
+          and e[0x3E40:0x3E48] == e[0x7E40:0x7E48] == bytes([0x43, 0x45, 2, 0x36, 0, 0, 0, 0x38]), (e[0x2010:0x201C].hex(), e[0x3E40:0x3E48].hex()))
+    # Community Extras -> Reboot Device: everything stays
+    for _ in range(4):                                           # overview -> Work Mode Set -> Enter Setting -> menu -> home
+        _key(m, "back")
+    run(m, 2)
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, "CE_Reboot_Ask", 12) and found
+    _key(m, "ok")
+    r0 = m.reboots
+    _key(m, "ok")
+    for _ in range(30):
+        run(m, 1)
+        if m.reboots > r0:
+            break
+    run(m, 30)
+    check("Timing: after Reboot Device the windows, ON/OFF and the work mode are unchanged",
+          found and m.reboots == r0 + 1 and _tm(m) == want, (found, m.reboots, _tm(m)))
+    # the energy manager: a window that is OFF is no window (standby), Sofar would discharge at its power
+    m.mem.write8(_sym(m, "maybe_g_nightlyJumpDone"), 1)
+    now = m.mem.read8(_sym(m, "g_clockBcd") + 2) << 8 | m.mem.read8(_sym(m, "g_clockBcd") + 1)
+    for i, v in enumerate([0x0100, 0x0200, 1000, now, 0x2359, 800]):
+        m.mem.write16(_sym(m, "g_timingCfg") + 6 * i, v)
+    m.mem.write8(_sym(m, "s_tmOn"), 3)
+    run(m, 65)
+    on = m.mem.read8(_sym(m, "g_dspCmdMode")), m.mem.read16(_sym(m, "g_dspDischargePowerW"))
+    m.mem.write8(_sym(m, "s_tmOn"), 1)
+    run(m, 65)
+    off = m.mem.read8(_sym(m, "g_dspCmdMode"))
+    check("Timing: in a discharge window that is ON the DSPs are told to discharge (800 W)", on == (DSPCMD_DISCHARGE, 800), on)
+    check("Timing: in a discharge window that is OFF the DSPs are told standby", off == DSPCMD_STANDBY, off)
+    # Modbus (Sofar's registers 0x1201..0x1206, 0x1200 = 2): overlapping windows refused, unless one is OFF
+    a = m.mem.read8(_sym(m, "g_modbusAddr"))
+
+    def wr(reg, val):
+        return raw(m, struct.pack(">BBHHBH", a, 0x10, reg, 1, 2, val))[1:3]
+    for reg, val in ((0x1201, 0x0600), (0x1202, 0x0F00), (0x1203, 0x0F00), (0x1204, 0x1100), (0x1205, 1000), (0x1206, 1000)):
+        wr(reg, val)
+    m.mem.write8(_sym(m, "s_tmOn"), 3)
+    refused = wr(0x1200, 2)
+    m.mem.write8(_sym(m, "s_tmOn"), 1)
+    accepted = wr(0x1200, 2)
+    check("Timing: Modbus work mode 2 with overlapping windows: refused (exception 3), as by Sofar", refused == b"\x90\x03", refused.hex())
+    check("Timing: ... accepted when the overlapping window is OFF", accepted[:1] == b"\x10", accepted.hex())
+    check("Timing: no unexpected restart", m.reboots == 1, m.reboots)
+
+
+GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update,
+          "timing": timing}
 
 
 def parallel(image, names, jobs):

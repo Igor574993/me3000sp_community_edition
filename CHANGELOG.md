@@ -3,6 +3,19 @@
 ## Unreleased
 
 ### Changed
+- **Timing Mode: a new menu.** Work Mode Set -> Timing Mode opens an overview of the charge and
+  the discharge window (ON/OFF, times, power, what the inverter does now) instead of Sofar's 24
+  digits in a row. A window opens with OK: Window ON/OFF, Start, End, Power (each edited digit by
+  digit on its own), Save; Back leaves without saving. The other window's times are shown. Selecting
+  Timing Mode makes it the work mode; if the saved windows are refused, the reason is shown and
+  saving a corrected window activates it. Sofar's overlap rule is kept (the end minute belongs
+  to the window); a refusal says how to fix it ("Start discharge at 15:01").
+- **Timing Mode: a window can be switched OFF.** In its time the inverter is in standby; the home
+  screen says "Timing: window is OFF". Sofar's only way was a power of 0 W, which keeps the power
+  stage running (about 60 W from the battery). A window that is OFF cannot overlap, also for
+  RS485 (work mode 2 through register 0x1200). The times and powers stay at Sofar's EEPROM place
+  and Modbus registers 0x1201 .. 0x1206; ON/OFF is a new record at 0x3E40 (both ON without it).
+
 - **Pylontech Protections: default Min cell voltage 3.155 V** (was 3.145 V). A battery was seen to
   switch itself off at 3.130 V; 3.145 V left only 15 mV, and the block needs three readings
   (about 3 s). Resume level accordingly 3.255 V. Only inverters that never saved the setting get
@@ -70,6 +83,9 @@
   trips and releases.
 
 ### For developers
+- **Release tests: group `timing`**: the Timing Mode menu driven by the keys (a refusal at
+  selection, editing, Save / Back, a Save refused because of the other window), the settings
+  after Reboot Device, a window that is OFF giving standby, Sofar's Modbus registers.
 - **[docs/rs485-modbus.md](docs/rs485-modbus.md)**: the whole RS485 Modbus protocol in one place (functions,
   registers 0x200..0x255 with Sofar's names, fault bits, settings registers, the passive mode and its
   replies), checked against Sofar's documents, with what the Community Edition does differently.

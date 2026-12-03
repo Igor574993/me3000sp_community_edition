@@ -74,6 +74,9 @@ Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Logic interface          Settings_OkLogicIf -> Menu_LogicInterface
    Auto Test                Menu_Settings_OkAutoTest -> Menu_AutoTest   (only for g_countryCode 1, 15, 23, 32)
    Work Mode Set            Settings_OkWorkMode -> Menu_WorkMode "Auto Mode"
+        (Community Edition: "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),
+         then the overview CE_TmMenu; OK on a window -> CE_TmWin: Window ON/OFF, Start, End, Power
+         (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used)
    CTpv Scale Factor        Settings_OkCtpvScale -> Menu_CtpvScale
    CT Direction             Menu_PasswordCtDir -> Menu_CtDirection
    Safety Param. Settings   Settings_OkSafetyParams [pw] -> (action)

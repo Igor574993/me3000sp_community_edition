@@ -3,6 +3,45 @@
 What is in the source on `main` and not yet in a release. Release 1.3: [what is new in 1.3](whats-new-1.3.md),
 [all changes](../CHANGELOG.md).
 
+## Timing Mode: a new menu, windows you can switch off
+
+*Enter Setting → Work Mode Set → Timing Mode* opens an overview of the two windows instead of
+Sofar's screen with all 24 digits in a row. Selecting it makes Timing the work mode.
+
+![Timing Mode overview](img/upcoming/timing_overview.png)
+
+The overview shows both windows with ON/OFF, times and power, and what the inverter does now.
+Up/Down chooses a window, OK opens it:
+
+![Discharge window](img/upcoming/timing_window.png)
+
+- **Window** ON/OFF: OK switches it. A window that is **OFF** is no window: in its time the
+  inverter is in standby. Sofar's only way to "switch off" a window was a power of 0 W, which keeps
+  the power stage running and still takes some 60 W from the battery.
+- **Start**, **End**, **Power**: OK edits only that value, digit by digit as before (Up/Down change
+  the digit, OK goes to the next, Back to the previous one; Back on the first digit cancels).
+
+  ![Editing the start time](img/upcoming/timing_digit.png)
+
+- **Save** stores the window. **Back** leaves the window without saving.
+- The line under the title shows the other window, so you can see which times to avoid.
+
+The rules are Sofar's: the end minute belongs to the window, so a charge window 06:00 - 15:00 and
+a discharge window from 15:00 overlap. Save then says so and how to fix it; OK goes back to the
+line to correct, with your entries kept:
+
+![Windows overlap](img/upcoming/timing_overlap.png)
+
+A window that is switched off cannot overlap. If the saved windows are refused when you select
+Timing Mode (a new inverter has 10:30 - 10:30 for both), the reason is shown and the overview opens
+"(not active)"; saving a corrected window activates Timing. While a window that is OFF keeps the
+inverter in standby, the home screen says so:
+
+![Home screen: window is OFF](img/upcoming/timing_home_off.png)
+
+The times and powers stay where Sofar keeps them, so the RS485 registers 0x1201 .. 0x1206 work as
+before. Going back to Sofar's firmware keeps them too; it only does not know about OFF.
+
 ## RS485: cell protections and Pause in the reply to passive-mode commands
 
 For RS485 clients that control the inverter in Passive mode (Sofar function 0x42, for example

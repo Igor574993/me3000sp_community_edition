@@ -274,6 +274,7 @@ extern const char *g_txtWorkMode[][10];
 extern u8 g_storageMode;
 extern void WorkMode_Back(void), WorkMode_ApplyAuto(void), WorkModeMenu_UpDown(void), TouEdit_Open(void);   /* 0x290A0 */
 extern void TimingEdit_Open(void), WorkMode_SelectPassive(void), Menu_PeakShaveThresh(void);
+extern void CE_TimingMenu_Open(void);
 void Menu_WorkMode(void);
 
 /* Work Mode Set: Auto / Time-of-use / Timing / Passive / Peak Shaving, cursor on the current mode */
@@ -293,7 +294,11 @@ void Menu_WorkMode(void)
 	g_menu[1].ok = TouEdit_Open;
 	g_menu[1].down = g_menu[1].up = WorkModeMenu_UpDown;
 	g_menu[2].back = WorkMode_Back;
+#ifndef __CC_ARM
+	g_menu[2].ok = CE_TimingMenu_Open;   /* Community Edition: overview and window editor (gcc/port/ce_menu.c) */
+#else
 	g_menu[2].ok = TimingEdit_Open;
+#endif
 	g_menu[2].down = g_menu[2].up = WorkModeMenu_UpDown;
 	g_menu[3].back = WorkMode_Back;
 	g_menu[3].ok = WorkMode_SelectPassive;
