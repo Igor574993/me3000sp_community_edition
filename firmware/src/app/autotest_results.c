@@ -20,10 +20,10 @@ void AutoTest_DrawDfltRslt(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t r
 }
 
 /* 0x3DC8C - read event record idx (1-based, 6 bytes) */
-void EventRec_Read(uint8_t idx, uint8_t *buf)
+void ClrProdLog_Read(uint8_t idx, uint8_t *buf)
 {
 	uint16_t a;
-	a = EeRec1082_Addr(0x1082 + 6 * (idx - 1));
+	a = ClrProdLog_Addr(0x1082 + 6 * (idx - 1));
 	Eeprom_Read(buf, a, 6);
 }
 
@@ -40,7 +40,7 @@ void AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t
 	AutoTest_DrawFreqLine(col, row, rslt, rfmt);
 }
 
-/* 0x40EBC: clone of EventRec_Read (tools/clonegen.py) */
+/* 0x40EBC: clone of ClrProdLog_Read (tools/clonegen.py) */
 void EventLogRec_Read(uint8_t idx, uint8_t *buf)
 {
 	uint16_t a;

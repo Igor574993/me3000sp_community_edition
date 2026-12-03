@@ -55,7 +55,7 @@ RE = Path(__file__).resolve().parent.parent
 ROOT = RE.parent
 REL = ROOT / "release"
 EMU_ATTEMPTS = 4
-# EEPROM bytes that hold the time: the clock, the date stamp, minute / second (rtc_clock.c, Ee57_Save)
+# EEPROM bytes that hold the time: the clock, the date stamp, minute / second (rtc_clock.c, LastDateStamp_Save)
 CLOCK_BYTES = {*range(0x50, 0x57), *range(0x4050, 0x4057), *range(0x57, 0x5E), *range(0x4057, 0x405E), 0x7FFC, 0x7FFD}
 MEM_MB = 4096                                                    # per started program, with its children
 # what gccloops lists and is fine: function -> why

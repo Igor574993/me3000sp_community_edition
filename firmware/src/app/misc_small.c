@@ -72,7 +72,7 @@ void BatType_CopyName(void)
 }
 
 /* 0x3A4C8 - checksum of the 16 bytes after g_eventLogState, saved at EEPROM 0x1000 */
-void EeRec1684_Save(void)
+void EventLogState_Save(void)
 {
 	g_eventLogState.sum = ByteSum_Plus1(&g_eventLogState.count, 16);
 	Eeprom_Write(&g_eventLogState.sum, 0x1000, 1);
@@ -128,10 +128,10 @@ int DspParam30_Write(uint8_t *p)
 }
 
 /* 0x3E47C - read the 6-byte record idx (1-based) at EEPROM 0x10C3 + 6 * (idx - 1) */
-void EeRec10C3_Read(uint8_t idx, uint8_t *dst)
+void ClrEventsLog_Read(uint8_t idx, uint8_t *dst)
 {
 	uint16_t a;
-	a = EeRec10C3_Addr(0x10C3 + (idx - 1) * 6);
+	a = ClrEventsLog_Addr(0x10C3 + (idx - 1) * 6);
 	Eeprom_Read(dst, a, 6);
 }
 
@@ -228,13 +228,13 @@ void Rtc_SetFromClock(void)
 }
 
 /* 0x3D33C - load the 7-byte BCD time stamp at EEPROM 0x57 (mirror 0x4057); both bad -> default */
-void Ee57Stamp_Load(void)
+void LastDateStamp_Load(void)
 {
 	Eeprom_Read(g_lastDateStamp, 0x57, 7);
 	if (BcdTime_Invalid(g_lastDateStamp)) {
 		Eeprom_Read(g_lastDateStamp, 0x4057, 7);
 		if (BcdTime_Invalid(g_lastDateStamp))
-			Ee57_Default();
+			LastDateStamp_Default();
 	}
 }
 

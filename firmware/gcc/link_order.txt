@@ -27,3 +27,5 @@ src/app/delay_loop.c             src/app/delay_1d0ce.c
 src/app/info_label_value.c       src/app/label_value_1d1dc.c
 src/app/power_page_standby.c     src/app/power_page_28c58.c
 src/app/menu_keys.c              src/app/menu_small.c
+src/app/info_lines_grid.c        src/app/info_200.c
+src/app/info_settings.c          src/app/info_20b.c

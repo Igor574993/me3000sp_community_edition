@@ -40,7 +40,7 @@ uint8_t BcdToBin2(uint8_t b)
 }
 
 /* 0x1AF68 - save 7 bytes to EEPROM 0x57 */
-void Ee57_Save(void)
+void LastDateStamp_Save(void)
 {
 	Eeprom_Write(g_lastDateStamp, 0x57, 7);
 	Eeprom_Write(g_lastDateStamp, 0x57 + 0x4000, 7);
@@ -111,22 +111,22 @@ uint8_t ByteSum_Plus1(const uint8_t *p, uint16_t n)
 	return s;
 }
 
-uint16_t EeRec1082_Addr(uint16_t v)
+uint16_t ClrProdLog_Addr(uint16_t v)
 {
-	if (g_eeRec107D.head < 10)
+	if (g_clrProdLog.head < 10)
 	{
-		v = v + g_eeRec107D.head * 6;
+		v = v + g_clrProdLog.head * 6;
 		if (v >= 0x10BEu)
 			v -= 60;
 	}
 	return v;
 }
 
-uint16_t EeRec10C3_Addr(uint16_t v)
+uint16_t ClrEventsLog_Addr(uint16_t v)
 {
-	if (g_eeRec10BE.head < 10)
+	if (g_clrEventsLog.head < 10)
 	{
-		v = v + g_eeRec10BE.head * 6;
+		v = v + g_clrEventsLog.head * 6;
 		if (v >= 0x10FFu)
 			v -= 60;
 	}

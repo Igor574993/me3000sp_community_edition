@@ -31,12 +31,12 @@ void Eeprom_WriteFwStamp(void)
 }
 
 /* 0x24F80 */
-void Nop_24f80(void)
+void SysInfo_PageHook(void)
 {
 }
 
 /* 0x24F84 - battery type 6 */
-void BatType_Default6(void)
+void BatType_Default(void)
 {
 	g_bms.type = BATTYPE_DEFAULT;
 	BatType_Save();
@@ -50,12 +50,12 @@ void Bms26_Default(void)
 }
 
 /* 0x24FAC */
-void Ee13A0_Clear(void)
+void ForceChargeState_Clear(void)
 {
 	maybe_g_forceChargeState[0] = 0;
 	maybe_g_forceChargeState[1] = 0;
 	maybe_g_forceChargeState[2] = 0;
-	Ee_Save13A0();
+	ForceChargeState_Save();
 }
 
 /* 0x24FC4 */
@@ -261,7 +261,7 @@ void ForceCharge_Request(void)
 	}
 	g_forceChargeReqNew = g_forceChargeDue;
 	if (g_forceChargeReqOld != g_forceChargeReqNew)
-		Ee_Save13BC();
+		ForceChargeDue_Save();
 	g_forceChargeReqOld = g_forceChargeReqNew;
 }
 #include <stdio.h>

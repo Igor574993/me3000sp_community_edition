@@ -58,7 +58,7 @@ void maybe_ExtWatchdog_Poll(void);
 int FwUpdate_Xmodem(void);
 
 /* ---- src/app/gen_simple.c ---- */
-void Nop_3997c(void);
+void SoftClock_HourHook(void);
 void Timer3_Jobs(void);
 void TIMER0_IRQHandler(void);
 
@@ -100,10 +100,10 @@ void Task09_Calendar(void *pdata);
 /* ---- src/app/irq_priv.c ---- */
 /* critical section: op 4, disable IRQ 1 (TIMER0), CONTROL = 1 */
 void Timer0Irq_DisablePriv(void);
-void Nop_1d1d8(void);
+void SysInfo_NoLine(void);
 
 /* ---- src/app/events_defaults.c ---- */
-void Nop_24f80(void);
+void SysInfo_PageHook(void);
 
 /* ---- src/app/sys_helpers.c ---- */
 /* uC/OS-II tick */

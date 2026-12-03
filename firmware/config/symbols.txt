@@ -86,12 +86,12 @@
 0x1A9B8 DecStrToInt code   # decimal digits, skips '.' and ' '
 0x1A9E4 HexCharsToNibbles code   # in place, g_unk_100053ee
 0x1AA1C AsciiToHexNibble code   # '0'..'F' -> 0..15
-0x1AA50 Ee_Save2C code
+0x1AA50 AutoTestCount_Save code
 0x1AA80 BatUpg_FlashApp code   # GTX5000S battery firmware update over CAN from 0:/ES3000firmware/GTX5000S_APP*.bin
 0x1AC38 BatUpg_FlashCore code   # GTX5000S battery firmware update over CAN from 0:/ES3000firmware/GTX5000S_CORE*.bin
 0x1AF0C Bcd_IncN code
 0x1AF52 BcdToBin2 code
-0x1AF68 Ee57_Save code
+0x1AF68 LastDateStamp_Save code
 0x1AF88 MemCmp code   # (a, b, n): 0 if equal
 0x1AFBE MemCopy16 code   # byte copy, 16-bit count
 0x1AFD6 MemCopyHalf code
@@ -119,8 +119,8 @@
 0x1B7C8 BcdTime_ToTimeT code
 0x1B7EE ByteSum_Neg code
 0x1B814 ByteSum_Plus1 code
-0x1B830 EeRec1082_Addr code   # EEPROM address of record idx at 0x1082 (ring index g_eeRec107D.val)
-0x1B85C EeRec10C3_Addr code   # EEPROM address of record idx at 0x10C3 (ring index g_eeRec10BE.val)
+0x1B830 ClrProdLog_Addr code   # EEPROM address of record idx at 0x1082 (ring index g_clrProdLog.val)
+0x1B85C ClrEventsLog_Addr code   # EEPROM address of record idx at 0x10C3 (ring index g_clrEventsLog.val)
 0x1B888 EventRec_Addr code   # EEPROM address of event record i (ring head g_eventRingHead)
 0x1B8B4 EventRec_Offset code   # byte offset of event record idx in the 100-entry ring: ((idx + head) % 100) * 8
 0x1B8D4 YearRec_Addr code   # EEPROM address of a yearly record, shifted by the ring index
@@ -144,7 +144,7 @@
 0x1C1D4 ByteSum code
 0x1C1F0 BcdTime_Invalid code
 0x1C23C Inv_NotRunning code   # 0 when the inverter state is 2 or 4
-0x1C258 Ee57_Default code
+0x1C258 LastDateStamp_Default code
 0x1C274 EnergyTotalB_Clear code
 0x1C288 EnergyTotalBBase_Clear code
 0x1C29C EnergyTotalC_Clear code
@@ -152,14 +152,14 @@
 0x1C2C4 EnergyStats_ClearAll code
 0x1C3AC Energy_ClearAll code   # "ClearProd": all energy history and totals
 0x1C408 RunTime_Clear code
-0x1C420 EeRec1695_Clear code   # clear the record at EEPROM 0x107D
+0x1C420 ClrProdLog_Clear code   # clear the record at EEPROM 0x107D
 0x1C444 Energy_ClearMonth code   # clear the daily values of this month (RAM + EEPROM 0xD0)
 0x1C48C likely_PvEnergyTotal_Clear code
 0x1C4A0 likely_PvEnergyTotalBase_Clear code
 0x1C4B4 maybe_PvEnergyTodaySaved_Clear code
-0x1C4DC EeRec107D_Load code
+0x1C4DC ClrProdLog_Load code
 0x1C52C Energy_ClearYear code   # clear the monthly values of this year
-0x1C57C RunTime69_Clear code
+0x1C57C ChargeTime_Clear code
 0x1C594 EnergyDate_SetToday code   # stamp the energy history date (g_runClock[0..1]) with today, clear [2..4]
 0x1C5BC Energy_ClearToday code   # clear the hourly values of today (RAM + EEPROM 0xA0)
 0x1C610 Energy_ClearYears code   # clear the yearly values (EEPROM 0x13E..)
@@ -176,7 +176,7 @@
 0x1D0EC Info_DrawBattCycles code
 0x1D184 Timer0Irq_DisablePriv code
 0x1D1BC LCD_FillRow13 code   # glyph 13 over 30 columns of a row
-0x1D1D8 Nop_1d1d8 code   # empty function
+0x1D1D8 SysInfo_NoLine code   # empty function
 0x1D1DC Info_LabelValue code   # "label:" on row 2n-1, the value right-aligned below
 0x1D26C Status_DrawIcons code
 0x1D334 AutoTest_DrawRunning code   # auto test running screen
@@ -275,8 +275,8 @@
 0x2279C Meter_SetProtocol code
 0x22848 Timer0Irq_EnablePriv code
 0x22880 Pcc_Process code
-0x230E0 EeRec10BE_Clear code   # clear the record at EEPROM 0x10BE
-0x2310C EeRec10BE_Load code
+0x230E0 ClrEventsLog_Clear code   # clear the record at EEPROM 0x10BE
+0x2310C ClrEventsLog_Load code
 0x2315C EventRec_Clear code
 0x231E0 EventRec_Load code
 0x232A8 Event_Log code
@@ -308,7 +308,7 @@
 0x2486C ForceCharge_WindowLong code
 0x24910 BcdTime_CopyNoWday code
 0x24944 BatCan_PollStep code
-0x24B60 Pcc_Save13FE code   # save the PCC block (0x50 bytes) to EEPROM 0x13FE
+0x24B60 PccCfg_Save code   # save the PCC block (0x50 bytes) to EEPROM 0x13FE
 0x24B90 Bcd_DaysInMonth code   # (year, month) BCD days in the month
 0x24BB4 HexNibbleToAscii code   # 0..15 -> '0'..'F'
 0x24BC4 I2C0_IRQHandler code
@@ -322,36 +322,36 @@
 0x24F08 I2C_Stop code   # NXP lpc17xx_i2c.c (static)
 0x24F20 I2C_getNum code   # NXP lpc17xx_i2c.c (static)
 0x24F54 Eeprom_WriteFwStamp code   # writes the 8-byte stamp P0165195 to EEPROM 0x0000
-0x24F80 Nop_24f80 code   # empty function
-0x24F84 BatType_Default6 code
+0x24F80 SysInfo_PageHook code   # empty function
+0x24F84 BatType_Default code
 0x24F98 Bms26_Default code   # g_bms.f26 = 1 (saved with ModbusAddr_Save)
-0x24FAC Ee13A0_Clear code
+0x24FAC ForceChargeState_Clear code
 0x24FC4 CtCalib_Default code
 0x24FD8 CtDirection_Default code
 0x24FEC AntiReflux_Default code
 0x2502C CountryCode_Default code
 0x25040 LogicIf_Default code
 0x250F4 WorkMode_Set code
-0x25244 Ee_Default2A code
+0x25244 SofarFc44Value_Default code
 0x25258 EnergyCalib_Default code   # all 8 to 100, save
 0x25278 ForceChargeEn_Default code
-0x2528C Ee_Default2E code
+0x2528C SofarFc47Value_Default code
 0x252A0 ModbusAddr_Default code
 0x252B4 PfTime_Default code   # g_pfTime = 0, save
 0x252C8 CtpvScale_Default code
-0x252DC Bms34_Default code
+0x252DC AhChoice_Default code
 0x252F0 Cmd104Value_Default code
 0x25304 QvTime_Default code
-0x25318 Ee33_DefaultAll code   # EEPROM defaults (block incl. 0x33)
-0x2533C Ee_Default33 code
+0x25318 Rs485Cfg_Default code   # EEPROM defaults (block incl. 0x33)
+0x2533C WizardDone_Default code
 0x25350 PeakShave_Default code
 0x25364 Pcc_ResetRam code   # PCC state defaults in RAM, not saved
 0x253DC Pcc_SaveAll code   # saves every g_pccCfg field
 0x254B4 Msg_SysInit code   # system init message
 0x254DC LCD_Reset code
-0x2550C Ee_Default130A code
-0x25520 Ee_Default13A0 code
-0x25534 Ee_Default2B code
+0x2550C DailyRestartDone_Default code
+0x25520 ForceChargeDue_Default code
+0x25534 SofarFc46Value_Default code
 0x25548 LCD_InitController code
 0x25690 Language_Default code
 0x256A4 Ee16_Default code   # EEPROM 0x16 default "V100"
@@ -594,16 +594,16 @@
 0x393CC OS_Sched code
 0x3944C OS_TCBInit code   # OS_NO_MORE_TCB 0x46
 0x395E0 Energy_Update code
-0x3997C Nop_3997c code   # empty function
+0x3997C SoftClock_HourHook code   # empty function
 0x39980 Task09_MinuteJobs code
 0x39B7C EnergyStats_ResetBlk2 code   # EEPROM 0x2250
 0x39BF0 Timer3_Jobs code   # TIMER3 tick: watchdog, external watchdog, boot jumps
 0x39C04 Task09_PeriodicJobs code   # Task09 worker: RS485 reply flush, BMS polling per g_batteryType, ...
 0x3A324 EnergyStats_ResetBlk1 code   # EEPROM 0x2228
 0x3A394 EnergyStats_NewYear code
-0x3A480 EeRec1695_Save code
-0x3A4A4 EeRec10BE_Save code
-0x3A4C8 EeRec1684_Save code
+0x3A480 ClrProdLog_Save code
+0x3A4A4 ClrEventsLog_Save code
+0x3A4C8 EventLogState_Save code
 0x3A4EC RunTime_Tick code
 0x3A524 RunTime_Save code
 0x3A568 Pylon_FrameChecksum code   # two's complement of the ASCII byte sum (spec CHKSUM)
@@ -614,8 +614,8 @@
 0x3A620 EnergyMode_PassiveApply code
 0x3A6D0 Sofar_ExecPassiveCmd code   # cmds 0x100..0x10D (standby/discharge/charge/auto...), 0x10E/0x116 limit +-3000 W, 0x2201 heartbeat
 0x3AC5C DailyRestart_Check code   # Sofar's daily restart: once a day, outside 00:00..00:04, state 0/6/7 -> jump to the boot loader (CE: a task saves first, CE_DailyRestart_*)
-0x3AD20 RunTime69_Tick code   # clone of RunTime_Tick
-0x3AD58 RunTime69_Save code   # save g_runTime69 to EEPROM 0x69 (clone of RunTime_Save)
+0x3AD20 ChargeTime_Tick code   # clone of RunTime_Tick
+0x3AD58 ChargeTime_Save code   # save g_chargeTime to EEPROM 0x69 (clone of RunTime_Save)
 0x3AD9C RunClock_TickSecond code
 0x3ADD4 RunClock_Save code
 0x3AE14 SofarCan_RxCluster code
@@ -628,18 +628,18 @@
 0x3CFB4 ILink_Req83 code
 0x3D1F4 BatCan_Send606 code
 0x3D254 Bms26_Load code   # EEPROM 0x30 -> g_bms+0x26, <= 31 else 1 (saved with ModbusAddr_Save: firmware slip)
-0x3D298 BatType_Load code   # EEPROM 0x31 -> g_bms.type (u16, <= 6 else 6); read error -> BatType_Default6
+0x3D298 BatType_Load code   # EEPROM 0x31 -> g_bms.type (u16, <= 6 else 6); read error -> BatType_Default
 0x3D2E4 BatType_Set code
 0x3D318 BatType_CopyName code
-0x3D33C Ee57Stamp_Load code
-0x3D370 Ee_Load13A0 code
+0x3D33C LastDateStamp_Load code
+0x3D370 ForceChargeState_Load code
 0x3D3D0 CtCalib_Load code
 0x3D460 CtDirection_Load code   # EEPROM 0x1311, <= 1 else 0
 0x3D49C AntiReflux_Load code
-0x3D71C Ee19B_Load code
+0x3D71C EnergyTotalB_Load code
 0x3D764 EnergyTotalBBase_Load code   # EEPROM 0x19F
 0x3D7AC StorageCfg_Load code
-0x3DC8C EventRec_Read code
+0x3DC8C ClrProdLog_Read code
 0x3DCB4 CountryCode_Load code   # EEPROM 0x28, <= 129 else 0
 0x3DCEC LogicIf_Load code   # EEPROM 0x3A, 0x55/0xAA else 0xAA
 0x3DD34 Pylon_LinkTest code
@@ -648,28 +648,28 @@
 0x3DE34 EpsChangeoverTime_Load code   # EEPROM 0x38, <= 600 else 5
 0x3DE88 EpsMode_Load code   # EEPROM 0x35, 0x55/0xAA else EpsMode_Default
 0x3DECC Rs485_SendReadRegs code   # Modbus master FC3 on UART3
-0x3DF48 Ee_Load2A code   # EEPROM 0x2A, 10..15 else 10
+0x3DF48 SofarFc44Value_Load code   # EEPROM 0x2A, 10..15 else 10
 0x3DF90 EnergyCalib_Load code
 0x3DFF4 Energy_Load code   # loads g_energyStats from EEPROM 0x2200 + 40n
-0x3E47C EeRec10C3_Read code
+0x3E47C ClrEventsLog_Read code
 0x3E4A4 ForceChargeEn_Load code   # EEPROM 0x13BB, 0x55/0xAA else ForceChargeEn_Default
 0x3E4E8 File_ReadAll code
 0x3E520 Pcc_LoadAll code   # loads every g_pccCfg field (EEPROM 0x13BD..0x13FE, mirror +0x4000)
 0x3EDFC ILink_Exchange code   # one data exchange with the DSP over the internal link
 0x3FFA4 Ee_Load16 code   # EEPROM 0x16 (4 bytes), read error -> Ee16_Default
-0x3FFCC Ee_Load2E code
+0x3FFCC SofarFc47Value_Load code
 0x40024 ModbusAddr_Load code   # EEPROM 0x29, <= 99 else 1
-0x4005C Ee6D_Load code
+0x4005C RunTime_Load code
 0x400A4 PfTime_Load code   # EEPROM 0x3B, <= 1000 else 0
 0x400EC CtpvScale_Load code
-0x4015C Bms34_Load code   # EEPROM 0x49 -> g_bms+0x34 (<= 2 else 0); read error -> Bms34_Default
+0x4015C AhChoice_Load code   # EEPROM 0x49 -> g_bms+0x34 (<= 2 else 0); read error -> AhChoice_Default
 0x401A8 Cmd104Value_Load code   # EEPROM 0x1398, read error -> Cmd104Value_Default
 0x401D0 Energy_LoadDaily code
 0x40234 likely_PvEnergyTotal_Load code   # load likely_g_pvEnergyTotal from EEPROM 0x18F
 0x4027C likely_PvEnergyTotalBase_Load code   # EEPROM 0x193
 0x402C4 maybe_PvEnergyTodaySaved_Load code   # EEPROM 0x197
 0x4030C Energy_LoadMonthly code
-0x40388 RunTime69_Load code   # load g_runTime69 from EEPROM 0x69
+0x40388 ChargeTime_Load code   # load g_chargeTime from EEPROM 0x69
 0x403D0 RunClock_Load code
 0x40410 Energy_LoadHourly code
 0x40490 Energy_LoadYearly code
@@ -679,10 +679,10 @@
 0x40B58 Uart1_GetByte code
 0x40BB4 Uart3_GetByte code
 0x40C10 Fc38Block_Load code   # EEPROM 0xB00 len, 0xB01 data
-0x40C6C Ee27_Load code
+0x40C6C SofarFc36Value_Load code
 0x40CA8 Rs485Cfg_Load code
 0x40D40 ProductSN_Load code
-0x40D80 Ee_Load33 code   # EEPROM 0x33, 0/0x55 else 0
+0x40D80 WizardDone_Load code   # EEPROM 0x33, 0/0x55 else 0
 0x40DC4 PeakShave_Load code
 0x40E10 Modbus_Fn10_Handler code   # FC 0x10 (standard: write multiple registers; not analysed)
 0x40EBC EventLogRec_Read code
@@ -694,9 +694,9 @@
 0x417AC DeviceInfo_Fill code   # 32-byte info block
 0x41840 Modbus_Fn04_Handler code   # FC 0x04 (second port only)
 0x419EC Sofar_Fn60_Handler code
-0x41AB0 Ee_Load130A code   # EEPROM 0x130A, <= 1 else 1
-0x41AEC Ee_Load13BC code   # EEPROM 0x13BC, 0/1 else Ee_Default13A0
-0x41B2C Ee_Load2B code   # EEPROM 0x2B, <= 7 else 0
+0x41AB0 DailyRestartDone_Load code   # EEPROM 0x130A, <= 1 else 1
+0x41AEC ForceChargeDue_Load code   # EEPROM 0x13BC, 0/1 else ForceChargeDue_Default
+0x41B2C SofarFc46Value_Load code   # EEPROM 0x2B, <= 7 else 0
 0x41B64 Language_Load code   # EEPROM 0x1A, < 10 else 1 (English)
 0x427D4 Energy_ShiftYears code
 0x427F8 Fc38Block_Default code
@@ -748,20 +748,20 @@
 0x497DC SPI_InitLegacy code   # legacy SPI block pins + SPCCR/SPCR (SD actually runs on SSP0)
 0x49818 SPI_SetSpeed code   # SSP0 CPSR by speed index 0..4 = 2, 4, 8, 16, 250 (also writes SPI SPCCR = 0xFE)
 0x49860 BatType_Save code   # writes g_bms type (u16) to EEPROM 0x31/0x4031 when it differs
-0x498F4 Ee_Save13A0 code   # EEPROM 0x13A0 (6 bytes, g_unk_2007c16c)
+0x498F4 ForceChargeState_Save code   # EEPROM 0x13A0 (6 bytes, g_unk_2007c16c)
 0x49914 CtCalib_Save code   # EEPROM 0x13B1
 0x49948 CtDirection_Save code   # EEPROM 0x1311
 0x49968 AntiReflux_SaveAll code   # saves EEPROM 0x1301..0x1307 (reflux power/enable, hard reflux, meter control)
-0x49A1C EventCount_Add code
+0x49A1C ClrProdLog_Add code
 0x49A7C CountryCode_Save code   # EEPROM 0x28
 0x49A9C LogicIf_Save code   # EEPROM 0x3A
 0x49ABC EpsChangeoverTime_Save code   # EEPROM 0x38
 0x49AEC EpsMode_Save code   # EEPROM 0x35
 0x49B0C StorageMode_SaveIfChanged code   # save g_storageMode to EEPROM 0x3E when it changed, then EnergyMode_Run
-0x49B4C Ee_Save2A code   # EEPROM 0x2A (g_unk_2007c0eb)
+0x49B4C SofarFc44Value_Save code   # EEPROM 0x2A (g_unk_2007c0eb)
 0x49B6C EnergyCalib_Save code   # EEPROM 0x13B3 (8 bytes)
 0x49B8C EnergyStats_StampAll code
-0x49C8C EeRec10BE_Count code   # clone of EventCount_Add
+0x49C8C ClrEventsLog_Add code   # clone of ClrProdLog_Add
 0x49CEC EventLog_Add code
 0x49D6C ForceChargeEn_Save code   # EEPROM 0x13BB
 0x49D8C Pcc_Save49 code   # g_pccCfg+0x49 -> EEPROM 0x13C8
@@ -786,23 +786,23 @@
 0x4A578 Pcc_SaveProtectTime code   # g_pccCfg+6 -> EEPROM 0x13C6
 0x4A5A8 EnergyLog_Tick code
 0x4AA18 CountryValid_Save code   # g_countryValid = 0xA5, EEPROM 0x37
-0x4AA3C Ee_Save2E code   # EEPROM 0x2E (g_unk_2007c0f6, u16)
+0x4AA3C SofarFc47Value_Save code   # EEPROM 0x2E (g_unk_2007c0f6, u16)
 0x4AA6C ModbusAddr_Save code   # EEPROM 0x29 (+0x4029)
 0x4AA8C PfTime_Save code   # EEPROM 0x3B
 0x4AABC CtpvScale_Save code   # EEPROM 0x130B
-0x4AAF0 Bms34_Save code   # g_bms+0x34 -> EEPROM 0x49, write if changed
+0x4AAF0 AhChoice_Save code   # g_bms+0x34 -> EEPROM 0x49, write if changed
 0x4ABA0 Energy_SaveYear code   # EEPROM 0x13F+4*(year-1)
-0x4ABF0 EeRec13F_Save code
+0x4ABF0 YearRec_Save code
 0x4AC24 EeRing_StepBack code
 0x4AC5C QvTime_Save code   # EEPROM 0x3D
-0x4AC7C EeB00_Save code
-0x4ACBC Ee_Save27 code   # EEPROM 0x27 (g_unk_2007c0a3)
+0x4AC7C Fc38Block_Save code
+0x4ACBC SofarFc36Value_Save code   # EEPROM 0x27 (g_unk_2007c0a3)
 0x4ACDC Rs485Cfg_Save code   # EEPROM 0x1380 (+0x5380), 12 bytes
-0x4ACFC Ee_Save33 code   # EEPROM 0x33 (g_unk_2007c0f8)
+0x4ACFC WizardDone_Save code   # EEPROM 0x33 (g_unk_2007c0f8)
 0x4AD1C PeakShave_Save code   # EEPROM 0x130D (4 bytes)
-0x4AD3C Ee_Save130A code   # EEPROM 0x130A (g_unk_2007c152)
-0x4AD5C Ee_Save13BC code   # EEPROM 0x13BC (g_unk_2007c17e)
-0x4AD7C Ee_Save2B code   # EEPROM 0x2B (g_unk_2007c0ec)
+0x4AD3C DailyRestartDone_Save code   # EEPROM 0x130A (g_unk_2007c152)
+0x4AD5C ForceChargeDue_Save code   # EEPROM 0x13BC (g_unk_2007c17e)
+0x4AD7C SofarFc46Value_Save code   # EEPROM 0x2B (g_unk_2007c0ec)
 0x4AD9C Language_Save code   # writes g_language to EEPROM 0x1A and 0x401A
 0x4ADBC ILink_Hello code
 0x4B0EC ProductSN_Default code   # default product serial number
@@ -904,7 +904,7 @@
 0x4FCD0 maybe_ExtWatchdog_Poll code   # P2.2 stuck for 720 calls -> P3.26 low pulse
 0x4FDBC Uart0_SendAt code   # send "AT+..." on UART0
 0x4FDF4 EnergyMode_Run code   # per-storage-mode dispatcher (clears state on change to mode 0)
-0x4FEA4 Ee19B_Save code
+0x4FEA4 EnergyTotalB_Save code
 0x4FEEC EnergyTotalBBase_Save code   # EEPROM 0x19F
 0x4FF34 EnergyTotalC_Save code   # EEPROM 0x1A3
 0x4FF7C EnergyTotalCBase_Save code   # EEPROM 0x1A7
@@ -1602,8 +1602,8 @@
 0x2007CDC8 g_txtHardRefluxPower data   # text table: Hard Reflux Power
 0x2007C0B4 g_lastDateStamp data   # BCD date/time of the last day roll-over, EEPROM 0x57
 0x10001684 g_eventLogState data   # event log EEPROM state {sum, val (ring index), time, ...}
-0x10001695 g_eeRec107D data   # EEPROM record ring state at 0x107D {sum, val, ...}
-0x100016A0 g_eeRec10BE data   # EEPROM record ring state at 0x10BE {sum, val, ...}
+0x10001695 g_clrProdLog data   # 'clear production data' log: checksum, ring slot, BCD count, time stamp (EEPROM 0x107D, ring 0x1082)
+0x100016A0 g_clrEventsLog data   # 'clear events' log, the same (EEPROM 0x10BE, ring 0x10C3)
 0x2007C35C g_eventRingHead data   # first record of the event ring (0..99)
 0x5A111 g_dowMonthOffset data   # const u8[] day-of-week month offsets
 0x100003FC g_eventRecCount data   # number of valid event records
@@ -1614,7 +1614,7 @@
 0x6365F k_txtStartAutoTest data   # "Start AutoTest..."
 0x62217 k_defaultLastDate data   # default for EEPROM 0x57
 0x10000FB4 g_energyStatsAtStart data   # g_energyStats values at the start of the delta period
-0x2007C0D0 g_runTime6D data   # run-time counter in g_runClock+0xE (EEPROM 0x6D)
+0x2007C0D0 g_runTime data   # running time (EEPROM 0x6D)
 0x2007C118 likely_g_pvEnergyTotalPrev data   # previous total, used for the 50-unit jump check at start-up
 0x2007C11C g_energyTotalB data   # 32-bit total of the daily counter at status +0x52, EEPROM 0x19B
 0x2007C120 g_energyTotalBPrev data   # previous g_energyTotalB (start-up jump check)
@@ -1626,7 +1626,7 @@
 0x10000EF6 g_energyDaily data   # u16[31]
 0x10000F34 g_energyMonthly data   # u32[12]
 0x10000F64 g_energyYearly data   # u32[20]
-0x2007C0C8 g_runTime69 data   # run-time counter in g_runClock+6 (EEPROM 0x69)
+0x2007C0C8 g_chargeTime data   # time in the state Charge (EEPROM 0x69), Modbus 0x244/0x245
 0x2007C0D8 g_countryUnlockMin data   # country setting unlocked for this many minutes (1440 after "Function To Set Country"); EEPROM 0x71
 0x2007C114 likely_g_pvEnergyTotal data   # total PV energy (Modbus block 0x6003), EEPROM 0x18F; = today + g_pvEnergyTotalBase
 0x2007C12C likely_g_pvEnergyHoursSum data   # sum of today's hourly PV values
@@ -1720,8 +1720,8 @@
 0x2007C0A4 g_fc38Len data   # length of the FC 0x38 data block, EEPROM 0xB00
 0x100014CC g_dspTripFlags data   # trip flags from the DSP (events: second flag of Event_Raise)
 0x100015EC g_bmsAlarmMask data   # second flag set for the BMS events (Event_Raise)
-0x2007C168 g_eventMask168 data   # second flag set for the derating events
-0x2007C16A g_eventMask16A data   # second flag set for the communication events
+0x2007C168 g_alertsLogged data   # g_invStatus.alerts at the last event scan
+0x2007C16A g_armFaultsLogged data   # g_invStatus.armFaults at the last event scan
 0x62E8C k_batTypes data   # battery types {code, name}
 0x62D74 k_txtDspM data   # "DSPM"
 0x62D79 k_txtDspS data   # "DSPS"

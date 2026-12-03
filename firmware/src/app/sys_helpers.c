@@ -34,11 +34,11 @@ void SysTick_Handler(void)
 	OSIntExit();
 }
 
-/* 0x4F958 - copy the clock, then Ee57_Save */
+/* 0x4F958 - copy the clock, then LastDateStamp_Save */
 void LastDateStamp_SetNow(void)
 {
 	*(BcdClock_t *)g_lastDateStamp = *(BcdClock_t *)g_clockBcd;
-	Ee57_Save();
+	LastDateStamp_Save();
 }
 
 /* 0x4FDBC - send "AT+\r\n" on UART0 */

@@ -404,7 +404,7 @@ uint8_t ILink_Exchange(void)
 			Energy_LoadHourly();
 			likely_PvEnergyTotal_Load();
 			likely_PvEnergyTotalBase_Load();
-			Ee19B_Load();
+			EnergyTotalB_Load();
 			EnergyTotalBBase_Load();
 			EnergyTotalC_Load();
 			EnergyTotalCBase_Load();
@@ -420,7 +420,7 @@ uint8_t ILink_Exchange(void)
 				Energy_ClearToday();
 				g_invStatus.pvToday = tmp;
 			}
-			Ee19B_Load();
+			EnergyTotalB_Load();
 			if (g_invStatus.todayB > 100) {
 				EnergyTotalBBase_Load();
 			} else {
@@ -459,7 +459,7 @@ uint8_t ILink_Exchange(void)
 			g_energyTotalBPrev = 50;
 		}
 		g_energyTotalB = e;
-		Ee19B_Save();
+		EnergyTotalB_Save();
 		g_energyTotalCPrev = g_energyTotalC;
 		e = g_invStatus.todayC + g_energyTotalCBase;
 		if (g_energyTotalCPrev > 50) {

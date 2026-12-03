@@ -104,16 +104,16 @@ uint8_t Inv_NotRunning(void)
 }
 
 /* 0x1C258 - default for EEPROM 0x57 */
-void Ee57_Default(void)
+void LastDateStamp_Default(void)
 {
 	MemCopy16(g_lastDateStamp, k_defaultLastDate, 7);
-	Ee57_Save();
+	LastDateStamp_Save();
 }
 
 void EnergyTotalB_Clear(void)
 {
 	g_energyTotalB = 0;
-	Ee19B_Save();
+	EnergyTotalB_Save();
 }
 
 void EnergyTotalBBase_Clear(void)
@@ -184,13 +184,13 @@ void Energy_ClearAll(void)
 /* 0x1C408 */
 void RunTime_Clear(void)
 {
-	g_runTime6D.sec = 0;
-	g_runTime6D.min = 0;
-	g_runTime6D.hours = 0;
+	g_runTime.sec = 0;
+	g_runTime.min = 0;
+	g_runTime.hours = 0;
 	RunTime_Save();
 }
 
-/* 0x3A5F0: clone of Ee57_Default (tools/clonegen.py) */
+/* 0x3A5F0: clone of LastDateStamp_Default (tools/clonegen.py) */
 void UserPassword_Default(void)
 {
 	MemCopy16(g_userPassword, k_defaultUserPassword, 0x4);
@@ -200,15 +200,15 @@ void UserPassword_Default(void)
 /* 0x3A4EC - run time: seconds / minutes / counter */
 void RunTime_Tick(void)
 {
-	g_runTime6D.sec++;
-	if (g_runTime6D.sec == 60)
+	g_runTime.sec++;
+	if (g_runTime.sec == 60)
 	{
-		g_runTime6D.sec = 0;
-		g_runTime6D.min++;
-		if (g_runTime6D.min == 60)
+		g_runTime.sec = 0;
+		g_runTime.min++;
+		if (g_runTime.min == 60)
 		{
-			g_runTime6D.min = 0;
-			g_runTime6D.hours++;
+			g_runTime.min = 0;
+			g_runTime.hours++;
 		}
 	}
 }
@@ -217,37 +217,37 @@ void RunTime_Tick(void)
 void RunTime_Save(void)
 {
 	uint8_t b[4];
-	b[0] = g_runTime6D.min;
-	b[1] = g_runTime6D.hours;
-	b[2] = g_runTime6D.hours >> 8;
-	b[3] = g_runTime6D.hours >> 16;
+	b[0] = g_runTime.min;
+	b[1] = g_runTime.hours;
+	b[2] = g_runTime.hours >> 8;
+	b[3] = g_runTime.hours >> 16;
 	Eeprom_Write(b, 0x6D, 4);
 	Eeprom_Write(b, 0x6D + 0x4000, 4);
 }
 /* 0x3AD20: clone of RunTime_Tick (tools/clonegen.py) */
-void RunTime69_Tick(void)
+void ChargeTime_Tick(void)
 {
-	g_runTime69.sec++;
-	if (g_runTime69.sec == 60)
+	g_chargeTime.sec++;
+	if (g_chargeTime.sec == 60)
 	{
-		g_runTime69.sec = 0;
-		g_runTime69.min++;
-		if (g_runTime69.min == 60)
+		g_chargeTime.sec = 0;
+		g_chargeTime.min++;
+		if (g_chargeTime.min == 60)
 		{
-			g_runTime69.min = 0;
-			g_runTime69.hours++;
+			g_chargeTime.min = 0;
+			g_chargeTime.hours++;
 		}
 	}
 }
 
 /* 0x3AD58: clone of RunTime_Save (tools/clonegen.py) */
-void RunTime69_Save(void)
+void ChargeTime_Save(void)
 {
 	uint8_t b[4];
-	b[0] = g_runTime69.min;
-	b[1] = g_runTime69.hours;
-	b[2] = g_runTime69.hours >> 8;
-	b[3] = g_runTime69.hours >> 16;
+	b[0] = g_chargeTime.min;
+	b[1] = g_chargeTime.hours;
+	b[2] = g_chargeTime.hours >> 8;
+	b[3] = g_chargeTime.hours >> 16;
 	Eeprom_Write(b, 0x69, 4);
 	Eeprom_Write(b, 0x69 + 0x4000, 4);
 }

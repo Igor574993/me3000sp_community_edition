@@ -1,5 +1,5 @@
-/* Information screen helpers 0x201E0..0x20367: power values through the number editor,
- * country name and EPS mode text. */
+/* Home screen value lines 0x201E0..0x20AFF: PV, load and grid power, grid voltage, current and
+ * frequency, EPS voltage; the country name and the EPS mode text. */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>

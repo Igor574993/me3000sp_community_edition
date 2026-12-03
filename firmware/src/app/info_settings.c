@@ -1,4 +1,5 @@
-/* Menu / information text helpers 0x20B34..0x20FFF. */
+/* Setting lines and messages 0x20B34..0x20FFF: versions, PF / QV time, CTpv scale, power factor;
+ * the password, success and failure messages. */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>

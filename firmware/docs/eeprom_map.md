@@ -5,16 +5,16 @@
 | 0x0016 | 4 | &g_versionEe16 | m | Ee_Load16 | Ee16_Save |  |
 | 0x001A | 1 | &g_language | m | Language_Load | Language_Save | English |
 | 0x0023 | 4 | &g_userPassword | m | UserPassword_Load | UserPassword_Save |  |
-| 0x0027 | 1 | &g_sofarFc36Value | m | Ee27_Load | Ee_Save27 |  |
+| 0x0027 | 1 | &g_sofarFc36Value | m | SofarFc36Value_Load | SofarFc36Value_Save |  |
 | 0x0028 | 1 | &g_countryCode | m | CountryCode_Load | CountryCode_Save | Invalid Country Code! |
 | 0x0029 | 1 | &g_modbusAddr | m | ModbusAddr_Load | ModbusAddr_Save | Communication Addr. |
-| 0x002A | 1 | &g_sofarFc44Value | m | Ee_Load2A | Ee_Save2A |  |
-| 0x002B | 1 | &g_sofarFc46Value | m | Ee_Load2B | Ee_Save2B |  |
-| 0x002C | 2 | sp | m |  | Ee_Save2C | Testing 59.S1... / Testing 59.S2... / Testing 27.S1... / Testing 27.S2... / Testing 81>S1... |
-| 0x002E | 2 | sp sp->g_sofarFc47Value | m | Ee_Load2E | Ee_Save2E |  |
+| 0x002A | 1 | &g_sofarFc44Value | m | SofarFc44Value_Load | SofarFc44Value_Save |  |
+| 0x002B | 1 | &g_sofarFc46Value | m | SofarFc46Value_Load | SofarFc46Value_Save |  |
+| 0x002C | 2 | sp | m |  | AutoTestCount_Save | Testing 59.S1... / Testing 59.S2... / Testing 27.S1... / Testing 27.S2... / Testing 81>S1... |
+| 0x002E | 2 | sp sp->g_sofarFc47Value | m | SofarFc47Value_Load | SofarFc47Value_Save |  |
 | 0x0030 | 1 | &g_bms+0x26 @2007F4C2 | m | Bms26_Load |  |  |
 | 0x0031 | 2 | sp sp->g_bms | m | BatType_Load,BatType_Save | BatType_Save | AMASS / AZZURRO ZSX / Wait... / Battery Paras set complete! / Battery Type |
-| 0x0033 | 1 | &g_wizardDone | m | Ee_Load33 | Ee_Save33 | Wait... / Battery Paras set complete! / Battery Type / Low(V)Protection / PYLON-AH |
+| 0x0033 | 1 | &g_wizardDone | m | WizardDone_Load | WizardDone_Save | Wait... / Battery Paras set complete! / Battery Type / Low(V)Protection / PYLON-AH |
 | 0x0035 | 1 | &g_epsMode | m | EpsMode_Load | EpsMode_Save | Set Disable! |
 | 0x0037 | 1 | &g_countryValid | m | CountryValid_Load | CountryValid_Save,CountryValid_Save2 | Wait... / AMASS / AZZURRO ZSX / Set Time / Invalid Country Code! |
 | 0x0038 | 2 | sp sp->g_epsChangeoverTime | m | EpsChangeoverTime_Load | EpsChangeoverTime_Save | Set EPS Changeover Time |
@@ -22,12 +22,12 @@
 | 0x003B | 2 | sp sp->g_pfTime | m | PfTime_Load | PfTime_Save |  |
 | 0x003D | 1 | &g_qvTime | m | QvTime_Load | QvTime_Save |  |
 | 0x003E | 1 | 40 + sp->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 sp | m | StorageMode_SaveIfChanged,StorageCfg_Load | StorageMode_SaveIfChanged |  |
-| 0x0049 | 2 | sp sp->g_pylonModuleAh | m | Bms34_Load,Bms34_Save | Bms34_Save | Battery Paras set complete! / Battery Type / Low(V)Protection / PYLON-AH |
+| 0x0049 | 2 | sp sp->g_pylonModuleAh | m | AhChoice_Load,AhChoice_Save | AhChoice_Save | Battery Paras set complete! / Battery Type / Low(V)Protection / PYLON-AH |
 | 0x0050 | 7 | &g_clockBcd | m | Clock_LoadAtStart | Clock_SaveEeprom | Set Time |
-| 0x0057 | 7 | &g_lastDateStamp | m | Ee57Stamp_Load | Ee57_Save | Set Time / ClearProd / ClearEvents |
+| 0x0057 | 7 | &g_lastDateStamp | m | LastDateStamp_Load | LastDateStamp_Save | Set Time / ClearProd / ClearEvents |
 | 0x0065 | 4 | sp sp->g_runClock+0x3/g_runClock+0x2 | m | RunClock_Load | RunClock_Save | ClearProd / ClearEvents / Set Time / Testing 59.S1... / Testing 59.S2... |
-| 0x0069 | 4 | sp sp->g_runTime69+0x4/g_runTime69+0x1 | m | RunTime69_Load | RunTime69_Save |  |
-| 0x006D | 4 | sp sp->g_runTime6D+0x4/g_runTime6D+0x1 | m | Ee6D_Load | RunTime_Save | ClearProd / ClearEvents |
+| 0x0069 | 4 | sp sp->g_chargeTime+0x4/g_chargeTime+0x1 | m | ChargeTime_Load | ChargeTime_Save |  |
+| 0x006D | 4 | sp sp->g_runTime+0x4/g_runTime+0x1 | m | RunTime_Load | RunTime_Save | ClearProd / ClearEvents |
 | 0x0071 | 2 | sp sp->g_countryUnlockMin/g_stateFlags+0x4 | m | CountryUnlock_Load | CountryUnlock_Save |  |
 | 0x00A0 | 0x30 | sp->g_invStatus+0x32/likely_g_pvEnergyHoursSum | m |  | Energy_ClearToday |  |
 | 0x00D0 | 0x3E | sp->likely_g_pvEnergyMonthBase | m |  | Energy_ClearMonth |  |
@@ -36,35 +36,35 @@
 | 0x018F | 4 | sp sp->likely_g_pvEnergyTotal | m | likely_PvEnergyTotal_Load | likely_PvEnergyTotal_Save |  |
 | 0x0193 | 4 | sp sp->likely_g_pvEnergyTotalBase | m | likely_PvEnergyTotalBase_Load | likely_PvEnergyTotalBase_Save |  |
 | 0x0197 | 4 | sp sp->maybe_g_pvEnergyTodaySaved | m | maybe_PvEnergyTodaySaved_Load | maybe_PvEnergyTodaySaved_Save |  |
-| 0x019B | 4 | sp sp->g_energyTotalB | m | Ee19B_Load | Ee19B_Save | ClearProd / ClearEvents / Set Time / Testing 59.S1... / Testing 59.S2... |
+| 0x019B | 4 | sp sp->g_energyTotalB | m | EnergyTotalB_Load | EnergyTotalB_Save | ClearProd / ClearEvents / Set Time / Testing 59.S1... / Testing 59.S2... |
 | 0x019F | 4 | sp sp->g_energyTotalBBase | m | EnergyTotalBBase_Load | EnergyTotalBBase_Save |  |
 | 0x01A3 | 4 | sp sp->g_energyTotalC | m | EnergyTotalC_Load | EnergyTotalC_Save |  |
 | 0x01A7 | 4 | sp sp->g_energyTotalCBase | m | EnergyTotalCBase_Load | EnergyTotalCBase_Save |  |
 | 0x0650 | 1 | &g_eventRingHead | m | EventRec_Load | EventLog_Add,EventRec_Clear | GridOVP / GridUVP / GridOFP / GridUFP / BatOVP |
-| 0x0B00 | 1 | &g_fc38Len | m | Fc38Block_Load | EeB00_Save,Fc38Block_Default |  |
-| 0x0B01 | 0x64/[g_fc38Len] | &g_fc38Data | m | Fc38Block_Load | EeB00_Save,Fc38Block_Default |  |
-| 0x1000 | 1/5 | &g_eventLogState |  | EventLog_LoadHeader | EeRec1684_Save | Set Time / ClearProd / ClearEvents |
+| 0x0B00 | 1 | &g_fc38Len | m | Fc38Block_Load | Fc38Block_Save,Fc38Block_Default |  |
+| 0x0B01 | 0x64/[g_fc38Len] | &g_fc38Data | m | Fc38Block_Load | Fc38Block_Save,Fc38Block_Default |  |
+| 0x1000 | 1/5 | &g_eventLogState |  | EventLog_LoadHeader | EventLogState_Save | Set Time / ClearProd / ClearEvents |
 | 0x1001 | 4 | &g_eventLogState+0x1 @10001685 |  |  | EventLog_NewRecord | Set Time |
-| 0x107D | 1/5 | &g_eeRec107D |  | EeRec107D_Load | EeRec1695_Save | ClearProd / ClearEvents |
-| 0x107E | 4 | &g_eeRec107D+0x1 @10001696 |  |  | EventCount_Add | ClearProd / ClearEvents |
-| 0x10BE | 1/5 | &g_eeRec10BE |  | EeRec10BE_Load | EeRec10BE_Save |  |
-| 0x10BF | 4 | &g_eeRec10BE+0x1 @100016A1 |  |  | EeRec10BE_Count |  |
+| 0x107D | 1/5 | &g_clrProdLog |  | ClrProdLog_Load | ClrProdLog_Save | ClearProd / ClearEvents |
+| 0x107E | 4 | &g_clrProdLog+0x1 @10001696 |  |  | ClrProdLog_Add | ClearProd / ClearEvents |
+| 0x10BE | 1/5 | &g_clrEventsLog |  | ClrEventsLog_Load | ClrEventsLog_Save |  |
+| 0x10BF | 4 | &g_clrEventsLog+0x1 @100016A1 |  |  | ClrEventsLog_Add |  |
 | 0x1301 | 2 | 4 + sp 4 + sp->g_antiRefluxEn/g_hardRefluxEn | m | AntiReflux_Load | AntiReflux_SaveAll |  |
 | 0x1303 | 1 | &g_antiRefluxEn | m | AntiReflux_Load | AntiReflux_SaveAll |  |
 | 0x1304 | 2 | sp sp->g_antiRefluxEn/g_hardRefluxEn | m | AntiReflux_Load | AntiReflux_SaveAll |  |
 | 0x1306 | 1 | &g_hardRefluxEn | m | AntiReflux_Load | AntiReflux_SaveAll |  |
 | 0x1307 | 1 | &g_meterCtrl | m | AntiReflux_Load | AntiReflux_SaveAll |  |
-| 0x130A | 1 | &g_dailyRestartDone | m | Ee_Load130A | Ee_Save130A |  |
+| 0x130A | 1 | &g_dailyRestartDone | m | DailyRestartDone_Load | DailyRestartDone_Save |  |
 | 0x130B | 2 | sp sp->g_ctpvScale | m | CtpvScale_Load | CtpvScale_Save |  |
 | 0x130D | 4 | &g_peakShave | m | PeakShave_Load | PeakShave_Save | Auto Mode / ClearProd / ClearEvents |
 | 0x1311 | 1 | &g_ctDirection | m | CtDirection_Load | CtDirection_Save |  |
 | 0x1380 | 0xC | &g_rs485Cfg | m | Rs485Cfg_Load | Rs485Cfg_Save | Baudrate / Stopbits / Parity / Databits |
 | 0x1398 | 2 | &g_cmd104Value | m | Cmd104Value_Load | PassiveCmd104_Save |  |
-| 0x13A0 | 6 | &maybe_g_forceChargeState | m | Ee_Load13A0 | Ee_Save13A0 |  |
+| 0x13A0 | 6 | &maybe_g_forceChargeState | m | ForceChargeState_Load | ForceChargeState_Save |  |
 | 0x13B1 | 2 | sp sp->g_ctCalib | m | CtCalib_Load | CtCalib_Save |  |
 | 0x13B3 | 8 | &g_energyCalib | m | EnergyCalib_Load | EnergyCalib_Save |  |
 | 0x13BB | 1 | &g_forceChargeEn | m | ForceChargeEn_Load | ForceChargeEn_Save |  |
-| 0x13BC | 1 | &g_forceChargeDue | m | Ee_Load13BC | Ee_Save13BC |  |
+| 0x13BC | 1 | &g_forceChargeDue | m | ForceChargeDue_Load | ForceChargeDue_Save |  |
 | 0x13BD | 1 | &g_pccCfg | m | Pcc_LoadAll | Pcc_SaveFlags |  |
 | 0x13BF | 1 | &g_pccCfg+0x7 @100016C3 | m | Pcc_LoadAll | Pcc_SaveDeviceType |  |
 | 0x13C0 | 1 | &g_pccCfg+0x3 @100016BF | m | Pcc_LoadAll | Pcc_SaveExportLimit |  |
@@ -124,7 +124,7 @@
 | 0x13FB | 1 | &g_pccCfg+0x44 @10001700 | m | Pcc_LoadAll | Pcc_SaveTime7 |  |
 | 0x13FC | 1 | &g_pccCfg+0x43 @100016FF | m | Pcc_LoadAll | Pcc_SaveTime7 |  |
 | 0x13FD | 1 | &g_pccCfg+0x42 @100016FE | m | Pcc_LoadAll | Pcc_SaveTime7 |  |
-| 0x13FE | 1 | &g_pccCfg+0x50 @1000170C | m | Pcc_LoadAll | Pcc_Save13FE |  |
+| 0x13FE | 1 | &g_pccCfg+0x50 @1000170C | m | Pcc_LoadAll | PccCfg_Save |  |
 | 0x2000 | 1 | &g_armUpdateFlag | m | Settings_LoadAll,DailyRestart_Check | ArmUpdate_Start,FwUpdate_Xmodem,Settings_LoadAll,DailyRestart_Check | SD Card Fault! / Start Update / /ES3000firmware/ARM.hex / /ES3000firmware/ARM.bin / Updating ARM... |
 | 0x2020 | 2 | &g_forceChargeTimeEe | m |  | ForceChargeTime_Save,StorageCfg_Load |  |
 | 0x2022 | 2 | &g_forceChargeTimeEe+0x4 @2007C272 | m |  | ForceChargeTime_Save,StorageCfg_Load |  |
@@ -158,6 +158,6 @@
 | (8208 + 2*r4) | 2 | 537379402 + 6*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 537379402 + 6*r4->g_timingCfg/g_timingCfg+0x6 |  | StorageCfg_Load | WorkMode_Set,StorageCfg_Load |  |
 | (8224 + 2*r4) | 2 | 537379438 + 4*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 |  | StorageCfg_Load |  |  |
 | (8704 + 40*r4) | 0x28 | 268456452 + 40*r4 268456452 + 40*r4->g_energyStatsDate 268456692 + 40*r4->g_energySaveBusy |  | Energy_Load | EnergyStats_ClearAll,EnergyStats_StampAll,Energy_Load | ClearProd / ClearEvents / SD Card Fault! / Start Update / /ES3000firmware/ARM.hex |
-| (?r0) | 0xC/6/8 | &g_eeRec107D+0x5 @1000169A &g_eeRec10BE+0x5 @100016A5 &g_eventLogState+0x5 @10001689 &g_rtcReadBuf ?r1 |  | EeRec107D_Load,EeRec10BE_Load,EeRec10C3_Read,EeSig_Bad,EventLogRec_Read,EventLog_LoadHeader,EventRec_Read | EeRec10BE_Count,EventCount_Add,EventLog_NewRecord,EventLog_StampWrite | ClearProd / ClearEvents / Set Time |
-| (r5) | 0xA/4 | ?r0 ?r0->g_eventRingHead sp sp->g_dspTripFlags/g_dspTripFlags+0x2 |  | EventRec_Load,Energy_LoadYearly | EeRec13F_Save,EventLog_Add | ClearProd / ClearEvents / GridOVP / GridUVP / GridOFP |
+| (?r0) | 0xC/6/8 | &g_clrProdLog+0x5 @1000169A &g_clrEventsLog+0x5 @100016A5 &g_eventLogState+0x5 @10001689 &g_rtcReadBuf ?r1 |  | ClrProdLog_Load,ClrEventsLog_Load,ClrEventsLog_Read,EeSig_Bad,EventLogRec_Read,EventLog_LoadHeader,ClrProdLog_Read | ClrEventsLog_Add,ClrProdLog_Add,EventLog_NewRecord,EventLog_StampWrite | ClearProd / ClearEvents / Set Time |
+| (r5) | 0xA/4 | ?r0 ?r0->g_eventRingHead sp sp->g_dspTripFlags/g_dspTripFlags+0x2 |  | EventRec_Load,Energy_LoadYearly | YearRec_Save,EventLog_Add | ClearProd / ClearEvents / GridOVP / GridUVP / GridOFP |
 | (r6) | 4 | ?r1 |  |  | Energy_SaveYear |  |

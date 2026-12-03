@@ -37,7 +37,7 @@ void Task09_MinuteJobs(void)
 		g_runClock.b[1] = g_clockBcd[4];
 		g_runClock.b[0] = g_clockBcd[5];
 		RunClock_Save();
-		RunTime69_Save();
+		ChargeTime_Save();
 		RunTime_Save();
 		CountryUnlock_Save();
 	}

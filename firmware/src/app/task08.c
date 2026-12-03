@@ -118,8 +118,8 @@ void Task08_Supervisor(void *pdata)
 			EnergyStats_ClearAll();
 			EventRec_Clear();
 			EventLog_Clear();
-			EeRec1695_Clear();
-			EeRec10BE_Clear();
+			ClrProdLog_Clear();
+			ClrEventsLog_Clear();
 		}
 		if (g_stateFlags.b0.clrToday) {
 			g_stateFlags.b0.clrToday = 0;
@@ -132,20 +132,20 @@ void Task08_Supervisor(void *pdata)
 			RunCounters_ClearAll();
 			len = strlen(k_txtClearProd);
 			EventCsv_Add(k_txtClearProd, len);
-			EventCount_Add();
+			ClrProdLog_Add();
 		}
 		if (g_stateFlags.b4.clrEvents) {
 			g_stateFlags.b4.clrEvents = 0;
 			EventRec_Clear();
 			EventLog_Clear();
-			EeRec1695_Clear();
-			EeRec10BE_Count();
+			ClrProdLog_Clear();   /* the 'clear production data' log, as the original does */
+			ClrEventsLog_Add();
 			len = strlen(k_txtClearEvents);
 			EventCsv_Add(k_txtClearEvents, len);
 		}
 		if (g_invStatus.state == INVSTATE_CHARGE) {
 			RunClock_TickSecond();
-			RunTime69_Tick();
+			ChargeTime_Tick();
 		}
 		RunTime_Tick();
 		if (g_sysFlags.b0.dspReplied) {

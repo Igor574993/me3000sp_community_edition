@@ -47,7 +47,7 @@ uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n)
 }
 
 /* 0x40C6C - EEPROM 0x27 (mirror 0x4027): values 3.. other than 0xAA -> SofarFc36Value_Default */
-void Ee27_Load(void)
+void SofarFc36Value_Load(void)
 {
 	Eeprom_Read(&g_sofarFc36Value, 0x27, 1);
 	if (g_sofarFc36Value > 2 && g_sofarFc36Value != 0xAA) {
@@ -274,7 +274,7 @@ void BinToBcd16(void *dst, const void *src)   /* both point to a uint16_t */
 }
 
 /* 0x3FFCC - uint16_t at EEPROM 0x2E (mirror 0x402E): <= 500 or 0xAAAA (both unreadable -> 0xAAAA) */
-void Ee_Load2E(void)
+void SofarFc47Value_Load(void)
 {
 	uint8_t b[2];
 	if (Eeprom_Read(b, 0x2E, 2) && Eeprom_Read(b, 0x402E, 2)) {
@@ -283,7 +283,7 @@ void Ee_Load2E(void)
 	}
 	g_sofarFc47Value = (b[1] << 8) | b[0];
 	if (g_sofarFc47Value > 500 && g_sofarFc47Value != 0xAAAA)
-		Ee_Default2E();
+		SofarFc47Value_Default();
 }
 
 /* 0x40C10 - the FC 0x38 block: length at EEPROM 0xB00 (<= 100), data at 0xB01 */
@@ -608,7 +608,7 @@ void Rs485Cfg_Load(void)
 		Eeprom_Read(&g_rs485Cfg, 0x5380, 12);
 		if (g_rs485Cfg.valid != 0xA5 || (g_rs485Cfg.baud != 9600 && g_rs485Cfg.baud != 19200
 		    && g_rs485Cfg.baud != 38400 && g_rs485Cfg.baud != 57600 && g_rs485Cfg.baud != 115200))
-			Ee33_DefaultAll();
+			Rs485Cfg_Default();
 	}
 }
 
@@ -704,8 +704,8 @@ void DailyRestart_Check(void)
 				CE_DailyRestart_Request();   /* Community Edition: a task saves first, see above */
 #else
 				g_dailyRestartDone = 1;
-				Ee_Save130A();
-				Ee_Save13A0();
+				DailyRestartDone_Save();
+				ForceChargeState_Save();
 				Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
 				if (g_armUpdateFlag != 0x55) {
 					g_armUpdateFlag = 0x55;
@@ -719,7 +719,7 @@ void DailyRestart_Check(void)
 	} else {
 		if (g_dailyRestartDone) {
 			g_dailyRestartDone = 0;
-			Ee_Save130A();
+			DailyRestartDone_Save();
 		}
 	}
 }
@@ -745,8 +745,8 @@ int DailyRestart_Held(void)
 void DailyRestart_SaveFlags(void)
 {
 	g_dailyRestartDone = 1;
-	Ee_Save130A();
-	Ee_Save13A0();
+	DailyRestartDone_Save();
+	ForceChargeState_Save();
 	Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
 	if (g_armUpdateFlag != 0x55) {
 		g_armUpdateFlag = 0x55;

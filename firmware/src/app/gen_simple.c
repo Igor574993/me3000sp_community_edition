@@ -59,7 +59,7 @@ void EpsModeCtrl_Open(void)
 }
 
 /* 0x3997C */
-void Nop_3997c(void)
+void SoftClock_HourHook(void)
 {
 }
 
@@ -76,7 +76,7 @@ void Timer3_Jobs(void)
 void SofarFc36Value_Default(void)
 {
 	g_sofarFc36Value = 0x2;
-	Ee_Save27();
+	SofarFc36Value_Save();
 }
 
 /* 0x56EAC */

@@ -53,7 +53,7 @@ void SystemInfo_Page(uint8_t key)
 		break;
 	}
 	LCD_Clear();
-	Nop_24f80();
+	SysInfo_PageHook();
 	if (g_infoPage < 4)
 		sprintf(buf, "%s(%d)", g_txtMainMenu[2][g_language], g_infoPage + 1);
 	else
@@ -155,9 +155,9 @@ void SystemInfo_Page(uint8_t key)
 	case 6:
 		if (g_bms.type == BATTYPE_AMASS || g_bms.type == BATTYPE_PYLON || g_bms.type == BATTYPE_ALPHA || g_bms.type == BATTYPE_LG || g_bms.type == BATTYPE_GENERAL
 		    || g_bms.type == BATTYPE_DOWELL) {
-			Nop_1d1d8();
-			Nop_1d1d8();
-			Nop_1d1d8();
+			SysInfo_NoLine();
+			SysInfo_NoLine();
+			SysInfo_NoLine();
 		} else {
 			a = g_bms.lowVProt % 10;
 			b = g_bms.lowVProt / 10;

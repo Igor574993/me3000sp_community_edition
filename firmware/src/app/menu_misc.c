@@ -103,7 +103,7 @@ void Menu_ClearProd(void)
 	EnergyStats_ClearAll();
 	n = strlen(k_txtClearProd);
 	EventCsv_Add(k_txtClearProd, n);
-	EventCount_Add();
+	ClrProdLog_Add();
 	Msg_SetOk();
 }
 
@@ -505,7 +505,7 @@ void Menu_SetCountryLocked(void)
 	NAV_PUSH_SEL();
 	g_menuLast = 0;
 	LCD_Clear();
-	if (g_runTime69.hours < 24 || g_stateFlags.b4.countryUnlock)
+	if (g_chargeTime.hours < 24 || g_stateFlags.b4.countryUnlock)
 	{
 		LCD_DrawText(0, 0, g_txtSetCountry[0][g_language], 0);
 		g_menu[0].back = Menu_BackToSettings2;

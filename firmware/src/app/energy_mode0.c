@@ -24,8 +24,8 @@
 	g_forceChargeActive = 0; \
 	g_forceChargeDue = 0; \
 	g_fullSocSeconds = 0; \
-	Ee_Save13A0(); \
-	Ee_Save13BC()
+	ForceChargeState_Save(); \
+	ForceChargeDue_Save()
 
 uint8_t EnergyMode_0(void)
 {

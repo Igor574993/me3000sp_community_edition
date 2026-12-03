@@ -64,13 +64,13 @@ void BmsCan_Reinit(void);
 void BmsCan_InitOps(void);
 
 /* ---- src/app/ee_default.c ---- */
-void Bms34_Default(void);
+void AhChoice_Default(void);
 
 /* ---- src/app/ee_load.c ---- */
 /* the original saves the default with ModbusAddr_Save (copy-paste slip) */
 void Bms26_Load(void);
 void BatType_Load(void);
-void Bms34_Load(void);
+void AhChoice_Load(void);
 
 /* ---- src/app/ee_misc.c ---- */
 /* wait (2-unit steps) until the updater state g_batUpgState+0x848 becomes 2; 0 = it did, 1 = timeout */
@@ -80,7 +80,7 @@ uint8_t BatUpg_Start(void);
 
 /* ---- src/app/ee_save.c ---- */
 void BatType_Save(void);
-void Bms34_Save(void);
+void AhChoice_Save(void);
 
 /* ---- src/app/menu_apply.c ---- */
 /* Battery Capacity 1..999 Ah */
@@ -138,7 +138,7 @@ uint8_t Words_AnyAbove1(const uint8_t *p);
 
 /* ---- src/app/events_defaults.c ---- */
 /* battery type 6 */
-void BatType_Default6(void);
+void BatType_Default(void);
 /* (saves with ModbusAddr_Save: firmware slip, kept as found) */
 void Bms26_Default(void);
 

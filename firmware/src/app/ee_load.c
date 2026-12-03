@@ -42,7 +42,7 @@ void name(void) \
 
 EE_LOAD_MAX(CountryCode_Load, g_countryCode, 0x28, 129, 0, CountryCode_Save)
 EE_LOAD_MAX(ModbusAddr_Load, g_modbusAddr, 0x29, 99, 1, ModbusAddr_Save)
-EE_LOAD_MAX(Ee_Load2B, g_sofarFc46Value, 0x2B, 7, 0, Ee_Save2B)
+EE_LOAD_MAX(SofarFc46Value_Load, g_sofarFc46Value, 0x2B, 7, 0, SofarFc46Value_Save)
 EE_LOAD_GE(Language_Load, g_language, 0x1A, 10, 1, Language_Save)
 /* the original saves the default with ModbusAddr_Save (copy-paste slip) */
 EE_LOAD_MAX(Bms26_Load, g_bms.b26, 0x30, 31, 1, ModbusAddr_Save)
@@ -74,12 +74,12 @@ void name(void) \
 EE_LOAD(CtDirection_Load, g_ctDirection, 0x1311, g_ctDirection > 1, (g_ctDirection = 0, CtDirection_Save()))
 EE_LOAD(LogicIf_Load, g_logicIf, 0x3A, g_logicIf != SETTING_ON && g_logicIf != SETTING_OFF, (g_logicIf = SETTING_OFF, LogicIf_Save()))
 EE_LOAD(EpsMode_Load, g_epsMode, 0x35, g_epsMode != SETTING_ON && g_epsMode != SETTING_OFF, EpsMode_Default())
-EE_LOAD(Ee_Load2A, g_sofarFc44Value, 0x2A, g_sofarFc44Value > 15 || g_sofarFc44Value < 10, (g_sofarFc44Value = 10, Ee_Save2A()))
+EE_LOAD(SofarFc44Value_Load, g_sofarFc44Value, 0x2A, g_sofarFc44Value > 15 || g_sofarFc44Value < 10, (g_sofarFc44Value = 10, SofarFc44Value_Save()))
 EE_LOAD(ForceChargeEn_Load, g_forceChargeEn, 0x13BB, g_forceChargeEn != SETTING_ON && g_forceChargeEn != SETTING_OFF, ForceChargeEn_Default())
 EE_LOAD(QvTime_Load, g_qvTime, 0x3D, g_qvTime > 30, QvTime_Default())
-EE_LOAD(Ee_Load33, g_wizardDone, 0x33, g_wizardDone != 0 && g_wizardDone != 0x55, (g_wizardDone = 0, Ee_Save33()))
-EE_LOAD(Ee_Load130A, g_dailyRestartDone, 0x130A, g_dailyRestartDone > 1, (g_dailyRestartDone = 1, Ee_Save130A()))
-EE_LOAD(Ee_Load13BC, g_forceChargeDue, 0x13BC, g_forceChargeDue != 0 && g_forceChargeDue != 1, Ee_Default13A0())
+EE_LOAD(WizardDone_Load, g_wizardDone, 0x33, g_wizardDone != 0 && g_wizardDone != 0x55, (g_wizardDone = 0, WizardDone_Save()))
+EE_LOAD(DailyRestartDone_Load, g_dailyRestartDone, 0x130A, g_dailyRestartDone > 1, (g_dailyRestartDone = 1, DailyRestartDone_Save()))
+EE_LOAD(ForceChargeDue_Load, g_forceChargeDue, 0x13BC, g_forceChargeDue != 0 && g_forceChargeDue != 1, ForceChargeDue_Default())
 EE_LOAD_RC(Ee_Load16, g_versionEe16, 0x16, Ee16_Default())
 EE_LOAD_RC(Cmd104Value_Load, g_cmd104Value, 0x1398, Cmd104Value_Default())
 
@@ -119,8 +119,8 @@ void name(void) \
 	} \
 }
 
-EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default6(), (g_bms.type = BATTYPE_DEFAULT, BatType_Save()))
-EE_LOAD16_2(Bms34_Load, g_bms.ahChoice.w, 0x49, 2, Bms34_Default(), (g_bms.ahChoice.w = 0, Bms34_Save()))
+EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default(), (g_bms.type = BATTYPE_DEFAULT, BatType_Save()))
+EE_LOAD16_2(AhChoice_Load, g_bms.ahChoice.w, 0x49, 2, AhChoice_Default(), (g_bms.ahChoice.w = 0, AhChoice_Save()))
 /* ---- Pcc_LoadAll (0x3E520): load g_pccCfg from EEPROM 0x13BD..0x13FE ---- */
 
 #define PCC_LOAD(field, addr, bad, def, save) \
@@ -229,7 +229,7 @@ void Pcc_SaveAll(void)
 	Pcc_SaveTime2();
 	Pcc_SaveTime3();
 	Pcc_Save49();
-	Pcc_Save13FE();
+	PccCfg_Save();
 }
 /* 0x25364 - reset the PCC limitation state in RAM only (no save) */
 void Pcc_ResetRam(void)

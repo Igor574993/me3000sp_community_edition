@@ -47,6 +47,6 @@ void Timer0Irq_DisablePriv(void)
 }
 
 /* 0x1D1D8 */
-void Nop_1d1d8(void)
+void SysInfo_NoLine(void)
 {
 }

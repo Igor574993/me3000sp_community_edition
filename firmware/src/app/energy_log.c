@@ -88,7 +88,7 @@ void EnergyLog_Tick(void)
 		b[1] = sum >> 8;
 		b[2] = sum >> 16;
 		b[3] = sum >> 24;
-		EeRec13F_Save(b);
+		YearRec_Save(b);
 	}
 	sum = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
 	likely_g_pvEnergyTotal = sum;
@@ -97,7 +97,7 @@ void EnergyLog_Tick(void)
 	sum = g_invStatus.todayB + g_energyTotalBBase;
 	g_energyTotalB = sum;
 	if (min % 12 == 9 && g_clockBcd[0] == 0x28)
-		Ee19B_Save();
+		EnergyTotalB_Save();
 	sum = g_invStatus.todayC + g_energyTotalCBase;
 	g_energyTotalC = sum;
 	if (min % 12 == 7 && g_clockBcd[0] == 0x18)

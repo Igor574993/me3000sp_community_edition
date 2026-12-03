@@ -31,7 +31,7 @@ uint8_t Rtc_ReadClockChecked(void);
 uint8_t Rtc_LoadClock(void);
 
 /* ---- src/app/ee_u32.c ---- */
-void RunTime69_Load(void);
+void ChargeTime_Load(void);
 
 /* ---- src/app/gen_simple.c ---- */
 void maybe_Rtc_Reset(void);
@@ -105,11 +105,11 @@ void RunTime_Clear(void);
 void RunTime_Tick(void);
 /* save the run time counter (EEPROM 0x6D) */
 void RunTime_Save(void);
-void RunTime69_Tick(void);
-void RunTime69_Save(void);
+void ChargeTime_Tick(void);
+void ChargeTime_Save(void);
 
 /* ---- src/app/counter_resets.c ---- */
-void RunTime69_Clear(void);
+void ChargeTime_Clear(void);
 
 /* ---- src/app/events_defaults.c ---- */
 /* copy the BCD date/time without the week day: {sec, min, hour, mday, mon, year} */
@@ -153,7 +153,7 @@ typedef union {
 	struct { uint8_t sec, min, hour, wday, day, month, year, pad; };
 } BcdTime_t;
 
-/* g_runTime69 / 6D: run-time counters, EEPROM 0x69 / 0x6D: the minutes are record byte 0, the
+/* g_chargeTime / g_runTime: time counters, EEPROM 0x69 / 0x6D: the minutes are record byte 0, the
  * hours bytes 1..3; the seconds are not saved */
 typedef struct { uint8_t sec, min; uint16_t r2; uint32_t hours; } RunTime_t;
 
@@ -173,8 +173,8 @@ extern uint8_t g_clockBcd[7];   /* 0x2007C0A6 BCD clock {sec, min, hour, wday, m
 extern BcdClock_t g_clockSaved;   /* 0x2007C0AD copy of the clock taken when the date editor opens */
 extern uint8_t g_lastDateStamp[7];   /* 0x2007C0B4 BCD date / time of the last day roll-over, EEPROM 0x57 */
 extern RunClock_t g_runClock;   /* 0x2007C0C2 run clock (RunClock_t above) */
-extern RunTime_t g_runTime69;   /* 0x2007C0C8 run-time record, EEPROM 0x69 (hours < 24: the first day, country unlock) */
-extern RunTime_t g_runTime6D;   /* 0x2007C0D0 run-time record, EEPROM 0x6D */
+extern RunTime_t g_chargeTime;   /* 0x2007C0C8 time in the state Charge, EEPROM 0x69; Modbus 0x244/0x245 (Sofar: "total generation time"); hours < 24: the country can be set */
+extern RunTime_t g_runTime;   /* 0x2007C0D0 running time, EEPROM 0x6D */
 /* RTC type: 0 internal, 1 external chip; RTC chip type: 0 or 1 */
 extern uint8_t g_rtcType;   /* 0x2007C187 */
 

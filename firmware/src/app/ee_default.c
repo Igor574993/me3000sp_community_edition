@@ -21,7 +21,7 @@ void name(void) \
 	save(); \
 }
 
-EE_DEFAULT(Ee_Default2A, g_sofarFc44Value, 10, Ee_Save2A)
+EE_DEFAULT(SofarFc44Value_Default, g_sofarFc44Value, 10, SofarFc44Value_Save)
 
 void EnergyCalib_Default(void)
 {
@@ -33,15 +33,15 @@ void EnergyCalib_Default(void)
 }
 
 EE_DEFAULT(ForceChargeEn_Default, g_forceChargeEn, SETTING_OFF, ForceChargeEn_Save)
-EE_DEFAULT(Ee_Default2E, g_sofarFc47Value, 0xAAAA, Ee_Save2E)
+EE_DEFAULT(SofarFc47Value_Default, g_sofarFc47Value, 0xAAAA, SofarFc47Value_Save)
 EE_DEFAULT(ModbusAddr_Default, g_modbusAddr, 1, ModbusAddr_Save)
 EE_DEFAULT(PfTime_Default, g_pfTime, 0, PfTime_Save)
 EE_DEFAULT(CtpvScale_Default, g_ctpvScale, 100, CtpvScale_Save)
-EE_DEFAULT(Bms34_Default, g_bms.ahChoice.w, 0, Bms34_Save)
+EE_DEFAULT(AhChoice_Default, g_bms.ahChoice.w, 0, AhChoice_Save)
 EE_DEFAULT(Cmd104Value_Default, g_passive.cmd104Value, 60, Rs485Cfg_Save)      /* slip: wrong save */
 EE_DEFAULT(QvTime_Default, g_qvTime, 3, PfTime_Save)                     /* slip: wrong save */
 
-void Ee33_DefaultAll(void)
+void Rs485Cfg_Default(void)
 {
 	g_rs485Cfg.baud = 9600;
 	g_rs485Cfg.dataBits = 3;
@@ -51,7 +51,7 @@ void Ee33_DefaultAll(void)
 	Rs485Cfg_Save();
 }
 
-EE_DEFAULT(Ee_Default33, g_wizardDone, 0, Ee_Save33)
+EE_DEFAULT(WizardDone_Default, g_wizardDone, 0, WizardDone_Save)
 
 void PeakShave_Default(void)
 {
@@ -60,9 +60,9 @@ void PeakShave_Default(void)
 	PeakShave_Save();
 }
 
-EE_DEFAULT(Ee_Default130A, g_dailyRestartDone, 0, Ee_Save130A)
-EE_DEFAULT(Ee_Default13A0, g_forceChargeDue, 0, Ee_Save13A0)               /* slip: wrong save */
-EE_DEFAULT(Ee_Default2B, g_sofarFc46Value, 0, Ee_Save2B)
+EE_DEFAULT(DailyRestartDone_Default, g_dailyRestartDone, 0, DailyRestartDone_Save)
+EE_DEFAULT(ForceChargeDue_Default, g_forceChargeDue, 0, ForceChargeState_Save)               /* slip: wrong save */
+EE_DEFAULT(SofarFc46Value_Default, g_sofarFc46Value, 0, SofarFc46Value_Save)
 EE_DEFAULT(Language_Default, g_language, 1, Language_Save)
 
 /* EEPROM 0x16 default "V100" */

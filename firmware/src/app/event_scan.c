@@ -1,7 +1,7 @@
 /* 0x4B8D8 - fault / event scanner (once a second): the lithium battery alarm words (per bit,
  * "LiBatAlarm_Bw_bn" lines), then about 80 status bits (g_invStatus / g_bms / Modbus alarm
- * registers, now) against their copies from the last call (g_dspTripFlags / g_eventMask168 /
- * g_eventMask16A / g_bmsAlarmMask, before): Event_Raise logs the edges. Returns 1 when nothing
+ * registers, now) against their copies from the last call (g_dspTripFlags / g_alertsLogged /
+ * g_armFaultsLogged / g_bmsAlarmMask, before): Event_Raise logs the edges. Returns 1 when nothing
  * new was logged. (armcc keeps every local of this large function on the stack.) */
 #include <stdint.h>
 #include <stdio.h>
@@ -44,7 +44,7 @@ int code;
 	if (B(g_invStatus, 0x46, 7)) {
 		if (g_dspParam39.b[0] & 0x80) {
 			code = 0x62;
-			if (!B(g_eventMask16A, 0, 7)) {
+			if (!B(g_armFaultsLogged, 0, 7)) {
 				if (!Event_Log(code))
 					cnt++;
 			}
@@ -92,11 +92,11 @@ int code;
 	cnt += Event_Raise(0x1f, B(g_invStatus, 5, 6), B(g_dspTripFlags, 3, 6), k_ev_AcRmsOCP);
 	cnt += Event_Raise(0x22, B(g_invStatus, 6, 1), B(g_dspTripFlags, 4, 1), k_ev_Overload);
 	cnt += Event_Raise(0x23, B(g_invStatus, 6, 2), B(g_dspTripFlags, 4, 2), g_txtEvents[34][1]);
-	cnt += Event_Raise(0x24, B(g_invStatus, 71, 3), B(g_eventMask16A, 1, 3), k_ev_MeterCommFault);
+	cnt += Event_Raise(0x24, B(g_invStatus, 71, 3), B(g_armFaultsLogged, 1, 3), k_ev_MeterCommFault);
 	cnt += Event_Raise(0x31, B(g_invStatus, 8, 0), B(g_dspTripFlags, 6, 0), k_ev_Inconsistency_VGrid);
 	cnt += Event_Raise(0x32, B(g_invStatus, 8, 1), B(g_dspTripFlags, 6, 1), k_ev_Inconsistency_FGrid);
 	cnt += Event_Raise(0x33, B(g_invStatus, 8, 2), B(g_dspTripFlags, 6, 2), k_ev_Inconsistency_DCI);
-	cnt += Event_Raise(0x34, B(g_invStatus, 70, 6), B(g_eventMask16A, 0, 6), k_ev_LiBat_Com_Err);
+	cnt += Event_Raise(0x34, B(g_invStatus, 70, 6), B(g_armFaultsLogged, 0, 6), k_ev_LiBat_Com_Err);
 	cnt += Event_Raise(0x35, B(g_invStatus, 8, 4), B(g_dspTripFlags, 6, 4), k_ev_SpiCommLose);
 	cnt += Event_Raise(0x36, B(g_invStatus, 8, 5), B(g_dspTripFlags, 6, 5), k_ev_SciCommLose);
 	cnt += Event_Raise(0x37, B(g_invStatus, 8, 6), B(g_dspTripFlags, 6, 6), k_ev_RecoverRelayFail);
@@ -110,17 +110,17 @@ int code;
 	cnt += Event_Raise(0x4b, B(g_invStatus, 11, 2), B(g_dspTripFlags, 9, 2), k_ev_unrecoverWRITEEEPROM);
 	cnt += Event_Raise(0x4c, B(g_invStatus, 11, 3), B(g_dspTripFlags, 9, 3), k_ev_unrecoverREADEEPROM);
 	cnt += Event_Raise(0x4d, B(g_invStatus, 11, 4), B(g_dspTripFlags, 9, 4), k_ev_unrecoverRelayFail);
-	cnt += Event_Raise(0x51, B(g_invStatus, 66, 0), B(g_eventMask168, 0, 0), k_ev_OverTempDerating);
-	cnt += Event_Raise(0x52, B(g_invStatus, 66, 1), B(g_eventMask168, 0, 1), k_ev_OverFreqDerating);
-	cnt += Event_Raise(0x53, B(g_invStatus, 66, 2), B(g_eventMask168, 0, 2), k_ev_RemoteDerating);
-	cnt += Event_Raise(0x54, B(g_invStatus, 66, 3), B(g_eventMask168, 0, 3), k_ev_RemoteOff);
-	cnt += Event_Raise(0x55, B(g_invStatus, 66, 7), B(g_eventMask168, 0, 7), k_ev_BatLowVoltage);
-	cnt += Event_Raise(0x56, B(g_invStatus, 67, 0), B(g_eventMask168, 1, 0), k_ev_BatLowVoltageShut);
-	cnt += Event_Raise(0x57, B(g_invStatus, 67, 1), B(g_eventMask168, 1, 1), k_ev_CLSRefluxLimitAlarm);
-	cnt += Event_Raise(0x5e, B(g_invStatus, 70, 3), B(g_eventMask16A, 0, 3), k_ev_SwVerNotConsistent);
-	cnt += Event_Raise(0x5f, B(g_invStatus, 70, 4), B(g_eventMask16A, 0, 4), k_ev_CommEEPROMfault);
+	cnt += Event_Raise(0x51, B(g_invStatus, 66, 0), B(g_alertsLogged, 0, 0), k_ev_OverTempDerating);
+	cnt += Event_Raise(0x52, B(g_invStatus, 66, 1), B(g_alertsLogged, 0, 1), k_ev_OverFreqDerating);
+	cnt += Event_Raise(0x53, B(g_invStatus, 66, 2), B(g_alertsLogged, 0, 2), k_ev_RemoteDerating);
+	cnt += Event_Raise(0x54, B(g_invStatus, 66, 3), B(g_alertsLogged, 0, 3), k_ev_RemoteOff);
+	cnt += Event_Raise(0x55, B(g_invStatus, 66, 7), B(g_alertsLogged, 0, 7), k_ev_BatLowVoltage);
+	cnt += Event_Raise(0x56, B(g_invStatus, 67, 0), B(g_alertsLogged, 1, 0), k_ev_BatLowVoltageShut);
+	cnt += Event_Raise(0x57, B(g_invStatus, 67, 1), B(g_alertsLogged, 1, 1), k_ev_CLSRefluxLimitAlarm);
+	cnt += Event_Raise(0x5e, B(g_invStatus, 70, 3), B(g_armFaultsLogged, 0, 3), k_ev_SwVerNotConsistent);
+	cnt += Event_Raise(0x5f, B(g_invStatus, 70, 4), B(g_armFaultsLogged, 0, 4), k_ev_CommEEPROMfault);
 	if (g_dspParam39.b[0] & 0x80)
-		cnt += Event_Raise(0x60, B(g_invStatus, 70, 5), B(g_eventMask16A, 0, 5), k_ev_RTCFault);
+		cnt += Event_Raise(0x60, B(g_invStatus, 70, 5), B(g_armFaultsLogged, 0, 5), k_ev_RTCFault);
 	cnt += Event_Raise(0x64, B(g_bms, 42, 0), B(g_bmsAlarmMask, 0, 0), k_ev_BatOCD);
 	cnt += Event_Raise(0x65, B(g_bms, 42, 1), B(g_bmsAlarmMask, 0, 1), k_ev_BatSCD);
 	cnt += Event_Raise(0x66, B(g_bms, 42, 2), B(g_bmsAlarmMask, 0, 2), k_ev_BatOV);

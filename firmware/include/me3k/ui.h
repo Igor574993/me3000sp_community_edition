@@ -82,7 +82,7 @@ void Wizard_DateStep(void);
 /* ---- src/app/home_draw.c ---- */
 void Home_Draw(void);
 
-/* ---- src/app/info_200.c ---- */
+/* ---- src/app/info_lines_grid.c ---- */
 /* |f5a| in kW at (4, 2) */
 void Info_DrawPvPower(void);
 /* positive f5e in kW at (0x11, 5) */
@@ -102,7 +102,7 @@ void Info_DrawGridPower(void);
 /* "ddd.d%" line from f1e */
 void Info_DrawGridVoltage(void);
 
-/* ---- src/app/info_20b.c ---- */
+/* ---- src/app/info_settings.c ---- */
 /* "dd.dd" from the 4 version characters (EEPROM 0x16) */
 void Info_DrawVersion16(uint8_t *p);
 void Msg_InputPassword(void);

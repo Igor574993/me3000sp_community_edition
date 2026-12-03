@@ -13,7 +13,7 @@ void EventLog_StampWrite(void)
 	BcdTime_CopyNoWday(g_eventLogState.time);
 	a = EventLogRec_Addr(0x1005);
 	Eeprom_Write(g_eventLogState.rec, a, 12);
-	EeRec1684_Save();
+	EventLogState_Save();
 }
 
 /* 0x4D91C - clear the event log */
@@ -22,7 +22,7 @@ void EventLog_Clear(void)
 	__aeabi_memclr(&g_eventLogState, 0x11);
 	g_eventLogState.count = 0;
 	Eeprom_Fill(0x1000, 0x7D, 0);
-	EeRec1684_Save();
+	EventLogState_Save();
 }
 
 /* 0x4D944 - load the event log header; clear it when it is invalid */
@@ -50,5 +50,5 @@ void EventLog_NewRecord(void)
 	MemFill(g_eventLogState.time, 0, 6);
 	a = EventLogRec_Addr(0x1005);
 	Eeprom_Write(g_eventLogState.rec, a, 12);
-	EeRec1684_Save();
+	EventLogState_Save();
 }

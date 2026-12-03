@@ -24,7 +24,7 @@ uint8_t Sofar_Fn38_Handler(uint8_t *req, uint8_t *resp)
 #endif
 	g_fc38Len = req[4];
 	MemCopy16(g_fc38Data, req + 5, g_fc38Len);
-	EeB00_Save();
+	Fc38Block_Save();
 	n = req[4] + 7;
 	MemCopy16(resp, req, n);
 	return n;
@@ -56,7 +56,7 @@ uint8_t Sofar_Fn44_Handler(uint8_t *req, uint8_t *resp)
 	if (v < 10 || v > 15)
 		return 0;
 	g_sofarFc44Value = v;
-	Ee_Save2A();
+	SofarFc44Value_Save();
 	MemCopy16(resp, req, 8);
 	return 8;
 }
@@ -104,7 +104,7 @@ uint8_t Sofar_Fn46_Handler(uint8_t *req, uint8_t *resp)
 	if (v > 7)
 		return 0;
 	g_sofarFc46Value = v;
-	Ee_Save2B();
+	SofarFc46Value_Save();
 	MemCopy16(resp, req, 8);
 	return 8;
 }
@@ -119,7 +119,7 @@ uint8_t Sofar_Fn47_Handler(uint8_t *req, uint8_t *resp)
 	if (v > 500 && v != 0xAAAA)
 		return 0;
 	g_sofarFc47Value = v;
-	Ee_Save2E();
+	SofarFc47Value_Save();
 	MemCopy16(resp, req, 8);
 	return 8;
 }
@@ -131,7 +131,7 @@ uint8_t Sofar_Fn36_Handler(uint8_t *req, uint8_t *resp)
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	g_sofarFc36Value = req[5];
-	Ee_Save27();
+	SofarFc36Value_Save();
 	n = 8;
 	MemCopy16(resp, req, n);
 	return n;

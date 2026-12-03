@@ -217,7 +217,7 @@ void AutoTest_StepDone(void)
 		AutotestCsv_Freq2(2);
 		AutotestCsv_Freq3(2);
 		g_autoTestCount++;
-		Ee_Save2C();
+		AutoTestCount_Save();
 		DspParam_Write(0x31, g_autoTestVoltLimits);
 		DspParam_Write(0x32, g_autoTestFreqLimits);
 		DspParam_Write(0x30, g_autoTestDspParams);

@@ -136,7 +136,7 @@ void SetupWizard_Next(void)
 				Msg_SetOk();
 				CountryValid_Save();
 				g_wizardDone = 0x55;
-				Ee_Save33();
+				WizardDone_Save();
 				g_menuSel = 0;
 				g_menu[0].back = Menu_Nop;
 				g_menu[0].ok = Wizard_Finish;

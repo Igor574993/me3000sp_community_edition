@@ -234,8 +234,8 @@ uint8_t Modbus_Fn03_ReadRegs(uint8_t *rx, uint8_t *tx)
 	else
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w & 0xFF5F;
 	g_mbInfoRegs[0x43] = g_runClock.b[3] + g_runClock.b[2] * 60;
-	g_mbInfoRegs[0x44] = g_runTime69.hours >> 16;
-	g_mbInfoRegs[0x45] = (uint16_t)g_runTime69.hours;
+	g_mbInfoRegs[0x44] = g_chargeTime.hours >> 16;
+	g_mbInfoRegs[0x45] = (uint16_t)g_chargeTime.hours;
 	for (i = 0; i < cnt; i++) {
 		MemCopy16(t, &g_mbInfoRegs[reg - 0x200] + i, 2);
 		tx[i * 2 + 3] = t[1];
@@ -336,13 +336,13 @@ uint8_t Sofar_Fn50_Handler(uint8_t *rx, uint8_t *tx)
 	case 0x6007:
 		if (cnt == 0 || cnt > 10)
 			return 0;
-		EventRec_Read(cnt, tx + 3);
+		ClrProdLog_Read(cnt, tx + 3);
 		n = 6;
 		break;
 	case 0x6008:
 		if (cnt == 0 || cnt > 10)
 			return 0;
-		EeRec10C3_Read(cnt, tx + 3);
+		ClrEventsLog_Read(cnt, tx + 3);
 		n = 6;
 		break;
 	default:

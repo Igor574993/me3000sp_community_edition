@@ -19,7 +19,7 @@ void Energy_SaveAll(void)
 	uint8_t m;
 
 	RunClock_Save();
-	RunTime69_Save();
+	ChargeTime_Save();
 	RunTime_Save();
 	CountryUnlock_Save();
 	OSTimeDly(20);
@@ -39,7 +39,7 @@ void Energy_SaveAll(void)
 	likely_g_pvEnergyTotal = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
 	likely_PvEnergyTotal_Save();
 	g_energyTotalB = g_invStatus.todayB + g_energyTotalBBase;
-	Ee19B_Save();
+	EnergyTotalB_Save();
 	g_energyTotalC = g_invStatus.todayC + g_energyTotalCBase;
 	EnergyTotalC_Save();
 	v = g_invStatus.pvToday;
@@ -68,5 +68,5 @@ void Energy_SaveAll(void)
 	b[1] = (unsigned)t >> 8;
 	b[2] = 0;
 	b[3] = 0;
-	EeRec13F_Save(b);
+	YearRec_Save(b);
 }

@@ -93,7 +93,7 @@ void Task09_Calendar(void *pdata)
 		}
 		if (g_stateFlags.b1.hour) {
 			g_stateFlags.b1.hour = 0;
-			Nop_3997c();
+			SoftClock_HourHook();
 		}
 		if (g_stateFlags.b2.week) {
 			g_stateFlags.b2.week = 0;

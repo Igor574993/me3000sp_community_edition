@@ -51,14 +51,14 @@ void name(void) \
 	Eeprom_Write((uint8_t *)&g_pccCfg + (off), (addr) + 0x4000, 1); \
 }
 
-EE_SAVE(Ee_Save13A0, maybe_g_forceChargeState, 0x13A0, 6)
+EE_SAVE(ForceChargeState_Save, maybe_g_forceChargeState, 0x13A0, 6)
 EE_SAVE16U(CtCalib_Save, *(const uint16_t *)&g_ctCalib, 0x13B1)   /* the word as it is saved */
 EE_SAVE(CtDirection_Save, g_ctDirection, 0x1311, 1)
 EE_SAVE(CountryCode_Save, g_countryCode, 0x28, 1)
 EE_SAVE(LogicIf_Save, g_logicIf, 0x3A, 1)
 EE_SAVE16(EpsChangeoverTime_Save, g_epsChangeoverTime, 0x38)
 EE_SAVE(EpsMode_Save, g_epsMode, 0x35, 1)
-EE_SAVE(Ee_Save2A, g_sofarFc44Value, 0x2A, 1)
+EE_SAVE(SofarFc44Value_Save, g_sofarFc44Value, 0x2A, 1)
 EE_SAVE(EnergyCalib_Save, g_energyCalib, 0x13B3, 8)
 EE_SAVE(ForceChargeEn_Save, g_forceChargeEn, 0x13BB, 1)
 EE_SAVE_PCC(Pcc_Save49, 0x49, 0x13C8)
@@ -73,21 +73,21 @@ EE_SAVE_PCC(Pcc_SaveImportLimit, 0x04, 0x13C2)
 EE_SAVE_PCC(Pcc_SaveLimitTime, 0x05, 0x13C4)
 EE_SAVE_PCC(Pcc_SaveExportLimit, 0x03, 0x13C0)
 EE_SAVE_PCC(Pcc_SaveProtectTime, 0x06, 0x13C6)
-EE_SAVE16(Ee_Save2E, g_sofarFc47Value, 0x2E)
+EE_SAVE16(SofarFc47Value_Save, g_sofarFc47Value, 0x2E)
 EE_SAVE(ModbusAddr_Save, g_modbusAddr, 0x29, 1)
 EE_SAVE16(PfTime_Save, g_pfTime, 0x3B)
 EE_SAVE16(CtpvScale_Save, g_ctpvScale, 0x130B)
 EE_SAVE(PassiveCmd104_Save, g_cmd104Value, 0x1398, 2)
 EE_SAVE(QvTime_Save, g_qvTime, 0x3D, 1)
-EE_SAVE(Ee_Save27, g_sofarFc36Value, 0x27, 1)
+EE_SAVE(SofarFc36Value_Save, g_sofarFc36Value, 0x27, 1)
 EE_SAVE(Rs485Cfg_Save, g_rs485Cfg, 0x1380, 12)
-EE_SAVE(Ee_Save33, g_wizardDone, 0x33, 1)
+EE_SAVE(WizardDone_Save, g_wizardDone, 0x33, 1)
 EE_SAVE(PeakShave_Save, g_peakShave, 0x130D, 4)
-EE_SAVE(Ee_Save130A, g_dailyRestartDone, 0x130A, 1)
-EE_SAVE(Ee_Save13BC, g_forceChargeDue, 0x13BC, 1)
-EE_SAVE(Ee_Save2B, g_sofarFc46Value, 0x2B, 1)
+EE_SAVE(DailyRestartDone_Save, g_dailyRestartDone, 0x130A, 1)
+EE_SAVE(ForceChargeDue_Save, g_forceChargeDue, 0x13BC, 1)
+EE_SAVE(SofarFc46Value_Save, g_sofarFc46Value, 0x2B, 1)
 EE_SAVE(Language_Save, g_language, 0x1A, 1)
-EE_SAVE16(Ee_Save2C, g_autoTestCount, 0x2C)       /* 0x1AA50 */
+EE_SAVE16(AutoTestCount_Save, g_autoTestCount, 0x2C)       /* 0x1AA50 */
 
 /* country code valid marker */
 void CountryValid_Save(void)
@@ -122,7 +122,7 @@ void name(void) \
 
 #define INIT_FFFF = { 0xFF, 0xFF }
 EE_SAVE16_IFCHANGED(BatType_Save, g_bms.type, 0x31, INIT_FFFF)
-EE_SAVE16_IFCHANGED(Bms34_Save, g_bms.ahChoice.w, 0x49, )
+EE_SAVE16_IFCHANGED(AhChoice_Save, g_bms.ahChoice.w, 0x49, )
 
 /* g_pccCfg time stamps: 8 records of 7 bytes (+0x10 + 7n); bytes 6,5,4,2,1,0 are saved
  * (byte 3, the weekday, is not) to EEPROM a..a+5 */
@@ -152,7 +152,7 @@ EE_SAVE_PCC_TIME(Pcc_SaveTime6, 0x3B, 0x13F2, 0x13F7)
 EE_SAVE_PCC_TIME(Pcc_SaveTime7, 0x42, 0x13F8, 0x13FD)
 
 /* 0x24B60 */
-EE_SAVE_PCC(Pcc_Save13FE, 0x50, 0x13FE)
+EE_SAVE_PCC(PccCfg_Save, 0x50, 0x13FE)
 /* 0x537A4: clone of CountryValid_Save (tools/clonegen.py) */
 void CountryValid_Save2(void)
 {

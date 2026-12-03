@@ -21,11 +21,11 @@
 #endif
 
 /* 0x1C420 */
-void EeRec1695_Clear(void)
+void ClrProdLog_Clear(void)
 {
-	memset(&g_eeRec107D, 0, 11);
+	memset(&g_clrProdLog, 0, 11);
 	Eeprom_Fill(0x107D, 0x41, 0);
-	EeRec1695_Save();
+	ClrProdLog_Save();
 }
 
 /* 0x1C444 */
@@ -60,16 +60,16 @@ void maybe_PvEnergyTodaySaved_Clear(void)
 }
 
 /* 0x1C4DC - load the record at EEPROM 0x107D; reset it when invalid */
-void EeRec107D_Load(void)
+void ClrProdLog_Load(void)
 {
 	uint16_t a;
-	Eeprom_Read(&g_eeRec107D, 0x107D, 5);
-	a = EeRec1082_Addr(0x1082);
-	Eeprom_Read((uint8_t *)&g_eeRec107D + 5, a, 6);
-	if (g_eeRec107D.head >= 10)
-		EeRec1695_Clear();
-	else if (ByteSum_Plus1(&g_eeRec107D.head, 10) != g_eeRec107D.sum)
-		EeRec1695_Clear();
+	Eeprom_Read(&g_clrProdLog, 0x107D, 5);
+	a = ClrProdLog_Addr(0x1082);
+	Eeprom_Read((uint8_t *)&g_clrProdLog + 5, a, 6);
+	if (g_clrProdLog.head >= 10)
+		ClrProdLog_Clear();
+	else if (ByteSum_Plus1(&g_clrProdLog.head, 10) != g_clrProdLog.sum)
+		ClrProdLog_Clear();
 }
 
 /* 0x1C52C */
@@ -86,12 +86,12 @@ void Energy_ClearYear(void)
 }
 
 /* 0x1C57C */
-void RunTime69_Clear(void)
+void ChargeTime_Clear(void)
 {
-	g_runTime69.sec = 0;
-	g_runTime69.min = 0;
-	g_runTime69.hours = 0;
-	RunTime69_Save();
+	g_chargeTime.sec = 0;
+	g_chargeTime.min = 0;
+	g_chargeTime.hours = 0;
+	ChargeTime_Save();
 }
 
 /* 0x1C594 */
@@ -135,9 +135,9 @@ void Energy_ClearYears(void)
 void RunCounters_ClearAll(void)
 {
 	EnergyDate_SetToday();
-	RunTime69_Clear();
+	ChargeTime_Clear();
 	RunTime_Clear();
-	Ee57_Default();
+	LastDateStamp_Default();
 }
 
 /* 0x1C66C */
@@ -148,25 +148,25 @@ void CountryUnlock_Clear(void)
 }
 
 /* 0x230E0 */
-void EeRec10BE_Clear(void)
+void ClrEventsLog_Clear(void)
 {
-	memset(&g_eeRec10BE, 0, 11);
-	g_eeRec10BE.head = 0;
+	memset(&g_clrEventsLog, 0, 11);
+	g_clrEventsLog.head = 0;
 	Eeprom_Fill(0x10BE, 0x41, 0);
-	EeRec10BE_Save();
+	ClrEventsLog_Save();
 }
 
 /* 0x2310C - load the record at EEPROM 0x10BE; reset it when invalid */
-void EeRec10BE_Load(void)
+void ClrEventsLog_Load(void)
 {
 	uint16_t a;
-	Eeprom_Read(&g_eeRec10BE, 0x10BE, 5);
-	a = EeRec10C3_Addr(0x10C3);
-	Eeprom_Read((uint8_t *)&g_eeRec10BE + 5, a, 6);
-	if (g_eeRec10BE.head >= 10)
-		EeRec10BE_Clear();
-	else if (ByteSum_Plus1(&g_eeRec10BE.head, 10) != g_eeRec10BE.sum)
-		EeRec10BE_Clear();
+	Eeprom_Read(&g_clrEventsLog, 0x10BE, 5);
+	a = ClrEventsLog_Addr(0x10C3);
+	Eeprom_Read((uint8_t *)&g_clrEventsLog + 5, a, 6);
+	if (g_clrEventsLog.head >= 10)
+		ClrEventsLog_Clear();
+	else if (ByteSum_Plus1(&g_clrEventsLog.head, 10) != g_clrEventsLog.sum)
+		ClrEventsLog_Clear();
 }
 
 /* 0x2315C - clear the event records (RAM and EEPROM 0x650..) */
@@ -177,8 +177,8 @@ void EventRec_Clear(void)
 	g_dspTripFlags[2] = 0;
 	g_dspTripFlags[3] = 0;
 	g_dspTripFlags[4] = 0;
-	g_eventMask168 = 0;
-	g_eventMask16A = 0;
+	g_alertsLogged = 0;
+	g_armFaultsLogged = 0;
 	g_bmsAlarmMask[0] = 0;
 	g_bmsAlarmMask[1] = 0;
 	g_bmsAlarmMask[2] = 0;
@@ -203,8 +203,8 @@ void EventRec_Load(void)
 	g_dspTripFlags[2] = 0;
 	g_dspTripFlags[3] = 0;
 	g_dspTripFlags[4] = 0;
-	g_eventMask168 = 0;
-	g_eventMask16A = 0;
+	g_alertsLogged = 0;
+	g_armFaultsLogged = 0;
 	g_bmsAlarmMask[0] = 0;
 	g_bmsAlarmMask[1] = 0;
 	g_bmsAlarmMask[2] = 0;
@@ -235,49 +235,49 @@ void EventRec_Load(void)
 }
 
 /* 0x3A480 - checksum and save the first byte of the record */
-void EeRec1695_Save(void)
+void ClrProdLog_Save(void)
 {
-	g_eeRec107D.sum = ByteSum_Plus1(&g_eeRec107D.head, 10);
-	Eeprom_Write(&g_eeRec107D.sum, 0x107D, 1);
+	g_clrProdLog.sum = ByteSum_Plus1(&g_clrProdLog.head, 10);
+	Eeprom_Write(&g_clrProdLog.sum, 0x107D, 1);
 }
 
 /* 0x49A1C - count an event: BCD counter +1, ring index, time stamp, save */
-void EventCount_Add(void)
+void ClrProdLog_Add(void)
 {
 	uint16_t a;
-	Bcd_IncN(&g_eeRec107D.b[0], 3);
-	if (g_eeRec107D.head)
-		g_eeRec107D.head--;
+	Bcd_IncN(&g_clrProdLog.b[0], 3);
+	if (g_clrProdLog.head)
+		g_clrProdLog.head--;
 	else
-		g_eeRec107D.head = 9;
-	Eeprom_Write(&g_eeRec107D.head, 0x107E, 4);
-	BcdTime_CopyNoWday(&g_eeRec107D.b[3]);
-	a = EeRec1082_Addr(0x1082);
-	Eeprom_Write(&g_eeRec107D.b[3], a, 6);
-	EeRec1695_Save();
+		g_clrProdLog.head = 9;
+	Eeprom_Write(&g_clrProdLog.head, 0x107E, 4);
+	BcdTime_CopyNoWday(&g_clrProdLog.b[3]);
+	a = ClrProdLog_Addr(0x1082);
+	Eeprom_Write(&g_clrProdLog.b[3], a, 6);
+	ClrProdLog_Save();
 }
 
-/* 0x3A4A4: clone of EeRec1695_Save (tools/clonegen.py) */
-void EeRec10BE_Save(void)
+/* 0x3A4A4: clone of ClrProdLog_Save (tools/clonegen.py) */
+void ClrEventsLog_Save(void)
 {
-	g_eeRec10BE.sum = ByteSum_Plus1(&g_eeRec10BE.head, 10);
-	Eeprom_Write(&g_eeRec10BE.sum, 0x10be, 1);
+	g_clrEventsLog.sum = ByteSum_Plus1(&g_clrEventsLog.head, 10);
+	Eeprom_Write(&g_clrEventsLog.sum, 0x10be, 1);
 }
 
-/* 0x49C8C: clone of EventCount_Add (tools/clonegen.py) */
-void EeRec10BE_Count(void)
+/* 0x49C8C: clone of ClrProdLog_Add (tools/clonegen.py) */
+void ClrEventsLog_Add(void)
 {
 	uint16_t a;
-	Bcd_IncN(&g_eeRec10BE.b[0], 3);
-	if (g_eeRec10BE.head)
-		g_eeRec10BE.head--;
+	Bcd_IncN(&g_clrEventsLog.b[0], 3);
+	if (g_clrEventsLog.head)
+		g_clrEventsLog.head--;
 	else
-		g_eeRec10BE.head = 9;
-	Eeprom_Write(&g_eeRec10BE.head, 0x10bf, 4);
-	BcdTime_CopyNoWday(&g_eeRec10BE.b[3]);
-	a = EeRec10C3_Addr(0x10c3);
-	Eeprom_Write(&g_eeRec10BE.b[3], a, 6);
-	EeRec10BE_Save();
+		g_clrEventsLog.head = 9;
+	Eeprom_Write(&g_clrEventsLog.head, 0x10bf, 4);
+	BcdTime_CopyNoWday(&g_clrEventsLog.b[3]);
+	a = ClrEventsLog_Addr(0x10c3);
+	Eeprom_Write(&g_clrEventsLog.b[3], a, 6);
+	ClrEventsLog_Save();
 }
 
 
@@ -297,15 +297,15 @@ void EventLog_CheckChange(void)
 	}
 	if (g_dspParam39Logged != g_dspParam39.w) {
 		if (g_dspParam39.b[0] & 0x80)
-			g_eventMask16A &= 0xFF5F;
+			g_armFaultsLogged &= 0xFF5F;
 		else
-			g_eventMask16A |= 0xA0;
+			g_armFaultsLogged |= 0xA0;
 		g_dspParam39Logged = g_dspParam39.w;
 	}
 	if (g_dspTripFlags[0] != g_invStatus.fault1.w || g_dspTripFlags[1] != g_invStatus.fault2
 		|| g_dspTripFlags[2] != g_invStatus.fault3 || g_dspTripFlags[3] != g_invStatus.fault4
-		|| g_dspTripFlags[4] != g_invStatus.fault5 || g_eventMask168 != g_invStatus.alerts.w
-		|| g_eventMask16A != g_invStatus.armFaults.w || g_bmsAlarmMask[0] != g_bms.alarms.w
+		|| g_dspTripFlags[4] != g_invStatus.fault5 || g_alertsLogged != g_invStatus.alerts.w
+		|| g_armFaultsLogged != g_invStatus.armFaults.w || g_bmsAlarmMask[0] != g_bms.alarms.w
 		|| g_bmsAlarmMask[1] != g_mbInfoRegs[0x3E] || g_bmsAlarmMask[2] != g_mbInfoRegs[0x3F]
 		|| g_bmsAlarmMask[3] != g_mbInfoRegs[0x40] || g_bmsAlarmMask[4] != g_mbInfoRegs[0x41]) {
 		if (Event_ScanAll()) {
@@ -314,8 +314,8 @@ void EventLog_CheckChange(void)
 			g_dspTripFlags[2] = g_invStatus.fault3;
 			g_dspTripFlags[3] = g_invStatus.fault4;
 			g_dspTripFlags[4] = g_invStatus.fault5;
-			g_eventMask168 = g_invStatus.alerts.w;
-			g_eventMask16A = g_invStatus.armFaults.w;
+			g_alertsLogged = g_invStatus.alerts.w;
+			g_armFaultsLogged = g_invStatus.armFaults.w;
 			g_bmsAlarmMask[0] = g_bms.alarms.w;
 			g_bmsAlarmMask[1] = g_mbInfoRegs[0x3E];
 			g_bmsAlarmMask[2] = g_mbInfoRegs[0x3F];

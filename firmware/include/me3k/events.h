@@ -74,7 +74,7 @@ void EventRec_Clear(void);
 /* load the event records (100 x 8 bytes, 10-byte EEPROM slots) */
 void EventRec_Load(void);
 /* count an event: BCD counter +1, ring index, time stamp, save */
-void EventCount_Add(void);
+void ClrProdLog_Add(void);
 /* log a new event record when any fault/alarm word changed since the last one */
 void EventLog_CheckChange(void);
 
@@ -83,7 +83,7 @@ void ActiveEvents_Collect(void);
 
 /* ---- src/app/autotest_results.c ---- */
 /* read event record idx (1-based, 6 bytes) */
-void EventRec_Read(uint8_t idx, uint8_t *buf);
+void ClrProdLog_Read(uint8_t idx, uint8_t *buf);
 void EventLogRec_Read(uint8_t idx, uint8_t *buf);
 
 /* ---- src/app/events_defaults.c ---- */
@@ -126,8 +126,9 @@ typedef struct {
 	uint8_t time[6];                /* +0x0B its time stamp */
 } EventLog_t;
 
-/* g_eeRec107D / 10BE: state of a ring of ten 6-byte EEPROM records: the checksum, the slot
- * written next (EeRec1082_Addr / EeRec10C3_Addr), then a BCD counter */
+/* g_clrProdLog / g_clrEventsLog: the logs of 'clear production data' and 'clear events': the
+ * checksum, the slot written next of a ring of ten 6-byte time stamps in the EEPROM (ClrProdLog_Addr /
+ * ClrEventsLog_Addr; Modbus 0x6007 / 0x6008), a 3-byte BCD count, the time stamp being written */
 typedef struct { uint8_t sum; uint8_t head; uint8_t b[9]; } EeRing_t;
 
 /* building g_csvLine: one character, and the two BCD digits of g_bcdScratch[k] (me3k/util.h) */
@@ -287,8 +288,8 @@ extern uint8_t g_activeEventRecs[][8];   /* 0x100012EC the event records of the 
 extern uint8_t g_activeEventCodes[50];   /* 0x1000147C the codes of the active events */
 extern uint16_t g_dspTripFlags[5];   /* 0x100014CC trip flags from the DSPs (second flag of Event_Raise) */
 extern EventLog_t g_eventLogState;   /* 0x10001684 the event log record being written */
-extern EeRing_t g_eeRec107D;   /* 0x10001695 EEPROM record ring state at 0x107D */
-extern EeRing_t g_eeRec10BE;   /* 0x100016A0 EEPROM record ring state at 0x10BE */
+extern EeRing_t g_clrProdLog;   /* 0x10001695 'clear production data' log, EEPROM 0x107D (ring 0x1082) */
+extern EeRing_t g_clrEventsLog;   /* 0x100016A0 'clear events' log, EEPROM 0x10BE (ring 0x10C3) */
 /* logic interface input state 0x55 / 0x66 (sent to the DSP) */
 extern uint8_t g_logicIfState;   /* 0x2007C067 */
 /* uint8_t Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */
@@ -297,8 +298,8 @@ extern uint8_t g_logicIf;   /* 0x2007C068 */
 extern uint8_t likely_g_logicIfExportPct;   /* 0x2007C069 */
 /* logic interface (DRM) power limit 2 in % (100 = none), sent to the DSP */
 extern uint8_t likely_g_logicIfImportPct;   /* 0x2007C06A */
-extern uint16_t g_eventMask168;   /* 0x2007C168 second flag set for the derating events */
-extern uint16_t g_eventMask16A;   /* 0x2007C16A second flag set for the communication events */
+extern uint16_t g_alertsLogged;   /* 0x2007C168 g_invStatus.alerts at the last event scan (EventLog_CheckChange) */
+extern uint16_t g_armFaultsLogged;   /* 0x2007C16A g_invStatus.armFaults at the last event scan */
 /* auto test CSV line length (g_csvLine) */
 extern uint8_t g_csvLen;   /* 0x2007C2F8 */
 extern char g_sdRootPath[];   /* 0x2007C2F9 */

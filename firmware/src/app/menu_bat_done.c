@@ -30,9 +30,9 @@ void BatParam_Apply(void)
 		Msg_SetDisabled();
 	if (g_bms.type == BATTYPE_AMASS)
 		g_batCanWakeAmass = 1;
-	Bms34_Save();
+	AhChoice_Save();
 	g_wizardDone = 0x55;
-	Ee_Save33();
+	WizardDone_Save();
 	g_menuSel = 0;
 	g_menu[0].back = Menu_BackToSettings;
 	g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;

@@ -22,7 +22,7 @@ unsigned view of it, and the signed member makes GCC load it with a sign (same b
 
 | Place | Name | Meaning | Set by | Read by |
 |---|---|---|---|---|
-| +0x00 (u16) | `type` | battery type (`BATTYPE_*`) | `BatType_Load`, `BatType_Default6`, `maybe_BatType_FromDsp`, Modbus function 0x13 | everywhere (battery protocol, menus, CE pages) |
+| +0x00 (u16) | `type` | battery type (`BATTYPE_*`) | `BatType_Load`, `BatType_Default`, `maybe_BatType_FromDsp`, Modbus function 0x13 | everywhere (battery protocol, menus, CE pages) |
 | +0x02 (u16) | `capacity` | capacity, Ah (BMS types: from the BMS) | the BMS receivers, `Task09_PeriodicJobs` | `EnergyMode_0`, `SystemInfo_Page` |
 | +0x06 (u16) | `maxChargeV` | max charge voltage, 0.1 V | the BMS receivers, `maybe_BatType_FromDsp` | `ILink_Exchange`, `Task09_PeriodicJobs`, `SystemInfo_Page` |
 | +0x08 (u16) | `maxChargeA` | max charge current, 0.01 A | | `Bms_SetCurrentLimits`, `BatSet_SendToDsp`, `ILink_Exchange` |
@@ -54,7 +54,7 @@ unsigned view of it, and the signed member makes GCC load it with a sign (same b
 | +0x2E (u16) | `voltage` | battery voltage | the BMS receivers | `ILink_Exchange`, `BmsCan_RxType3` |
 | +0x30 (u16) | `soh` | state of health | the BMS receivers | `Modbus_Fn03_ReadRegs`, `Sofar_Fn61_Handler` |
 | +0x32 (u16) | `tempC` | temperature, 1 C (signed) | the BMS receivers | `ILink_Exchange`, `Pylon_GetAnalog` |
-| +0x34 (u16) | `ahChoice` | the PYLON-AH choice, module capacity 0 = 50, 1 = 74, 2 = 100 Ah (EEPROM 0x49); the battery brand menu keeps its selected line in the low byte | `Bms34_Load` / `_Default` | `BmsCan_RxPylon`, `Menu_BatBrand` |
+| +0x34 (u16) | `ahChoice` | the PYLON-AH choice, module capacity 0 = 50, 1 = 74, 2 = 100 Ah (EEPROM 0x49); the battery brand menu keeps its selected line in the low byte | `AhChoice_Load` / `_Default` | `BmsCan_RxPylon`, `Menu_BatBrand` |
 | +0x36 | `modules` | number of battery modules | the BMS receivers, `BatCan_PollStep` | `BatUpg_Start`, `Sofar_Fn61_Handler` |
 | +0x38 (u16) | `ver` | BMS software version | `BmsCan_RxType0` | `Sofar_Fn61_Handler` |
 

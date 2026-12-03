@@ -101,7 +101,7 @@ void Pcc_SaveTime4(void);
 void Pcc_SaveTime5(void);
 void Pcc_SaveTime6(void);
 void Pcc_SaveTime7(void);
-void Pcc_Save13FE(void);
+void PccCfg_Save(void);
 
 /* ---- src/app/ee_u32.c ---- */
 void EnergyTotalBBase_Load(void);
