@@ -12,10 +12,8 @@
 
 #define u8 uint8_t
 
-extern u8 g_countryCode, g_wizardStep;   /* 0x2007C247 */
 extern const struct { void (*fn)(void); const char *name[11]; } k_wizardSteps[];   /* setup wizard steps */
 extern const struct { int code; const char *name; } k_countries[];   /* 0x637BC */
-extern const char *g_txtInvalidCountry[];   /* 0x2007D868 */
 
 /* 0x2E5A0 - country list (0..0x81) */
 void Menu_CountryList(void)
@@ -123,7 +121,6 @@ void Country_ListDown(void)
 extern struct { uint16_t type; uint16_t h[8]; uint16_t x12; uint16_t x14; } g_bms;
 extern struct { uint16_t h[0x22]; } g_batteryTypeSetting;
 extern const char *g_txtSysInit[][10];
-extern u8 g_wizardDone;   /* 0x2007C0F8 */
 extern void MemCopy(void *dst, const void *src, uint16_t n);
 
 /* 0x52DB4 - setup wizard: next step (k_wizardSteps[n].fn; 13 steps, 3 for battery types 0..5);
@@ -168,8 +165,6 @@ void likely_SetupWizard_Next(void)
 	}
 }
 
-extern u8 g_oemTrina;
-extern const char *g_batNamesTrina[][2], *g_batNamesAzzurro[][2], *g_batNamesDefault[][2];   /* 0x2007C440 0x2007C3D0 0x2007C408 battery names (en, 2nd language) */
 
 /* 0x2DFD4 - setup wizard: battery type list (Trina / SN 0x5A / standard name tables) */
 void maybe_Wizard_BatteryType(void)

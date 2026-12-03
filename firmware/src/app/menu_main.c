@@ -4,6 +4,7 @@
 #include "me3k/autotest.h"
 #include "me3k/ce.h"
 #include "me3k/ui.h"
+#include "me3k/settings.h"
 
 
 /* Back from Energy Statistic */
@@ -86,8 +87,6 @@ typedef struct {
 	uint8_t f5_4 : 4;
 } Flags14b0_t;
 extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
-extern const char *g_txtMainMenu[][10];   /* 0x2007CAD0 */
-extern uint8_t g_language;
 
 /* NOT 1:1 (Menu_Main): 3 bytes: the g_stateFlags +5 bit-3 clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value to the same byte; r0 and r1 are overwritten before they are read again - tools/deadregs.py SAFE) */
 void Menu_Main(void)

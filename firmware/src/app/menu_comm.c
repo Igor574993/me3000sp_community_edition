@@ -7,11 +7,8 @@
 
 #define u8 uint8_t
 
-extern u8 g_modbusAddr;
 extern u8 g_rs485Cfg[12];                 /* +4 parity, +5 data bits - 5, +6 stop bits - 1 */
-extern const char *g_txtComm[][10];
 extern const char g_txtParity[];
-extern const char *g_txtBaud[];
 
 #define COMM_KEYS(ok_, updown_) \
 	NAV_PUSH_SEL(); \
@@ -102,7 +99,6 @@ void Menu_CommStopBits(void)
 }
 
 /* ---- apply handlers (OK on the editors above), 0x2D1F8..0x2D3DF ---- */
-extern const char *g_txtBaud[];
 
 /* 0x2D1F8 */
 void Comm_ApplyAddr(void)

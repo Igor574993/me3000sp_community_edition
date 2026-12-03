@@ -64,14 +64,9 @@ typedef struct
 
 extern PassiveCtrl_t g_passive;          /* 0x2007C278 */
 extern SysFlags_t    g_sysFlags;         /* 0x2007C148 */
-extern uint8_t       g_storageMode;      /* 0x1000043C, 3 = Passive */
 extern StatusBlock_t g_invStatus;     /* 0x100014D6 */
-extern int32_t       g_cmdLatch32;       /* 0x1000086C, high word of a 32-bit set-point */
-extern uint8_t       g_dspCmdMode;   /* 0x2007C1E0 */
 /* Signedness read from the code: armcc extracts the high byte of a signed 16-bit value with LSR
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
-extern uint16_t      g_dspChargePowerW;   /* 0x2007C1E2 */
-extern uint16_t      g_dspDischargePowerW;   /* 0x2007C1E4 */
 extern int16_t       g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 

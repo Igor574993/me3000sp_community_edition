@@ -8,6 +8,8 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -76,9 +78,6 @@ void Info_DrawKwPosF5e(void)
 	NumEdit_Step(col, row, 5, "kW");
 }
 
-extern u8 g_countryCode, g_language;
-extern const char *g_txtCountries[];   /* 0x2007D660 country names */
-extern const char *g_txtInvalidCountry[];   /* 0x2007D868 "Invalid Country Code!" */
 
 /* 0x202B8 - append the country name */
 void Info_AppendCountry(char *buf)
@@ -91,9 +90,6 @@ void Info_AppendCountry(char *buf)
 		strcat(buf, g_txtInvalidCountry[g_language]);
 }
 
-extern u8 g_epsMode;
-extern u16 g_epsChangeoverTime;
-extern const char *g_txtEnabled[][10];   /* 0x2007E010 "Enabled" / "Disabled" */
 
 /* 0x20318 - "Enabled  5s" */
 void Info_DrawEnabled5s(char *buf)
@@ -105,9 +101,6 @@ void Info_DrawEnabled5s(char *buf)
 }
 
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
-extern u8 g_msgRow;   /* 0x2007C213 */
-extern u16 g_unk_10001568;
-extern const char *g_unk_2007de58[], *g_unk_2007de80[], *g_unk_2007dea8[], *g_unk_2007ded0[];
 #define HI(x) ((x) & 0xF0) >> 4
 
 /* 0x20370 - "ddd.d%" line */

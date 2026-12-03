@@ -142,7 +142,9 @@ in the EEPROM. A change that only introduces names must leave the image byte-ide
 The prototypes of the functions are in `firmware/include/me3k/<subsystem>.h` (`battery.h`,
 `clock.h`, `dsplink.h`, `eeprom.h`, `energy.h`, `events.h`, `lcd.h`, `modbus.h`, `settings.h`,
 `system.h`, `ui.h`, `util.h`, `autotest.h`, and `ce.h` for the Community Edition's own code),
-grouped by the file that defines them, each with a one-line summary where the definition has one.
+grouped by the file that defines them, each with a one-line summary where the definition has one;
+at the end of each header the global data of its subsystem with plain C types (`uint8_t`,
+arrays, pointers), by address, with the notes of `config/symbols.txt`.
 
 - A C file includes the headers of the functions it calls and of the functions it defines (so the
   compiler checks the prototype against the definition). A new function gets its prototype in the
@@ -153,7 +155,8 @@ grouped by the file that defines them, each with a one-line summary where the de
   `int`), and the header prototype would change a few instructions of theirs. Replace such a
   call by the function's own name only together with a check of the image.
 - Still declared in the C files: the functions with types that the headers do not know yet
-  (`FRESULT`, `OS_EVENT`, ...), the library and assembler functions, and the global data.
+  (`FRESULT`, `OS_EVENT`, ...), the library and assembler functions, and the global data that
+  the files see as different structs or types (`g_stateFlags`, `g_bms`, `g_invStatus`, ...).
 - `tools/samebin.py` checks that a change that only moves declarations (or renames, or edits
   comments) leaves `ARM.bin` byte-identical; `tools/protomismatch.py` lists the declarations
   that still differ from their definitions.

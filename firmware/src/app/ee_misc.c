@@ -13,6 +13,7 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -44,7 +45,6 @@ u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n)
 	return 0;
 }
 
-extern u8 g_sofarFc36Value;   /* 0x2007C0A3 */
 
 /* 0x40C6C - EEPROM 0x27 (mirror 0x4027): values 3.. other than 0xAA -> SofarFc36Value_Default */
 void Ee27_Load(void)
@@ -73,7 +73,7 @@ void UserPassword_Load(void)
 	}
 }
 
-extern u8 g_productSN[14], g_oemTrina;
+extern u8 g_productSN[14];
 
 /* 0x40D40 - product serial number, EEPROM 0x08 (mirror 0x4008); 'T...' = Trina OEM variant */
 void ProductSN_Load(void)
@@ -254,7 +254,6 @@ u8 Rtc_WriteRegs(u8 *src, u8 reg, u8 n)
 	return 1;
 }
 
-extern u16 likely_g_energyHourly[24];
 extern u16 g_peakShave[2];
 
 /* 0x5009C - save the 24 hourly values, EEPROM 0xA0 + 2 * hour */
@@ -297,11 +296,6 @@ void BinToBcd16(void *dst, const void *src)   /* both point to a u16 */
 	*(u16 *)dst = r.h;
 }
 
-extern u16 g_sofarFc47Value;   /* 0x2007C0F6 */
-extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
-extern u8 g_fc38Len;   /* 0x2007C0A4 */
-extern u8 g_fc38Data[100];   /* 0x10000E48 */
-extern u16 g_forceChargeStart, g_forceChargeEnd;   /* 0x2007C23C 0x2007C23E */
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 
 /* 0x3FFCC - u16 at EEPROM 0x2E (mirror 0x402E): <= 500 or 0xAAAA (both unreadable -> 0xAAAA) */
@@ -405,7 +399,6 @@ void EnergyStats_ResetBlk2(void)
 	Eeprom_Write(&g_energyStats.b2, 0x6250, 0x28);
 }
 
-extern u16 g_ctpvScale;
 
 /* 0x400EC - CT/PV scale, EEPROM 0x130B (mirror 0x530B), 100..500, default 100 */
 void CtpvScale_Load(void)
@@ -447,8 +440,6 @@ void Rs485_SendReadRegs(u8 addr, u16 reg, u8 *buf, u8 n)
 	Uart3_Send((void *)0x4009C000, buf, len);
 }
 
-extern u32 likely_g_energyMonthly[12];
-extern u16 likely_g_pvEnergyHoursSum;   /* 0x2007C12C */
 
 /* 0x4030C - load the monthly values of this year up to this month (EEPROM 0x10E + 4 * m) */
 void likely_Energy_LoadMonthly(void)
@@ -486,8 +477,6 @@ void likely_Energy_LoadHourly(void)
 	}
 }
 
-extern u8 g_eventRingHead;   /* 0x2007C35C */
-extern u8 g_eventRecs[];   /* 0x10000FCC */
 
 /* 0x49CEC - add an event record (8 bytes to the RAM list, 10 bytes to the EEPROM ring at the
  * position EventRec_Addr maps 0x651 to); g_eventRingHead = ring index 99..0 */
@@ -513,10 +502,8 @@ void EventLog_Add(u8 *rec)
 }
 
 extern struct { union { u16 w0; struct { u8 b0, b1; } b; } u0; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b2; u8 b3[9]; int16_t x0c; u16 x0e; int16_t x10; u8 b12[0xC]; u16 x1e; } g_invStatus;   /* 0x100014D6 */
-extern u8 g_bmsUpdateRunning;   /* 0x1000041F */
 extern struct { u16 w0, w2, w4, w6, w8, wA, wC; } g_batUpgStatus;   /* 0x10005462 */
 extern struct { u8 b[0x36]; u8 b36; } g_bms;
-extern u8 g_batUpgBmsVer;   /* 0x2007C360 */
 
 /* 0x56514 - start the BMS firmware update unless the battery is in a state where it must not
  * (both values < 1800, flag +2 bit 1 set and +0x1E <= 500: returns 1) */
@@ -537,9 +524,7 @@ u8 BatUpg_Start(void)
 	return r;
 }
 
-extern u16 g_dspModelIdx;   /* 0x2007C100 */
 extern const u8 k_fwVersion[];           /* 0x59DE0 "V360" */
-extern u8 g_versionEe16[4], g_versionDigits[8];   /* 0x2007C108 0x2007C102 */
 
 /* 0x417AC - device info block (32 bytes) */
 void DeviceInfo_Fill(u8 *d)
@@ -640,8 +625,6 @@ void CtCalib_Load(void)
 	}
 }
 
-extern u32 likely_g_energyYearly[20];
-extern u8 g_yearRecIdx;                 /* 0x2007C110 number of years stored */
 
 /* 0x40490 - load the 20 yearly values (EEPROM 0x13F + 4 * y, through YearRec_Addr) */
 void likely_Energy_LoadYearly(void)
@@ -682,8 +665,6 @@ void Rs485Cfg_Load(void)
 	}
 }
 
-extern u16 g_antiRefluxPower, g_hardRefluxPower;
-extern u8 g_antiRefluxEn, g_hardRefluxEn, g_meterCtrl;
 
 /* 0x49968 - save the anti-reflux (export limit) settings, EEPROM 0x1301..0x1307 (+0x4000) */
 void AntiReflux_SaveAll(void)
@@ -737,8 +718,6 @@ void Pcf8563_ReadTime(BcdTime7_t *out)
 }
 
 
-extern u16 g_dailyRestartTicks;   /* 0x2007C1B4 */
-extern u8 g_dailyRestartDone, g_armUpdateFlag;   /* 0x2007C152 0x2007C0A2 */
 
 
 /* 0x3AC5C - Sofar's daily restart of the controller. Called by TIMER3_IRQHandler -> Timer3_Jobs
@@ -868,7 +847,6 @@ void maybe_EnergyStats_NewYear(void)
 	Eeprom_Write(&g_energyStats.b3, 0x6278, 0x28);
 }
 
-extern u8 g_energyCalib[8];
 
 /* 0x3DF90 - load the energy calibration (EEPROM 0x13B3, backup 0x53B3); entries 0 and 7 must be
  * in 50..150 (percent), else load the defaults */

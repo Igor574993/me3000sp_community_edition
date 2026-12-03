@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_ENERGY_H
 #define ME3K_ENERGY_H
 
@@ -285,5 +287,118 @@ uint8_t maybe_Timing_CheckWindows(void);
 
 /* ---- src/app/workmode_set.c ---- */
 uint8_t WorkMode_Set(uint8_t mode);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
+extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
+/* an energy block is being saved */
+extern uint8_t g_energySaveBusy;   /* 0x1000001C */
+/* u8 set once g_unk_10000fb4 holds the counters of the last 15-minute log */
+extern uint8_t g_energySnapValid;   /* 0x1000001D */
+/* work mode (EEPROM 0x3E): 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; must be 3
+ * (Passive) for remote commands except 0x104/0x2201 */
+extern uint8_t g_storageMode;   /* 0x1000043C */
+/* index of the time-of-use record being edited; TOU slot being edited */
+extern uint8_t g_touEditIdx;   /* 0x1000043D */
+/* Timing mode charge start (BCD hh:mm) */
+extern uint16_t g_tmChgStart;   /* 0x10000860 */
+extern uint16_t g_tmChgEnd;   /* 0x10000862 */
+extern uint16_t g_tmDisStart;   /* 0x10000864 */
+extern uint16_t g_tmDisEnd;   /* 0x10000866 */
+extern uint16_t g_tmChgPower;   /* 0x10000868 */
+extern uint16_t g_tmDisPower;   /* 0x1000086A */
+/* data block stored by Sofar FC 0x38, EEPROM 0xB01 */
+extern uint8_t g_fc38Data[100];   /* 0x10000E48 */
+/* u16[24] */
+extern uint16_t likely_g_energyHourly[24];   /* 0x10000EC6 */
+/* u16[31]; daily energy of this month */
+extern uint16_t likely_g_energyDaily[31];   /* 0x10000EF6 */
+/* u32[12]; monthly energy of this year */
+extern uint32_t likely_g_energyMonthly[12];   /* 0x10000F34 */
+/* u32[20]; yearly energy */
+extern uint32_t likely_g_energyYearly[20];   /* 0x10000F64 */
+/* EEPROM 0x2250 record buffer (40 bytes) */
+extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
+/* u16 PF Time Setting 0..1000 (CEI 0-21 autotest menu), EEPROM 0x3B */
+extern uint16_t g_pfTime;   /* 0x2007C064 */
+/* u8 QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D */
+extern uint8_t g_qvTime;   /* 0x2007C066 */
+/* length of the FC 0x38 data block, EEPROM 0xB00 */
+extern uint8_t g_fc38Len;   /* 0x2007C0A4 */
+/* u16 Set EPS Changeover Time 1..600, EEPROM 0x38 */
+extern uint16_t g_epsChangeoverTime;   /* 0x2007C0E8 */
+/* u8[8] per-field scale factors in % applied to g_energyStats for display / Modbus; EEPROM 0x13B3
+ * (8 bytes) */
+extern uint8_t g_energyCalib[8];   /* 0x2007C0ED */
+/* u8 EPS Mode Control: 0xAA on, EEPROM 0x35 */
+extern uint8_t g_epsMode;   /* 0x2007C0F9 */
+/* 4 version characters, EEPROM 0x16 */
+extern uint8_t g_versionEe16[4];   /* 0x2007C102 */
+/* two version numbers as ASCII digits (device info); versions the two DSPs report at start-up, 4 +
+ * 4 characters */
+extern uint8_t g_versionDigits[8];   /* 0x2007C108 */
+/* yearly record ring index 0..19, EEPROM 0x13E; number of years stored */
+extern uint8_t g_yearRecIdx;   /* 0x2007C110 */
+/* total PV energy (Modbus block 0x6003), EEPROM 0x18F; = today + g_pvEnergyTotalBase */
+extern uint32_t likely_g_pvEnergyTotal;   /* 0x2007C114 */
+/* previous total, used for the 50-unit jump check at start-up */
+extern uint32_t likely_g_pvEnergyTotalPrev;   /* 0x2007C118 */
+/* 32-bit total of the daily counter at status +0x52, EEPROM 0x19B */
+extern uint32_t g_energyTotalB;   /* 0x2007C11C */
+/* previous g_energyTotalB (start-up jump check) */
+extern uint32_t g_energyTotalBPrev;   /* 0x2007C120 */
+/* 32-bit total of the daily counter at status +0x54, EEPROM 0x1A3 */
+extern uint32_t g_energyTotalC;   /* 0x2007C124 */
+/* previous g_energyTotalC (start-up jump check) */
+extern uint32_t g_energyTotalCPrev;   /* 0x2007C128 */
+/* sum of today's hourly PV values */
+extern uint16_t likely_g_pvEnergyHoursSum;   /* 0x2007C12C */
+/* total PV energy before today, EEPROM 0x193 */
+extern uint32_t likely_g_pvEnergyTotalBase;   /* 0x2007C138 */
+/* g_energyTotalB before today, EEPROM 0x19F */
+extern uint32_t g_energyTotalBBase;   /* 0x2007C13C */
+/* g_energyTotalC before today, EEPROM 0x1A7 */
+extern uint32_t g_energyTotalCBase;   /* 0x2007C140 */
+/* today's PV energy at the last save, EEPROM 0x197 */
+extern uint32_t maybe_g_pvEnergyTodaySaved;   /* 0x2007C144 */
+/* date stamp of g_energyStats (today record) */
+extern uint32_t g_energyStatsDate;   /* 0x2007C14C */
+/* u8 CT Direction (0/1), EEPROM 0x1311 */
+extern uint8_t g_ctDirection;   /* 0x2007C156 */
+/* u8 Set ForceCharge Enable: 0xAA on, EEPROM 0x13BB */
+extern uint8_t g_forceChargeEn;   /* 0x2007C165 */
+/* u16 Reflux Power (export limit, W), 0..3100, EEPROM 0x1301 */
+extern uint16_t g_antiRefluxPower;   /* 0x2007C172 */
+/* u8 Anti Reflux Control on/off, EEPROM 0x1303 */
+extern uint8_t g_antiRefluxEn;   /* 0x2007C174 */
+/* 1 after 43200 minutes (30 days) below 95 % SOC; EEPROM 0x13BC */
+extern uint8_t g_forceChargeDue;   /* 0x2007C17E */
+/* BCD hour << 8 | minute */
+extern uint16_t g_tmNow;   /* 0x2007C184 */
+/* force charge running (due, enabled, inside the time window); scheduled ForceCharge ("Z" serial
+ * numbers) */
+extern uint8_t g_forceChargeActive;   /* 0x2007C18E */
+/* low-voltage debounce counter (EnergyMode_0) */
+extern uint8_t g_lowVoltDebounce;   /* 0x2007C1B0 */
+/* seconds at 99 % SOC during a forced charge */
+extern uint8_t g_fullSocSeconds;   /* 0x2007C1B1 */
+/* 0 while a time-of-use rule is active */
+extern uint8_t g_unk_2007c1b2;   /* 0x2007C1B2 */
+/* last storage mode */
+extern uint8_t g_storageModePrev;   /* 0x2007C1B3 */
+extern uint8_t g_forceChargeReqNew;   /* 0x2007C1B8 */
+extern uint8_t g_forceChargeReqOld;   /* 0x2007C1B9 */
+/* u16[4] Set ForceChargeTime fields, EEPROM 0x2020.. (FUN_0004f8f8) */
+extern uint16_t g_forceChargeTime[4];   /* 0x2007C234 */
+/* force charge start (BCD hhmm) */
+extern uint16_t g_forceChargeStart;   /* 0x2007C23C */
+/* force charge end (BCD hhmm) */
+extern uint16_t g_forceChargeEnd;   /* 0x2007C23E */
+/* int16 from cmd 0x104 (< 9999 or 0xFFFF) */
+extern uint16_t g_cmd104Value;   /* 0x2007C280 */
+/* seconds over the limit */
+extern uint8_t g_pccLimitTimer;   /* 0x2007C37A */
+/* PCC frame to the DSP; DSP command payload */
+extern uint8_t g_pccTxBuf[];   /* 0x2007E4E2 */
 
 #endif

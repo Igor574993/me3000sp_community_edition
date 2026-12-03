@@ -5,20 +5,14 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 typedef struct { u8 _0; u8 len; u8 _2[2]; const char *unit; u8 dec; u8 direct; u16 min; u16 max; u8 _e[2]; } WizNum_t;
 extern const WizNum_t k_wizNumSteps[];   /* 0x63244 */
-extern u8 g_wizardNumStep;   /* 0x2007C248 */
-extern volatile u8 g_menuSel;
-extern u8 g_menuLast;
 extern u16 g_bms[];
-extern u8 g_wizDigits[4];                /* 0x2007C218 */
-extern u16 g_wizValue, g_wizValue2;      /* 0x2007C220, 0x2007C222 */
-extern char g_wizText[30];               /* 0x100051E6 */
-extern char g_wizNumText[];              /* 0x2007C240 */
 extern char *strcat(char *d, const char *s);
 
 void likely_Wizard_NumOk(void)
@@ -77,7 +71,6 @@ void likely_Wizard_NumOk(void)
 
 typedef struct { int id; const char *text[10]; } WizOpt_t;
 extern const struct { void (*fn)(void); const char *title[10]; const WizOpt_t *opts; } k_wizardSteps[];
-extern u8 g_wizardStep, g_language;   /* 0x2007C247 */
 
 /* 0x2DC54 - setup wizard Up: next option of a direct step, else the selected digit +1 (wraps
  * to 0; refused outside min..max) */

@@ -2,13 +2,12 @@
  * with the vector table moved to the application at 0x18000. 12 MHz crystal, PLL0 = 0x5005F,
  * CCLKCFG = 3, PCONP = 0x042887DE, flash accelerator 0x4000. */
 #include "LPC17xx.h"
+#include "me3k/system.h"
 
 #define IRC_OSC  4000000UL
 #define OSC_CLK 12000000UL
 #define RTC_CLK    32000UL
 
-extern uint32_t SystemFrequency;   /* 0x2007C004 (RW data of the original; the gcc build pins it there too) */
-extern uint32_t __Vectors[];   /* 0x18000, startup_lpc17xx.s */
 
 void SystemInit(void)
 {

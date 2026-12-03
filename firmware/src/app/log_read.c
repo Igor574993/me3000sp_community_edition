@@ -21,7 +21,6 @@ extern int f_read(FIL_t *fp, void *buf, u32 btr, u32 *br);
 extern int f_close(FIL_t *fp);
 extern unsigned int strlen(const char *s);
 extern FIL_t g_logFile;             /* log file */
-extern u32 g_logBr;               /* bytes read */
 
 /* 0x478F8 - /20yy/Monthly/20yy-mm_SF.csv: the 31 daily PV values of month q[1] of year q[0] */
 u8 Log_ReadMonthFile(u8 *q, u8 *out)
@@ -178,7 +177,6 @@ end:
 	return 0;
 }
 
-extern u8 g_logBuf[512];           /* file read buffer */
 
 /* 0x47CC0 - read the first 512 bytes of a file and convert n 4-digit fields (5 bytes apart) */
 u8 Log_ReadFields4(u8 *out, const char *path, u8 n)

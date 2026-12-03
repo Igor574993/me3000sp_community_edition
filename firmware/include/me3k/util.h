@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_UTIL_H
 #define ME3K_UTIL_H
 
@@ -112,5 +114,12 @@ void MemZero(uint8_t *p, uint16_t n);
 uint8_t ByteSum_Neg(const uint8_t *p, uint16_t n);
 /* byte sum plus 1 */
 uint8_t ByteSum_Plus1(const uint8_t *p, uint16_t n);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* "0123456789ABCDEF"; "0123456789ABCDEF" at 0x0005A0EE */
+extern const char g_hexDigits[];   /* 0x5A0EE */
+/* hex text being converted (DSP upgrade file); maybe_g_energyPending + 0x122: hex text being
+ * converted; hex text buffer */
+extern uint8_t g_hexText[];   /* 0x100053EE */
 
 #endif

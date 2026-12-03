@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -91,16 +92,9 @@ typedef struct
 extern PylonCan0_t   g_pylonCan;
 extern BmsView0_t    g_bms;
 extern StatusView0_t g_invStatus;   /* 0x100014D6 */
-extern uint8_t       g_bmsType0Hold, g_unk_2007c151;   /* 0x2007C15E */
-extern uint8_t       g_bmsCapChangePending, g_batTypeChangeReq;   /* 0x10000406 0x10000407 */
-extern uint16_t      g_batTypeRequested;   /* 0x10000408 */
-extern uint8_t       g_pylonNameSeen, g_batUpgradeAvail, g_bmsCommLost;
 extern char          g_bmsMfrName[9];
-extern uint8_t       g_forceChargeEn;
 extern u8 g_clockBcd[7];         /* 0x2007C0A6 BCD clock: +1 minute, +2 hour */
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
-extern u16 g_forceChargeStart, g_forceChargeEnd;   /* 0x2007C23C 0x2007C23E */
-extern const char k_bmsCompatVersion[];   /* 0x59DE5 */
 extern void BatUpg_RxMsg(BmsCanMsg_t m);
 extern void maybe_SofarCan_RxCluster(BmsCanMsg_t m);
 

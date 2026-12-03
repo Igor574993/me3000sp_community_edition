@@ -6,7 +6,6 @@
 
 #define u8  uint8_t
 
-extern const u8 g_dowMonthOffset[];   /* indexed by month 1..12 */
 
 /* 0x5090A */
 u8 BcdToBin(u8 b)

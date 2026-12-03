@@ -8,7 +8,6 @@ ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *b
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 g_modbusAddr;
 
 u8 Modbus_WriteRegs(u8 *rx, u8 *tx)
 {

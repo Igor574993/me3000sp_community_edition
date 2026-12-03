@@ -2,8 +2,8 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/ui.h"
+#include "me3k/dsplink.h"
 
-extern uint8_t g_dspCmdMode;   /* 0x2007C1E0 */
 
 void maybe_PowerPage_DrawStandby(void)
 {

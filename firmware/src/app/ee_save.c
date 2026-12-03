@@ -6,6 +6,10 @@
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
+#include "me3k/autotest.h"
+#include "me3k/events.h"
+#include "me3k/system.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -56,11 +60,10 @@ typedef struct {
 } PccSave_t;
 extern PccSave_t g_pccCfg;
 
-extern u8  maybe_g_forceChargeState[6], g_ctDirection, g_countryCode, g_logicIf, g_epsMode, g_sofarFc44Value;   /* 0x2007C0EB 0x2007C16C */
-extern u8  g_energyCalib[8], g_forceChargeEn, g_qvTime, g_sofarFc36Value, g_rs485Cfg[12];   /* 0x2007C0A3 */
-extern u8  g_wizardDone, g_peakShave[4], g_dailyRestartDone, g_forceChargeDue, g_sofarFc46Value;   /* 0x2007C152 0x2007C17E 0x2007C0EC 0x2007C0F8 */
-extern u8  g_language, g_modbusAddr, g_countryValid;
-extern u16 g_cmd104Value, g_ctCalib, g_epsChangeoverTime, g_sofarFc47Value, g_pfTime, g_ctpvScale;   /* 0x2007C0F6 */
+extern u8 maybe_g_forceChargeState[6];   /* 0x2007C0EB 0x2007C16C */
+extern u8 g_rs485Cfg[12];   /* 0x2007C0A3 */
+extern u8 g_peakShave[4];   /* 0x2007C152 0x2007C17E 0x2007C0EC 0x2007C0F8 */
+extern u16 g_ctCalib;   /* 0x2007C0F6 */
 
 EE_SAVE(Ee_Save13A0, maybe_g_forceChargeState, 0x13A0, 6)
 EE_SAVE16U(CtCalib_Save, g_ctCalib, 0x13B1)
@@ -98,7 +101,6 @@ EE_SAVE(Ee_Save130A, g_dailyRestartDone, 0x130A, 1)
 EE_SAVE(Ee_Save13BC, g_forceChargeDue, 0x13BC, 1)
 EE_SAVE(Ee_Save2B, g_sofarFc46Value, 0x2B, 1)
 EE_SAVE(Language_Save, g_language, 0x1A, 1)
-extern u16 g_autoTestCount;   /* 0x2007C098 */
 EE_SAVE16(Ee_Save2C, g_autoTestCount, 0x2C)       /* 0x1AA50 */
 
 /* country code valid marker */

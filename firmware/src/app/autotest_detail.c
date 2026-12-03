@@ -3,13 +3,13 @@
 #include "me3k/autotest.h"
 #include "me3k/lcd.h"
 #include "me3k/util.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 
 extern u8 likely_g_autoTestFreqLimits[], g_bcdScratch[2];   /* 0x10000DE8 0x10000E38 */
-extern u8 g_countryCode;
 
 #define G(c, i) LCD_PutGlyph((c), 2, (i));
 #define BE16(p, o) (((p)[(o)] << 8) | (p)[(o) + 1])
@@ -119,7 +119,6 @@ void name(u8 k) \
 	G(18, 0x3E) \
 }
 
-extern u8 likely_g_autoTestVoltLimits[];   /* 0x10000DC8 */
 
 /* 0x1F3B0 / 0x1F560 */
 DETAIL27(AutoTest_Detail27S1, 5, 9, BE16(likely_g_autoTestVoltLimits, 0x12), BE16(likely_g_autoTestVoltLimits, 6), 90, BE16(likely_g_autoTestVoltLimits, 8))

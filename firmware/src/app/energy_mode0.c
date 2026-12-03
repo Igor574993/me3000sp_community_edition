@@ -6,6 +6,8 @@
 #include "me3k_enums.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
+#include "me3k/dsplink.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -26,8 +28,6 @@ extern struct { u8 b[0x56]; u16 volt; u16 soc; } g_invStatus;   /* 0x100014D6 */
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 noDis : 1; u8 noChg : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern struct { u8 f0 : 5; u8 b5 : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
-extern u8 g_dspCmdMode, g_oemTrina, g_forceChargeActive, g_forceChargeDue, g_lowVoltDebounce, g_fullSocSeconds;   /* 0x2007C18E 0x2007C17E 0x2007C1B0 0x2007C1B1 0x2007C1E0 */
-extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 #define STOP_BOTH() \

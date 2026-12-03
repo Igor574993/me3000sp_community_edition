@@ -4,7 +4,6 @@
 
 #define u8  uint8_t
 
-extern u8 g_hexText[];     /* 0x100053EE maybe_g_energyPending + 0x122: hex text being converted */
 
 /* 0x1A9B8 - decimal value of n characters, skipping '.' and ' ' */
 int DecStrToInt(const u8 *s, u8 n)

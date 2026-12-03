@@ -42,7 +42,6 @@
 #define SPI_SPEED_256  4
 
 
-extern u8 SD_Type;                        /* 0x2007C3CC */
 
 
 /* 0x00049294 */

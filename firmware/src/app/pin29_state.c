@@ -4,6 +4,9 @@
  * else 0x66; other countries / boards always 0x55. */
 #include <stdint.h>
 #include "me3k/system.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -14,12 +17,6 @@ typedef struct {
 } GpioAll_T;
 #define GPIO ((GpioAll_T *)0x2009C000)
 
-extern u8 g_keyPinsAlt;
-extern u8 g_countryCode;
-extern u32 g_adcMv[5];
-extern u8 g_pin29HighCnt;        /* 0x2007C1B6 low count */
-extern u8 g_pin29LowCnt;        /* 0x2007C1B7 high count */
-extern u8 g_logicIfState;        /* 0x2007C067 0x55 / 0x66 */
 
 void Pin29State_Update(void)
 {

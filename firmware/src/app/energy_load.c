@@ -12,10 +12,7 @@
 
 typedef struct { u32 v[8]; u32 date; u32 sum; } EBlk_t;
 extern EBlk_t g_energyStats[5];
-extern u8 g_energyLoadErr[5];
-extern u8 g_energyBlk2Buf[40];   /* 0x10004D10 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u32 g_energyStatsDate;   /* 0x2007C14C */
 
 #define BLK_RESET(i) \
 	g_energyStats[i].v[0] = 0; \

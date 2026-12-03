@@ -8,7 +8,6 @@
 #define u16 uint16_t
 
 extern u16 g_mbInfoRegs[];
-extern u8 g_dspParamBuf[];
 extern u8 g_dspParam39[2];   /* 0x2007C18C */
 
 void MbInfoRegs_Clear(void)

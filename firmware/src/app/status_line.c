@@ -8,12 +8,12 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/settings.h"
 
 #define u8 uint8_t
 
 extern struct { struct { u8 f0 : 5; u8 linkOk : 1; u8 f6 : 2; } b0; } g_sysFlags;
 extern struct { uint16_t state; u8 b2[0x3E]; uint16_t x40; } g_invStatus;   /* 0x100014D6 */
-extern u8 g_language;
 extern u8 g_bcdScratch[2], g_rtcReadBuf[2];   /* 0x10000E28 0x10000E38 */
 extern u8 g_dspParam39;   /* 0x2007C18C */
 extern const char *g_txtStatusMsgs[][10], *g_txtEps[][10];   /* 0x2007DFC0 0x2007DB38 */

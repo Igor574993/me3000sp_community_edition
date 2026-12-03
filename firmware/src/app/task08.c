@@ -28,9 +28,7 @@ extern OS_EVENT *g_semTask08, *g_semTask11, *g_semTask06, *g_mtx1;
 
 extern struct { u16 w[8]; } g_taskAlive;
 extern u8 g_productSN[14];
-extern u8 g_oemTrina;
 extern u8 g_clockBcd[7], likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
-extern u8 g_rtcType;                 /* 0x2007C187 RTC type: 0 internal, 1 external */
 extern struct { u16 state; u8 b[0x44]; struct { u8 f0 : 5; u8 rtcRetry : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
 extern struct {
 	struct { u8 f0 : 2; u8 minute : 1; u8 b3 : 1; u8 b4 : 1; u8 b5 : 1; u8 f6 : 2; } b0;
@@ -47,11 +45,7 @@ extern struct {
 	u8 cnt12;                             /* +0x12 */
 } g_stateFlags;   /* 0x100014B0 */
 extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
-extern u8 g_unk_2007c164, g_fwUpdatePending;   /* 0x2007E15C */
-extern volatile u8 g_menuSel;
-extern u32 g_task08Seconds;   /* 0x2007C1C4 */
-extern const char k_txtClearProd[];           /* 0x62224 "ClearProd" */
-extern const char k_txtClearEvents[];      /* "ClearEvents" */
+extern u8 g_fwUpdatePending;   /* 0x2007E15C */
 
 
 void Task08_Supervisor(void *pdata)

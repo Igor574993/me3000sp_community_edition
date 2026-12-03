@@ -6,14 +6,13 @@
 #include "me3k/ce.h"
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
+#include "me3k/modbus.h"
 
 #define u8 uint8_t
 
 extern struct { u8 b0, b1; struct { u8 shown : 1; u8 f1 : 2; u8 blink : 1; u8 f4 : 4; } b2; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b0, b1; struct { u8 f0 : 1; u8 inMenu : 1; u8 f2 : 6; } b2; } g_sysFlags;
-extern volatile u8 g_menuSel;
 extern struct { uint16_t state; u8 b2[0x16]; int16_t x18; u8 b1a[0x36]; int16_t x50; } g_invStatus;   /* 0x100014D6 */
-extern u8 g_uart0ActivityTimer, g_rs485ActivityTimer, g_msgRow, g_homeSel;   /* 0x2007C04D 0x2007C188 0x2007C189 0x2007C213 */
 
 void Home_Draw(void)
 {

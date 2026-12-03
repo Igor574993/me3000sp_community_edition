@@ -5,6 +5,8 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -26,12 +28,9 @@ typedef struct { int v[10]; } EPeriod_t;
 extern void Ratio_Calc(Ratio_t *r, EPeriod_t q);
 
 extern int g_energyStats[5][10];
-extern u8 g_energyCalib[8];
 extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
-extern u32 g_energyStatsDate;   /* 0x2007C14C */
 extern struct { u32 idx; const char *text[10]; } g_energyPeriodNames[6];
 extern struct { const char *text[10]; u8 row; u8 col; u8 w; u8 vcol; u8 pad[4]; } g_energyRowLabels[10];
-extern u8 g_language;
 
 #define CAL(p, i) e[p].v[i] = g_energyStats[p][i] * g_energyCalib[i] / 100
 

@@ -3,6 +3,7 @@
 #include "me3k_enums.h"
 #include "me3k/ce.h"
 #include "me3k/energy.h"
+#include "me3k/dsplink.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -12,10 +13,7 @@ typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 extern u8 g_clockBcd[8];   /* 0x2007C0A6 */
 extern struct { u8 b[0x58]; u16 x58; } g_invStatus;   /* 0x100014D6 */
 extern int Tou_ActivePower(u8 a, BcdTime8_t t, u16 x);
-extern u8 g_unk_2007c1b2;
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
-extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
-extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 /* 0x4F978 */
@@ -97,8 +95,6 @@ void Ratio_Calc(Ratio_t *r, RatioIn_t q)
 
 typedef struct { u16 val; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
 extern TimingCfg_t g_timingCfg[6];
-extern u16 g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd, g_tmChgPower, g_tmDisPower;
-extern u16 g_tmNow;
 #ifndef __CC_ARM
 /* Community Edition: a window switched OFF in the Timing Mode menu counts as no window */
 #define CE_CHG_ON CE_Timing_ChgOn()

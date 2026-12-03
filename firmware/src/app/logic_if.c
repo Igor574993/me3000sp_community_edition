@@ -5,15 +5,13 @@
  * DRM0-style 3 %, every other country clears both limits and g_logicIfState. */
 #include <stdint.h>
 #include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
 
-extern u8 g_countryCode;
-extern u32 g_adcMv[5];
-extern u8 likely_g_logicIfExportPct;   /* 0x2007C069 */
-extern u8 likely_g_logicIfImportPct;   /* 0x2007C06A */
-extern u8 g_logicIfState;   /* 0x2007C067 */
 
 void LogicIf_Update(void)
 {

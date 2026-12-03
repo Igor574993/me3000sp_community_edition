@@ -14,6 +14,8 @@
 #include "me3k/modbus.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/autotest.h"
+#include "me3k/ui.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 typedef struct
@@ -132,44 +134,12 @@ extern PylonBatt_t   g_pylonBatt[8];
 extern OS_EVENT     *g_semTask06;
 
 extern uint8_t  maybe_g_energyPending[];   /* 0x100052CC */
-extern uint32_t g_energyStatsDate;   /* 0x2007C14C */
 extern uint8_t  g_clockBcd;   /* 0x2007C0A6 */
 extern uint8_t  g_dspParam39;   /* 0x2007C18C */
-extern uint8_t  g_modbusNoReply;
-extern uint8_t  g_canStarted;            /* 0x2007C163 */
-extern uint8_t  g_rs485TxBuf[];
-extern uint8_t  g_rs485RxBuf[];
-extern uint8_t  g_rs485ReplyLen;   /* 0x10000003 */
-extern uint8_t  g_batTypeChangeReq;          /* 0x10000407 battery-type change request */
-extern uint16_t g_batTypeRequested;          /* 0x10000408 requested battery type */
 extern uint16_t g_batteryTypeSetting;
-extern uint8_t  g_uart2Ready;
-extern uint8_t  g_pylonPollStep;
-extern uint8_t  g_bmsCommLost;
-extern uint8_t  g_bmsFailCnt;            /* 0x100003FF */
-extern uint8_t  g_bmsCanFrameCnt;   /* 0x2007C162 */
-extern uint8_t  g_bmsUseCan;             /* 0x2007C1BE */
-extern uint8_t  g_bmsToggled;            /* 0x2007C1BF */
-extern uint8_t  g_pylonBattIdx;          /* 0x2007C1BB */
-extern uint8_t  g_bmsCapChangePending;          /* 0x10000406 capacity change pending on the internal link */
-extern uint8_t  g_sofarFc46Value;   /* 0x2007C0EC */
-extern uint16_t g_bmsChgLimitActive;
-extern uint16_t g_bmsDischgLimitActive;
-extern uint8_t  g_uart0ActivityTimer;   /* 0x2007C188 */
-extern uint8_t  g_rs485ActivityTimer;   /* 0x2007C189 */
-extern uint16_t g_autoTestTimer;   /* 0x2007C06E */
-extern uint8_t  g_autoTestStep;   /* 0x2007C06C */
-extern uint8_t  g_key;
-extern volatile uint8_t  g_menuSel;
-extern uint16_t g_dspChargePowerW;   /* 0x2007C1E2 */
-extern uint8_t  g_storageMode;
-extern uint8_t  g_remoteTimeoutCnt;      /* 0x2007C1BD */
 extern uint8_t  g_productSN[];
 extern uint8_t  g_pccCfg[];
 extern uint8_t  g_uart0Timeout[];
-extern uint8_t  g_task09Seconds;   /* 0x2007C1BC */
-extern uint8_t  g_sofarCanClusterCnt;   /* 0x10000421 */
-extern uint8_t  g_sofarCanClusterCntLast;   /* 0x10000422 */
 
 extern void     CAN_IRQCmd(void *can, uint32_t arg, uint32_t newState);
 extern void     __aeabi_memclr(uint8_t *p, uint32_t n);

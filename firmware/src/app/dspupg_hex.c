@@ -9,10 +9,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 g_dspUpgState;      /* 0x2007C379: 1 = send EOF, 2 = EOF sent */
-extern u32 g_dspUpgAddr;      /* 0x2007C374 */
-extern u8 g_dspUpgExtSent;    /* 0x2007C378 */
-extern u8 g_dspUpgPacket[];   /* 0x100053BC */
 extern void WDT_Feed(void);
 extern void MemCopy(void *dst, const void *src, unsigned n);
 extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
@@ -107,7 +103,6 @@ u8 DspUpg_SendHex(const u8 *data, u32 len, u8 mode)
 }
 
 typedef struct OS_EVENT OS_EVENT;
-extern u8 g_dspUpgRx[];
 extern OS_EVENT *g_semInternalLinkRx;
 extern const u8 k_dspUpgEof[6];      /* 0x62E32: ':' 00 00 00 ... */
 extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);

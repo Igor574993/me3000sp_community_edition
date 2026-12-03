@@ -8,7 +8,6 @@
 
 extern struct { u8 b[0x849]; u8 b849; } g_batUpgState;   /* 0x10005474 */
 extern struct { u16 w0, w2, w4, w6, w8, wA; } g_batUpgStatus;   /* 0x10005462 */
-extern u8 g_batUpgBmsVer;   /* 0x2007C360 */
 
 /* 0x50C7C */
 u8 BatUpg_GetState849(void)

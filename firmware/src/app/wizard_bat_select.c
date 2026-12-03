@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include "me3k/ui.h"
 
-extern uint8_t g_wizardStep;   /* 0x2007C247 */
 /* 0x2D538 */
 void Wizard_Step3(void)
 {

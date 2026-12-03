@@ -3,9 +3,6 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 
-extern uint8_t g_wdtFeedEnable;   /* 0x10000000 */
-extern uint8_t g_wizardStep;   /* 0x2007C247 */
-extern uint8_t g_wizardNumStep;   /* 0x2007C248 */
 
 /* 0x2D560 */
 void Wizard_CountryStep(void)

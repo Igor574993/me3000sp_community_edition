@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_SYSTEM_H
 #define ME3K_SYSTEM_H
 
@@ -154,5 +156,66 @@ void TIMER3_IRQHandler(void);
 
 /* ---- src/app/xmodem.c ---- */
 int xmodemReceive(uint8_t *buf, int n);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* vector table (start of the application image); startup_lpc17xx.s */
+extern uint32_t __Vectors[];   /* 0x18000 */
+/* "P01651951.1301.1325" (firmware signature) */
+extern const char k_fwSignature[];   /* 0x59DCC */
+/* 0 = stop feeding the watchdog (reset); 0 = stop feeding (reset) */
+extern uint8_t g_wdtFeedEnable;   /* 0x10000000 */
+/* LED P0.8 mode: 1 off, 2 blink, 3 on (state 2/5 on, 0/1 blink) */
+extern uint8_t g_ledMode0;   /* 0x1000000F */
+/* LED P0.22 mode: 1 off, 2 blink, 3 on (state 4/5 on, 0/3 blink) */
+extern uint8_t g_ledMode1;   /* 0x10000010 */
+/* LED P0.9 (fault) mode: on in states 6/7 or on any fault flag */
+extern uint8_t g_ledMode2;   /* 0x10000011 */
+/* "AM" name seen once (type 4 handler) */
+extern uint8_t g_unk_10000424;   /* 0x10000424 */
+/* "AM" seen once (AMASS) */
+extern uint8_t g_unk_10000425;   /* 0x10000425 */
+/* ADC channels 0,1,2,3,5 in mV */
+extern uint32_t g_adcMv[5];   /* 0x10005F68 */
+/* CMSIS system_LPC17xx.c core clock (Hz) */
+extern uint32_t SystemCoreClock;   /* 0x2007C000 */
+/* CMSIS V1.x core clock (Hz), set by SystemInit; (RW data of the original; the gcc build pins it
+ * there too) */
+extern uint32_t SystemFrequency;   /* 0x2007C004 */
+/* TIMER1 interrupt counter (wraps at 15) */
+extern uint16_t g_timer1Cnt1;   /* 0x2007C008 */
+/* TIMER1 interrupt counter (wraps at 15) */
+extern uint16_t g_timer1Cnt2;   /* 0x2007C00A */
+/* ARM update flag, EEPROM 0x2000 (0xA5 requested, 0xAA pending, 0x55 none); = ARM update pending
+ * (EEPROM 0x2000); = ARM update requested (EEPROM 0x2000) */
+extern uint8_t g_armUpdateFlag;   /* 0x2007C0A2 */
+/* 1 = the once-a-day bootloader jump is done; re-armed 00:00..00:04; EEPROM 0x130A */
+extern uint8_t g_dailyRestartDone;   /* 0x2007C152 */
+extern uint8_t g_unk_2007c164;   /* 0x2007C164 */
+extern uint16_t g_dailyRestartTicks;   /* 0x2007C1B4 */
+/* low count */
+extern uint8_t g_pin29HighCnt;   /* 0x2007C1B6 */
+/* high count */
+extern uint8_t g_pin29LowCnt;   /* 0x2007C1B7 */
+/* 0..30 counter */
+extern uint8_t g_task09Seconds;   /* 0x2007C1BC */
+/* passes since the last remote heartbeat (passive cmd 0x104 timeout) */
+extern uint8_t g_remoteTimeoutCnt;   /* 0x2007C1BD */
+extern uint16_t g_lastState;   /* 0x2007C1C0 */
+/* second counter of Task08 */
+extern uint32_t g_task08Seconds;   /* 0x2007C1C4 */
+extern const char *g_unk_2007df20[];   /* 0x2007DF20 */
+/* XMODEM packet buffer (1030 bytes) */
+extern uint8_t g_xmodemBuf[1030];   /* 0x20081C30 */
+extern uint32_t __bss_end[];   /* linker script gcc/me3k.ld */
+extern uint32_t __bss_start[];   /* linker script gcc/me3k.ld */
+extern uint32_t __data_end[];   /* linker script gcc/me3k.ld */
+extern uint32_t __data_lma[];   /* linker script gcc/me3k.ld */
+extern uint32_t __data_start[];   /* linker script gcc/me3k.ld */
+extern char __heap_end[];   /* linker script gcc/me3k.ld */
+extern char __heap_start[];   /* linker script gcc/me3k.ld */
+/* {lma, vma, bytes}..., {0, 0, 0} */
+extern const uint32_t __me3k_copy_table[];   /* gcc/gen/ramdata.S */
+/* {address, bytes}..., {0, 0} */
+extern const uint32_t __me3k_zero_table[];   /* gcc/gen/ramdata.S */
 
 #endif

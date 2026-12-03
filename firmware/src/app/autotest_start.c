@@ -3,11 +3,10 @@
 #include "menu.h"
 #include "me3k/autotest.h"
 #include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
-extern const char k_txtStartAutoTest[], k_txtTestFail[];   /* 0x6364D 0x6365F title, "Testfail         " */
-extern u8 g_autoTestStep;   /* 0x2007C06C */
 extern struct { u8 b[6]; struct { u8 f0 : 7; u8 autotestBegin1 : 1; } b6; struct { u8 f0 : 1; u8 f1 : 7; } b7; } g_stateFlags;   /* 0x100014B0 */
 extern void OSTimeDlyHMSM(u8 h, u8 m, u8 s, uint16_t ms);
 

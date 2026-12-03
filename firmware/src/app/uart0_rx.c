@@ -7,12 +7,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 g_uart0RxTimeout;        /* 0x2007C1FD receive timeout */
-extern u8 g_uart0RxState;        /* 0x2007C1FE receive state */
-extern u8 g_uart0TxLen;        /* 0x2007C1FC data length after the header */
-extern u8 g_uart0RxIdx;        /* 0x2007C1FB data bytes received */
-extern u8 g_uart0ActivityTimer;   /* 0x2007C188 */
-extern u8 g_uart0RxBuf[];      /* 0x2007E708 frame */
 
 void Uart0_RxFrame(void)
 {
@@ -102,9 +96,6 @@ void Uart0_RxFrame(void)
 	}
 }
 
-extern u8 g_rs485RxTimeout, g_rs485RxState, g_modbusAddr;
-extern u8 g_rs485ReplyLen, g_rs485RxIdx, g_rs485ActivityTimer;   /* 0x10000002 0x10000003 0x2007C189 */
-extern u8 g_rs485RxBuf[];
 
 /* 0x3C87C - RS485 (UART3) receive: the same frame assembly for our Modbus address, 0x88 or the
  * broadcast address 0; a complete frame goes to Rs485_HandleFrame */

@@ -5,6 +5,7 @@
 #include "me3k/battery.h"
 #include "me3k/ce.h"
 #include "me3k/ui.h"
+#include "me3k/dsplink.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -33,7 +34,6 @@ extern BatSet_t g_batteryTypeSetting;
 	g_menu[i].up = up_; \
 	g_menu[i].down = down_;
 
-extern const char *g_txtBatMaxDischargeA[];   /* 0x2007C580 "Max Discharge(A)" */
 
 /* 0x2A750 - Max Discharge(A) 0..70.00 */
 void Menu_BatMaxDischargeA(void)
@@ -54,7 +54,7 @@ void Menu_BatMaxDischargeA(void)
 	LCD_DrawText(0, 0, g_txtBatMaxDischargeA[g_language], 0);
 	NumEdit_Step(10, row, 4, "A");
 }
-extern const char *g_txtBatMaxChargeA[], *g_txtBatOverVProt[];   /* 0x2007C530 0x2007C508 "Max Charge(A)", "Over(V)Protection" */
+extern const char *g_txtBatMaxChargeA[];   /* 0x2007C530 0x2007C508 "Max Charge(A)", "Over(V)Protection" */
 
 /* 0x2A99C - Max Charge(A) 0..65.00 */
 void Menu_BatMaxChargeA(void)
@@ -100,7 +100,6 @@ void Menu_BatOverVProt(void)
 	CE_Prot_DrawHint();   /* Community Edition: where the per-cell limits are (gcc/port/ce_menu.c) */
 #endif
 }
-extern const char *g_txtBatCapacity[];   /* 0x2007C4B8 "Battery Capacity" */
 
 /* 0x29EA8 - Battery Capacity 1..999 Ah */
 void Menu_BatCapacity(void)
@@ -122,7 +121,7 @@ void Menu_BatCapacity(void)
 	LCD_DrawText(0, 0, g_txtBatCapacity[g_language], 0);
 	NumEdit_Step(col, row, 4, "Ah");
 }
-extern const char *g_txtBatEmptyV[], *g_txtBatVoltLimits[];   /* 0x2007C5F8 0x2007C620 "Empty Discharged(V)", "Full Charged(V)" */
+extern const char *g_txtBatVoltLimits[];   /* 0x2007C5F8 0x2007C620 "Empty Discharged(V)", "Full Charged(V)" */
 
 /* 0x2B0CC - Empty Discharged(V) 42.50 .. min(54.00, full - 0.01) */
 void Menu_BatEmptyV(void)
@@ -169,7 +168,6 @@ void Menu_BatFullV(void)
 	LCD_DrawText(0, 0, g_txtBatVoltLimits[g_language], 0);
 	NumEdit_Step(10, row, 4, "V");
 }
-extern const char *g_txtBatMaxChargeV[];   /* 0x2007C558 "Max Charge(V)" */
 
 /* 0x2AAC0 - Max Charge(V): max(46.0, min discharge + 0.1) .. min(58.9, over protection - 0.1) */
 void Menu_BatMaxChargeV(void)
@@ -195,7 +193,6 @@ void Menu_BatMaxChargeV(void)
 	LCD_DrawText(0, 0, g_txtBatMaxChargeV[g_language], 0);
 	NumEdit_Step(10, row, 4, "V");
 }
-extern const char *g_txtBatMinDischargeV[];   /* 0x2007C5D0 "Min Discharge(V)" */
 
 /* 0x2AC04 - Min Discharge(V): limits depend on the battery type */
 void Menu_BatMinDischargeV(void)
@@ -236,7 +233,6 @@ void Menu_BatMinDischargeV(void)
 	LCD_DrawText(0, 0, g_txtBatMinDischargeV[g_language], 0);
 	NumEdit_Step(10, row, 4, "V");
 }
-extern const char *g_txtBatLowVProt[];   /* 0x2007C5A8 "Low(V)Protection" */
 
 /* 0x2ADB8 - Low(V)Protection: below the min discharge voltage (max 54.0 V) */
 void Menu_BatLowVProt(void)
@@ -271,8 +267,6 @@ void Menu_BatLowVProt(void)
 	LCD_DrawText(0, 0, g_txtBatLowVProt[g_language], 0);
 	NumEdit_Step(10, row, 4, "V");
 }
-extern const char *g_txtBatDischargeDepth[];   /* 0x2007C4E0 "Discharge Depth" */
-extern u8 g_oemTrina;
 extern struct { u8 b0[0x12]; u16 depthOffGrid; u16 depthOnGrid; } g_bms;
 
 /* 0x2A598 - Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (80 % for type 1 unless Trina) */
@@ -343,7 +337,6 @@ void Bat_ApplySettings(void)
 	likely_SetupWizard_Next();
 }
 
-extern u8 g_unk_2007c21f;
 extern u8 g_productSN;
 
 /* 0x2BCCC - OK on the battery type list: the line becomes the battery type (the list order
@@ -402,7 +395,6 @@ void Menu_BatteryParam_Ok(void)
 	g_stateFlags.b2.f1 = 1;
 }
 
-extern const char *g_txtBatParam[][10];   /* 0x2007C490: "Battery Type", "Battery Capacity", "Discharge Depth" */
 extern const char *g_txtSysInit[][10];
 
 /* 0x2F220 - Battery Parameter list: type, capacity (not for the BMS battery types 0..5),
@@ -513,7 +505,6 @@ void maybe_Menu_BatteryParamListFull(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
-extern const char *g_batNamesTrina[][2], *g_batNamesAzzurro[][2], *g_batNamesDefault[][2];   /* 0x2007C440 0x2007C3D0 0x2007C408 battery names (en, 2nd language) */
 #define LANG2 (g_language > 1 ? 1 : g_language)
 
 /* 0x29FCC - Battery Type list: the brands of the OEM variant (Trina: 4, AZZURRO: 6, others: 7),

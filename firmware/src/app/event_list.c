@@ -6,6 +6,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -19,17 +20,11 @@ extern OS_EVENT *g_mtx3;
 
 typedef struct { u8 b0; u8 count; } EvtCount_t;
 extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
-extern const char *g_txtNoEvents[];   /* 0x2007E060 "No Events!" */
 extern const char *g_txtSysInfo[];   /* 0x2007D430 "EventID" */
-extern u8 g_language;
 extern u8 g_activeEventRecs[][8];         /* 0x100012EC event records, [0] = event code */
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 extern const char *g_txtEvents[][2]; /* 0x10000024 event texts per code - 1, [language 0/1] */
 
-extern u8 g_eventRecCount, g_eventListView;   /* 0x100003FD 0x100003FC */
-extern const char *g_txtEventHeader[];   /* 0x2007D408 "EventID   TrigTime         " */
-extern u8 g_eventRecs[];   /* 0x10000FCC */
-extern u8 g_dateGlyphs[16];   /* 0x2007F0E8 */
 
 /* 0x1E084 - event list with trigger time (g_eventListView == 0) or event text */
 void EventList_Draw(void)

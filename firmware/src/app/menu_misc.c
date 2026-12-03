@@ -88,7 +88,6 @@ void EventPage_Open2(void)
 	g_uiPeriodicFn = (uint32_t)EventPage_Refresh;
 }
 
-extern const char *g_txtSuccess2[];   /* 0x2007DD68 "Success" */
 
 /* 0x260A0 - "Success" message */
 void Msg_Success(void)
@@ -99,7 +98,6 @@ void Msg_Success(void)
 	g_stateFlags.b4.clrEvents = 1;
 }
 
-extern const char k_txtClearProd[];   /* 0x62224 "ClearProd" */
 extern unsigned strlen(const char *s);
 
 /* 0x260DC - clear production data ("ClearProd") */
@@ -129,7 +127,6 @@ void CtCalib_Ok(void)
 	g_menu[0].up = g_menu[0].down = Menu_Nop;
 	Msg_SetOk();
 }
-extern u8 g_eventListView;   /* 0x100003FD */
 
 /* 0x27A08 - toggle g_eventListView and redraw */
 void EventList_ToggleView(void)
@@ -193,7 +190,6 @@ void Menu_PasswordThen26b60(void)
 	g_pwdOkScreen = SystemInfo_Draw;
 	Menu_Password();
 }
-extern uint16_t g_countryUnlockMin;   /* 0x2007C0D8 */
 
 /* 0x26FC8 */
 void Menu_CountryUnlock(void)
@@ -282,7 +278,6 @@ void EventList_Pages(void)
 	}
 	EventList_DrawActive();
 }
-extern u8 g_eventRecCount;   /* 0x100003FC */
 
 /* 0x27A74 - fault record pages: 8 per page; OK toggles the view (EventList_ToggleView) */
 void FaultRecord_Pages(void)
@@ -311,8 +306,6 @@ void FaultRecord_Pages(void)
 	}
 	EventList_Draw();
 }
-extern uint32_t g_menuTimeout;   /* 0x2007C0FC */
-extern u8 g_accessLevel;
 
 /* 0x2A568 - Back from CT Direction */
 void CtDir_Back(void)
@@ -397,7 +390,6 @@ void Language_Ok(void)
 	Language_Save();
 	Msg_SetOk();
 }
-extern u8 g_logicIf;
 
 /* 0x311C0 - Logic Interface OK: 0x55 = enabled, 0xAA = disabled */
 void LogicIf_Ok(void)
@@ -467,7 +459,6 @@ void SettingsList_Back(void)
 	NAV_POP_SEL();
 	Menu_Settings();
 }
-extern const char *g_txtInputPassword[];   /* 0x2007DCF0 */
 
 /* 0x31008 - message, then password for CT Direction */
 void Menu_PasswordCtDir(void)
@@ -481,7 +472,6 @@ void Menu_PasswordCtDir(void)
 	Menu_Password();
 }
 
-extern u8 g_storageMode, g_epsMode;
 extern const char *g_txtSetDisable[];   /* 0x2007DDB8 "Set Disable!" */
 
 /* 0x31218 - EPS Mode Control OK (not in storage mode 3) */
@@ -560,7 +550,6 @@ void Menu_SetCountryLocked(void)
 }
 /* 0x2D460 - list screen of g_eventRecCount entries, 8 per page (Records_CountValid fills it,
  * EventList_Draw draws it) */
-extern u8 g_eventRecCount;   /* 0x100003FC */
 
 void EventList_Open2(void)
 {

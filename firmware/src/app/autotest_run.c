@@ -3,15 +3,13 @@
 #include "me3k/autotest.h"
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 void __svc(0) OS_Svc(int op);
-extern const char k_txtOk59S1[];          /* 0x63671 "(OK) Test 59.S1      " */
-extern u32 g_menuTimeout;   /* 0x2007C0FC */
-extern u16 g_autoTestTimer;   /* 0x2007C06E */
 extern struct {
 	u8 b[5];
 	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b5;
@@ -19,11 +17,7 @@ extern struct {
 	struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 5; } b7;
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x1C]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
-extern u8 likely_g_autoTestVoltLimits[32], likely_g_autoTestFreqLimits[32], g_autoTestDspParams[32];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
-extern u8 g_autoTestDspParamsSaved[32];             /* 0x10005DF0 copy of the DSP parameter block 0x30 with the test limits */
-extern u16 g_autoTestGridV, g_autoTestGridF, g_autoTestVoltStep, g_autoTestFreqStep;   /* 0x10000434 0x10000436 0x10000432 0x10000430 */
-extern u16 likely_g_at59S1Value, likely_g_at59S2Value, likely_g_at27S1Value, likely_g_at27S2Value;   /* 0x2007C070 0x2007C074 0x2007C078 0x2007C07C */
-extern u16 likely_g_at81oS1Value, likely_g_at81oS2Value, likely_g_at81oS2bValue, likely_g_at81uS1Value, likely_g_at81uS2Value, likely_g_at81uS2bValue;   /* 0x2007C080 0x2007C084 0x2007C096 0x2007C088 0x2007C08C 0x2007C094 */
+extern u8 likely_g_autoTestFreqLimits[32];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
 
 /* 0x2595C - auto test run: write the report header, read the DSP protection limits (blocks

@@ -6,6 +6,7 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -21,7 +22,6 @@ typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK; volatile 
 extern OS_STK g_stkTask05[256], g_stkTask06[1024], g_stkTask07[256], g_stkTask08[512], g_stkTask09[512];
 extern OS_STK g_stkTask10[256], g_stkTask11[128], g_stkTask12[256], g_stkTask13[256];
 extern OS_EVENT *g_mtx0, *g_mtx1, *g_mtxInternalLink, *g_mtx3, *g_mtx4;
-extern u8 g_keyPinsAlt, g_rtcType;   /* 0x2007C187 */
 extern struct { u8 b0, b1; struct { u8 f0 : 3; u8 inWizard : 1; u8 f4 : 4; } b2; } g_sysFlags;
 extern void SystemInit(void), Gpio_Init(void);   /* 0x579AE */
 extern void WDT_Init(u8 clk, u8 mode);

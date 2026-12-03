@@ -59,7 +59,6 @@ typedef struct
 } BmsCanView_t;
 
 extern BmsCanView_t g_bms;           /* 0x2007F49C */
-extern uint8_t g_canStarted;         /* 0x2007C163 */
 
 /* 0x0001B004: battery CAN (CAN2) start-up: 250 kbit/s for battery type 3, else 500 kbit/s; acceptance
  * filter bypassed (all frames received); the RX interrupt only once g_canStarted is set. */
@@ -112,7 +111,6 @@ void BmsCan_Reinit(void)
 
 extern BmsOps_t g_bmsOps;            /* 0x2007F588 */
 extern CanMsg_t g_canRxMsg;          /* 0x2007F474 */
-extern uint32_t g_canIrqCount;       /* 0x2007C1D0 */
 extern uint32_t g_canErrCount;       /* 0x2007C1D4 */
 
 /* 0x0001B14C */

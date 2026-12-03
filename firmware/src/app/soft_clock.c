@@ -20,7 +20,6 @@ extern struct {
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern struct { u8 b[0x32]; u16 x32; } g_invStatus;   /* 0x100014D6 */
 extern OS_EVENT *g_semTask09;
-extern u32 likely_g_pvEnergyTotal, g_energyTotalB, g_energyTotalC, likely_g_pvEnergyTotalBase, g_energyTotalBBase, g_energyTotalCBase;   /* 0x2007C114 0x2007C11C 0x2007C124 0x2007C138 0x2007C13C 0x2007C140 */
 extern u8 OSSemPost(OS_EVENT *pevent);
 
 void SoftClock_Tick(void)

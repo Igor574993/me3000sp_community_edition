@@ -4,6 +4,7 @@
 #include "me3k/energy.h"
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 
@@ -13,8 +14,6 @@ typedef struct {
 	u8 _07[0x51 - 7];        /* rest of g_pccCfg (0x51 bytes) */
 } PccView_t;
 extern PccView_t g_pccCfg;
-extern u8 g_language;
-extern const char *g_txtPccExport[], *g_txtPccImport[], *g_txtPccLimitTime[], *g_txtPccProtectTime[];
 
 
 /* numeric editor screen: push nav state, install the editor keys, draw the title and the value */
@@ -56,8 +55,6 @@ typedef struct {
 } PccFlagsView_t;
 #define g_pcc (*(PccFlagsView_t *)&g_pccCfg)
 
-extern const char *g_optLimitBit[][2], *g_optLockEnable[][2], *g_optDeviceType[][2], *g_optResetFlag[][2];
-extern const char *g_txtPccLimitBit[], *g_txtPccLockEnable[], *g_txtPccDeviceType[], *g_txtPccResetFlag[];
 
 /* on/off option screen */
 #define PCC_OPTION_SCREEN(name, fn_, opts, valexpr, title) \
@@ -91,7 +88,6 @@ PCC_OPTION_SCREEN(Menu_PccLockEnable, Pcc_ApplyLockEnable, g_optLockEnable, g_pc
 PCC_OPTION_SCREEN(Menu_PccResetFlag, Pcc_ApplyResetFlag, g_optResetFlag, (g_pcc.resetReq == 1 ? 1 : 0) & 1, g_txtPccResetFlag)
 
 typedef struct { u8 b[9]; u8 lockClearReq; } PccClearView_t;
-extern const char *g_optLockFlagClear[][2], *g_txtPccLockFlagClear[];
 
 /* Lock flag bit cleared (the caller pushed the navigation state) */
 void Menu_PccLockFlagClear(void)
@@ -117,8 +113,6 @@ void Menu_PccLockFlagClear(void)
 }
 
 /* ---- Menu_Pcc (0x31BC0): "PCC Limit Scheme Config" list ---- */
-extern const char *g_txtPccItemsA[][10];   /* = g_txtPccLimitBit: 7 tables */
-extern const char *g_txtPccItemsB[][10];   /* = g_txtPccResetFlag: 3 tables */
 
 void Menu_Pcc(void)
 {
@@ -159,8 +153,6 @@ void Menu_Pcc(void)
 	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
-extern u8 g_key;
-extern u8 g_menuListPage, g_menuListPageShown;   /* 0x2007C2EC 0x2007C2ED list half shown now / before (clear on change) */
 
 /* 0x2FF94 - list Up/Down key handler: move the selection, clear the screen when it crosses
  * line 3, redraw the 9-line page */
@@ -196,7 +188,6 @@ void maybe_MenuList_UpDown(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
-extern const char *g_txtLanguages[];   /* 0x2007E128 language names */
 
 /* 0x338E8 - language list (10 entries, the current one selected) */
 void Menu_Language(void)

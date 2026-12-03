@@ -1,13 +1,13 @@
 /* 0x47588 - auto test CSV: "Modello:,<rated power>W" from the DSP model index g_dspModelIdx */
 #include <stdint.h>
 #include "me3k/autotest.h"
+#include "me3k/dsplink.h"
+#include "me3k/events.h"
 
-extern uint8_t g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 #define APPEND4(a, b, c, d) APPEND(a); APPEND(b); APPEND(c); APPEND(d)
-extern uint16_t g_dspModelIdx;   /* 0x2007C100 */
 
 void likely_AutotestCsv_Model(void)
 {

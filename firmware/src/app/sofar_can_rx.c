@@ -3,6 +3,8 @@
  * frame must repeat sel), with 0x705 the frames 0x770..0x7C0 fill g_sofarFn63Recs[sel][k]
  * (k = g_batCanSubIdx). Each frame sets its bit in g_unk_1000041a / g_unk_1000041c. */
 #include <stdint.h>
+#include "me3k/battery.h"
+#include "me3k/modbus.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -46,8 +48,6 @@ typedef struct {
 	u8 pad59[3];
 } SofarRec2_t;                            /* 92 bytes */
 extern SofarRec2_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 */
-extern u16 g_batCanReqId, g_unk_1000041a, g_unk_1000041c;   /* 0x10000416 */
-extern u8 g_batCanModule, g_batCanSubIdx, g_sofarCanClusterCnt;   /* 0x10000414 0x10000421 0x10000418 */
 
 #define Q  g_batModules[g_batCanModule]
 #define Q2 g_sofarFn63Recs[g_batCanModule][g_batCanSubIdx]

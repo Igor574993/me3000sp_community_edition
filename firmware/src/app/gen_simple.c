@@ -9,13 +9,6 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 
-extern uint8_t g_epsMode;
-extern uint8_t g_key;
-extern volatile uint8_t g_menuSel;
-extern uint8_t g_wdtFeedEnable;   /* 0x10000000 */
-extern uint8_t g_sofarFc36Value;   /* 0x2007C0A3 */
-extern uint8_t g_wizardStep;   /* 0x2007C247 */
-extern uint8_t g_wizardNumStep;   /* 0x2007C248 */
 extern void WDT_Feed(void);
 
 /* 0x221C4 */

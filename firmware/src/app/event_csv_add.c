@@ -10,9 +10,7 @@ void __svc(0) OS_Svc(int op);
 #define OS_ENTER_CRITICAL()  OS_Svc(2)
 #define OS_EXIT_CRITICAL()   OS_Svc(3)
 
-extern u8 g_logBusy;
 extern struct { u8 b0; struct { u8 pending : 1; u8 f1 : 7; } b1; } g_sysFlags;
-extern u8 g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 

@@ -13,11 +13,11 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern const char k_fwSignature[];   /* 0x59DCC "P01651951.1301.1325" */
 
 /* 0x24F54 - write the 8-byte firmware signature to its three copies */
 void Eeprom_WriteFwStamp(void)
@@ -65,7 +65,6 @@ void Ee13A0_Clear(void)
 }
 
 extern u16 g_ctCalib;
-extern u8 g_ctDirection;
 
 /* 0x24FC4 */
 void CtCalib_Default(void)
@@ -81,8 +80,6 @@ void CtDirection_Default(void)
 	CtDirection_Save();
 }
 
-extern u8 g_meterCtrl, g_antiRefluxEn, g_hardRefluxEn;
-extern u16 g_antiRefluxPower, g_hardRefluxPower;
 
 /* 0x24FEC - anti-reflux defaults: meter off, 3000 W, disabled */
 void AntiReflux_Default(void)
@@ -95,7 +92,6 @@ void AntiReflux_Default(void)
 	AntiReflux_SaveAll();
 }
 
-extern u8 g_countryCode;
 
 /* 0x2502C */
 void CountryCode_Default(void)
@@ -117,8 +113,6 @@ void BcdTime_CopyNoWday(u8 *p)
 	*p = g_clockBcd[6];
 }
 
-extern u8 g_fc38Len;   /* 0x2007C0A4 */
-extern u8 g_fc38Data[];   /* 0x10000E48 */
 
 /* 0x24558 - 1 when v is one of the g_fc38Len listed codes */
 u8 Code_InList(u8 v)
@@ -208,7 +202,6 @@ typedef struct {
 	volatile uint32_t FIOCLR;
 } GPIO_T;
 #define GPIO2 ((GPIO_T *)0x2009C040)
-extern const char k_txtDspM[], k_txtDspS[];   /* 0x62D74 0x62D79 "FDSPM", "FDSPS" (DSP firmware file tags) */
 
 /* 0x246E8 - update the master ('M') or slave ('S') DSP; P2.10 selects the slave */
 u8 Dsp_Update(u8 which)
@@ -230,8 +223,6 @@ u8 Dsp_Update(u8 which)
 		GPIO2->FIOSET |= 1 << 10;
 	return r;
 }
-extern u16 g_forceChargeTime[4];
-extern u16 g_forceChargeStart, g_forceChargeEnd;   /* 0x2007C23C 0x2007C23E force charge start / end as BCD hhmm */
 
 /* 0x2486C - 1 when the force-charge window (start..end, may wrap midnight) is >= 3 hours */
 u8 ForceCharge_WindowLong(void)
@@ -268,7 +259,6 @@ typedef struct {
 } Status14d6_t;
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
-extern u8 g_forceChargeDue, g_forceChargeEn, g_forceChargeActive, g_forceChargeReqNew, g_forceChargeReqOld;   /* 0x2007C17E 0x2007C18E 0x2007C1B8 0x2007C1B9 */
 
 /* 0x24748 - force charge request (battery types 1 and 4) */
 void ForceCharge_Request(void)
@@ -368,7 +358,6 @@ u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
 	return r;
 }
 
-extern u8 g_faultOutTimer;   /* 0x2007C35D */
 
 /* 0x244A0 - fault output P2.3: on while one of the faults is active (after 30 s off) */
 void FaultOut_Update(u8 reset)
@@ -393,9 +382,6 @@ void FaultOut_Update(u8 reset)
 		g_faultOutTimer = 0;
 	}
 }
-extern const char k_pathDspMHex[], k_pathDspMBin[], k_pathDspSHex[], k_pathDspSBin[];   /* 0x62D7E 0x62DB2 0x62D98 0x62DCC DSPM/DSPS .hex/.bin paths */
-extern const char *g_txtUpdateDsp1Fail[], *g_txtUpdateDsp1Ok[], *g_txtUpdateDsp2Fail[], *g_txtUpdateDsp2Ok[];   /* 0x2007DA20 0x2007DA70 0x2007D9F8 0x2007DA48 */
-extern u8 g_language;
 
 #ifndef __CC_ARM
 /* Community Edition: an update package without DSP files is the normal case (the community

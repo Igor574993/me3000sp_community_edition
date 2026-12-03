@@ -4,6 +4,9 @@
 #include "me3k_enums.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -15,13 +18,7 @@ extern u8 OSSemPost(OS_EVENT *pevent);
 extern OS_EVENT *g_semTask08;
 extern char *strcat(char *dst, const char *src);
 
-extern u8 g_modbusAddr;
 extern u8 g_productSN[];
-extern u8 g_logicIf;
-extern u8 g_storageMode;
-extern u8 g_language;
-extern const char *g_txtEnabled[][10];   /* 0x2007E010 "Enabled" / "Disabled" */
-extern const char *g_txtWorkMode[][10];
 
 /* 0x21000 - Modbus address as two decimal digits */
 void ModbusAddr_ToText(u8 *buf)

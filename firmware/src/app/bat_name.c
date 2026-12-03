@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -18,14 +20,8 @@ typedef struct {
 	u8 b40, b41, b42, b43;   /* +0x40 GTX5000S upgrade version: letter + 3 numbers */
 } BmsName_t;
 extern BmsName_t g_bms;
-extern u8 g_batUpgradeAvail;
 extern char g_bmsMfrName[9];
 extern char g_productSN[];
-extern u8 g_oemTrina;
-extern u8 g_language;
-extern const char *g_batNamesAzzurro[][2];   /* 0x2007C3D0 AZZURRO battery names */
-extern const char *g_batNamesDefault[][2];   /* 0x2007C408 default battery names */
-extern const char *g_batNamesTrina[][2];   /* 0x2007C440 Trina battery names */
 
 #define LANG01 (g_language > 1 ? 1 : g_language)
 

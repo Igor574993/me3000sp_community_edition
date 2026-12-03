@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_SETTINGS_H
 #define ME3K_SETTINGS_H
 
@@ -141,5 +143,20 @@ void ProductSN_Copy(uint8_t *dst);
 void Ee57_Save(void);
 uint16_t EeRec1082_Addr(uint16_t v);
 uint16_t EeRec10C3_Addr(uint16_t v);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* country setting unlocked for this many minutes (1440 after "Function To Set Country"); EEPROM
+ * 0x71 */
+extern uint16_t g_countryUnlockMin;   /* 0x2007C0D8 */
+/* 4 digits for access level 2, set at start-up by FUN_00034674 */
+extern uint8_t g_password2[4];   /* 0x2007C0DF */
+/* 4 digits for access level 3, set at start-up by FUN_00034674 */
+extern uint8_t g_password3[4];   /* 0x2007C0E3 */
+/* u8 country / grid standard, EEPROM 0x28 (+0x4028) */
+extern uint8_t g_countryCode;   /* 0x2007C0E7 */
+/* u8 display language 0..9 (index into the text tables) */
+extern uint8_t g_language;   /* 0x2007C0EA */
+/* u8 0xA5 = country code set, EEPROM 0x37 */
+extern uint8_t g_countryValid;   /* 0x2007C0FB */
 
 #endif

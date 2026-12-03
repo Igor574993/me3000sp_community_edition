@@ -6,6 +6,7 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -117,7 +118,6 @@ u8 ByteSum_Plus1(const u8 *p, u16 n)
 
 typedef struct { u8 sum; u8 val; } Rec2_t;
 extern Rec2_t g_eeRec107D, g_eeRec10BE, g_eventLogState;   /* 0x10001695 0x100016A0 0x10001684 */
-extern u8 g_eventRingHead, g_yearRecIdx;   /* 0x2007C35C 0x2007C110 */
 
 u16 EeRec1082_Addr(u16 v)
 {

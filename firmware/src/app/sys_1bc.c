@@ -13,6 +13,7 @@
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -24,8 +25,6 @@ extern void OSTimeDlyHMSM(u8 hours, u8 minutes, u8 seconds, u16 milli);
 extern OS_EVENT *g_mtx3;
 
 
-extern u8 g_eventRecCount;   /* 0x100003FC */
-extern u8 g_eventRecs[];   /* 0x10000FCC */
 
 /* 0x1BC80 - count the leading valid records (first byte < 200) */
 void Records_CountValid(void)
@@ -105,8 +104,6 @@ u8 WorkMode_Allowed(u8 mode)
 }
 
 extern u8 g_rtcReadBuf[8];   /* 0x10000E28 */
-extern const char k_fwSignature[];   /* 0x59DCC "P01651951.1301.1325" (firmware signature) */
-extern const char k_txtStartAutoTest[];   /* 0x6365F "Start AutoTest..." */
 
 /* 0x1BE64 - 1 when the 8-byte signature at EEPROM addr is not "P0165195" */
 u8 EeSig_Bad(u16 addr)
@@ -211,7 +208,6 @@ typedef struct {
 	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
 } Flags14b0_t;
 extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
-extern u8 g_autoTestDspParams[32];   /* 0x10000E08 */
 
 /* 0x1BF14 - start the auto test: DSP parameter 0x30 with the limits set to 0x0A00 */
 int AutoTest_Start(void)
@@ -264,7 +260,6 @@ int AutoTest_Start(void)
 	return -1;
 }
 
-extern const u8 k_bcdDaysInMonth[];   /* 0x5A0FE days per month (BCD), [1..12] */
 
 /* 0x24B90 - days in a month (BCD); in this file because it keeps r2/r3 over the call */
 u8 Bcd_DaysInMonth(u8 year, u8 mon)

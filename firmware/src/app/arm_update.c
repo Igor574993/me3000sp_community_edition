@@ -11,6 +11,7 @@
 #include "me3k/lcd.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
@@ -29,18 +30,11 @@ typedef struct {
 
 extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
-extern u8 g_msgRow;      /* 0x2007C213 message row */
-extern u8 g_bmsUpdateStarted;      /* 0x10000420 BMS update running */
-extern const char *g_txtSdFault[][10];   /* 0x2007D890 [0] "SD Card Fault!", [1] "Start Update" */
-extern const char *g_txtBmsUpdate[][10];   /* 0x2007D8E0 [0] "Start Update BMS", [3] "Updating ARM...", [5] "Update ARM Fail!", [6] "Update BMS Fail!" */
-extern const char *g_txtBmsUpdateOk[], *g_txtBmsUpdateOk2[];      /* 0x2007DA98 0x2007D9D0 "Update BMS Success!" */
 
 
 typedef struct { uint32_t w[0x228 / 4]; } FIL_t;   /* FatFs FIL */
 extern int f_open(FIL_t *fp, const char *path, u8 mode);
-extern const char k_pathArmHex[], k_pathArmBin[];   /* 0x6223A 0x62254 "/ES3000firmware/ARM.hex", ".bin" */
-extern const char *g_txtStartUpdate[], *g_txtUpdating[], *g_txtUpdateArmFail[];   /* 0x2007D8B8 0x2007D9A8 0x2007D958 "Start Update", "Updating ARM...", "Update ARM Fail!" */
-extern u8 g_armUpdateFlag;                         /* 0x2007C0A2 0xAA = ARM update pending (EEPROM 0x2000) */
+extern const char *g_txtUpdating[];   /* 0x2007D8B8 0x2007D9A8 0x2007D958 "Start Update", "Updating ARM...", "Update ARM Fail!" */
 
 /* 0x272C8 - "Start Update": find ARM.hex / ARM.bin on the SD card and mark the update for the boot loader */
 /* NOT 1:1 (ArmUpdate_Start): 6 bytes: the two g_stateFlags +5 bit-3 clears use bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value, same byte; both paths continue at movw r0,#5000; bl SoftDelay, which overwrites r0 and does not read r1) */

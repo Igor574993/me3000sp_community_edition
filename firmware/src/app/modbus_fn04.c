@@ -6,6 +6,7 @@
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/energy.h"
 #define u8  uint8_t
 #define u16 uint16_t
 
@@ -154,9 +155,7 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 
 
 extern uint32_t g_energyStats[];
-extern u8 g_energyCalib[8];
 extern u16 g_mbInfoRegs[];
-extern u8 g_countryCode;
 extern u16 g_dspParam39;   /* 0x2007C18C */
 extern u8 g_runClock[4];
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
@@ -261,11 +260,6 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	return n;
 }
 
-extern u16 likely_g_energyHourly[24], likely_g_energyDaily[31];
-extern uint32_t likely_g_energyMonthly[12], likely_g_energyYearly[20];
-extern uint32_t likely_g_pvEnergyTotal;   /* 0x2007C114 */
-extern u8 g_eventRecs[];   /* 0x10000FCC */
-extern u8 g_modbusAddr;
 
 /* 0x41208 - Sofar FC 0x50: energy history (0x6000 hours, 0x6001 days, 0x6002 months, 0x6003
  * total, 0x6004 years (n or 0xFF = all), 0x6005 event records, 0x6006..0x6008 record n) */

@@ -32,8 +32,6 @@ typedef struct { Fn_t ok, back, up, down; const char *text; } MenuLine_t;
 extern MenuLine_t g_menu[64];
 extern struct { u8 depth; u8 sel[10]; } g_navSel;
 extern struct { u8 depth; Fn_t scr[10]; } g_navScr;
-extern volatile u8 g_menuSel;
-extern u8 g_key;
 extern struct {
 	u8 f0_0 : 1; u8 keyWake : 1; u8 f0_2 : 3; u8 f0_5 : 1; u8 f0_6 : 2;
 	u8 f1_0 : 5; u8 f1_5 : 1; u8 f1_6 : 2;
@@ -48,7 +46,6 @@ extern struct {
 extern struct { u8 b[0x32]; u16 w32; } g_invStatus;   /* 0x100014D6 */
 extern struct { u16 w[8]; } g_taskAlive;
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
-extern u32 g_menuTimeout;                 /* 0x2007C0FC menu timeout (ticks), 0 = stay */
 extern u8 g_fwUpdatePending;                  /* 0x2007E15C firmware update pending */
 
 typedef struct {

@@ -11,7 +11,6 @@
 typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
 extern EnergyBlk_t g_energyStats[5];
 extern EnergyBlk_t g_energyBlkCopy[5];   /* 0x100052F4 */
-extern u8 g_energySaveBusy;              /* 0x1000001C */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 void EnergyStats_StampAll(void)

@@ -22,10 +22,6 @@ typedef struct
 } KeyState_t;                  /* view of 0x100014B0 */
 
 extern KeyState_t g_stateFlags;   /* 0x100014B0 */
-extern uint16_t   g_keyHoldCnt;      /* 0x10000006: Back+OK hold time (0..250) */
-extern uint16_t   g_keyRepeatCnt;    /* 0x10000008: auto-repeat timer */
-extern uint8_t    g_keyEvent;        /* 0x2007C0A0: released key code for Task05 */
-extern uint8_t    g_keyPinsAlt;      /* 0x2007C06B: 0 = keys on P0, else on P1 */
 extern OS_EVENT  *g_semTask05;       /* 0x2007C010 */
 
 /* 0x00025700 */

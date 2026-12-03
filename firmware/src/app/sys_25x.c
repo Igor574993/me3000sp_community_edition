@@ -5,11 +5,12 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 g_logicIf, g_countryCode, g_keyPinsAlt;
 
 /* 0x25040 - logic interface default: on (0x55) for these country codes when the alternate key
  * pins are fitted */
@@ -49,7 +50,6 @@ void LCD_Reset(void)
 	LCD_Clear();
 }
 
-extern u8 g_lcdPanelType, g_lcdColOffset;
 
 /* 0x25548 - LCD controller init sequence */
 void LCD_InitController(void)

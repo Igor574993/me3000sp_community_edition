@@ -11,24 +11,20 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/autotest.h"
 
 #define u8 uint8_t
 #define u16 uint16_t
 
-extern const char *g_txtMainMenu[][10];
 extern const char *g_txtSysInfo[][10];   /* 0x2007D430 */
 extern const char *g_unk_2007ca08[][10];
 extern const char *g_txtSysInit[][10];
-extern const char *g_txtAutoTest[][10];
 extern const char *g_txtCtpvScale[][10];   /* 0x2007D1B0 */
-extern const char *g_txtBatParam[][10];
 extern const char *g_txtBatMaxChargeA[][10];   /* 0x2007C508 */
 extern const char *g_txtBatVoltLimits[][10];   /* 0x2007C620 */
 extern struct {
 	u16 type, capacity, _04, x06, x08, x0a, x0c, x0e, x10, x12, x14, x16, x18;
 } g_bms;
-extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;
-extern u8 g_infoPage, g_infoPageMax;
 
 #define LINE(label) Info_LabelValue(label[g_language], buf, col, row++)
 

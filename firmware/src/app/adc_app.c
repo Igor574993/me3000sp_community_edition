@@ -6,7 +6,6 @@
 #define u8  uint8_t
 #define u32 uint32_t
 
-extern u32 g_adcMv[5];
 
 /* 0x1A890 */
 void Adc_Setup(void)

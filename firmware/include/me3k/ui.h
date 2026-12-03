@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_UI_H
 #define ME3K_UI_H
 
@@ -603,5 +605,263 @@ void likely_Wizard_NumUp(void);
 void likely_Wizard_NumDown(void);
 /* setup wizard number step: open the editor for the g_bms value of the step (digits from its current value), ... */
 void likely_Wizard_NumScreen(void);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* "ClearProd" */
+extern const char k_txtClearProd[];   /* 0x62224 */
+/* "ClearEvents" (event log text) */
+extern const char k_txtClearEvents[];   /* 0x6222E */
+/* "DSPM" */
+extern const char k_txtDspM[];   /* 0x62D74 */
+/* "DSPS" */
+extern const char k_txtDspS[];   /* 0x62D79 */
+/* "Break!(ESC) exit" */
+extern const char k_txtBreakEsc[];   /* 0x6363C */
+/* "Testfail" */
+extern const char k_txtTestFail[];   /* 0x6364D */
+/* "(OK) Test 59.S1" */
+extern const char k_txtOk59S1[];   /* 0x63671 */
+/* "(OK) Test 59.S2" */
+extern const char k_txtOk59S2[];   /* 0x63687 */
+/* "(OK) Test 27.S1" */
+extern const char k_txtOk27S1[];   /* 0x63697 */
+/* "(OK) Test 27.S2" */
+extern const char k_txtOk27S2[];   /* 0x636A7 */
+/* "(OK) Test 81>.s1" */
+extern const char k_txtOk81oS1[];   /* 0x636B7 */
+/* "(OK) Test 81>.s2" */
+extern const char k_txtOk81oS2[];   /* 0x636C8 */
+/* "(OK) Test 81<.s1" */
+extern const char k_txtOk81uS1[];   /* 0x636D9 */
+/* "(OK) Test 81<.s2" */
+extern const char k_txtOk81uS2[];   /* 0x636EA */
+/* "Testing 59.S1..." */
+extern const char k_txtTesting59S1[];   /* 0x636FB */
+/* "Testing 59.S2... " */
+extern const char k_txtTest59S2[];   /* 0x63712 */
+/* "Testing 27.S1... " */
+extern const char k_txtTest27S1[];   /* 0x63729 */
+/* "Testing 27.S2..." */
+extern const char k_txtTest27S2[];   /* 0x63740 */
+/* "Testing 81>S1..." */
+extern const char k_txtTest81oS1[];   /* 0x63751 */
+/* "Testing 81>S2..." */
+extern const char k_txtTest81oS2[];   /* 0x63762 */
+/* "Testing 81<S1..." */
+extern const char k_txtTest81uS1[];   /* 0x63773 */
+/* "Testing 81<S2..." */
+extern const char k_txtTest81uS2[];   /* 0x63784 */
+/* u16 Back+OK hold time 0..250 */
+extern uint16_t g_keyHoldCnt;   /* 0x10000006 */
+/* u16 key auto-repeat timer */
+extern uint16_t g_keyRepeatCnt;   /* 0x10000008 */
+/* u8[4] glyph indices of the password digits on screen (14 = blank) */
+extern uint8_t g_pwdShown[4];   /* 0x1000001E */
+/* time-of-use editor option texts; option texts per field */
+extern const char *g_txtTouOptions[][10];   /* 0x10000560 */
+extern uint16_t g_unk_1000152c;   /* 0x1000152C */
+extern uint16_t g_unk_10001568;   /* 0x10001568 */
+extern char g_wizText[30];   /* 0x100051E6 */
+/* u8 selected line = index into g_menu */
+extern volatile uint8_t g_menuSel;   /* 0x2007C04C */
+/* home screen selection */
+extern uint8_t g_homeSel;   /* 0x2007C04D */
+/* u8 last line index of the current list */
+extern uint8_t g_menuLast;   /* 0x2007C04E */
+/* u8[] password digits being entered (Menu_Password) */
+extern uint8_t g_pwdDigits[4];   /* 0x2007C058 */
+/* u8 hardware variant: 0 = keys on P0.23..26, else P1.18..21; 0 = keys on P0, else on P1 */
+extern uint8_t g_keyPinsAlt;   /* 0x2007C06B */
+/* u8 released key code (set by Key_Process, consumed by Task05); released key code for Task05 */
+extern uint8_t g_keyEvent;   /* 0x2007C0A0 */
+/* u8 current key for the menu code: 1 Back, 2 OK, 4 Up, 8 Down */
+extern uint8_t g_key;   /* 0x2007C0A1 */
+/* u8 set by the password check: 1 user, 2 / 3 higher levels */
+extern uint8_t g_accessLevel;   /* 0x2007C0DA */
+/* 0x55 = setup wizard done, EEPROM 0x33 */
+extern uint8_t g_wizardDone;   /* 0x2007C0F8 */
+/* menu timeout (ticks), 0 = stay */
+extern uint32_t g_menuTimeout;   /* 0x2007C0FC */
+/* u16 CTpv Scale Factor x100 (1.00..5.00), EEPROM 0x130B */
+extern uint16_t g_ctpvScale;   /* 0x2007C154 */
+/* u16 Hard Reflux Power (W), 0..3100, EEPROM 0x1304 */
+extern uint16_t g_hardRefluxPower;   /* 0x2007C176 */
+/* u8 Hard Anti Reflux Control on/off, EEPROM 0x1306 */
+extern uint8_t g_hardRefluxEn;   /* 0x2007C178 */
+/* u8 1 when g_productSN[0] == 'T' (4-line battery list AMASS/Trinabess/LG/Alpha); 1 = echo requests
+ * instead of answering */
+extern uint8_t g_oemTrina;   /* 0x2007C186 */
+/* state texts for the SD log [state] */
+extern const char *g_txtState[];   /* 0x2007C190 */
+/* u8 Control 81.S1 choice */
+extern uint8_t g_ctrl81S1;   /* 0x2007C212 */
+/* text row of the status messages; message row */
+extern uint8_t g_msgRow;   /* 0x2007C213 */
+extern uint8_t g_wizDigits[4];   /* 0x2007C218 */
+extern uint16_t g_wizValue;   /* 0x2007C220 */
+extern uint16_t g_wizValue2;   /* 0x2007C222 */
+/* u8 digits of the digit-by-digit editors (PF time: 4 digits at +0; QV time: 2 at +8) */
+extern uint8_t g_digitEdit[4];   /* 0x2007C228 */
+/* u8 digits of the QV Time Setting editor (2 BCD digits) */
+extern uint8_t g_digitEdit2[];   /* 0x2007C230 */
+extern char g_wizNumText[8];   /* 0x2007C240 */
+/* setup wizard step (index into k_wizardSteps); country index */
+extern uint8_t g_wizardStep;   /* 0x2007C247 */
+/* setup wizard numeric step (index into k_wizNumSteps) */
+extern uint8_t g_wizardNumStep;   /* 0x2007C248 */
+/* const char *[5]: 9600 .. 115200bps (Baudrate options) */
+extern const char *g_txtBaud[];   /* 0x2007C2CC */
+extern uint8_t g_menuListPage;   /* 0x2007C2EC */
+extern uint8_t g_menuListPageShown;   /* 0x2007C2ED */
+extern uint8_t g_textListPage;   /* 0x2007C2EE */
+extern uint8_t g_textListPageShown;   /* 0x2007C2EF */
+extern uint8_t g_listPage;   /* 0x2007C2F0 */
+extern uint8_t g_listPageShown;   /* 0x2007C2F1 */
+/* System Information page (0..6) */
+extern uint8_t g_infoPage;   /* 0x2007C2F2 */
+/* last System Information page (5 or 6) */
+extern uint8_t g_infoPageMax;   /* 0x2007C2F3 */
+/* battery brand names [n][2 languages]; "US2000", ... */
+extern const char *g_txtBatBrands[][2];   /* 0x2007C478 */
+/* Battery Parameter list texts [n][10 languages]; "Battery Type", "Battery Capacity", "Discharge
+ * Depth" */
+extern const char *g_txtBatParam[][10];   /* 0x2007C490 */
+/* "Battery Capacity" */
+extern const char *g_txtBatCapacity[];   /* 0x2007C4B8 */
+/* "Discharge Depth" */
+extern const char *g_txtBatDischargeDepth[];   /* 0x2007C4E0 */
+/* "Over(V)Protection" */
+extern const char *g_txtBatOverVProt[];   /* 0x2007C530 */
+/* "Max Charge(V)" */
+extern const char *g_txtBatMaxChargeV[];   /* 0x2007C558 */
+/* "Max Discharge(A)" */
+extern const char *g_txtBatMaxDischargeA[];   /* 0x2007C580 */
+/* "Low(V)Protection", "Min Discharge(V)", ... */
+extern const char *g_txtBatLowVProt[];   /* 0x2007C5A8 */
+/* "Min Discharge(V)" */
+extern const char *g_txtBatMinDischargeV[];   /* 0x2007C5D0 */
+/* "Empty Discharged(V)" */
+extern const char *g_txtBatEmptyV[];   /* 0x2007C5F8 */
+/* text tables x5: Auto, Time-of-use, Timing, Passive, Peak Shaving Mode */
+extern const char *g_txtWorkMode[][10];   /* 0x2007C6C0 */
+/* "Update(PCS)", "Update(BMS)", TOU rules; [2..5] TOU editor rules text */
+extern const char *g_txtUpdate[][10];   /* 0x2007C788 */
+/* const char *[lang][2] option texts */
+extern const char *g_optLimitBit[][2];   /* 0x2007C878 */
+/* const char *[lang][2]: domestic / non-domestic */
+extern const char *g_optDeviceType[][2];   /* 0x2007C8C8 */
+/* const char *[lang][2] option texts */
+extern const char *g_optLockEnable[][2];   /* 0x2007C918 */
+/* const char *[lang][2] option texts */
+extern const char *g_optResetFlag[][2];   /* 0x2007C968 */
+/* const char *[lang][2] option texts */
+extern const char *g_optLockFlagClear[][2];   /* 0x2007C9B8 */
+/* const char *[5][10]: Enter Setting, Event List, System Information, Software Update, Energy
+ * Statistic */
+extern const char *g_txtMainMenu[][10];   /* 0x2007CAD0 */
+/* "Enable 81.S1", "Disable 81.S1" */
+extern const char *g_txt81S1[][10];   /* 0x2007CB98 */
+/* anti-reflux menu texts; anti-reflux menu: [0..3] items, [4] "Meter Control" */
+extern const char *g_txtAntiReflux[][10];   /* 0x2007CD50 */
+/* text table: Anti Reflux Control */
+extern const char *g_txtAntiRefluxCtrl[];   /* 0x2007CD50 */
+/* text table: Reflux Power */
+extern const char *g_txtRefluxPower[];   /* 0x2007CD78 */
+/* text table: Hard Anti Reflux Control */
+extern const char *g_txtHardAntiRefluxCtrl[];   /* 0x2007CDA0 */
+/* text table: Hard Reflux Power */
+extern const char *g_txtHardRefluxPower[];   /* 0x2007CDC8 */
+/* text tables x7 (PCC list items 1..7); = g_txtPccLimitBit: 7 tables */
+extern const char *g_txtPccItemsA[][10];   /* 0x2007CE18 */
+/* text table: PCC Limit bit */
+extern const char *g_txtPccLimitBit[];   /* 0x2007CE18 */
+/* text table: Device type */
+extern const char *g_txtPccDeviceType[];   /* 0x2007CE40 */
+/* text table: current export limit */
+extern const char *g_txtPccExport[];   /* 0x2007CE68 */
+/* text table: current import limit */
+extern const char *g_txtPccImport[];   /* 0x2007CE90 */
+/* text table: current limit time */
+extern const char *g_txtPccLimitTime[];   /* 0x2007CEB8 */
+/* text table: current protect time */
+extern const char *g_txtPccProtectTime[];   /* 0x2007CEE0 */
+/* text table: Lock enable bit */
+extern const char *g_txtPccLockEnable[];   /* 0x2007CF08 */
+/* text tables x3 (PCC list items 8..10); = g_txtPccResetFlag: 3 tables */
+extern const char *g_txtPccItemsB[][10];   /* 0x2007CF30 */
+/* text table: Reset flag bit */
+extern const char *g_txtPccResetFlag[];   /* 0x2007CF30 */
+/* text table: Lock flag bit cleared */
+extern const char *g_txtPccLockFlagClear[];   /* 0x2007CF58 */
+/* text tables x19: Menu_Settings items (Battery Parameter ...) */
+extern const char *g_txtSettings[][10];   /* 0x2007CFA8 */
+/* "Logic interface" */
+extern const char *g_txtLogicIf[];   /* 0x2007D110 */
+/* "CT Direction" */
+extern const char *g_txtCtDirection[];   /* 0x2007D1D8 */
+/* "Meter Control" */
+extern const char *g_txtMeterCtrl[];   /* 0x2007D278 */
+/* text tables x5: Communication Addr., Baudrate, Databits, Parity, Stopbits */
+extern const char *g_txtComm[][10];   /* 0x2007D2A0 */
+/* "Set START Parameters", "Set Safety Voltage", ... */
+extern const char *g_txtStartParams[][10];   /* 0x2007D368 */
+/* "EventID TrigTime" */
+extern const char *g_txtEventHeader[];   /* 0x2007D408 */
+/* country names */
+extern const char *g_txtCountries[];   /* 0x2007D660 */
+/* "Invalid Country Code!" */
+extern const char *g_txtInvalidCountry[];   /* 0x2007D868 */
+/* "SD Card Fault!", "Start Update"; [0] "SD Card Fault!", [1] "Start Update" */
+extern const char *g_txtSdFault[][10];   /* 0x2007D890 */
+/* "Start Update", "Start Update BMS" */
+extern const char *g_txtStartUpdate[];   /* 0x2007D8B8 */
+/* "Start Update BMS", "Updating ARM...", ...; [0] "Start Update BMS", [3] "Updating ARM...", [5]
+ * "Update ARM Fail!", [6] "Update BMS Fail!" */
+extern const char *g_txtBmsUpdate[][10];   /* 0x2007D8E0 */
+/* "Updating DSP2..." */
+extern const char *g_txtUpdatingDsp2[10];   /* 0x2007D908 */
+/* "Updating DSP1..." */
+extern const char *g_txtUpdatingDsp1[10];   /* 0x2007D930 */
+/* "Update ARM Fail!", "Update BMS Fail!" */
+extern const char *g_txtUpdateArmFail[];   /* 0x2007D9A8 */
+/* "Update BMS Success!" */
+extern const char *g_txtBmsUpdateOk2[];   /* 0x2007D9D0 */
+/* "Update DSP2 Fail!" */
+extern const char *g_txtUpdateDsp2Fail[];   /* 0x2007D9F8 */
+/* "Update DSP1 Fail!" */
+extern const char *g_txtUpdateDsp1Fail[];   /* 0x2007DA20 */
+/* "Update DSP2 Success!" */
+extern const char *g_txtUpdateDsp2Ok[];   /* 0x2007DA48 */
+/* "Update DSP1 Success!" */
+extern const char *g_txtUpdateDsp1Ok[];   /* 0x2007DA70 */
+/* "Update BMS Success!" */
+extern const char *g_txtBmsUpdateOk[];   /* 0x2007DA98 */
+/* text tables x2: Current EventList, ... */
+extern const char *g_txtEventMenu[][10];   /* 0x2007DAC0 */
+/* "Success"; " Input Password! " */
+extern const char *g_txtSuccess[];   /* 0x2007DCC8 */
+/* "Input Password!" */
+extern const char *g_txtInputPassword[];   /* 0x2007DCF0 */
+extern const char *g_unk_2007dd18[];   /* 0x2007DD18 */
+/* "Fail"; " Input Password! " */
+extern const char *g_txtFail[];   /* 0x2007DD40 */
+/* "Success" */
+extern const char *g_txtSuccess2[];   /* 0x2007DD68 */
+/* "Leading" / "Lagging" */
+extern const char *g_txtLeadLag[][10];   /* 0x2007DE08 */
+extern const char *g_unk_2007de58[];   /* 0x2007DE58 */
+extern const char *g_unk_2007de80[];   /* 0x2007DE80 */
+extern const char *g_unk_2007dea8[];   /* 0x2007DEA8 */
+extern const char *g_unk_2007ded0[];   /* 0x2007DED0 */
+extern const char *g_unk_2007def8[];   /* 0x2007DEF8 */
+extern const char *g_unk_2007df48[];   /* 0x2007DF48 */
+extern const char *g_unk_2007df70[];   /* 0x2007DF70 */
+extern const char *g_unk_2007df98[];   /* 0x2007DF98 */
+/* "Enabled" / "Disabled" */
+extern const char *g_txtEnabled[][10];   /* 0x2007E010 */
+/* "No Events!", " System Initializing... " */
+extern const char *g_txtNoEvents[];   /* 0x2007E060 */
+/* language names */
+extern const char *g_txtLanguages[];   /* 0x2007E128 */
 
 #endif

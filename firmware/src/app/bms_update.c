@@ -25,11 +25,6 @@ typedef struct {
 
 extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
-extern u8 g_msgRow;      /* 0x2007C213 message row */
-extern u8 g_bmsUpdateStarted;      /* 0x10000420 BMS update running */
-extern const char *g_txtSdFault[][10];   /* 0x2007D890 [0] "SD Card Fault!", [1] "Start Update" */
-extern const char *g_txtBmsUpdate[][10];   /* 0x2007D8E0 [0] "Start Update BMS", [3] "Updating ARM...", [5] "Update ARM Fail!", [6] "Update BMS Fail!" */
-extern const char *g_txtBmsUpdateOk[], *g_txtBmsUpdateOk2[];      /* 0x2007DA98 0x2007D9D0 "Update BMS Success!" */
 
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */
 void Menu_StartBmsUpdate(void)

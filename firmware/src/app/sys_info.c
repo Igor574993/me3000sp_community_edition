@@ -6,13 +6,11 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/energy.h"
 
 #define u8 uint8_t
 
-extern u8 g_accessLevel;
-extern const char *g_txtMainMenu[][10];
 extern const char *g_txtSysInfo[][10];   /* 0x2007D430 [3] "Hardware Version", [11], [12], [13] "Software Version" */
-extern u8 g_versionDigits[8];               /* 0x2007C108 two version numbers as ASCII digits */
 
 /* 0x26B60 - System Information: serial, software versions, hardware version */
 void SystemInfo_Draw(void)

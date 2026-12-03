@@ -7,6 +7,7 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "me3k/system.h"
+#include "me3k/ui.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);
@@ -16,9 +17,6 @@ extern uint8_t OSSemPost(OS_EVENT *pevent);
 extern OS_EVENT *g_semTask05;      /* 0x2007C010 */
 extern OS_EVENT *g_semTask06;      /* 0x2007C014 */
 extern uint16_t  g_taskAlive[];    /* 0x10001668 */
-extern uint8_t   g_keyEvent;       /* 0x2007C0A0 */
-extern uint8_t   g_key;            /* 0x2007C0A1 */
-extern uint8_t   g_language;       /* 0x2007C0EA */
 
 /* 0x0003810C */
 void Task05_Keys(void *pdata)

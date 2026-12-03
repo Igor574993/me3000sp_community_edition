@@ -10,7 +10,6 @@
 
 typedef u8 (*Handler)(u8 *rx, u8 *tx);
 
-extern u8 g_modbusNoReply;
 extern struct { u8 unk00, mode; uint16_t powerW; int16_t autoOffsetW; u8 remoteAlive; } g_passive;
 
 
@@ -100,8 +99,6 @@ u8 Modbus_SlaveDispatch2(u8 *rx, u8 *tx)
 	return r;
 }
 
-extern u8 g_rs485TxBuf[200], g_rs485RxBuf[];
-extern u8 g_rs485ReplyLen;                 /* 0x10000003 reply length */
 extern void Uart3_Send(void *uart, u8 *buf, u8 n);
 
 /* 0x3CAB4 - answer one received RS485 Modbus frame: dispatch, then send the reply on UART3

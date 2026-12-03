@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_CLOCK_H
 #define ME3K_CLOCK_H
 
@@ -125,5 +127,19 @@ void LastDateStamp_SetNow(void);
 /* ---- src/app/sys_misc2.c ---- */
 /* read n bytes from the RTC chip (I2C 0xD0) from register reg on; 0 ok */
 uint8_t Rtc_ReadRegs(uint8_t *dst, uint8_t reg, uint8_t n);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* days per month (BCD); days per month [leap][month] */
+extern const uint8_t k_daysInMonth[2][13];   /* 0x59EB4 */
+/* days per month (BCD), [1..12] */
+extern const uint8_t k_bcdDaysInMonth[];   /* 0x5A0FE */
+/* const u8[] day-of-week month offsets; indexed by month 1..12 */
+extern const uint8_t g_dowMonthOffset[];   /* 0x5A111 */
+/* date / time editor digits; edited date/time digits */
+extern uint8_t g_dateEditDigits[12];   /* 0x10005114 */
+/* BCD min:sec saved at EEPROM 0x7FFC */
+extern uint16_t g_clockMinSecEe;   /* 0x2007C09E */
+/* RTC type: 0 internal, 1 external chip; RTC chip type: 0 or 1 */
+extern uint8_t g_rtcType;   /* 0x2007C187 */
 
 #endif

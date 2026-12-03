@@ -4,15 +4,13 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/energy.h"
+#include "me3k/dsplink.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 g_storageMode;
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 2; } b2; } g_sysFlags;
 extern struct { u8 unk00, mode; u16 powerW; int16_t autoOffsetW; } g_passive;
-extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
-extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 void EnergyMode_PassiveApply(void)

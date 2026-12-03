@@ -7,14 +7,14 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
 
-extern u8 g_language;
-extern u8 g_versionEe16[4];   /* 0x2007C102 */
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 
 /* 0x20B34 - "dd.dd" from the 4 version characters (EEPROM 0x16) */
@@ -27,7 +27,6 @@ void Info_DrawVersion16(u8 *p)
 	p[4] = g_versionEe16[3];
 }
 
-extern const char *g_txtInputPassword[];   /* 0x2007DCF0 "      Input Password!      " */
 
 /* 0x20B58 */
 void Msg_InputPassword(void)
@@ -37,7 +36,6 @@ void Msg_InputPassword(void)
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInputPassword[g_language], 0);
 }
 
-extern u16 g_pfTime;
 
 /* 0x20DEC - PF time setting line "DFLT:0.000s  SET:d.ddds" */
 void Info_DrawPfTimeLine(char *buf)
@@ -53,7 +51,6 @@ void Info_DrawPfTimeLine(char *buf)
 	buf[0x15] = (g_bcdScratch[0] & 0xF) + '0';
 }
 
-extern u16 g_ctpvScale;
 
 /* 0x20E7C - CTPV scale "d.dd" */
 void Info_DrawCtpvScale(char *buf)
@@ -64,7 +61,6 @@ void Info_DrawCtpvScale(char *buf)
 	sprintf(buf, "%d.%0.2d", hi, lo);
 }
 
-extern const char *g_unk_2007dd18[];
 
 /* 0x20EB4 */
 void Msg_PasswordLine(void)
@@ -73,8 +69,6 @@ void Msg_PasswordLine(void)
 	LCD_DrawText(0, row, g_unk_2007dd18[g_language], 0);
 }
 
-extern u8 g_dspParamBuf[];
-extern const char *g_txtLeadLag[][10];   /* 0x2007DE08 "Leading" / "Lagging" */
 
 /* 0x20ED8 - power factor setting (DSP parameter 0x36) as "100%" / "Leading 95%" */
 void Info_DrawPowerFactor(char *buf)
@@ -103,7 +97,6 @@ void Home_Open(void)
 	Screen_Home();
 }
 
-extern u8 g_qvTime;
 
 /* 0x20F74 - QV time setting line "DFLT:  3.0s  SET:  d.0s" */
 void Info_DrawQvTimeLine(char *buf)
@@ -130,7 +123,6 @@ void Info_DrawFwVersion(u8 *p)
 }
 
 /* 0x21740: clone of Msg_InputPassword (tools/clonegen.py) */
-extern const char *g_txtSuccess[];   /* 0x2007DCC8 "      Input Password!      " */
 void Msg_SetOk(void)
 {
 	u8 row = 3;
@@ -139,7 +131,6 @@ void Msg_SetOk(void)
 }
 
 /* 0x21EE0: clone of Msg_InputPassword (tools/clonegen.py) */
-extern const char *g_txtFail[];   /* 0x2007DD40 "      Input Password!      " */
 void Msg_SetDisabled(void)
 {
 	u8 row = 3;

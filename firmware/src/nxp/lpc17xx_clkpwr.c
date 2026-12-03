@@ -1,8 +1,8 @@
 /* NXP LPC17xx clock/power driver (v2.x lpc17xx_clkpwr.c), the functions used by the CAN driver. */
 #include "LPC17xx.h"
 #include "lpc_types.h"
+#include "me3k/system.h"
 
-extern uint32_t SystemCoreClock;
 
 #define CLKPWR_PCONP_BITMASK	0xEFEFF7DE
 

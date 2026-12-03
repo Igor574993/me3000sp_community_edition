@@ -4,8 +4,6 @@
 #include "me3k/modbus.h"
 #include "me3k/util.h"
 
-extern const uint8_t auchCRCHi[256];   /* 0x0005A124 */
-extern const uint8_t auchCRCLo[256];   /* 0x0005A224 */
 
 /* 0x0001AFBE - byte copy with 16-bit length. */
 void MemCopy16(void *dst, const void *src, uint16_t len)

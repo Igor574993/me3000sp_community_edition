@@ -31,8 +31,6 @@ typedef struct {
 } BatSet_t;
 
 extern BatSet_t g_batteryTypeSetting;
-extern u16 g_ctpvScale;
-extern u8  g_forceChargeEn;
 
 
 /* Battery Capacity 1..999 Ah */
@@ -244,8 +242,6 @@ void Bat_ApplyLowVProt(void)
 	}
 }
 
-extern u8  g_antiRefluxEn, g_hardRefluxEn;
-extern u16 g_antiRefluxPower, g_hardRefluxPower;
 
 /* export limits to the DSP (internal link command 3): power big-endian, AA AA = limit off */
 #define ANTIREFLUX_SEND(buf) \
@@ -425,7 +421,6 @@ void Pcc_ApplyLockEnable(void)
 	PCC_DONE();
 }
 
-extern const char *g_txtBaud[];
 
 /* Settings -> Auto Test: open the autotest screen */
 void Menu_Settings_OkAutoTest(void)
@@ -489,10 +484,7 @@ void WorkMode_ApplyTou(void)
 		Menu_WorkMode();
 }
 
-extern u8  g_ctDirection;
-extern u16 g_epsChangeoverTime;
 extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
-extern u8  g_accessLevel;
 
 /* CT Direction: tell the DSP (internal link command 1), then save */
 void CtDir_Apply(void)
@@ -544,10 +536,6 @@ void Bat_RememberLine(void)
 		maybe_Menu_BatteryParamListFull();
 }
 
-extern u8  g_digitEdit[];
-extern u8  g_digitEdit2[];
-extern u16 g_pfTime;
-extern u8  g_qvTime;
 
 /* PF Time Setting: OK moves to the next of 4 digits; on the last one assemble and check <= 1000 */
 void PfTime_Apply(void)
@@ -593,8 +581,6 @@ void QvTime_Apply(void)
 		g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
 	}
 }
-extern u8 g_dspParamBuf[];
-extern u8 g_ctrl81S1;
 
 /* Control 81.S1: read DSP parameter 0x32, set byte 1, write it back */
 void Control81S1_Apply(void)
@@ -622,7 +608,6 @@ void Control81S1_Apply(void)
 typedef struct { u16 chargeThresh, dischargeThresh; } PeakShave_t;
 typedef struct { u8 col, row; u16 min, max, _pad; const char *unit; } FieldEdit_t;
 extern PeakShave_t g_peakShave;
-extern u16 g_forceChargeTime[4];
 extern const FieldEdit_t g_forceChargeTimeEdit[4];
 
 /* Peak Shaving Mode: Charge Threshold (line 0), then Discharge Threshold; then switch to mode 4 */
@@ -739,7 +724,6 @@ void ForceChargeTime_Back(void)
 
 typedef union { u8 b[36]; u16 h[18]; } TouSlot_t;
 extern TouSlot_t g_touSchedule[4], g_touEditRec;   /* 0x10005F20 4 slots, the slot being edited */
-extern u8 g_touEditIdx;                  /* 0x1000043D TOU slot being edited */
 
 /* 0x29B08 - open the TOU slot editor on slot 0 (copied to g_touEditRec) */
 void TouEdit_Open(void)
@@ -758,7 +742,6 @@ void TouEdit_Open(void)
 }
 typedef struct { u8 b0, b1; u16 min, max; u8 _6[2]; const char *unit; } TouField_t;
 extern const TouField_t k_touEditFields[];         /* 0x633A4 TOU editor fields: unit == 0 -> option field */
-extern const char *g_txtTouOptions[][10];       /* 0x10000560 option texts per field */
 
 /* 0x29A0C - TOU slot editor Back: save the slot (field 0) or step back one field */
 void TouEdit_Back(void)
@@ -850,8 +833,6 @@ void TouEdit_DrawRows(void)
 }
 typedef struct { u8 b[7]; } Clock7_t;
 extern Clock7_t g_clockBcd;                /* 0x2007C0A6 BCD clock */
-extern const char *g_txtWorkMode[][10];
-extern const char *g_txtUpdate[][10];       /* 0x2007C788 [2..5] TOU editor rules text */
 extern int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active now */
 
 #define TOU_FIELD(i, mode) \
@@ -1218,7 +1199,6 @@ void Menu_PeakShaveThresh(void)
 }
 
 extern struct { u8 b[0x34]; u8 brand; } g_bms;   /* +0x34 battery brand line */
-extern const char *g_txtBatBrands[][2];                   /* 0x2007C478: "US2000", ... */
 
 /* 0x2AF3C - battery brand list (3 lines, the stored one selected) */
 void Menu_BatBrand(void)

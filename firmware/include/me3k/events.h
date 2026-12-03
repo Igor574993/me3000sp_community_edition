@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_EVENTS_H
 #define ME3K_EVENTS_H
 
@@ -111,5 +113,183 @@ uint16_t EventRec_Addr(uint16_t v);
 int EventRec_Offset(uint8_t x);
 uint16_t YearRec_Addr(uint16_t v);
 uint16_t EventLogRec_Addr(uint16_t v);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* default BCD clock; default clock */
+extern const uint8_t k_defaultClock[7];   /* 0x5A324 */
+/* default for EEPROM 0x57 */
+extern uint8_t k_defaultLastDate[7];   /* 0x62217 */
+/* "/ES3000firmware/ARM.hex" */
+extern const char k_pathArmHex[];   /* 0x6223A */
+/* "/ES3000firmware/ARM.bin" */
+extern const char k_pathArmBin[];   /* 0x62254 */
+/* "/SafetySTART.txt"; "/Insulation.txt" */
+extern const char k_pathSafetyStart[];   /* 0x622A0 */
+/* "/SafetyVolt.txt"; "/Insulation.txt" */
+extern const char k_pathSafetyVolt[];   /* 0x622B1 */
+/* "/SafetyFreq.txt"; "/Insulation.txt" */
+extern const char k_pathSafetyFreq[];   /* 0x622C1 */
+/* "/Insulation.txt" */
+extern const char k_pathInsulation[];   /* 0x622D1 */
+/* event name "GridOVP" */
+extern const char k_ev_GridOVP[];   /* 0x6276C */
+/* event name "GridUVP" */
+extern const char k_ev_GridUVP[];   /* 0x62774 */
+/* event name "GridOFP" */
+extern const char k_ev_GridOFP[];   /* 0x6277C */
+/* event name "LiBat_Com_Err" */
+extern const char k_ev_LiBat_Com_Err[];   /* 0x62784 */
+/* event name "GridUFP" */
+extern const char k_ev_GridUFP[];   /* 0x62792 */
+/* event name "BatOVP" */
+extern const char k_ev_BatOVP[];   /* 0x6279A */
+/* event name "VLvrtlow" */
+extern const char k_ev_VLvrtlow[];   /* 0x627A1 */
+/* event name "HW_LLCBus_OVP" */
+extern const char k_ev_HW_LLCBus_OVP[];   /* 0x627AA */
+/* event name "HW_Boost_OVP" */
+extern const char k_ev_HW_Boost_OVP[];   /* 0x627B8 */
+/* event name "HwBuckBoostOCP" */
+extern const char k_ev_HwBuckBoostOCP[];   /* 0x627C5 */
+/* event name "HwBatOCP" */
+extern const char k_ev_HwBatOCP[];   /* 0x627D4 */
+/* event name "HwAcOCP" */
+extern const char k_ev_HwAcOCP[];   /* 0x627DD */
+/* event name "HwADFaultIGrid" */
+extern const char k_ev_HwADFaultIGrid[];   /* 0x627E5 */
+/* event name "HwADFaultDCI" */
+extern const char k_ev_HwADFaultDCI[];   /* 0x627F4 */
+/* event name "HwADFaultVGrid" */
+extern const char k_ev_HwADFaultVGrid[];   /* 0x62801 */
+/* event name "MChip_Fault" */
+extern const char k_ev_MChip_Fault[];   /* 0x62810 */
+/* event name "HwAuxPowerFault" */
+extern const char k_ev_HwAuxPowerFault[];   /* 0x6281C */
+/* event name "LLCBusOVP" */
+extern const char k_ev_LLCBusOVP[];   /* 0x6282C */
+/* event name "SwBusOVP" */
+extern const char k_ev_SwBusOVP[];   /* 0x62836 */
+/* event name "BatOCP" */
+extern const char k_ev_BatOCP[];   /* 0x6283F */
+/* event name "DciOCP" */
+extern const char k_ev_DciOCP[];   /* 0x62846 */
+/* event name "SwOCPInstant" */
+extern const char k_ev_SwOCPInstant[];   /* 0x6284D */
+/* event name "BuckOCP" */
+extern const char k_ev_BuckOCP[];   /* 0x6285A */
+/* event name "AcRmsOCP" */
+extern const char k_ev_AcRmsOCP[];   /* 0x62862 */
+/* event name "Overload" */
+extern const char k_ev_Overload[];   /* 0x6286B */
+/* event name "MeterCommFault" */
+extern const char k_ev_MeterCommFault[];   /* 0x6287C */
+/* event name "Inconsistency_VGrid" */
+extern const char k_ev_Inconsistency_VGrid[];   /* 0x6288B */
+/* event name "Inconsistency_FGrid" */
+extern const char k_ev_Inconsistency_FGrid[];   /* 0x6289F */
+/* event name "Inconsistency_DCI" */
+extern const char k_ev_Inconsistency_DCI[];   /* 0x628B3 */
+/* event name "SpiCommLose" */
+extern const char k_ev_SpiCommLose[];   /* 0x628C5 */
+/* event name "SciCommLose" */
+extern const char k_ev_SciCommLose[];   /* 0x628D1 */
+/* event name "RecoverRelayFail" */
+extern const char k_ev_RecoverRelayFail[];   /* 0x628DD */
+/* event name "OverTemp_BAT" */
+extern const char k_ev_OverTemp_BAT[];   /* 0x628EE */
+/* event name "OverTemp_HeatSink" */
+extern const char k_ev_OverTemp_HeatSink[];   /* 0x628FB */
+/* event name "OverTemp_Env" */
+extern const char k_ev_OverTemp_Env[];   /* 0x6290D */
+/* event name "unrecoverHwAcOCP" */
+extern const char k_ev_unrecoverHwAcOCP[];   /* 0x6291A */
+/* event name "unrecoverBusOVP" */
+extern const char k_ev_unrecoverBusOVP[];   /* 0x6292B */
+/* event name "unrecoverEPSBatOCP" */
+extern const char k_ev_unrecoverEPSBatOCP[];   /* 0x6293B */
+/* event name "unrecoverOCPInstant" */
+extern const char k_ev_unrecoverOCPInstant[];   /* 0x6294E */
+/* event name "unrecoverRelayFail" */
+extern const char k_ev_unrecoverRelayFail[];   /* 0x6298B */
+/* event name "OverTempDerating " */
+extern const char k_ev_OverTempDerating[];   /* 0x6299E */
+/* event name "OverFreqDerating " */
+extern const char k_ev_OverFreqDerating[];   /* 0x629B0 */
+/* event name "RemoteDerating" */
+extern const char k_ev_RemoteDerating[];   /* 0x629C2 */
+/* event name "RemoteOff" */
+extern const char k_ev_RemoteOff[];   /* 0x629D1 */
+/* event name "BatLowVoltage" */
+extern const char k_ev_BatLowVoltage[];   /* 0x629DB */
+/* event name "BatLowVoltageShut" */
+extern const char k_ev_BatLowVoltageShut[];   /* 0x629E9 */
+/* event name "CLSRefluxLimitAlarm" */
+extern const char k_ev_CLSRefluxLimitAlarm[];   /* 0x629FB */
+/* event name "SwVerNotConsistent" */
+extern const char k_ev_SwVerNotConsistent[];   /* 0x62A0F */
+/* event name "CommEEPROMfault" */
+extern const char k_ev_CommEEPROMfault[];   /* 0x62A22 */
+/* event name "RTCFault" */
+extern const char k_ev_RTCFault[];   /* 0x62A32 */
+/* event name "BatOCD" */
+extern const char k_ev_BatOCD[];   /* 0x62A3B */
+/* event name "BatSCD" */
+extern const char k_ev_BatSCD[];   /* 0x62A42 */
+/* event name "BatOV" */
+extern const char k_ev_BatOV[];   /* 0x62A49 */
+/* event name "BatUV" */
+extern const char k_ev_BatUV[];   /* 0x62A4F */
+/* event name "BatOTD" */
+extern const char k_ev_BatOTD[];   /* 0x62A55 */
+/* event name "BatOTC" */
+extern const char k_ev_BatOTC[];   /* 0x62A5C */
+/* event name "BatUTD" */
+extern const char k_ev_BatUTD[];   /* 0x62A63 */
+/* event name "BatUTC" */
+extern const char k_ev_BatUTC[];   /* 0x62A6A */
+/* "/ES3000firmware/DSPM.hex" */
+extern const char k_pathDspMHex[];   /* 0x62D7E */
+/* "/ES3000firmware/DSPS.hex" */
+extern const char k_pathDspSHex[];   /* 0x62D98 */
+/* "/ES3000firmware/DSPM.bin" */
+extern const char k_pathDspMBin[];   /* 0x62DB2 */
+/* "/ES3000firmware/DSPS.bin" */
+extern const char k_pathDspSBin[];   /* 0x62DCC */
+/* number of valid event records */
+extern uint8_t g_eventRecCount;   /* 0x100003FC */
+/* event list view (0 / 1) */
+extern uint8_t g_eventListView;   /* 0x100003FD */
+/* event records, 100 x 8 bytes (code, BCD date / time); record buffer (BCD date) */
+extern uint8_t g_eventRecs[];   /* 0x10000FCC */
+/* logic interface input state 0x55 / 0x66 (sent to the DSP) */
+extern uint8_t g_logicIfState;   /* 0x2007C067 */
+/* u8 Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */
+extern uint8_t g_logicIf;   /* 0x2007C068 */
+/* logic interface (DRM) power limit 1 in % (100 = none), sent to the DSP */
+extern uint8_t likely_g_logicIfExportPct;   /* 0x2007C069 */
+/* logic interface (DRM) power limit 2 in % (100 = none), sent to the DSP */
+extern uint8_t likely_g_logicIfImportPct;   /* 0x2007C06A */
+/* auto test CSV line length (g_unk_2007e878) */
+extern uint8_t g_csvLen;   /* 0x2007C2F8 */
+extern char g_sdRootPath[];   /* 0x2007C2F9 */
+/* byte count of the last f_write; bytes written */
+extern uint32_t g_fileBytesWritten;   /* 0x2007C34C */
+/* f_read byte count; bytes read */
+extern uint32_t g_logBr;   /* 0x2007C350 */
+/* log / CSV writer guard (set while a record is written) */
+extern uint8_t g_logBusy;   /* 0x2007C354 */
+/* daily energy CSV open; daily file open */
+extern uint8_t g_csvDayOpen;   /* 0x2007C355 */
+/* monthly energy CSV open; monthly file open */
+extern uint8_t g_csvMonthOpen;   /* 0x2007C356 */
+/* yearly energy CSV open; yearly file open */
+extern uint8_t g_csvYearOpen;   /* 0x2007C357 */
+/* first record of the event ring (0..99) */
+extern uint8_t g_eventRingHead;   /* 0x2007C35C */
+extern uint8_t g_faultOutTimer;   /* 0x2007C35D */
+/* SD card type: 0 MMC, 1 SDv1, 2 SDv2 (byte address), 4 SDHC (block address) */
+extern uint8_t SD_Type;   /* 0x2007C3CC */
+/* 512-byte log read buffer; file read buffer */
+extern uint8_t g_logBuf[512];   /* 0x2007EEE8 */
 
 #endif

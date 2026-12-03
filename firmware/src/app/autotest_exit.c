@@ -13,8 +13,6 @@ typedef void (*Fn_t)(void);
 void __svc(0) OS_Svc(int op);
 extern Fn_t g_uiPeriodicFn;   /* 0x2007C050 */
 extern Fn_t maybe_g_uiPeriodicFnPrev;   /* 0x2007C054 */
-extern u16 g_autoTestTimer;   /* 0x2007C06E */
-extern u32 g_menuTimeout;   /* 0x2007C0FC */
 extern struct {
 	u8 b[6];
 	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;

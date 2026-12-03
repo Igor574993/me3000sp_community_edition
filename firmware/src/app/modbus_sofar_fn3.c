@@ -12,8 +12,6 @@
 #define u8 uint8_t
 
 extern struct { u8 b0; struct { u8 f0 : 4; u8 addrChanged : 1; u8 f5 : 3; } b1; } g_sysFlags;
-extern u8 g_modbusAddr, g_sofarFc44Value, g_fc38Len;   /* 0x2007C0EB 0x2007C0A4 */
-extern u8 g_fc38Data[];   /* 0x10000E48 */
 
 /* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_fc38Data, save, echo */
 u8 Sofar_Fn38_Handler(u8 *req, u8 *resp)
@@ -66,8 +64,6 @@ u8 Sofar_Fn44_Handler(u8 *req, u8 *resp)
 	return 8;
 }
 
-extern u8 g_epsMode, g_language, g_sofarFc46Value;   /* 0x2007C0EC */
-extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
 
 /* 0x36914 - FC 0x41: EPS mode, [6..7] = 0x0055 enables, anything else disables (0xAA); echo 10 */
 u8 Sofar_Fn41_Handler(u8 *req, u8 *resp)
@@ -132,7 +128,6 @@ u8 Sofar_Fn47_Handler(u8 *req, u8 *resp)
 	return 8;
 }
 
-extern u8 g_sofarFc36Value;   /* 0x2007C0A3 */
 
 /* 0x37128 - FC 0x36: g_sofarFc36Value (EEPROM 0x27) = [5], echo */
 u8 Sofar_Fn36_Handler(u8 *req, u8 *resp)
@@ -312,7 +307,7 @@ u8 Sofar_Fn51_Handler(u8 *req, u8 *resp)
 	return len;
 }
 
-extern u8 g_productSN[], g_countryCode;
+extern u8 g_productSN[];
 
 /* 0x3684C - FC 0x40: set the country code [5] (some codes are refused; codes 1/15/23/32 and
  * 50..99 become 0x83 unless the serial number starts with 'Z'); echo 8 */

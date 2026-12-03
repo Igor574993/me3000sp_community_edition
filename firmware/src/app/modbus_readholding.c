@@ -5,6 +5,9 @@
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
+#include "me3k/battery.h"
+#include "me3k/events.h"
+#include "me3k/lcd.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -18,12 +21,9 @@ typedef struct {
 	u16 w38;                 /* +0x38 */
 } PassiveRd_t;
 extern PassiveRd_t g_passive;
-extern u8 g_storageMode, g_epsMode, g_logicIf, g_ctDirection, g_forceChargeEn, g_lcdPanelType;
 extern int16_t g_ctCalib;
-extern u8 g_energyCalib[8];
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern u16 g_mbInfoRegs[];
-extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;
 
 u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 {

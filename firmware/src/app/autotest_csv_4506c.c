@@ -3,15 +3,14 @@
 #include <stdint.h>
 #include "me3k/autotest.h"
 #include "me3k/util.h"
+#include "me3k/events.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern uint8_t g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 extern u8 likely_g_autoTestFreqLimits[32];              /* 0x10000DE8 DSP auto test limits (big-endian u16) */
 extern u8 g_bcdScratch[4];              /* 0x10000E38 BCD scratch */
-extern u16 likely_g_at81uS1Value, likely_g_at81uS2bValue, likely_g_at81uS1Time, likely_g_at81uS2bTime;   /* 0x2007C088 0x2007C094 0x2007C08A 0x2007C092 measured value / time */
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 #define HI(k) APPEND('0' + ((unsigned)g_bcdScratch[k] >> 4))

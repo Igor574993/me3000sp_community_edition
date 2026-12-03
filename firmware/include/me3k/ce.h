@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_CE_H
 #define ME3K_CE_H
 
@@ -77,5 +79,15 @@ int CE_MenuEdgeKey(uint8_t sel);
 /* ---- src/app/passive_ctrl.c ---- */
 /* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to Sofar's ... */
 uint8_t CE_PassiveReasonBits(void);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* 32-bit set-point being assembled: odd cmd = high word, even cmd = low word; high word of a 32-bit
+ * set-point */
+extern int32_t g_cmdLatch32;   /* 0x1000086C */
+extern uint8_t OSIntNesting;   /* 0x2007C395 */
+extern uint8_t OSLockNesting;   /* 0x2007C397 */
+extern uint8_t OSPrioCur;   /* 0x2007C398 */
+/* gcc/port/ce_menu.c: only for the text on the home screen */
+extern uint8_t g_ceEnergyRan;   /* defined in gcc/port/ce_menu.c */
 
 #endif

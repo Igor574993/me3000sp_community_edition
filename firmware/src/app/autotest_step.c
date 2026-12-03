@@ -9,6 +9,8 @@
 #include "me3k/dsplink.h"
 #include "me3k/lcd.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -25,17 +27,9 @@ extern struct {
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u16 w0; u8 b[0x1A]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
 extern struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } g_dspTripFlags;   /* 0x100014CC trip flags from the DSP */
-extern u8 likely_g_autoTestVoltLimits[32], likely_g_autoTestFreqLimits[32], g_autoTestDspParamsSaved[32];   /* 0x10000DC8 0x10000DE8 0x10005DF0 */
-extern u16 g_autoTestTicks, g_autoTestVoltStep, g_autoTestFreqStep, g_autoTestTimer;   /* 0x1000043A 0x10000432 0x10000430 0x2007C06E */
-extern u8 g_autoTestDir, g_autoTestStep;   /* 0x10000438 0x2007C06C */
-extern u32 g_autoTestTicksCopy;   /* 0x2007C1CC */
-extern u16 likely_g_at59S1Value, likely_g_at59S2Value, likely_g_at27S1Value, likely_g_at27S2Value;   /* 0x2007C070 0x2007C074 0x2007C078 0x2007C07C */
-extern u16 likely_g_at81oS1Value, likely_g_at81oS2Value, likely_g_at81oS2bValue, likely_g_at81uS1Value, likely_g_at81uS2Value, likely_g_at81uS2bValue;   /* 0x2007C080 0x2007C084 0x2007C096 0x2007C088 0x2007C08C 0x2007C094 */
+extern u8 likely_g_autoTestFreqLimits[32];   /* 0x10000DC8 0x10000DE8 0x10005DF0 */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
-extern u32 g_canIrqCount, g_canErrCount;
-extern const char k_txtTesting59S1[];          /* 0x636FB "Testing 59.S1...      " */
-extern const char k_txtTest59S2[], k_txtTest27S1[], k_txtTest27S2[], k_txtTest81oS1[], k_txtTest81oS2[];
-extern const char k_txtTest81uS1[], k_txtTest81uS2[];
+extern u32 g_canErrCount;
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Step): same size; bic-r1 bit-clear shape of g_stateFlags in the original (five clears); everything else identical */
 void AutoTest_Step(void)

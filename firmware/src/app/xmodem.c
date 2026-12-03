@@ -24,7 +24,6 @@
 #define MAXRETRANS 10
 
 extern void WDT_Feed(void);
-extern u8 g_xmodemBuf[1030];
 
 int xmodemReceive(u8 *buf, int n)   /* buf, n: unused, the packets go to DspUpg_SendHex (the caller passes them) */
 {

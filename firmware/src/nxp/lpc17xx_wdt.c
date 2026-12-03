@@ -3,13 +3,13 @@
 #include "lpc17xx_wdt.h"
 #include "lpc17xx_clkpwr.h"
 #include "lpc17xx_libcfg_default.h"
+#include "me3k/system.h"
 
 /* the v2 header checked all three clock sources (the v3 header repeats IRC) */
 #undef PARAM_WDT_CLK_OPT
 #define PARAM_WDT_CLK_OPT(OPTION)  ((OPTION ==WDT_CLKSRC_IRC)||(OPTION ==WDT_CLKSRC_PCLK)\
 ||(OPTION ==WDT_CLKSRC_RTC))
 
-extern uint8_t g_wdtFeedEnable;   /* 0x10000000 0 = stop feeding (reset) */
 
 static uint8_t WDT_SetTimeOut (uint8_t clk_source, uint32_t timeout);
 

@@ -9,6 +9,8 @@
 #include "me3k/dsplink.h"
 #include "me3k/lcd.h"
 #include "me3k/util.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -20,14 +22,8 @@ extern int f_close(FIL_t *fp);
 extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
 extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
 extern void WDT_Feed(void);
-extern u8 g_dspUpgRx[];
 extern u8 k_dspUpgEof[];
-extern const char *g_txtUpdatingDsp2[10];     /* 0x2007D908 "Updating DSP2..." */
-extern const char *g_txtUpdatingDsp1[10];     /* 0x2007D930 "Updating DSP1..." */
-extern u8 g_language;
 extern u32 g_fileStat;                 /* 0x2007EBA8 file size */
-extern u8 g_dspUpgPacket[];                /* 0x100053BC record buffer */
-extern u8 g_hexText[];                /* 0x100053EE hex text buffer */
 #define UART1 ((void *)0x40010000)
 
 /* LCD rows of the two progress texts. The Community Edition has them one row higher than

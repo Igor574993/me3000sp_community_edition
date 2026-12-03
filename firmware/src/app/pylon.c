@@ -56,12 +56,8 @@ extern BmsData_t        g_bms;            /* 0x2007F49C */
 extern StatusBattView_t g_invStatus;   /* 0x100014D6 */
 extern uint16_t         g_mbInfoRegs[];   /* 0x1000153C, Modbus reg r at [r - 0x200] */
 
-extern uint8_t     g_pylonTx[];     /* 0x2007F39E: 7E 20 ADR 46 CID2 E0 02 ADR CHKhi CHKlo 0D */
-extern uint8_t     g_pylonAscii[];  /* 0x2007F3DE */
-extern uint8_t     g_pylonRx[];     /* 0x2007F308: [0]'~' [1]VER [2]ADR [3]CID1 [4]RTN [5..6]LEN [7..]INFO */
 extern PylonBatt_t g_pylonBatt[8];  /* 0x2007F4E0 */
 extern OS_EVENT   *g_semUart2Rx;    /* 0x2007C03C */
-extern uint8_t     g_bmsCommLost;   /* 0x2007C150 */
 
 /* 0x0004052C - CID2 0x42 "get analog value" for battery idx (address idx+2).
  * The 128-character reply is decoded at FIXED offsets (assumes 15 cells and 5 temperatures).

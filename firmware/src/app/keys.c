@@ -11,7 +11,6 @@ extern void OSIntEnter(void);
 extern void OSIntExit(void);
 extern void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
 
-extern uint8_t g_keyPinsAlt;      /* 0x2007C06B: 0 = keys on P0, else on P1 */
 
 /* 0x0004DE1C */
 void Key_TimerIsr(void)

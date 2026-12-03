@@ -7,8 +7,6 @@
 
 #define u8 uint8_t
 
-extern u8 g_dateEditDigits[12];   /* 0x10005114 edited date/time digits */
-extern u8 g_wizardStep;       /* 0x2007C247 country index */
 extern const struct { void (*fn)(void); const char *name[11]; } k_wizardSteps[];   /* setup wizard steps */
 
 /* 0x26D7C - draw "20yy-mm-dd hh:mm:ss" with the selected digit inverted */

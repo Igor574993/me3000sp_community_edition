@@ -1,8 +1,8 @@
 /* 0x478A4 - end the auto test CSV line (" \r\n") and append it to the file */
 #include <stdint.h>
 #include "me3k/autotest.h"
+#include "me3k/events.h"
 
-extern uint8_t g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 
 void likely_AutotestCsv_EndLine(void)

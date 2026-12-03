@@ -11,7 +11,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u32 g_energyTotalB, likely_g_pvEnergyTotal;   /* 0x2007C11C 0x2007C114 */
 
 /* 0x4FEA4 - save g_energyTotalB to EEPROM 0x19B */
 void Ee19B_Save(void)
@@ -35,7 +34,6 @@ void Ee19B_Load(void)
 }
 
 /* 0x3D764: clone of Ee19B_Load (tools/clonegen.py) */
-extern u32 g_energyTotalBBase, likely_g_pvEnergyTotal;   /* 0x2007C13C 0x2007C114 */
 void EnergyTotalBBase_Load(void)
 {
 	u8 b[4];
@@ -45,7 +43,6 @@ void EnergyTotalBBase_Load(void)
 }
 
 /* 0x3DDA4: clone of Ee19B_Load (tools/clonegen.py) */
-extern u32 g_energyTotalC, likely_g_pvEnergyTotal;   /* 0x2007C124 0x2007C114 */
 void EnergyTotalC_Load(void)
 {
 	u8 b[4];
@@ -55,7 +52,6 @@ void EnergyTotalC_Load(void)
 }
 
 /* 0x3DDEC: clone of Ee19B_Load (tools/clonegen.py) */
-extern u32 g_energyTotalCBase, likely_g_pvEnergyTotal;   /* 0x2007C140 0x2007C114 */
 void EnergyTotalCBase_Load(void)
 {
 	u8 b[4];
@@ -74,7 +70,6 @@ void likely_PvEnergyTotal_Load(void)
 }
 
 /* 0x4027C: clone of Ee19B_Load (tools/clonegen.py) */
-extern u32 likely_g_pvEnergyTotalBase, likely_g_pvEnergyTotal;   /* 0x2007C138 0x2007C114 */
 void likely_PvEnergyTotalBase_Load(void)
 {
 	u8 b[4];
@@ -84,7 +79,6 @@ void likely_PvEnergyTotalBase_Load(void)
 }
 
 /* 0x402C4: clone of Ee19B_Load (tools/clonegen.py) */
-extern u32 maybe_g_pvEnergyTodaySaved, likely_g_pvEnergyTotal;   /* 0x2007C144 0x2007C114 */
 void maybe_PvEnergyTodaySaved_Load(void)
 {
 	u8 b[4];
@@ -200,7 +194,6 @@ void EeRec13F_Save(const u8 *p)
 	Eeprom_Write(p, a, 4);
 }
 
-extern u8 g_yearRecIdx;   /* 0x2007C110 record ring index 0..19 */
 
 /* 0x4AC24 - step the record ring index back and save it */
 void EeRing_StepBack(void)
@@ -213,7 +206,6 @@ void EeRing_StepBack(void)
 	Eeprom_Write(&g_yearRecIdx, 0x413E, 1);
 }
 
-extern u8 g_fc38Len, g_fc38Data[];   /* 0x2007C0A4 0x10000E48 */
 
 /* 0x4AC7C - save the count g_fc38Len and its g_fc38Data bytes at 0xB00 */
 void EeB00_Save(void)

@@ -10,6 +10,8 @@
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/system.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -30,15 +32,11 @@ typedef struct { u8 b[0x34]; u16 f34; } BmsView34_t;
 typedef struct { u16 chargeThresh, dischargeThresh; } PeakShave_t;
 typedef struct { u8 b[8]; u16 cmd104Value; } Passive_t;
 
-extern u8  g_sofarFc44Value, g_forceChargeEn, g_qvTime, g_forceChargeDue, g_modbusAddr, g_wizardDone;   /* 0x2007C0EB 0x2007C17E 0x2007C0F8 */
-extern u8  g_dailyRestartDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_versionEe16[4];   /* 0x2007C152 0x2007C0EC 0x2007C102 */
-extern u16 g_sofarFc47Value, g_pfTime, g_ctpvScale;   /* 0x2007C0F6 */
 extern Rs485Cfg_t g_rs485Cfg;
 extern BmsView34_t g_bms;
 extern PeakShave_t g_peakShave;
 extern Passive_t g_passive;
 extern const char *g_txtSysInit[];       /* 0x2007E088 " System Initializing... " */
-extern u8 g_language;
 
 
 
@@ -113,7 +111,7 @@ int MemAllEqual(const u8 *p, u16 n, u8 v)
 }
 
 /* 0x4B130: clone of Ee16_Save (tools/clonegen.py) */
-extern u8  g_dailyRestartDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_productSN[4];   /* 0x2007C152 0x2007C0EC */
+extern u8 g_productSN[4];   /* 0x2007C152 0x2007C0EC */
 void ProductSN_Save(void)
 {
 	Eeprom_Write(g_productSN, 0x8, 0xe);
@@ -121,7 +119,7 @@ void ProductSN_Save(void)
 }
 
 /* 0x4FA44: clone of Ee16_Save (tools/clonegen.py) */
-extern u8  g_dailyRestartDone, g_sofarFc46Value, g_language, g_energyCalib[8], g_userPassword[4];   /* 0x2007C152 0x2007C0EC */
+extern u8 g_userPassword[4];   /* 0x2007C152 0x2007C0EC */
 void UserPassword_Save(void)
 {
 	Eeprom_Write(g_userPassword, 0x23, 4);

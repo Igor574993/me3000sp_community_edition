@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include "me3k/events.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
+#include "me3k/eeprom.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -20,70 +22,9 @@ extern struct { u8 list[50]; } g_activeEventCodes;   /* 0x1000147C */
 extern u8 g_invStatus[0x48], g_dspTripFlags[10], g_eventMask168[2], g_eventMask16A[2];   /* 0x2007C168 0x2007C16A 0x100014CC 0x100014D6 */
 extern u8 g_dspParam39;   /* 0x2007C18C */
 extern u8 g_bms[0x2C], g_mbInfoRegs[0x84];
-extern u16 g_bmsAlarmMask[];   /* 0x100015EC */
 extern struct { u16 a[4]; u16 alarm[8]; } g_mbReg0239_HSTemp;
 extern struct { u16 alarm[8]; } g_mbReg0239_HSTemp_8;
 extern const char *g_txtEvents[];   /* 0x10000024 */
-extern const char k_ev_GridOVP[];
-extern const char k_ev_GridUVP[];
-extern const char k_ev_GridOFP[];
-extern const char k_ev_GridUFP[];
-extern const char k_ev_BatOVP[];
-extern const char k_ev_VLvrtlow[];
-extern const char k_ev_HW_LLCBus_OVP[];
-extern const char k_ev_HW_Boost_OVP[];
-extern const char k_ev_HwBuckBoostOCP[];
-extern const char k_ev_HwBatOCP[];
-extern const char k_ev_HwAcOCP[];
-extern const char k_ev_HwADFaultIGrid[];
-extern const char k_ev_HwADFaultDCI[];
-extern const char k_ev_HwADFaultVGrid[];
-extern const char k_ev_MChip_Fault[];
-extern const char k_ev_HwAuxPowerFault[];
-extern const char k_ev_LLCBusOVP[];
-extern const char k_ev_SwBusOVP[];
-extern const char k_ev_BatOCP[];
-extern const char k_ev_DciOCP[];
-extern const char k_ev_SwOCPInstant[];
-extern const char k_ev_BuckOCP[];
-extern const char k_ev_AcRmsOCP[];
-extern const char k_ev_Overload[];
-extern const char k_ev_MeterCommFault[];
-extern const char k_ev_Inconsistency_VGrid[];
-extern const char k_ev_Inconsistency_FGrid[];
-extern const char k_ev_Inconsistency_DCI[];
-extern const char k_ev_LiBat_Com_Err[];
-extern const char k_ev_SpiCommLose[];
-extern const char k_ev_SciCommLose[];
-extern const char k_ev_RecoverRelayFail[];
-extern const char k_ev_OverTemp_BAT[];
-extern const char k_ev_OverTemp_HeatSink[];
-extern const char k_ev_OverTemp_Env[];
-extern const char k_ev_unrecoverHwAcOCP[];
-extern const char k_ev_unrecoverBusOVP[];
-extern const char k_ev_unrecoverEPSBatOCP[];
-extern const char k_ev_unrecoverOCPInstant[];
-extern const char k_ev_unrecoverWRITEEEPROM[];
-extern const char k_ev_unrecoverREADEEPROM[];
-extern const char k_ev_unrecoverRelayFail[];
-extern const char k_ev_OverTempDerating[];
-extern const char k_ev_OverFreqDerating[];
-extern const char k_ev_RemoteDerating[];
-extern const char k_ev_RemoteOff[];
-extern const char k_ev_BatLowVoltage[];
-extern const char k_ev_BatLowVoltageShut[];
-extern const char k_ev_CLSRefluxLimitAlarm[];
-extern const char k_ev_SwVerNotConsistent[];
-extern const char k_ev_CommEEPROMfault[];
-extern const char k_ev_RTCFault[];
-extern const char k_ev_BatOCD[];
-extern const char k_ev_BatSCD[];
-extern const char k_ev_BatOV[];
-extern const char k_ev_BatUV[];
-extern const char k_ev_BatOTD[];
-extern const char k_ev_BatOTC[];
-extern const char k_ev_BatUTD[];
-extern const char k_ev_BatUTC[];
 
 /* NOT 1:1 (likely_Event_ScanAll): 2 bytes differ, same size and same relocations. In
  * `g_activeEventCodes.list[maybe_g_activeEvents.idx] = code;` the original loads `code` (ldr r0,[sp,#0x48])

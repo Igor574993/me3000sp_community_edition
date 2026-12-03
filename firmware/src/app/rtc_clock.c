@@ -4,15 +4,12 @@
 #include "me3k/eeprom.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/events.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern const u8 k_defaultClock[7];        /* 0x5A324 default clock */
-extern u16 g_clockMinSecEe;   /* 0x2007C09E */
-extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
-extern u8 g_rtcType;              /* 0x2007C187 RTC chip type: 0 or 1 */
 extern struct { u8 div0 : 1; u8 div1 : 1; u8 div2 : 1; u8 f3 : 5; u8 b1[7]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
 
 /* 0x4DD34 - save the clock to EEPROM (both copies) */

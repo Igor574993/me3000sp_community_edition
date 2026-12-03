@@ -4,6 +4,8 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -20,12 +22,7 @@ typedef struct {
 } Status14d6_t;
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
-extern u8 g_msgRow;   /* 0x2007C213 */
-extern u8 g_language;
-extern volatile u8 g_menuSel;
-extern const char *g_unk_2007df48[], *g_unk_2007df70[], *g_unk_2007df98[], *g_txtStatusMsgs[];   /* 0x2007DFC0 */
-extern const char *g_unk_2007def8[];
-extern u16 g_unk_1000152c, g_battSocMin;
+extern const char *g_txtStatusMsgs[];   /* 0x2007DFC0 */
 
 #define HI(x) ((x) & 0xF0) >> 4
 

@@ -8,7 +8,6 @@
 
 #define u8 uint8_t
 
-extern u8 g_modbusAddr;
 extern u8 g_clockBcd[7], likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
 
 u8 Modbus_Fn10_Handler(u8 *req, u8 *resp)

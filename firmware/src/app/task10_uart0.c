@@ -14,7 +14,7 @@ extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern OS_EVENT *g_semTask10;
 extern struct { u16 w[8]; } g_taskAlive;
-extern u8 g_dspParam39, g_uart0RxTimeout, g_uart0RxState, g_uart0IdleCnt;   /* 0x2007C1FF 0x2007C1FD 0x2007C1FE 0x2007C18C */
+extern u8 g_dspParam39;   /* 0x2007C1FF 0x2007C1FD 0x2007C1FE 0x2007C18C */
 extern struct { u8 b[0x47]; struct { u8 f0 : 1; u8 linkAct : 1; u8 f2 : 6; } b47; } g_invStatus;   /* 0x100014D6 */
 
 /* NOT 1:1 (Task10_Uart0): 3 bytes: the linkAct = 0 bit clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (registers swapped, same value stored to the same byte; the next instruction branches to the loop head, which overwrites r0 and r1 first) */

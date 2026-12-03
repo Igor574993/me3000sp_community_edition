@@ -66,12 +66,7 @@ typedef struct
 
 extern BmsView3_t    g_bms;
 extern Status3View_t g_invStatus;   /* 0x100014D6 */
-extern uint8_t       g_bmsCapChangePending;      /* 0x10000406 capacity change pending on the internal link */
-extern uint8_t       g_bmsType3Mode;      /* 0x10000423 battery model code (0x18 = 56 Ah modules) */
-extern uint8_t       g_bmsCommLost;
 
-extern uint16_t g_bmsChgLimitActive;       /* 0x2007C1E8 */
-extern uint16_t g_bmsDischgLimitActive;    /* 0x2007C1EA */
 
 /* 0x000345E8 */
 void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg)

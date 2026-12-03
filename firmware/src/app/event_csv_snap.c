@@ -25,11 +25,9 @@ extern int f_mkdir(const char *path);
 extern void MemCopy(void *dst, const void *src, u16 n);
 extern int sprintf(char *s, const char *fmt, ...);
 extern FIL_t g_logFile;
-extern u32 g_fileBytesWritten;   /* 0x2007C34C */
 extern FILINFO_t g_fileStat;   /* 0x2007EBA8 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u8 g_productSN[14];
-extern u8 g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 extern struct { int16_t v[4][14]; u8 idx; } g_lastReadings;   /* 0x100015F6 */
 

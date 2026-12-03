@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -13,7 +15,6 @@ typedef struct {
 	u16 f58;          /* +0x58 */
 } Status14d6_t;
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
-extern const u8 k_batLevelIcon0[], k_batLevelIcon1[], k_batLevelIcon2[], k_batLevelIcon3[], k_batLevelIcon4[];   /* 0x63BCC 0x63C47 0x63CC2 0x63D3D 0x63DB8 */
 
 /* 0x1F964 - level icon (5 steps of 20) at (1, 0x5A) */
 void Info_DrawLevelIcon(void)
@@ -30,8 +31,6 @@ void Info_DrawLevelIcon(void)
 		LCD_Image24(1, 0x5A, k_batLevelIcon4);
 }
 
-extern u8 g_ctDirection;
-extern u8 g_language;
 extern const char *g_unk_2007ca08[][2];
 
 /* 0x1FE28 - CT direction text (language 0/1) into buf */

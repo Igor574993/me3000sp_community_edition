@@ -12,6 +12,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/settings.h"
 
 void LCD_BusWrite(uint8_t d)
 {
@@ -58,14 +59,6 @@ typedef struct {
 
 
 extern const Glyph8x16_t g_font8x16[];   /* 0x61856, 74 glyphs */
-extern const u8 g_glyph16[];             /* 0x61D73: 8x16 bitmaps [idx * 16 + row] */
-extern const u8 g_icon_63E33[];          /* 37 rows x 24 px */
-extern const u8 g_icon_63F86[];          /* 28 rows x 24 px */
-extern const u8 g_icon_640CE[];          /*  7 rows x 8 px */
-extern const u8 g_icon_640D5[];          /*  7 rows x 8 px */
-extern const u8 g_icon_640F4[];          /* 40 rows x 24 px */
-extern const u8 g_icon_6416C[];          /* 78 rows x 48 px */
-extern u8 g_lcdColOffset;                /* 0x2007E150 */
 
 
 
@@ -494,9 +487,6 @@ void LCD_Fill(u8 a, u8 b)
 }
 
 /* ---- LCD_DrawText (0x2B410) ---- */
-extern const u8  g_asciiGlyphIdx[128];
-extern const uint16_t g_gbGlyphIdx[];
-extern const u8  g_font16x16[][34];
 
 /* Text at text column col (< 28) and row (< 9); '\n' starts the next row; bytes >= 0x80 are GB2312
  * pairs drawn from the 16x16 font (2 columns wide, lead bytes 0xA6..0xA8 count as 1). Returns the
@@ -852,7 +842,6 @@ void Menu_DrawLine(u8 n, u8 row, const char *text, u8 sel)
 
 
 extern const char *g_txtSysInit[];
-extern u8 g_language;
 void Msg_SysInit(void)
 {
 	u8 row = 3;

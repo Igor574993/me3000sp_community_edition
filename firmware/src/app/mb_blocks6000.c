@@ -10,9 +10,6 @@
 #define u32 uint32_t
 
 extern u8 g_clockBcd[7];              /* 0x2007C0A6 BCD clock */
-extern u16 likely_g_pvEnergyHoursSum;   /* 0x2007C12C */
-extern u16 likely_g_energyHourly[24];
-extern u32 likely_g_pvEnergyTotal, likely_g_pvEnergyTotalPrev, likely_g_pvEnergyTotalBase;   /* 0x2007C114 0x2007C118 0x2007C138 */
 extern struct { u8 b[0x32]; u16 x32; } g_invStatus;   /* 0x100014D6 */
 
 /* 0x36F20 - block 0x6000: 24 hourly values (big-endian); likely_g_pvEnergyHoursSum = sum of the hours
@@ -51,9 +48,6 @@ u8 likely_Energy_SetTotal(u8 *d)
 	return 0;
 }
 
-extern u16 likely_g_energyDaily[31];            /* daily energy of this month */
-extern u32 likely_g_energyMonthly[12];            /* monthly energy of this year */
-extern u32 likely_g_energyYearly[20];            /* yearly energy */
 extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C130 0x2007C134 */
 
 /* 0x36CF4 - block 0x6001: 31 daily values (EEPROM 0xD0 + 2 * day); likely_g_pvEnergyMonthBase = this month

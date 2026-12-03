@@ -40,8 +40,6 @@ void LogPending_Flush(void)
 	}
 }
 
-extern u8 g_fc38Len;   /* 0x2007C0A4 */
-extern u8 g_fc38Data[100];   /* 0x10000E48 */
 
 /* 0x427F8 - default for the FC 0x38 block: length 2, data 0C 38, rest 0; saved at 0xB00 */
 void Fc38Block_Default(void)
@@ -161,7 +159,6 @@ void Timer0_Setup(void)
 	TIM_Cmd(LPC_TIM0, ENABLE);
 }
 
-extern u16 likely_g_energyDaily[31];
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 
 /* 0x401D0 - load the daily values of this month up to today (EEPROM 0xD0 + 2 * day) */
@@ -197,7 +194,6 @@ extern int f_mount(FATFS_t *fs, const char *path, u8 opt);
 extern int f_opendir(DIR_t *dp, const char *path);
 extern FATFS_t g_sdFatFs;   /* 0x2007E940 */
 extern DIR_t g_sdDir;   /* 0x2007EB74 */
-extern char g_sdRootPath[];   /* 0x2007C2F9 */
 
 /* 0x491C0 - mount the SD card and open the log folder (two tries); g_sysFlags.b0 bit 6 = ok */
 int Sd_Mount(void)
@@ -219,7 +215,6 @@ int Sd_Mount(void)
 	return res;
 }
 
-extern const u8 k_daysInMonth[2][13];      /* 0x59EB4 days per month [leap][month] */
 
 /* 0x57AE4 - days from date a to date b ((year, month, day) triples); 0 when b < a */
 u16 Days_Between(Hms_t a, Hms_t b)

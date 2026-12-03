@@ -43,7 +43,6 @@ extern __IO FlagStatus g_uart2TxIntStat; /* 0x100003FE */
 extern OS_EVENT *g_semUart2Rx;           /* 0x2007C03C */
 typedef struct { uint16_t batteryType; } BmsData_t;   /* 0x2007F49C, see pylon.c */
 extern BmsData_t g_bms;
-extern uint8_t g_uart2Ready;             /* 0x10000404 */
 
 
 /* 0x0004DECC - RX callback: drain the FIFO into the ring buffer, then wake the reader. */

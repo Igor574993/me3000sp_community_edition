@@ -4,19 +4,17 @@
 #include "me3k_enums.h"
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
+#include "me3k/modbus.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 
-extern u8 g_meterCtrl;
 typedef struct {
 	u8 b[0x47];
 	struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b47;
 } Status14d6_t;
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
-extern u8 g_iconBlink;   /* 0x2007E151 */
-extern const u8 k_iconA[], k_iconB[], k_iconBlank[], k_iconC[];   /* 0x64016 0x64052 0x64092 0x63FDA */
 
 /* 0x1D26C - status icons at x 0 (blinking when both a and the meter are on) and x 0x45 */
 void Status_DrawIcons(u8 a, u8 b)

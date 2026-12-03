@@ -6,6 +6,7 @@
 #include "me3k_enums.h"
 #include "me3k/util.h"
 #include "me3k/as_built.h"
+#include "me3k/events.h"
 ME3K_AS_BUILT(int, BcdToBin_int, BcdToBin, (uint8_t b));   /* defined returning uint8_t; see me3k/as_built.h */
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
@@ -26,10 +27,7 @@ extern int f_close(FIL_t *fp);
 extern int f_stat(const char *path, FILINFO_t *fno);
 extern int f_mkdir(const char *path);
 extern FIL_t g_logFile;
-extern u32 g_logBr;
-extern u32 g_fileBytesWritten;               /* 0x2007C34C bytes written */
 extern FILINFO_t g_fileStat;   /* 0x2007EBA8 */
-extern u8 g_csvMonthOpen;                /* 0x2007C356 monthly file open */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 typedef struct { u32 v[6]; } Energy6_t;  /* pv, sell, buy, load, charge, discharge */

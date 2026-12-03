@@ -11,7 +11,6 @@
 
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 extern u8 g_fwUpdatePending[];   /* 0x2007E15C */
-extern u8 g_armUpdateFlag;                         /* 0x2007C0A2 0xA5 = ARM update requested (EEPROM 0x2000) */
 extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern void JumpToImage2(u32 a);
 extern void WDT_UpdateTimeOut(u32 us);

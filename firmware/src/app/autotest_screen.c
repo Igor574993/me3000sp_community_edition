@@ -14,9 +14,6 @@
 
 
 extern u8 g_stateFlags[8];   /* 0x100014B0 */
-extern u16 g_autoTestTimer;   /* 0x2007C06E */
-extern u8 g_autoTestStep;   /* 0x2007C06C */
-extern const char k_txtFastAutoTestOk[], k_txtStdAutoTestOk[];   /* 0x63795 0x637A7 "Fast AutoTest OK!", "STD AutoTest OK! " */
 
 #define SHOW_PAGE(fn) \
 	s = g_menuSel; \
@@ -125,8 +122,6 @@ void AutoTest_RunUpDown(void)
 	}
 }
 
-extern const char k_txtTest59S2[], k_txtTest27S1[], k_txtTest27S2[], k_txtTest81oS1[], k_txtTest81oS2[];
-extern const char k_txtTest81uS1[], k_txtTest81uS2[];
 
 /* 0x4B640 - auto test: start the next protection test of an even step (show "Testing ...", the
  * step becomes odd = running), back to the menu flags, step timer 0 */
@@ -156,12 +151,7 @@ void likely_AutoTest_NextStep(void)
 }
 
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u16 g_autoTestGridV, g_autoTestGridF;   /* 0x10000434 0x10000436 */
-extern u16 likely_g_at59S1Value, likely_g_at59S1Time, likely_g_at59S2Value, likely_g_at59S2Time, likely_g_at27S1Value, likely_g_at27S1Time;   /* 0x2007C070 0x2007C072 0x2007C074 0x2007C076 0x2007C078 0x2007C07A */
-extern u16 likely_g_at27S2Value, likely_g_at27S2Time, likely_g_at81oS1Value, likely_g_at81oS1Time, likely_g_at81oS2Value, likely_g_at81oS2Time;   /* 0x2007C07C 0x2007C07E 0x2007C080 0x2007C082 0x2007C084 0x2007C086 */
-extern u16 likely_g_at81uS1Value, likely_g_at81uS1Time, likely_g_at81uS2Value, likely_g_at81uS2Time, likely_g_at81oS2bTime, likely_g_at81uS2bTime;   /* 0x2007C088 0x2007C08A 0x2007C08C 0x2007C08E 0x2007C090 0x2007C092 */
-extern u16 likely_g_at81uS2bValue, likely_g_at81oS2bValue, g_autoTestCount;   /* 0x2007C094 0x2007C096 0x2007C098 */
-extern u8 likely_g_autoTestVoltLimits[], likely_g_autoTestFreqLimits[], g_autoTestDspParams[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
+extern u8 likely_g_autoTestFreqLimits[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 
 /* 0x25C74 - auto test: a step finished (g_autoTestStep even); store its trip value / time
  * (time with the seconds digit as offset) and show its result page; after the last step set the

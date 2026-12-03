@@ -3,8 +3,9 @@
 #include "LPC17xx.h"
 #include "me3k_enums.h"
 #include "me3k/util.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
-extern uint8_t g_keyPinsAlt, g_lcdPanelType;
 
 void Gpio_Init(void)
 {

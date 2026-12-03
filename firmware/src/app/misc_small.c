@@ -85,7 +85,6 @@ void EeRec1684_Save(void)
 	Eeprom_Write(&g_eventLogState.sum, 0x1000, 1);
 }
 
-extern u32 likely_g_energyYearly[20];
 
 /* 0x427D4 - new year: shift the yearly values up by one */
 void likely_Energy_ShiftYears(void)
@@ -145,11 +144,9 @@ void EeRec10C3_Read(u8 idx, u8 *dst)
 }
 
 extern struct { u8 b[8]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
-extern u8 g_productSN[], g_versionEe16[4];   /* 0x2007C102 */
-extern u8 g_hexText[], g_dspUpgPacket[];   /* 0x100053EE 0x100053BC */
+extern u8 g_productSN[];   /* 0x2007C102 */
 extern void Uart0_Send(void *uart, u8 *buf, u32 n);
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
-extern u8 g_countryValid;
 
 /* 0x3D2E4 - select battery type t (< 7) and copy its name */
 u8 BatType_Set(u16 t)

@@ -84,10 +84,6 @@ void likely_BatCan_Send606(u8 a)
 }
 
 #define u16 uint16_t
-extern u8 g_unk_1000042a, g_unk_10000400, g_unk_10000401, g_unk_2007c151;
-extern u16 g_batCanPollCnt, g_batCanPollIdx;   /* 0x10000426 0x10000428 */
-extern u8 g_batCanModule, g_batCanSubIdx, g_batCanPollGroup, g_unk_1000042c;   /* 0x1000042B 0x10000414 0x10000418 */
-extern u16 g_batCanReqId, g_unk_1000041a, g_unk_1000041c;   /* 0x10000416 */
 extern struct { u8 b[0x36]; u8 modules; } g_bms;
 extern struct { u8 b[0x84A]; u8 verCheck; } g_batUpgState;   /* 0x10005474 */
 extern void OSTimeDly(u16 ticks);

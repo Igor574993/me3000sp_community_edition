@@ -6,6 +6,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/as_built.h"
+#include "me3k/settings.h"
 ME3K_AS_BUILT(uint8_t, EventRec_Offset_u8, EventRec_Offset, (uint8_t x));   /* defined returning int; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -16,7 +17,6 @@ extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern OS_EVENT *g_mtx3;
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
-extern u8 g_eventRecs[];   /* 0x10000FCC */
 extern u8 g_activeEventRecs[];   /* 0x100012EC */
 extern u8 maybe_g_activeEvents[];   /* 0x2007C358 */
 
@@ -49,7 +49,6 @@ void ActiveEvents_Collect(void)
 }
 
 /* 0x2133C - version of the grid standard for the country: "V2.60", "V2.80", "V2.00" or "V1.00" */
-extern u8 g_countryCode;
 
 void CountryStdVersion_Text(u8 *buf)
 {

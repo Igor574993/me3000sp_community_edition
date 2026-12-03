@@ -3,8 +3,6 @@
 #include "me3k/modbus.h"
 
 
-extern uint8_t g_modbusAddr, g_sofarFc46Value;   /* 0x2007C0EC */
-extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
 
 /* 0x3560C - FC 0x48: read the 16-bit value g_sofarFc47Value */
 uint8_t Sofar_Fn48_Handler(uint8_t *req, uint8_t *resp)

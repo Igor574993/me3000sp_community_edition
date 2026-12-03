@@ -35,8 +35,6 @@ extern Pcc_t g_pccCfg;
 extern PccTime_t g_clockBcd;          /* 0x2007C0A6 clock (BCD) */
 typedef struct { u8 b[12]; } PccSnap_t;
 extern PccSnap_t g_pccStatus, g_pccStatusSent;   /* 0x10005F88 0x10005F7C settings snapshot: now / last sent */
-extern u8 g_pccTxBuf[];               /* 0x2007E4E2 DSP command payload */
-extern u8 g_pccLimitTimer;                 /* 0x2007C37A seconds over the limit */
 extern u32 BcdTime_ToTimeT(PccTime_t t);
 
 /* NO BIN MATCH, SAME EFFECT (Pcc_Process): 4 bytes larger: the two places that shift the time stamps (t4 = t5, t5 = t6 and t1 = t2, t2 = t3) hold the destination / source pointers in the other registers and reload the base once more; everything else is identical */

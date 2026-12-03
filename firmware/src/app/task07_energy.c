@@ -4,6 +4,10 @@
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
 #include "me3k/system.h"
+#include "me3k/ce.h"
+#include "me3k/dsplink.h"
+#include "me3k/events.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -15,16 +19,11 @@ extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern OS_EVENT *g_semTask07;
 
 extern struct { u8 b[6]; struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6; } g_stateFlags;   /* 0x100014B0 */
-extern u8 g_storageMode;
-extern u8 g_storageModePrev;                 /* 0x2007C1B3 last storage mode */
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
-extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
-extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 /* 0x4FDF4 - run the energy management of the selected storage mode; entering mode 0 clears
  * the passive set-points */
-extern u8 g_ceEnergyRan;   /* gcc/port/ce_menu.c: only for the text on the home screen */
 void EnergyMode_Run(void)
 {
 	g_ceEnergyRan = 1;
@@ -48,10 +47,7 @@ void EnergyMode_Run(void)
 	}
 }
 
-extern u8 g_keyPinsAlt, g_meterCtrl, g_logicIf;
-extern u8 g_rs485RxTimeout, g_rs485RxState;
 extern struct { u16 w[8]; } g_taskAlive;
-extern u8 g_logicIfState, likely_g_logicIfExportPct, likely_g_logicIfImportPct;   /* 0x2007C069 0x2007C06A 0x2007C067 */
 
 /* 0x38724 */
 void Task07_Rs485(void *pdata)

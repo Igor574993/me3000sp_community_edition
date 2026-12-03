@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_EEPROM_H
 #define ME3K_EEPROM_H
 
@@ -57,5 +59,11 @@ void EeSig_WriteDefaults(void);
 /* ---- src/app/sys_24x.c ---- */
 /* write the 8-byte firmware signature to its three copies */
 void Eeprom_WriteFwStamp(void);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* event name "unrecoverWRITEEEPROM" */
+extern const char k_ev_unrecoverWRITEEEPROM[];   /* 0x62962 */
+/* event name "unrecoverREADEEPROM" */
+extern const char k_ev_unrecoverREADEEPROM[];   /* 0x62977 */
 
 #endif

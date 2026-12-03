@@ -4,19 +4,20 @@
 #include <stdint.h>
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/modbus.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern u16 g_energyStats[5][20];
 extern u16 maybe_g_energyPending[20];   /* 0x100052CC */
-extern const u16 k_mbTestRegs[88];
 extern u16 g_mbInfoRegs[88];
 extern u16 g_invStatus[49];   /* 0x100014D6 */
 extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
-extern u8 g_canStarted, g_bmsCanFrameCnt, g_unk_2007c164, g_modbusAddr;   /* 0x2007C162 */
 extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
-extern u16 g_dspChargePowerW;   /* 0x2007C1E2 */
 extern struct { u8 b0; struct { u8 f0 : 6; u8 b6 : 1; u8 f7 : 1; } b1; struct { u8 f0 : 5; u8 b5 : 1; u8 b6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern struct { u16 w[11]; u16 days[7]; } g_touSchedule[4];   /* +0x16: days[7] (all 1 by default) */
 

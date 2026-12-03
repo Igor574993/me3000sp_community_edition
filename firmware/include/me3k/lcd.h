@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_LCD_H
 #define ME3K_LCD_H
 
@@ -75,5 +77,58 @@ void LCD_InitController(void);
 /* ---- src/app/tick_timers.c ---- */
 /* fill text row `row` (30 columns) with glyph 13 */
 void LCD_FillRow13(uint8_t row);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* u16[]: GB2312 (rows A1..A9, B0..F7) -> index into g_font16x16 */
+extern const uint16_t g_gbGlyphIdx[];   /* 0x5A32C */
+/* u8[128]: ASCII -> index into g_font8x16 */
+extern const uint8_t g_asciiGlyphIdx[128];   /* 0x5DFEC */
+/* 16x16 glyphs, 34 bytes each (rows[16][2] + 2) */
+extern const uint8_t g_font16x16[][34];   /* 0x5E06C */
+/* 8x16 bitmaps [n][16]; 8x16 bitmaps [idx * 16 + row] */
+extern const uint8_t g_glyph16[];   /* 0x61D73 */
+/* 24-px battery level icon */
+extern const uint8_t k_batLevelIcon0[];   /* 0x63BCC */
+/* 24-px battery level icon */
+extern const uint8_t k_batLevelIcon1[];   /* 0x63C47 */
+/* 24-px battery level icon */
+extern const uint8_t k_batLevelIcon2[];   /* 0x63CC2 */
+/* 24-px battery level icon */
+extern const uint8_t k_batLevelIcon3[];   /* 0x63D3D */
+/* 24-px battery level icon */
+extern const uint8_t k_batLevelIcon4[];   /* 0x63DB8 */
+/* icon 24x37; 37 rows x 24 px */
+extern const uint8_t g_icon_63E33[];   /* 0x63E33 */
+/* icon 24x28; 28 rows x 24 px */
+extern const uint8_t g_icon_63F86[];   /* 0x63F86 */
+/* 32-px status icon */
+extern const uint8_t k_iconC[];   /* 0x63FDA */
+/* 32-px status icon */
+extern const uint8_t k_iconA[];   /* 0x64016 */
+/* 32-px status icon */
+extern const uint8_t k_iconB[];   /* 0x64052 */
+/* 32-px status icon (blank) */
+extern const uint8_t k_iconBlank[];   /* 0x64092 */
+/* icon 8x7; 7 rows x 8 px */
+extern const uint8_t g_icon_640CE[];   /* 0x640CE */
+/* icon 8x7; 7 rows x 8 px */
+extern const uint8_t g_icon_640D5[];   /* 0x640D5 */
+/* icon 24x40; 40 rows x 24 px */
+extern const uint8_t g_icon_640F4[];   /* 0x640F4 */
+/* icon 48x78; 78 rows x 48 px */
+extern const uint8_t g_icon_6416C[];   /* 0x6416C */
+/* LCD panel variant, read from pin P0.6 at start-up: 0 = column offset 0, 1 = column offset 24 and
+ * other contrast settings; Modbus register 0x1264; the screen detected at start-up
+ * (src/nxp/gpio_init.c) */
+extern uint8_t g_lcdPanelType;   /* 0x2007C166 */
+/* PF time editor glyphs */
+extern uint8_t g_pfTimeGlyphs[4];   /* 0x2007C22C */
+/* QV time editor glyphs */
+extern uint8_t g_qvTimeGlyphs[];   /* 0x2007C232 */
+/* LCD column offset (u8) */
+extern uint8_t g_lcdColOffset;   /* 0x2007E150 */
+extern uint8_t g_iconBlink;   /* 0x2007E151 */
+/* date glyph line of an event record */
+extern uint8_t g_dateGlyphs[16];   /* 0x2007F0E8 */
 
 #endif

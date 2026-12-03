@@ -15,6 +15,7 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/ce.h"
+#include "me3k/system.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
@@ -114,12 +115,6 @@ extern PylonCan_t    g_pylonCan;          /* 0x2007F570 */
 extern BmsView_t     g_bms;               /* 0x2007F49C */
 extern MbAlarmView_t g_mbInfoRegs;        /* 0x1000153C */
 extern StatusView_t  g_invStatus;      /* 0x100014D6 */
-extern uint8_t       g_bmsCapChangePending;      /* 0x10000406 capacity change pending on the internal link */
-extern uint8_t       g_batTypeChangeReq;      /* 0x10000407 battery-type change request */
-extern uint16_t      g_batTypeRequested;      /* 0x10000408 requested battery type */
-extern uint8_t       g_pylonNameSeen;     /* 0x10000405 */
-extern uint8_t       g_batUpgradeAvail;   /* 0x1000041E */
-extern uint8_t       g_bmsCommLost;       /* 0x2007C150 */
 
 
 typedef void (*BmsCanRxFn)(BmsCanMsg_t msg);
@@ -146,7 +141,6 @@ typedef struct os_event OS_EVENT;
 extern uint8_t OSSemPost(OS_EVENT *pevent);
 
 extern BmsOps_t             g_bmsOps;            /* 0x2007F588 */
-extern const uint16_t       g_bmsCanRxIndex[7];  /* 0x63314: battery type -> rx[] index, 0xFFFF = none */
 extern const CanTestFrame_t g_canTestFrame;      /* 0x6333C */
 extern OS_EVENT            *g_semUart2Rx;        /* 0x2007C03C */
 
@@ -415,8 +409,6 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 	}
 }
 
-extern uint8_t g_unk_10000425;            /* "AM" seen once (AMASS) */
-extern uint8_t g_unk_10000401;
 
 /* 0x51D48 - battery type 6: name frames decide the protocol: 0x359 "..PN" or 0x35E "PYLON" ->
  * Pylontech (type 1), 0x35E "AM.." twice -> type 0 (AMASS / Sofar protocol), "GT.." -> type 0

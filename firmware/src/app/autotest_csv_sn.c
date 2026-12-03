@@ -1,8 +1,8 @@
 /* 0x47D48 - auto test CSV: "Numero di serie:,<serial number>" and an empty line */
 #include <stdint.h>
 #include "me3k/autotest.h"
+#include "me3k/events.h"
 
-extern uint8_t g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 extern uint8_t g_productSN[];
 

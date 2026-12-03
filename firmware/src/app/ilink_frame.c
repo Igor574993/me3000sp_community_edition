@@ -27,9 +27,7 @@ typedef struct {
 extern struct { u8 b0; struct { u8 f0 : 5; u8 abort : 1; u8 f6 : 2; } b1; } g_sysFlags;
 
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
-extern u8 g_ilinkTx[];      /* tx frame */
 extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock */
-extern u8 g_ilinkSendErrs;        /* 0x2007C1F8 consecutive errors */
 
 /* 0x5062C - send command 0xB2 <sub> <data> to the master DSP; 0 = sent, 0xFF = UART error */
 u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)
@@ -63,7 +61,6 @@ u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)
 }
 
 /* 0x5055C: clone of InternalLink_SendFrame (tools/clonegen.py) */
-extern u8 g_ilinkSendErrs2;        /* 0x2007C1F9 consecutive errors */
 u8 ILink_SendFrame2(u8 sub, u8 *data, u8 len)
 {
 	u8 err;

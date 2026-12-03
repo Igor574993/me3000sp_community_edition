@@ -45,8 +45,6 @@ void LastDateStamp_SetNow(void)
 }
 
 /* 0x4FDBC - send "AT+\r\n" on UART0 */
-extern u8 g_uart0TxBuf[200];   /* 0x2007E79E */
-extern u8 g_uart0TxLen;   /* 0x2007C1FC */
 extern uint32_t Uart0_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
 void Uart0_SendAt(void)
 {
@@ -69,7 +67,6 @@ void Uart0_AtPoll(void)
 }
 
 /* 0x4FC68 - build a frame from g_uart0RxBuf and send it on UART0; 1 = nothing to send */
-extern u8 g_uart0RxBuf[];   /* 0x2007E708 */
 extern void __aeabi_memclr(void *p, unsigned n);
 u8 Uart0_HandleFrame(void)
 {
@@ -83,7 +80,6 @@ u8 Uart0_HandleFrame(void)
 }
 
 /* 0x4B89C - every 6th call: maybe_SystemInfo_Page(4) */
-extern u8 g_sysInfoRefreshCnt;   /* 0x2007C2F4 */
 void SystemInfo_Refresh(void)
 {
 	if (++g_sysInfoRefreshCnt > 5)
@@ -95,7 +91,6 @@ void SystemInfo_Refresh(void)
 
 /* 0x4B448 */
 extern struct { u8 b[2]; u8 f0 : 5; u8 f5 : 1; u8 f6 : 1; u8 f7 : 1; } g_sysFlags;
-extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
 void EnergyMode_4(void)
 {
 	if (EnergyMode_0())
@@ -128,7 +123,6 @@ void Sys_Reset(u8 mode)
 }
 
 /* 0x49B0C - save the storage mode when it changed, then run it */
-extern u8 g_storageMode;
 void StorageMode_SaveIfChanged(void)
 {
 	u8 b;

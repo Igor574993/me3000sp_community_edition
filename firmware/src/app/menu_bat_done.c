@@ -12,8 +12,6 @@
 
 extern const char *g_txtSetDisable[][10];   /* 0x2007DDB8 [1] "Battery Paras set complete!" */
 extern struct { uint16_t type; } g_bms;
-extern u8 g_unk_10000401;
-extern u8 g_wizardDone;   /* 0x2007C0F8 */
 
 /* 0x25FAC - Back: two levels up, to Settings */
 void Menu_BackToSettings(void)

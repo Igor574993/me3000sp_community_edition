@@ -42,9 +42,6 @@ extern uint16_t         g_taskAlive[];   /* 0x10001668: one counter per task */
 extern LedStatusView_t  g_invStatus;   /* 0x100014D6 */
 extern LedBmsView_t     g_bms;
 extern LedSysFlags_t    g_sysFlags;
-extern uint8_t          g_ledMode0;      /* 0x1000000F  P0.8  */
-extern uint8_t          g_ledMode1;      /* 0x10000010  P0.22 */
-extern uint8_t          g_ledMode2;      /* 0x10000011  P0.9  */
 
 #define LED_OFF    1
 #define LED_BLINK  2

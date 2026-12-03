@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"
+#include "me3k/system.h"
 
 typedef struct
 {
@@ -77,11 +78,6 @@ extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 extern PylonCan4_t   g_pylonCan;
 extern BmsView4_t    g_bms;
 extern StatusView4_t g_invStatus;   /* 0x100014D6 */
-extern uint8_t       g_bmsCanFrameCnt;      /* 0x2007C162 frames this second */
-extern uint8_t       g_bmsType0Hold;   /* 0x2007C15E */
-extern uint8_t       g_bmsCapChangePending, g_batTypeChangeReq, g_unk_10000401, g_unk_10000424;   /* 0x10000406 0x10000407 */
-extern uint16_t      g_batTypeRequested;   /* 0x10000408 */
-extern uint8_t       g_pylonNameSeen, g_batUpgradeAvail, g_bmsCommLost;
 extern char          g_bmsMfrName[9];
 
 void BmsCan_RxType4(BmsCanMsg_t m)

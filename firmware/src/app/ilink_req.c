@@ -10,6 +10,8 @@
 #include "me3k/battery.h"
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -34,8 +36,6 @@ extern struct {
 
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 extern int Uart1_Read(void *uart, u8 *buf, u8 n);   /* 0x4E8E4 */
-extern u8 g_ilinkTx[];      /* tx frame */
-extern u8 g_ilinkRx[];      /* rx frame */
 extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock */
 
 #define ILINK_REQ(name, CMD, RXCMD, LEN, cnt) \
@@ -231,7 +231,6 @@ ILINK_REQ0(ILink_Req50, 0x50, 0x50, g_ilinkReq50Errs)
 /* 0x42B08 - command 0x40, no data */
 ILINK_REQ0(ILink_Req40, 0x40, 0x40, g_ilinkReq40Errs)
 
-extern u8 g_ilinkReadErrs;   /* 0x2007C1EE */
 extern u16 g_dspParam39;   /* 0x2007C18C */
 
 /* 0x40F9C - read DSP parameter id (command 0x60): 64 data bytes for 0x36/0x37/0x3A/0x3B, else
@@ -324,7 +323,6 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 	return g_ilinkReadErrs;
 }
 
-extern u8 g_ilinkWriteErrs;   /* 0x2007C1EF */
 
 /* 0x50110 - write DSP parameter id (command 0x06): 64 data bytes for 0x36/0x37/0x3A/0x3B, else
  * 32; acknowledged with 0x55 at [4]; error counting as above */
@@ -430,11 +428,8 @@ typedef struct {
 	volatile u32 FIO2SET;                /* +0x58 */
 } GpioP2_T;
 #define GPIOP2 ((GpioP2_T *)0x2009C000)
-extern u8 g_canStarted, g_countryCode, g_ctDirection;
 extern struct { u8 b[0x44]; u8 b44; u8 b45; struct { u8 f0 : 3; u8 serialOk : 1; u8 f4 : 4; } b46; } g_invStatus;   /* 0x100014D6 */
-extern u16 g_dspModelIdx;   /* 0x2007C100 */
 extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
-extern u8 g_versionDigits[8];   /* 0x2007C108 */
 extern const u8 k_fwVersion[4];   /* 0x59DE0 */
 
 #define BE32(p, i) ((p)[i] << 24 | (p)[(i) + 1] << 16 | (p)[(i) + 2] << 8 | (p)[(i) + 3])

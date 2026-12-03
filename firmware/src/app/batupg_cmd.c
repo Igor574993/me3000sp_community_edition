@@ -58,7 +58,6 @@ u8 BatUpg_SendCmd7FD(u32 *d)
 	return r;
 }
 
-extern u32 g_bmsFileSize;               /* 0x2007C364 file size */
 
 /* 0x50D58 - set up the update: id fields, 1 KiB blocks, block count from the file size */
 u8 BatUpg_Setup(u8 a, u8 b, uint16_t c, u8 d, u8 e)
@@ -156,7 +155,6 @@ u8 BatUpg_SendStart(u32 tmo, u8 n)
 	return r;
 }
 
-extern u8 g_bmsUpdModule;   /* 0x2007C36B */
 
 /* 0x56410 - command 0x7FF (start = 3 / end = 2 of module a), n tries */
 u8 BatUpg_SendCmd7FF(u8 a, u32 tmo, u8 n)
@@ -197,7 +195,6 @@ u8 BatUpg_SendCmd7FF(u8 a, u32 tmo, u8 n)
 	return r;
 }
 
-extern u8 g_bmsUpdateRunning;                 /* 0x1000041F BMS update running */
 typedef struct { u8 a, b; uint16_t c; u8 d; u8 pad[3]; u32 e; } BatUpgAns_t;
 
 /* 0x510B8 - CAN receive while a BMS update runs: track the highest module that answered 0x7FC,

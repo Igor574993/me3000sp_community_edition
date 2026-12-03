@@ -9,6 +9,9 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/autotest.h"
+#include "me3k/dsplink.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -36,11 +39,7 @@ extern struct {
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 4; u8 eeBlank : 1; u8 f5 : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_bms[0x44];
-extern u8 g_storageMode, g_dspCmdMode, g_armUpdateFlag, g_logicIfState, likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C0A2 0x2007C067 */
-extern u16 g_dspChargePowerW, g_dspDischargePowerW, g_dspModelIdx, g_autoTestTimer;   /* 0x2007C1E2 0x2007C1E4 0x2007C100 0x2007C06E */
-extern u32 g_menuTimeout;   /* 0x2007C0FC */
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
-extern u8 g_password3[4], g_password2[4];
 extern void WDT_Feed(void);
 
 /* 0x34674 - start-up: clear the state blocks, load every setting from the EEPROM (unless the

@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_BATTERY_H
 #define ME3K_BATTERY_H
 
@@ -155,5 +157,103 @@ void Uart2_IntTransmit(void);
 /* ---- src/app/uart2_flush.c ---- */
 /* drop everything received on UART2 */
 void Uart2_FlushRx(void);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* "2.1.003" (compared with the BMS) followed by __DATE__ */
+extern const char k_bmsCompatVersion[];   /* 0x59DE5 */
+/* "GTX5000S_APP*.bin" */
+extern const char k_bmsAppPattern[];   /* 0x62DE6 */
+/* "GTX5000S_CORE*.bin" */
+extern const char k_bmsCorePattern[];   /* 0x62E0C */
+/* u16[7]: battery type -> index into g_bmsOps handlers +0x24; battery type -> rx[] index, 0xFFFF =
+ * none */
+extern const uint16_t g_bmsCanRxIndex[7];   /* 0x63314 */
+/* passes without a valid BMS reply; fault at the threshold (60, or 10 for types 2/6) */
+extern uint8_t g_bmsFailCnt;   /* 0x100003FF */
+extern uint8_t g_unk_10000400;   /* 0x10000400 */
+extern uint8_t g_unk_10000401;   /* 0x10000401 */
+/* set at the end of Uart2_Setup */
+extern uint8_t g_uart2Ready;   /* 0x10000404 */
+/* set when 0x35E "PYLON" seen (suppresses 0x35A -> type 4) */
+extern uint8_t g_pylonNameSeen;   /* 0x10000405 */
+/* capacity change pending on the internal link */
+extern uint8_t g_bmsCapChangePending;   /* 0x10000406 */
+/* battery type change request */
+extern uint8_t g_batTypeChangeReq;   /* 0x10000407 */
+/* requested battery type (u16) */
+extern uint16_t g_batTypeRequested;   /* 0x10000408 */
+/* sub index of the CAN poll burst */
+extern uint8_t g_batCanSubIdx;   /* 0x10000414 */
+/* CAN request id of the poll burst (0x605 / 0x705) */
+extern uint16_t g_batCanReqId;   /* 0x10000416 */
+/* battery module being polled on CAN */
+extern uint8_t g_batCanModule;   /* 0x10000418 */
+extern uint16_t g_unk_1000041a;   /* 0x1000041A */
+extern uint16_t g_unk_1000041c;   /* 0x1000041C */
+/* likely: set for GTX ("GT") batteries (Update(BAT) menu) */
+extern uint8_t g_batUpgradeAvail;   /* 0x1000041E */
+/* BMS update running */
+extern uint8_t g_bmsUpdateRunning;   /* 0x1000041F */
+/* BMS update running */
+extern uint8_t g_bmsUpdateStarted;   /* 0x10000420 */
+/* battery model code (0x18 = 56 Ah modules) */
+extern uint8_t g_bmsType3Mode;   /* 0x10000423 */
+extern uint16_t g_batCanPollCnt;   /* 0x10000426 */
+/* CAN poll index */
+extern uint16_t g_batCanPollIdx;   /* 0x10000428 */
+extern uint8_t g_unk_1000042a;   /* 0x1000042A */
+/* CAN poll group */
+extern uint8_t g_batCanPollGroup;   /* 0x1000042B */
+extern uint8_t g_unk_1000042c;   /* 0x1000042C */
+/* minimum SOC over responding modules */
+extern uint16_t g_battSocMin;   /* 0x1000152E */
+/* second flag set for the BMS events (Event_Raise) */
+extern uint16_t g_bmsAlarmMask[5];   /* 0x100015EC */
+/* likely: cleared by every valid Pylontech reply */
+extern uint8_t g_bmsCommLost;   /* 0x2007C150 */
+extern uint8_t g_unk_2007c151;   /* 0x2007C151 */
+/* minutes left before g_bms.x1a is cleared (set to 10 by BMS type 0 / 4 frames) */
+extern uint8_t g_bmsType0Hold;   /* 0x2007C15E */
+/* BMS CAN frame counter (> 10 -> restart CAN2); frames this second */
+extern uint8_t g_bmsCanFrameCnt;   /* 0x2007C162 */
+/* set once the BMS CAN (CAN2) has been started (FUN_0001b104(LPC_CAN2, 0, 1)) */
+extern uint8_t g_canStarted;   /* 0x2007C163 */
+/* 0..7: even = 0x42, odd = 0x92, battery = step >> 1 (max 4 modules) */
+extern uint8_t g_pylonPollStep;   /* 0x2007C1BA */
+/* module index of the current Pylontech request (= step / 2) */
+extern uint8_t g_pylonBattIdx;   /* 0x2007C1BB */
+/* battery type 1: 1 = use the CAN driver (g_bmsOps.poll), 0 = poll Pylontech RS485 */
+extern uint8_t g_bmsUseCan;   /* 0x2007C1BE */
+/* set on the pass where g_bmsUseCan was toggled (auto-detect CAN vs RS485) */
+extern uint8_t g_bmsToggled;   /* 0x2007C1BF */
+/* u32, incremented on every CAN interrupt */
+extern uint32_t g_canIrqCount;   /* 0x2007C1D0 */
+/* active charge current limit, 0.01 A (ramped 10 A per round, capped at g_bms.maxChgCurrent) */
+extern uint16_t g_bmsChgLimitActive;   /* 0x2007C1E8 */
+/* active discharge current limit, 0.01 A */
+extern uint16_t g_bmsDischgLimitActive;   /* 0x2007C1EA */
+/* BMS version byte at the update start */
+extern uint8_t g_batUpgBmsVer;   /* 0x2007C360 */
+/* BMS update file size */
+extern uint32_t g_bmsFileSize;   /* 0x2007C364 */
+/* BMS update progress (%) */
+extern uint8_t g_bmsUpdatePct;   /* 0x2007C368 */
+extern uint8_t g_bmsUpdModule;   /* 0x2007C36B */
+/* BMS update progress last shown */
+extern uint8_t g_bmsUpdatePctShown;   /* 0x2007C36D */
+/* version from the BMS file name; version of the found APP file: [0] letter, [1..3] BCD */
+extern uint8_t g_bmsFileVersion[4];   /* 0x2007C36E */
+/* AZZURRO battery names [type][language] */
+extern const char *g_batNamesAzzurro[][2];   /* 0x2007C3D0 */
+/* default battery names [type][language] */
+extern const char *g_batNamesDefault[][2];   /* 0x2007C408 */
+/* Trina battery names [type][language] */
+extern const char *g_batNamesTrina[][2];   /* 0x2007C440 */
+/* decoded reply: [0]'~' [1]VER [2]ADR [3]CID1 [4]RTN [5..6]LEN [7..]INFO */
+extern uint8_t g_pylonRx[];   /* 0x2007F308 */
+/* raw request fields: 7E 20 ADR 46 CID2 E0 02 ADR CHKhi CHKlo 0D */
+extern uint8_t g_pylonTx[];   /* 0x2007F39E */
+/* ASCII frame buffer (TX, then RX) */
+extern uint8_t g_pylonAscii[];   /* 0x2007F3DE */
 
 #endif

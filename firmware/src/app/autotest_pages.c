@@ -4,19 +4,13 @@
 #include <stdint.h>
 #include "me3k/autotest.h"
 #include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 
-extern volatile u8 g_menuSel;
-extern u8 likely_g_autoTestVoltLimits[], likely_g_autoTestFreqLimits[];   /* 0x10000DC8 0x10000DE8 */
-extern u16 likely_g_at59S1Value, likely_g_at59S1Time, likely_g_at59S2Value, likely_g_at59S2Time, likely_g_at27S1Value;   /* 0x2007C070 0x2007C072 0x2007C074 0x2007C076 0x2007C078 */
-extern u16 likely_g_at27S1Time, likely_g_at27S2Value, likely_g_at27S2Time, likely_g_at81oS1Value, likely_g_at81oS1Time;   /* 0x2007C07A 0x2007C07C 0x2007C07E 0x2007C080 0x2007C082 */
-extern u16 likely_g_at81oS2Value, likely_g_at81oS2Time, likely_g_at81uS1Value, likely_g_at81uS1Time, likely_g_at81uS2Value;   /* 0x2007C084 0x2007C086 0x2007C088 0x2007C08A 0x2007C08C */
-extern u16 likely_g_at81uS2Time, likely_g_at81oS2bTime, likely_g_at81uS2bTime, likely_g_at81uS2bValue, likely_g_at81oS2bValue;   /* 0x2007C08E 0x2007C090 0x2007C092 0x2007C094 0x2007C096 */
-extern const char k_txtOk59S2[], k_txtOk27S1[], k_txtOk27S2[], k_txtOk81oS1[];   /* 0x63687 0x63697 0x636A7 0x636B7 */
-extern const char k_txtOk81oS2[], k_txtOk81uS1[], k_txtOk81uS2[];   /* 0x636C8 0x636D9 0x636EA */
+extern u8 likely_g_autoTestFreqLimits[];   /* 0x10000DC8 0x10000DE8 */
 
 #define G(c, i) LCD_PutGlyph((c), 2, (i));
 #define BE16(p, o) (((p)[(o)] << 8) | (p)[(o) + 1])
@@ -65,7 +59,6 @@ PAGE(AutoTest_ResultPage4, TITLE17(2, 7, 0x0A, 2), SUB(2, 7, 0x0A, 2),
 
 extern struct { u8 b[7]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b7; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[2]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b2; } g_sysFlags;
-extern u16 g_autoTestTimer;   /* 0x2007C06E */
 
 PAGE(AutoTest_ResultPage5, TITLE16(8, 1, 0x47, 1), SUB(8, 1, 0x47, 1),
 	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 2), BE16(likely_g_autoTestFreqLimits, 4) * 10, likely_g_at81oS1Value, likely_g_at81oS1Time),

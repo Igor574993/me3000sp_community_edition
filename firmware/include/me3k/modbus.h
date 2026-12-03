@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_MODBUS_H
 #define ME3K_MODBUS_H
 
@@ -233,5 +235,68 @@ void UART0_IntReceive(void);
 void Uart0_Setup(void);
 /* UART0 UART_IntTransmit */
 void Uart0_IntTransmit(void);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* u16[88] test values for the Modbus info registers (FUN_00058c04) */
+extern const uint16_t k_mbTestRegs[88];   /* 0x59E04 */
+/* Modbus CRC high-byte table (const, flash) */
+extern const uint8_t auchCRCHi[256];   /* 0x5A124 */
+/* Modbus CRC low-byte table (const, flash) */
+extern const uint8_t auchCRCLo[256];   /* 0x5A224 */
+extern uint8_t g_rs485RxIdx;   /* 0x10000002 */
+/* length of the RS485 Modbus reply (0xFF / 0 = none); reply length */
+extern uint8_t g_rs485ReplyLen;   /* 0x10000003 */
+/* ticks; reloaded to 50 per received byte */
+extern uint8_t g_rs485RxTimeout;   /* 0x10000004 */
+/* receive state 0..6 */
+extern uint8_t g_rs485RxState;   /* 0x10000005 */
+/* cluster count seen on the Sofar CAN */
+extern uint8_t g_sofarCanClusterCnt;   /* 0x10000421 */
+/* g_sofarCanClusterCnt of the previous period */
+extern uint8_t g_sofarCanClusterCntLast;   /* 0x10000422 */
+/* meter polling counter; meter poll phase: 0 = request 0xA0, 1..59 = request 0xA1 */
+extern uint8_t g_meterProbeCnt;   /* 0x10000872 */
+extern uint8_t g_rs485RxBuf[150];   /* 0x10004D38 */
+/* 200 bytes */
+extern uint8_t g_rs485TxBuf[200];   /* 0x10004DCE */
+/* u8 0..2 or 0xAA set by FC 0x36, read by FC 0x35 (only stored); EEPROM 0x27 */
+extern uint8_t g_sofarFc36Value;   /* 0x2007C0A3 */
+/* own RS485 slave address (menu "RS485 Address") */
+extern uint8_t g_modbusAddr;   /* 0x2007C0A5 */
+/* u8 10..15 set by Sofar FC 0x44 (only stored and echoed); EEPROM 0x2A */
+extern uint8_t g_sofarFc44Value;   /* 0x2007C0EB */
+/* u8 <= 7 set by FC 0x46, read by FC 0x45 (only stored); EEPROM 0x2B */
+extern uint8_t g_sofarFc46Value;   /* 0x2007C0EC */
+/* u16 <= 500 or 0xAAAA set by FC 0x47, read by FC 0x48 (only stored); EEPROM 0x2E */
+extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
+/* u8 Meter Control: 0xAA = off, no external meter (Task07 runs the Modbus slave), 0x55 = on
+ * (Meter_PollStep asks the meter), else RS485 is silent; EEPROM 0x1307, copy 0x5307 */
+extern uint8_t g_meterCtrl;   /* 0x2007C179 */
+extern uint8_t g_unk_2007c17c;   /* 0x2007C17C */
+/* meter type 0x55 / 0x5A */
+extern uint8_t g_meterType;   /* 0x2007C17D */
+/* set to 30 on a UART0 frame (status icon) */
+extern uint8_t g_uart0ActivityTimer;   /* 0x2007C188 */
+/* set to 30 on a RS485 frame (status icon) */
+extern uint8_t g_rs485ActivityTimer;   /* 0x2007C189 */
+/* data bytes received */
+extern uint8_t g_uart0RxIdx;   /* 0x2007C1FB */
+/* UART0 reply length; data length after the header */
+extern uint8_t g_uart0TxLen;   /* 0x2007C1FC */
+/* UART0 receive timeout counter */
+extern uint8_t g_uart0RxTimeout;   /* 0x2007C1FD */
+/* UART0 receive state */
+extern uint8_t g_uart0RxState;   /* 0x2007C1FE */
+extern uint8_t g_uart0IdleCnt;   /* 0x2007C1FF */
+/* set by Modbus_SlaveDispatch for unsupported function codes */
+extern uint8_t g_modbusNoReply;   /* 0x2007C200 */
+/* last holding register written (0xFFFF after an error); the low half of a 32-bit pair must follow
+ * its high half */
+extern uint16_t g_mbLastWriteReg;   /* 0x2007C202 */
+extern uint8_t g_sysInfoRefreshCnt;   /* 0x2007C2F4 */
+/* UART0 frame */
+extern uint8_t g_uart0RxBuf[];   /* 0x2007E708 */
+/* UART0 reply */
+extern uint8_t g_uart0TxBuf[200];   /* 0x2007E79E */
 
 #endif

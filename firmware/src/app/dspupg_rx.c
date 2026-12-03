@@ -8,7 +8,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 g_dspUpgRx[];
 
 u8 DspUpg_RxAnswer(void)
 {

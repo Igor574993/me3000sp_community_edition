@@ -9,6 +9,8 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
 #endif
 
 #define u8  uint8_t
@@ -31,8 +33,7 @@ void EeRec1695_Clear(void)
 	EeRec1695_Save();
 }
 
-extern u16 likely_g_energyDaily[31];
-extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase, likely_g_pvEnergyTotal, likely_g_pvEnergyTotalBase, maybe_g_pvEnergyTodaySaved;   /* 0x2007C130 0x2007C134 0x2007C114 0x2007C138 0x2007C144 */
+extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C130 0x2007C134 0x2007C114 0x2007C138 0x2007C144 */
 
 /* 0x1C444 */
 void Energy_ClearMonth(void)
@@ -79,7 +80,6 @@ void EeRec107D_Load(void)
 		EeRec1695_Clear();
 }
 
-extern u32 likely_g_energyMonthly[12];
 
 /* 0x1C52C */
 void Energy_ClearYear(void)
@@ -120,7 +120,6 @@ void EnergyDate_SetToday(void)
 	RunClock_Save();
 }
 
-extern u16 likely_g_energyHourly[24];
 typedef struct {
 	u16 state;
 	u16 f2, f4, f6, f8, fa;
@@ -132,7 +131,6 @@ typedef struct {
 	u16 f46;
 } Status14d6_t;
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
-extern u16 likely_g_pvEnergyHoursSum;   /* 0x2007C12C */
 
 /* 0x1C5BC */
 void Energy_ClearToday(void)
@@ -148,8 +146,6 @@ void Energy_ClearToday(void)
 	Eeprom_Write(buf, 0xA0 + 0x4000, 0x30);
 }
 
-extern u32 likely_g_energyYearly[20];
-extern u8 g_yearRecIdx;   /* 0x2007C110 */
 
 /* 0x1C610 */
 void Energy_ClearYears(void)
@@ -173,7 +169,6 @@ void RunCounters_ClearAll(void)
 	Ee57_Default();
 }
 
-extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
 
 /* 0x1C66C */
 void CountryUnlock_Clear(void)
@@ -211,10 +206,8 @@ void EeRec10BE_Load(void)
 		EeRec10BE_Clear();
 }
 
-extern u16 g_dspTripFlags[5], g_bmsAlarmMask[5];   /* 0x100015EC 0x100014CC */
+extern u16 g_dspTripFlags[5];   /* 0x100015EC 0x100014CC */
 extern u16 g_eventMask168, g_eventMask16A;   /* 0x2007C168 0x2007C16A */
-extern u8 g_eventRingHead;   /* 0x2007C35C */
-extern u8 g_eventRecs[];   /* 0x10000FCC */
 
 /* 0x2315C - clear the event records (RAM and EEPROM 0x650..) */
 void EventRec_Clear(void)
@@ -337,7 +330,6 @@ extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern struct { u8 b[4]; struct { u8 f0 : 2; u8 eventPage : 1; u8 f3 : 5; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 f0 : 5; u8 epsOut : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
-extern u16 g_dspParam39Logged;   /* 0x2007C35E */
 extern union { u16 w; u8 b[2]; } g_dspParam39;   /* 0x2007C18C */
 extern u16 g_mbInfoRegs[];
 extern struct { u8 b0, b1; struct { u8 f0 : 7; u8 evt : 1; } b2; } g_sysFlags;

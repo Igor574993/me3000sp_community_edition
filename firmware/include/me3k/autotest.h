@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_AUTOTEST_H
 #define ME3K_AUTOTEST_H
 
@@ -113,5 +115,82 @@ int AutoTest_Start(void);
 /* "DFLT:" value on row, "RSLT:" value on row + 1 */
 void AutoTest_DrawDfltRslt(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt);
 void likely_AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* "Start AutoTest..." */
+extern const char k_txtStartAutoTest[];   /* 0x6365F */
+/* "Fast AutoTest OK!" */
+extern const char k_txtFastAutoTestOk[];   /* 0x63795 */
+/* "STD AutoTest OK! " */
+extern const char k_txtStdAutoTestOk[];   /* 0x637A7 */
+/* auto test frequency step */
+extern uint16_t g_autoTestFreqStep;   /* 0x10000430 */
+/* auto test voltage step (grid V / 20) */
+extern uint16_t g_autoTestVoltStep;   /* 0x10000432 */
+/* grid voltage at the auto test start */
+extern uint16_t g_autoTestGridV;   /* 0x10000434 */
+/* grid frequency at the auto test start */
+extern uint16_t g_autoTestGridF;   /* 0x10000436 */
+/* auto test: ramp direction toggle */
+extern uint8_t g_autoTestDir;   /* 0x10000438 */
+extern uint16_t g_autoTestTicks;   /* 0x1000043A */
+/* auto test voltage limits read from the DSP (big-endian u16); DSP auto test limits (big-endian
+ * u16) */
+extern uint8_t likely_g_autoTestVoltLimits[32];   /* 0x10000DC8 */
+/* DSP parameter block 0x30 (32 bytes) used by the auto test */
+extern uint8_t g_autoTestDspParams[32];   /* 0x10000E08 */
+/* copy of the DSP parameter block 0x30 before the auto test; copy of the DSP parameter block 0x30
+ * with the test limits */
+extern uint8_t g_autoTestDspParamsSaved[32];   /* 0x10005DF0 */
+/* auto test step (state) */
+extern uint8_t g_autoTestStep;   /* 0x2007C06C */
+/* auto test down-counter */
+extern uint16_t g_autoTestTimer;   /* 0x2007C06E */
+/* auto test 59.S1: trip value (result page 1) */
+extern uint16_t likely_g_at59S1Value;   /* 0x2007C070 */
+/* auto test 59.S1: trip time */
+extern uint16_t likely_g_at59S1Time;   /* 0x2007C072 */
+/* auto test 59.S2: trip value (result page 2) */
+extern uint16_t likely_g_at59S2Value;   /* 0x2007C074 */
+/* auto test 59.S2: trip time */
+extern uint16_t likely_g_at59S2Time;   /* 0x2007C076 */
+/* auto test 27.S1: trip value (result page 3) */
+extern uint16_t likely_g_at27S1Value;   /* 0x2007C078 */
+/* auto test 27.S1: trip time */
+extern uint16_t likely_g_at27S1Time;   /* 0x2007C07A */
+/* auto test 27.S2: trip value (result page 4) */
+extern uint16_t likely_g_at27S2Value;   /* 0x2007C07C */
+/* auto test 27.S2: trip time */
+extern uint16_t likely_g_at27S2Time;   /* 0x2007C07E */
+/* auto test 81>.S1: trip value (result page 5) */
+extern uint16_t likely_g_at81oS1Value;   /* 0x2007C080 */
+/* auto test 81>.S1: trip time */
+extern uint16_t likely_g_at81oS1Time;   /* 0x2007C082 */
+/* auto test 81>.S2: trip value (result page 6) */
+extern uint16_t likely_g_at81oS2Value;   /* 0x2007C084 */
+/* auto test 81>.S2: trip time */
+extern uint16_t likely_g_at81oS2Time;   /* 0x2007C086 */
+/* auto test 81<.S1: trip value (result page 8) */
+extern uint16_t likely_g_at81uS1Value;   /* 0x2007C088 */
+/* auto test 81<.S1: trip time */
+extern uint16_t likely_g_at81uS1Time;   /* 0x2007C08A */
+/* auto test 81<.S2: trip value (result page 9) */
+extern uint16_t likely_g_at81uS2Value;   /* 0x2007C08C */
+/* auto test 81<.S2: trip time */
+extern uint16_t likely_g_at81uS2Time;   /* 0x2007C08E */
+/* auto test 81>.S2, second limit: trip time */
+extern uint16_t likely_g_at81oS2bTime;   /* 0x2007C090 */
+/* auto test 81<.S2, second limit: trip time */
+extern uint16_t likely_g_at81uS2bTime;   /* 0x2007C092 */
+/* auto test 81<.S2, second limit: trip value (result page 10) */
+extern uint16_t likely_g_at81uS2bValue;   /* 0x2007C094 */
+/* auto test 81>.S2, second limit: trip value (result page 7) */
+extern uint16_t likely_g_at81oS2bValue;   /* 0x2007C096 */
+/* auto test counter, EEPROM 0x2C */
+extern uint16_t g_autoTestCount;   /* 0x2007C098 */
+/* copy of g_autoTestTicks */
+extern uint32_t g_autoTestTicksCopy;   /* 0x2007C1CC */
+/* text tables x5: Autotest Fast, Autotest STD, PF Time Setting, QV Time Setting, Control 81.S1 */
+extern const char *g_txtAutoTest[][10];   /* 0x2007CBE8 */
 
 #endif

@@ -5,8 +5,8 @@
 #include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "me3k/system.h"
 
-extern char __heap_start[], __heap_end[];
 static char *heap_top;
 
 void *_sbrk(ptrdiff_t incr)

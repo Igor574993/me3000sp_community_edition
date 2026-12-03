@@ -10,22 +10,20 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "me3k/system.h"
+#include "me3k/battery.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern struct { u16 state; u8 b2[0x44]; struct { u8 f0 : 4; u8 eeBad : 1; u8 f5 : 3; } b46; } g_invStatus;   /* 0x100014D6 */
 extern struct { u8 b[4]; struct { u8 f0 : 4; u8 countryUnlock : 1; u8 f5 : 3; } b4; } g_stateFlags;   /* 0x100014B0 */
-extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u8 g_runClock[4];
-extern const char *g_txtState[];       /* 0x2007C190 */
 extern struct { u16 x0, x2, x4; } maybe_g_forceChargeState;   /* 0x2007C16C */
-extern u16 g_lastState;                /* 0x2007C1C0 */
-extern u8 g_bmsType0Hold;   /* 0x2007C15E */
 extern struct { u8 b[0x1A]; u16 x1a; } g_bms;
 extern u16 g_taskAlive[];
-extern u8 g_productSN, g_forceChargeDue, g_forceChargeActive;   /* 0x2007C17E 0x2007C18E */
+extern u8 g_productSN;   /* 0x2007C17E 0x2007C18E */
 
 void Task09_MinuteJobs(void)
 {

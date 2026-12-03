@@ -13,6 +13,10 @@
 #include "me3k/energy.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/battery.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -62,25 +66,17 @@ extern struct {
 	int16_t w2c;
 	u16 w2e, w30, w32;
 } g_bms;
-extern u16 g_bmsChgLimitActive, g_bmsDischgLimitActive;
-extern u8 g_ilinkTx[], g_ilinkRx[];
 extern u16 g_mbInfoRegs[];
 extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock (BCD) */
-extern u8 g_ilinkSetIdx;                 /* 0x2007C1ED which of the three value sets goes out next */
-extern u16 g_dspChargePowerW, g_dspDischargePowerW, g_dspPowerOffsetW, g_ctpvScale, g_epsChangeoverTime;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
-extern u8 likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_epsMode, g_dspCmdMode, g_logicIfState, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C067 */
-extern int16_t g_ctCalib, g_meterPowerW, g_phasePowerR, g_phasePowerS, g_phasePowerT;   /* 0x2007C158 0x2007C15A 0x2007C15C 0x2007C17A */
+extern u16 g_dspPowerOffsetW;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
+extern int16_t g_ctCalib, g_meterPowerW;   /* 0x2007C158 0x2007C15A 0x2007C15C 0x2007C17A */
 extern u8 g_productSN[], g_dspFlagsFA;   /* 0x2007C0FA */
-extern u32 g_canIrqCount;
 extern struct { u8 b[10]; u8 state, f0b, f0c; } g_pccCfg;
 extern u32 g_energyStats[];
 typedef struct { int16_t w0, w2, w4, w6, w8, wa, wc, we, w10, w12, w14, w16, w18, w1a; } LinkRec_t;
 extern struct { LinkRec_t r[4]; u8 idx; } g_lastReadings;      /* 0x100015F6 last four readings */
 extern u8 g_runClock[], likely_g_lastDateStamp[];   /* 0x2007C0B4 */
-extern u32 likely_g_pvEnergyTotal, likely_g_pvEnergyTotalBase, g_energyTotalB, g_energyTotalBBase, g_energyTotalC, g_energyTotalCBase;   /* 0x2007C114 0x2007C138 0x2007C11C 0x2007C13C 0x2007C124 0x2007C140 */
-extern u32 likely_g_pvEnergyTotalPrev, g_energyTotalBPrev, g_energyTotalCPrev, likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C118 0x2007C120 0x2007C128 0x2007C130 0x2007C134 */
-extern u16 likely_g_energyDaily[31];
-extern u32 likely_g_energyMonthly[12];
+extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C118 0x2007C120 0x2007C128 0x2007C130 0x2007C134 */
 
 typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK, FIOPIN, FIOSET, FIOCLR; } GPIO_T;
 #define GPIO2 ((GPIO_T *)0x2009C040)

@@ -8,6 +8,9 @@
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
+#include "me3k/events.h"
+#include "me3k/system.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -48,7 +51,6 @@ typedef struct {
 	u16 f34;                 /* +0x34, EEPROM 0x49 (0..2) */
 } BmsView_t;
 
-extern u8 g_countryCode, g_modbusAddr, g_sofarFc46Value, g_language;   /* 0x2007C0EC */
 extern BmsView_t g_bms;
 
 EE_LOAD_MAX(CountryCode_Load, g_countryCode, 0x28, 129, 0, CountryCode_Save)
@@ -82,9 +84,6 @@ void name(void) \
 	} \
 }
 
-extern u8 g_ctDirection, g_logicIf, g_epsMode, g_sofarFc44Value, g_forceChargeEn, g_qvTime;   /* 0x2007C0EB */
-extern u8 g_wizardDone, g_dailyRestartDone, g_forceChargeDue, g_versionEe16[4];   /* 0x2007C152 0x2007C17E 0x2007C0F8 0x2007C102 */
-extern u16 g_cmd104Value;
 
 EE_LOAD(CtDirection_Load, g_ctDirection, 0x1311, g_ctDirection > 1, (g_ctDirection = 0, CtDirection_Save()))
 EE_LOAD(LogicIf_Load, g_logicIf, 0x3A, g_logicIf != SETTING_ON && g_logicIf != SETTING_OFF, (g_logicIf = SETTING_OFF, LogicIf_Save()))
@@ -115,7 +114,6 @@ void name(void) \
 	} \
 }
 
-extern u16 g_epsChangeoverTime, g_pfTime;
 
 EE_LOAD16(EpsChangeoverTime_Load, g_epsChangeoverTime, 0x38, 600, (g_epsChangeoverTime = 5, EpsChangeoverTime_Save()))
 EE_LOAD16(PfTime_Load, g_pfTime, 0x3B, 1000, PfTime_Default())

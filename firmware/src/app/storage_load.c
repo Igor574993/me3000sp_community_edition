@@ -14,7 +14,6 @@
 typedef struct { union { u16 val; u8 lo; } u; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
 extern TimingCfg_t g_timingCfg[6];
 extern struct { union { u16 val; u8 lo; } u; u16 pad; } g_forceChargeTimeEe[2];   /* 0x2007C26E ForceCharge start / end */
-extern u8 g_storageMode;
 extern union { u8 b[36]; u16 h[18]; } g_touSchedule[4];
 
 #define TCFG_SAVE(i) \

@@ -11,10 +11,8 @@
 enum { E_OFF = 0, E_ON = 1 };
 typedef enum { B_FALSE = 0, B_TRUE } Bool_e;
 
-extern u8 g_meterCtrl;
 extern struct { u8 b[0x46]; u8 b46; struct { u8 f0 : 3; u8 meterOff : 1; u8 f4 : 4; } b47; } g_invStatus;   /* 0x100014D6 */
 extern u16 g_meterPowerW;   /* 0x2007C17A */
-extern u8 g_unk_2007c17c, g_meterType;   /* 0x2007C17D */
 extern struct { u8 b[0xC]; u16 f0c; } g_meterScale;   /* 0x100016AC */
 extern struct { u8 b[0x1A]; u16 meterTmo; } g_stateFlags;   /* 0x100014B0 */
 

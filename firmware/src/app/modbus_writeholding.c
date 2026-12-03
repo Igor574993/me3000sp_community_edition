@@ -11,6 +11,7 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/as_built.h"
+#include "me3k/events.h"
 ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, uint16_t v));   /* defined with an int16_t v; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -27,10 +28,7 @@ extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 	} while (0)
 
 extern struct { u8 b0, b1; struct { u8 f0 : 3; u8 countryValid : 1; u8 f4 : 4; } b2; struct { u8 locked : 1; u8 f1 : 7; } b3; } g_sysFlags;
-extern u16 g_mbLastWriteReg;
-extern u8 g_epsMode, g_logicIf, g_ctDirection, g_forceChargeEn;
 extern int16_t g_ctCalib;
-extern u8 g_energyCalib[8];
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 extern u8 g_fwUpdatePending;   /* 0x2007E15C */

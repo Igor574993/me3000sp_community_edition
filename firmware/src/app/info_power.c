@@ -3,6 +3,7 @@
 #include "menu.h"
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
+#include "me3k/dsplink.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,7 +12,6 @@
 
 extern void NumEdit_DrawValue(NumEdit_t e);      /* draws e.value with e.dec decimals and e.unit */
 
-extern s16 g_phasePowerR, g_phasePowerS, g_phasePowerT;   /* 0x2007C158 0x2007C15A 0x2007C15C phase powers (signed, 0.1 W?) */
 typedef struct {
 	u8 b0[0x0C];
 	u16 f0c;          /* +0x0C */

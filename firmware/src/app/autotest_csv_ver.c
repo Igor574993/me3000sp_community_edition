@@ -1,8 +1,8 @@
 /* 0x48050 - auto test CSV: "Versione FW,V3.00" */
 #include <stdint.h>
 #include "me3k/autotest.h"
+#include "me3k/events.h"
 
-extern uint8_t g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++

@@ -50,12 +50,9 @@ extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
 
 extern BmsOpsTx_t            g_bmsOps;            /* 0x2007F588 */
 extern BmsTypeView_t         g_bms;               /* 0x2007F49C */
-extern uint8_t               g_canStarted;        /* 0x2007C163 */
-extern const uint16_t        g_bmsCanRxIndex[7];  /* 0x63314 */
 extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];  /* 0x6336C */
 extern const BmsCanFrame_t   g_canTestFrame[1];   /* 0x6333C */
 extern OS_EVENT             *g_semUart2Rx;        /* 0x2007C03C */
-extern uint8_t               g_bmsCommLost;       /* 0x2007C150 */
 
 /* 0x0003D5E8 */
 int BmsCan_Poll(void)

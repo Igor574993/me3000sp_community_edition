@@ -3,6 +3,8 @@
 #include "me3k/lcd.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -15,9 +17,6 @@ typedef struct {
 } Status14d6_t;
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
-extern const char *g_unk_2007df20[];
-extern u8 g_language;
-extern u8 g_msgRow;   /* 0x2007C213 */
 
 /* 0x1D0EC - one text line with a 4-digit number and '%' (glyph 0x25), then next row */
 void LCD_PctLine(void)

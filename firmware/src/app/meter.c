@@ -75,8 +75,6 @@ typedef struct MeterCfg {
 	u8 (*rx)(const u8 *req, const u8 *rx);      /* +0x10 */
 } MeterCfg_t;
 extern MeterCfg_t g_meterProto;   /* 0x20080748 */
-extern u8 g_rs485TxBuf[];
-extern u8 g_meterType;           /* 0x2007C17D meter type: 0x55, 0x5A */
 
 typedef struct {
 	u8 b0[0x1A];
@@ -242,9 +240,6 @@ extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern void OSTimeDly(u16 ticks);
 extern OS_EVENT *g_semTask07;
 extern void Uart3_Send(void *uart, u8 *buf, u16 n);
-extern u8 g_rs485RxBuf[150];
-extern u8 g_meterCtrl;
-extern u8 g_meterProbeCnt;           /* 0x10000872 meter poll phase: 0 = request 0xA0, 1..59 = request 0xA1 */
 
 /* 0x55454 - probe the RS485 meter: read holding register 0x000B of slave 1; 0x55 = it answers
  * 0x00A6 (meter model id), 0 = other value, 1 = no / bad reply */

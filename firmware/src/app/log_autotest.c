@@ -6,6 +6,7 @@
 #include "me3k_enums.h"
 #include "me3k/autotest.h"
 #include "me3k/util.h"
+#include "me3k/events.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -26,8 +27,6 @@ extern int f_mkdir(const char *path);
 extern FIL_t g_logFile;
 extern FILINFO_t g_fileStat;   /* 0x2007EBA8 */
 extern char g_csvLine[];   /* 0x2007E878 */
-extern u32 g_fileBytesWritten;   /* 0x2007C34C */
-extern u16 g_autoTestCount;               /* 0x2007C098 autotest counter */
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 
 int AutotestCsv_Append(void)

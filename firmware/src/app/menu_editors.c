@@ -4,22 +4,16 @@
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
+#include "me3k/events.h"
 
 #define u8  uint8_t
 
-extern u8  g_antiRefluxEn, g_hardRefluxEn;
-extern uint16_t g_antiRefluxPower, g_hardRefluxPower;
-extern const char *g_optLimitBit[][2];
-extern const char *g_txtAntiRefluxCtrl[], *g_txtHardAntiRefluxCtrl[];
-extern const char *g_txtRefluxPower[], *g_txtHardRefluxPower[];
 
 MENU_OPTION_SCREEN(Menu_AntiRefluxCtrl, AntiReflux_ApplyEnable, g_optLimitBit, g_antiRefluxEn ? 1 : 0, g_txtAntiRefluxCtrl)
 MENU_EDIT_SCREEN(Menu_RefluxPower, AntiReflux_ApplyPower, "W", 0, 3100, g_antiRefluxPower, g_txtRefluxPower)
 MENU_OPTION_SCREEN(Menu_HardAntiRefluxCtrl, AntiReflux_ApplyHardEnable, g_optLimitBit, g_hardRefluxEn ? 1 : 0, g_txtHardAntiRefluxCtrl)
 MENU_EDIT_SCREEN(Menu_HardRefluxPower, AntiReflux_ApplyHardPower, "W", 0, 3100, g_hardRefluxPower, g_txtHardRefluxPower)
 
-extern u8 g_meterCtrl, g_logicIf;
-extern const char *g_txtMeterCtrl[], *g_txtLogicIf[];   /* 0x2007D278 0x2007D110 "Meter Control", "Logic interface" */
 
 #define OPTION_KEYS() \
 	g_menuSel = g_menuLast = 0; \
@@ -63,7 +57,6 @@ void Menu_LogicInterface(void)
 	LCD_DrawText(0, 0, g_txtLogicIf[g_language], 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
-extern u8 g_epsMode;
 extern const char *g_txtEpsMode[];   /* 0x2007DB10 EPS mode title */
 
 /* 0x2F530 - EPS mode on/off */
@@ -94,7 +87,6 @@ void Menu_EpsModeCtrl(void)
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
 extern int16_t g_ctCalib;
-extern uint16_t g_ctpvScale;
 extern const char *g_txtCtpvScale[];   /* 0x2007D1B0 "CTpv Scale Factor" */
 
 #define EDIT_KEYS() \
@@ -134,7 +126,6 @@ void Menu_CtpvScale(void)
 	LCD_DrawText(0, 0, g_txtCtpvScale[g_language], 0);
 	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
 }
-extern uint16_t g_epsChangeoverTime;
 extern const char *g_txtEps[];   /* 0x2007DB38 "Set EPS Changeover Time" */
 
 /* 0x3133C - Set EPS Changeover Time 1..600 s */
@@ -161,7 +152,6 @@ void Menu_EpsChangeoverTime(void)
 	LCD_DrawText(0, 0, g_txtEps[g_language], 0);
 	NumEdit_Step(12, row + 1, 4, "s");
 }
-extern u8 g_forceChargeEn;
 extern const char *g_txtForceCharge[];   /* 0x2007CD00 "Set ForceCharge Enable" */
 
 /* 0x31AC0 - Set ForceCharge Enable on/off */
@@ -185,10 +175,8 @@ void Menu_ForceChargeEn(void)
 	LCD_DrawText(0, 0, g_txtForceCharge[g_language], 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 }
-extern u8 g_ctDirection;
 extern const char *g_unk_2007ca08[][2];   /* CT direction options */
-extern const char *g_txtCtDirection[];      /* 0x2007D1D8 "CT Direction" */
-extern uint32_t g_uiPeriodicFn, g_menuTimeout;   /* 0x2007C050 0x2007C0FC */
+extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 0x2007C0FC */
 
 /* 0x30EDC - CT Direction: option editor and the CT A/B/C power lines */
 void Menu_CtDirection(void)

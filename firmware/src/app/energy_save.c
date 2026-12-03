@@ -13,12 +13,7 @@
 
 extern struct { u8 b[0x32]; u16 today; u8 b34[0x1E]; u16 x52; u16 x54; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u16 likely_g_pvEnergyHoursSum, likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C12C 0x2007C130 0x2007C134 */
-extern u32 likely_g_pvEnergyTotal, g_energyTotalB, g_energyTotalC, likely_g_pvEnergyTotalBase, g_energyTotalBBase, g_energyTotalCBase;   /* 0x2007C114 0x2007C11C 0x2007C124 0x2007C138 0x2007C13C 0x2007C140 */
-extern u16 likely_g_energyHourly[24];
-extern u16 likely_g_energyDaily[31];
-extern u32 likely_g_energyMonthly[12];
-extern u32 likely_g_energyYearly[20];
+extern u16 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C12C 0x2007C130 0x2007C134 */
 extern void OSTimeDly(u16 ticks);
 
 void likely_Energy_SaveAll(void)

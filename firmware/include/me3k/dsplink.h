@@ -2,7 +2,9 @@
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
- * declaration in the C files that call it. */
+ * declaration in the C files that call it. At the end: the global data of the subsystem with
+ * plain C types, by address (most of it has no C definition: the build places it at its
+ * address in the original image, config/symbols.txt). */
 #ifndef ME3K_DSPLINK_H
 #define ME3K_DSPLINK_H
 
@@ -123,5 +125,47 @@ uint8_t Uart1_GetByte(uint8_t *c);
 void Uart1_IntTransmit(void);
 /* UART1 9600 8N1, interrupt driven */
 void Uart1_Setup(void);
+
+/* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+/* parameter buffer for the DSP parameter read/write (FUN_00023cbc / FUN_000240c4, id 0x32 = 81.S1) */
+extern uint8_t g_dspParamBuf[];   /* 0x10005164 */
+/* DSP upgrade packet buffer (0x3A, len, address, data); record buffer */
+extern uint8_t g_dspUpgPacket[];   /* 0x100053BC */
+extern uint8_t g_dspUpgRx[];   /* 0x10005452 */
+/* DSP model index (rated power) */
+extern uint16_t g_dspModelIdx;   /* 0x2007C100 */
+/* phase power R (signed) */
+extern int16_t g_phasePowerR;   /* 0x2007C158 */
+/* phase power S (signed) */
+extern int16_t g_phasePowerS;   /* 0x2007C15A */
+/* phase power T (signed) */
+extern int16_t g_phasePowerT;   /* 0x2007C15C */
+/* command mode, << 2 into the link flags byte; 0 auto, 1 standby, 2 discharge, 3 charge */
+extern uint8_t g_dspCmdMode;   /* 0x2007C1E0 */
+/* charge power command sent to the DSP (link request bytes 4-5) */
+extern uint16_t g_dspChargePowerW;   /* 0x2007C1E2 */
+/* discharge power command sent to the DSP (link request bytes 6-7) */
+extern uint16_t g_dspDischargePowerW;   /* 0x2007C1E4 */
+/* rotating battery-limit set in the link request (0..2); which of the three value sets goes out
+ * next; which value set the next DSP exchange carries */
+extern uint8_t g_ilinkSetIdx;   /* 0x2007C1ED */
+/* ILink_ReadParam retry counter */
+extern uint8_t g_ilinkReadErrs;   /* 0x2007C1EE */
+/* ILink_WriteParam retry counter */
+extern uint8_t g_ilinkWriteErrs;   /* 0x2007C1EF */
+/* consecutive send errors (InternalLink_SendFrame); consecutive errors */
+extern uint8_t g_ilinkSendErrs;   /* 0x2007C1F8 */
+/* consecutive send errors (ILink_SendFrame2); consecutive errors */
+extern uint8_t g_ilinkSendErrs2;   /* 0x2007C1F9 */
+extern uint8_t g_unk_2007c21f;   /* 0x2007C21F */
+extern uint16_t g_dspParam39Logged;   /* 0x2007C35E */
+extern uint32_t g_dspUpgAddr;   /* 0x2007C374 */
+extern uint8_t g_dspUpgExtSent;   /* 0x2007C378 */
+/* 1 = send EOF, 2 = EOF sent */
+extern uint8_t g_dspUpgState;   /* 0x2007C379 */
+/* internal link rx frame */
+extern uint8_t g_ilinkRx[];   /* 0x2007E398 */
+/* internal link tx frame */
+extern uint8_t g_ilinkTx[];   /* 0x2007E46A */
 
 #endif

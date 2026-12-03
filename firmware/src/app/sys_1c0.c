@@ -9,6 +9,7 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/as_built.h"
+#include "me3k/events.h"
 ME3K_AS_BUILT(int, Bcd_DaysInMonth_int, Bcd_DaysInMonth, (uint8_t year, uint8_t mon));   /* defined returning uint8_t; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -112,7 +113,6 @@ u8 Inv_NotRunning(void)
 }
 
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
-extern u8 k_defaultLastDate[7];   /* 0x62217 */
 
 /* 0x1C258 - default for EEPROM 0x57 */
 void Ee57_Default(void)
@@ -121,8 +121,6 @@ void Ee57_Default(void)
 	Ee57_Save();
 }
 
-extern u32 g_energyTotalB, g_energyTotalBBase, g_energyTotalC, g_energyTotalCBase;   /* 0x2007C11C 0x2007C13C 0x2007C124 0x2007C140 */
-extern u32 likely_g_pvEnergyTotalPrev, g_energyTotalBPrev, g_energyTotalCPrev;   /* 0x2007C118 0x2007C120 0x2007C128 */
 
 void EnergyTotalB_Clear(void)
 {
