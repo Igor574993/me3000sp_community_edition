@@ -318,8 +318,6 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 
 /* UART0: posts g_uart0Timeout when the transmit is complete */
 extern __IO FlagStatus g_uart3TxIntStat;   /* 0x2007C1FA */
-extern uint8_t g_uart0Timeout[];
-extern void Timeout_Clear(void *ev);
 #define rb g_uart0Ring
 #define TxIntStat g_uart3TxIntStat
 
@@ -356,7 +354,6 @@ void UART0_IntReceive(void)
 	}
 }
 
-extern void Timeout_Enable(void *ev);
 
 /* 0x4EFB0 - UART0 9600 8N1, interrupt driven */
 void Uart0_Setup(void)
@@ -389,7 +386,7 @@ void Uart0_Setup(void)
 		rb.tx[i] = 0;
 	}
 	NVIC_SetPriorityEnable(UART0_IRQn, 0x17);
-	Timeout_Enable(g_uart0Timeout);
+	Timeout_Enable(&g_uart0Timeout);
 }
 /* 0x4F0C8 - UART0 UART_IntTransmit */
 void Uart0_IntTransmit(void)
@@ -407,7 +404,7 @@ void Uart0_IntTransmit(void)
 	if (__BUF_IS_EMPTY(rb.tx_head, rb.tx_tail)) {
     	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, DISABLE);
     	TxIntStat = RESET;
-		Timeout_Clear(g_uart0Timeout);
+		Timeout_Clear(&g_uart0Timeout);
     }
     else{
 		TxIntStat = SET;

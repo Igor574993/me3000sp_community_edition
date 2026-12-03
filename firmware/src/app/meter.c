@@ -16,12 +16,6 @@ ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *b
 #define s16 int16_t
 
 
-typedef struct {
-	u8 b0[8];
-	float power;        /* +0x08 */
-	u16 ratio;          /* +0x0C */
-} Meter_t;
-extern Meter_t g_meterScale;   /* 0x100016AC */
 
 /* 0x22680 - FC 3 reply with one register: the CT ratio */
 
@@ -66,19 +60,6 @@ u8 Meter_CheckReply(const u8 *req, const u8 *rx)
 	return r;
 }
 
-typedef struct MeterCfg {
-	u8 addr;            /* +0 Modbus address of the meter */
-	u8 n1;              /* +1 register count, request 0xA0 */
-	u8 n2;              /* +2 register count, request 0xA1 */
-	u8 b3;              /* +3 */
-	u16 reg1;           /* +4 first register, request 0xA0 */
-	u16 reg2;           /* +6 first register, request 0xA1 */
-	u16 f8;             /* +8 */
-	u16 pad;
-	void (*tx)(struct MeterCfg *cfg, u8 req);   /* +0x0C */
-	u8 (*rx)(const u8 *req, const u8 *rx);      /* +0x10 */
-} MeterCfg_t;
-extern MeterCfg_t g_meterProto;   /* 0x20080748 */
 
 
 /* 0x22718 - send request 0xA0 / 0xA1 */

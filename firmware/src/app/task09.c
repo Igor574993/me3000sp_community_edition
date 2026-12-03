@@ -41,25 +41,10 @@ typedef struct
 	uint8_t  unk11;
 } PylonBattFail_t;
 
-typedef struct
-{
-	uint16_t unk0;
-	uint16_t unk2;
-	uint16_t chgCurLimit;       /* +0x04 */
-	uint16_t dischgCurLimit;    /* +0x06 */
-	uint16_t unk8;
-	uint16_t soc;               /* +0x0A */
-	uint16_t capacityAh;        /* +0x0C */
-	uint16_t unkE;
-	uint8_t  failCount;         /* +0x10 */
-} PylonBatt_t;
 
 
-extern PylonBatt_t   g_pylonBatt[8];
 
-extern uint8_t  g_uart0Timeout[];
 
-extern void     Timeout_Tick(uint8_t *p);
 
 /* 0x00039C04 */
 void Task09_PeriodicJobs(void)
@@ -409,7 +394,7 @@ void Task09_PeriodicJobs(void)
 		Pcc_Process();
 	}
 	EnergyMode_PassiveApply();
-	Timeout_Tick(g_uart0Timeout);
+	Timeout_Tick(&g_uart0Timeout);
 	if (g_task09Seconds < 30)
 	{
 		g_task09Seconds++;

@@ -8,8 +8,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u16 cmd; u16 val; } DspCmd_t;
-extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 
 #define QUEUE_POP(q, x) \
 	do { \

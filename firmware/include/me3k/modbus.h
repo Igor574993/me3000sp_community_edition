@@ -243,6 +243,28 @@ typedef struct {
 	uint8_t valid;                  /* +8 0xA5 */
 } Rs485Cfg_t;
 
+/* g_meterScale: the external meter's reading and scale */
+typedef struct {
+	uint8_t b0[8];
+	float power;                    /* +0x08 */
+	uint16_t ratio;                 /* +0x0C */
+} MeterScale_t;
+/* g_meterProto: the protocol of the external energy meter */
+typedef struct MeterCfg {
+	uint8_t addr;                   /* +0 Modbus address of the meter */
+	uint8_t n1;                     /* +1 register count, request 0xA0 */
+	uint8_t n2;                     /* +2 register count, request 0xA1 */
+	uint8_t b3;                     /* +3 */
+	uint16_t reg1;                  /* +4 first register, request 0xA0 */
+	uint16_t reg2;                  /* +6 first register, request 0xA1 */
+	uint16_t f8;                    /* +8 */
+	uint16_t pad;
+	void (*tx)(struct MeterCfg *cfg, uint8_t req);   /* +0x0C */
+	uint8_t (*rx)(const uint8_t *req, const uint8_t *rx);  /* +0x10 */
+} MeterCfg_t;
+/* src/app/meter.c: one step of the meter polling */
+void Meter_PollStep(MeterCfg_t *cfg);
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u16[88] test values for the Modbus info registers (FUN_00058c04) */
 extern const uint16_t k_mbTestRegs[88];   /* 0x59E04 */
@@ -265,6 +287,7 @@ extern uint8_t g_sofarCanClusterCntLast;   /* 0x10000422 */
 extern uint8_t g_meterProbeCnt;   /* 0x10000872 */
 extern Rs485Cfg_t g_rs485Cfg;   /* 0x10000EAC RS485 line settings (Rs485Cfg_t above) */
 extern uint16_t g_mbInfoRegs[];   /* 0x1000153C the Modbus info registers 0x200..0x257 (88 words): register r at [r - 0x200] */
+extern MeterScale_t g_meterScale;   /* 0x100016AC the meter's power and scale */
 extern uint8_t g_rs485RxBuf[150];   /* 0x10004D38 */
 /* 200 bytes */
 extern uint8_t g_rs485TxBuf[200];   /* 0x10004DCE */
@@ -308,5 +331,6 @@ extern uint8_t g_sysInfoRefreshCnt;   /* 0x2007C2F4 */
 extern uint8_t g_uart0RxBuf[];   /* 0x2007E708 */
 /* UART0 reply */
 extern uint8_t g_uart0TxBuf[200];   /* 0x2007E79E */
+extern MeterCfg_t g_meterProto;   /* 0x20080748 the meter protocol (MeterCfg_t above) */
 
 #endif

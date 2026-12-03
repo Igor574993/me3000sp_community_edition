@@ -310,7 +310,6 @@ void EeRec10BE_Count(void)
 	EeRec10BE_Save();
 }
 
-extern struct { u8 f0 : 5; u8 epsOut : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 #define LPC_GPIO2_FIOCLR (*(volatile u32 *)0x2009C05C)
 
 /* 0x23324 - log a new event record when any fault/alarm word changed since the last one */

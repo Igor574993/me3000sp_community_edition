@@ -2,18 +2,11 @@
  * (Timeout_Clear, from Uart0_IntTransmit); after 600 ticks without one, UART0 is set up again. */
 #include <stdint.h>
 #include "me3k/modbus.h"
+#include "me3k/util.h"
 
 #define u32 uint32_t
 
-typedef struct
-{
-	u32 enabled;            /* +0 set by Uart0_Setup */
-	u32 count;              /* +4 */
-	void (*onTimeout2)(void);  /* +8 */
-	void (*onTimeout)(void);   /* +C */
-} Timeout_t;
 
-extern Timeout_t g_uart0Timeout;
 
 /* 0x50900 */
 void Uart0Timeout_Nop(void)

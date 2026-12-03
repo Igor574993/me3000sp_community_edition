@@ -186,6 +186,19 @@ typedef struct {
 extern BmsOps_t g_bmsOps;    /* 0x2007F588 */
 extern PylonCan_t g_pylonCan; /* 0x2007F570 */
 
+/* g_pylonBatt: one Pylontech module (RS485) */
+typedef struct {
+	int16_t unk0;                   /* +0x00 */
+	int16_t unk2;                   /* +0x02 */
+	uint16_t chgCurLimit;           /* +0x04 0.1 A */
+	uint16_t dischgCurLimit;        /* +0x06 0.1 A, stored positive */
+	int16_t unk8;                   /* +0x08 */
+	uint16_t soc;                   /* +0x0A % */
+	uint16_t capacityAh;            /* +0x0C */
+	uint16_t unkE;                  /* +0x0E */
+	uint8_t failCount;              /* +0x10 dropped from the totals at 6 */
+} PylonBatt_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "2.1.003" (compared with the BMS) followed by __DATE__ */
 extern const char k_bmsCompatVersion[];   /* 0x59DE5 */
@@ -283,5 +296,6 @@ extern uint8_t g_pylonRx[];   /* 0x2007F308 */
 extern uint8_t g_pylonTx[];   /* 0x2007F39E */
 /* ASCII frame buffer (TX, then RX) */
 extern uint8_t g_pylonAscii[];   /* 0x2007F3DE */
+extern PylonBatt_t g_pylonBatt[8];   /* 0x2007F4E0 the Pylontech modules (RS485) */
 
 #endif

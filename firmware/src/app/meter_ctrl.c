@@ -13,7 +13,6 @@
 enum { E_OFF = 0, E_ON = 1 };
 typedef enum { B_FALSE = 0, B_TRUE } Bool_e;
 
-extern struct { u8 b[0xC]; u16 f0c; } g_meterScale;   /* 0x100016AC */
 
 /* 0x2C630 - Meter Control OK: 0x55 = on, 0xAA = off */
 /* NOT 1:1 (MeterCtrl_Apply): 3 bytes: the g_invStatus +0x47 bit-3 clear uses bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0]; the next two instructions overwrite r0 and r1 */
@@ -26,7 +25,7 @@ void MeterCtrl_Apply(void)
 	{
 		g_invStatus.armFaults.meterLost = 0;
 		g_meterPowerW = 0;
-		g_meterScale.f0c = 1;
+		g_meterScale.ratio = 1;
 		g_stateFlags.meterTmo = 5;
 		g_meterType = 0;
 	}

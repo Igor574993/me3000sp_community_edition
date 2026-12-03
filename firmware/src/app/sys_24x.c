@@ -304,7 +304,6 @@ typedef struct {
  * 29 SwOCPInstant, 30 BuckOCP, 31 AcRmsOCP; fa.b2 / b5 = 67 unrecoverBatOCP, 70
  * unrecoverOCPInstant. f46 = armFaults.byte. */
 #define g_st (*(Status14d6c_t *)&g_invStatus)
-extern u8 g_activeEventCodes[];   /* 0x1000147C */
 
 /* 0x243D4 - event code raised (on) or cleared: event list, active list and SD log line */
 u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)

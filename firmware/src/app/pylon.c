@@ -17,25 +17,12 @@
 extern uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
 extern uint32_t Uart2_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen);
 
-typedef struct
-{
-	int16_t  unk0;           /* +0x00 */
-	int16_t  unk2;           /* +0x02 */
-	uint16_t chgCurLimit;    /* +0x04  0.1 A */
-	uint16_t dischgCurLimit; /* +0x06  0.1 A, stored positive */
-	int16_t  unk8;           /* +0x08 */
-	uint16_t soc;            /* +0x0A  % */
-	uint16_t capacityAh;     /* +0x0C */
-	uint16_t unkE;           /* +0x0E */
-	uint8_t  failCount;      /* +0x10  dropped from the totals at 6 */
-} PylonBatt_t;               /* 18 bytes */
 
 /* BMS data block at 0x2007F49C (only the fields used here). */
 
 /* View of the status block at 0x100014D6 (fields used here). */
 
 
-extern PylonBatt_t g_pylonBatt[8];  /* 0x2007F4E0 */
 
 /* 0x0004052C - CID2 0x42 "get analog value" for battery idx (address idx+2).
  * The 128-character reply is decoded at FIXED offsets (assumes 15 cells and 5 temperatures).

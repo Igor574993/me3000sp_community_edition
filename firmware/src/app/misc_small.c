@@ -78,12 +78,11 @@ void BatType_CopyName(void)
 	MemCopyHalf(&g_batteryTypeSetting.h[1], k_batTypes[g_batteryTypeSetting.type].s, 18);
 }
 
-extern struct { u8 sum; u8 b[16]; } g_eventLogState;   /* 0x10001684 */
 
 /* 0x3A4C8 - checksum of the 16 bytes after g_eventLogState, saved at EEPROM 0x1000 */
 void EeRec1684_Save(void)
 {
-	g_eventLogState.sum = ByteSum_Plus1(g_eventLogState.b, 16);
+	g_eventLogState.sum = ByteSum_Plus1(&g_eventLogState.count, 16);
 	Eeprom_Write(&g_eventLogState.sum, 0x1000, 1);
 }
 

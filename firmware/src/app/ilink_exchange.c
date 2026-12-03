@@ -32,9 +32,6 @@ ME3K_AS_BUILT(void, OSSemPend_tmo32, OSSemPend, (OS_EVENT *pevent, uint32_t time
 #define u32 uint32_t
 
 
-extern u8 g_dspFlagsFA;   /* 0x2007C0FA */
-typedef struct { int16_t w0, w2, w4, w6, w8, wa, wc, we, w10, w12, w14, w16, w18, w1a; } LinkRec_t;
-extern struct { LinkRec_t r[4]; u8 idx; } g_lastReadings;      /* 0x100015F6 last four readings */
 
 typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK, FIOPIN, FIOSET, FIOCLR; } GPIO_T;
 #define GPIO2 ((GPIO_T *)0x2009C040)
@@ -292,7 +289,7 @@ u8 ILink_Exchange(void)
 		((int16_t *)g_mbInfoRegs)[21] = ((int16_t *)g_mbInfoRegs)[21] / 10;
 		g_mbInfoRegs[23] = g_mbInfoRegs[23] / 10;
 	}
-	g_dspFlagsFA = g_ilinkRx[n];
+	g_dspFlagsFA.byte = g_ilinkRx[n];
 	n += 2;
 	g_mbInfoRegs[86] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;

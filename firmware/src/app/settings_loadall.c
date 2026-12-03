@@ -22,7 +22,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 
 /* 0x34674 - start-up: clear the state blocks, load every setting from the EEPROM (unless the
  * EEPROM marker check fails), make sure the "ARM image valid" byte (EEPROM 0x2000) is 0x55 and

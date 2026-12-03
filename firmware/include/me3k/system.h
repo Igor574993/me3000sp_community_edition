@@ -161,6 +161,9 @@ int xmodemReceive(uint8_t *buf, int n);
 /* start the image whose vector table is at vectors: SP = vectors[0], PC = vectors[1] */
 void JumpToImage(const uint32_t *vectors);
 
+/* g_fwUpdateReq: a firmware update requested over Modbus */
+typedef struct { uint8_t mode; uint8_t pad[3]; uint32_t value; } FwUpdateReq_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* vector table (start of the application image); startup_lpc17xx.s */
 extern uint32_t __Vectors[];   /* 0x18000 */
@@ -210,6 +213,7 @@ extern uint16_t g_lastState;   /* 0x2007C1C0 */
 /* second counter of Task08 */
 extern uint32_t g_task08Seconds;   /* 0x2007C1C4 */
 extern const char *g_unk_2007df20[];   /* 0x2007DF20 */
+extern FwUpdateReq_t g_fwUpdateReq;   /* 0x2007E154 a firmware update requested over Modbus */
 extern uint8_t g_fwUpdatePending;   /* 0x2007E15C firmware update pending (set by Modbus); the XMODEM buffer follows it */
 /* XMODEM packet buffer (1030 bytes) */
 extern uint8_t g_xmodemBuf[1030];   /* 0x20081C30 */

@@ -133,13 +133,31 @@ typedef union {
 	uint8_t b[2];
 } DspParam39_t;
 
+/* g_dspCmdQueue: commands waiting for the DSPs */
+typedef struct { uint16_t cmd; uint16_t val; } DspCmd_t;
+typedef struct { DspCmd_t e[20]; uint8_t count; } DspCmdQueue_t;
+/* g_dspFlagsFA: a flag byte from the DSPs' answer */
+typedef union {
+	uint8_t byte;
+	struct { uint8_t f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, epsOut : 1, f6 : 1, f7 : 1; };
+} DspFlagsFA_t;
+/* g_lastReadings: the last four sets of readings from the DSPs, a ring (idx = the next) */
+typedef union {
+	int16_t v[14];
+	struct { int16_t w0, w2, w4, w6, w8, wa, wc, we, w10, w12, w14, w16, w18, w1a; };
+} LinkRec_t;
+typedef struct { LinkRec_t r[4]; uint8_t idx; } LastReadings_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern const uint8_t k_dspUpgEof[6];   /* 0x62E32 end-of-file record of a DSP update: ':' 00 00 00 ... */
+extern LastReadings_t g_lastReadings;   /* 0x100015F6 the last four sets of DSP readings */
+extern DspCmdQueue_t g_dspCmdQueue;   /* 0x100050C0 commands waiting for the DSPs */
 /* parameter buffer for the DSP parameter read/write (FUN_00023cbc / FUN_000240c4, id 0x32 = 81.S1) */
 extern uint8_t g_dspParamBuf[];   /* 0x10005164 */
 /* DSP upgrade packet buffer (0x3A, len, address, data); record buffer */
 extern uint8_t g_dspUpgPacket[];   /* 0x100053BC */
 extern uint8_t g_dspUpgRx[];   /* 0x10005452 */
+extern DspFlagsFA_t g_dspFlagsFA;   /* 0x2007C0FA flag byte from the DSPs (bit 5: EPS output) */
 /* DSP model index (rated power) */
 extern uint16_t g_dspModelIdx;   /* 0x2007C100 */
 /* phase power R (signed) */

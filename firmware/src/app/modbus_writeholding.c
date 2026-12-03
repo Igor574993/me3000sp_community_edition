@@ -20,8 +20,6 @@ ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, u
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct { u16 cmd; u16 val; } DspCmd_t;
-extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 #define QUEUE_PUSH(q, x) \
 	do { \
 		(q).e[(q).count] = (x); \
@@ -29,7 +27,6 @@ extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 			(q).count++; \
 	} while (0)
 
-extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 
 u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 {

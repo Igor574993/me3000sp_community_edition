@@ -17,7 +17,6 @@
 
 typedef struct { u32 v[6]; } Energy6_t;   /* pv, sell, buy, load, charge, discharge */
 
-extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern Energy6_t g_energyDelta;
 extern int EnergyCsv_AddDay(Energy6_t e), EnergyCsv_AddMonth(Energy6_t e), EnergyCsv_AddYear(Energy6_t e);
 

@@ -121,6 +121,17 @@ void MemCopy(void *dst, const void *src, unsigned int n);
 /* the ARM EABI helper: n bytes at p = 0 */
 void __aeabi_memclr(void *p, unsigned int n);
 
+/* a soft timer (src/app/uart0_timeout.c): Timeout_Tick counts it; at the end it calls onTimeout */
+typedef struct {
+	uint32_t enabled;               /* +0 set by Uart0_Setup */
+	uint32_t count;                 /* +4 */
+	void (*onTimeout2)(void);       /* +8 */
+	void (*onTimeout)(void);        /* +0xC */
+} Timeout_t;
+void Timeout_Tick(Timeout_t *t);
+void Timeout_Clear(Timeout_t *t);
+void Timeout_Enable(Timeout_t *t);
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "0123456789ABCDEF"; "0123456789ABCDEF" at 0x0005A0EE */
 extern const char g_hexDigits[];   /* 0x5A0EE */
@@ -128,5 +139,6 @@ extern uint8_t g_bcdScratch[4];   /* 0x10000E38 BCD digits scratch (BinToBcd16 o
 /* hex text being converted (DSP upgrade file); maybe_g_energyPending + 0x122: hex text being
  * converted; hex text buffer */
 extern uint8_t g_hexText[];   /* 0x100053EE */
+extern Timeout_t g_uart0Timeout;   /* 0x2007E868 UART0 transmit time-out */
 
 #endif

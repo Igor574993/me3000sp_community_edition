@@ -13,7 +13,6 @@ ME3K_AS_BUILT(uint8_t, EventRec_Offset_u8, EventRec_Offset, (uint8_t x));   /* d
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 g_activeEventCodes[];   /* 0x1000147C */
 
 void ActiveEvents_Collect(void)
 {

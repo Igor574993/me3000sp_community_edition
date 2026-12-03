@@ -17,8 +17,6 @@ ME3K_AS_BUILT_DATA(uint16_t, g_energyStatsU16[5][20], g_energyStats);   /* g_ene
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
-extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
 
 /* NO BIN MATCH, SAME EFFECT (maybe_TestValues_Load): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
 void maybe_TestValues_Load(void)
@@ -81,7 +79,7 @@ void maybe_TestValues_Load(void)
 	g_canStarted = 0;
 	g_bmsCanFrameCnt = 0;
 	g_unk_2007c164 = 0;
-	g_lastReadings.x70 = 0;
+	g_lastReadings.idx = 0;
 	g_modbusAddr = 1;
 	g_dspChargePowerW = 0;
 	g_sysFlags.b2.forcedCharge = 0;

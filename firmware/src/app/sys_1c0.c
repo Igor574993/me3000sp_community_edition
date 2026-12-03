@@ -165,8 +165,6 @@ void EnergyStats_ClearAll(void)
 	}
 }
 
-typedef struct { u32 a, b, c, d, e, f; } Six_t;
-extern Six_t g_energyStatsAtStart;   /* 0x10000FB4 */
 
 /* 0x1C3AC */
 void Energy_ClearAll(void)
@@ -185,12 +183,12 @@ void Energy_ClearAll(void)
 	likely_g_pvEnergyTotalPrev = 0;
 	g_energyTotalBPrev = 0;
 	g_energyTotalCPrev = 0;
-	g_energyStatsAtStart.a = 0;
-	g_energyStatsAtStart.b = 0;
-	g_energyStatsAtStart.c = 0;
-	g_energyStatsAtStart.d = 0;
-	g_energyStatsAtStart.e = 0;
-	g_energyStatsAtStart.f = 0;
+	g_energyStatsAtStart[0] = 0;
+	g_energyStatsAtStart[1] = 0;
+	g_energyStatsAtStart[2] = 0;
+	g_energyStatsAtStart[3] = 0;
+	g_energyStatsAtStart[4] = 0;
+	g_energyStatsAtStart[5] = 0;
 }
 
 

@@ -10,7 +10,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 extern void JumpToImage2(u32 a);
 extern void WDT_UpdateTimeOut(u32 us);
 

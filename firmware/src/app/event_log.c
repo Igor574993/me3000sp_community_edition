@@ -10,15 +10,7 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct {
-	u8 sum;          /* +0x00 checksum of bytes 1..16 */
-	u8 count;        /* +0x01 */
-	u8 _2[3];
-	u8 rec[6];       /* +0x05 record being written */
-	u8 time[6];      /* +0x0B its time stamp */
-} EventLog_t;
 
-extern EventLog_t g_eventLogState;   /* 0x10001684 */
 
 /* 0x4D8F4 - time stamp the current record and write it */
 void EventLog_StampWrite(void)
@@ -54,7 +46,7 @@ void EventLog_LoadHeader(void)
 void EventLog_NewRecord(void)
 {
 	u16 a;
-	Bcd_IncN(g_eventLogState._2, 3);
+	Bcd_IncN(g_eventLogState.r2, 3);
 	if (g_eventLogState.count)
 		g_eventLogState.count--;
 	else

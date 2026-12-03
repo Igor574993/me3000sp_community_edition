@@ -15,7 +15,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u8 f0 : 5; u8 b5 : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 
 #define STOP_BOTH() \
 	g_sysFlags.b2.forcedCharge = 1; \
@@ -130,7 +129,7 @@ u8 EnergyMode_0(void)
 		g_dspCmdMode = DSPCMD_AUTO;
 	}
 	if (!g_sysFlags.b2.forcedCharge) {
-		if (g_dspFlagsFA.b5) {
+		if (g_dspFlagsFA.epsOut) {
 			g_sysFlags.b2.dischargeBlocked = 0;
 		} else if (g_invStatus.soc < 100 - g_bms.depthOnGrid) {
 			g_sysFlags.b2.dischargeBlocked = 1;

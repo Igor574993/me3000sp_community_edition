@@ -413,6 +413,7 @@ extern uint16_t likely_g_energyDaily[31];   /* 0x10000EF6 */
 extern uint32_t likely_g_energyMonthly[12];   /* 0x10000F34 */
 /* u32[20]; yearly energy */
 extern uint32_t likely_g_energyYearly[20];   /* 0x10000F64 */
+extern uint32_t g_energyStatsAtStart[6];   /* 0x10000FB4 the energy totals at start-up */
 extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t above) */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
