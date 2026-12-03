@@ -42,7 +42,6 @@ typedef struct
 
 
 extern PylonCan0_t   g_pylonCan;
-extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern void BatUpg_RxMsg(BmsCanMsg_t m);
 extern void maybe_SofarCan_RxCluster(BmsCanMsg_t m);
 
@@ -189,8 +188,8 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 			g_bms.perm.w &= ~4;
 		} else if (m.d0[0] == 3) {
 			now = (g_clockBcd[2] << 8) | (g_clockBcd[1] & 0xFF);   /* BCD hhmm */
-			g_forceChargeStart = g_forceChargeTimeEe.a;
-			g_forceChargeEnd = g_forceChargeTimeEe.b;
+			g_forceChargeStart = g_forceChargeTimeEe.start;
+			g_forceChargeEnd = g_forceChargeTimeEe.end;
 			if (((g_forceChargeEnd > g_forceChargeStart && now <= g_forceChargeEnd && now >= g_forceChargeStart) ||
 			     (g_forceChargeEnd < g_forceChargeStart && (now <= g_forceChargeEnd || now >= g_forceChargeStart))) &&
 			    g_forceChargeEn == SETTING_ON)

@@ -144,6 +144,9 @@ typedef union {
 /* a BCD date / time {sec, min, hour, wday, mday, month, year} as a struct, to copy it whole */
 typedef struct { uint8_t b[7]; } Clock7_t;
 
+/* g_runTime69 / 6D: run-time records, EEPROM 0x69 / 0x6D: f1 = record byte 0, hours = bytes 1..3 */
+typedef struct { uint8_t f0, f1; uint16_t f2; uint32_t hours; } RunTime_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* days per month (BCD); days per month [leap][month] */
 extern const uint8_t k_daysInMonth[2][13];   /* 0x59EB4 */
@@ -160,6 +163,8 @@ extern uint8_t g_clockBcd[7];   /* 0x2007C0A6 BCD clock {sec, min, hour, wday, m
 extern Clock7_t g_clockSaved;   /* 0x2007C0AD copy of the clock taken when the date editor opens */
 extern uint8_t likely_g_lastDateStamp[7];   /* 0x2007C0B4 BCD date / time of the last day roll-over, EEPROM 0x57 */
 extern RunClock_t g_runClock;   /* 0x2007C0C2 run clock (RunClock_t above) */
+extern RunTime_t g_runTime69;   /* 0x2007C0C8 run-time record, EEPROM 0x69 (hours < 24: the first day, country unlock) */
+extern RunTime_t g_runTime6D;   /* 0x2007C0D0 run-time record, EEPROM 0x6D */
 /* RTC type: 0 internal, 1 external chip; RTC chip type: 0 or 1 */
 extern uint8_t g_rtcType;   /* 0x2007C187 */
 

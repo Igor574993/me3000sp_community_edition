@@ -8,8 +8,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct { union { u16 val; u8 lo; } u; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
-extern TimingCfg_t g_timingCfg[6];
 
 #define BCD2BIN(x) (((x) & 0xF) + ((x) >> 4) * 10)
 
@@ -19,30 +17,30 @@ u16 maybe_TimingCfg_GetValue(u8 n)
 	int hi, lo;
 	switch (n) {
 	case 0:
-		hi = g_timingCfg[0].u.val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[0].u.lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[0].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[0].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 1:
-		hi = g_timingCfg[1].u.val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[1].u.lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[1].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[1].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 3:
-		hi = g_timingCfg[3].u.val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[3].u.lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[3].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[3].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 4:
-		hi = g_timingCfg[4].u.val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[4].u.lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[4].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[4].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 2:
-		r = g_timingCfg[2].u.val;
+		r = g_timingCfg[2].val;
 		break;
 	case 5:
-		r = g_timingCfg[5].u.val;
+		r = g_timingCfg[5].val;
 		break;
 	default:
 		break;

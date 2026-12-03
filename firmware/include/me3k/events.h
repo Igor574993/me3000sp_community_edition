@@ -114,6 +114,9 @@ int EventRec_Offset(uint8_t x);
 uint16_t YearRec_Addr(uint16_t v);
 uint16_t EventLogRec_Addr(uint16_t v);
 
+/* maybe_g_activeEvents: the active events */
+typedef struct { uint8_t b0; uint8_t count; } EvtCount_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* default BCD clock; default clock */
 extern const uint8_t k_defaultClock[7];   /* 0x5A324 */
@@ -289,6 +292,7 @@ extern uint8_t g_csvDayOpen;   /* 0x2007C355 */
 extern uint8_t g_csvMonthOpen;   /* 0x2007C356 */
 /* yearly energy CSV open; yearly file open */
 extern uint8_t g_csvYearOpen;   /* 0x2007C357 */
+extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 the number of active events */
 /* first record of the event ring (0..99) */
 extern uint8_t g_eventRingHead;   /* 0x2007C35C */
 extern uint8_t g_faultOutTimer;   /* 0x2007C35D */

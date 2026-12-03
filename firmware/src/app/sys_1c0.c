@@ -193,15 +193,13 @@ void Energy_ClearAll(void)
 	g_energyStatsAtStart.f = 0;
 }
 
-typedef struct { u8 a, b; u16 pad; u32 c; } Rec0d0_t;
-extern Rec0d0_t g_runTime6D;   /* 0x2007C0D0 */
 
 /* 0x1C408 */
 void RunTime_Clear(void)
 {
-	g_runTime6D.a = 0;
-	g_runTime6D.b = 0;
-	g_runTime6D.c = 0;
+	g_runTime6D.f0 = 0;
+	g_runTime6D.f1 = 0;
+	g_runTime6D.hours = 0;
 	RunTime_Save();
 }
 
@@ -215,15 +213,15 @@ void UserPassword_Default(void)
 /* 0x3A4EC - run time: seconds / minutes / counter */
 void RunTime_Tick(void)
 {
-	g_runTime6D.a++;
-	if (g_runTime6D.a == 60)
+	g_runTime6D.f0++;
+	if (g_runTime6D.f0 == 60)
 	{
-		g_runTime6D.a = 0;
-		g_runTime6D.b++;
-		if (g_runTime6D.b == 60)
+		g_runTime6D.f0 = 0;
+		g_runTime6D.f1++;
+		if (g_runTime6D.f1 == 60)
 		{
-			g_runTime6D.b = 0;
-			g_runTime6D.c++;
+			g_runTime6D.f1 = 0;
+			g_runTime6D.hours++;
 		}
 	}
 }
@@ -232,26 +230,25 @@ void RunTime_Tick(void)
 void RunTime_Save(void)
 {
 	u8 b[4];
-	b[0] = g_runTime6D.b;
-	b[1] = g_runTime6D.c;
-	b[2] = g_runTime6D.c >> 8;
-	b[3] = g_runTime6D.c >> 16;
+	b[0] = g_runTime6D.f1;
+	b[1] = g_runTime6D.hours;
+	b[2] = g_runTime6D.hours >> 8;
+	b[3] = g_runTime6D.hours >> 16;
 	Eeprom_Write(b, 0x6D, 4);
 	Eeprom_Write(b, 0x6D + 0x4000, 4);
 }
 /* 0x3AD20: clone of RunTime_Tick (tools/clonegen.py) */
-extern Rec0d0_t g_runTime69;   /* 0x2007C0C8 */
 void RunTime69_Tick(void)
 {
-	g_runTime69.a++;
-	if (g_runTime69.a == 60)
+	g_runTime69.f0++;
+	if (g_runTime69.f0 == 60)
 	{
-		g_runTime69.a = 0;
-		g_runTime69.b++;
-		if (g_runTime69.b == 60)
+		g_runTime69.f0 = 0;
+		g_runTime69.f1++;
+		if (g_runTime69.f1 == 60)
 		{
-			g_runTime69.b = 0;
-			g_runTime69.c++;
+			g_runTime69.f1 = 0;
+			g_runTime69.hours++;
 		}
 	}
 }
@@ -260,10 +257,10 @@ void RunTime69_Tick(void)
 void RunTime69_Save(void)
 {
 	u8 b[4];
-	b[0] = g_runTime69.b;
-	b[1] = g_runTime69.c;
-	b[2] = g_runTime69.c >> 8;
-	b[3] = g_runTime69.c >> 16;
+	b[0] = g_runTime69.f1;
+	b[1] = g_runTime69.hours;
+	b[2] = g_runTime69.hours >> 8;
+	b[3] = g_runTime69.hours >> 16;
 	Eeprom_Write(b, 0x69, 4);
 	Eeprom_Write(b, 0x69 + 0x4000, 4);
 }

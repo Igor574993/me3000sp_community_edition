@@ -11,7 +11,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u16 w[8]; } g_taskAlive;
 
 /* NOT 1:1 (Task10_Uart0): 3 bytes: the linkAct = 0 bit clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (registers swapped, same value stored to the same byte; the next instruction branches to the loop head, which overwrites r0 and r1 first) */
 void Task10_Uart0(void *pdata)
@@ -28,7 +27,7 @@ void Task10_Uart0(void *pdata)
 	while (1) {
 		OSSemPend(g_semTask10, tmo, &err);
 		OSSemSet(g_semTask10, 0, &err);
-		g_taskAlive.w[5]++;
+		g_taskAlive[5]++;
 		if (!(g_dspParam39.b[0] & 0x80)) {
 			g_uart0IdleCnt = 0;
 			Uart0_RxFrame();

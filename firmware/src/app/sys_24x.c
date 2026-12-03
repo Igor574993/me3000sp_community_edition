@@ -245,8 +245,6 @@ u8 ForceCharge_WindowLong(void)
 	}
 }
 
-typedef struct { u16 start; u16 f2; u16 end; } TimeWin_t;
-extern TimeWin_t g_forceChargeTimeEe;   /* 0x2007C26E */
 
 /* 0x24748 - force charge request (battery types 1 and 4) */
 void ForceCharge_Request(void)
@@ -306,8 +304,6 @@ typedef struct {
  * 29 SwOCPInstant, 30 BuckOCP, 31 AcRmsOCP; fa.b2 / b5 = 67 unrecoverBatOCP, 70
  * unrecoverOCPInstant. f46 = armFaults.byte. */
 #define g_st (*(Status14d6c_t *)&g_invStatus)
-typedef struct { u8 b0; u8 count; } EvtCount_t;
-extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
 
 /* 0x243D4 - event code raised (on) or cleared: event list, active list and SD log line */

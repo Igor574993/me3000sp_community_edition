@@ -24,13 +24,7 @@ void name(void) \
 	save(); \
 }
 
-typedef struct {
-	uint32_t baud;
-	u8 parity, dataBits, stopBits, _7;
-	u8 valid;                /* +8 0xA5 */
-} Rs485Cfg_t;
 
-extern Rs485Cfg_t g_rs485Cfg;
 
 
 

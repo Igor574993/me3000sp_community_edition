@@ -155,7 +155,6 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 
 
 
-extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and
  * status values refreshed first); above 0x1000 Modbus_Fn03_ReadRegsExt (not for 0x88 / broadcast) */
@@ -242,8 +241,8 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	else
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w & 0xFF5F;
 	g_mbInfoRegs[0x43] = g_runClock.b[3] + g_runClock.b[2] * 60;
-	g_mbInfoRegs[0x44] = g_runTime69.f4 >> 16;
-	g_mbInfoRegs[0x45] = (u16)g_runTime69.f4;
+	g_mbInfoRegs[0x44] = g_runTime69.hours >> 16;
+	g_mbInfoRegs[0x45] = (u16)g_runTime69.hours;
 	for (i = 0; i < cnt; i++) {
 		MemCopy16(t, &g_mbInfoRegs[reg - 0x200] + i, 2);
 		tx[i * 2 + 3] = t[1];

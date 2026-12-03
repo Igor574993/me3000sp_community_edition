@@ -92,8 +92,6 @@ void Ratio_Calc(Ratio_t *r, RatioIn_t q)
 	}
 }
 
-typedef struct { u16 val; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
-extern TimingCfg_t g_timingCfg[6];
 #ifndef __CC_ARM
 /* Community Edition: a window switched OFF in the Timing Mode menu counts as no window */
 #define CE_CHG_ON CE_Timing_ChgOn()

@@ -682,7 +682,7 @@ void ForceChargeTime_Back(void)
 }
 
 typedef union { u8 b[36]; u16 h[18]; } TouSlot_t;
-extern TouSlot_t g_touSchedule[4], g_touEditRec;   /* 0x10005F20 4 slots, the slot being edited */
+extern TouSlot_t g_touEditRec;   /* 0x10005F20 4 slots, the slot being edited */
 
 /* 0x29B08 - open the TOU slot editor on slot 0 (copied to g_touEditRec) */
 void TouEdit_Open(void)
@@ -750,8 +750,6 @@ void TouEdit_UpDown(void)
 		TouEdit_DrawPage(1);
 	}
 }
-typedef struct { u16 val; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
-extern TimingCfg_t g_timingCfg[6];
 
 #define TOU_DIGIT(k, c) \
 	if ((k) == g_menuSel) \
@@ -1178,7 +1176,6 @@ void Menu_BatBrand(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
-extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E force charge start / end, BCD hh:mm */
 extern const struct { const char *text[10]; u8 row, col; } k_fctLabels[2];   /* 0x623F8 */
 
 /* 0x318AC - Set ForceChargeTime: start / end hour and minute as four number fields */
@@ -1189,10 +1186,10 @@ void Menu_ForceChargeTime(void)
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
 	g_menuSel = 0;
-	g_forceChargeTime[0] = BcdToBin(g_forceChargeTimeEe.a >> 8);
-	g_forceChargeTime[1] = BcdToBin((u8)g_forceChargeTimeEe.a);
-	g_forceChargeTime[2] = BcdToBin(g_forceChargeTimeEe.b >> 8);
-	g_forceChargeTime[3] = BcdToBin((u8)g_forceChargeTimeEe.b);
+	g_forceChargeTime[0] = BcdToBin(g_forceChargeTimeEe.start >> 8);
+	g_forceChargeTime[1] = BcdToBin((u8)g_forceChargeTimeEe.start);
+	g_forceChargeTime[2] = BcdToBin(g_forceChargeTimeEe.end >> 8);
+	g_forceChargeTime[3] = BcdToBin((u8)g_forceChargeTimeEe.end);
 	LCD_Clear();
 	for (i = 1; i < 4; i++) {
 		g_numEdit.max = g_forceChargeTimeEdit[i].max;

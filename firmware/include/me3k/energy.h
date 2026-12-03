@@ -370,6 +370,20 @@ typedef struct {
 	uint8_t valid;                                  /* +0x50 */
 } PccCfg_t;
 
+/* g_forceChargeTimeEe: the forced-charge time window as saved */
+typedef struct { uint16_t start; uint16_t f2; uint16_t end; } ForceChargeTime_t;
+/* g_timingCfg: one field of the timing mode editor (value, kind, screen position) */
+typedef struct {
+	union { uint16_t val; uint8_t lo; };
+	uint8_t kind, row, col, r5;
+} TimingCfg_t;
+/* g_touSchedule: a time-of-use record, EEPROM 0x1200 + 36n */
+typedef union {
+	uint8_t b[36];
+	uint16_t h[18];   /* [11..17]: the days of the week (1 by default) */
+	uint16_t en;      /* = h[0], nonzero: the record is in use */
+} TouSchedule_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
 extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
@@ -404,6 +418,7 @@ extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t abov
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
 extern EnergyRec_t g_energyStats[5];   /* 0x10005204 energy statistics: [0] today, [1] week, [2] month, [3] year, [4] lifetime */
 extern uint32_t maybe_g_energyPending[8];   /* 0x100052CC energy values not yet saved */
+extern TouSchedule_t g_touSchedule[4];   /* 0x10005E90 time-of-use records */
 /* u16 PF Time Setting 0..1000 (CEI 0-21 autotest menu), EEPROM 0x3B */
 extern uint16_t g_pfTime;   /* 0x2007C064 */
 /* u8 QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D */
@@ -484,6 +499,8 @@ extern uint16_t g_forceChargeTime[4];   /* 0x2007C234 */
 extern uint16_t g_forceChargeStart;   /* 0x2007C23C */
 /* force charge end (BCD hhmm) */
 extern uint16_t g_forceChargeEnd;   /* 0x2007C23E */
+extern TimingCfg_t g_timingCfg[6];   /* 0x2007C24A the timing mode fields */
+extern ForceChargeTime_t g_forceChargeTimeEe;   /* 0x2007C26E the forced-charge window as saved */
 extern PassiveCtrl_t g_passive;   /* 0x2007C278 passive mode (PassiveCtrl_t above; docs/passive_commands.md) */
 /* int16 from cmd 0x104 (< 9999 or 0xFFFF) */
 extern uint16_t g_cmd104Value;   /* 0x2007C280 */

@@ -11,6 +11,7 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/clock.h"
 #define u8 uint8_t
 
 
@@ -245,7 +246,6 @@ void Menu_UpDownWrap(void)
 	LCD_Clear();
 	Home_Draw();
 }
-extern struct { u8 b0; u8 count; } maybe_g_activeEvents;   /* 0x2007C358 */
 
 /* 0x2627C - event list pages: 8 events per page */
 void EventList_Pages(void)
@@ -516,7 +516,6 @@ void Menu_BackToMain(void)
 	LCD_Clear();
 	Menu_Main();
 }
-extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 
 /* 0x33718 - Set Country (only in the first 24 h of operation, or when unlocked) */
 void Menu_SetCountryLocked(void)
@@ -525,7 +524,7 @@ void Menu_SetCountryLocked(void)
 	NAV_PUSH_SEL();
 	g_menuLast = 0;
 	LCD_Clear();
-	if (g_runTime69.f4 < 24 || g_stateFlags.b4.countryUnlock)
+	if (g_runTime69.hours < 24 || g_stateFlags.b4.countryUnlock)
 	{
 		LCD_DrawText(0, 0, g_txtSetCountry[0][g_language], 0);
 		g_menu[0].back = Menu_BackToSettings2;

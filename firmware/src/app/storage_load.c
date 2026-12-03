@@ -7,39 +7,40 @@
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
+#include "me3k/as_built.h"
+/* g_forceChargeTimeEe (me3k/energy.h) as two 4-byte entries: [0] start, [1] end, each loaded and
+ * checked the same way */
+typedef struct { union { uint16_t val; uint8_t lo; }; uint16_t pad; } FcTimeEntry_t;
+ME3K_AS_BUILT_DATA(FcTimeEntry_t, g_forceChargeTimeEntry[2], g_forceChargeTimeEe);   /* see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct { union { u16 val; u8 lo; } u; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
-extern TimingCfg_t g_timingCfg[6];
-extern struct { union { u16 val; u8 lo; } u; u16 pad; } g_forceChargeTimeEe[2];   /* 0x2007C26E ForceCharge start / end */
-extern union { u8 b[36]; u16 h[18]; } g_touSchedule[4];
 
 #define TCFG_SAVE(i) \
 	Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2); \
 	Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2 + 0x4000, 2)
 #define TCFG_CHECK(i) \
 	if (i % 3 == 2) { \
-		if (g_timingCfg[i].u.val > 3000) { \
-			g_timingCfg[i].u.val = 3000; \
+		if (g_timingCfg[i].val > 3000) { \
+			g_timingCfg[i].val = 3000; \
 			TCFG_SAVE(i); \
 		} \
 	} else { \
-		hi = g_timingCfg[i].u.val >> 8; \
-		lo = g_timingCfg[i].u.lo; \
+		hi = g_timingCfg[i].val >> 8; \
+		lo = g_timingCfg[i].lo; \
 		if (hi > 0x23 || lo > 0x59 || (hi > 0x19 && hi < 0x20)) { \
-			g_timingCfg[i].u.val = 0x1030; \
+			g_timingCfg[i].val = 0x1030; \
 			TCFG_SAVE(i); \
 		} \
 	}
 #define FC_RESET() \
-	g_forceChargeTimeEe[0].u.val = 0; \
-	g_forceChargeTimeEe[1].u.val = 0x800; \
-	Eeprom_Write(&g_forceChargeTimeEe[0], 0x2020, 2); \
-	Eeprom_Write(&g_forceChargeTimeEe[0], 0x6020, 2); \
-	Eeprom_Write(&g_forceChargeTimeEe[1], 0x2022, 2); \
-	Eeprom_Write(&g_forceChargeTimeEe[1], 0x6022, 2)
+	g_forceChargeTimeEntry[0].val = 0; \
+	g_forceChargeTimeEntry[1].val = 0x800; \
+	Eeprom_Write(&g_forceChargeTimeEntry[0], 0x2020, 2); \
+	Eeprom_Write(&g_forceChargeTimeEntry[0], 0x6020, 2); \
+	Eeprom_Write(&g_forceChargeTimeEntry[1], 0x2022, 2); \
+	Eeprom_Write(&g_forceChargeTimeEntry[1], 0x6022, 2)
 
 /* NO BIN MATCH, SAME EFFECT (likely_StorageCfg_Load): temp register of the 0x2010 constant in the timing-table addresses (original r3, here r2); 8 bytes shorter */
 void likely_StorageCfg_Load(void)
@@ -63,18 +64,18 @@ void likely_StorageCfg_Load(void)
 		}
 	}
 	for (i = 0; i < 2; i++) {
-		if (Eeprom_Read(&g_forceChargeTimeEe[i], 0x2020 + i * 2, 2)) {
-			if (Eeprom_Read(&g_forceChargeTimeEe[i], 0x2020 + i * 2 + 0x4000, 2)) {
-				hi = g_forceChargeTimeEe[i].u.val >> 8;
-				lo = g_forceChargeTimeEe[i].u.lo;
+		if (Eeprom_Read(&g_forceChargeTimeEntry[i], 0x2020 + i * 2, 2)) {
+			if (Eeprom_Read(&g_forceChargeTimeEntry[i], 0x2020 + i * 2 + 0x4000, 2)) {
+				hi = g_forceChargeTimeEntry[i].val >> 8;
+				lo = g_forceChargeTimeEntry[i].lo;
 				if (hi > 0x23 || lo > 0x59) {
 					FC_RESET();
 					break;
 				}
 			}
 		} else {
-			hi = g_forceChargeTimeEe[i].u.val >> 8;
-			lo = g_forceChargeTimeEe[i].u.lo;
+			hi = g_forceChargeTimeEntry[i].val >> 8;
+			lo = g_forceChargeTimeEntry[i].lo;
 			if (hi > 0x23 || lo > 0x59) {
 				FC_RESET();
 				break;

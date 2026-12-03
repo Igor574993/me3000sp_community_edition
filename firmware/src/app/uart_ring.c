@@ -235,7 +235,6 @@ void UART3_IntReceive(void)
 	LPC_GPIO2->FIOCLR |= 1 << 13; \
 	NVIC_SetPriorityEnable(UART3_IRQn, 0x12);
 
-extern UART_CFG_Type g_rs485Cfg;   /* baud, parity, data bits, stop bits from the settings */
 
 /* 0x4E9C4 - UART3 (RS485) with the configured line settings */
 void Uart3_SetupFromSettings(void)
@@ -244,10 +243,10 @@ void Uart3_SetupFromSettings(void)
 	UART_FIFO_CFG_Type UARTFIFOConfigStruct;
 	uint32_t i;
 
-	UARTConfigStruct.Baud_rate = g_rs485Cfg.Baud_rate;
-	UARTConfigStruct.Databits = g_rs485Cfg.Databits;
-	UARTConfigStruct.Parity = g_rs485Cfg.Parity;
-	UARTConfigStruct.Stopbits = g_rs485Cfg.Stopbits;
+	UARTConfigStruct.Baud_rate = g_rs485Cfg.baud;
+	UARTConfigStruct.Databits = g_rs485Cfg.dataBits;
+	UARTConfigStruct.Parity = g_rs485Cfg.parity;
+	UARTConfigStruct.Stopbits = g_rs485Cfg.stopBits;
 	UART3_SETUP_TAIL()
 }
 

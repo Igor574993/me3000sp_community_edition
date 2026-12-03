@@ -29,7 +29,6 @@ extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 			(q).count++; \
 	} while (0)
 
-extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 
 u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
@@ -313,13 +312,13 @@ u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 		if ((val >> 8) > 23 || (u8)val > 59)
 			r = 3;
 		else
-			g_forceChargeTimeEe.a = val;
+			g_forceChargeTimeEe.start = val;
 		break;
 	case 0x1263:
 		if ((val >> 8) > 23 || (u8)val > 59)
 			r = 3;
 		else
-			g_forceChargeTimeEe.b = val;
+			g_forceChargeTimeEe.end = val;
 		break;
 	case 0x1600:
 		cmd.cmd = reg;

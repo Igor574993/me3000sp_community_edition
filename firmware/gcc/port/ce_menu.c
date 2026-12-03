@@ -1235,8 +1235,6 @@ static void CE_Prot_Save(void)
  * copy 0x2010 = 22:55, backup copy 0x6010 = 22:50, everything else unchanged.
  * The firmware always writes both copies, so a main copy whose minutes are 0x55 while the
  * backup has the same hour and other valid minutes is this overwrite: take the backup. */
-typedef struct { uint16_t val; uint8_t kind, row, col, pad; } CeTimingEntry_t;
-extern CeTimingEntry_t g_timingCfg[6];
 
 static void CE_Timing_RepairAfterUpdate(void)
 {
@@ -2325,7 +2323,7 @@ static int CE_BcdTimeBad(uint16_t hhmm)
  *   bit 1 discharge; every byte valid BCD). No record: both ON, as in the original. */
 #define CE_TMON_ADDR 0x3E40
 
-/* g_timingCfg (CeTimingEntry_t, declared above): start, end, power of charge; the same of discharge */
+/* g_timingCfg (TimingCfg_t, declared above): start, end, power of charge; the same of discharge */
 
 static uint8_t s_tmOn = 3;                   /* bit 0 charge window ON, bit 1 discharge window ON */
 static uint16_t s_tmEdit[6];                 /* the values being edited (times BCD hh << 8 | mm, power W) */

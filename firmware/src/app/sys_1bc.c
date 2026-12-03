@@ -65,11 +65,6 @@ u8 Bcd_AnyInvalid(const u8 *p, u16 n)
 #endif
 }
 
-typedef struct {
-	u16 start;
-	u8 rest[34];
-} TouRec_t;
-extern TouRec_t g_touSchedule[4];
 
 /* 0x1BD48 */
 u8 WorkMode_Allowed(u8 mode)
@@ -84,7 +79,7 @@ u8 WorkMode_Allowed(u8 mode)
 		r = 1;
 		for (i = 0; i < 4; i++)
 		{
-			if (g_touSchedule[i].start != 0)
+			if (g_touSchedule[i].en != 0)
 				r = 0;
 		}
 	}

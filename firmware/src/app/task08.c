@@ -24,7 +24,6 @@
 #define u32 uint32_t
 
 
-extern struct { u16 w[8]; } g_taskAlive;
 extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
 
 
@@ -41,7 +40,7 @@ void Task08_Supervisor(void *pdata)
 	tmo = 150;
 	while (1) {
 		OSSemPend(g_semTask08, tmo, &err);
-		g_taskAlive.w[2]++;
+		g_taskAlive[2]++;
 		OSSemPost(g_semTask11);
 		if (g_productSN[0] == 'T')
 			g_oemTrina = 1;

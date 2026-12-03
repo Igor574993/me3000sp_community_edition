@@ -286,7 +286,6 @@ void BinToBcd16(void *dst, const void *src)   /* both point to a u16 */
 	*(u16 *)dst = r.h;
 }
 
-extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 
 /* 0x3FFCC - u16 at EEPROM 0x2E (mirror 0x402E): <= 500 or 0xAAAA (both unreadable -> 0xAAAA) */
 void Ee_Load2E(void)
@@ -335,12 +334,12 @@ u8 ForceChargeTime_Save(void)
 {
 	u8 r = 0;
 	if (ForceCharge_WindowLong()) {
-		g_forceChargeTimeEe.a = g_forceChargeStart;
-		g_forceChargeTimeEe.b = g_forceChargeEnd;
-		Eeprom_Write(&g_forceChargeTimeEe.a, 0x2020, 2);
-		Eeprom_Write(&g_forceChargeTimeEe.a, 0x6020, 2);
-		Eeprom_Write(&g_forceChargeTimeEe.b, 0x2022, 2);
-		Eeprom_Write(&g_forceChargeTimeEe.b, 0x6022, 2);
+		g_forceChargeTimeEe.start = g_forceChargeStart;
+		g_forceChargeTimeEe.end = g_forceChargeEnd;
+		Eeprom_Write(&g_forceChargeTimeEe.start, 0x2020, 2);
+		Eeprom_Write(&g_forceChargeTimeEe.start, 0x6020, 2);
+		Eeprom_Write(&g_forceChargeTimeEe.end, 0x2022, 2);
+		Eeprom_Write(&g_forceChargeTimeEe.end, 0x6022, 2);
 	} else {
 		r = 1;
 	}
@@ -626,18 +625,17 @@ void likely_Energy_LoadYearly(void)
 	}
 }
 
-extern u8 g_rs485Cfg[12];
 
 /* 0x40CA8 - RS485 settings, EEPROM 0x1380 (mirror 0x5380): valid marker 0xA5 at [8] and a
  * known baud rate */
 void Rs485Cfg_Load(void)
 {
-	Eeprom_Read(g_rs485Cfg, 0x1380, 12);
-	if (g_rs485Cfg[8] != 0xA5 || (*(u32 *)g_rs485Cfg != 9600 && *(u32 *)g_rs485Cfg != 19200
-	    && *(u32 *)g_rs485Cfg != 38400 && *(u32 *)g_rs485Cfg != 57600 && *(u32 *)g_rs485Cfg != 115200)) {
-		Eeprom_Read(g_rs485Cfg, 0x5380, 12);
-		if (g_rs485Cfg[8] != 0xA5 || (*(u32 *)g_rs485Cfg != 9600 && *(u32 *)g_rs485Cfg != 19200
-		    && *(u32 *)g_rs485Cfg != 38400 && *(u32 *)g_rs485Cfg != 57600 && *(u32 *)g_rs485Cfg != 115200))
+	Eeprom_Read(&g_rs485Cfg, 0x1380, 12);
+	if (g_rs485Cfg.valid != 0xA5 || (g_rs485Cfg.baud != 9600 && g_rs485Cfg.baud != 19200
+	    && g_rs485Cfg.baud != 38400 && g_rs485Cfg.baud != 57600 && g_rs485Cfg.baud != 115200)) {
+		Eeprom_Read(&g_rs485Cfg, 0x5380, 12);
+		if (g_rs485Cfg.valid != 0xA5 || (g_rs485Cfg.baud != 9600 && g_rs485Cfg.baud != 19200
+		    && g_rs485Cfg.baud != 38400 && g_rs485Cfg.baud != 57600 && g_rs485Cfg.baud != 115200))
 			Ee33_DefaultAll();
 	}
 }

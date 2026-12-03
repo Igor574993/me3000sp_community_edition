@@ -19,7 +19,6 @@ ME3K_AS_BUILT_DATA(uint16_t, g_energyStatsU16[5][20], g_energyStats);   /* g_ene
 
 extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
 extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
-extern struct { u16 w[11]; u16 days[7]; } g_touSchedule[4];   /* +0x16: days[7] (all 1 by default) */
 
 /* NO BIN MATCH, SAME EFFECT (maybe_TestValues_Load): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
 void maybe_TestValues_Load(void)
@@ -90,21 +89,21 @@ void maybe_TestValues_Load(void)
 	g_sysFlags.b1.bmsCommOk = 0;
 	MemFill(g_touSchedule, 0, 0x90);
 	for (i = 0; i < 4; i++) {
-		g_touSchedule[i].w[1] = 1;
-		g_touSchedule[i].w[3] = 5;
-		g_touSchedule[i].w[5] = 100;
-		g_touSchedule[i].w[6] = 2500;
-		g_touSchedule[i].w[7] = 0;
-		g_touSchedule[i].w[8] = 1;
-		g_touSchedule[i].w[9] = 11;
-		g_touSchedule[i].w[10] = 31;
-		g_touSchedule[i].days[0] = 1;
-		g_touSchedule[i].days[1] = 1;
-		g_touSchedule[i].days[2] = 1;
-		g_touSchedule[i].days[3] = 1;
-		g_touSchedule[i].days[4] = 1;
-		g_touSchedule[i].days[5] = 1;
-		g_touSchedule[i].days[6] = 1;
+		g_touSchedule[i].h[1] = 1;
+		g_touSchedule[i].h[3] = 5;
+		g_touSchedule[i].h[5] = 100;
+		g_touSchedule[i].h[6] = 2500;
+		g_touSchedule[i].h[7] = 0;
+		g_touSchedule[i].h[8] = 1;
+		g_touSchedule[i].h[9] = 11;
+		g_touSchedule[i].h[10] = 31;
+		g_touSchedule[i].h[11] = 1;
+		g_touSchedule[i].h[12] = 1;
+		g_touSchedule[i].h[13] = 1;
+		g_touSchedule[i].h[14] = 1;
+		g_touSchedule[i].h[15] = 1;
+		g_touSchedule[i].h[16] = 1;
+		g_touSchedule[i].h[17] = 1;
 	}
 }
 

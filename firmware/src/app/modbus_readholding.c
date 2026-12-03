@@ -12,7 +12,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 
 u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 {
@@ -172,10 +171,10 @@ u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 		*val = g_forceChargeEn;
 		break;
 	case 0x1262:
-		*val = g_forceChargeTimeEe.a;
+		*val = g_forceChargeTimeEe.start;
 		break;
 	case 0x1263:
-		*val = g_forceChargeTimeEe.b;
+		*val = g_forceChargeTimeEe.end;
 		break;
 	case 0x1264:
 		*val = g_lcdPanelType;

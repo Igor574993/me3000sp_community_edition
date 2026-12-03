@@ -21,7 +21,6 @@
 typedef struct { u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
 #define B(sym, off, n) (((Bits8_t *)((u8 *)&(sym) + (off)))->b##n)
 
-extern struct { u8 b0, idx; } maybe_g_activeEvents;   /* 0x2007C358 */
 extern struct { u8 list[50]; } g_activeEventCodes;   /* 0x1000147C */
 extern struct { u16 a[4]; u16 alarm[8]; } g_mbReg0239_HSTemp;
 extern struct { u16 alarm[8]; } g_mbReg0239_HSTemp_8;
@@ -47,7 +46,7 @@ int code;
 	code = 0;
 #endif
 	cnt = 0;
-	maybe_g_activeEvents.idx = 0;
+	maybe_g_activeEvents.count = 0;
 	g_stateFlags.b4.f3 = 0;
 	MemFill(g_activeEventCodes.list, 0xAA, 50);
 	if (B(g_invStatus, 0x46, 7)) {
@@ -57,9 +56,9 @@ int code;
 				if (!Event_Log(code))
 					cnt++;
 			}
-			g_activeEventCodes.list[maybe_g_activeEvents.idx] = code;
-			if (maybe_g_activeEvents.idx < 49)
-				maybe_g_activeEvents.idx++;
+			g_activeEventCodes.list[maybe_g_activeEvents.count] = code;
+			if (maybe_g_activeEvents.count < 49)
+				maybe_g_activeEvents.count++;
 		}
 		if (Code_InList(code))
 			g_stateFlags.b4.f3 = 1;

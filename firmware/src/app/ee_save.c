@@ -56,7 +56,6 @@ void name(void) \
 }
 
 
-extern u8 g_rs485Cfg[12];   /* 0x2007C0A3 */
 
 EE_SAVE(Ee_Save13A0, maybe_g_forceChargeState, 0x13A0, 6)
 EE_SAVE16U(CtCalib_Save, *(const uint16_t *)&g_ctCalib, 0x13B1)   /* the word as it is saved */

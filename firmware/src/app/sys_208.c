@@ -14,7 +14,6 @@ ME3K_AS_BUILT(uint8_t, EventRec_Offset_u8, EventRec_Offset, (uint8_t x));   /* d
 #define u16 uint16_t
 
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
-extern u8 maybe_g_activeEvents[];   /* 0x2007C358 */
 
 void ActiveEvents_Collect(void)
 {
@@ -25,14 +24,14 @@ void ActiveEvents_Collect(void)
 	u8 j;
 
 	OSMutexPend(g_mtx3, 0, &err);
-	for (i = 0; i < maybe_g_activeEvents[1]; i++) {
+	for (i = 0; i < maybe_g_activeEvents.count; i++) {
 		if (g_activeEventCodes[i] > 0 && g_activeEventCodes[i] < 0xAA) {
 			for (j = 0; j < 100; j++) {
 				idx = EventRec_Offset_u8(j);
 				if (g_eventRecs[idx] == g_activeEventCodes[i]) {
 					MemCopy16(g_activeEventRecs[n], &g_eventRecs[idx], 8);
 					n++;
-					if (maybe_g_activeEvents[1] == n) {
+					if (maybe_g_activeEvents.count == n) {
 						OSMutexPost(g_mtx3);
 						return;
 					}

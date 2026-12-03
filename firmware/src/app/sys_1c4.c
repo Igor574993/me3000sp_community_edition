@@ -99,15 +99,13 @@ void Energy_ClearYear(void)
 	Eeprom_Write(buf, 0x10E + 0x4000, 0x30);
 }
 
-typedef struct { u8 a, b; u16 pad; u32 c; } Rec8_t;
-extern Rec8_t g_runTime69;   /* 0x2007C0C8 */
 
 /* 0x1C57C */
 void RunTime69_Clear(void)
 {
-	g_runTime69.a = 0;
-	g_runTime69.b = 0;
-	g_runTime69.c = 0;
+	g_runTime69.f0 = 0;
+	g_runTime69.f1 = 0;
+	g_runTime69.hours = 0;
 	RunTime69_Save();
 }
 

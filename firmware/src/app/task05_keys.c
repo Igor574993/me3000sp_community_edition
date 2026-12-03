@@ -11,7 +11,6 @@
 #include "me3k/os.h"
 
 
-extern uint16_t  g_taskAlive[];    /* 0x10001668 */
 
 /* 0x0003810C */
 void Task05_Keys(void *pdata)

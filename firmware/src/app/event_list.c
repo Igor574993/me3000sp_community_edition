@@ -15,8 +15,6 @@
 
 
 
-typedef struct { u8 b0; u8 count; } EvtCount_t;
-extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
 
 
 /* 0x1E084 - event list with trigger time (g_eventListView == 0) or event text */

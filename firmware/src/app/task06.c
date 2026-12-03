@@ -24,7 +24,6 @@
 #define u32 uint32_t
 
 
-extern struct { u16 w[8]; } g_taskAlive;
 
 typedef struct {
 	volatile u32 FIODIR; u32 r0[3];
@@ -96,7 +95,7 @@ void Task06_InternalLink(void *pdata)
 		OSSemPend(g_semTask06, tmo, &err);
 		OSSemSet(g_semTask06, 0, &err2);
 		OSMutexPend(g_mtx1, 0, &err3);
-		g_taskAlive.w[1]++;
+		g_taskAlive[1]++;
 		if (g_fwUpdatePending) {
 			int r;
 			while (1) {

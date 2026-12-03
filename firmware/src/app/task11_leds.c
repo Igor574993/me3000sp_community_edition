@@ -14,7 +14,6 @@
 
 
 
-extern uint16_t         g_taskAlive[];   /* 0x10001668: one counter per task */
 
 #define LED_OFF    1
 #define LED_BLINK  2

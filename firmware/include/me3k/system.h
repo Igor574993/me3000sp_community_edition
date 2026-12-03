@@ -179,6 +179,7 @@ extern uint8_t g_ledMode2;   /* 0x10000011 */
 extern uint8_t g_unk_10000424;   /* 0x10000424 */
 /* "AM" seen once (AMASS) */
 extern uint8_t g_unk_10000425;   /* 0x10000425 */
+extern uint16_t g_taskAlive[8];   /* 0x10001668 alive counters of the tasks */
 /* ADC channels 0,1,2,3,5 in mV */
 extern uint32_t g_adcMv[5];   /* 0x10005F68 */
 /* CMSIS system_LPC17xx.c core clock (Hz) */

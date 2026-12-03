@@ -59,7 +59,6 @@ void SoftClock_Tick(void)
 	}
 }
 
-extern u16 g_taskAlive[];
 
 /* 0x38C04 - Task09: woken every second by the soft clock; runs the per-second jobs and the
  * minute / hour / day / week / month / year roll-overs (date counting, energy statistics) */

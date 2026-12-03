@@ -42,7 +42,6 @@ void EnergyMode_Run(void)
 	}
 }
 
-extern struct { u16 w[8]; } g_taskAlive;
 
 /* 0x38724 */
 void Task07_Rs485(void *pdata)
@@ -60,7 +59,7 @@ void Task07_Rs485(void *pdata)
 	while (1) {
 		OSSemPend(g_semTask07, tmo, &err);
 		OSSemSet(g_semTask07, 0, &err);
-		g_taskAlive.w[4]++;
+		g_taskAlive[4]++;
 		if (g_meterCtrl == SETTING_OFF)   /* no external meter: the port is the Modbus slave (AntiReflux_Load) */
 			Rs485_RxFrame();
 		if (g_keyPinsAlt == 1)
