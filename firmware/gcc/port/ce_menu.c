@@ -34,6 +34,10 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/clock.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
+ * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
 #define MAIN_LINES_ORIG 5
 
@@ -2325,8 +2329,6 @@ static int CE_BcdTimeBad(uint16_t hhmm)
 #define CE_TMON_ADDR 0x3E40
 
 /* g_timingCfg (CeTimingEntry_t, declared above): start, end, power of charge; the same of discharge */
-extern uint8_t g_touEditDigits[24];          /* the original editor's digits: WorkMode_Set(2) reads them */
-extern uint8_t g_clockBcd[8];                /* sec min hour ... (BCD) */
 
 static uint8_t s_tmOn = 3;                   /* bit 0 charge window ON, bit 1 discharge window ON */
 static uint16_t s_tmEdit[6];                 /* the values being edited (times BCD hh << 8 | mm, power W) */
@@ -2788,17 +2790,17 @@ static int CE_Tm_Activate(void)
 
 		if (i % 3 == 2)
 		{
-			g_touEditDigits[i * 4] = (uint8_t)(v % 10000 / 1000);
-			g_touEditDigits[i * 4 + 1] = (uint8_t)(v % 1000 / 100);
-			g_touEditDigits[i * 4 + 2] = (uint8_t)(v % 100 / 10);
-			g_touEditDigits[i * 4 + 3] = (uint8_t)(v % 10);
+			g_touEditDigitsU8[i * 4] = (uint8_t)(v % 10000 / 1000);
+			g_touEditDigitsU8[i * 4 + 1] = (uint8_t)(v % 1000 / 100);
+			g_touEditDigitsU8[i * 4 + 2] = (uint8_t)(v % 100 / 10);
+			g_touEditDigitsU8[i * 4 + 3] = (uint8_t)(v % 10);
 		}
 		else
 		{
-			g_touEditDigits[i * 4] = (uint8_t)((v >> 12) & 0x0F);
-			g_touEditDigits[i * 4 + 1] = (uint8_t)((v >> 8) & 0x0F);
-			g_touEditDigits[i * 4 + 2] = (uint8_t)((v >> 4) & 0x0F);
-			g_touEditDigits[i * 4 + 3] = (uint8_t)(v & 0x0F);
+			g_touEditDigitsU8[i * 4] = (uint8_t)((v >> 12) & 0x0F);
+			g_touEditDigitsU8[i * 4 + 1] = (uint8_t)((v >> 8) & 0x0F);
+			g_touEditDigitsU8[i * 4 + 2] = (uint8_t)((v >> 4) & 0x0F);
+			g_touEditDigitsU8[i * 4 + 3] = (uint8_t)(v & 0x0F);
 		}
 	}
 	return WorkMode_Set(WORKMODE_TIMING) == 0;
@@ -2865,7 +2867,6 @@ void CE_TimingMenu_Open(void)
 
 /* ---- Build Information ---- */
 
-extern const uint8_t k_fwVersion[4];         /* "V360": the vendor version this is built from */
 
 /* "V360" -> "V3.60"; anything that is not such a text -> "--" (no answer from the DSP yet) */
 static char *CE_VerText(char *p, const uint8_t *v)
@@ -3189,7 +3190,6 @@ typedef struct
 	uint8_t len;
 } CanSeen_t;
 
-extern volatile uint32_t g_canErrCount;      /* controller resets after bus errors */
 
 static volatile CanSeen_t s_can[CAN_IDS];
 static volatile uint8_t s_canN, s_canMore;
@@ -3337,7 +3337,7 @@ static void CE_Can_Draw(void)
 	p = CE_Dec(line, n, 0);
 	p = CE_Str(p, s_canMore ? "+ IDs " : " IDs ");
 	p = CE_Str(CE_Dec(p, (int32_t)((OSTime - s_canStart) / 100), 0), "s err ");
-	p = CE_Dec(p, (int32_t)(g_canErrCount - s_canErr0), 0);
+	p = CE_Dec(p, (int32_t)(*(volatile uint32_t *)&g_canErrCount - s_canErr0), 0);
 	p = CE_Pad(line, p, 20);                 /* the font has no '/' */
 	*p++ = (char)('1' + g_menuSel);
 	p = CE_Str(p, " of ");
@@ -3406,7 +3406,7 @@ static void CE_Can_Show(void)
 	s_canN = s_canMore = 0;
 	s_canSave = 0;
 	s_canStart = OSTime;
-	s_canErr0 = g_canErrCount;
+	s_canErr0 = *(volatile uint32_t *)&g_canErrCount;
 	g_menuTimeout = CAN_OPEN_TICKS;
 	LCD_Clear();
 	__asm volatile ("" ::: "memory");        /* the list is empty before the interrupt sees the screen */

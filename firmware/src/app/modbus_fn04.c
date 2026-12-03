@@ -9,6 +9,7 @@
 #include "me3k/energy.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/clock.h"
 #define u8  uint8_t
 #define u16 uint16_t
 
@@ -158,7 +159,6 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 extern uint32_t g_energyStats[];
 extern u16 g_mbInfoRegs[];
 extern u16 g_dspParam39;   /* 0x2007C18C */
-extern u8 g_runClock[4];
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and
@@ -245,7 +245,7 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w;
 	else
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w & 0xFF5F;
-	g_mbInfoRegs[0x43] = g_runClock[3] + g_runClock[2] * 60;
+	g_mbInfoRegs[0x43] = g_runClock.b[3] + g_runClock.b[2] * 60;
 	g_mbInfoRegs[0x44] = g_runTime69.f4 >> 16;
 	g_mbInfoRegs[0x45] = (u16)g_runTime69.f4;
 	for (i = 0; i < cnt; i++) {

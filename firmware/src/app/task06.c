@@ -37,7 +37,6 @@ extern struct { u8 depth; u8 sel[10]; } g_navSel;
 extern struct { u8 depth; Fn_t scr[10]; } g_navScr;
 extern struct { u16 w[8]; } g_taskAlive;
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
-extern u8 g_fwUpdatePending;                  /* 0x2007E15C firmware update pending */
 
 typedef struct {
 	volatile u32 FIODIR; u32 r0[3];

@@ -26,8 +26,6 @@ extern int f_stat(const char *path, FILINFO_t *fno);
 extern int f_mkdir(const char *path);
 extern FIL_t g_logFile;
 extern FILINFO_t g_fileStat;   /* 0x2007EBA8 */
-extern char g_csvLine[];   /* 0x2007E878 */
-extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 
 int AutotestCsv_Append(void)
 {

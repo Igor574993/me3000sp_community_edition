@@ -70,7 +70,6 @@ void DateEdit_Draw(void)
 			LCD_PutGlyph(i, row, g[i]);
 	}
 }
-extern u8 g_clockBcd[14];   /* 0x2007C0A6 BCD clock sec, min, hour, wday, day, month, year; +7 saved copy */
 typedef struct { u8 b[7]; } Clock7_t;
 extern Clock7_t g_clockSaved;      /* 0x2007C0AD */
 

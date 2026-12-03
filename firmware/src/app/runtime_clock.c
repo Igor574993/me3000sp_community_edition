@@ -4,17 +4,6 @@
 #include <stdint.h>
 #include "me3k/clock.h"
 
-typedef struct
-{
-	uint8_t unk0;       /* +0 - not yet identified */
-	uint8_t unk1;       /* +1 - not yet identified */
-	uint8_t hours;      /* +2 */
-	uint8_t minutes;    /* +3 */
-	uint8_t seconds;    /* +4 */
-} RunClock_t;
-
-extern RunClock_t g_runClock;   /* 0x2007C0C2 */
-
 /* 0x0003AD9C - called once per second. */
 void RunClock_TickSecond(void)
 {

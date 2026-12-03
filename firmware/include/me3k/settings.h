@@ -145,9 +145,12 @@ uint16_t EeRec1082_Addr(uint16_t v);
 uint16_t EeRec10C3_Addr(uint16_t v);
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+extern const uint8_t k_defaultUserPassword[4];   /* 0x62213 default user password */
+extern uint8_t g_productSN[];   /* 0x10000EB8 product serial number, 14 characters, EEPROM 0x0008 (+0x4008) */
 /* country setting unlocked for this many minutes (1440 after "Function To Set Country"); EEPROM
  * 0x71 */
 extern uint16_t g_countryUnlockMin;   /* 0x2007C0D8 */
+extern uint8_t g_userPassword[4];   /* 0x2007C0DB user password, 4 digits, EEPROM 0x23 (+0x4023) */
 /* 4 digits for access level 2, set at start-up by FUN_00034674 */
 extern uint8_t g_password2[4];   /* 0x2007C0DF */
 /* 4 digits for access level 3, set at start-up by FUN_00034674 */

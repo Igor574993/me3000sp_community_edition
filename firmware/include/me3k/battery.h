@@ -182,6 +182,7 @@ extern uint8_t g_bmsCapChangePending;   /* 0x10000406 */
 extern uint8_t g_batTypeChangeReq;   /* 0x10000407 */
 /* requested battery type (u16) */
 extern uint16_t g_batTypeRequested;   /* 0x10000408 */
+extern char g_bmsMfrName[9];   /* 0x1000040A manufacturer name from CAN frame 0x35E (8 characters and a 0) */
 /* sub index of the CAN poll burst */
 extern uint8_t g_batCanSubIdx;   /* 0x10000414 */
 /* CAN request id of the poll burst (0x605 / 0x705) */
@@ -226,6 +227,7 @@ extern uint8_t g_bmsUseCan;   /* 0x2007C1BE */
 extern uint8_t g_bmsToggled;   /* 0x2007C1BF */
 /* u32, incremented on every CAN interrupt */
 extern uint32_t g_canIrqCount;   /* 0x2007C1D0 */
+extern uint32_t g_canErrCount;   /* 0x2007C1D4 CAN2 error count (SR.ES); the controller is reset after bus errors */
 /* active charge current limit, 0.01 A (ramped 10 A per round, capped at g_bms.maxChgCurrent) */
 extern uint16_t g_bmsChgLimitActive;   /* 0x2007C1E8 */
 /* active discharge current limit, 0.01 A */

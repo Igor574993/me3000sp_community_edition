@@ -30,10 +30,8 @@ extern u8 OSMutexPost(OS_EVENT *pevent);
 extern OS_EVENT *g_semTask08, *g_semTask11, *g_semTask06, *g_mtx1;
 
 extern struct { u16 w[8]; } g_taskAlive;
-extern u8 g_productSN[14];
-extern u8 g_clockBcd[7], likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
+extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
 extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
-extern u8 g_fwUpdatePending;   /* 0x2007E15C */
 
 
 void Task08_Supervisor(void *pdata)

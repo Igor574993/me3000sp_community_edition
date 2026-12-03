@@ -105,7 +105,6 @@ void BmsCan_Reinit(void)
 
 extern BmsOps_t g_bmsOps;            /* 0x2007F588 */
 extern CanMsg_t g_canRxMsg;          /* 0x2007F474 */
-extern uint32_t g_canErrCount;       /* 0x2007C1D4 */
 
 /* 0x0001B14C */
 void CAN_IRQHandler(void)

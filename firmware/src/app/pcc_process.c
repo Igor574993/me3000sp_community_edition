@@ -6,6 +6,7 @@
 #include <string.h>
 #include "me3k/dsplink.h"
 #include "me3k/energy.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -32,7 +33,6 @@ typedef struct {
 	u8 valid;                /* +0x50 */
 } Pcc_t;
 extern Pcc_t g_pccCfg;
-extern PccTime_t g_clockBcd;          /* 0x2007C0A6 clock (BCD) */
 typedef struct { u8 b[12]; } PccSnap_t;
 extern PccSnap_t g_pccStatus, g_pccStatusSent;   /* 0x10005F88 0x10005F7C settings snapshot: now / last sent */
 extern u32 BcdTime_ToTimeT(PccTime_t t);
@@ -99,12 +99,12 @@ void Pcc_Process(void)
 				g_pccCfg.f0f = 1;
 				g_pccCfg.flags.byte |= 0x10;
 			}
-			g_pccCfg.t7.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t7.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t7.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t7.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t7.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t7.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t7.b[6] = g_clockBcd[6];
+			g_pccCfg.t7.b[5] = g_clockBcd[5];
+			g_pccCfg.t7.b[4] = g_clockBcd[4];
+			g_pccCfg.t7.b[2] = g_clockBcd[2];
+			g_pccCfg.t7.b[1] = g_clockBcd[1];
+			g_pccCfg.t7.b[0] = g_clockBcd[0];
 			Pcc_SaveTime7();
 			Pcc_Save0F();
 		}
@@ -113,7 +113,7 @@ void Pcc_Process(void)
 			g_pccCfg.f0f = 0;
 	}
 	if (g_pccCfg.f0f == 1) {
-		u32 t = BcdTime_ToTimeT(g_clockBcd);
+		u32 t = BcdTime_ToTimeT(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT(g_pccCfg.t7) >= 14400) {
 			g_pccCfg.f0f = 0;
 			g_pccCfg.f49 = 1;
@@ -167,28 +167,28 @@ void Pcc_Process(void)
 		if (g_pccCfg.flags.bit.lockEn) {
 			g_pccCfg.f2c++;
 			if (g_pccCfg.f2c == 1) {
-			g_pccCfg.t4.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t4.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t4.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t4.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t4.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t4.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t4.b[6] = g_clockBcd[6];
+			g_pccCfg.t4.b[5] = g_clockBcd[5];
+			g_pccCfg.t4.b[4] = g_clockBcd[4];
+			g_pccCfg.t4.b[2] = g_clockBcd[2];
+			g_pccCfg.t4.b[1] = g_clockBcd[1];
+			g_pccCfg.t4.b[0] = g_clockBcd[0];
 				Pcc_SaveTime4();
 			} else if (g_pccCfg.f2c == 2) {
-			g_pccCfg.t5.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t5.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t5.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t5.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t5.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t5.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t5.b[6] = g_clockBcd[6];
+			g_pccCfg.t5.b[5] = g_clockBcd[5];
+			g_pccCfg.t5.b[4] = g_clockBcd[4];
+			g_pccCfg.t5.b[2] = g_clockBcd[2];
+			g_pccCfg.t5.b[1] = g_clockBcd[1];
+			g_pccCfg.t5.b[0] = g_clockBcd[0];
 				Pcc_SaveTime5();
 			} else if (g_pccCfg.f2c == 3) {
-			g_pccCfg.t6.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t6.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t6.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t6.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t6.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t6.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t6.b[6] = g_clockBcd[6];
+			g_pccCfg.t6.b[5] = g_clockBcd[5];
+			g_pccCfg.t6.b[4] = g_clockBcd[4];
+			g_pccCfg.t6.b[2] = g_clockBcd[2];
+			g_pccCfg.t6.b[1] = g_clockBcd[1];
+			g_pccCfg.t6.b[0] = g_clockBcd[0];
 				Pcc_SaveTime6();
 			} else {
 				return;
@@ -210,7 +210,7 @@ void Pcc_Process(void)
 		Pcc_SaveFlags();
 	}
 	if (g_pccCfg.f2c != 0 && g_pccCfg.deviceType == 0 && !g_pccCfg.flags.bit.b4) {
-		u32 t = BcdTime_ToTimeT(g_clockBcd);
+		u32 t = BcdTime_ToTimeT(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT(g_pccCfg.t4) >= 2592000) {
 			g_pccCfg.t4 = g_pccCfg.t5;
 			memset(&g_pccCfg.t5, 0, sizeof(PccTime_t));
@@ -224,14 +224,14 @@ void Pcc_Process(void)
 		}
 	}
 	if (g_pccCfg.f01 != 0 && g_pccCfg.state < 2) {
-		u32 t = BcdTime_ToTimeT(g_clockBcd);
+		u32 t = BcdTime_ToTimeT(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT(g_pccCfg.t0) >= 600) {
 			g_pccCfg.f01 = 0;
 			Pcc_Save01();
 		}
 	}
 	if (g_pccCfg.f02 != 0 && g_pccCfg.state < 2) {
-		u32 t = BcdTime_ToTimeT(g_clockBcd);
+		u32 t = BcdTime_ToTimeT(*(PccTime_t *)g_clockBcd);
 		if (t - BcdTime_ToTimeT(g_pccCfg.t1) >= 86400) {
 			g_pccCfg.t1 = g_pccCfg.t2;
 			memset(&g_pccCfg.t2, 0, sizeof(PccTime_t));
@@ -252,39 +252,39 @@ void Pcc_Process(void)
 			Pcc_Save01();
 			Pcc_Save02();
 			if (g_pccCfg.f01 == 1) {
-			g_pccCfg.t0.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t0.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t0.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t0.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t0.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t0.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t0.b[6] = g_clockBcd[6];
+			g_pccCfg.t0.b[5] = g_clockBcd[5];
+			g_pccCfg.t0.b[4] = g_clockBcd[4];
+			g_pccCfg.t0.b[2] = g_clockBcd[2];
+			g_pccCfg.t0.b[1] = g_clockBcd[1];
+			g_pccCfg.t0.b[0] = g_clockBcd[0];
 				Pcc_SaveTime0();
 			} else {
 				return;
 			}
 			if (g_pccCfg.f02 == 1) {
-			g_pccCfg.t1.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t1.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t1.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t1.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t1.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t1.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t1.b[6] = g_clockBcd[6];
+			g_pccCfg.t1.b[5] = g_clockBcd[5];
+			g_pccCfg.t1.b[4] = g_clockBcd[4];
+			g_pccCfg.t1.b[2] = g_clockBcd[2];
+			g_pccCfg.t1.b[1] = g_clockBcd[1];
+			g_pccCfg.t1.b[0] = g_clockBcd[0];
 				Pcc_SaveTime1();
 			} else if (g_pccCfg.f02 == 2) {
-			g_pccCfg.t2.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t2.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t2.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t2.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t2.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t2.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t2.b[6] = g_clockBcd[6];
+			g_pccCfg.t2.b[5] = g_clockBcd[5];
+			g_pccCfg.t2.b[4] = g_clockBcd[4];
+			g_pccCfg.t2.b[2] = g_clockBcd[2];
+			g_pccCfg.t2.b[1] = g_clockBcd[1];
+			g_pccCfg.t2.b[0] = g_clockBcd[0];
 				Pcc_SaveTime2();
 			} else if (g_pccCfg.f02 == 3) {
-			g_pccCfg.t3.b[6] = g_clockBcd.b[6];
-			g_pccCfg.t3.b[5] = g_clockBcd.b[5];
-			g_pccCfg.t3.b[4] = g_clockBcd.b[4];
-			g_pccCfg.t3.b[2] = g_clockBcd.b[2];
-			g_pccCfg.t3.b[1] = g_clockBcd.b[1];
-			g_pccCfg.t3.b[0] = g_clockBcd.b[0];
+			g_pccCfg.t3.b[6] = g_clockBcd[6];
+			g_pccCfg.t3.b[5] = g_clockBcd[5];
+			g_pccCfg.t3.b[4] = g_clockBcd[4];
+			g_pccCfg.t3.b[2] = g_clockBcd[2];
+			g_pccCfg.t3.b[1] = g_clockBcd[1];
+			g_pccCfg.t3.b[0] = g_clockBcd[0];
 				Pcc_SaveTime3();
 			} else {
 				return;

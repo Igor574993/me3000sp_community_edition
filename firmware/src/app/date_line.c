@@ -2,10 +2,10 @@
 #include <stdint.h>
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
+#include "me3k/clock.h"
 
 #define u8 uint8_t
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 BCD {sec, min, hour, wday, mday, mon, year} */
 
 void Home_DrawDateLine(void)
 {

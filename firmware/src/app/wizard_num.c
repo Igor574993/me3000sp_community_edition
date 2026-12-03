@@ -184,7 +184,6 @@ void likely_Wizard_NumDown(void)
 
 typedef void (*Fn_t)(void);
 extern struct { Fn_t ok, back, up, down; const char *text; } g_menu[];
-extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 
 /* 0x2D614 - setup wizard number step: open the editor for the g_bms value of the step (digits
  * from its current value), or the option list of a direct step; Back goes to the previous step */

@@ -289,6 +289,7 @@ extern uint8_t g_eventRingHead;   /* 0x2007C35C */
 extern uint8_t g_faultOutTimer;   /* 0x2007C35D */
 /* SD card type: 0 MMC, 1 SDv1, 2 SDv2 (byte address), 4 SDHC (block address) */
 extern uint8_t SD_Type;   /* 0x2007C3CC */
+extern char g_csvLine[];   /* 0x2007E878 CSV / log line being built (length g_csvLen), 200 bytes */
 /* 512-byte log read buffer; file read buffer */
 extern uint8_t g_logBuf[512];   /* 0x2007EEE8 */
 

@@ -18,7 +18,6 @@ extern u8 OSSemPost(OS_EVENT *pevent);
 extern OS_EVENT *g_semTask08;
 extern char *strcat(char *dst, const char *src);
 
-extern u8 g_productSN[];
 
 /* 0x21000 - Modbus address as two decimal digits */
 void ModbusAddr_ToText(u8 *buf)

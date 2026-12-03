@@ -22,7 +22,6 @@ extern int f_close(FIL_t *fp);
 extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
 extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
 extern void WDT_Feed(void);
-extern u8 k_dspUpgEof[];
 extern u32 g_fileStat;                 /* 0x2007EBA8 file size */
 #define UART1 ((void *)0x40010000)
 
@@ -89,7 +88,7 @@ u8 DspUpg_SendFile(const u8 *id, const char *path, int bin)
 		Uart1_Send(UART1, (u8 *)id, 5);
 		if (DspUpg_RxAnswer() != 0 && (g_dspUpgRx[1] == 1 || g_dspUpgRx[1] == 2)) {
 			SoftDelay(10);
-			Uart1_Send(UART1, k_dspUpgEof, 6);
+			Uart1_Send(UART1, (u8 *)k_dspUpgEof, 6);
 			if (DspUpg_RxAnswer() != 0) {
 				if (path[0x13] == 'S')
 					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP2_ROW, g_txtUpdatingDsp2[g_language], 0);

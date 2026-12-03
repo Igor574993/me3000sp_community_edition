@@ -4,6 +4,7 @@
 #include "me3k/ce.h"
 #include "me3k/events.h"
 #include "me3k/sys_flags.h"
+#include "me3k/clock.h"
 
 #define u8 uint8_t
 
@@ -11,8 +12,6 @@ void __svc(0) OS_Svc(int op);
 #define OS_ENTER_CRITICAL()  OS_Svc(2)
 #define OS_EXIT_CRITICAL()   OS_Svc(3)
 
-extern char g_csvLine[];   /* 0x2007E878 */
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 

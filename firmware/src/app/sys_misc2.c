@@ -54,7 +54,6 @@ void Fc38Block_Default(void)
 	Eeprom_Write(g_fc38Data, 0x4B01, 100);
 }
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 /* 0x568F4 - FatFs time stamp from the BCD clock (seconds not halved, as found) */
 u32 get_fattime(void)

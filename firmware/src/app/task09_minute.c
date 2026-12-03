@@ -19,11 +19,8 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u8 g_runClock[4];
 extern struct { u16 x0, x2, x4; } maybe_g_forceChargeState;   /* 0x2007C16C */
 extern u16 g_taskAlive[];
-extern u8 g_productSN;   /* 0x2007C17E 0x2007C18E */
 
 void Task09_MinuteJobs(void)
 {
@@ -43,8 +40,8 @@ void Task09_MinuteJobs(void)
 		EnergyStats_StampAll();
 	}
 	if (g_clockBcd[1] % 0x15 == 0) {
-		g_runClock[1] = g_clockBcd[4];
-		g_runClock[0] = g_clockBcd[5];
+		g_runClock.b[1] = g_clockBcd[4];
+		g_runClock.b[0] = g_clockBcd[5];
 		RunClock_Save();
 		RunTime69_Save();
 		RunTime_Save();
@@ -84,7 +81,7 @@ void Task09_MinuteJobs(void)
 		(g_taskAlive + 7)[i] = g_taskAlive[i];
 		g_taskAlive[i] = 0;
 	}
-	if (g_productSN == 0x5A) {
+	if (g_productSN[0] == 0x5A) {
 		ForceCharge_Request();
 	} else {
 		g_forceChargeActive = g_forceChargeDue = maybe_g_forceChargeState.x4 = 0;

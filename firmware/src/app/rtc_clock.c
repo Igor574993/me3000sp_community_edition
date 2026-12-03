@@ -10,7 +10,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 /* 0x4DD34 - save the clock to EEPROM (both copies) */
 void Clock_SaveEeprom(void)

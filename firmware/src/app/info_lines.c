@@ -13,7 +13,6 @@
 #define s16 int16_t
 
 
-extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 extern const char *g_txtStatusMsgs[];   /* 0x2007DFC0 */
 
 #define HI(x) ((x) & 0xF0) >> 4

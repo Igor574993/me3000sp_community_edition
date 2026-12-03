@@ -5,6 +5,8 @@
 #include <string.h>
 #include "me3k_enums.h"
 #include "me3k/events.h"
+#include "me3k/clock.h"
+#include "me3k/settings.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -26,9 +28,6 @@ extern void MemCopy(void *dst, const void *src, u16 n);
 extern int sprintf(char *s, const char *fmt, ...);
 extern FIL_t g_logFile;
 extern FILINFO_t g_fileStat;   /* 0x2007EBA8 */
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u8 g_productSN[14];
-extern char g_csvLine[];   /* 0x2007E878 */
 extern struct { int16_t v[4][14]; u8 idx; } g_lastReadings;   /* 0x100015F6 */
 
 #define R g_lastReadings.v[k]

@@ -15,7 +15,6 @@
 #define u32 uint32_t
 
 typedef struct { u16 y, m, d, dow; } Date_t;
-extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock, BCD: [3] hour? [4] day [5] month [6] year */
 extern u32 g_energyStats[50];
 extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
 extern int Days_Between(Date_t a, Date_t b);

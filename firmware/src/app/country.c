@@ -52,7 +52,6 @@ void Country_ListOk(void)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInvalidCountry[g_language], 0);
 	}
 }
-extern u8 g_productSN;
 
 #define COUNTRY_HIDDEN(c) ((c) == 1 || (c) == 0x0F || (c) == 0x17 || (c) == 0x20)
 #define COUNTRY_DRAW() \
@@ -66,13 +65,13 @@ void Country_ListUp(void)
 	if (g_menuSel == 0)
 	{
 		g_menuSel = g_menuLast;
-		if (g_productSN != 0x5A && COUNTRY_HIDDEN(g_menuSel))
+		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(g_menuSel))
 			g_menuSel--;
 	}
 	else
 	{
 		g_menuSel--;
-		if (g_productSN != 0x5A && COUNTRY_HIDDEN(g_menuSel))
+		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(g_menuSel))
 			g_menuSel--;
 		if (g_menuSel >= 50 && g_menuSel <= 99)
 		{
@@ -98,7 +97,7 @@ void Country_ListDown(void)
 	else
 	{
 		g_menuSel++;
-		if (g_productSN != 0x5A && COUNTRY_HIDDEN(g_menuSel))
+		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(g_menuSel))
 		{
 			g_menuSel++;
 			if (g_menuSel > g_menuLast)
@@ -186,7 +185,7 @@ void maybe_Wizard_BatteryType(void)
 	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0);
 	if (g_oemTrina == 1)
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0);
-	else if (g_productSN == 0x5A)
+	else if (g_productSN[0] == 0x5A)
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0);
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0);
@@ -199,7 +198,7 @@ void maybe_Wizard_BatteryType(void)
 	LCD_DrawText(0, 3, "                           ", 0); \
 	if (g_oemTrina == 1) \
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
-	else if (g_productSN == 0x5A) \
+	else if (g_productSN[0] == 0x5A) \
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
 	else \
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0)
@@ -216,7 +215,7 @@ void maybe_Wizard_BatteryTypeDown(void)
 			g_menuSel = 4;
 		else
 			g_menuSel = 0;
-	} else if (g_productSN == 0x5A) {
+	} else if (g_productSN[0] == 0x5A) {
 		if (g_menuSel == 0)
 			g_menuSel = 2;
 		else if (g_menuSel == 2)
@@ -262,7 +261,7 @@ void maybe_Wizard_BatteryTypeUp(void)
 			g_menuSel = 1;
 		else
 			g_menuSel = 6;
-	} else if (g_productSN == 0x5A) {
+	} else if (g_productSN[0] == 0x5A) {
 		if (g_menuSel == 0)
 			g_menuSel = 6;
 		else if (g_menuSel == 2)
@@ -309,7 +308,7 @@ void Country_ApplyCode(void)
 	u8 c;
 	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
 		c = (u8)g_numEdit.value;
-		if (g_productSN != 0x5A && COUNTRY_HIDDEN(c))
+		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(c))
 			c = 0x83;
 		if (g_sysFlags.b2.inWizard == 0) {
 			if (!COUNTRY_LOCKED(c)) {

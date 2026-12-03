@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "me3k/ce.h"
 #include "me3k/energy.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -49,7 +50,6 @@ u16 maybe_TimingCfg_GetValue(u8 n)
 	return r;
 }
 
-extern int8_t g_touEditDigits[24];   /* 0x10005F44 editor digits: hh mm hh mm pppp (charge), the same (discharge) */
 #define D(i) ((u8)g_touEditDigits[i])
 #define S(i) (g_touEditDigits[i])
 

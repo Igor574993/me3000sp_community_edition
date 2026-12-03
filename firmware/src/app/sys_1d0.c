@@ -12,7 +12,6 @@
 #define u32 uint32_t
 
 
-extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 
 /* 0x1D0EC - one text line with a 4-digit number and '%' (glyph 0x25), then next row */
 void LCD_PctLine(void)

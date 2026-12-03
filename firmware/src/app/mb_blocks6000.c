@@ -5,12 +5,12 @@
 #include "me3k/energy.h"
 #include "me3k/util.h"
 #include "me3k/inv_status.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 g_clockBcd[7];              /* 0x2007C0A6 BCD clock */
 
 /* 0x36F20 - block 0x6000: 24 hourly values (big-endian); likely_g_pvEnergyHoursSum = sum of the hours
  * already passed today */

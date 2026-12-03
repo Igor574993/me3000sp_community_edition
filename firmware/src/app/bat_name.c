@@ -11,8 +11,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern char g_bmsMfrName[9];
-extern char g_productSN[];
 
 #define LANG01 (g_language > 1 ? 1 : g_language)
 

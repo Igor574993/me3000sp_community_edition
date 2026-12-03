@@ -2,9 +2,8 @@
 #include <stdint.h>
 #include "me3k/autotest.h"
 #include "me3k/events.h"
+#include "me3k/clock.h"
 
-extern char g_csvLine[];   /* 0x2007E878 */
-extern uint8_t g_clockBcd[7];   /* 0x2007C0A6 */
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 

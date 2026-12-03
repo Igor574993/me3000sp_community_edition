@@ -149,7 +149,6 @@ typedef struct {
 	u32 crc;
 } EnergyRec_t;
 extern EnergyRec_t g_energyStats[5];
-extern u8 g_clockBcd[];   /* 0x2007C0A6 */
 
 /* 0x1C2C4 - clear all energy statistics and save them */
 void EnergyStats_ClearAll(void)
@@ -214,8 +213,6 @@ void RunTime_Clear(void)
 }
 
 /* 0x3A5F0: clone of Ee57_Default (tools/clonegen.py) */
-extern u8 k_defaultUserPassword[7];   /* 0x62213 */
-extern u8 g_userPassword[7];
 void UserPassword_Default(void)
 {
 	MemCopy16(g_userPassword, k_defaultUserPassword, 0x4);

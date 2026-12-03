@@ -6,6 +6,7 @@
 #include "me3k_enums.h"
 #include "me3k/util.h"
 #include "me3k/events.h"
+#include "me3k/clock.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -26,7 +27,6 @@ extern int f_stat(const char *path, FILINFO_t *fno);
 extern int f_mkdir(const char *path);
 extern FIL_t g_logFile;
 extern FILINFO_t g_fileStat;   /* 0x2007EBA8 */
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 typedef struct { u32 v[6]; } Energy6_t;  /* pv, sell, buy, load, charge, discharge */
 

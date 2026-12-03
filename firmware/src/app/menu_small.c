@@ -7,7 +7,6 @@
 
 #define u8 uint8_t
 
-extern u8 likely_g_autoTestFreqLimits[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 
 /* 0x25BF0 - auto test running: only Back (leave the test) works; restore the DSP limits */
 /* NO BIN MATCH, SAME EFFECT (AutoTest_RunKeys): same size; bic-r1 bit-clear shape of g_stateFlags in the original */

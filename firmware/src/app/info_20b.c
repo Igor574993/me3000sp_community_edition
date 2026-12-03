@@ -9,13 +9,13 @@
 #include "me3k/util.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
 
-extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 
 /* 0x20B34 - "dd.dd" from the 4 version characters (EEPROM 0x16) */
 void Info_DrawVersion16(u8 *p)
@@ -112,7 +112,6 @@ void Info_DrawQvTimeLine(char *buf)
 }
 
 /* 0x2171C: clone of Info_DrawVersion16 (tools/clonegen.py) */
-extern u8 k_fwVersion[4];   /* 0x59DE0 */
 void Info_DrawFwVersion(u8 *p)
 {
 	p[0] = k_fwVersion[0];

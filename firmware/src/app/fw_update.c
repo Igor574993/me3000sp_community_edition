@@ -11,7 +11,6 @@
 #define u32 uint32_t
 
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
-extern u8 g_fwUpdatePending[];   /* 0x2007E15C */
 extern void JumpToImage2(u32 a);
 extern void WDT_UpdateTimeOut(u32 us);
 
@@ -55,14 +54,14 @@ int FwUpdate_Xmodem(void)
 		}
 	}
 	WDT_UpdateTimeOut(60000000);
-	DspUpg_SendHex(g_fwUpdatePending + 1, 0, 2);
+	DspUpg_SendHex(&g_fwUpdatePending + 1, 0, 2);
 	Xm_OutByte(0x43);
 	Xm_OutByte(0x43);
 	Xm_OutByte(0x43);
-	r = xmodemReceive(g_fwUpdatePending + 1, 5);
+	r = xmodemReceive(&g_fwUpdatePending + 1, 5);
 	if (r < 0)
 		return r;
-	DspUpg_SendHex(g_fwUpdatePending + 1, 0, 1);
+	DspUpg_SendHex(&g_fwUpdatePending + 1, 0, 1);
 	WDT_UpdateTimeOut(5000000);
 	return 0;
 }

@@ -20,7 +20,6 @@
 extern void OSIntEnter(void), OSIntExit(void), OSTimeTick(void);
 
 /* 0x4927C */
-extern u8 g_csvLine[200];   /* 0x2007E878 */
 void CsvLine_Clear(void)
 {
 	u8 i;
@@ -39,10 +38,10 @@ void SysTick_Handler(void)
 
 /* 0x4F958 - copy the clock, then Ee57_Save */
 typedef struct { u8 b[7]; } Clock7_t;
-extern Clock7_t likely_g_lastDateStamp, g_clockBcd;   /* 0x2007C0B4 0x2007C0A6 */
+extern Clock7_t likely_g_lastDateStamp;   /* 0x2007C0B4 0x2007C0A6 */
 void LastDateStamp_SetNow(void)
 {
-	likely_g_lastDateStamp = g_clockBcd;
+	likely_g_lastDateStamp = *(Clock7_t *)g_clockBcd;
 	Ee57_Save();
 }
 
@@ -137,7 +136,6 @@ void StorageMode_SaveIfChanged(void)
 	EnergyMode_Run();
 }
 /* 0x4B0EC - default product serial number */
-extern u8 g_productSN[14];
 void ProductSN_Default(void)
 {
 	g_productSN[0] = 'S';

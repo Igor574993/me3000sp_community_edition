@@ -127,6 +127,7 @@ void Uart1_IntTransmit(void);
 void Uart1_Setup(void);
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
+extern const uint8_t k_dspUpgEof[6];   /* 0x62E32 end-of-file record of a DSP update: ':' 00 00 00 ... */
 /* parameter buffer for the DSP parameter read/write (FUN_00023cbc / FUN_000240c4, id 0x32 = 81.S1) */
 extern uint8_t g_dspParamBuf[];   /* 0x10005164 */
 /* DSP upgrade packet buffer (0x3A, len, address, data); record buffer */

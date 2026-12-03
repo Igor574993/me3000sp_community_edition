@@ -3,7 +3,6 @@
 #include "me3k/autotest.h"
 #include "me3k/events.h"
 
-extern char g_csvLine[];   /* 0x2007E878 */
 
 void likely_AutotestCsv_EndLine(void)
 {

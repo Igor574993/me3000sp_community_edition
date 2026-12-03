@@ -4,7 +4,6 @@
 #include "me3k/dsplink.h"
 #include "me3k/events.h"
 
-extern char g_csvLine[];   /* 0x2007E878 */
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 #define APPEND4(a, b, c, d) APPEND(a); APPEND(b); APPEND(c); APPEND(d)

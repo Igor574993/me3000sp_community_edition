@@ -3,13 +3,13 @@
 #include "me3k/modbus.h"
 #include "me3k/util.h"
 #include "me3k/bms.h"
+#include "me3k/clock.h"
+#include "me3k/battery.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u8 g_bmsMfrName[8];
 extern struct { u8 b[0xC]; u16 x0c; u8 b0e[2]; u16 x10; int16_t x12; u16 x14; } g_pylonCan;
 extern u16 g_mbInfoRegs[];
 

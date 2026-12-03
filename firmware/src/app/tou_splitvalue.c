@@ -5,7 +5,6 @@
 
 #define u8 uint8_t
 
-extern int8_t g_touEditDigits[24];   /* 0x10005F44 */
 
 /* NO BIN MATCH, SAME EFFECT (TouEdit_SplitValue): the original keeps a redundant sxtb after every '% 10' before the strb (8 bytes more) */
 u8 TouEdit_SplitValue(u8 f, int16_t v)

@@ -140,6 +140,7 @@ extern uint16_t g_autoTestTicks;   /* 0x1000043A */
 /* auto test voltage limits read from the DSP (big-endian u16); DSP auto test limits (big-endian
  * u16) */
 extern uint8_t likely_g_autoTestVoltLimits[32];   /* 0x10000DC8 */
+extern uint8_t likely_g_autoTestFreqLimits[32];   /* 0x10000DE8 auto test frequency limits read from the DSP (big-endian u16) */
 /* DSP parameter block 0x30 (32 bytes) used by the auto test */
 extern uint8_t g_autoTestDspParams[32];   /* 0x10000E08 */
 /* copy of the DSP parameter block 0x30 before the auto test; copy of the DSP parameter block 0x30

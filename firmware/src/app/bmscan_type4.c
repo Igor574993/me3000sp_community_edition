@@ -42,7 +42,6 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
 
 extern PylonCan4_t   g_pylonCan;
-extern char          g_bmsMfrName[9];
 
 void BmsCan_RxType4(BmsCanMsg_t m)
 {

@@ -10,6 +10,10 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/bms.h"
+#include "me3k/clock.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
+ * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -794,13 +798,12 @@ void TouEdit_UpDown(void)
 }
 typedef struct { u16 val; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
 extern TimingCfg_t g_timingCfg[6];
-extern u8 g_touEditDigits[24];          /* 0x10005F44 TOU editor digits, 4 per row */
 
 #define TOU_DIGIT(k, c) \
 	if ((k) == g_menuSel) \
-		LCD_PutGlyphInv(g_timingCfg[i].col + (c), g_timingCfg[i].row, g_touEditDigits[k]); \
+		LCD_PutGlyphInv(g_timingCfg[i].col + (c), g_timingCfg[i].row, g_touEditDigitsU8[k]); \
 	else \
-		LCD_PutGlyph(g_timingCfg[i].col + (c), g_timingCfg[i].row, g_touEditDigits[k]);
+		LCD_PutGlyph(g_timingCfg[i].col + (c), g_timingCfg[i].row, g_touEditDigitsU8[k]);
 
 /* 0x29170 - draw the TOU editor digit rows: "hh:mm" time rows or 4-digit value rows */
 void TouEdit_DrawRows(void)
@@ -833,7 +836,6 @@ void TouEdit_DrawRows(void)
 	}
 }
 typedef struct { u8 b[7]; } Clock7_t;
-extern Clock7_t g_clockBcd;                /* 0x2007C0A6 BCD clock */
 extern int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active now */
 
 #define TOU_FIELD(i, mode) \
@@ -867,7 +869,7 @@ void TouEdit_DrawPage(u8 redraw)
 			TOU_FIELD(i, 6)
 		}
 	}
-	if (Tou_RuleInactive(g_clockBcd) == 0)
+	if (Tou_RuleInactive(*(Clock7_t *)g_clockBcd) == 0)
 		LCD_DrawText(25, 1, "*", 0);
 	else
 		LCD_DrawText(25, 1, " ", 0);
@@ -891,17 +893,17 @@ void TimingEdit_Open(void)
 	{
 		if (i % 3 == 2)
 		{
-			((int8_t *)g_touEditDigits)[i * 4] = (int8_t)(g_timingCfg[i].val % 10000 / 1000);
-			((int8_t *)g_touEditDigits)[i * 4 + 1] = (int8_t)(g_timingCfg[i].val % 1000 / 100);
-			((int8_t *)g_touEditDigits)[i * 4 + 2] = (int8_t)(g_timingCfg[i].val % 100 / 10);
-			((int8_t *)g_touEditDigits)[i * 4 + 3] = (int8_t)(g_timingCfg[i].val % 10);
+			((int8_t *)g_touEditDigitsU8)[i * 4] = (int8_t)(g_timingCfg[i].val % 10000 / 1000);
+			((int8_t *)g_touEditDigitsU8)[i * 4 + 1] = (int8_t)(g_timingCfg[i].val % 1000 / 100);
+			((int8_t *)g_touEditDigitsU8)[i * 4 + 2] = (int8_t)(g_timingCfg[i].val % 100 / 10);
+			((int8_t *)g_touEditDigitsU8)[i * 4 + 3] = (int8_t)(g_timingCfg[i].val % 10);
 		}
 		else
 		{
-			g_touEditDigits[i * 4] = ((g_timingCfg[i].val >> 8) & 0xF0) >> 4;
-			g_touEditDigits[i * 4 + 1] = (g_timingCfg[i].val >> 8) & 0x0F;
-			g_touEditDigits[i * 4 + 2] = (g_timingCfg[i].val >> 4) & 0x0F;
-			g_touEditDigits[i * 4 + 3] = g_timingCfg[i].val & 0x0F;
+			g_touEditDigitsU8[i * 4] = ((g_timingCfg[i].val >> 8) & 0xF0) >> 4;
+			g_touEditDigitsU8[i * 4 + 1] = (g_timingCfg[i].val >> 8) & 0x0F;
+			g_touEditDigitsU8[i * 4 + 2] = (g_timingCfg[i].val >> 4) & 0x0F;
+			g_touEditDigitsU8[i * 4 + 3] = g_timingCfg[i].val & 0x0F;
 		}
 	}
 	g_menuSel = 0;

@@ -24,9 +24,7 @@ ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* b
 void __svc(0) OS_Svc(int op);
 typedef void (*Fn_t)(void);
 extern struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } g_dspTripFlags;   /* 0x100014CC trip flags from the DSP */
-extern u8 likely_g_autoTestFreqLimits[32];   /* 0x10000DC8 0x10000DE8 0x10005DF0 */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
-extern u32 g_canErrCount;
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Step): same size; bic-r1 bit-clear shape of g_stateFlags in the original (five clears); everything else identical */
 void AutoTest_Step(void)

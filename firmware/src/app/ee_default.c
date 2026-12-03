@@ -110,7 +110,6 @@ int MemAllEqual(const u8 *p, u16 n, u8 v)
 }
 
 /* 0x4B130: clone of Ee16_Save (tools/clonegen.py) */
-extern u8 g_productSN[4];   /* 0x2007C152 0x2007C0EC */
 void ProductSN_Save(void)
 {
 	Eeprom_Write(g_productSN, 0x8, 0xe);
@@ -118,7 +117,6 @@ void ProductSN_Save(void)
 }
 
 /* 0x4FA44: clone of Ee16_Save (tools/clonegen.py) */
-extern u8 g_userPassword[4];   /* 0x2007C152 0x2007C0EC */
 void UserPassword_Save(void)
 {
 	Eeprom_Write(g_userPassword, 0x23, 4);

@@ -105,7 +105,6 @@ u8 WorkMode_Allowed(u8 mode)
 	return r;
 }
 
-extern u8 g_rtcReadBuf[8];   /* 0x10000E28 */
 
 /* 0x1BE64 - 1 when the 8-byte signature at EEPROM addr is not "P0165195" */
 u8 EeSig_Bad(u16 addr)

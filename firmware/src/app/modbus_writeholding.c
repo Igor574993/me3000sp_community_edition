@@ -13,6 +13,7 @@
 #include "me3k/as_built.h"
 #include "me3k/events.h"
 #include "me3k/sys_flags.h"
+#include "me3k/system.h"
 ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, uint16_t v));   /* defined with an int16_t v; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -31,7 +32,6 @@ extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 extern int16_t g_ctCalib;
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
-extern u8 g_fwUpdatePending;   /* 0x2007E15C */
 
 u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 {

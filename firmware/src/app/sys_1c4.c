@@ -110,17 +110,15 @@ void RunTime69_Clear(void)
 	RunTime69_Save();
 }
 
-extern u8 g_runClock[5];
-extern u8 g_clockBcd[];   /* 0x2007C0A6 */
 
 /* 0x1C594 */
 void EnergyDate_SetToday(void)
 {
-	g_runClock[4] = 0;
-	g_runClock[3] = 0;
-	g_runClock[2] = 0;
-	g_runClock[1] = g_clockBcd[4];
-	g_runClock[0] = g_clockBcd[5];
+	g_runClock.b[4] = 0;
+	g_runClock.b[3] = 0;
+	g_runClock.b[2] = 0;
+	g_runClock.b[1] = g_clockBcd[4];
+	g_runClock.b[0] = g_clockBcd[5];
 	RunClock_Save();
 }
 

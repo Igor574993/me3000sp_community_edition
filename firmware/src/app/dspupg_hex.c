@@ -104,7 +104,6 @@ u8 DspUpg_SendHex(const u8 *data, u32 len, u8 mode)
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *g_semInternalLinkRx;
-extern const u8 k_dspUpgEof[6];      /* 0x62E32: ':' 00 00 00 ... */
 extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 
 /* 0x4F630 - start a DSP update: 55 AA 01 07 0D 90 + 5 bytes id + sum16, 3 tries; then send the

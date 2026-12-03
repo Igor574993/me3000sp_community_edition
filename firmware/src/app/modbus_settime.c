@@ -24,8 +24,6 @@ typedef struct
 
 
 
-extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock: sec min hour wday day month year */
-extern u8 g_runClock[];
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 
 /* 0x1BB24 - "Calictime yy-MM-dd hh:mm:ss" (26 characters, not terminated) */
@@ -92,12 +90,12 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 	MemCopy16(g_clockBcd, rx + 6, 3);
 	MemCopy16(&g_clockBcd[4], rx + 9, 3);
 	Clock_Set();
-	if (g_runClock[0] != g_clockBcd[5])
+	if (g_runClock.b[0] != g_clockBcd[5])
 		Energy_ClearMonth();
 	if (likely_g_lastDateStamp[6] != g_clockBcd[6])
 		Energy_ClearYear();
-	if (g_runClock[0] != g_clockBcd[5] || g_runClock[1] != g_clockBcd[4]) {
-		if (g_runClock[1] == g_clockBcd[4])
+	if (g_runClock.b[0] != g_clockBcd[5] || g_runClock.b[1] != g_clockBcd[4]) {
+		if (g_runClock.b[1] == g_clockBcd[4])
 			g_sysFlags.b1.dspNewDay = 1;
 		likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 		likely_PvEnergyTotalBase_Save();
@@ -156,12 +154,12 @@ void DateEdit_Ok(void)
 			if (old[5] != g_clockBcd[5])
 				MemFill(&g_energyStats.b2, 0, 32);
 			EnergyStats_StampAll();
-			if (g_runClock[0] != g_clockBcd[5])
+			if (g_runClock.b[0] != g_clockBcd[5])
 				Energy_ClearMonth();
 			if (likely_g_lastDateStamp[6] != g_clockBcd[6])
 				Energy_ClearYear();
-			if (g_runClock[0] != g_clockBcd[5] || g_runClock[1] != g_clockBcd[4]) {
-				if (g_runClock[1] == g_clockBcd[4])
+			if (g_runClock.b[0] != g_clockBcd[5] || g_runClock.b[1] != g_clockBcd[4]) {
+				if (g_runClock.b[1] == g_clockBcd[4])
 					g_sysFlags.b1.dspNewDay = 1;
 				likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 				likely_PvEnergyTotalBase_Save();

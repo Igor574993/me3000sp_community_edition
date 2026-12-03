@@ -1314,7 +1314,6 @@ void QvTime_DigitUp(void)
 	QV_TIME_DRAW();
 }
 
-extern u8 g_userPassword[4];
 
 /* 0x2C9D0 - OK on the password prompt: next digit, or after the 4th compare with the passwords
  * (level 3 / 2 / user 1; only 3 and 2 in the factory / service states) */

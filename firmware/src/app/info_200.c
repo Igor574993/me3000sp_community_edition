@@ -88,7 +88,6 @@ void Info_DrawEnabled5s(char *buf)
 		sprintf(buf, "%s  %ds", g_txtEnabled[1][g_language], g_epsChangeoverTime);
 }
 
-extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 #define HI(x) ((x) & 0xF0) >> 4
 
 /* 0x20370 - "ddd.d%" line */

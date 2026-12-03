@@ -8,7 +8,6 @@
 
 #define u8  uint8_t
 
-extern int8_t g_touEditDigits[24];   /* 0x10005F44 */
 
 #define D g_touEditDigits
 #define S g_menuSel

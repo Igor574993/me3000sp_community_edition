@@ -307,7 +307,6 @@ u8 Sofar_Fn51_Handler(u8 *req, u8 *resp)
 	return len;
 }
 
-extern u8 g_productSN[];
 
 /* 0x3684C - FC 0x40: set the country code [5] (some codes are refused; codes 1/15/23/32 and
  * 50..99 become 0x83 unless the serial number starts with 'Z'); echo 8 */

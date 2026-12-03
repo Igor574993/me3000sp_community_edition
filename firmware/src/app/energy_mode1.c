@@ -6,13 +6,13 @@
 #include "me3k/dsplink.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
-extern u8 g_clockBcd[8];   /* 0x2007C0A6 */
 extern int Tou_ActivePower(u8 a, BcdTime8_t t, u16 x);
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 

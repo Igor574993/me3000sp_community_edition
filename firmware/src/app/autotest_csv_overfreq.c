@@ -9,9 +9,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern char g_csvLine[];   /* 0x2007E878 */
-extern u8 likely_g_autoTestFreqLimits[16];             /* 0x10000DE8 DSP auto test limits (big-endian u16) */
-extern u8 g_bcdScratch[4];              /* 0x10000E38 BCD scratch */
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 #define HI(k) APPEND('0' + ((unsigned)g_bcdScratch[k] >> 4))

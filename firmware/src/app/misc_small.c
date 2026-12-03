@@ -16,7 +16,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 /* 0x42E74 - write the BCD clock g_clockBcd to the RTC (registers 0..6) */
 void Rtc_WriteClock(void)
@@ -144,7 +143,6 @@ void EeRec10C3_Read(u8 idx, u8 *dst)
 	Eeprom_Read(dst, a, 6);
 }
 
-extern u8 g_productSN[];   /* 0x2007C102 */
 extern void Uart0_Send(void *uart, u8 *buf, u32 n);
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 

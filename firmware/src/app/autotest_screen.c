@@ -9,6 +9,7 @@
 #include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -150,8 +151,6 @@ void likely_AutoTest_NextStep(void)
 	g_autoTestTimer = 0;
 }
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u8 likely_g_autoTestFreqLimits[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 
 /* 0x25C74 - auto test: a step finished (g_autoTestStep even); store its trip value / time
  * (time with the seconds digit as offset) and show its result page; after the last step set the

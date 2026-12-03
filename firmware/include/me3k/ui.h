@@ -662,6 +662,7 @@ extern uint8_t g_pwdShown[4];   /* 0x1000001E */
 extern const char *g_txtTouOptions[][10];   /* 0x10000560 */
 extern uint16_t g_unk_10001568;   /* 0x10001568 */
 extern char g_wizText[30];   /* 0x100051E6 */
+extern int8_t g_touEditDigits[24];   /* 0x10005F44 time-of-use editor digits: hh mm hh mm pppp (charge), the same (discharge) */
 /* u8 selected line = index into g_menu */
 extern volatile uint8_t g_menuSel;   /* 0x2007C04C */
 /* home screen selection */

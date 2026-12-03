@@ -20,6 +20,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/settings.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 
@@ -83,10 +84,8 @@ extern PylonBatt_t   g_pylonBatt[8];
 extern OS_EVENT     *g_semTask06;
 
 extern uint8_t  maybe_g_energyPending[];   /* 0x100052CC */
-extern uint8_t  g_clockBcd;   /* 0x2007C0A6 */
 extern uint8_t  g_dspParam39;   /* 0x2007C18C */
 extern uint16_t g_batteryTypeSetting;
-extern uint8_t  g_productSN[];
 extern uint8_t  g_pccCfg[];
 extern uint8_t  g_uart0Timeout[];
 
@@ -128,7 +127,7 @@ void Task09_PeriodicJobs(void)
 	{
 		g_invStatus.armFaults.eepromFault = Eeprom_CheckMarker();
 	}
-	if (g_clockBcd == '0')
+	if (g_clockBcd[0] == '0')
 	{
 		RtcChip_Read();
 	}

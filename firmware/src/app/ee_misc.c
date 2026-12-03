@@ -61,8 +61,6 @@ void Ee27_Load(void)
 	}
 }
 
-extern u8 g_userPassword[4];
-extern const u8 k_defaultUserPassword[];   /* 0x62213 */
 
 /* 0x3A598 - user password, EEPROM 0x23 (mirror 0x4023), default k_defaultUserPassword */
 void UserPassword_Load(void)
@@ -77,7 +75,6 @@ void UserPassword_Load(void)
 	}
 }
 
-extern u8 g_productSN[14];
 
 /* 0x40D40 - product serial number, EEPROM 0x08 (mirror 0x4008); 'T...' = Trina OEM variant */
 void ProductSN_Load(void)
@@ -92,17 +89,16 @@ void ProductSN_Load(void)
 		g_oemTrina = 0;
 }
 
-extern u8 g_runClock[4];
 extern struct { u8 b[0x848]; u8 state; } g_batUpgState;   /* 0x10005474 */
 
 /* 0x3ADD4 - save the run clock, EEPROM 0x65 / 0x4065, big-endian */
 void RunClock_Save(void)
 {
 	u8 b[4];
-	b[0] = g_runClock[3];
-	b[1] = g_runClock[2];
-	b[2] = g_runClock[1];
-	b[3] = g_runClock[0];
+	b[0] = g_runClock.b[3];
+	b[1] = g_runClock.b[2];
+	b[2] = g_runClock.b[1];
+	b[3] = g_runClock.b[0];
 	Eeprom_Write(b, 0x65, 4);
 	Eeprom_Write(b, 0x4065, 4);
 }
@@ -187,10 +183,10 @@ void RunClock_Load(void)
 	u8 b[4];
 	if (Eeprom_Read(b, 0x65, 4) && Eeprom_Read(b, 0x4065, 4))
 		return;
-	g_runClock[3] = b[0];
-	g_runClock[2] = b[1];
-	g_runClock[1] = b[2];
-	g_runClock[0] = b[3];
+	g_runClock.b[3] = b[0];
+	g_runClock.b[2] = b[1];
+	g_runClock.b[1] = b[2];
+	g_runClock.b[0] = b[3];
 }
 
 /* 0x50A64 - lowest set bit of *mask (24 bits): clear it and return its number (1..24) + 24 * k;
@@ -351,7 +347,6 @@ u8 ForceChargeTime_Save(void)
 	return r;
 }
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 extern void OSTimeDlyHMSM(u8 h, u8 m, u8 s, u16 ms);
 
@@ -516,7 +511,6 @@ u8 BatUpg_Start(void)
 	return r;
 }
 
-extern const u8 k_fwVersion[];           /* 0x59DE0 "V360" */
 
 /* 0x417AC - device info block (32 bytes) */
 void DeviceInfo_Fill(u8 *d)
@@ -567,7 +561,6 @@ u8 Rtc_SetTime(u8 *t)
 	return 0;
 }
 
-extern u8 g_rtcReadBuf[14];   /* 0x10000E28 */
 
 /* 0x42E88 - read the RTC until two reads agree (10 tries); a valid time goes to the BCD clock */
 u8 Rtc_ReadClock(void)

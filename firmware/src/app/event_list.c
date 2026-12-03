@@ -22,7 +22,6 @@ typedef struct { u8 b0; u8 count; } EvtCount_t;
 extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
 extern const char *g_txtSysInfo[];   /* 0x2007D430 "EventID" */
 extern u8 g_activeEventRecs[][8];         /* 0x100012EC event records, [0] = event code */
-extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 extern const char *g_txtEvents[][2]; /* 0x10000024 event texts per code - 1, [language 0/1] */
 
 

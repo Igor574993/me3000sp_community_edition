@@ -12,7 +12,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u16 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C12C 0x2007C130 0x2007C134 */
 extern void OSTimeDly(u16 ticks);
 

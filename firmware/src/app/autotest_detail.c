@@ -13,7 +13,6 @@
 #define u16 uint16_t
 
 
-extern u8 likely_g_autoTestFreqLimits[], g_bcdScratch[2];   /* 0x10000DE8 0x10000E38 */
 
 #define G(c, i) LCD_PutGlyph((c), 2, (i));
 #define BE16(p, o) (((p)[(o)] << 8) | (p)[(o) + 1])

@@ -5,6 +5,7 @@
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
 #include "me3k/util.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -12,7 +13,6 @@
 
 typedef struct { u32 v[8]; u32 date; u32 sum; } EBlk_t;
 extern EBlk_t g_energyStats[5];
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 #define BLK_RESET(i) \
 	g_energyStats[i].v[0] = 0; \

@@ -8,6 +8,7 @@
 #include "me3k/energy.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -41,8 +42,6 @@ typedef struct
 
 
 extern PylonCan0_t   g_pylonCan;
-extern char          g_bmsMfrName[9];
-extern u8 g_clockBcd[7];         /* 0x2007C0A6 BCD clock: +1 minute, +2 hour */
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern void BatUpg_RxMsg(BmsCanMsg_t m);
 extern void maybe_SofarCan_RxCluster(BmsCanMsg_t m);

@@ -3,6 +3,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
+#include "me3k/clock.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -24,7 +25,6 @@ typedef struct {
 
 
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
-extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock */
 
 /* 0x5062C - send command 0xB2 <sub> <data> to the master DSP; 0 = sent, 0xFF = UART error */
 u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)

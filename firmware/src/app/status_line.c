@@ -11,10 +11,10 @@
 #include "me3k/settings.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/clock.h"
 
 #define u8 uint8_t
 
-extern u8 g_bcdScratch[2], g_rtcReadBuf[2];   /* 0x10000E28 0x10000E38 */
 extern u8 g_dspParam39;   /* 0x2007C18C */
 extern const char *g_txtStatusMsgs[][10], *g_txtEps[][10];   /* 0x2007DFC0 0x2007DB38 */
 

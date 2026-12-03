@@ -97,7 +97,6 @@ void CountryCode_Default(void)
 	CountryCode_Save();
 }
 
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
 /* 0x24910 - copy the BCD date/time without the week day: {sec, min, hour, mday, mon, year} */
 void BcdTime_CopyNoWday(u8 *p)

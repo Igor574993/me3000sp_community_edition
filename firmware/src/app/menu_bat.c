@@ -8,6 +8,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/state_flags.h"
 #include "me3k/bms.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -337,7 +338,6 @@ void Bat_ApplySettings(void)
 	likely_SetupWizard_Next();
 }
 
-extern u8 g_productSN;
 
 /* 0x2BCCC - OK on the battery type list: the line becomes the battery type (the list order
  * depends on Trina / SN 0x5A / standard), take its parameters, confirm */
@@ -355,7 +355,7 @@ void Menu_BatteryParam_Ok(void)
 			g_batteryTypeSetting.type = BATTYPE_GENERAL;
 		else
 			g_batteryTypeSetting.type = BATTYPE_DEFAULT;
-	} else if (g_productSN == 0x5A) {
+	} else if (g_productSN[0] == 0x5A) {
 		if (g_menuSel == 0)
 			g_batteryTypeSetting.type = BATTYPE_AMASS;
 		else if (g_menuSel == 1)
@@ -484,7 +484,7 @@ void maybe_Menu_BatteryParamListFull(void)
 		g_menu[i].ok = Menu_BatBrand;
 		g_menu[i++].text = C5A8[4][g_language];
 	}
-	if (g_batteryTypeSetting.type == BATTYPE_AMASS || (g_productSN == 'Z'
+	if (g_batteryTypeSetting.type == BATTYPE_AMASS || (g_productSN[0] == 'Z'
 		&& (g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_PYLON))) {
 		g_menu[i].text = g_txtForceCharge[0][g_language];
 		g_menu[i++].ok = Menu_ForceChargeEn;
@@ -520,7 +520,7 @@ void Menu_BatteryParam(void)
 	} while (0);
 	if (g_oemTrina == 1)
 		g_menuLast = 3;
-	else if (g_productSN == 'Z')
+	else if (g_productSN[0] == 'Z')
 		g_menuLast = 5;
 	else
 		g_menuLast = 6;
@@ -534,7 +534,7 @@ void Menu_BatteryParam(void)
 			g_menuSel = 2;
 		else if (g_menuSel == 6)
 			g_menuSel = 3;
-	} else if (g_productSN == 'Z') {
+	} else if (g_productSN[0] == 'Z') {
 		if (g_menuSel == 0)
 			g_menuSel = 0;
 		else if (g_menuSel == 2)
@@ -581,7 +581,7 @@ void Menu_BatteryParam(void)
 				g_menu[i].text = g_batNamesTrina[4][LANG2];
 			else
 				g_menu[i].text = g_batNamesTrina[6][LANG2];
-		} else if (g_productSN == 'Z') {
+		} else if (g_productSN[0] == 'Z') {
 			if (i == 0)
 				g_menu[i].text = g_batNamesAzzurro[0][LANG2];
 			else if (i == 1)

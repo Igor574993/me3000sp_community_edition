@@ -14,7 +14,6 @@
 #define u32 uint32_t
 
 typedef struct OS_EVENT OS_EVENT;
-extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern OS_EVENT *g_semTask09;
 extern u8 OSSemPost(OS_EVENT *pevent);
 

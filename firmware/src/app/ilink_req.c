@@ -14,6 +14,8 @@
 #include "me3k/settings.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/clock.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -34,7 +36,6 @@ typedef struct {
 
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 extern int Uart1_Read(void *uart, u8 *buf, u8 n);   /* 0x4E8E4 */
-extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock */
 
 #define ILINK_REQ(name, CMD, RXCMD, LEN, cnt) \
 extern u8 cnt; \
@@ -427,7 +428,6 @@ typedef struct {
 } GpioP2_T;
 #define GPIOP2 ((GpioP2_T *)0x2009C000)
 extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
-extern const u8 k_fwVersion[4];   /* 0x59DE0 */
 
 #define BE32(p, i) ((p)[i] << 24 | (p)[(i) + 1] << 16 | (p)[(i) + 2] << 8 | (p)[(i) + 3])
 
