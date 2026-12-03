@@ -109,9 +109,13 @@ extern struct {
 extern struct { u8 b[2]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b2; } g_sysFlags;
 extern void JumpToImage(const u32 *vectors);
 
-/* 0x42AC4 - unless held off (g_stateFlags +5 bit 3), after 241 calls jump to the image at
- * address 0 (the bootloader) */
-void likely_IdleBootJump(void)
+/* 0x42AC4 - Sofar's link watchdog. Called by TIMER3_IRQHandler -> Timer3_Jobs every 0.25 s;
+ * Uart1_Send (every frame to the DSPs, normally once a second from Task09) sets the counter
+ * g_stateFlags +0x16 back to 0. After 241 calls (60 s) without a frame it jumps to the boot
+ * loader, which starts the firmware again; nothing is saved. Held off while an update runs
+ * (g_stateFlags +5 bit 3). It also catches a Task09 that hangs, which the daily restart of
+ * the Community Edition relies on as the last net (CE_DailyRestart_Tick, gcc/port/ce_menu.c). */
+void LinkWatchdog_Check(void)
 {
 	if (g_stateFlags.b5.f3)
 		return;
@@ -745,17 +749,42 @@ extern void maybe_Rtc_WriteCtrl89(void), maybe_Rtc_WriteSignature(void);   /* 0x
 
 extern u16 g_dailyRestartTicks;   /* 0x2007C1B4 */
 extern u8 g_dailyRestartDone, g_armUpdateFlag;   /* 0x2007C152 0x2007C0A2 */
+#ifndef __CC_ARM
+extern int CE_DailyRestart_Tick(void);       /* gcc/port/ce_menu.c */
+extern void CE_DailyRestart_Request(void);
+#endif
 
 extern void Ee_Save130A(void), Ee_Save13A0(void);
 
-/* 0x3AC5C - Sofar's daily restart of the controller. Every 600 calls (TIMER3, 0.25 s: 150 s):
- * outside 00:00..00:04, once per day (g_dailyRestartDone), the first time the inverter state is
- * 0 Wait, 6 Fault or 7 Permanent fault: save the two flags, write 0x55 to EEPROM 0x2000 (the
- * normal value, no update) and jump to the boot loader, which starts the firmware again. Inside
- * 00:00..00:04 the flag is re-armed. The energy counters are not saved here (Reboot Device and
- * the update do it). Seen on an inverter: a restart at 05:17 in Wait at the top of a charge. */
+/* 0x3AC5C - Sofar's daily restart of the controller. Called by TIMER3_IRQHandler -> Timer3_Jobs
+ * every 0.25 s, it evaluates every 600th call (150 s): outside 00:00..00:04, once per day
+ * (g_dailyRestartDone, EEPROM 0x130A), the first time the inverter state is 0 Wait, 6 Fault or
+ * 7 Permanent fault, it saves the done flag and the force-charge state (EEPROM 0x13A0), writes
+ * 0x55 to EEPROM 0x2000 (the normal value: no update) and jumps to the boot loader, which starts
+ * the firmware again. Inside 00:00..00:04 the done flag is re-armed. Held off while an update
+ * runs (g_stateFlags +5 bit 3). Seen on an inverter: a restart at 05:17, in Wait at the top of a
+ * charge.
+ *
+ * Community Edition (GCC build): the decision above is unchanged, the work is not done here.
+ * Sofar's version has two faults:
+ *  - The energy counters are not saved. The controller saves them every 10 minutes (minute x5,
+ *    Task09_MinuteJobs), so up to 10 minutes of its copy are lost at every daily restart.
+ *  - It writes the EEPROM inside an interrupt. The EEPROM routines guard the bit-banged bus with
+ *    the mutex g_mtx0, but OSMutexPend returns at once in an interrupt (OS_ERR_PEND_ISR), so
+ *    these writes can run into a task's EEPROM write that is under way - and the jump then
+ *    abandons that task's write halfway.
+ * So here the interrupt only opens a request (CE_DailyRestart_Request), and the once-a-second
+ * task does the saving with the mutex (CE_DailyRestart_Task, gcc/port/ce_menu.c): the energy
+ * counters, then DailyRestart_SaveFlags below. The jump itself stays in this interrupt, as in
+ * the original (CE_DailyRestart_Tick): JumpToImage is only "SP = vectors[0], PC = vectors[1]",
+ * and the boot loader has only ever been entered from handler mode. If the task has not
+ * finished within 40 s, the interrupt does exactly what the original does here. */
 void DailyRestart_Check(void)
 {
+#ifndef __CC_ARM
+	if (CE_DailyRestart_Tick())   /* a request is open: served there (jump, time-out, cancel) */
+		return;
+#endif
 	if (g_stateFlags.b5.f3)
 		return;
 	g_dailyRestartTicks++;
@@ -765,6 +794,9 @@ void DailyRestart_Check(void)
 	if (g_clockBcd[2] != 0 || g_clockBcd[1] >= 5) {
 		if (g_dailyRestartDone == 0) {
 			if (g_invStatus.u0.w0 == 0 || g_invStatus.u0.w0 == 6 || g_invStatus.u0.w0 == 7) {
+#ifndef __CC_ARM
+				CE_DailyRestart_Request();   /* Community Edition: a task saves first, see above */
+#else
 				g_dailyRestartDone = 1;
 				Ee_Save130A();
 				Ee_Save13A0();
@@ -775,6 +807,7 @@ void DailyRestart_Check(void)
 					Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
 				}
 				JumpToImage(0);
+#endif
 			}
 		}
 	} else {
@@ -784,6 +817,37 @@ void DailyRestart_Check(void)
 		}
 	}
 }
+
+#ifndef __CC_ARM
+/* Community Edition: the parts of DailyRestart_Check that the task and the time-out path of
+ * CE_DailyRestart_Tick share (gcc/port/ce_menu.c), so both do exactly Sofar's steps. */
+
+/* the state test of the decision: 0 Wait, 6 Fault, 7 Permanent fault */
+int DailyRestart_StateOk(void)
+{
+	return g_invStatus.u0.w0 == 0 || g_invStatus.u0.w0 == 6 || g_invStatus.u0.w0 == 7;
+}
+
+/* 1 while an update runs: it owns the restart then (the original returns at once) */
+int DailyRestart_Held(void)
+{
+	return g_stateFlags.b5.f3;
+}
+
+/* Sofar's EEPROM writes before the jump: done for today, the force-charge state, the 0x2000 mark */
+void DailyRestart_SaveFlags(void)
+{
+	g_dailyRestartDone = 1;
+	Ee_Save130A();
+	Ee_Save13A0();
+	Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
+	if (g_armUpdateFlag != 0x55) {
+		g_armUpdateFlag = 0x55;
+		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
+		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
+	}
+}
+#endif
 
 extern void EeRing_StepBack(void), likely_Energy_ShiftYears(void), Energy_ClearYear(void);   /* 0x1C52C */
 

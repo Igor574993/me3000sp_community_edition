@@ -32,7 +32,7 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `bin2hex`, `elfsym` | `ARM.hex` from `ARM.bin`; `ARM.sym` for the emulator (both run by the build) |
 | `release [--check]` | build and package into `release/` (what `build.cmd` / `build.sh` run) |
 | `mkrelease [--quick]` | build, check, test and package a release (what `prepare_release.cmd` / `.sh` run; [releasing.md](../docs/releasing.md)) |
-| `releasetest IMAGE GROUP... [--jobs N]` | the functional tests of an image in the emulator (boot, rs485, battery, cells, display, update, timing; `all`); several groups run in parallel processes |
+| `releasetest IMAGE GROUP... [--jobs N]` | the functional tests of an image in the emulator (boot, rs485, battery, cells, display, update, timing, restart; `all`); several groups run in parallel processes |
 | `flashcheck` | static checks of the image: size, vector table, assembly port, islands, `-O0` against `-Og` per function, trap instructions |
 | `uninitcheck`, `protomismatch`, `protocheck`, `gccloops`, `stackcheck` | locals read before they are written, declarations that differ between files, loops the optimiser broke, stack depth per task |
 | `iocompare IMAGE --ref OTHER`, `emucompare IMAGE --ref OTHER` | two images in the emulator: every hardware register write and DSP frame; screens, LEDs, traffic, EEPROM |

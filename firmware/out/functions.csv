@@ -981,7 +981,7 @@ entry,name,size,body_min,body_max,decompiled
 0x00042864,ILink_Req80,542,0x00042864,0x00042a81,true
 0x00042aa4,Uart2_FlushRx,10,0x00042aa4,0x00042aad,true
 0x00042ab4,FUN_00042ab4,10,0x00042ab4,0x00042abd,true
-0x00042ac4,likely_IdleBootJump,58,0x00042ac4,0x00042afd,true
+0x00042ac4,LinkWatchdog_Check,58,0x00042ac4,0x00042afd,true
 0x00042b08,ILink_Req40,520,0x00042b08,0x00042d0f,true
 0x00042d30,__not_perfect_bin_Rtc_ReadClockChecked,172,0x00042d30,0x00042ddb,true
 0x00042de8,Rtc_SyncEvery3,42,0x00042de8,0x00042e11,true

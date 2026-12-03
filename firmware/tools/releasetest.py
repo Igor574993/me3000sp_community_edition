@@ -1,6 +1,6 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
-usage: releasetest.py IMAGE GROUP... [--jobs N]   groups: boot rs485 battery cells display update timing (or: all)
+usage: releasetest.py IMAGE GROUP... [--jobs N]   groups: boot rs485 battery cells display update timing restart (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the number of cores, at
 most 4); --jobs 1 runs them one after the other in this process.
@@ -21,6 +21,8 @@ test looks for, the test must see the fault there, else the test itself is worth
            a key; the question "skip DSP update" only when it belongs there
   timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
            that is OFF is standby; Sofar's Modbus registers with a window OFF
+  restart  Sofar's daily restart: the energy counters saved first (V3.60 as the control), cancelled when
+           no longer idle, the 40 s time-out of the interrupt, Sofar's rules unchanged
 
 Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case has a limit of
 emulated time and the whole run one of wall-clock time (WALL seconds).
@@ -738,6 +740,96 @@ def update(image):
     check("no ARM file on the card: no update mark", not r["marks"], same_version(r))
 
 
+# --------------------------------------------------------------------------------- restart
+LIFE = 41 * 4                    # g_energyStats: block 4 (lifetime) starts at word 40; word 41 = its first counter
+
+
+def _dr_setup(img, ee, passive=True):
+    """a running inverter; in Passive mode it is in standby, so the DSPs report state 0 Wait"""
+    m = machine(img, ee)
+    run(m, 15)
+    if passive:
+        m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    run(m, 15)
+    return m
+
+
+def _dr_trigger(m, hhmm=(0x12, 0x20), done=0):
+    """the 150 s counter of the daily restart just before its turn, clock and done flag as given
+    (12:20: outside 00:00..00:04 and not a minute x5, when the energy counters are saved anyway)"""
+    m.mem.write8(m.syms.addr("g_clockBcd") + 2, hhmm[0])
+    m.mem.write8(m.syms.addr("g_clockBcd") + 1, hhmm[1])
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), done)
+    m.mem.write16(m.syms.addr("g_dailyRestartTicks"), 599)
+
+
+def _dr_wait(m, secs):
+    """run until the controller restarts or secs pass; the seconds it took, or None"""
+    r0, t0 = m.reboots, m.cpu.cycles
+    for _ in range(int(secs * 4)):
+        run(m, 0.25)
+        if m.reboots > r0:
+            return (m.cpu.cycles - t0) / CCLK
+    return None
+
+
+def restart(image):
+    """Sofar's daily restart: the Community Edition saves the energy counters first (in a task)"""
+    ee, _, _ = base_eeprom(image)
+    st = lambda m: m.mem.read16(m.syms.addr("g_invStatus"))     # noqa: E731
+    life = lambda m: m.mem.read32(m.syms.addr("g_energyStats") + LIFE)   # noqa: E731
+    for name, img in (("image", image), ("control V3.60", V360)):
+        m = _dr_setup(img, ee)
+        check("restart (%s): in Passive standby the DSPs report Wait" % name, st(m) == 0, st(m))
+        m.mem.write32(m.syms.addr("g_energyStats") + LIFE, life(m) + 123457)
+        want = life(m)
+        _dr_trigger(m)
+        took = _dr_wait(m, 6)
+        run(m, 20)
+        if img == image:
+            check("daily restart: done within 2 s of the decision", took is not None and took <= 2.0, took)
+            check("daily restart: the energy counters were saved first (lifetime counter kept)", life(m) == want, (life(m), want))
+            check("daily restart: done for today saved", m.mem.read8(m.syms.addr("g_dailyRestartDone")) == 1)
+        else:
+            check("control: V3.60 restarts too, but loses the counter changes since the last save",
+                  took is not None and life(m) != want, (took, life(m), want))
+    # not idle any more when the task looks: cancelled, decided again later
+    m = _dr_setup(image, ee, passive=False)
+    check("restart: in Auto the inverter is not in Wait", st(m) != 0, st(m))
+    m.mem.write8(m.syms.addr("s_drState"), 1)
+    took = _dr_wait(m, 3)
+    check("daily restart: a request is cancelled when the inverter is no longer in Wait",
+          took is None and m.mem.read8(m.syms.addr("s_drState")) == 0, (took, m.mem.read8(m.syms.addr("s_drState"))))
+    # the task does not finish (here: waits for an energy save): after 40 s the original's way
+    m = _dr_setup(image, ee)
+    m.mem.write32(m.syms.addr("g_energyStats") + LIFE, life(m) + 7)
+    want = life(m)
+    m.mem.write8(m.syms.addr("g_energySaveBusy"), 1)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 0)
+    m.mem.write8(m.syms.addr("s_drCalls"), 158)
+    m.mem.write8(m.syms.addr("s_drState"), 1)
+    took = _dr_wait(m, 3)
+    run(m, 20)
+    check("daily restart: time-out in the interrupt restarts the original's way (records saved, counters not)",
+          took is not None and took < 1.5 and m.mem.read8(m.syms.addr("g_dailyRestartDone")) == 1 and life(m) != want,
+          (took, m.mem.read8(m.syms.addr("g_dailyRestartDone")), life(m), want))
+    # Sofar's rules unchanged
+    m = _dr_setup(image, ee)
+    _dr_trigger(m, done=1)
+    check("daily restart: not a second time the same day", _dr_wait(m, 3) is None and m.mem.read8(m.syms.addr("s_drState")) == 0)
+    _dr_trigger(m, hhmm=(0x00, 0x02), done=1)
+    took = _dr_wait(m, 3)
+    check("daily restart: none in 00:00..00:04, the done flag is re-armed there",
+          took is None and m.mem.read8(m.syms.addr("g_dailyRestartDone")) == 0, (took, m.mem.read8(m.syms.addr("g_dailyRestartDone"))))
+    flags5 = m.syms.addr("g_stateFlags") + 5
+    m.mem.write8(flags5, m.mem.read8(flags5) | 0x08)             # an update runs
+    _dr_trigger(m)
+    took = _dr_wait(m, 3)
+    m.mem.write8(flags5, m.mem.read8(flags5) & ~0x08)
+    check("daily restart: none while an update runs", took is None and m.mem.read8(m.syms.addr("s_drState")) == 0, took)
+    check("restart: no other restart in these cases", m.reboots == 0, m.reboots)
+
+
 # ---------------------------------------------------------------------------------- timing
 DSPCMD_STANDBY, DSPCMD_DISCHARGE = 1, 2                          # include/me3k_enums.h
 
@@ -922,7 +1014,7 @@ def timing(image):
 
 
 GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update,
-          "timing": timing}
+          "timing": timing, "restart": restart}
 
 
 def parallel(image, names, jobs):

@@ -60,6 +60,15 @@
   offset of 24 columns.
 
 ### Fixed (bug of the original firmware)
+- **Daily restart: the energy counters are saved first.** Sofar's firmware restarts the controller
+  once a day (outside 00:00..00:04, the first time the inverter is in Wait or Fault) without
+  saving the energy counters, so up to 10 minutes of the controller's copy were lost; and it wrote
+  the EEPROM inside the timer interrupt, where the bus lock cannot be taken, so the restart could
+  cut into another EEPROM write. Now the timer interrupt only decides (Sofar's rules, unchanged);
+  the once-a-second task saves the energy counters and Sofar's records with the bus lock, and the
+  interrupt then jumps to the boot loader as before. If the task does not finish within 40 s, the
+  interrupt restarts exactly as the original. Today's values themselves come from the DSPs, which
+  may lose a few minutes of their own at the restart: that is not changed by this.
 - **`MemFill` with a length of 0 filled 65,536 bytes** (it wrote before it tested the length) and
   overwrote the RAM behind the buffer. The one call that could pass 0 (reply to Modbus function
   0x37) has been guarded since 1.1; now the function itself does nothing for 0. Every other length
@@ -83,6 +92,12 @@
   trips and releases.
 
 ### For developers
+- **Release tests: group `restart`**: the daily restart saves the energy counters first (V3.60 as
+  the control loses them), is cancelled when the inverter is no longer idle, the 40 s time-out of
+  the interrupt, Sofar's rules unchanged (once a day, not in 00:00..00:04, not during an update).
+- **Names**: `DailyRestart_Check`, `g_dailyRestartDone`, `g_dailyRestartTicks` (Sofar's daily
+  restart, was `likely_NightlyBootJump`: it is not tied to the night), `LinkWatchdog_Check` (60 s
+  without a frame to the DSPs -> restart, was `likely_IdleBootJump`). Image unchanged by the names.
 - **Release tests: group `timing`**: the Timing Mode menu driven by the keys (a refusal at
   selection, editing, Save / Back, a Save refused because of the other window), the settings
   after Reboot Device, a window that is OFF giving standby, Sofar's Modbus registers.

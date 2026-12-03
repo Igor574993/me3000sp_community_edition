@@ -42,6 +42,17 @@ inverter in standby, the home screen says so:
 The times and powers stay where Sofar keeps them, so the RS485 registers 0x1201 .. 0x1206 work as
 before. Going back to Sofar's firmware keeps them too; it only does not know about OFF.
 
+## Daily restart: energy counters are kept
+
+Sofar's firmware restarts the inverter's controller once a day, the first time it is idle (Wait)
+or in a fault after 00:05; with an evening or night charge that can be in the middle of the
+night. It did not save the energy counters first, so the controller's copy lost up to 10 minutes,
+and Home Assistant and similar tools saw "today" values going down. Now the counters are saved
+right before the restart. The restart itself, and when it happens, are unchanged.
+
+Today's values are counted by the inverter's power electronics (the DSPs), which may still lose a
+few minutes of their own at such a restart; this change does not cover that part.
+
 ## RS485: cell protections and Pause in the reply to passive-mode commands
 
 For RS485 clients that control the inverter in Passive mode (Sofar function 0x42, for example

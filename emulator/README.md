@@ -197,7 +197,7 @@ The logic is `emu/rs485client.py` (no GUI): `selftest.py` uses it as well.
   0x130A, re-armed 00:00-00:04), if the state is 0 Wait, 6 Fault or 7 Permanent fault, the
   firmware writes 0x55 to EEPROM 0x2000/0x6000 and jumps to the bootloader. The emulator has a
   stand-in bootloader at flash 0 that restarts the board (EEPROM, RTC, battery and plant settings
-  kept; "reboots" in the Live tab). `likely_IdleBootJump` does the same if nothing is sent to the
+  kept; "reboots" in the Live tab). `LinkWatchdog_Check` does the same if nothing is sent to the
   DSP for 240 x 0.25 s.
 * Watchdog: once the firmware has enabled and fed it, the board restarts in the same way when
   no valid feed arrives within the time-out (1 s) or a feed sequence is broken. The firmware

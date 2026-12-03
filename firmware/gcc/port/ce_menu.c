@@ -162,6 +162,108 @@ static void CE_Reboot_Ask(void)
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "Back: cancel", 0);
 }
 
+/* ---- Sofar's daily restart, with the saving done by a task ----
+ *
+ * Sofar restarts the controller once a day (DailyRestart_Check, src/app/ee_misc.c: outside
+ * 00:00..00:04, the first time the inverter is in Wait / Fault / Permanent fault; checked every
+ * 150 s from the TIMER3 interrupt). The original does it inside that interrupt: it writes two
+ * EEPROM records without the bus mutex (which cannot be taken in an interrupt) and jumps to the
+ * boot loader, without saving the energy counters. Here the same decision only opens a request,
+ * and the work is split:
+ *
+ *   TIMER3 interrupt, every 0.25 s            Task09_PeriodicJobs, once a second
+ *   ---------------------------------         ------------------------------------------
+ *   DailyRestart_Check decides:               CE_DailyRestart_Task sees the request:
+ *     CE_DailyRestart_Request                   still Wait / Fault, no update? else cancel
+ *       -> s_drState = REQUESTED                wait for an energy save under way (<= 2 s)
+ *   CE_DailyRestart_Tick, while open:           EnergyStats_StampAll   (energy counters)
+ *     GO            -> JumpToImage(0)           DailyRestart_SaveFlags (Sofar's records)
+ *     update started -> cancel                  take the EEPROM mutex (<= 2 s), then GO
+ *     40 s, no GO    -> Sofar's own steps,      wait: the interrupt jumps within 0.25 s
+ *                       then JumpToImage(0)
+ *
+ * Why the jump stays in the interrupt: JumpToImage is only "SP = vectors[0], PC = vectors[1]".
+ * Sofar always calls it in handler mode on the main stack; from a task it would start the boot
+ * loader in thread mode on the task's stack, which has never been tried.
+ *
+ * What can go wrong, and what happens then:
+ *  - The inverter leaves Wait / Fault before the task runs (it starts charging): the task
+ *    cancels; the interrupt decides again 150 s later, as the original would have.
+ *  - The task never gets there or blocks (EEPROM bus or mutex stuck, task hanging): after
+ *    DR_FALLBACK_CALLS the interrupt does exactly what the original does. That is 40 s, before
+ *    the 60 s link watchdog (LinkWatchdog_Check: no frame to the DSPs for 60 s -> jump), which
+ *    would restart without saving the done flag, so the restart would come once more that day.
+ *  - An update starts while a request is open: the request is cancelled before GO (the update
+ *    restarts the controller itself). After GO the jump comes anyway: the task holds the EEPROM
+ *    mutex and must not leave it to an update that would wait for it.
+ *  - The EEPROM mutex cannot be taken in 2 s: GO is set without it; the jump is then as safe as
+ *    the original's.
+ * Not covered (as in the original): an SD card write under way is cut off by the restart;
+ * FatFs has no lock here.
+ * Reboot Device (above) is a different path (watchdog reset from the key task) and unchanged. */
+#define DR_IDLE      0
+#define DR_REQUESTED 1
+#define DR_GO        2
+#define DR_FALLBACK_CALLS 160                /* TIMER3 calls (0.25 s): 40 s */
+
+extern void JumpToImage(const uint32_t *vectors);
+extern int DailyRestart_StateOk(void), DailyRestart_Held(void);   /* src/app/ee_misc.c */
+extern void DailyRestart_SaveFlags(void);
+
+static volatile uint8_t s_drState;           /* DR_IDLE / DR_REQUESTED / DR_GO */
+static volatile uint8_t s_drCalls;           /* TIMER3 calls since the request */
+
+/* TIMER3 interrupt (DailyRestart_Check): the decision to restart has been made */
+void CE_DailyRestart_Request(void)
+{
+	s_drCalls = 0;
+	s_drState = DR_REQUESTED;
+}
+
+/* TIMER3 interrupt, at the start of DailyRestart_Check: 1 while a request is open (it is served
+ * here, no new decision is made), 0 otherwise. Does not return when it jumps. */
+int CE_DailyRestart_Tick(void)
+{
+	if (s_drState == DR_IDLE)
+		return 0;
+	if (s_drState == DR_GO)
+		JumpToImage(0);                          /* the task has saved everything */
+	if (DailyRestart_Held())
+	{
+		s_drState = DR_IDLE;                     /* an update started: it restarts by itself */
+		return 0;
+	}
+	if (++s_drCalls >= DR_FALLBACK_CALLS)
+	{
+		DailyRestart_SaveFlags();                /* the task did not finish: the original's way */
+		JumpToImage(0);
+	}
+	return 1;
+}
+
+/* Task09_PeriodicJobs, once a second (src/app/task09.c). Does not return once it has saved. */
+void CE_DailyRestart_Task(void)
+{
+	uint8_t err;
+	uint8_t i;
+
+	if (s_drState != DR_REQUESTED)
+		return;
+	if (!DailyRestart_StateOk() || DailyRestart_Held())
+	{
+		s_drState = DR_IDLE;                     /* no longer idle, or an update: decide again later */
+		return;
+	}
+	for (i = 0; i < 2 * OS_TICKS_PER_SEC && g_energySaveBusy; i++)   /* else blocks would be skipped */
+		OSTimeDly(1);
+	EnergyStats_StampAll();                      /* the five energy blocks, both copies */
+	DailyRestart_SaveFlags();                    /* Sofar's records, now with the bus mutex */
+	OSMutexPend(g_mtx0, 2 * OS_TICKS_PER_SEC, &err);   /* no other task starts an EEPROM write */
+	s_drState = DR_GO;
+	for (;;)
+		OSTimeDly(OS_TICKS_PER_SEC);             /* the interrupt jumps within 0.25 s */
+}
+
 /* ---- Remember Password ----
  *
  * The password is kept in the EEPROM at CE_PWD_ADDR and, like the settings of the original,

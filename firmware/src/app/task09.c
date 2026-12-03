@@ -187,10 +187,20 @@ extern void     WorkMode_Set(uint8_t x);
 extern void     Pcc_Process(void);
 extern void     EnergyMode_PassiveApply(void);
 extern void     Timeout_Tick(uint8_t *p);
+#ifndef __CC_ARM
+extern void     CE_DailyRestart_Task(void);   /* gcc/port/ce_menu.c */
+#endif
 
 /* 0x00039C04 */
 void Task09_PeriodicJobs(void)
 {
+#ifndef __CC_ARM
+	/* Community Edition: Sofar's daily restart (DailyRestart_Check, decided in the TIMER3
+	 * interrupt) is carried out here, so that the energy counters and Sofar's records are saved
+	 * with the EEPROM mutex before the interrupt jumps to the boot loader. Returns at once
+	 * without a request; does not return when it has saved (the jump follows). */
+	CE_DailyRestart_Task();
+#endif
 	uint32_t x;         /* stack: rec@sp, x@sp+4 */
 	uint8_t  rec[4];
 	uint8_t  i;         /* registers r4..r11 in this order */

@@ -614,7 +614,7 @@
 0x3A60C EnergyMode_Passive code   # storage mode 3
 0x3A620 EnergyMode_PassiveApply code
 0x3A6D0 Sofar_ExecPassiveCmd code   # cmds 0x100..0x10D (standby/discharge/charge/auto...), 0x10E/0x116 limit +-3000 W, 0x2201 heartbeat
-0x3AC5C DailyRestart_Check code   # after midnight window, state 0/6/7: jump to bootloader once a day
+0x3AC5C DailyRestart_Check code   # Sofar's daily restart: once a day, outside 00:00..00:04, state 0/6/7 -> jump to the boot loader (CE: a task saves first, CE_DailyRestart_*)
 0x3AD20 RunTime69_Tick code   # clone of RunTime_Tick
 0x3AD58 RunTime69_Save code   # save g_runTime69 to EEPROM 0x69 (clone of RunTime_Save)
 0x3AD9C RunClock_TickSecond code
@@ -705,7 +705,7 @@
 0x42864 ILink_Req80 code   # 1 data byte
 0x42AA4 Uart2_FlushRx code   # zeroes g_uart2Ring.rxHead/rxTail (was Pylon_ResetRx)
 0x42AB4 Uart1_FlushRx code   # drop everything received on UART1 (clone of Uart2_FlushRx)
-0x42AC4 likely_IdleBootJump code
+0x42AC4 LinkWatchdog_Check code   # Sofar's link watchdog: 60 s without a frame to the DSPs (Uart1_Send resets it) -> jump to the boot loader
 0x42B08 ILink_Req40 code   # no data
 0x42D30 Rtc_ReadClockChecked code
 0x42DE8 Rtc_SyncEvery3 code

@@ -468,7 +468,7 @@ class Machine:
             self.log('firmware differs from V360: hooks not installed: %s' % ', '.join(self.hooks_skipped))
 
         def bootloader(c):
-            # the firmware jumped to the bootloader (DailyRestart_Check / likely_IdleBootJump);
+            # the firmware jumped to the bootloader (DailyRestart_Check / LinkWatchdog_Check);
             # the real one checks for updates and starts the application again
             self.reboot_pending = 'jump to bootloader from %s' % self.syms.name((r[14] & ~1) - 4)
             c.stop = True

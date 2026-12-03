@@ -42,7 +42,7 @@ images; pointer tables copied into RAM; text built from such data): the FatFs he
 `LogicIf_AppendText`, `WorkMode_AppendText`, `Home_DrawStatus`, `SystemInfo_Draw`,
 `maybe_SystemInfo_Page`, `Menu_*` screens, `LCD_Printf`, `LCD_PutGlyphInv`, `Event_Raise`,
 `Dsp_UpdateBothFromSd`, `Sofar_Fn63_Record`, `Task09_MinuteJobs`, `likely_Energy_SetDaily`,
-`likely_IdleBootJump` / `DailyRestart_Check` / `FwUpdate_Xmodem` (the assembly jump takes only
+`LinkWatchdog_Check` / `DailyRestart_Check` / `FwUpdate_Xmodem` (the assembly jump takes only
 r0), `Task06_InternalLink` (a task loop; covered by the emulator comparison).
 
 ## Run for 1.1 (2026-11-30): unused code left out, 30 files built -Os

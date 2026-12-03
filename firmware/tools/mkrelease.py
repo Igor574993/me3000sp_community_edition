@@ -22,7 +22,8 @@ What it does, in this order; the first failure of a phase stops everything after
   4 packages   exact contents of both ZIPs, ARM.hex = ARM.bin, the vendor's DSP files, marker, vector
                table, no personal data and no local files
   5 tests      of the files as they are in the ZIPs, not of the build: releasetest.py (boot, RS485,
-               battery limits, cell protections, update path, Timing Mode menu), the emulator ZIP unpacked and run outside the repository
+               battery limits, cell protections, update path, Timing Mode menu,
+               daily restart), the emulator ZIP unpacked and run outside the repository
   6 compare    with the previous release: hardware registers, DSP frames, screens, EEPROM
   7 ready      the tested ZIPs, SHA256SUMS.txt and REPORT.txt in release\UPLOAD_v<version>\
 
@@ -350,7 +351,7 @@ def tests(image, emu, jobs):
         ok = code == 0 and png.exists() and png.stat().st_size > 1500 and "reboots 0" in out
         return "emulator", (0 if ok else code or 1, "PASS  the emulator ZIP runs on its own\n" if ok else out + "\nFAIL  the emulator ZIP runs on its own\n")
     with cf.ThreadPoolExecutor(max(1, jobs)) as ex:
-        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in ("cells", "display", "update", "timing", "battery", "rs485", "boot")]]
+        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in ("cells", "display", "update", "timing", "restart", "battery", "rs485", "boot")]]
     r = []
     for g, (code, out) in done:
         n, bad = len(re.findall(r"^PASS", out, re.M)), re.findall(r"^FAIL.*", out, re.M)

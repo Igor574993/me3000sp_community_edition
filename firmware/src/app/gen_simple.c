@@ -17,7 +17,7 @@ extern void likely_Wizard_NumScreen(void);
 extern void DateEdit_Open(void);
 extern void Menu_CountryList(void);
 extern void DailyRestart_Check(void);
-extern void likely_IdleBootJump(void);
+extern void LinkWatchdog_Check(void);
 extern void I2cRtc_Start(void);
 extern void I2cRtc_Stop(void);
 extern void WDT_Feed(void);
@@ -106,7 +106,7 @@ void Timer3_Jobs(void)
 {
 	WDT_Feed();
 	maybe_ExtWatchdog_Poll();
-	likely_IdleBootJump();
+	LinkWatchdog_Check();
 	DailyRestart_Check();
 }
 

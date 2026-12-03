@@ -27,7 +27,7 @@ From 1.1 each change is compared with the previous build.
 | `emucompare` | two images in the emulator with the same key presses: screens, LEDs, serial and CAN traffic, EEPROM content |
 | `equivimg` | each function of the image against Sofar's code on the same fuzzed inputs (`firmware/gcc/EQUIVIMG_STATUS.md`) |
 | `stackcheck` and a measured run | stack use per task |
-| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, update, Timing Mode menu |
+| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, update, Timing Mode menu, daily restart |
 
 `uninitcheck` and the `-O0` / `-Og` comparison exist because GCC deletes code that depends on an
 uninitialised variable without any warning. Two real defects of the first GCC image were found
