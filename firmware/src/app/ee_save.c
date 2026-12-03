@@ -55,11 +55,6 @@ void name(void) \
 	Eeprom_Write((u8 *)&g_pccCfg + (off), (addr) + 0x4000, 1); \
 }
 
-typedef struct {
-	u8 b[0x4C];
-	uint32_t writes;         /* +0x4C EEPROM write counter */
-} PccSave_t;
-extern PccSave_t g_pccCfg;
 
 extern u8 g_rs485Cfg[12];   /* 0x2007C0A3 */
 

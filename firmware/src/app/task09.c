@@ -64,7 +64,6 @@ typedef struct
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
 extern PylonBatt_t   g_pylonBatt[8];
 
-extern uint8_t  g_pccCfg[];
 extern uint8_t  g_uart0Timeout[];
 
 extern void     Timeout_Tick(uint8_t *p);
@@ -412,7 +411,7 @@ void Task09_PeriodicJobs(void)
 		}
 	}
 
-	if ((g_pccCfg[0] & 1) || (g_pccCfg[0x0D] == 1))
+	if ((g_pccCfg.flags.byte & 1) || (g_pccCfg.changed == 1))
 	{
 		Pcc_Process();
 	}

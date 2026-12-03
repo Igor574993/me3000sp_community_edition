@@ -288,32 +288,6 @@ void AntiReflux_ApplyHardPower(void)
 }
 
 /* ---- PCC limitation scheme (g_pccCfg) ---- */
-typedef struct {
-	union {
-		u8 byte;
-		struct {
-			u8 limitOn : 1;  /* bit 0  PCC Limit bit */
-			u8 lockEn : 1;   /* bit 1  Lock enable bit */
-			u8 b2 : 2;
-			u8 locked : 1;   /* bit 4  edits refused */
-			u8 reset : 1;    /* bit 5 */
-			u8 b6 : 2;
-		} bit;
-	} fl;                    /* +0 */
-	u8 _1, _2;
-	u8 exportLimit, importLimit, limitTime, protectTime;   /* +3..+6 */
-	u8 deviceType;           /* +7 */
-	u8 resetReq;             /* +8 */
-	u8 lockClearReq;         /* +9 */
-	u8 state;                /* +0xA (2 = limitation active) */
-	u8 _b, _c;
-	u8 changed;              /* +0xD */
-	u8 _e;
-	u8 f0f;                  /* +0xF */
-	u8 _10[0x1C];
-	u8 f2c;                  /* +0x2C */
-} PccCfgFull_t;
-extern PccCfgFull_t g_pccCfg;
 
 #define PCC_DONE() \
 	g_menu[0].ok = g_menu[0].back = Menu_Back; \
@@ -322,7 +296,7 @@ extern PccCfgFull_t g_pccCfg;
 /* Device type */
 void Pcc_ApplyDeviceType(void)
 {
-	if (g_pccCfg.fl.bit.locked || g_pccCfg.state == 2) {
+	if (g_pccCfg.flags.locked || g_pccCfg.state == 2) {
 		Msg_SetDisabled();
 	} else {
 		if (g_numEdit.value == 1)
@@ -359,14 +333,14 @@ void Pcc_ApplyLockFlagClear(void)
 /* Reset flag bit */
 void Pcc_ApplyResetFlag(void)
 {
-	if (g_numEdit.value == 1 && g_pccCfg.state == 2 && !g_pccCfg.fl.bit.locked && !g_pccCfg.f0f &&
+	if (g_numEdit.value == 1 && g_pccCfg.state == 2 && !g_pccCfg.flags.locked && !g_pccCfg.f0f &&
 	    !g_pccCfg.deviceType) {
-		if (g_pccCfg.f2c >= 3 && g_pccCfg.fl.bit.lockEn) {
-			g_pccCfg.fl.byte |= 0x10;
+		if (g_pccCfg.f2c >= 3 && g_pccCfg.flags.lockEn) {
+			g_pccCfg.flags.byte |= 0x10;
 			Msg_SetDisabled();
 		} else {
 			g_pccCfg.resetReq = 1;
-			g_pccCfg.fl.byte |= 0x20;
+			g_pccCfg.flags.byte |= 0x20;
 			Msg_SetOk();
 		}
 	} else {
@@ -379,11 +353,11 @@ void Pcc_ApplyResetFlag(void)
 /* PCC Limit bit */
 void Pcc_ApplyLimitBit(void)
 {
-	if (!g_pccCfg.fl.bit.locked) {
+	if (!g_pccCfg.flags.locked) {
 		if (g_numEdit.value == 1)
-			g_pccCfg.fl.byte |= 0x01;
+			g_pccCfg.flags.byte |= 0x01;
 		else
-			g_pccCfg.fl.byte &= ~0x01;
+			g_pccCfg.flags.byte &= ~0x01;
 		g_pccCfg.changed = 1;
 		Pcc_SaveFlags();
 		Msg_SetOk();
@@ -396,13 +370,13 @@ void Pcc_ApplyLimitBit(void)
 /* Lock enable bit */
 void Pcc_ApplyLockEnable(void)
 {
-	if (g_pccCfg.fl.bit.locked || g_pccCfg.state == 2) {
+	if (g_pccCfg.flags.locked || g_pccCfg.state == 2) {
 		Msg_SetDisabled();
 	} else {
 		if (g_numEdit.value == 1)
-			g_pccCfg.fl.byte |= 0x02;
+			g_pccCfg.flags.byte |= 0x02;
 		else
-			g_pccCfg.fl.byte &= ~0x02;
+			g_pccCfg.flags.byte &= ~0x02;
 		Pcc_SaveFlags();
 		Msg_SetOk();
 	}

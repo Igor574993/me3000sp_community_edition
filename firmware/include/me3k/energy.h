@@ -333,6 +333,43 @@ typedef struct
 	uint16_t ctrlState;      /* +0x38  3 after standby/charge/discharge, 0 auto, 1 set-points */
 } PassiveCtrl_t;
 
+/* g_pccCfg: the PCC export / import limitation (G100 style), EEPROM 0x13BD.. one byte per field */
+typedef struct { uint8_t b[7]; } PccTime_t;     /* a BCD date / time {sec, min, hour, wday, mday, month, year} */
+typedef struct {
+	union {                                         /* +0x00 */
+		uint8_t byte;
+		struct {
+			uint8_t limitOn : 1;                    /* the PCC limitation is on */
+			uint8_t lockEn : 1;                     /* lock enable */
+			uint8_t f2 : 1;
+			uint8_t f3 : 1;
+			uint8_t locked : 1;                     /* edits refused */
+			uint8_t reset : 1;
+			uint8_t f6 : 1;
+			uint8_t f7 : 1;
+		};
+	} flags;
+	uint8_t f01, f02;                               /* +0x01 */
+	uint8_t exportLimit;                            /* +0x03 % */
+	uint8_t importLimit;                            /* +0x04 % */
+	uint8_t limitTime;                              /* +0x05 s */
+	uint8_t protectTime;                            /* +0x06 s */
+	uint8_t deviceType;                             /* +0x07 */
+	uint8_t resetReq;                               /* +0x08 */
+	uint8_t lockClearReq;                           /* +0x09 */
+	uint8_t state;                                  /* +0x0A 2 = limitation active */
+	uint8_t f0b, f0c;
+	uint8_t changed;                                /* +0x0D */
+	uint8_t f0e, f0f;
+	PccTime_t t0, t1, t2, t3;                       /* +0x10 time stamps */
+	uint8_t f2c;                                    /* +0x2C */
+	PccTime_t t4, t5, t6, t7;                       /* +0x2D */
+	uint8_t f49;                                    /* +0x49 */
+	uint8_t r4a[2];
+	uint32_t writes;                                /* +0x4C */
+	uint8_t valid;                                  /* +0x50 */
+} PccCfg_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
 extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
@@ -362,6 +399,7 @@ extern uint16_t likely_g_energyDaily[31];   /* 0x10000EF6 */
 extern uint32_t likely_g_energyMonthly[12];   /* 0x10000F34 */
 /* u32[20]; yearly energy */
 extern uint32_t likely_g_energyYearly[20];   /* 0x10000F64 */
+extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t above) */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
 extern EnergyRec_t g_energyStats[5];   /* 0x10005204 energy statistics: [0] today, [1] week, [2] month, [3] year, [4] lifetime */

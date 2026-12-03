@@ -9,12 +9,6 @@
 
 #define u8  uint8_t
 
-typedef struct {
-	u8 flags, f01, f02;
-	u8 exportLimit, importLimit, limitTime, protectTime;   /* +3..+6 */
-	u8 _07[0x51 - 7];        /* rest of g_pccCfg (0x51 bytes) */
-} PccView_t;
-extern PccView_t g_pccCfg;
 
 
 /* numeric editor screen: push nav state, install the editor keys, draw the title and the value */

@@ -671,16 +671,6 @@ u8 LCD_DrawTextMask(u8 col, u8 row, uint32_t mask, const char *s)
 /* ==== menu helpers (were menu_common.c): same source file as the LCD driver - their frames show
  * armcc knew LCD_DrawText's call tree (see README 'frame not 8-byte aligned') ==== */
 
-typedef struct {
-	u8 flags;                /* +0 */
-	u8 _1, _2;
-	u8 exportLimit;          /* +3 % */
-	u8 importLimit;          /* +4 % */
-	u8 limitTime;            /* +5 s */
-	u8 protectTime;          /* +6 s */
-	u8 deviceType;           /* +7 */
-} PccCfg_t;
-extern PccCfg_t   g_pccCfg;
 
 
 /* mode 1: centre on the 27-column line, mode 2: right-align, else at col.

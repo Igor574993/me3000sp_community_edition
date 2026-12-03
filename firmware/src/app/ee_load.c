@@ -130,27 +130,6 @@ void name(void) \
 EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default6(), (g_bms.type = BATTYPE_DEFAULT, BatType_Save()))
 EE_LOAD16_2(Bms34_Load, g_bms.ahChoice.w, 0x49, 2, Bms34_Default(), (g_bms.ahChoice.w = 0, Bms34_Save()))
 /* ---- Pcc_LoadAll (0x3E520): load g_pccCfg from EEPROM 0x13BD..0x13FE ---- */
-typedef struct { u8 b[7]; } PccTime_t;
-typedef struct {
-	union {
-		u8 byte;
-		struct { u8 limitOn : 1; u8 lockEn : 1; u8 b2 : 6; } bit;
-	} flags;                 /* +0x00 */
-	u8 f01, f02;             /* +0x01, +0x02 */
-	u8 exportLimit, importLimit, limitTime, protectTime;   /* +0x03..+0x06 */
-	u8 deviceType;           /* +0x07 */
-	u8 resetReq, lockClearReq, state;   /* +0x08..+0x0A */
-	u8 _0b, _0c, changed, _0e;
-	u8 f0f;                  /* +0x0F */
-	PccTime_t t0, t1, t2, t3;   /* +0x10: time stamps 0..3 */
-	u8 f2c;                  /* +0x2C */
-	PccTime_t t4, t5, t6, t7;   /* +0x2D: time stamps 4..7 */
-	u8 f49;                  /* +0x49 */
-	u8 _4a, _4b;
-	uint32_t writes;         /* +0x4C */
-	u8 valid;                /* +0x50 0xAA */
-} PccLoad_t;
-extern PccLoad_t g_pccCfg;
 
 #define PCC_LOAD(field, addr, bad, def, save) \
 	Eeprom_Read(&g_pccCfg.field, (addr), 1); \
@@ -205,7 +184,7 @@ void Pcc_LoadAll(void)
 	if (g_pccCfg.f0f) {
 		PCC_RD_TIME(0x42, 0x13F8, 0x13FD);
 	}
-	if (g_pccCfg.state == 2 && g_pccCfg.flags.bit.lockEn) {
+	if (g_pccCfg.state == 2 && g_pccCfg.flags.lockEn) {
 		g_pccCfg.flags.byte |= 0x08;
 		g_pccCfg.changed = 1;
 	}
@@ -226,7 +205,7 @@ void Pcc_SaveAll(void)
 	g_pccCfg.f01 = 0;
 	g_pccCfg.f02 = 0;
 	g_pccCfg.state = 0;
-	g_pccCfg._0b = 0;
+	g_pccCfg.f0b = 0;
 	g_pccCfg.f2c = 0;
 	g_pccCfg.f0f = 0;
 	g_pccCfg.f49 = 0;
@@ -270,7 +249,7 @@ void Pcc_ResetRam(void)
 	g_pccCfg.f01 = 0;
 	g_pccCfg.f02 = 0;
 	g_pccCfg.state = 0;
-	g_pccCfg._0b = 0;
+	g_pccCfg.f0b = 0;
 	g_pccCfg.f49 = 0;
 	g_pccCfg.exportLimit = 100;
 	g_pccCfg.importLimit = 100;
