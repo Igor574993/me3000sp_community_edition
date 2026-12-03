@@ -558,6 +558,7 @@ void CountryStdVersion_Text(uint8_t *buf);
 void Menu_OpenSub(void);
 
 /* ---- src/app/sys_4xx.c ---- */
+/* every 6th call: maybe_SystemInfo_Page(4) */
 void SystemInfo_Refresh(void);
 
 /* ---- src/app/sys_info.c ---- */

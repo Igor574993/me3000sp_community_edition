@@ -271,6 +271,7 @@ void LogicIf_Default(void);
 
 /* ---- src/app/sys_4xx.c ---- */
 void EnergyMode_4(void);
+/* save the storage mode when it changed, then run it */
 void StorageMode_SaveIfChanged(void);
 
 /* ---- src/app/sys_misc2.c ---- */
@@ -278,6 +279,7 @@ void StorageMode_SaveIfChanged(void);
 void likely_Energy_LoadDaily(void);
 
 /* ---- src/app/task07_energy.c ---- */
+/* run the energy management of the selected storage mode; entering mode 0 clears the passive set-points */
 void EnergyMode_Run(void);
 
 /* ---- src/app/timing_get.c ---- */
