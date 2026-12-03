@@ -683,12 +683,16 @@ void Pcf8563_ReadTime(BcdClock_t *out)
  * task does the saving with the mutex (CE_DailyRestart_Task, gcc/port/ce_menu.c): the energy
  * counters, then DailyRestart_SaveFlags below. The jump itself stays in this interrupt, as in
  * the original (CE_DailyRestart_Tick): JumpToImage is only "SP = vectors[0], PC = vectors[1]",
- * and the boot loader has only ever been entered from handler mode. If the task has not
- * finished within 40 s, the interrupt does exactly what the original does here. */
+ * and the boot loader has only ever been entered from handler mode. The interrupt also has
+ * the last word: when the task is ready it tests once more (no update, still Wait / Fault) and
+ * jumps, or refuses, so the restart cannot cut into an update that started meanwhile. If the
+ * task has not finished within 40 s, the interrupt does what the original does here.
+ * The re-arming of the done flag in 00:00..00:04 is likewise only noted here and written by
+ * the task (CE_DailyRestart_SaveDoneLater). */
 void DailyRestart_Check(void)
 {
 #ifndef __CC_ARM
-	if (CE_DailyRestart_Tick())   /* a request is open: served there (jump, time-out, cancel) */
+	if (CE_DailyRestart_Tick())   /* a request is open: served there (jump, refusal, time-out, cancel) */
 		return;
 #endif
 	if (g_stateFlags.b5.serviceHold)
@@ -719,7 +723,11 @@ void DailyRestart_Check(void)
 	} else {
 		if (g_dailyRestartDone) {
 			g_dailyRestartDone = 0;
+#ifndef __CC_ARM
+			CE_DailyRestart_SaveDoneLater();   /* Community Edition: the task writes it, see above */
+#else
 			DailyRestartDone_Save();
+#endif
 		}
 	}
 }

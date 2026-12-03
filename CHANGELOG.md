@@ -66,8 +66,13 @@
   the EEPROM inside the timer interrupt, where the bus lock cannot be taken, so the restart could
   cut into another EEPROM write. Now the timer interrupt only decides (Sofar's rules, unchanged);
   the once-a-second task saves the energy counters and Sofar's records with the bus lock, and the
-  interrupt then jumps to the boot loader as before. If the task does not finish within 40 s, the
-  interrupt restarts exactly as the original. Today's values themselves come from the DSPs, which
+  interrupt then jumps to the boot loader as before. The interrupt has the last word, as in the
+  original: when the task is ready it tests once more (no update running, still Wait or Fault) and
+  only then jumps, so the restart cannot cut into an update that was started while the task was
+  saving; if it refuses, the task takes the "done today" mark back and the decision is made again
+  later. If the task does not finish within 40 s, the interrupt restarts as the original does.
+  The "done today" mark is also cleared after midnight: Sofar wrote that to the EEPROM in the
+  interrupt too; now the task writes it. Today's values themselves come from the DSPs, which
   may lose a few minutes of their own at the restart: that is not changed by this.
 - **`MemFill` with a length of 0 filled 65,536 bytes** (it wrote before it tested the length) and
   overwrote the RAM behind the buffer. The one call that could pass 0 (reply to Modbus function
@@ -99,8 +104,10 @@
   `autotestBegin1` (was `running`, misleading). New tool `tools/stateflags.py` checks the rule.
   Image byte-identical.
 - **Release tests: group `restart`**: the daily restart saves the energy counters first (V3.60 as
-  the control loses them), is cancelled when the inverter is no longer idle, the 40 s time-out of
-  the interrupt, Sofar's rules unchanged (once a day, not in 00:00..00:04, not during an update).
+  the control loses them), is cancelled when the inverter is no longer idle, never follows when an
+  update starts or the inverter leaves Wait while the task saves, the 40 s time-out of the
+  interrupt, Sofar's rules unchanged (once a day, not in 00:00..00:04, not during an update), the
+  midnight write done by the task (18 checks).
 - **Names**: `DailyRestart_Check`, `g_dailyRestartDone`, `g_dailyRestartTicks` (Sofar's daily
   restart, was `likely_NightlyBootJump`: it is not tied to the night), `LinkWatchdog_Check` (60 s
   without a frame to the DSPs -> restart, was `likely_IdleBootJump`). Image unchanged by the names.

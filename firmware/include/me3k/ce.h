@@ -22,6 +22,8 @@ void CE_MainMenu_UpDown(void);
 void CE_MainMenu_Extend(void);
 /* TIMER3 interrupt (DailyRestart_Check): the decision to restart has been made */
 void CE_DailyRestart_Request(void);
+/* TIMER3 interrupt (DailyRestart_Check, 00:00..00:04): the done flag was cleared, the task saves it */
+void CE_DailyRestart_SaveDoneLater(void);
 /* TIMER3 interrupt, at the start of DailyRestart_Check: 1 while a request is open (it is served here, no new ... */
 int CE_DailyRestart_Tick(void);
 /* Task09_PeriodicJobs, once a second (src/app/task09.c). */

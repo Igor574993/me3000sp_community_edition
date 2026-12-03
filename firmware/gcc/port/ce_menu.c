@@ -28,6 +28,7 @@
 #include "me3k/energy.h"
 #include "me3k/events.h"
 #include "me3k/lcd.h"
+#include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/battery.h"
@@ -183,10 +184,20 @@ static void CE_Reboot_Ask(void)
  *     CE_DailyRestart_Request                   still Wait / Fault, no update? else cancel
  *       -> s_drState = REQUESTED                wait for an energy save under way (<= 2 s)
  *   CE_DailyRestart_Tick, while open:           EnergyStats_StampAll   (energy counters)
- *     GO            -> JumpToImage(0)           DailyRestart_SaveFlags (Sofar's records)
- *     update started -> cancel                  take the EEPROM mutex (<= 2 s), then GO
- *     40 s, no GO    -> Sofar's own steps,      wait: the interrupt jumps within 0.25 s
- *                       then JumpToImage(0)
+ *     REQUESTED:                                still requested? else return
+ *       update started -> cancel                DailyRestart_SaveFlags (Sofar's records)
+ *       40 s, no GO    -> Sofar's own steps,    take the EEPROM mutex (<= 2 s), then GO
+ *                         then JumpToImage(0)   wait for the interrupt (<= 0.25 s):
+ *     GO: still Wait / Fault, no update?          it jumps, or it refuses:
+ *       yes -> JumpToImage(0)                     give the mutex back, clear and save the
+ *       no  -> REFUSED                            done flag again, back to IDLE
+ *
+ * The last word is the interrupt's, as in the original, where the test and the jump are one
+ * piece of an interrupt: no task can run between its test at GO and the jump. The task alone
+ * cannot give that: the menu task has a higher priority and can start an update at any moment
+ * while this one saves, and an update must never be cut off by this restart (the first version
+ * set GO without asking again: "Start Update" pressed in the half second of the saving was
+ * followed by the jump).
  *
  * Why the jump stays in the interrupt: JumpToImage is only "SP = vectors[0], PC = vectors[1]".
  * Sofar always calls it in handler mode on the main stack; from a task it would start the boot
@@ -195,26 +206,35 @@ static void CE_Reboot_Ask(void)
  * What can go wrong, and what happens then:
  *  - The inverter leaves Wait / Fault before the task runs (it starts charging): the task
  *    cancels; the interrupt decides again 150 s later, as the original would have.
+ *  - An update starts, or the inverter leaves Wait / Fault, while the task saves: before the
+ *    records are written the request is just dropped; after that the interrupt refuses GO and the
+ *    task takes the done flag back (EEPROM too). Either way the decision is made again later.
  *  - The task never gets there or blocks (EEPROM bus or mutex stuck, task hanging): after
- *    DR_FALLBACK_CALLS the interrupt does exactly what the original does. That is 40 s, before
- *    the 60 s link watchdog (LinkWatchdog_Check: no frame to the DSPs for 60 s -> jump), which
- *    would restart without saving the done flag, so the restart would come once more that day.
- *  - An update starts while a request is open: the request is cancelled before GO (the update
- *    restarts the controller itself). After GO the jump comes anyway: the task holds the EEPROM
- *    mutex and must not leave it to an update that would wait for it.
+ *    DR_FALLBACK_CALLS (40 s) the interrupt does what the original does, under the original's
+ *    conditions (no update, still Wait / Fault). A Task09 that hangs also stops the frames to
+ *    the DSPs, so the 60 s link watchdog (LinkWatchdog_Check) restarts the controller at the
+ *    latest 60 s after the hang began: when that comes first, the done flag is not saved and
+ *    the daily restart comes once more that day.
  *  - The EEPROM mutex cannot be taken in 2 s: GO is set without it; the jump is then as safe as
  *    the original's.
  * Not covered (as in the original): an SD card write under way is cut off by the restart;
  * FatFs has no lock here.
- * Reboot Device (above) is a different path (watchdog reset from the key task) and unchanged. */
+ * Reboot Device (above) is a different path (watchdog reset from the key task) and unchanged.
+ *
+ * The done flag is also written at midnight (re-armed in 00:00..00:04). The original does that
+ * in the interrupt too, without the mutex, at the time of the day roll-over writes; here the
+ * interrupt only clears the flag and asks for the save (CE_DailyRestart_SaveDoneLater), and
+ * the task writes it. */
 #define DR_IDLE      0
 #define DR_REQUESTED 1
-#define DR_GO        2
+#define DR_GO        2                       /* the task has saved everything; the interrupt decides */
+#define DR_REFUSED   3                       /* the interrupt did not jump; the task cleans up */
 #define DR_FALLBACK_CALLS 160                /* TIMER3 calls (0.25 s): 40 s */
 
 
-static volatile uint8_t s_drState;           /* DR_IDLE / DR_REQUESTED / DR_GO */
+static volatile uint8_t s_drState;           /* DR_IDLE / DR_REQUESTED / DR_GO / DR_REFUSED */
 static volatile uint8_t s_drCalls;           /* TIMER3 calls since the request */
+static volatile uint8_t s_drSaveDone;        /* g_dailyRestartDone was changed in the interrupt: save it */
 
 /* TIMER3 interrupt (DailyRestart_Check): the decision to restart has been made */
 void CE_DailyRestart_Request(void)
@@ -223,14 +243,30 @@ void CE_DailyRestart_Request(void)
 	s_drState = DR_REQUESTED;
 }
 
+/* TIMER3 interrupt (DailyRestart_Check, 00:00..00:04): the done flag was cleared, the task saves it */
+void CE_DailyRestart_SaveDoneLater(void)
+{
+	s_drSaveDone = 1;
+}
+
 /* TIMER3 interrupt, at the start of DailyRestart_Check: 1 while a request is open (it is served
  * here, no new decision is made), 0 otherwise. Does not return when it jumps. */
 int CE_DailyRestart_Tick(void)
 {
-	if (s_drState == DR_IDLE)
+	switch (s_drState)
+	{
+	case DR_IDLE:
 		return 0;
-	if (s_drState == DR_GO)
-		JumpToImage(0);                          /* the task has saved everything */
+	case DR_GO:
+		if (!DailyRestart_Held() && DailyRestart_StateOk())
+			JumpToImage(0);                      /* the task has saved everything */
+		s_drState = DR_REFUSED;                  /* an update started or no longer idle: no jump */
+		return 1;
+	case DR_REFUSED:
+		return 1;                                /* until the task has taken the done flag back */
+	default:
+		break;
+	}
 	if (DailyRestart_Held())
 	{
 		s_drState = DR_IDLE;                     /* an update started: it restarts by itself */
@@ -238,18 +274,28 @@ int CE_DailyRestart_Tick(void)
 	}
 	if (++s_drCalls >= DR_FALLBACK_CALLS)
 	{
+		if (!DailyRestart_StateOk())
+		{
+			s_drState = DR_IDLE;                 /* not idle any more: decide again later */
+			return 0;
+		}
 		DailyRestart_SaveFlags();                /* the task did not finish: the original's way */
 		JumpToImage(0);
 	}
 	return 1;
 }
 
-/* Task09_PeriodicJobs, once a second (src/app/task09.c). Does not return once it has saved. */
+/* Task09_PeriodicJobs, once a second (src/app/task09.c). Does not return when the interrupt jumps. */
 void CE_DailyRestart_Task(void)
 {
 	uint8_t err;
 	uint8_t i;
 
+	if (s_drSaveDone)
+	{
+		s_drSaveDone = 0;                        /* first: a change after this point is saved next time */
+		DailyRestartDone_Save();
+	}
 	if (s_drState != DR_REQUESTED)
 		return;
 	if (!DailyRestart_StateOk() || DailyRestart_Held())
@@ -260,11 +306,18 @@ void CE_DailyRestart_Task(void)
 	for (i = 0; i < 2 * OS_TICKS_PER_SEC && g_energySaveBusy; i++)   /* else blocks would be skipped */
 		OSTimeDly(1);
 	EnergyStats_StampAll();                      /* the five energy blocks, both copies */
+	if (s_drState != DR_REQUESTED)
+		return;                                  /* the interrupt dropped the request meanwhile (an update) */
 	DailyRestart_SaveFlags();                    /* Sofar's records, now with the bus mutex */
 	OSMutexPend(g_mtx0, 2 * OS_TICKS_PER_SEC, &err);   /* no other task starts an EEPROM write */
 	s_drState = DR_GO;
-	for (;;)
-		OSTimeDly(OS_TICKS_PER_SEC);             /* the interrupt jumps within 0.25 s */
+	while (s_drState == DR_GO)
+		OSTimeDly(1);                            /* the interrupt jumps within 0.25 s, or refuses */
+	if (err == OS_NO_ERR)
+		OSMutexPost(g_mtx0);
+	g_dailyRestartDone = 0;                      /* refused: not done today after all */
+	DailyRestartDone_Save();
+	s_drState = DR_IDLE;
 }
 
 /* ---- Remember Password ----

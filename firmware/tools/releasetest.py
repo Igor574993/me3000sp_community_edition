@@ -22,7 +22,8 @@ test looks for, the test must see the fault there, else the test itself is worth
   timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
            that is OFF is standby; Sofar's Modbus registers with a window OFF
   restart  Sofar's daily restart: the energy counters saved first (V3.60 as the control), cancelled when
-           no longer idle, the 40 s time-out of the interrupt, Sofar's rules unchanged
+           no longer idle, never into an update that starts meanwhile, the 40 s time-out of the
+           interrupt, Sofar's rules unchanged
 
 Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case has a limit of
 emulated time and the whole run one of wall-clock time (WALL seconds).
@@ -817,10 +818,19 @@ def restart(image):
     m = _dr_setup(image, ee)
     _dr_trigger(m, done=1)
     check("daily restart: not a second time the same day", _dr_wait(m, 3) is None and m.mem.read8(m.syms.addr("s_drState")) == 0)
+    m.eeprom.write(0x130A, bytes([1]))                           # as saved by yesterday's restart
+    m.eeprom.write(0x530A, bytes([1]))
+    ctx = []                                                     # exception number at each write of the flag (0 = a task)
+    write = m.eeprom.write
+    m.eeprom.write = lambda a, d: (ctx.append(m.cpu.ipsr) if a in (0x130A, 0x530A) else None, write(a, d))[1]
     _dr_trigger(m, hhmm=(0x00, 0x02), done=1)
     took = _dr_wait(m, 3)
+    m.eeprom.write = write
     check("daily restart: none in 00:00..00:04, the done flag is re-armed there",
           took is None and m.mem.read8(m.syms.addr("g_dailyRestartDone")) == 0, (took, m.mem.read8(m.syms.addr("g_dailyRestartDone"))))
+    check("daily restart: the re-armed done flag is saved by the task, not in the interrupt (both copies)",
+          m.eeprom.read(0x130A, 1)[0] == 0 and m.eeprom.read(0x530A, 1)[0] == 0 and ctx == [0, 0],
+          (m.eeprom.read(0x130A, 1)[0], m.eeprom.read(0x530A, 1)[0], ctx))
     flags5 = m.syms.addr("g_stateFlags") + 5
     m.mem.write8(flags5, m.mem.read8(flags5) | 0x08)             # an update runs
     _dr_trigger(m)
@@ -828,6 +838,54 @@ def restart(image):
     m.mem.write8(flags5, m.mem.read8(flags5) & ~0x08)
     check("daily restart: none while an update runs", took is None and m.mem.read8(m.syms.addr("s_drState")) == 0, took)
     check("restart: no other restart in these cases", m.reboots == 0, m.reboots)
+    # an update starts, or the inverter leaves Wait, while the task saves: the interrupt has the last word
+    drs = lambda m: m.mem.read8(m.syms.addr("s_drState"))        # noqa: E731
+    done = lambda m: m.mem.read8(m.syms.addr("g_dailyRestartDone"))   # noqa: E731
+    ee_done = lambda m: (m.eeprom.read(0x130A, 1)[0], m.eeprom.read(0x530A, 1)[0])   # noqa: E731
+
+    def hold(m, on):
+        a = m.syms.addr("g_stateFlags") + 5
+        m.mem.write8(a, (m.mem.read8(a) | 0x08) if on else (m.mem.read8(a) & ~0x08))
+
+    def until_records_saved(m):
+        """a decision, then run in 5 ms steps until the task has written Sofar's records (done flag set)"""
+        _dr_trigger(m)
+        for _ in range(600):
+            run(m, 0.005)
+            if done(m) == 1:
+                return True
+        return False
+
+    m = _dr_setup(image, ee)                                     # before the records: the task waits for an energy save
+    m.mem.write8(m.syms.addr("g_energySaveBusy"), 1)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 0)
+    m.mem.write8(m.syms.addr("s_drCalls"), 0)
+    m.mem.write8(m.syms.addr("s_drState"), 1)
+    run(m, 1.2)
+    hold(m, True)                                                # "Start Update" now
+    run(m, 0.5)
+    m.mem.write8(m.syms.addr("g_energySaveBusy"), 0)
+    took = _dr_wait(m, 4)
+    check("daily restart: none when an update starts while the task saves (request dropped, not done today)",
+          took is None and drs(m) == 0 and done(m) == 0, (took, drs(m), done(m)))
+    m = _dr_setup(image, ee)                                     # after the records: the interrupt refuses GO
+    ok = until_records_saved(m)
+    hold(m, True)
+    took = _dr_wait(m, 3)
+    check("daily restart: none when an update starts after the records were saved; the done flag is taken back (EEPROM too)",
+          ok and took is None and drs(m) == 0 and done(m) == 0 and ee_done(m) == (0, 0), (ok, took, drs(m), done(m), ee_done(m)))
+    hold(m, False)
+    _dr_trigger(m)
+    took = _dr_wait(m, 6)
+    run(m, 20)
+    check("daily restart: after a refusal the next decision restarts as usual (the EEPROM lock was given back)",
+          took is not None and took <= 2.0 and done(m) == 1, (took, done(m)))
+    m = _dr_setup(image, ee)
+    ok = until_records_saved(m)
+    m.mem.write16(m.syms.addr("g_invStatus"), 2)                 # the DSPs report Charge now
+    took = _dr_wait(m, 3)
+    check("daily restart: none when the inverter leaves Wait after the records were saved",
+          ok and took is None and drs(m) == 0 and done(m) == 0, (ok, took, drs(m), done(m)))
 
 
 # ---------------------------------------------------------------------------------- timing
