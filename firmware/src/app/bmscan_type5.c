@@ -108,13 +108,8 @@ void BmsCan_RxType5(BmsCanMsg_t m)
 		g_bmsMfrName[1] = m.d0[1];
 		g_bmsMfrName[2] = m.d0[2];
 		g_bmsMfrName[3] = m.d0[3];
-#ifdef __CC_ARM
-		g_bmsMfrName[4] = m.d0[4];       /* bytes +8/+9: the original indexes past d0[3] */
-		g_bmsMfrName[5] = m.d0[5];
-#else
-		g_bmsMfrName[4] = m.unk8;        /* the same bytes, without indexing past the array */
+		g_bmsMfrName[4] = m.unk8;        /* the same bytes as the original's m.d0[4] / m.d0[5], without indexing past the array */
 		g_bmsMfrName[5] = m.unk9;
-#endif
 		break;
 	case 0x35C:
 		g_bms.perm.w = 0;

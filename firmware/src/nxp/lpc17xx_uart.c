@@ -1,10 +1,8 @@
 /* NXP LPC17xx UART driver (CMSIS driver library v2.x with the callback interface) - functions
  * matched against ME3000SP ARM.bin. #line keeps __FILE__/__LINE__ identical to the original build. */
-#ifndef __CC_ARM
 /* UART_SetupCbs stores one void(void) pointer type into callback slots that take an argument,
  * as the NXP library does; only the pointer value is stored. */
 #pragma GCC diagnostic ignored "-Wincompatible-pointer-types"
-#endif
 #include "lpc17xx_uart.h"
 #include "lpc17xx_libcfg_default.h"
 #include "lpc17xx_clkpwr.h"
@@ -286,9 +284,7 @@ void UART_FIFOConfig(LPC_UART_TypeDef *UARTx, UART_FIFO_CFG_Type *FIFOCfg)
 void UART_IntConfig(LPC_UART_TypeDef *UARTx, UART_INT_Type UARTIntCfg, FunctionalState NewState)
 {
 	uint32_t tmp;
-#ifndef __CC_ARM
 	tmp = 0;     /* UARTIntCfg is always a valid value (the switch sets tmp) */
-#endif
 
 #line 699 "LPC17xx\\lpc17xx_uart.c"
 	CHECK_PARAM(PARAM_UARTx(UARTx));

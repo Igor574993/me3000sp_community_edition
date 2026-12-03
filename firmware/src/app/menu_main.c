@@ -83,8 +83,6 @@ void Menu_EventList_Back(void)
 /* NOT 1:1 (Menu_Main): 3 bytes: the g_stateFlags +5 bit-3 clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value to the same byte; r0 and r1 are overwritten before they are read again - tools/deadregs.py SAFE) */
 void Menu_Main(void)
 {
-	uint8_t i, row, page, last;
-
 	g_sysFlags.b2.liveScreen = 0;
 	g_sysFlags.b0.inHome = 0;
 	g_stateFlags.b5.serviceHold = 0;
@@ -106,20 +104,12 @@ void Menu_Main(void)
 	g_menu[4].ok = Menu_Main_OkEnergyStat;
 	g_menu[4].up = MainMenu_UpDown;
 	g_menu[4].down = Menu_Nop;
-#ifndef __CC_ARM
-	/* Community Edition: sixth line "Community Extras", Up/Down wrap around (gcc/port/ce_menu.c) */
+	/* CE_MODIFIED: sixth line "Community Extras", Up/Down wrap around; the list is drawn by
+	 * CE_MainMenu_Draw (gcc/port/ce_menu.c). The original drew its five lines here with
+	 * Menu_DrawLine. */
 	CE_MainMenu_Extend();
 	LCD_Clear();
 	CE_MainMenu_Draw();
-	(void)i; (void)row; (void)page; (void)last;
-#else
-	LCD_Clear();
-	page = g_menuSel / 9;
-	last = (g_menuLast + 1) / 9;
-	i = page * 9;
-	for (row = 0; row < (last != page ? 9 : g_menuLast + 1 - last * 9); row++, i++)
-		Menu_DrawLine(i + 1, row, g_txtMainMenu[i][g_language], g_menuSel == i ? 1 : 0);
-#endif
 }
 
 /* 0x294DC: clone of Menu_EventList_Back (tools/clonegen.py) */

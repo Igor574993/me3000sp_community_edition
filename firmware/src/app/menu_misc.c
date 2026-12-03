@@ -131,14 +131,12 @@ void EventList_ToggleView(void)
 /* 0x285E8 - password screen Back: leave on the first digit, else re-enter */
 void Password_Back(void)
 {
-#ifndef __CC_ARM
-	/* Community Edition: with the remembered password on the screen, Back leaves */
+	/* CE_MODIFIED: with the remembered password on the screen, Back leaves */
 	if (CE_Pwd_BackLeaves())
 	{
 		g_pwdCancelScreen();
 		return;
 	}
-#endif
 	if (g_menuSel == 0)
 		g_pwdCancelScreen();
 	else

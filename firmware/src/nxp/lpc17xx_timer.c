@@ -14,9 +14,7 @@ static uint32_t converPtrToTimeNum (LPC_TIM_TypeDef *TIMx);
 static uint32_t getPClock (uint32_t timernum)
 {
 	uint32_t clkdlycnt;
-#ifndef __CC_ARM
 	clkdlycnt = 0;   /* timernum is always 0..3 */
-#endif
 	switch (timernum)
 	{
 	case 0:

@@ -15,11 +15,11 @@ void EventCsv_Add(const uint8_t *s, uint8_t n)
 {
 	uint8_t i;
 
-#ifndef __CC_ARM
-	/* Bug of the original: the guard below returns when the flag is 0, and nothing ever sets
-	 * it, so the event log on the SD card was never written. In the Community Edition the
-	 * log is a setting (Community Extras, SD Card Event Log; off by default), and the guard
-	 * does what it was meant to do. See gcc/port/ce_menu.c for the rules of the hook. */
+	/* CE_MODIFIED (bug of the original fixed): the original's guard here returned when the flag
+	 * was 0 ("if (g_logBusy == 0) { OS_EXIT_CRITICAL(); return; }"), and nothing ever sets it,
+	 * so the event log on the SD card was never written. In the Community Edition the log is a
+	 * setting (Community Extras, SD Card Event Log; off by default), and the guard does what it
+	 * was meant to do. See gcc/port/ce_menu.c for the rules of the hook. */
 	if (!CE_EventLog_Enter())
 		return;
 	OS_ENTER_CRITICAL();
@@ -30,15 +30,6 @@ void EventCsv_Add(const uint8_t *s, uint8_t n)
 	}
 	g_logBusy = 1;
 	OS_EXIT_CRITICAL();
-#else
-	OS_ENTER_CRITICAL();
-	if (g_logBusy == 0) {
-		OS_EXIT_CRITICAL();
-		return;
-	}
-	g_logBusy = 1;
-	OS_EXIT_CRITICAL();
-#endif
 	g_sysFlags.b1.logPending = 1;
 	g_csvLen = 0;
 	if (g_csvLen + n < 200) {
@@ -58,7 +49,5 @@ void EventCsv_Add(const uint8_t *s, uint8_t n)
 		LogPending_Flush();
 	}
 	g_logBusy = 0;
-#ifndef __CC_ARM
-	CE_EventLog_Leave();
-#endif
+	CE_EventLog_Leave();   /* CE_MODIFIED: the end of the hook above */
 }

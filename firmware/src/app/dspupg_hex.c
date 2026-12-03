@@ -108,10 +108,8 @@ uint8_t DspUpg_Start(const uint8_t *id)
 	uint8_t r = 0;
 	uint16_t sum;
 	uint32_t tmo;
-#ifndef __CC_ARM
 	tmo = 0;    /* never set: in the original it is r8, untouched since the task started (0 = wait
 	             * for the answer without a timeout) */
-#endif
 
 	buf[0] = 0x55;
 	buf[1] = 0xAA;

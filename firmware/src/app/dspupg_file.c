@@ -16,16 +16,11 @@
 #include "LPC17xx.h"
 
 
-/* LCD rows of the two progress texts. The Community Edition has them one row higher than
+/* CE_MODIFIED: LCD rows of the two progress texts. The Community Edition has them one row higher than
  * the original (3 and 4), to leave an empty row above its hint: see CE_Update_DrawHint in
  * gcc/port/ce_menu.c. Dsp_UpdateBothFromSd writes the results on the same rows. */
-#ifndef __CC_ARM
 #define DSP1_ROW 2
 #define DSP2_ROW 3
-#else
-#define DSP1_ROW 3
-#define DSP2_ROW 4
-#endif
 
 uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 {

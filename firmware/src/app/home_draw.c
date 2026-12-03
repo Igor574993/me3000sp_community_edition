@@ -17,13 +17,11 @@ void Home_Draw(void)
 		return;
 	if (!g_sysFlags.b2.liveScreen)
 		return;
-#ifndef __CC_ARM
-	/* Community Edition: the Pylontech pages after the three original ones (gcc/port/ce_menu.c) */
+	/* CE_MODIFIED: the Pylontech pages after the three original ones (gcc/port/ce_menu.c) */
 	if (CE_Home_DrawPage()) {
 		g_homeSel = g_menuSel;
 		return;
 	}
-#endif
 	if (g_menuSel == 0) {
 		Info_DrawLevelIcon();
 		if (g_stateFlags.b2.blink) {
@@ -73,9 +71,7 @@ void Home_Draw(void)
 		Info_DrawPvPower();
 		Info_DrawLoadPower();
 		Home_DrawDateLine();
-#ifndef __CC_ARM
-		CE_Home_DrawCell();   /* Community Edition: highest / lowest cell voltage (gcc/port/ce_menu.c) */
-#endif
+		CE_Home_DrawCell();   /* CE_MODIFIED: highest / lowest cell voltage (gcc/port/ce_menu.c) */
 		Status_DrawIcons(g_rs485ActivityTimer, g_uart0ActivityTimer);
 		LCD_IconPv(1, 0x27);
 		LCD_IconGrid(0x47, 0x1E);

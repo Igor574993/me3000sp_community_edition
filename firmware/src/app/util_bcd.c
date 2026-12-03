@@ -63,9 +63,7 @@ int MemCmp(const uint8_t *a, const uint8_t *b, uint16_t n)
 				return -1;
 		}
 	}
-#ifndef __CC_ARM
 	return 0;   /* armcc -O0 ends here with the loop counter (0) in r0; spelled out for other compilers */
-#endif
 }
 
 /* 0x1AFD6 - copy n halfwords */

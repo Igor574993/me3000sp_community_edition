@@ -32,9 +32,7 @@ void Wizard_NumOk(void)
 		case 3: v = g_wizDigits[0] * 100 + g_wizDigits[1] * 10 + g_wizDigits[2]; break;
 		case 4: v = g_wizDigits[0] * 1000 + g_wizDigits[1] * 100 + g_wizDigits[2] * 10 + g_wizDigits[3]; break;
 		default:
-#ifndef __CC_ARM
 					v = 0;   /* not reached: every number step has 1..4 digits */
-		#endif
 			break;
 		}
 		g_wizValue = v;
@@ -53,9 +51,7 @@ void Wizard_NumOk(void)
 		case 3: v = g_wizDigits[0] * 100 + g_wizDigits[1] * 10 + g_wizDigits[2]; break;
 		case 4: v = g_wizDigits[0] * 1000 + g_wizDigits[1] * 100 + g_wizDigits[2] * 10 + g_wizDigits[3]; break;
 		default:
-#ifndef __CC_ARM
 					v = 0;   /* not reached: every number step has 1..4 digits */
-		#endif
 			break;
 		}
 		g_wizValue2 = v;
@@ -99,9 +95,7 @@ void Wizard_NumUp(void)
 		case 3: v = g_wizDigits[0] * 100 + g_wizDigits[1] * 10 + g_wizDigits[2]; break;
 		case 4: v = g_wizDigits[0] * 1000 + g_wizDigits[1] * 100 + g_wizDigits[2] * 10 + g_wizDigits[3]; break;
 		default:
-#ifndef __CC_ARM
 					v = 0;   /* not reached: every number step has 1..4 digits */
-		#endif
 			break;
 		}
 		if (e.max < v || e.min > v) {
@@ -154,9 +148,7 @@ void Wizard_NumDown(void)
 		case 3: v = g_wizDigits[0] * 100 + g_wizDigits[1] * 10 + g_wizDigits[2]; break;
 		case 4: v = g_wizDigits[0] * 1000 + g_wizDigits[1] * 100 + g_wizDigits[2] * 10 + g_wizDigits[3]; break;
 		default:
-#ifndef __CC_ARM
 					v = 0;   /* not reached: every number step has 1..4 digits */
-		#endif
 			break;
 		}
 		if (e.max < v || e.min > v) {

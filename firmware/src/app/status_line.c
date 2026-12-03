@@ -19,12 +19,10 @@ void Home_DrawStatus(void)
 	char buf[32];
 	uint8_t i;
 
-#ifndef __CC_ARM
-	/* Community Edition: "Standby (low cell)" while a cell protection holds the inverter in
+	/* CE_MODIFIED: "Standby (low cell)" while a cell protection holds the inverter in
 	 * standby (gcc/port/ce_menu.c) */
 	if (CE_Home_StatusText())
 		return;
-#endif
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "                   ", 0);
 	if (!g_sysFlags.b0.dspReady) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtStatusMsgs[1][g_language], 0);
@@ -65,12 +63,10 @@ void Home_DrawStatus(void)
 	case INVSTATE_FAULT: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[8][g_language], 0); break;
 	case INVSTATE_PERMANENT: LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_txtEps[9][g_language], 0); break;
 	}
-#ifndef __CC_ARM
-	/* Community Edition: row 1 shows its own text (pause, Resume, a reason); the mark below would
+	/* CE_MODIFIED: row 1 shows its own text (pause, Resume, a reason); the mark below would
 	 * overwrite its middle character with every refresh */
 	if (CE_Row1InUse())
 		return;
-#endif
 	if ((g_dspParam39.b[0] & 0x80) == 0x80)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, "*", 0);
 	else

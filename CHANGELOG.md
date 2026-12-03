@@ -103,6 +103,11 @@
   `countryUnlock`, `rtcSyncCnt`, `linkIdle`, `autotest`, `eventPage` (was `offGrid`, a wrong name),
   `autotestBegin1` (was `running`, misleading). New tool `tools/stateflags.py` checks the rule.
   Image byte-identical.
+- **Source: `CE_MODIFIED` markers, no `__CC_ARM` guards.** The 80 `#ifndef __CC_ARM` blocks that
+  kept the recovered source buildable with Sofar's compiler are removed together with their
+  legacy branches. Every place where the source differs from Sofar's firmware in what it does
+  now carries a comment starting with `CE_MODIFIED` (what changed and, where useful, what the
+  original did). Image unchanged.
 - **Release tests: group `restart`**: the daily restart saves the energy counters first (V3.60 as
   the control loses them), is cancelled when the inverter is no longer idle, never follows when an
   update starts or the inverter leaves Wait while the task saves, the 40 s time-out of the

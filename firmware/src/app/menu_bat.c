@@ -81,9 +81,7 @@ void Menu_BatOverVProt(void)
 	g_numEdit.value = g_batteryTypeSetting.overVProt;
 	LCD_DrawText(0, 0, g_txtBatOverVProt[g_language], 0);
 	NumEdit_Step(10, row, 4, "V");
-#ifndef __CC_ARM
-	CE_Prot_DrawHint();   /* Community Edition: where the per-cell limits are (gcc/port/ce_menu.c) */
-#endif
+	CE_Prot_DrawHint();   /* CE_MODIFIED: where the per-cell limits are (gcc/port/ce_menu.c) */
 }
 
 /* 0x29EA8 - Battery Capacity 1..999 Ah */

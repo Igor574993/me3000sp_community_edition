@@ -54,9 +54,7 @@ uint8_t Bcd_AnyInvalid(const uint8_t *p, uint16_t n)
 		if (Bcd_IsInvalid(*p++))
 			return 1;
 	} while (--n);
-#ifndef __CC_ARM
 	return 0;   /* armcc -O0 ends here with the loop counter (0) in r0; spelled out for other compilers */
-#endif
 }
 
 /* 0x1BD48 */

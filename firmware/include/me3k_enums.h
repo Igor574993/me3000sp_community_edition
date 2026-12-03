@@ -173,7 +173,7 @@ enum {
 	MODBUS_ADDR_SOFAR     = 0x88
 };
 
-/* Community Edition holding registers (read with function 0x03 from the own address; Sofar's
+/* CE_MODIFIED (added): Community Edition holding registers (read with function 0x03 from the own address; Sofar's
  * firmware answers them with exception 0x83, code 2). docs/rs485-modbus.md.
  * - CE_REG_UPTIME_HI / _LO: seconds since the ARM started, 32 bits (OSTime / OS_TICKS_PER_SEC,
  *   wraps after 497 days). A client that sees it go down knows the inverter restarted and the
@@ -213,9 +213,9 @@ enum {
 	SOFAR_BUSY_HI_BYTE_REASON_DISCHARGE_ENABLED            = 0x02,
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_FULL_CHARGE_DISABLED     = 0x04,
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_EMPTY_DISCHARGE_DISABLED = 0x08,
-	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH        = 0x10,   /* Community Edition */
-	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW         = 0x20,   /* Community Edition */
-	SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED                   = 0x40    /* Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH        = 0x10,   /* CE_MODIFIED (added): Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW         = 0x20,   /* CE_MODIFIED (added): Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED                   = 0x40    /* CE_MODIFIED (added): Community Edition */
 };
 
 /* Constants of the RTOS and of FatFs, for the files that do not include their headers (the same

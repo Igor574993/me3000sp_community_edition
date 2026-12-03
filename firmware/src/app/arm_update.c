@@ -40,8 +40,7 @@ void ArmUpdate_Start(void)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
 		return;
 	}
-#ifndef __CC_ARM
-	/* Community Edition: 0 A, and wait for it, while nobody watches the battery
+	/* CE_MODIFIED: 0 A, and wait for it, while nobody watches the battery
 	 * (gcc/port/ce_menu.c). Not when a DSP update follows: that part then runs exactly as in the
 	 * vendor's firmware, with nothing new on the link to the DSPs before it, and the DSPs stop
 	 * the power stage themselves while they are programmed. */
@@ -50,26 +49,19 @@ void ArmUpdate_Start(void)
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtStartUpdate[g_language], 0);   /* already now: the wait below shows nothing itself */
 	if (!Dsp_AnyFileOnCard())
 		CE_BatteryIdleBeforeReset(1, 0xFF);   /* 0xFF: no text about the battery current on this screen */
-#endif
 	EnergyStats_StampAll();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtStartUpdate[g_language], 0);
 	LPC_GPIO0->FIOCLR = 1 << 8;
 	LPC_GPIO0->FIOCLR = 1 << 22;
 	LPC_GPIO0->FIOCLR = 1 << 9;
 	Dsp_UpdateBothFromSd();
-#ifndef __CC_ARM
-	/* Text only, no wait: a DSP that did not take its file is a common sight (see
+	/* CE_MODIFIED: a note when a DSP did not take its file. Text only, no wait: that is a common sight (see
 	 * docs/flashing.md), and the cure is to run the same update once more. The ARM part goes
 	 * on exactly as before. */
 	if (Dsp_UpdateFailed())
 		CE_Update_DspFailNote();
-#endif
 	SoftDelay(100);
-#ifndef __CC_ARM
-	g_msgRow = 4;   /* Community Edition: below the two DSP rows (2, 3); row 5 stays empty above the hint */
-#else
-	g_msgRow = 5;
-#endif
+	g_msgRow = 4;   /* CE_MODIFIED: below the two DSP rows (2, 3); row 5 stays empty above the hint (original: row 5) */
 	res = f_open(&fil, k_pathArmHex, FA_READ);
 	if (res != 0)
 		res = f_open(&fil, k_pathArmBin, FA_READ);

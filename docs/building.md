@@ -108,8 +108,20 @@ image.** (Up to release 1.0 the source also reproduced Sofar's image with the ve
 that state is the tag `v1.0`, see [initial_decompilation/](initial_decompilation/README.md).) In
 practice:
 
-- New changes need no `#ifndef __CC_ARM` guard. The guards that exist stay where they are: they
-  mark what differs from the original and why.
+- **`CE_MODIFIED` marks every place where the recovered source differs from Sofar's firmware
+  in what it does**: a hook into the Community Edition's code, a changed value, a bug of the
+  original that was fixed, an addition. The marker starts a comment that says what was changed
+  and, where it helps, what the original did (`/* CE_MODIFIED: ... (original: row 5) */`;
+  `/* CE_MODIFIED (bug of the original fixed): ... */`). `grep -rn CE_MODIFIED firmware/src
+  firmware/include` lists them all. Add it with every such change; `gcc/port/ce_*.c` is the
+  Community Edition's own code and needs none. The list wrap-around is marked once, at the
+  macros `CE_WRAP_TO_LAST` / `CE_WRAP_TO_FIRST` (`include/menu.h`).
+- Places where only the wording was changed for GCC and the behaviour is Sofar's (a value the
+  old compiler happened to leave in a register is now written out, for example) carry a plain
+  comment, no marker.
+- The `#ifndef __CC_ARM` guards that kept the source buildable with the vendor's compiler are
+  gone (the last state with them is commit `4256dcc`); only the vendor's own CMSIS headers in
+  `include/nxp/` still test for it.
 - Unused code is left out at link time, and selected files are built for size (next
   section).
 - What still counts is behaviour: a change must be compared with the previous build as

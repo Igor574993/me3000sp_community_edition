@@ -347,8 +347,7 @@ void FaultOut_Update(uint8_t reset)
 	}
 }
 
-#ifndef __CC_ARM
-/* Community Edition: an update package without DSP files is the normal case (the community
+/* CE_MODIFIED (added): an update package without DSP files is the normal case (the community
  * update holds only the ARM image). The original then shows "Update DSP1 Fail!(3)" and
  * "Update DSP2 Fail!(3)", which reads like an error. When neither the .hex nor the .bin of a
  * DSP is on the card, say that it was skipped; every real failure keeps its message and
@@ -381,22 +380,18 @@ int Dsp_UpdateFailed(void)
 {
 	return s_dspUpdateFailed;
 }
-#endif
 
 /* 0x2458C - update both DSPs from the SD card (.hex, else .bin) and show the results */
 void Dsp_UpdateBothFromSd(void)
 {
 	uint8_t r = 0;
-#ifndef __CC_ARM
-	uint8_t row = 2;   /* Community Edition: one row higher than the original, as in DspUpg_SendFile */
-#else
-	uint8_t row = 3;
-#endif
+	uint8_t row = 2;   /* CE_MODIFIED: one row higher than the original (3), as in DspUpg_SendFile */
 	char buf[40];
 	Uart1_Setup();
 	LPC_GPIO2->FIOCLR |= 1 << 10;
 	Sd_Mount();
-#ifndef __CC_ARM
+	/* CE_MODIFIED: "DSP1 skipped" in place of a failure message when its file is not on the card or
+	 * the user skips the DSPs; the else branch is the original */
 	s_dspUpdateFailed = 0;
 	if (Dsp_NoFileOnCard(k_pathDspMHex, k_pathDspMBin))
 	{
@@ -405,7 +400,6 @@ void Dsp_UpdateBothFromSd(void)
 	}
 	else
 	{
-#endif
 	r = DspUpg_SendFile(k_txtDspM, k_pathDspMHex, 0);
 	if (r == DSPUPG_ERR_FILE)
 		r = DspUpg_SendFile(k_txtDspM, k_pathDspMBin, 1);
@@ -414,26 +408,20 @@ void Dsp_UpdateBothFromSd(void)
 	{
 		sprintf(buf, "%s(%1d)", g_txtUpdateDsp1Fail[g_language], r);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, buf, 0);
-#ifndef __CC_ARM
-		s_dspUpdateFailed = 1;
-#endif
+		s_dspUpdateFailed = 1;   /* CE_MODIFIED: remembered for the note after the update (Dsp_UpdateFailed) */
 	}
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtUpdateDsp1Ok[g_language], 0);
-#ifndef __CC_ARM
-	}
-#endif
+	}   /* CE_MODIFIED: the end of the else above */
 	row++;
 	SoftDelay(100);
 	LPC_GPIO2->FIOSET |= 1 << 10;
-#ifndef __CC_ARM
-	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))
+	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))   /* CE_MODIFIED: the same for DSP2 */
 	{
 		LCD_DrawText(0, row, "                           ", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, CE_Update_SkipDsp() ? "DSP2 skipped (up to date)" : "DSP2 skipped (no file)", 0);
 		return;
 	}
-#endif
 	r = DspUpg_SendFile(k_txtDspS, k_pathDspSHex, 0);
 	if (r == DSPUPG_ERR_FILE)
 		r = DspUpg_SendFile(k_txtDspS, k_pathDspSBin, 1);
@@ -442,9 +430,7 @@ void Dsp_UpdateBothFromSd(void)
 	{
 		sprintf(buf, "%s(%1d)", g_txtUpdateDsp2Fail[g_language], r);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, buf, 0);
-#ifndef __CC_ARM
-		s_dspUpdateFailed = 1;
-#endif
+		s_dspUpdateFailed = 1;   /* CE_MODIFIED: remembered for the note after the update (Dsp_UpdateFailed) */
 	}
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtUpdateDsp2Ok[g_language], 0);

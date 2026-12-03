@@ -55,7 +55,7 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
+	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* CE_MODIFIED: the DSPs' reasons (original) and the Community Edition's holds of the mode's direction */
 	resp[4] = status;
 	len = 7;
 	crc = Modbus_CRC16(resp, len - 2);
@@ -94,7 +94,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 		return 8;
 	}
 	resp[2] = 2;
-	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* DSPs' reasons, Community Edition's holds of the mode's direction */
+	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* CE_MODIFIED: the DSPs' reasons (original) and the Community Edition's holds of the mode's direction */
 	resp[4] = status;
 	crc = Modbus_CRC16(resp, 5);
 	resp[5] = crc >> 8;

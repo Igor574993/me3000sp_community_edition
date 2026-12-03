@@ -51,7 +51,7 @@ unsigned short CRC16_CCITT_Seed(unsigned char *puchMsg, unsigned int usDataLen, 
 }
 
 /* 0x5097A - fill n bytes.
- * Community Edition: the original was do { *p++ = v; } while (--n); which writes before it looks
+ * CE_MODIFIED (bug of the original fixed): the original was do { *p++ = v; } while (--n); which writes before it looks
  * at n, so n = 0 filled 65,536 bytes over the RAM behind the buffer (it happened in the reply to
  * Sofar's Modbus function 0x37, see modbus_sofar_fn3.c). Now n = 0 does nothing; every other
  * length fills the same bytes as before. */

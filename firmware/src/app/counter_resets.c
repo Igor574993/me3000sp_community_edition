@@ -1,7 +1,6 @@
 /* Application functions 0x1C420..0x1C67F: resets of counters / records and their EEPROM copies
  * (called from the factory-default list EeSig_WriteDefaults and Energy_ClearAll). */
 #include <stdint.h>
-#ifndef __CC_ARM
 #include <string.h>   /* memset (armcc: implicit declaration, as in the original) */
 #include "me3k/clock.h"
 #include "me3k/eeprom.h"
@@ -18,7 +17,6 @@
 #include "me3k/os.h"
 #include "me3k/modbus.h"
 #include "LPC17xx.h"
-#endif
 
 /* 0x1C420 */
 void ClrProdLog_Clear(void)

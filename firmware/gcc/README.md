@@ -27,8 +27,9 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Sources**: every `src\**\*.c`, plus `gcc\compat.h` (forced include: maps the few
   armcc keywords - `__svc`, `__nop`, `__inline`, `__declspec(noreturn)`, `__dsb`/`__isb`) and
   `gcc\port\` (startup, uC/OS port assembly in GNU syntax, `_sbrk`, `mktime`, and the Community
-  Edition's own code `ce_*.c`). The `#ifndef __CC_ARM` guards in the source mark the changes
-  made for GCC up to 1.0; new changes are not guarded.
+  Edition's own code `ce_*.c`). Where the recovered source differs from Sofar's in what it does,
+  a comment starting with `CE_MODIFIED` says so (docs/building.md); the `#ifndef __CC_ARM` guards
+  of the time when the source also built with armcc are gone.
 - **Flash**: vector table at 0x18000 (same entries, by name); GCC code below 0x59DCA; the
   original constant data 0x59DCA..0x6D238 byte for byte at its original address (fonts, menu
   texts, tables - pointers between them stay valid; the 13 code pointers in it, the battery

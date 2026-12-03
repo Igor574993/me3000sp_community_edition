@@ -67,8 +67,7 @@ uint8_t ILink_Exchange(void)
 	Uart1_FlushRx();
 	LPC_GPIO2->FIOSET |= 1 << 10;
 	if (g_invStatus.armFaults.bmsCommFault) {
-#ifndef __CC_ARM
-		/* Changed in the Community Edition. The original answers a battery communication fault
+		/* CE_MODIFIED. The original answers a battery communication fault
 		 * (no frame from the BMS for 60 s, 10 s for some types) by sending the configured
 		 * Max Charge (A) / Max Discharge (A) to the DSPs in place of the battery's own limits:
 		 * a battery that had asked for 10 A or 0 A is offered 65 A the moment it falls silent.
@@ -82,14 +81,8 @@ uint8_t ILink_Exchange(void)
 			g_bmsChgLimitActive = g_bms.maxChargeA;
 			g_bmsDischgLimitActive = g_bms.maxDischargeA;
 		}
-#else
-		g_bmsChgLimitActive = g_bms.maxChargeA;
-		g_bmsDischgLimitActive = g_bms.maxDischargeA;
-#endif
 	}
-#ifndef __CC_ARM
-	CE_Prot_Clamp();   /* Community Edition: cell voltage protections (gcc/port/ce_menu.c) */
-#endif
+	CE_Prot_Clamp();   /* CE_MODIFIED: cell voltage protections (gcc/port/ce_menu.c) */
 	len = 30;
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;
@@ -142,11 +135,7 @@ uint8_t ILink_Exchange(void)
 	g_ilinkTx[n++] = g_bms.voltage;
 	g_ilinkTx[n++] = g_bms.current >> 8;
 	g_ilinkTx[n++] = g_bms.current;
-#ifndef __CC_ARM
-	g_ilinkTx[n++] = CE_EpsModeForDsp(g_epsMode);   /* Community Edition: no EPS while it holds the discharge current at 0 A */
-#else
-	g_ilinkTx[n++] = g_epsMode;
-#endif
+	g_ilinkTx[n++] = CE_EpsModeForDsp(g_epsMode);   /* CE_MODIFIED: no EPS while it holds the discharge current at 0 A (original: g_epsMode) */
 	g_ilinkTx[n++] = g_sysFlags.b2.forcedCharge + (g_sysFlags.b2.dischargeBlocked << 1) + (g_dspCmdMode << 2);
 	g_ilinkTx[n++] = g_invStatus.armFaults.byte;
 	g_ilinkTx[n++] = g_sysFlags.b1.bmsCommOk;

@@ -46,9 +46,7 @@ void Task06_InternalLink(void *pdata)
 	MbInfoRegs_Clear();
 	LCD_Reset();
 	Settings_LoadAll();
-#ifndef __CC_ARM
-	CE_Init();   /* Community Edition: its own settings (gcc/port/ce_menu.c) */
-#endif
+	CE_Init();   /* CE_MODIFIED: its own settings (gcc/port/ce_menu.c) */
 	Uart2_Setup();
 	BmsCan_Init();
 	tmo = 0;
@@ -123,12 +121,10 @@ void Task06_InternalLink(void *pdata)
 				sel = g_menuSel;
 				if (sel >= 64)
 					sel = 63;
-#ifndef __CC_ARM
-				/* Community Edition: Up on the first / Down on the last line of a list whose
+				/* CE_MODIFIED: Up on the first / Down on the last line of a list whose
 				 * handler for that key is Menu_Nop: wrap around (gcc/port/ce_menu.c) */
 				if (CE_MenuEdgeKey(sel))
 					g_key = 0;
-#endif
 				switch (g_key) {
 				case KEY_BACK: g_menu[sel].back(); break;
 				case KEY_OK: g_menu[sel].ok(); break;

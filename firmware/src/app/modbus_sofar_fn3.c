@@ -16,12 +16,10 @@ uint8_t Sofar_Fn38_Handler(uint8_t *req, uint8_t *resp)
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, req[4] + 5))
 		return 0;
-#ifndef __CC_ARM
-	/* Bug of the original, fixed in the Community Edition: the block holds 100 bytes, the frame
+	/* CE_MODIFIED (bug of the original fixed): the block holds 100 bytes, the frame
 	 * can carry up to 119. A longer block is refused (no reply), like a frame with a bad CRC. */
 	if (req[4] > 100)
 		return 0;
-#endif
 	g_fc38Len = req[4];
 	MemCopy16(g_fc38Data, req + 5, g_fc38Len);
 	Fc38Block_Save();
@@ -173,21 +171,17 @@ uint8_t Sofar_Fn37_Handler(uint8_t *req, uint8_t *resp)
 	resp[0] = g_modbusAddr;
 	resp[1] = 0x37;
 	resp[2] = n;
-#ifndef __CC_ARM
-	/* Bug of the original, fixed in the Community Edition: MemFill counts down from its length
+	/* CE_MODIFIED (bug of the original fixed): MemFill counts down from its length
 	 * before testing it, so a length of 0 (block of exactly 100 bytes) fills 65536 bytes, and a
 	 * stored length above 100 gives a negative count. Both wrote 0xFF over the RAM behind the
-	 * reply buffer; Modbus stopped answering afterwards. */
+	 * reply buffer; Modbus stopped answering afterwards. Original:
+	 *   MemCopy16(resp + 3, g_fc38Data, g_fc38Len); MemFill(resp + 3 + g_fc38Len, 0xFF, 100 - g_fc38Len); */
 	{
 		uint8_t len = g_fc38Len > 100 ? 100 : g_fc38Len;
 		MemCopy16(resp + 3, g_fc38Data, len);
 		if (len < 100)
 			MemFill(resp + 3 + len, 0xFF, 100 - len);
 	}
-#else
-	MemCopy16(resp + 3, g_fc38Data, g_fc38Len);
-	MemFill(resp + 3 + g_fc38Len, 0xFF, 100 - g_fc38Len);
-#endif
 	crc = Modbus_CRC16(resp, resp[2] + 3);
 	resp[n + 3] = crc >> 8;
 	resp[n + 4] = crc;

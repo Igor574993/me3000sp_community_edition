@@ -118,12 +118,9 @@ void SystemInfo_Page(uint8_t key)
 			sprintf(buf, "%dAh", g_bms.capacity);
 			LINE(g_txtBatParam[1]);
 		}
-#ifdef __CC_ARM
-		sprintf(buf, "%d%%(off-grid) %d%%(on-grid)", g_bms.depthOffGrid, g_bms.depthOnGrid);
-#else
-		/* 28 characters + NUL for two 3-digit depths would overflow buf[28] (the menu allows 0..80) */
+		/* CE_MODIFIED: snprintf (original: sprintf): 28 characters + NUL for two 3-digit depths would
+		 * overflow buf[28] (the menu allows 0..80) */
 		snprintf(buf, sizeof(buf), "%d%%(off-grid) %d%%(on-grid)", g_bms.depthOffGrid, g_bms.depthOnGrid);
-#endif
 		LINE(g_txtBatParam[2]);
 		a = g_bms.maxChargeA % 100;
 		b = g_bms.maxChargeA / 100;

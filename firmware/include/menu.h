@@ -66,19 +66,15 @@ void Menu_Nop(void);
 void Menu_Back(void);
 void LCD_Clear(void);
 
-/* Community Edition (GCC build): Up on the first line of a selection list goes to the last
- * line, Down on the last line to the first. These follow the "if (...) g_menuSel--;" /
- * "g_menuSel++;" of a list key handler; with the vendor's compiler they are empty. Lists with
+/* CE_MODIFIED: Up on the first line of a selection list goes to the last line, Down on the last
+ * line to the first. These follow the "if (...) g_menuSel--;" / "g_menuSel++;" of a list key
+ * handler, where the original has nothing (the key does nothing at the end of a list); every use
+ * of CE_WRAP_TO_LAST / CE_WRAP_TO_FIRST in src/app is such a place. Lists with
  * more than one page (9 lines) are cleared, because the handlers redraw only the lines of the
  * page they land on. */
-#ifndef __CC_ARM
 #define CE_WRAP_TO_LAST  else { if (g_menuLast >= 9) LCD_Clear(); g_menuSel = g_menuLast; }
 #define CE_WRAP_TO_FIRST else { if (g_menuLast >= 9) LCD_Clear(); g_menuSel = 0; }
 int CE_MenuEdgeKey(uint8_t sel);   /* gcc/port/ce_menu.c */
-#else
-#define CE_WRAP_TO_LAST
-#define CE_WRAP_TO_FIRST
-#endif
 
 /* ---- editor screens (number / option editor on one line) ---- */
 extern uint8_t g_language;

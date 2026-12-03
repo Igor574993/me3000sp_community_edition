@@ -65,13 +65,11 @@ int EventCsv_Snapshot(void)
 				res = f_write(&g_logFile, head, k, &g_fileBytesWritten);
 				if (res)
 					return res;
-#ifndef __CC_ARM
-				/* Bug of the original (never seen, the writer never ran): the seek below uses
+				/* CE_MODIFIED (bug of the original fixed; never seen there, the writer never ran): the seek below uses
 				 * the size from f_stat, which failed for a new file and left an old value. The
 				 * first line of a day was written over the header. The size of a new file is
 				 * what was just written. */
 				g_fileStat.fsize = 18 + k;
-#endif
 			} else {
 				return res;
 			}

@@ -34,13 +34,11 @@ uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n)
 		res = f_read(fp, buf, left, &br);
 		if (res)
 			return 1;
-#ifndef __CC_ARM
-		/* Bug of the original, fixed in the Community Edition: at the end of the file f_read
+		/* CE_MODIFIED (bug of the original fixed): at the end of the file f_read
 		 * reports success with 0 bytes and this loop never ended (a cut-off update file hung
 		 * the controller). Now it is an error like any other. */
 		if (br == 0)
 			return 1;
-#endif
 		left = left - br;
 	}
 	return 0;
@@ -552,9 +550,7 @@ uint8_t Rtc_ReadClock(void)
 	Rtc_SyncEvery3();
 	/* no return value on this path in the original either (r0 = whatever Rtc_SyncEvery3 left);
 	 * the only caller (rtc_clock.c) ignores the result */
-#ifndef __CC_ARM
 	return 1;
-#endif
 }
 
 /* 0x3D3D0 - CT calibration, EEPROM 0x13B1 (mirror 0x53B1), -500..500, default 0 */
@@ -671,7 +667,7 @@ void Pcf8563_ReadTime(BcdClock_t *out)
  * is set (an update or a service screen). Seen on an inverter: a restart at 05:17, in Wait at the top of a
  * charge.
  *
- * Community Edition (GCC build): the decision above is unchanged, the work is not done here.
+ * CE_MODIFIED: the decision above is unchanged, the work is not done here.
  * Sofar's version has two faults:
  *  - The energy counters are not saved. The controller saves them every 10 minutes (minute x5,
  *    Task09_MinuteJobs), so up to 10 minutes of its copy are lost at every daily restart.
@@ -691,10 +687,8 @@ void Pcf8563_ReadTime(BcdClock_t *out)
  * the task (CE_DailyRestart_SaveDoneLater). */
 void DailyRestart_Check(void)
 {
-#ifndef __CC_ARM
-	if (CE_DailyRestart_Tick())   /* a request is open: served there (jump, refusal, time-out, cancel) */
+	if (CE_DailyRestart_Tick())   /* CE_MODIFIED: a request is open: served there (jump, refusal, time-out, cancel) */
 		return;
-#endif
 	if (g_stateFlags.b5.serviceHold)
 		return;
 	g_dailyRestartTicks++;
@@ -704,36 +698,23 @@ void DailyRestart_Check(void)
 	if (g_clockBcd.hour != 0 || g_clockBcd.min >= 5) {
 		if (g_dailyRestartDone == 0) {
 			if (g_invStatus.state == 0 || g_invStatus.state == 6 || g_invStatus.state == 7) {
-#ifndef __CC_ARM
-				CE_DailyRestart_Request();   /* Community Edition: a task saves first, see above */
-#else
-				g_dailyRestartDone = 1;
-				DailyRestartDone_Save();
-				ForceChargeState_Save();
-				Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
-				if (g_armUpdateFlag != 0x55) {
-					g_armUpdateFlag = 0x55;
-					Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
-					Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
-				}
-				JumpToImage(0);
-#endif
+				/* CE_MODIFIED: a task saves first, see above. The original did it all here:
+				 *   g_dailyRestartDone = 1; DailyRestartDone_Save(); ForceChargeState_Save();
+				 *   read EEPROM 0x2000 and, unless it is 0x55, write 0x55 there and to 0x6000;
+				 *   JumpToImage(0);
+				 * The same steps are in DailyRestart_SaveFlags and CE_DailyRestart_Tick now. */
+				CE_DailyRestart_Request();
 			}
 		}
 	} else {
 		if (g_dailyRestartDone) {
 			g_dailyRestartDone = 0;
-#ifndef __CC_ARM
-			CE_DailyRestart_SaveDoneLater();   /* Community Edition: the task writes it, see above */
-#else
-			DailyRestartDone_Save();
-#endif
+			CE_DailyRestart_SaveDoneLater();   /* CE_MODIFIED: the task writes it, see above (original: DailyRestartDone_Save() here) */
 		}
 	}
 }
 
-#ifndef __CC_ARM
-/* Community Edition: the parts of DailyRestart_Check that the task and the time-out path of
+/* CE_MODIFIED (added): the parts of DailyRestart_Check that the task and the time-out path of
  * CE_DailyRestart_Tick share (gcc/port/ce_menu.c), so both do exactly Sofar's steps. */
 
 /* the state test of the decision: 0 Wait, 6 Fault, 7 Permanent fault */
@@ -762,7 +743,6 @@ void DailyRestart_SaveFlags(void)
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
 	}
 }
-#endif
 
 /* 0x3A394 - after the year shift: start new blocks 2 (EEPROM 0x2250) and 3 (0x2278) */
 void EnergyStats_NewYear(void)
@@ -841,7 +821,7 @@ void EnergyCalib_Load(void)
  * "Disable" writes both copies and cures it in the original too; the menu shows "Disable" for
  * 0xFF as well.) The Community Edition up to 1.1 has the original code.
  *
- * Fixed in the Community Edition: the main copy if it is valid, else the backup if it is valid,
+ * CE_MODIFIED (bug of the original fixed): the main copy if it is valid, else the backup if it is valid,
  * else off. For an updated inverter it is the last step that counts: "&&" in place of "||" alone
  * would still leave 0xFF. Three things are on purpose:
  *   - The old place 0x1300 is not read. Outside Australia and New Zealand an "on" stored there had

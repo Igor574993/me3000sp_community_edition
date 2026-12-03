@@ -49,8 +49,7 @@ int BmsCan_Poll(void)
 			return 0;
 		}
 	}
-#ifndef __CC_ARM
-	/* Community Edition: for Pylontech also the "inverter identification" 0x307 that a Victron
+	/* CE_MODIFIED: for Pylontech also the "inverter identification" 0x307 that a Victron
 	 * sends once a second (12 34 56 78 'V' 'I' 'C' 00). Newer Pylontech firmware sends its
 	 * extended frames only after it: 0x35A (alarm bits), 0x372 (modules online / blocking /
 	 * offline), 0x373 (lowest / highest cell voltage and temperature, what Pylontech Details shows),
@@ -71,7 +70,6 @@ int BmsCan_Poll(void)
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
 	}
-#endif
 	return 1;
 }
 

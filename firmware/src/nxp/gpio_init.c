@@ -98,8 +98,7 @@ void Gpio_Init(void)
 		LPC_GPIO1->FIODIR &= ~0x100000;
 		LPC_GPIO1->FIODIR &= ~0x200000;
 	}
-#ifndef __CC_ARM
-	/* Bug of the original, fixed in the Community Edition. P0.6 (LCD /RD) selects the LCD
+	/* CE_MODIFIED (bug of the original fixed). P0.6 (LCD /RD) selects the LCD
 	 * panel variant. The original reads it about 3 us after switching it to input, with only
 	 * the internal pull-up raising the line. On the old (v1) screen the line is still low then
 	 * and the new screen's variant is chosen: the picture sits 72 pixels to the right and the
@@ -110,7 +109,6 @@ void Gpio_Init(void)
 		for (i = 0; i < 50; i++)
 			Delay1ms();
 	}
-#endif
 	if (LPC_GPIO0->FIOPIN & 0x40)
 		g_lcdPanelType = LCDPANEL_OLD_V1;
 	else

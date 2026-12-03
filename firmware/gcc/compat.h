@@ -1,8 +1,7 @@
-/* Forced include (-include compat.h) for building the armcc 5 sources with arm-none-eabi-gcc.
- * Only maps armcc keywords / intrinsics; src\ stays byte-exact for armcc. */
+/* Forced include (-include compat.h): the recovered source was written for armcc 5 and still
+ * uses a few of its keywords and intrinsics; they are mapped to GCC's here. */
 #ifndef ME3K_GCC_COMPAT_H
 #define ME3K_GCC_COMPAT_H
-#ifndef __CC_ARM
 /* void __svc(0) OS_Svc(int op);  ->  plain prototype; OS_Svc is defined in gcc\port\os_svc.S */
 #define __svc(n)
 #define __inline inline
@@ -18,5 +17,4 @@
 #define __dsb(x) __asm__ volatile ("dsb" ::: "memory")
 #define __isb(x) __asm__ volatile ("isb" ::: "memory")
 #define __dmb(x) __asm__ volatile ("dmb" ::: "memory")
-#endif
 #endif

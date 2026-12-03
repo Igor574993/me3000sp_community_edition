@@ -20,7 +20,7 @@
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
 
 
-/* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to
+/* CE_MODIFIED: the reason bits of its own holds (cell protections, pause) for the reply to
  * Sofar's functions 0x42 / 0x49 (modbus_sofar_fn.c): only the holds of the direction the passive
  * mode asks for, after the command of this request. A hold of the other direction does not stop
  * what the inverter is told to do, so it is not a reason. Outside the work mode Passive: none.
@@ -87,7 +87,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 	case SOFAR_FN_DISCHARGE:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
 		if (g_invStatus.alerts.dischargeBlocked || g_sysFlags.b2.dischargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW
-		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
+		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* CE_MODIFIED: also BUSY while the Community Edition holds this direction */
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}
@@ -105,7 +105,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 	case SOFAR_FN_CHARGE:     /* charge; BUSY while it is not possible, the mode is taken over anyway */
 		if (g_invStatus.alerts.chargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH
-		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
+		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* CE_MODIFIED: also BUSY while the Community Edition holds this direction */
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}

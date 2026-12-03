@@ -55,19 +55,13 @@ ME3K_AS_BUILT_DATA(MbAlarmView_t, g_mbInfoRegsAlarm, g_mbInfoRegs);   /* g_mbInf
 /* BMS CAN driver table (0x2007F588), filled by BmsCan_InitOps. */
 
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
-#ifndef __CC_ARM
-#ifdef CE_CAN_MONITOR
-#endif
-#endif
 void BmsCan_OnRx(BmsCanMsg_t msg)
 {
-#ifndef __CC_ARM
-	/* Community Edition: keep the battery's frames for "Pylontech Details" when that is
+	/* CE_MODIFIED: keep the battery's frames for "Pylontech Details" when that is
 	 * switched on (gcc/port/ce_menu.c) */
 	CE_Pyl_Record(msg.id, msg.d0, msg.d4, msg.len);
 #ifdef CE_CAN_MONITOR
 	CE_Can_Record(msg.id, msg.unkF, (uint8_t)msg.unk10, msg.d0, msg.d4, msg.len);   /* CAN Monitor (developer build option), only while its screen is up */
-#endif
 #endif
 	if (g_bmsOps.testMode == 0)
 	{
@@ -236,8 +230,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		{
 			break;
 		}
-#ifndef __CC_ARM
-		/* Community Edition: never with battery type Pylontech. Pylontech batteries send 0x35A
+		/* CE_MODIFIED: never with battery type Pylontech. Pylontech batteries send 0x35A
 		 * too (a US2000B always, newer ones after the inverter's 0x307, see bmscan_poll.c), in
 		 * the same burst as 0x359 "PN". When the inverter starts listening between the two,
 		 * g_pylonNameSeen is still 0 and the original switches the battery type to General
@@ -248,7 +241,6 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		{
 			break;
 		}
-#endif
 		g_batTypeChangeReq = 1;
 		g_batTypeRequested = BATTYPE_GENERAL;
 		break;

@@ -418,12 +418,10 @@ void LCD_IconArrowLeft(uint8_t x, uint8_t y, uint8_t on)
 {
 	uint8_t i, j, d;
 
-#ifndef __CC_ARM
 	/* j is r8 in the original and never written: r8 is 0 on every path to this function (tasks
 	 * start with r8 = 0 and no caller up to the task loops uses r8; checked in the emulator).
 	 * GCC would otherwise treat the read as undefined and draw the icon blank. */
 	j = 0;
-#endif
 	for (i = 0; i < 7; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
 		if (on == 1)
@@ -821,9 +819,7 @@ void Msg_SysInit(void)
 	uint8_t row = 3;
 
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSysInit[0][g_language], 0);
-#ifndef __CC_ARM
-	CE_DrawBootBanner();
-#endif
+	CE_DrawBootBanner();   /* CE_MODIFIED: the Community Edition's name and version on the start screen (gcc/port/ce_banner.c) */
 }
 
 /* 0x25F7C / 0x25F94 */

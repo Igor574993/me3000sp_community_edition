@@ -44,7 +44,5 @@ uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio)
 	}
 	OS_SetUnprivileged();
 	OS_Svc(3);
-#ifndef __CC_ARM
 	return 3;   /* armcc -O0 returns the last r0 (the svc operation 3); no caller uses it */
-#endif
 }

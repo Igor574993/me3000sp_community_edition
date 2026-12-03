@@ -9,9 +9,7 @@ uint8_t AsciiToHexNibble(uint8_t c)
 {
 	uint8_t v;
 
-#ifndef __CC_ARM
 	v = c;      /* armcc keeps v in r0, which still holds c: a non-hex character comes back unchanged */
-#endif
 	if ((c >= '0') && (c <= '9'))
 	{
 		v = c - '0';

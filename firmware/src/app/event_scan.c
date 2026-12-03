@@ -31,12 +31,10 @@ int code;
 	uint8_t len;
 	char buf[40];
 
-#ifndef __CC_ARM
 	/* `code` is only set when DSP parameter 0x39 bit 7 is set; otherwise the original passes the
 	 * stale stack word [sp,#0x48] to Code_InList. That only sets g_stateFlags+4 bit 3, which no
 	 * code reads, so any value has the same effect: a defined one for GCC. */
 	code = 0;
-#endif
 	cnt = 0;
 	g_activeEvents.count = 0;
 	g_stateFlags.b4.f3 = 0;

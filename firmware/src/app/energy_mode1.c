@@ -74,14 +74,10 @@ void Ratio_Calc(Ratio_t *r, RatioArgs_t q)
 	}
 }
 
-#ifndef __CC_ARM
-/* Community Edition: a window switched OFF in the Timing Mode menu counts as no window */
+/* CE_MODIFIED: a window switched OFF in the Timing Mode menu counts as no window (the original has
+ * no OFF: both conditions were always true) */
 #define CE_CHG_ON CE_Timing_ChgOn()
 #define CE_DIS_ON CE_Timing_DisOn()
-#else
-#define CE_CHG_ON 1
-#define CE_DIS_ON 1
-#endif
 
 /* 0x58F10 - Timing mode: charge with the set power inside the charge window, discharge inside
  * the discharge window (windows may wrap past midnight; times are BCD hour << 8 | minute) */

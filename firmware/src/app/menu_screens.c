@@ -76,9 +76,7 @@ void Menu_Password(void)
 		g_pwdShown[j] = 14;
 	for (i = 0; i < 4; i++)
 		g_pwdDigits[i] = 10;
-#ifndef __CC_ARM
-	CE_Pwd_Prefill();   /* Community Edition: show the remembered password (gcc/port/ce_menu.c) */
-#endif
+	CE_Pwd_Prefill();   /* CE_MODIFIED: show the remembered password (gcc/port/ce_menu.c) */
 	for (j = 0; j < 4; j++) {
 		if (j == g_menuSel)
 			LCD_PutGlyphInv(j + 11, row, g_pwdShown[j]);
@@ -93,9 +91,7 @@ void Password_DigitDown(void)
 	uint8_t row = 4;
 	uint8_t j;
 
-#ifndef __CC_ARM
-	CE_Pwd_EditKey();   /* Community Edition: a remembered password on the screen is dropped first */
-#endif
+	CE_Pwd_EditKey();   /* CE_MODIFIED: a remembered password on the screen is dropped first */
 	if (g_pwdDigits[g_menuSel] == 10)
 		g_pwdDigits[g_menuSel] = 0;
 	else if (g_pwdDigits[g_menuSel] > 0)
@@ -117,9 +113,7 @@ void Password_DigitUp(void)
 	uint8_t row = 4;
 	uint8_t j;
 
-#ifndef __CC_ARM
-	CE_Pwd_EditKey();
-#endif
+	CE_Pwd_EditKey();   /* CE_MODIFIED: a remembered password on the screen is dropped first */
 	if (g_pwdDigits[g_menuSel] == 10)
 		g_pwdDigits[g_menuSel] = 0;
 	else if (g_pwdDigits[g_menuSel] < 9)
@@ -258,11 +252,7 @@ void Menu_WorkMode(void)
 	g_menu[1].ok = TouEdit_Open;
 	g_menu[1].down = g_menu[1].up = WorkModeMenu_UpDown;
 	g_menu[2].back = WorkMode_Back;
-#ifndef __CC_ARM
-	g_menu[2].ok = CE_TimingMenu_Open;   /* Community Edition: overview and window editor (gcc/port/ce_menu.c) */
-#else
-	g_menu[2].ok = TimingEdit_Open;
-#endif
+	g_menu[2].ok = CE_TimingMenu_Open;   /* CE_MODIFIED: overview and window editor (gcc/port/ce_menu.c); original: TimingEdit_Open */
 	g_menu[2].down = g_menu[2].up = WorkModeMenu_UpDown;
 	g_menu[3].back = WorkMode_Back;
 	g_menu[3].ok = WorkMode_SelectPassive;
@@ -294,11 +284,7 @@ void Menu_Settings(void)
 	g_menu[i].text = g_txtSettings[0][g_language];
 	g_menu[i].back = Menu_BackToMain2;
 	g_menu[i].ok = Menu_Settings_OkBattery;
-#ifndef __CC_ARM
-	g_menu[i].up = Menu_ListUpDown;   /* Community Edition: Up on the first line wraps to the last */
-#else
-	g_menu[i].up = Menu_Nop;
-#endif
+	g_menu[i].up = Menu_ListUpDown;   /* CE_MODIFIED: Up on the first line wraps to the last (original: Menu_Nop) */
 	g_menu[i++].down = Menu_ListUpDown;
 	SET_ITEM(g_txtSettings[1][g_language], Settings_OkClearEnergy);      /* Clear Energy Data */
 	SET_ITEM(g_txtSettings[2][g_language], Menu_ClearEvents);      /* Clear Events */
@@ -329,13 +315,11 @@ void Menu_Settings(void)
 	SET_ITEM(g_txtSettings[17][g_language], Settings_OkPcc);     /* PCC Limit Scheme Config */
 	g_menuLast = i - 1;
 	g_curScreen = Menu_Settings;
-#ifndef __CC_ARM
-	/* Bug of the original, fixed in the Community Edition: the list is drawn here without
+	/* CE_MODIFIED (bug of the original fixed): the list is drawn here without
 	 * noting which page is on the screen. Menu_ListUpDown then compares with the page of an
 	 * earlier visit and does not clear the screen on a page change, so line 9 of the first page
 	 * stays visible under the eight lines of the second one. */
 	g_listPageShown = g_menuSel < 9 ? 0 : 1;
-#endif
 	page = g_menuSel / 9;
 	pages = (g_menuLast + 1) / 9;
 	k = page * 9;
@@ -596,27 +580,10 @@ void AutoTestMenu_UpDown(void)
 /* 0x343AC: clone of EventListMenu_UpDown (tools/clonegen.py) */
 void MainMenu_UpDown(void)
 {
-	uint8_t i, row, page, last;
-
-#ifndef __CC_ARM
-	/* Community Edition: six lines, Up/Down wrap around (gcc/port/ce_menu.c) */
+	/* CE_MODIFIED: six lines, Up/Down wrap around (gcc/port/ce_menu.c). The original moved
+	 * g_menuSel by one without wrapping (Up on the first and Down on the last line did
+	 * nothing) and redrew the list with MENU_DRAW_LIST(g_txtMainMenu). */
 	CE_MainMenu_UpDown();
-	return;
-#endif
-	switch (g_key)
-	{
-	case KEY_UP:
-		if (g_menuSel > 0)
-			g_menuSel--;
-		break;
-	case KEY_DOWN:
-		if (g_menuSel < g_menuLast)
-			g_menuSel++;
-		break;
-	default:
-		break;
-	}
-	MENU_DRAW_LIST(g_txtMainMenu);
 }
 
 /* 0x29F88 - Back to the installer or the user settings list */
@@ -731,13 +698,11 @@ void Ctrl81S1_UpDown(void)
 			g_menuSel = 0;
 			g_ctrl81S1 = 0x0F;
 		}
-#ifndef __CC_ARM
-		else                              /* Community Edition: wrap around */
+		else                              /* CE_MODIFIED: wrap around (the original has no else: the key did nothing here) */
 		{
 			g_menuSel = 1;
 			g_ctrl81S1 = 0x0A;
 		}
-#endif
 		break;
 	case KEY_DOWN:
 		if (g_menuSel == 0)
@@ -745,13 +710,11 @@ void Ctrl81S1_UpDown(void)
 			g_menuSel = 1;
 			g_ctrl81S1 = 0x0A;
 		}
-#ifndef __CC_ARM
-		else
+		else                              /* CE_MODIFIED: wrap around */
 		{
 			g_menuSel = 0;
 			g_ctrl81S1 = 0x0F;
 		}
-#endif
 		break;
 	default:
 		break;
@@ -769,18 +732,14 @@ void Menu_ListUpDown(void)
 	case KEY_UP:
 		if (g_menuSel > 0)
 			g_menuSel--;
-#ifndef __CC_ARM
 		else
-			g_menuSel = g_menuLast;   /* Community Edition: wrap around */
-#endif
+			g_menuSel = g_menuLast;   /* CE_MODIFIED: wrap around (the original has no else) */
 		break;
 	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 			g_menuSel++;
-#ifndef __CC_ARM
 		else
-			g_menuSel = 0;
-#endif
+			g_menuSel = 0;         /* CE_MODIFIED: wrap around */
 		break;
 	default:
 		break;
@@ -985,11 +944,7 @@ void Menu_Update(void)
 	g_menuSel = 0;
 	LCD_Clear();
 	g_menu[0].text = g_txtUpdate[0][g_language];
-#ifndef __CC_ARM
-	g_menu[0].ok = CE_Update_Start;   /* Community Edition: may ask first whether the DSP update is needed (gcc/port/ce_menu.c) */
-#else
-	g_menu[0].ok = ArmUpdate_Start;
-#endif
+	g_menu[0].ok = CE_Update_Start;   /* CE_MODIFIED: may ask first whether the DSP update is needed (gcc/port/ce_menu.c); original: ArmUpdate_Start */
 	g_menu[1].text = g_txtUpdate[1][g_language];
 	g_menu[1].ok = Menu_StartBmsUpdate;
 	g_curScreen = Menu_Update;
@@ -999,8 +954,7 @@ void Menu_Update(void)
 		g_menu[j].down = g_menu[j].up = TextList_UpDownClear;
 	}
 	MENU_DRAW_LIST(g_txtUpdate);
-#ifndef __CC_ARM
-	/* Community Edition: "PCS" (power conversion system) is the inverter itself; say so. Only
+	/* CE_MODIFIED: "PCS" (power conversion system) is the inverter itself; say so. Only
 	 * where the English text is shown (languages 1 and 4..9 share it); Chinese, Italian and
 	 * German keep the vendor's text. The list handlers redraw from g_menu[].text. */
 	if (g_txtUpdate[0][g_language] == g_txtUpdate[0][1])
@@ -1008,7 +962,6 @@ void Menu_Update(void)
 		g_menu[0].text = "Update(This Inverter)";
 		Menu_DrawLine(1, 0, g_menu[0].text, g_menuSel == 0 ? 1 : 0);
 	}
-#endif
 }
 
 /* 0x29CF0 - Anti-reflux menu */

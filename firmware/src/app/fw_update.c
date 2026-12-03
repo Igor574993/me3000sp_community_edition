@@ -15,9 +15,7 @@ int FwUpdate_Xmodem(void)
 {
 	int r;
 	if (g_fwUpdateReq.mode == 1) {
-#ifndef __CC_ARM
-		CE_BatteryIdleBeforeReset(0, 0);   /* Community Edition: 0 A before the boot loader takes over */
-#endif
+		CE_BatteryIdleBeforeReset(0, 0);   /* CE_MODIFIED: 0 A before the boot loader takes over */
 		g_armUpdateFlag = 0xA5;
 		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);

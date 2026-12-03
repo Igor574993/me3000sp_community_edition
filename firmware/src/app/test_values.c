@@ -20,11 +20,6 @@ void maybe_TestValues_Load(void)
 	uint16_t i;
 	uint16_t k;
 
-#ifdef __CC_ARM
-	for (k = 0; k < 5; k++)
-		for (i = 0; i < sizeof(g_energyStatsU16) / 2; i++)
-			g_energyStatsU16[k][i] = 0;
-#else
 	{
 		/* the original clears 360 bytes from g_energyStats on: each row k gets sizeof(whole array)
 		 * / 2 halfwords, past the end of the array into the next globals (maybe_g_energyPending ...).
@@ -35,7 +30,6 @@ void maybe_TestValues_Load(void)
 			for (i = 0; i < sizeof(g_energyStatsU16) / 2; i++)
 				p[k * 20 + i] = 0;
 	}
-#endif
 	for (i = 0; i < 20; i++)
 		((uint16_t *)maybe_g_energyPending)[i] = 0;
 	for (i = 0; i < 88; i++)
