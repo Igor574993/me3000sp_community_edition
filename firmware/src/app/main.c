@@ -8,12 +8,11 @@
 #include "me3k/util.h"
 #include "me3k/ui.h"
 #include "me3k/sys_flags.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
 
-typedef u32 OS_STK;
-typedef struct OS_EVENT OS_EVENT;
 typedef struct { u8 r[0x180]; volatile u32 RSID; } SC_T;
 typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK; volatile u32 FIOPIN; } GPIO_T;
 #define LPC_SC     ((SC_T *)0x400FC000)
@@ -22,13 +21,9 @@ typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK; volatile 
 
 extern OS_STK g_stkTask05[256], g_stkTask06[1024], g_stkTask07[256], g_stkTask08[512], g_stkTask09[512];
 extern OS_STK g_stkTask10[256], g_stkTask11[128], g_stkTask12[256], g_stkTask13[256];
-extern OS_EVENT *g_mtx0, *g_mtx1, *g_mtxInternalLink, *g_mtx3, *g_mtx4;
 extern void SystemInit(void), Gpio_Init(void);   /* 0x579AE */
 extern void WDT_Init(u8 clk, u8 mode);
 extern void WDT_Start(u32 timeout);
-extern void OSInit(void), OSStart(void);
-extern u8 OSTaskCreate(void (*task)(void *p_arg), void *p_arg, OS_STK *ptos, u8 prio);
-extern OS_EVENT *OSMutexCreate(u8 prio, u8 *err);
 
 int main(void)
 {

@@ -7,15 +7,11 @@
 #include "me3k/system.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/os.h"
 
-typedef struct OS_EVENT OS_EVENT;
-extern void OSIntEnter(void);
-extern void OSIntExit(void);
-extern uint8_t OSSemPost(OS_EVENT *pevent);
 extern void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
 
 
-extern OS_EVENT  *g_semTask05;       /* 0x2007C010 */
 
 /* 0x00025700 */
 /* NO BIN MATCH, SAME EFFECT (Key_Process): the last store: original 'mov r0,r1; strb r4,[r0,#9]', here 'strb r4,[r1,#9]' (4 bytes shorter) */

@@ -16,15 +16,11 @@
 #include "me3k/system.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct os_event OS_EVENT;
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern void OSTimeDlyHMSM(u8 hours, u8 minutes, u8 seconds, u16 milli);
-extern OS_EVENT *g_mtx3;
 
 
 

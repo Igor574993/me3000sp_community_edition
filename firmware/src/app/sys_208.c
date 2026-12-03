@@ -7,15 +7,12 @@
 #include "me3k/util.h"
 #include "me3k/as_built.h"
 #include "me3k/settings.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT(uint8_t, EventRec_Offset_u8, EventRec_Offset, (uint8_t x));   /* defined returning int; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct os_event OS_EVENT;
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern OS_EVENT *g_mtx3;
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
 extern u8 maybe_g_activeEvents[];   /* 0x2007C358 */
 

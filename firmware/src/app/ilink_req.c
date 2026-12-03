@@ -16,15 +16,12 @@
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
 #include "me3k/system.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct os_event OS_EVENT;
-extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
-extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern OS_EVENT *g_semInternalLinkRx;
 
 typedef struct {
 	volatile u32 r[0x58 / 4];

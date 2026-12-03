@@ -6,17 +6,13 @@
 #include "me3k/dsplink.h"
 #include "me3k/as_built.h"
 #include "me3k/sys_flags.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT(uint8_t, ILink_SendFrame2_len16, ILink_SendFrame2, (uint8_t sub, uint8_t *data, uint16_t len));   /* defined with a uint8_t len; see me3k/as_built.h */
 ME3K_AS_BUILT(uint8_t, InternalLink_SendFrame_len16, InternalLink_SendFrame, (uint8_t sub, uint8_t *data, uint16_t len));   /* defined with a uint8_t len; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct os_event OS_EVENT;
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern void OSTimeDly(u16 ticks);
-extern OS_EVENT *g_mtxInternalLink;
 
 
 #define LINK_LOCKED_D(name, params, call, dly) \

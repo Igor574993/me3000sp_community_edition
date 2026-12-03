@@ -6,11 +6,11 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/as_built.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 #define u8 uint8_t
 
-extern void OSTimeDlyHMSM(u8 h, u8 m, u8 s, uint16_t ms);
 
 /* 0x30B58 - start the auto test (fails at once if AutoTest_Start reports an error) */
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Begin): same size; bic-r1 bit-clear shape of g_stateFlags in the original */

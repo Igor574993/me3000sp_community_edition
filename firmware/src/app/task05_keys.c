@@ -8,14 +8,9 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/ui.h"
+#include "me3k/os.h"
 
-typedef struct OS_EVENT OS_EVENT;
-extern OS_EVENT *OSSemCreate(uint16_t cnt);
-extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
-extern uint8_t OSSemPost(OS_EVENT *pevent);
 
-extern OS_EVENT *g_semTask05;      /* 0x2007C010 */
-extern OS_EVENT *g_semTask06;      /* 0x2007C014 */
 extern uint16_t  g_taskAlive[];    /* 0x10001668 */
 
 /* 0x0003810C */

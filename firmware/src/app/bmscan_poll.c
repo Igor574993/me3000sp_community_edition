@@ -5,8 +5,8 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
-typedef struct OS_EVENT OS_EVENT;
 
 typedef struct
 {
@@ -46,12 +46,10 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
 extern uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
-extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
 
 extern BmsOpsTx_t            g_bmsOps;            /* 0x2007F588 */
 extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];  /* 0x6336C */
 extern const BmsCanFrame_t   g_canTestFrame[1];   /* 0x6333C */
-extern OS_EVENT             *g_semUart2Rx;        /* 0x2007C03C */
 
 /* 0x0003D5E8 */
 int BmsCan_Poll(void)

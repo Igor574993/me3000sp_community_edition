@@ -9,12 +9,9 @@
 #include "me3k/util.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
-typedef struct os_event OS_EVENT;
-extern void OSSemSet(OS_EVENT *pevent, uint16_t cnt, uint8_t *err);
 /* Sofar's prototype passes the timeout as 32 bits (no narrowing at the call sites). */
-extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
-#define OS_TIMEOUT 10
 
 extern uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
 extern uint32_t Uart2_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen);
@@ -39,7 +36,6 @@ typedef struct
 extern uint16_t         g_mbInfoRegs[];   /* 0x1000153C, Modbus reg r at [r - 0x200] */
 
 extern PylonBatt_t g_pylonBatt[8];  /* 0x2007F4E0 */
-extern OS_EVENT   *g_semUart2Rx;    /* 0x2007C03C */
 
 /* 0x0004052C - CID2 0x42 "get analog value" for battery idx (address idx+2).
  * The 128-character reply is decoded at FIXED offsets (assumes 15 cells and 5 temperatures).

@@ -6,9 +6,8 @@
 #include "LPC17xx.h"
 #include <stdint.h>
 #include "me3k/ui.h"
+#include "me3k/os.h"
 
-extern void OSIntEnter(void);
-extern void OSIntExit(void);
 extern void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
 
 

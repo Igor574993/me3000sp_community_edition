@@ -16,18 +16,12 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct os_event OS_EVENT;
-extern OS_EVENT *OSSemCreate(u16 cnt);
-extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSSemPost(OS_EVENT *pevent);
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern OS_EVENT *g_semTask08, *g_semTask11, *g_semTask06, *g_mtx1;
 
 extern struct { u16 w[8]; } g_taskAlive;
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */

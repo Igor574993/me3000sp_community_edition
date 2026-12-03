@@ -6,11 +6,11 @@
 #include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
 
-typedef struct OS_EVENT OS_EVENT;
 
 typedef struct
 {
@@ -27,8 +27,6 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
 extern uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
-extern void OSSemPend(OS_EVENT *pevent, uint16_t timeout, uint8_t *err);
-extern OS_EVENT *g_semUart2Rx;
 
 void likely_BatCan_SendBurst(u8 a, u8 b, u32 id)
 {
@@ -86,7 +84,6 @@ void likely_BatCan_Send606(u8 a)
 
 #define u16 uint16_t
 extern struct { u8 b[0x84A]; u8 verCheck; } g_batUpgState;   /* 0x10005474 */
-extern void OSTimeDly(u16 ticks);
 
 /* 0x24944 - BMS CAN polling, every second call: request block pos of the modules (0x605 per
  * module, then 0x705 in groups of 5), next block when the answer came (or was 0xFFFF / 0x7FFF);

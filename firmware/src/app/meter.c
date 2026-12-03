@@ -6,6 +6,7 @@
 #include "me3k/as_built.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint16_t len));   /* defined uint8_t (uint8_t *buf, uint8_t len); see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -157,7 +158,6 @@ void Meter_SetProtocol(void)
 	g_stateFlags.meterTmo = 5;
 }
 
-void __svc(0) OS_Svc(int op);
 extern void OS_SetUnprivileged(void);
 typedef struct { volatile uint32_t ISER[8]; } NVIC_T;
 #define NVIC ((NVIC_T *)(0xE000E000UL + 0x0100UL))
@@ -226,10 +226,6 @@ u8 Meter_ReplyFloatKw(const u8 *rx)
 }
 
 #include <string.h>
-typedef struct os_event OS_EVENT;
-extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
-extern void OSTimeDly(u16 ticks);
-extern OS_EVENT *g_semTask07;
 extern void Uart3_Send(void *uart, u8 *buf, u16 n);
 
 /* 0x55454 - probe the RS485 meter: read holding register 0x000B of slave 1; 0x55 = it answers

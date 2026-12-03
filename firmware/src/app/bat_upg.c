@@ -9,6 +9,7 @@
 #include "me3k/as_built.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp, uint8_t tmo, uint8_t rounds));   /* defined returning int, tmo uint32_t; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -33,7 +34,6 @@ extern int f_close(FIL_t *fp);
 extern int memcmp(const void *a, const void *b, unsigned int n);
 extern void MemCopy(void *dst, const void *src, unsigned int n);
 extern int __2sprintf(char *buf, const char *fmt, ...);
-extern void OSTimeDly(u16 ticks);
 extern void likely_BatUpg_SendBlock(FIL_t *fp);
 
 extern FILINFO_t g_bmsFileInfo;          /* 0x10005CD8 file found by f_findfirst */

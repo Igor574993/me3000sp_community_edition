@@ -7,15 +7,11 @@
 #include "me3k/energy.h"
 #include "me3k/events.h"
 #include "me3k/modbus.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct os_event OS_EVENT;
-extern void OSIntEnter(void);
-extern void OSIntExit(void);
-extern u8 OSSemPost(OS_EVENT *pevent);
-extern OS_EVENT *g_semTask08;
 extern char *strcat(char *dst, const char *src);
 
 

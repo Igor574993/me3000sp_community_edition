@@ -21,18 +21,15 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(void, OSSemPend_tmo32, OSSemPend, (OS_EVENT *pevent, uint32_t timeout, uint8_t *err));   /* defined
+ * with a uint16_t timeout; this file passes its u32 tmo whole; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct os_event OS_EVENT;
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern void OSTimeDly(u16 ticks);
-extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
-extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
-extern OS_EVENT *g_mtxInternalLink, *g_semInternalLinkRx;
 
 extern u16 g_mbInfoRegs[];
 extern u8 g_dspFlagsFA;   /* 0x2007C0FA */
@@ -200,7 +197,7 @@ u8 ILink_Exchange(void)
 	OSSemSet(g_semInternalLinkRx, 0, &err);
 	Uart1_Send(UART1, g_ilinkTx, len);
 	for (len = 0; len < 0x8A; len++) {
-		OSSemPend(g_semInternalLinkRx, tmo, &err);
+		OSSemPend_tmo32(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
 			g_sysFlags.b0.dspReplied = 0;
 			g_sysFlags.b0.busy = 0;

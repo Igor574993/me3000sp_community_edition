@@ -8,14 +8,12 @@
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct OS_EVENT OS_EVENT;
-extern OS_EVENT *g_semTask09;
-extern u8 OSSemPost(OS_EVENT *pevent);
 
 void SoftClock_Tick(void)
 {
@@ -61,8 +59,6 @@ void SoftClock_Tick(void)
 	}
 }
 
-extern OS_EVENT *OSSemCreate(u16 cnt);
-extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 extern u16 g_taskAlive[];
 
 /* 0x38C04 - Task09: woken every second by the soft clock; runs the per-second jobs and the

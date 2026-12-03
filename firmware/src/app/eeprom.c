@@ -6,17 +6,13 @@
 #include "me3k/util.h"
 #include "me3k/as_built.h"
 #include "me3k/state_flags.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
 ME3K_AS_BUILT(uint8_t, Eeprom_VerifyWrite_u8, Eeprom_VerifyWrite, (const uint8_t *src, uint16_t addr, uint16_t len));   /* defined returning int; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct os_event OS_EVENT;
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern void OSTimeDly(u16 ticks);
-extern OS_EVENT *g_mtx0;
 
 /* NO BIN MATCH, SAME EFFECT (Eeprom_FillPage): branch layout of the write loop exit differs (original: shared cbnz target with 'nop; b; nop'), 4 bytes larger */
 

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -102,9 +103,6 @@ u8 DspUpg_SendHex(const u8 *data, u32 len, u8 mode)
 	return 4;
 }
 
-typedef struct OS_EVENT OS_EVENT;
-extern OS_EVENT *g_semInternalLinkRx;
-extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 
 /* 0x4F630 - start a DSP update: 55 AA 01 07 0D 90 + 5 bytes id + sum16, 3 tries; then send the
  * id record and the closing record. 0 = accepted, 2 = no answer, 4 = refused */

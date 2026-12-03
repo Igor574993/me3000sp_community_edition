@@ -1,14 +1,10 @@
 /* External interrupt 2 (P2.12): wakes Task08. */
 #include <stdint.h>
 #include "me3k/system.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 
-typedef struct os_event OS_EVENT;
-extern void OSIntEnter(void);
-extern void OSIntExit(void);
-extern u8 OSSemPost(OS_EVENT *pevent);
-extern OS_EVENT *g_semTask08;
 
 typedef struct { u8 line; u8 mode; u8 polarity; } ExtiCfg_t;
 extern void EXTI_Init(void);

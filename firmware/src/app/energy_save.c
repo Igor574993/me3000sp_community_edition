@@ -7,12 +7,12 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern void OSTimeDly(u16 ticks);
 
 void likely_Energy_SaveAll(void)
 {

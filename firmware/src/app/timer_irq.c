@@ -5,11 +5,8 @@
 #include "me3k/modbus.h"
 #include "me3k/system.h"
 #include "me3k/state_flags.h"
+#include "me3k/os.h"
 
-typedef struct os_event OS_EVENT;
-extern void OSIntEnter(void), OSIntExit(void);
-extern uint8_t OSSemPost(OS_EVENT *pevent);
-extern OS_EVENT *g_semTask07, *g_semTask10;
 
 /* 0x4D27C - every 16th tick wakes Task07 and Task10 */
 void TIMER1_IRQHandler(void)

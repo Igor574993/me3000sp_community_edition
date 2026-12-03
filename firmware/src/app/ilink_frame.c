@@ -4,13 +4,11 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 #include "me3k/clock.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct os_event OS_EVENT;
-extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
-extern OS_EVENT *g_semInternalLinkRx;
 
 typedef struct {
 	volatile uint32_t FIODIR;

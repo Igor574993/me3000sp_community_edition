@@ -7,15 +7,12 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/settings.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct os_event OS_EVENT;
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern OS_EVENT *g_mtx3;
 
 
 typedef struct { u8 b0; u8 count; } EvtCount_t;

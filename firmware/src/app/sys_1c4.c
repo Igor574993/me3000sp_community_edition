@@ -15,6 +15,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 #endif
 
 #define u8  uint8_t
@@ -310,10 +311,6 @@ void EeRec10BE_Count(void)
 	EeRec10BE_Save();
 }
 
-typedef struct OS_EVENT OS_EVENT;
-extern OS_EVENT *g_mtx3;
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
 extern struct { u8 f0 : 5; u8 epsOut : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern u16 g_mbInfoRegs[];
 #define LPC_GPIO2_FIOCLR (*(volatile u32 *)0x2009C05C)

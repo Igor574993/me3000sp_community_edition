@@ -21,6 +21,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/settings.h"
+#include "me3k/os.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 
@@ -74,14 +75,11 @@ typedef struct
 	uint8_t  failCount;         /* +0x10 */
 } PylonBatt_t;
 
-typedef struct os_event OS_EVENT;
-extern uint8_t OSSemPost(OS_EVENT *pevent);
 
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
 extern Ops8c8_t      g_menu;
 extern PassiveView_t g_passive;
 extern PylonBatt_t   g_pylonBatt[8];
-extern OS_EVENT     *g_semTask06;
 
 extern uint16_t g_batteryTypeSetting;
 extern uint8_t  g_pccCfg[];

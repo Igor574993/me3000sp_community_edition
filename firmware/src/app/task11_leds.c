@@ -8,15 +8,12 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
-
-typedef struct OS_EVENT OS_EVENT;
-extern OS_EVENT *OSSemCreate(uint16_t cnt);
-extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
+#include "me3k/os.h"
 
 
 
 
-extern OS_EVENT        *g_semTask11;     /* 0x2007C034 */
+
 extern uint16_t         g_taskAlive[];   /* 0x10001668: one counter per task */
 
 #define LED_OFF    1

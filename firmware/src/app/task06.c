@@ -16,19 +16,12 @@
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct os_event OS_EVENT;
-extern OS_EVENT *OSSemCreate(u16 cnt);
-extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
-extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern u8 OSMutexPost(OS_EVENT *pevent);
-extern void OSTimeDly(u16 ticks);
-extern OS_EVENT *g_semTask06, *g_semInternalLinkRx, *g_semUart2Rx, *g_mtx1;
 
 typedef void (*Fn_t)(void);
 typedef struct { Fn_t ok, back, up, down; const char *text; } MenuLine_t;

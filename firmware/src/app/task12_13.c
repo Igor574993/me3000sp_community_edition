@@ -5,10 +5,10 @@
 #include "me3k/modbus.h"
 #include "me3k/system.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
 #define u8 uint8_t
 
-extern void OSTimeDly(uint16_t ticks);
 extern u8 g_meterProto[];   /* 0x20080748 */
 extern void Meter_PollStep(u8 *p);   /* 0x55268 */
 

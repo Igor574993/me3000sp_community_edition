@@ -7,6 +7,7 @@
 #include "me3k/battery.h"
 #include "me3k/system.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
 /* CAN_MSG_Type as this (v2.x-era) driver lays it out: dataB at +0xA, 20 bytes in all. */
 typedef struct
@@ -42,8 +43,6 @@ extern uint32_t CAN_GetCTRLStatus(LPC_CAN_TypeDef *CANx, uint32_t arg);
 extern void Can_EnterReset(LPC_CAN_TypeDef *CANx);
 extern void Can_ClearErrCounters(LPC_CAN_TypeDef *CANx);
 extern void Can_LeaveReset(LPC_CAN_TypeDef *CANx);
-extern void OSIntEnter(void);
-extern void OSIntExit(void);
 
 typedef struct LPC_CANAF_TypeDef LPC_CANAF_TypeDef;
 #define LPC_CANAF ((LPC_CANAF_TypeDef *)0x4003C000)

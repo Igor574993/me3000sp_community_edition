@@ -12,6 +12,7 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -36,12 +37,9 @@ typedef struct
 #define UART_CBS_ERR        3
 extern void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);
 
-typedef struct os_event OS_EVENT;
-extern uint8_t OSSemPost(OS_EVENT *pevent);
 
 extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 */
 extern __IO FlagStatus g_uart2TxIntStat; /* 0x100003FE */
-extern OS_EVENT *g_semUart2Rx;           /* 0x2007C03C */
 
 
 /* 0x0004DECC - RX callback: drain the FIFO into the ring buffer, then wake the reader. */

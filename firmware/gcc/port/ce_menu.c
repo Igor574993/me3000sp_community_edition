@@ -36,6 +36,7 @@
 #include "me3k/bms.h"
 #include "me3k/clock.h"
 #include "me3k/as_built.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
  * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
 
@@ -50,8 +51,6 @@ ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touE
  * depth is only stored in the DSPs; for a Pylontech battery this firmware does not use it.
  * (Defined below, after g_invStatus.) */
 
-extern void OSMutexPend(OS_EVENT *pevent, uint16_t timeout, uint8_t *err);
-extern OS_EVENT *g_mtx0;                 /* serialises the EEPROM access */
 
 
 static const char k_txtExtras[] = "Community Extras";

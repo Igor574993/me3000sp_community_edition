@@ -6,6 +6,7 @@
 #include "me3k/system.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/os.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -114,9 +115,6 @@ uint32_t Uart1_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 
     return bytes;
 }
-typedef struct os_event OS_EVENT;
-extern OS_EVENT *g_semInternalLinkRx;
-extern uint8_t OSSemPost(OS_EVENT *pevent);
 
 /* 0x4E7F0 - UART1 line error callback (ignored) */
 void UART1_IntErr(uint8_t bLSErrType)

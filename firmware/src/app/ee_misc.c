@@ -18,6 +18,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -347,7 +348,6 @@ u8 ForceChargeTime_Save(void)
 }
 
 typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
-extern void OSTimeDlyHMSM(u8 h, u8 m, u8 s, u16 ms);
 
 typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
 extern struct { u32 a[10]; EnergyBlk_t b1; EnergyBlk_t b2; EnergyBlk_t b3; } g_energyStats;
@@ -404,9 +404,6 @@ void CtpvScale_Load(void)
 	}
 }
 
-typedef struct os_event OS_EVENT;
-extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
-extern OS_EVENT *g_semTask07;
 extern void Uart3_Send(void *uart, u8 *buf, u16 n);
 
 /* 0x3DECC - Modbus master: send "read holding registers" (FC 3) on RS485 (UART3) */

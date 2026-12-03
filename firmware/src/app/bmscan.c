@@ -18,6 +18,7 @@
 #include "me3k/system.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/os.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
@@ -103,12 +104,9 @@ typedef struct
 	uint8_t  data[8];
 } CanTestFrame_t;
 
-typedef struct os_event OS_EVENT;
-extern uint8_t OSSemPost(OS_EVENT *pevent);
 
 extern BmsOps_t             g_bmsOps;            /* 0x2007F588 */
 extern const CanTestFrame_t g_canTestFrame;      /* 0x6333C */
-extern OS_EVENT            *g_semUart2Rx;        /* 0x2007C03C */
 
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
 #ifndef __CC_ARM

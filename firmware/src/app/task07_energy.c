@@ -10,15 +10,11 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/sys_flags.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct os_event OS_EVENT;
-extern OS_EVENT *OSSemCreate(u16 cnt);
-extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
-extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
-extern OS_EVENT *g_semTask07;
 
 
 /* 0x4FDF4 - run the energy management of the selected storage mode; entering mode 0 clears

@@ -13,11 +13,11 @@
 #include "me3k/ui.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/os.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void OSIntEnter(void), OSIntExit(void), OSTimeTick(void);
 
 /* 0x4927C */
 void CsvLine_Clear(void)
@@ -100,7 +100,6 @@ void EnergyMode_4(void)
 	g_dspCmdMode = DSPCMD_AUTO;
 }
 /* 0x4CFF4 - reset: 0/1 = system reset request, 2 = core (VECTRESET) */
-void __svc(0) OS_Svc(int op);
 void Sys_Reset(u8 mode)
 {
 	switch (mode)
