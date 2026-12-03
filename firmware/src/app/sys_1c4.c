@@ -65,9 +65,9 @@ void EeRec107D_Load(void)
 	Eeprom_Read(&g_eeRec107D, 0x107D, 5);
 	a = EeRec1082_Addr(0x1082);
 	Eeprom_Read((uint8_t *)&g_eeRec107D + 5, a, 6);
-	if (g_eeRec107D.val >= 10)
+	if (g_eeRec107D.head >= 10)
 		EeRec1695_Clear();
-	else if (ByteSum_Plus1(&g_eeRec107D.val, 10) != g_eeRec107D.sum)
+	else if (ByteSum_Plus1(&g_eeRec107D.head, 10) != g_eeRec107D.sum)
 		EeRec1695_Clear();
 }
 
@@ -150,7 +150,7 @@ void CountryUnlock_Clear(void)
 void EeRec10BE_Clear(void)
 {
 	memset(&g_eeRec10BE, 0, 11);
-	g_eeRec10BE.val = 0;
+	g_eeRec10BE.head = 0;
 	Eeprom_Fill(0x10BE, 0x41, 0);
 	EeRec10BE_Save();
 }
@@ -162,9 +162,9 @@ void EeRec10BE_Load(void)
 	Eeprom_Read(&g_eeRec10BE, 0x10BE, 5);
 	a = EeRec10C3_Addr(0x10C3);
 	Eeprom_Read((uint8_t *)&g_eeRec10BE + 5, a, 6);
-	if (g_eeRec10BE.val >= 10)
+	if (g_eeRec10BE.head >= 10)
 		EeRec10BE_Clear();
-	else if (ByteSum_Plus1(&g_eeRec10BE.val, 10) != g_eeRec10BE.sum)
+	else if (ByteSum_Plus1(&g_eeRec10BE.head, 10) != g_eeRec10BE.sum)
 		EeRec10BE_Clear();
 }
 
@@ -236,7 +236,7 @@ void EventRec_Load(void)
 /* 0x3A480 - checksum and save the first byte of the record */
 void EeRec1695_Save(void)
 {
-	g_eeRec107D.sum = ByteSum_Plus1(&g_eeRec107D.val, 10);
+	g_eeRec107D.sum = ByteSum_Plus1(&g_eeRec107D.head, 10);
 	Eeprom_Write(&g_eeRec107D.sum, 0x107D, 1);
 }
 
@@ -245,11 +245,11 @@ void EventCount_Add(void)
 {
 	uint16_t a;
 	Bcd_IncN(&g_eeRec107D.b[0], 3);
-	if (g_eeRec107D.val)
-		g_eeRec107D.val--;
+	if (g_eeRec107D.head)
+		g_eeRec107D.head--;
 	else
-		g_eeRec107D.val = 9;
-	Eeprom_Write(&g_eeRec107D.val, 0x107E, 4);
+		g_eeRec107D.head = 9;
+	Eeprom_Write(&g_eeRec107D.head, 0x107E, 4);
 	BcdTime_CopyNoWday(&g_eeRec107D.b[3]);
 	a = EeRec1082_Addr(0x1082);
 	Eeprom_Write(&g_eeRec107D.b[3], a, 6);
@@ -259,7 +259,7 @@ void EventCount_Add(void)
 /* 0x3A4A4: clone of EeRec1695_Save (tools/clonegen.py) */
 void EeRec10BE_Save(void)
 {
-	g_eeRec10BE.sum = ByteSum_Plus1(&g_eeRec10BE.val, 10);
+	g_eeRec10BE.sum = ByteSum_Plus1(&g_eeRec10BE.head, 10);
 	Eeprom_Write(&g_eeRec10BE.sum, 0x10be, 1);
 }
 
@@ -268,11 +268,11 @@ void EeRec10BE_Count(void)
 {
 	uint16_t a;
 	Bcd_IncN(&g_eeRec10BE.b[0], 3);
-	if (g_eeRec10BE.val)
-		g_eeRec10BE.val--;
+	if (g_eeRec10BE.head)
+		g_eeRec10BE.head--;
 	else
-		g_eeRec10BE.val = 9;
-	Eeprom_Write(&g_eeRec10BE.val, 0x10bf, 4);
+		g_eeRec10BE.head = 9;
+	Eeprom_Write(&g_eeRec10BE.head, 0x10bf, 4);
 	BcdTime_CopyNoWday(&g_eeRec10BE.b[3]);
 	a = EeRec10C3_Addr(0x10c3);
 	Eeprom_Write(&g_eeRec10BE.b[3], a, 6);

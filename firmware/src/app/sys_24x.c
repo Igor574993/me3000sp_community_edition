@@ -272,24 +272,23 @@ void ForceCharge_Request(void)
 }
 #include <stdio.h>
 
-typedef struct { uint8_t b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
 typedef struct {
-	uint8_t b0[3];
-	Bits8_t f3;         /* +0x03 */
-	uint8_t b4;
-	Bits8_t f5;         /* +0x05 */
-	uint8_t b6[4];
-	Bits8_t fa;         /* +0x0A */
-	uint8_t b0b[0x3B];
-	uint8_t f46;             /* +0x46 bit 7 = armFaults.sdFault: no SD logging */
-} Status14d6c_t;
+	uint8_t r0[3];
+	Bits8_t fault1Hi;          /* +0x03 */
+	uint8_t r4;
+	Bits8_t fault2Hi;          /* +0x05 */
+	uint8_t r6[4];
+	Bits8_t fault5Lo;          /* +0x0A */
+	uint8_t r0b[0x3B];
+	uint8_t armFaults;         /* +0x46 bit 7 = armFaults.sdFault: no SD logging */
+} InvFaultBytes_t;
 /* A byte view of g_invStatus (me3k/inv_status.h) for single fault bits: +0x03 is the high byte of
  * fault1 (reg 0x201), +0x05 of fault2, +0x0A the low byte of fault5; bit N of a fault register is
- * fault ID N + 1 (docs/rs485-modbus.md). FaultOut_Update tests the overcurrent faults: f3.b2 / b3 /
- * b6 = IDs 11 HwBuckBoostOCP, 12 HwBatOCP, 15 HwAcOCP; f5.b2 / b4 / b5 / b6 = 27 BatOCP,
- * 29 SwOCPInstant, 30 BuckOCP, 31 AcRmsOCP; fa.b2 / b5 = 67 unrecoverBatOCP, 70
- * unrecoverOCPInstant. f46 = armFaults.byte. */
-#define g_st (*(Status14d6c_t *)&g_invStatus)
+ * fault ID N + 1 (docs/rs485-modbus.md). FaultOut_Update tests the overcurrent faults: fault1Hi.b2 / b3 /
+ * b6 = IDs 11 HwBuckBoostOCP, 12 HwBatOCP, 15 HwAcOCP; fault2Hi.b2 / b4 / b5 / b6 = 27 BatOCP,
+ * 29 SwOCPInstant, 30 BuckOCP, 31 AcRmsOCP; fault5Lo.b2 / b5 = 67 unrecoverBatOCP, 70
+ * unrecoverOCPInstant. */
+#define g_st (*(InvFaultBytes_t *)&g_invStatus)
 
 /* 0x243D4 - event code raised (on) or cleared: event list, active list and SD log line */
 uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
@@ -306,7 +305,7 @@ uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
 				n = snprintf(buf, 40, "%s_", name);
 				if (n > 40)
 					n = 40;
-				if (!((unsigned)g_st.f46 >> 7))
+				if (!((unsigned)g_st.armFaults >> 7))
 					EventCsv_Add(buf, n);
 			}
 			else
@@ -320,7 +319,7 @@ uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
 	}
 	else
 	{
-		if (!((unsigned)g_st.f46 >> 7) && x)
+		if (!((unsigned)g_st.armFaults >> 7) && x)
 		{
 			n = snprintf(buf, 40, "exit_%s", name);
 			if (n > 40)
@@ -336,8 +335,8 @@ void FaultOut_Update(uint8_t reset)
 {
 	if (reset)
 		g_faultOutTimer = 30;
-	if (g_st.f3.b6 || g_st.f3.b2 || g_st.f3.b3 || g_st.f5.b5 || g_st.f5.b6 || g_st.f5.b4
-		|| g_st.f5.b2 || g_st.fa.b5 || g_st.fa.b2)
+	if (g_st.fault1Hi.b6 || g_st.fault1Hi.b2 || g_st.fault1Hi.b3 || g_st.fault2Hi.b5 || g_st.fault2Hi.b6 || g_st.fault2Hi.b4
+		|| g_st.fault2Hi.b2 || g_st.fault5Lo.b5 || g_st.fault5Lo.b2)
 	{
 		g_faultOutTimer++;
 		if (g_faultOutTimer < 30)

@@ -892,8 +892,8 @@ void TouEdit_Ok(void)
 		TouEdit_DrawPage(0);
 	}
 }
-typedef struct { uint16_t f[11]; uint16_t day[7]; } TouRule_t;   /* g_touEditRec viewed as fields */
-#define tou (*(TouRule_t *)&g_touEditRec)
+
+#define TOU_EDIT (*(TouRule_t *)&g_touEditRec)   /* the rule being edited, as built */
 
 /* 0x4D704 - TOU editor field idx as a Modbus register value */
 uint16_t TouEdit_FieldToReg(uint8_t idx)
@@ -905,25 +905,25 @@ uint16_t TouEdit_FieldToReg(uint8_t idx)
 		v = g_touEditIdx;
 		break;
 	case 1:
-		v = tou.f[0];
+		v = TOU_EDIT.enable;
 		break;
 	case 2:
-		v = (tou.f[1] << 8) | tou.f[2];
+		v = (TOU_EDIT.startHour << 8) | TOU_EDIT.startMin;
 		break;
 	case 3:
-		v = (tou.f[3] << 8) | tou.f[4];
+		v = (TOU_EDIT.endHour << 8) | TOU_EDIT.endMin;
 		break;
 	case 4:
-		v = tou.f[5];
+		v = TOU_EDIT.targetSoc;
 		break;
 	case 5:
-		v = tou.f[6];
+		v = TOU_EDIT.power;
 		break;
 	case 6:
-		v = ((tou.f[7] + 1) << 8) | tou.f[8];
+		v = ((TOU_EDIT.startMonth + 1) << 8) | TOU_EDIT.startDay;
 		break;
 	case 7:
-		v = ((tou.f[9] + 1) << 8) | tou.f[10];
+		v = ((TOU_EDIT.endMonth + 1) << 8) | TOU_EDIT.endDay;
 		break;
 	case 8:
 	{
@@ -931,7 +931,7 @@ uint16_t TouEdit_FieldToReg(uint8_t idx)
 		for (i = 0; i < 7; i++)
 		{
 			v <<= 1;
-			v |= tou.day[6 - i] & 1;
+			v |= TOU_EDIT.days[6 - i] & 1;
 		}
 		break;
 	}
@@ -945,23 +945,24 @@ uint16_t TouEdit_FieldToReg(uint8_t idx)
 int Tou_RuleInactive(BcdClock_t now)
 {
 	uint32_t end, cur, start;
-	cur = (BcdToBin(now.b[5]) << 24) | (BcdToBin(now.b[4]) << 16) | (BcdToBin(now.b[2]) << 8) | BcdToBin(now.b[1]);
-	if (tou.f[0] == 0)
+	cur = (BcdToBin(now.month) << 24) | (BcdToBin(now.day) << 16) | (BcdToBin(now.hour) << 8) | BcdToBin(now.min);
+	if (TOU_EDIT.enable == 0)
 		return 1;
-	start = ((tou.f[7] + 1) << 24) | (tou.f[8] << 16);
-	end = ((tou.f[9] + 1) << 24) | (tou.f[10] << 16) | (24 << 8);
+	start = ((TOU_EDIT.startMonth + 1) << 24) | (TOU_EDIT.startDay << 16);
+	end = ((TOU_EDIT.endMonth + 1) << 24) | (TOU_EDIT.endDay << 16) | (24 << 8);
 	if (!((cur >= start && cur <= end) || (start > end && (cur >= start || cur <= end))))
 		return 1;
-	if (now.b[3] >= 1 && now.b[3] <= 7)
+	if (now.wday >= 1 && now.wday <= 7)
 	{
-		if (tou.day[(now.b[3] - 2 < 0) ? 6 : now.b[3] - 2] == 0)
+		if (TOU_EDIT.days[(now.wday - 2 < 0) ? 6 : now.wday - 2] == 0)
 			return 1;
 	}
 	else
 		return 1;
 	return 0;
 }
-#define TOU_RULE(i) ((TouRule_t *)&g_touSchedule[i])
+
+#define TOU_RULE(i) ((TouRule_t *)&g_touSchedule[i])   /* through the struct type, as built */
 
 /* 0x4DAFC - power of the TOU rule active at time now (-1 = none; 0 when soc >= its SOC limit) */
 int Tou_ActivePower(uint8_t force, BcdClock_t now, int soc)
@@ -970,29 +971,29 @@ int Tou_ActivePower(uint8_t force, BcdClock_t now, int soc)
 	uint8_t i;
 	uint32_t start, end, cur;
 	uint16_t hm;
-	cur = (BcdToBin(now.b[5]) << 24) | (BcdToBin(now.b[4]) << 16) | (BcdToBin(now.b[2]) << 8) | BcdToBin(now.b[1]);
+	cur = (BcdToBin(now.month) << 24) | (BcdToBin(now.day) << 16) | (BcdToBin(now.hour) << 8) | BcdToBin(now.min);
 	for (i = 0; i < 4; i++)
 	{
-		if (TOU_RULE(i)->f[0] == 0 && force == 0)
+		if (TOU_RULE(i)->enable == 0 && force == 0)
 			continue;
-		start = ((TOU_RULE(i)->f[7] + 1) << 24) | (TOU_RULE(i)->f[8] << 16);
-		end = ((TOU_RULE(i)->f[9] + 1) << 24) | (TOU_RULE(i)->f[10] << 16) | (24 << 8);
+		start = ((TOU_RULE(i)->startMonth + 1) << 24) | (TOU_RULE(i)->startDay << 16);
+		end = ((TOU_RULE(i)->endMonth + 1) << 24) | (TOU_RULE(i)->endDay << 16) | (24 << 8);
 		if (!((cur >= start && cur <= end) || (start > end && (cur >= start || cur <= end))))
 			continue;
-		if (now.b[3] >= 1 && now.b[3] <= 7)
+		if (now.wday >= 1 && now.wday <= 7)
 		{
-			if (TOU_RULE(i)->day[(now.b[3] - 2 < 0) ? 6 : now.b[3] - 2] == 0)
+			if (TOU_RULE(i)->days[(now.wday - 2 < 0) ? 6 : now.wday - 2] == 0)
 				continue;
 		}
 		else
 			continue;
 		hm = cur;
-		start = (TOU_RULE(i)->f[1] << 8) | TOU_RULE(i)->f[2];
-		end = (TOU_RULE(i)->f[3] << 8) | TOU_RULE(i)->f[4];
+		start = (TOU_RULE(i)->startHour << 8) | TOU_RULE(i)->startMin;
+		end = (TOU_RULE(i)->endHour << 8) | TOU_RULE(i)->endMin;
 		if ((hm >= start && hm <= end) || (start > end && (hm >= start || hm <= end)))
 		{
-			if (TOU_RULE(i)->f[5] > soc)
-				res = (int16_t)TOU_RULE(i)->f[6];
+			if (TOU_RULE(i)->targetSoc > soc)
+				res = (int16_t)TOU_RULE(i)->power;
 			else
 				res = 0;
 			break;
@@ -1017,46 +1018,46 @@ uint8_t TouEdit_WriteReg(uint8_t idx, uint16_t v)
 		g_touEditIdx = v;
 		MemCopy16(g_touEditRec.b, g_touSchedule[g_touEditIdx].b, 36);
 	case 1:
-		tou.f[0] = v ? 1 : 0;
+		TOU_EDIT.enable = v ? 1 : 0;
 		MemCopy16(g_touSchedule[g_touEditIdx].b, g_touEditRec.b, 36);
 		break;
 	case 2:
 		if ((v >> 8) > 23 || (uint8_t)v > 59)
 			return 1;
-		tou.f[1] = v >> 8;
-		tou.f[2] = (uint8_t)v;
+		TOU_EDIT.startHour = v >> 8;
+		TOU_EDIT.startMin = (uint8_t)v;
 		break;
 	case 3:
 		if ((v >> 8) > 23 || (uint8_t)v > 59)
 			return 1;
-		tou.f[3] = v >> 8;
-		tou.f[4] = (uint8_t)v;
+		TOU_EDIT.endHour = v >> 8;
+		TOU_EDIT.endMin = (uint8_t)v;
 		break;
 	case 4:
 		if (v > 100)
 			return 1;
-		tou.f[5] = v;
+		TOU_EDIT.targetSoc = v;
 		break;
 	case 5:
 		if (v > 3000)
 			return 1;
-		tou.f[6] = v;
+		TOU_EDIT.power = v;
 		break;
 	case 6:
 		if ((v >> 8) == 0 || (v >> 8) > 12 || (uint8_t)v > 31 || (uint8_t)v == 0)
 			return 1;
-		tou.f[7] = (v >> 8) - 1;
-		tou.f[8] = (uint8_t)v;
+		TOU_EDIT.startMonth = (v >> 8) - 1;
+		TOU_EDIT.startDay = (uint8_t)v;
 		break;
 	case 7:
 		if ((v >> 8) == 0 || (v >> 8) > 12 || (uint8_t)v > 31 || (uint8_t)v == 0)
 			return 1;
-		tou.f[9] = (v >> 8) - 1;
-		tou.f[10] = (uint8_t)v;
+		TOU_EDIT.endMonth = (v >> 8) - 1;
+		TOU_EDIT.endDay = (uint8_t)v;
 		break;
 	case 8:
 		for (j = 0; j < 7; j++)
-			tou.day[j] = (v >> j) & 1;
+			TOU_EDIT.days[j] = (v >> j) & 1;
 		break;
 	default:
 		return 1;

@@ -140,7 +140,7 @@ typedef struct { DspCmd_t e[20]; uint8_t count; } DspCmdQueue_t;
 typedef union {
 	uint8_t byte;
 	struct { uint8_t f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, epsOut : 1, f6 : 1, f7 : 1; };
-} DspFlagsFA_t;
+} DspRxFlags_t;
 /* g_lastReadings: the last four sets of readings from the DSPs, a ring (idx = the next) */
 typedef union {
 	int16_t v[14];
@@ -171,7 +171,7 @@ extern uint8_t g_dspParamBuf[];   /* 0x10005164 */
 /* DSP upgrade packet buffer (0x3A, len, address, data); record buffer */
 extern uint8_t g_dspUpgPacket[];   /* 0x100053BC */
 extern uint8_t g_dspUpgRx[];   /* 0x10005452 */
-extern DspFlagsFA_t g_dspFlagsFA;   /* 0x2007C0FA flag byte from the DSPs (bit 5: EPS output) */
+extern DspRxFlags_t g_dspFlagsFA;   /* 0x2007C0FA flag byte from the DSPs (bit 5: EPS output) */
 /* DSP model index (rated power) */
 extern uint16_t g_dspModelIdx;   /* 0x2007C100 */
 /* phase power R (signed) */

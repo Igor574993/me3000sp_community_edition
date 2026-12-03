@@ -15,7 +15,7 @@ uint8_t WorkMode_Set(uint8_t mode)
 	if (mode == WORKMODE_AUTO) { } else if (mode == WORKMODE_TIME_OF_USE) {
 		err = 1;
 		for (i = 0; i < 4; i++) {
-			if (g_touSchedule[i].en)
+			if (g_touSchedule[i].enable)
 				err = 0;
 			Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36, 36);
 			Eeprom_Write(&g_touSchedule[i], (uint16_t)(0x1200 + i * 36) + 0x4000, 36);

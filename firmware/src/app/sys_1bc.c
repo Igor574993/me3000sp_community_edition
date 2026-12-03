@@ -72,7 +72,7 @@ uint8_t WorkMode_Allowed(uint8_t mode)
 		r = 1;
 		for (i = 0; i < 4; i++)
 		{
-			if (g_touSchedule[i].en != 0)
+			if (g_touSchedule[i].enable != 0)
 				r = 0;
 		}
 	}

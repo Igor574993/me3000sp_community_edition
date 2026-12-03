@@ -10,20 +10,8 @@
 #include "me3k/as_built.h"
 ME3K_AS_BUILT_DATA(int, g_energyStatsInt[5][10], g_energyStats);   /* g_energyStats (me3k/energy.h) as signed words: the page computes with int; see me3k/as_built.h */
 
-typedef struct {
-	uint32_t tot1;   /* +0x00 */
-	uint32_t rest1;  /* +0x04 */
-	uint16_t inv1;   /* +0x08 */
-	uint32_t part1;  /* +0x0C */
-	uint16_t pct1;   /* +0x10 per 10000 */
-	uint32_t tot2;   /* +0x14 */
-	uint32_t rest2;  /* +0x18 */
-	uint16_t inv2;   /* +0x1C */
-	uint32_t part2;  /* +0x20 */
-	uint16_t pct2;   /* +0x24 */
-} Ratio_t;
-typedef struct { int v[10]; } EPeriod_t;
-ME3K_AS_BUILT(void, Ratio_Calc_period, Ratio_Calc, (Ratio_t *r, EPeriod_t q));   /* defined with a RatioIn_t q (the same 40 bytes' first six words); see me3k/as_built.h */
+typedef struct { int v[10]; } PeriodEnergy_t;   /* a period's counters, calibrated (EnergyRec_t order) */
+ME3K_AS_BUILT(void, Ratio_Calc_period, Ratio_Calc, (Ratio_t *r, PeriodEnergy_t q));   /* defined with a RatioArgs_t q (the same 40 bytes' first six words); see me3k/as_built.h */
 
 #define CAL(p, i) e[p].v[i] = g_energyStatsInt[p][i] * g_energyCalib[i] / 100
 
@@ -32,7 +20,7 @@ void Energy_DrawPage(uint8_t page)
 	char txt[12][15];
 	char *s[12];
 	Ratio_t r;
-	EPeriod_t e[5];
+	PeriodEnergy_t e[5];
 	uint8_t i;
 
 	if (page > 5)

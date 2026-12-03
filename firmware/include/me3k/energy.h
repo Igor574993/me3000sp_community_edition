@@ -377,11 +377,25 @@ typedef struct {
 	union { uint16_t val; uint8_t lo; };
 	uint8_t kind, row, col, r5;
 } TimingCfg_t;
-/* g_touSchedule: a time-of-use record, EEPROM 0x1200 + 36n */
+/* g_touSchedule: a time-of-use rule, EEPROM 0x1200 + 36n. Inside the date range and on one of its
+ * days, in the daily window: charge with 'power' while the SOC is below targetSoc
+ * (Tou_ActivePower). */
+typedef struct {
+	uint16_t enable;                    /* nonzero: the rule is in use */
+	uint16_t startHour, startMin;       /* the daily window */
+	uint16_t endHour, endMin;
+	uint16_t targetSoc;                 /* % */
+	uint16_t power;                     /* W */
+	uint16_t startMonth, startDay;      /* the date range; months 0..11 */
+	uint16_t endMonth, endDay;
+	uint16_t days[7];                   /* Monday .. Sunday, 1 = on (the default) */
+} TouRule_t;
+/* h[]: the fields in the order of the editor and the Modbus registers */
 typedef union {
 	uint8_t b[36];
-	uint16_t h[18];   /* [11..17]: the days of the week (1 by default) */
-	uint16_t en;      /* = h[0], nonzero: the record is in use */
+	uint16_t h[18];
+	TouRule_t rule;
+	uint16_t enable;                    /* = rule.enable */
 } TouSchedule_t;
 
 /* six energy values passed to the CSV writers (pv, sell, buy, load, charge, discharge) */
@@ -407,6 +421,23 @@ typedef struct {
 int EnergyCsv_AddDay(EnergyCsv_t e);
 int EnergyCsv_AddMonth(EnergyCsv_t e);
 int EnergyCsv_AddYear(EnergyCsv_t e);
+
+/* Energy Statistic page: two shares (per 10000) of a part in a total, with the rests (Ratio_Calc) */
+typedef struct {
+	uint32_t tot1;                  /* +0x00 */
+	uint32_t rest1;                 /* +0x04 */
+	uint16_t inv1;                  /* +0x08 10000 - pct1 */
+	uint32_t part1;                 /* +0x0C */
+	uint16_t pct1;                  /* +0x10 per 10000 */
+	uint32_t tot2;                  /* +0x14 */
+	uint32_t rest2;                 /* +0x18 */
+	uint16_t inv2;                  /* +0x1C */
+	uint32_t part2;                 /* +0x20 */
+	uint16_t pct2;                  /* +0x24 */
+} Ratio_t;
+/* Ratio_Calc's input: the first six counters of an energy record (EnergyRec_t v[0..5]) */
+typedef struct { uint32_t v0, v1, part2, part1, tot1, tot2; } RatioArgs_t;
+void Ratio_Calc(Ratio_t *r, RatioArgs_t q);
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* uint8_t[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */

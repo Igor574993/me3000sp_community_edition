@@ -144,4 +144,7 @@ extern Timeout_t g_uart0Timeout;   /* 0x2007E868 UART0 transmit time-out */
 /* the C library's sprintf under its armcc name (placed by gcc/gen/symbols.ld) */
 int __2sprintf(char *buf, const char *fmt, ...);
 
+/* the bits of a byte, for views of flag bytes */
+typedef struct { uint8_t b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
+
 #endif

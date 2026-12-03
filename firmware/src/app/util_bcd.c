@@ -113,9 +113,9 @@ uint8_t ByteSum_Plus1(const uint8_t *p, uint16_t n)
 
 uint16_t EeRec1082_Addr(uint16_t v)
 {
-	if (g_eeRec107D.val < 10)
+	if (g_eeRec107D.head < 10)
 	{
-		v = v + g_eeRec107D.val * 6;
+		v = v + g_eeRec107D.head * 6;
 		if (v >= 0x10BEu)
 			v -= 60;
 	}
@@ -124,9 +124,9 @@ uint16_t EeRec1082_Addr(uint16_t v)
 
 uint16_t EeRec10C3_Addr(uint16_t v)
 {
-	if (g_eeRec10BE.val < 10)
+	if (g_eeRec10BE.head < 10)
 	{
-		v = v + g_eeRec10BE.val * 6;
+		v = v + g_eeRec10BE.head * 6;
 		if (v >= 0x10FFu)
 			v -= 60;
 	}

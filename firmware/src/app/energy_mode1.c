@@ -40,23 +40,9 @@ void EnergyMode_1(void)
 	g_dspCmdMode = DSPCMD_AUTO;
 }
 
-typedef struct
-{
-	uint32_t tot1;   /* +0x00 */
-	uint32_t rest1;  /* +0x04 */
-	uint16_t inv1;   /* +0x08 */
-	uint32_t part1;  /* +0x0C */
-	uint16_t pct1;   /* +0x10 per 10000 */
-	uint32_t tot2;   /* +0x14 */
-	uint32_t rest2;  /* +0x18 */
-	uint16_t inv2;   /* +0x1C */
-	uint32_t part2;  /* +0x20 */
-	uint16_t pct2;   /* +0x24 */
-} Ratio_t;
-typedef struct { uint32_t w0, w1, part2, part1, tot1, tot2; } RatioIn_t;
 
 /* 0x56710 - two ratios (per 10000) of part / total, with the rests */
-void Ratio_Calc(Ratio_t *r, RatioIn_t q)
+void Ratio_Calc(Ratio_t *r, RatioArgs_t q)
 {
 	unsigned long long num;
 	uint32_t den;

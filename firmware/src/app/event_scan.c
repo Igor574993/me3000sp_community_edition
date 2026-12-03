@@ -15,7 +15,6 @@
 #include "me3k/dsplink.h"
 #include "me3k/modbus.h"
 
-typedef struct { uint8_t b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
 #define B(sym, off, n) (((Bits8_t *)((uint8_t *)&(sym) + (off)))->b##n)
 
 /* NOT 1:1 (likely_Event_ScanAll): 2 bytes differ, same size and same relocations. In

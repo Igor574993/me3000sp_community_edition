@@ -6,7 +6,6 @@
 #include "me3k/util.h"
 #include "me3k/clock.h"
 
-typedef struct { uint32_t total; uint32_t v[7]; uint32_t date; uint32_t sum; } EnergyBlk_t;
 
 void EnergyStats_StampAll(void)
 {
