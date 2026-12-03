@@ -5,7 +5,7 @@
 #include "me3k/energy.h"
 #include "me3k/events.h"
 
-void likely_Energy_SaveYear(uint8_t year, uint8_t *le32)
+void Energy_SaveYear(uint8_t year, uint8_t *le32)
 {
 	uint16_t a;
 	if (year < 1 || year > 20)

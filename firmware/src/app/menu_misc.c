@@ -41,7 +41,7 @@ void FaultRecord_Back(void)
 void ForceChargeEn_Back(void)
 {
 	NAV_POP();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2F408 - open an event page */
@@ -239,7 +239,7 @@ void EventList_Pages(void)
 {
 	uint8_t i;
 	ActiveEvents_Collect();
-	g_menuLast = (maybe_g_activeEvents.count - 1) / 8;
+	g_menuLast = (g_activeEvents.count - 1) / 8;
 	for (i = 0; i < g_menuLast + 1; i++)
 	{
 		g_menu[i].back = EventPage_Back;
@@ -328,7 +328,7 @@ void Menu_SettingsList(void)
 {
 	g_menuSel = 0;
 	if (g_accessLevel == ACCESS_LEVEL2)
-		maybe_Menu_BatteryParamListFull();
+		Menu_BatteryParamListFull();
 	else
 		Menu_BatteryParamList();
 }
@@ -347,7 +347,7 @@ void EventList_Open(void)
 {
 	uint8_t i;
 	ActiveEvents_Collect();
-	g_menuLast = (maybe_g_activeEvents.count - 1) / 8;
+	g_menuLast = (g_activeEvents.count - 1) / 8;
 	for (i = 0; i < g_menuLast + 1; i++)
 	{
 		g_menu[i].back = EventPage_Back;
@@ -432,7 +432,7 @@ void SettingsList_Back(void)
 		if (g_accessLevel == ACCESS_USER)
 			Menu_BatteryParamList();
 		else
-			maybe_Menu_BatteryParamListFull();
+			Menu_BatteryParamListFull();
 		return;
 	}
 	NAV_POP_SEL();
@@ -472,16 +472,16 @@ void EpsMode_Ok(void)
 	g_menu[0].down = Menu_Nop;
 }
 
-/* 0x342B0 - Up/Down forwarded to maybe_SystemInfo_Page (2 = up, 1 = down) */
+/* 0x342B0 - Up/Down forwarded to SystemInfo_Page (2 = up, 1 = down) */
 void Menu_UpDownForward(void)
 {
 	switch (g_key)
 	{
 	case KEY_UP:
-		maybe_SystemInfo_Page(2);
+		SystemInfo_Page(2);
 		break;
 	case KEY_DOWN:
-		maybe_SystemInfo_Page(1);
+		SystemInfo_Page(1);
 		break;
 	default:
 		break;

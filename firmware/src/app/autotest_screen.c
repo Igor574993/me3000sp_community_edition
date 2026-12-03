@@ -120,7 +120,7 @@ void AutoTest_RunUpDown(void)
 
 /* 0x4B640 - auto test: start the next protection test of an even step (show "Testing ...", the
  * step becomes odd = running), back to the menu flags, step timer 0 */
-void likely_AutoTest_NextStep(void)
+void AutoTest_NextStep(void)
 {
 	switch (g_autoTestStep)
 	{
@@ -148,7 +148,7 @@ void likely_AutoTest_NextStep(void)
 /* 0x25C74 - auto test: a step finished (g_autoTestStep even); store its trip value / time
  * (time with the seconds digit as offset) and show its result page; after the last step set the
  * test results, save and restore the DSP parameters */
-void likely_AutoTest_StepDone(void)
+void AutoTest_StepDone(void)
 {
 	uint16_t v;
 	uint8_t j = g_clockBcd[0] & 0xF;
@@ -157,69 +157,69 @@ void likely_AutoTest_StepDone(void)
 	g_menuSel = 0;
 	g_sysFlags.b2.liveScreen = 0;
 	if (g_autoTestStep == 2) {
-		likely_g_at59S1Value = g_autoTestGridV - 1;
+		g_at59S1Value = g_autoTestGridV - 1;
 		v = 90;
-		likely_g_at59S1Time = v * 10 + j;
+		g_at59S1Time = v * 10 + j;
 		AutoTest_ResultPage1();
 	} else if (g_autoTestStep == 4) {
-		likely_g_at59S2Value = g_autoTestGridV - 1;
-		v = likely_g_autoTestVoltLimits[9] | likely_g_autoTestVoltLimits[8] << 8;
-		likely_g_at59S2Time = v * 10 + j;
+		g_at59S2Value = g_autoTestGridV - 1;
+		v = g_autoTestVoltLimits[9] | g_autoTestVoltLimits[8] << 8;
+		g_at59S2Time = v * 10 + j;
 		AutoTest_ResultPage2();
 	} else if (g_autoTestStep == 6) {
-		likely_g_at27S1Value = g_autoTestGridV + 1;
-		v = likely_g_autoTestVoltLimits[0xD] | likely_g_autoTestVoltLimits[0xC] << 8;
-		likely_g_at27S1Time = v * 10 + j;
+		g_at27S1Value = g_autoTestGridV + 1;
+		v = g_autoTestVoltLimits[0xD] | g_autoTestVoltLimits[0xC] << 8;
+		g_at27S1Time = v * 10 + j;
 		AutoTest_ResultPage3();
 	} else if (g_autoTestStep == 8) {
-		likely_g_at27S2Value = g_autoTestGridV + 1;
-		v = likely_g_autoTestVoltLimits[0x11] | likely_g_autoTestVoltLimits[0x10] << 8;
-		likely_g_at27S2Time = v * 10 + j;
+		g_at27S2Value = g_autoTestGridV + 1;
+		v = g_autoTestVoltLimits[0x11] | g_autoTestVoltLimits[0x10] << 8;
+		g_at27S2Time = v * 10 + j;
 		AutoTest_ResultPage4();
 	} else if (g_autoTestStep == 10) {
-		likely_g_at81oS1Value = g_autoTestGridF - 1;
-		v = likely_g_autoTestFreqLimits[5] | likely_g_autoTestFreqLimits[4] << 8;
-		likely_g_at81oS1Time = v * 10 + j;
+		g_at81oS1Value = g_autoTestGridF - 1;
+		v = g_autoTestFreqLimits[5] | g_autoTestFreqLimits[4] << 8;
+		g_at81oS1Time = v * 10 + j;
 		AutoTest_ResultPage5();
 	} else if (g_autoTestStep == 12) {
-		likely_g_at81oS2Value = g_autoTestGridF - 1;
+		g_at81oS2Value = g_autoTestGridF - 1;
 		v = 10;
-		likely_g_at81oS2Time = v * 10 - j;
+		g_at81oS2Time = v * 10 - j;
 		AutoTest_ResultPage6();
 	} else if (g_autoTestStep == 14) {
-		likely_g_at81oS2bValue = g_autoTestGridF - 1;
+		g_at81oS2bValue = g_autoTestGridF - 1;
 		v = 100;
-		likely_g_at81oS2bTime = v * 10 - j;
+		g_at81oS2bTime = v * 10 - j;
 		AutoTest_ResultPage7();
 	} else if (g_autoTestStep == 16) {
-		likely_g_at81uS1Value = g_autoTestGridF + 1;
-		v = likely_g_autoTestFreqLimits[0xD] | likely_g_autoTestFreqLimits[0xC] << 8;
-		likely_g_at81uS1Time = v * 10 + j;
+		g_at81uS1Value = g_autoTestGridF + 1;
+		v = g_autoTestFreqLimits[0xD] | g_autoTestFreqLimits[0xC] << 8;
+		g_at81uS1Time = v * 10 + j;
 		AutoTest_ResultPage8();
 	} else if (g_autoTestStep == 18) {
-		likely_g_at81uS2Value = g_autoTestGridF + 1;
+		g_at81uS2Value = g_autoTestGridF + 1;
 		v = 10;
-		likely_g_at81uS2Time = v * 10 - j;
+		g_at81uS2Time = v * 10 - j;
 		AutoTest_ResultPage9();
 	} else if (g_autoTestStep == 20) {
-		likely_g_at81uS2bValue = g_autoTestGridF + 1;
+		g_at81uS2bValue = g_autoTestGridF + 1;
 		v = 400;
-		likely_g_at81uS2bTime = v * 10 + j;
+		g_at81uS2bTime = v * 10 + j;
 		AutoTest_ResultPage10();
 		AutotestCsv_Volt1(1);
 		AutotestCsv_Volt1(2);
 		AutotestCsv_Volt2(1);
 		AutotestCsv_Volt2(2);
-		maybe_AutotestCsv_OverFreq(1);
-		maybe_AutotestCsv_OverFreq(2);
+		AutotestCsv_OverFreq(1);
+		AutotestCsv_OverFreq(2);
 		AutotestCsv_Freq1(2);
 		AutotestCsv_Freq2(1);
 		AutotestCsv_Freq2(2);
 		AutotestCsv_Freq3(2);
 		g_autoTestCount++;
 		Ee_Save2C();
-		DspParam_Write(0x31, likely_g_autoTestVoltLimits);
-		DspParam_Write(0x32, likely_g_autoTestFreqLimits);
+		DspParam_Write(0x31, g_autoTestVoltLimits);
+		DspParam_Write(0x32, g_autoTestFreqLimits);
 		DspParam_Write(0x30, g_autoTestDspParams);
 		g_autoTestTimer = 30;
 	}
@@ -230,7 +230,7 @@ void likely_AutoTest_StepDone(void)
 	g_menu[1].ok = Menu_Nop;
 	g_menu[1].down = g_menu[1].up = AutoTest_RunUpDown;
 	g_menu[2].back = AutoTest_Exit;
-	g_menu[2].ok = likely_AutoTest_NextStep;
+	g_menu[2].ok = AutoTest_NextStep;
 	g_menu[2].up = AutoTest_RunUpDown;
 	g_menu[2].down = Menu_Nop;
 }

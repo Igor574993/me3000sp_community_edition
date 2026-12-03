@@ -2311,7 +2311,7 @@ static int CE_BcdTimeBad(uint16_t hhmm)
  * The six values stay where the original keeps them (g_timingCfg, EEPROM 0x2010, Modbus
  * 0x1201..0x1206).
  * A window that is OFF counts as no window: in its time the inverter is in standby (Sofar's
- * 0 W discharge still runs the power stage). Hooks: EnergyMode_2 and maybe_Timing_CheckWindows
+ * 0 W discharge still runs the power stage). Hooks: EnergyMode_2 and Timing_CheckWindows
  * (a window that is OFF cannot overlap). The overlap rule itself is Sofar's: the end minute
  * belongs to the window, so 06:00-15:00 and 15:00-17:00 overlap.
  *   EEPROM CE_TMON_ADDR (+0x4000): 'C' 'E'  on  0x36  0 0 0  0x36 + on   (on: bit 0 charge,
@@ -2360,7 +2360,7 @@ static int CE_Tm_In(uint16_t s, uint16_t e, uint16_t now)
 	return (now >= s && now <= e) || (s > e && (now >= s || now <= e));
 }
 
-/* the original's overlap test (maybe_Timing_CheckWindows), on BCD hh << 8 | mm */
+/* the original's overlap test (Timing_CheckWindows), on BCD hh << 8 | mm */
 static int CE_Tm_Overlap(uint16_t cs, uint16_t ce, uint16_t ds, uint16_t de)
 {
 	if (cs <= ce && ((ds >= cs && ds <= ce) || (de >= cs && de <= ce)))
@@ -3444,7 +3444,7 @@ static void CE_Extras(void)
 static const Fn_t k_wrapHandlers[] = {
 	EventListMenu_UpDown, WorkModeMenu_UpDown, TwoLineMenu_UpDown, AutoTestMenu_UpDown,
 	StartParams_UpDown, LanguageList_UpDown, TextList_UpDown, CommMenu_UpDown,
-	TextList_UpDownPage, TextList_UpDownClear, maybe_MenuList_UpDown, Ctrl81S1_UpDown,
+	TextList_UpDownPage, TextList_UpDownClear, MenuList_UpDown, Ctrl81S1_UpDown,
 	Menu_ListUpDown, MainMenu_UpDown,
 };
 

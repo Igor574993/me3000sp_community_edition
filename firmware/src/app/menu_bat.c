@@ -259,9 +259,9 @@ void Menu_BatDischargeDepth(void)
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
 	g_menuSel = 0;
-	BAT_KEYS2(0, BatDischargeDepth_Back, maybe_BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
-	BAT_KEYS2(1, BatDischargeDepth_Back, maybe_BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
-	BAT_KEYS2(2, BatDischargeDepth_Back, maybe_BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
+	BAT_KEYS2(0, BatDischargeDepth_Back, BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
+	BAT_KEYS2(1, BatDischargeDepth_Back, BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
+	BAT_KEYS2(2, BatDischargeDepth_Back, BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
 	LCD_Clear();
 	g_numEdit.max = 90;
 	if (g_batteryTypeSetting.type == BATTYPE_PYLON)
@@ -313,7 +313,7 @@ void Bat_ApplySettings(void)
 	MemCopy(&g_bms, &g_batteryTypeSetting, 0x44);
 	Uart2_Setup();
 	BmsCan_Init();
-	likely_SetupWizard_Next();
+	SetupWizard_Next();
 }
 
 /* 0x2BCCC - OK on the battery type list: the line becomes the battery type (the list order
@@ -398,7 +398,7 @@ void Menu_BatteryParamList(void)
 	g_menuLast = i;
 	for (i = 0; i <= g_menuLast; i++) {
 		g_menu[i].back = SettingsList_Back;
-		g_menu[i].down = g_menu[i].up = maybe_MenuList_UpDown;
+		g_menu[i].down = g_menu[i].up = MenuList_UpDown;
 	}
 	page = g_menuSel / 9;
 	pages = (g_menuLast + 1) / 9;
@@ -411,7 +411,7 @@ void Menu_BatteryParamList(void)
 
 /* 0x2ED84 - Battery Parameter list with the user-defined battery items (capacity, voltages,
  * currents; only for the types that need them) and ForceCharge for lead-acid / AZZURRO */
-void maybe_Menu_BatteryParamListFull(void)
+void Menu_BatteryParamListFull(void)
 {
 	uint8_t i, k, row, page, pages;
 

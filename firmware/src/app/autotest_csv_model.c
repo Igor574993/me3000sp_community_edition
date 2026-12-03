@@ -7,7 +7,7 @@
 
 #define APPEND4(a, b, c, d) CSV_PUT(a); CSV_PUT(b); CSV_PUT(c); CSV_PUT(d)
 
-void likely_AutotestCsv_Model(void)
+void AutotestCsv_Model(void)
 {
 	g_csvLen = 0;
 	CSV_PUT('M');

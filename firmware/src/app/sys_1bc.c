@@ -78,7 +78,7 @@ uint8_t WorkMode_Allowed(uint8_t mode)
 	}
 	else if (mode == 2)
 	{
-		if (maybe_Timing_CheckWindows() == 0)
+		if (Timing_CheckWindows() == 0)
 			r = 1;
 	}
 	else if (mode != 3)
@@ -150,7 +150,7 @@ void EeSig_WriteDefaults(void)
 }
 
 /* 0x1BE98 - 1 when one of the first three big-endian uint16_t values is above 1 */
-uint8_t likely_Words_AnyAbove1(const uint8_t *p)
+uint8_t Words_AnyAbove1(const uint8_t *p)
 {
 	uint16_t a, b, c, d;
 	a = p[0]; a <<= 8; a |= p[1];

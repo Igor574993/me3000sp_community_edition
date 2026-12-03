@@ -54,7 +54,7 @@ void Settings_LoadAll(void)
 		CountryUnlock_Load();
 		Rs485Cfg_Load();
 		Clock_LoadAtStart();
-		likely_Energy_LoadYearly();
+		Energy_LoadYearly();
 		CountryCode_Load();
 		EpsChangeoverTime_Load();
 		ModbusAddr_Load();
@@ -70,7 +70,7 @@ void Settings_LoadAll(void)
 		QvTime_Load();
 		LogicIf_Load();
 		RtcChip_Read();
-		likely_StorageCfg_Load();
+		StorageCfg_Load();
 		Ee_Load130A();
 		CtpvScale_Load();
 		PeakShave_Load();

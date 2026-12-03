@@ -35,8 +35,8 @@ Set / read: the functions that write and read the member in the C source.
 |---|---|---|---|---|
 | +4 bit 0 | `clrProd` | job: clear the production data (energy, statistics, run counters) and log it | Modbus function 0x33 | `Task08_Supervisor` |
 | +4 bit 1 | `clrEvents` | job: clear the event records | *Clear Events* (`Msg_Success`), Modbus function 0x34 | `Task08_Supervisor` |
-| +4 bit 2 | `eventPage` | an event list page is open | `EventPage_Open` / `_Open2`; cleared by `EventPage_Back`, `FaultRecord_Back` and `Task06_InternalLink` (key wake to home) | `likely_EventLog_CheckChange` (fault output, list refresh) |
-| +4 bit 3 | *(unnamed)* | an event whose code is in a list (`Code_InList`) has been raised; the purpose of the list is not identified | `Event_Raise`, `likely_Event_ScanAll` (which clears it first) | |
+| +4 bit 2 | `eventPage` | an event list page is open | `EventPage_Open` / `_Open2`; cleared by `EventPage_Back`, `FaultRecord_Back` and `Task06_InternalLink` (key wake to home) | `EventLog_CheckChange` (fault output, list refresh) |
+| +4 bit 3 | *(unnamed)* | an event whose code is in a list (`Code_InList`) has been raised; the purpose of the list is not identified | `Event_Raise`, `Event_ScanAll` (which clears it first) | |
 | +4 bit 4 | `countryUnlock` | *Function To Set Country* is unlocked (24 h; minutes in EEPROM 0x71) | `Menu_CountryUnlock`, `CountryUnlock_Load`; cleared by `Task09_MinuteJobs` | `Menu_SetCountryLocked` |
 | +4 bit 5..7 | `pulse` `level` `last` | the external watchdog pin | `maybe_ExtWatchdog_Poll` | `maybe_ExtWatchdog_Poll` |
 | +5 bit 0 | `logOn` | the DSP link has delivered data: the energy log may run | `ILink_Exchange` | `EnergyLog_Tick` |

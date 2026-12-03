@@ -133,7 +133,7 @@ int NumEdit_Step(uint8_t col, uint8_t row, uint8_t mode, const char *unit)
 
 /* 0x265E8 - NumEdit_Step for a code with gaps: Up / Down jump over 50..104, 110..115 and
  * 118..127 (only 0..49, 105..109, 116, 117 and 128.. can be entered) */
-int maybe_NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *unit)
+int NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *unit)
 {
 	uint32_t val;
 	uint32_t inv = 0;

@@ -24,13 +24,13 @@ void Country_ListUp(void);
 /* country list Down */
 void Country_ListDown(void);
 /* setup wizard: next step (k_wizardSteps[n].fn; 13 steps, 3 for battery types 0..5); after the last one show ... */
-void likely_SetupWizard_Next(void);
+void SetupWizard_Next(void);
 /* setup wizard: battery type list (Trina / SN 0x5A / standard name tables) */
-void maybe_Wizard_BatteryType(void);
+void Wizard_BatteryType(void);
 /* setup wizard battery type list: Down (next entry in the list order of the model) */
-void maybe_Wizard_BatteryTypeDown(void);
+void Wizard_BatteryTypeDown(void);
 /* setup wizard battery type list: Up (previous entry) */
-void maybe_Wizard_BatteryTypeUp(void);
+void Wizard_BatteryTypeUp(void);
 
 /* ---- src/app/date_edit.c ---- */
 /* draw "20yy-mm-dd hh:mm:ss" with the selected digit inverted */
@@ -259,7 +259,7 @@ void Menu_BatteryParam_Ok(void);
 /* Battery Parameter list: type, capacity (not for the BMS battery types 0..5), discharge depth, brand (type ... */
 void Menu_BatteryParamList(void);
 /* Battery Parameter list with the user-defined battery items (capacity, voltages, currents; only for the ... */
-void maybe_Menu_BatteryParamListFull(void);
+void Menu_BatteryParamListFull(void);
 /* Battery Type list: the brands of the OEM variant (Trina: 4, AZZURRO: 6, others: 7), cursor on the ... */
 void Menu_BatteryParam(void);
 
@@ -405,7 +405,7 @@ void SettingsList_Back(void);
 void Menu_PasswordCtDir(void);
 /* EPS Mode Control OK (not in storage mode 3) */
 void EpsMode_Ok(void);
-/* Up/Down forwarded to maybe_SystemInfo_Page (2 = up, 1 = down) */
+/* Up/Down forwarded to SystemInfo_Page (2 = up, 1 = down) */
 void Menu_UpDownForward(void);
 /* Back to the main menu */
 void Menu_BackToMain(void);
@@ -426,7 +426,7 @@ void Menu_PccResetFlag(void);
 void Menu_PccLockFlagClear(void);
 void Menu_Pcc(void);
 /* list Up/Down key handler: move the selection, clear the screen when it crosses line 3, redraw the 9-line page */
-void maybe_MenuList_UpDown(void);
+void MenuList_UpDown(void);
 /* language list (10 entries, the current one selected) */
 void Menu_Language(void);
 /* PCC status query: state (+0x0A), fault bits (+0x0B), lock flag, remaining resets */
@@ -435,7 +435,7 @@ void Menu_PccStatus(void);
 /* ---- src/app/menu_screens.c ---- */
 /* Set Communication */
 void Menu_Communication(void);
-/* System Information: 3 pages drawn by maybe_SystemInfo_Page */
+/* System Information: 3 pages drawn by SystemInfo_Page */
 void Menu_SystemInfo(void);
 /* password prompt: 4 digits at text columns 11..14, row 4 */
 void Menu_Password(void);
@@ -534,7 +534,7 @@ int NumEdit_StepOption(uint8_t col, uint8_t row, uint8_t mode, const char *optio
 /* number editor: digit-wise editing (g_numEdit._0d = cursor digit from the left), value shown with ... */
 int NumEdit_Step(uint8_t col, uint8_t row, uint8_t mode, const char *unit);
 /* NumEdit_Step for a code with gaps: Up / Down jump over 50..104, 110..115 and 118..127 (only 0..49, ... */
-int maybe_NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *unit);
+int NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *unit);
 
 /* ---- src/app/pct_format.c ---- */
 /* format an energy value (1/100 kWh) as "d.ddKWh" with up to 8 integer digits */
@@ -558,7 +558,7 @@ void CountryStdVersion_Text(uint8_t *buf);
 void Menu_OpenSub(void);
 
 /* ---- src/app/sys_4xx.c ---- */
-/* every 6th call: maybe_SystemInfo_Page(4) */
+/* every 6th call: SystemInfo_Page(4) */
 void SystemInfo_Refresh(void);
 
 /* ---- src/app/sys_info.c ---- */
@@ -566,7 +566,7 @@ void SystemInfo_Refresh(void);
 void SystemInfo_Draw(void);
 
 /* ---- src/app/sys_info_pages.c ---- */
-void maybe_SystemInfo_Page(uint8_t key);
+void SystemInfo_Page(uint8_t key);
 
 /* ---- src/app/text_parts.c ---- */
 /* Modbus address as two decimal digits */
@@ -577,7 +577,7 @@ void LogicIf_AppendText(char *s);
 void WorkMode_AppendText(char *s);
 
 /* ---- src/app/time_digit_edit.c ---- */
-void maybe_TimeDigitEdit_Key(void);
+void TimeDigitEdit_Key(void);
 
 /* ---- src/app/tou_splitvalue.c ---- */
 uint8_t TouEdit_SplitValue(uint8_t f, int16_t v);
@@ -599,13 +599,13 @@ void Wizard_Step11(void);
 void Wizard_Step12(void);
 
 /* ---- src/app/wizard_num.c ---- */
-void likely_Wizard_NumOk(void);
+void Wizard_NumOk(void);
 /* setup wizard Up: next option of a direct step, else the selected digit +1 (wraps to 0; refused outside ... */
-void likely_Wizard_NumUp(void);
+void Wizard_NumUp(void);
 /* setup wizard Down: previous option of a direct step (wraps to the last), else the selected digit -1 (wraps ... */
-void likely_Wizard_NumDown(void);
+void Wizard_NumDown(void);
 /* setup wizard number step: open the editor for the g_bms value of the step (digits from its current value), ... */
-void likely_Wizard_NumScreen(void);
+void Wizard_NumScreen(void);
 
 /* k_wizardSteps: the setup wizard's steps */
 typedef struct { int id; const char *text[10]; } WizOpt_t;

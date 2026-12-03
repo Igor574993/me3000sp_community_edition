@@ -52,7 +52,7 @@ Filename templates (the date digits are overwritten at run time):
 | `/2013/Daily/13-11-11_SF.csv` | `Log_ReadDayFile` | `EnergyCsv_AddDay` |
 | `/2013/Monthly/2013-11_SF.csv` | `Log_ReadMonthFile` | `EnergyCsv_AddMonth` |
 | `/2013/2013_SF.csv` (yearly) | `Log_ReadYearFile` | `EnergyCsv_AddYear` |
-| `/2013/Event/Ev_13-01-01.csv` (+ `"%d,%d,..."` row formats) | | `EventCsv_Add`, `maybe_EventCsv_Snapshot` |
+| `/2013/Event/Ev_13-01-01.csv` (+ `"%d,%d,..."` row formats) | | `EventCsv_Add`, `EventCsv_Snapshot` |
 | `/Italy/Autotest/0001.csv` | | `AutotestCsv_Append` |
 
 - The three readers open the file with "create always" in V360, which empties it, and return
@@ -96,7 +96,7 @@ Matched: `src\app\lcd.c` (one source file, although its functions are spread ove
   the command/data writers and `LCD_Put16` / `LCD_Put16Inv`.
 - `LCD_DrawTextAligned` (20 callers) is a wrapper of it (used for `"%s(%d%%)"` progress lines).
 - Menu / screen code with format strings is in `0x1F000..0x2C000` (for example
-  `maybe_SystemInfo_Page`, `"BMS:%d.%02dA SET:%d.%02dA"`). Multilingual text tables at
+  `SystemInfo_Page`, `"BMS:%d.%02dA SET:%d.%02dA"`). Multilingual text tables at
   `0x66000..0x6C000` (English, Italian, German, French, Spanish, Polish, Czech ...).
 
 ## Other

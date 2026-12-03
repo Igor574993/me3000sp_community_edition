@@ -5,7 +5,7 @@
 
 
 
-void likely_AutotestCsv_Version(void)
+void AutotestCsv_Version(void)
 {
 	g_csvLen = 0;
 	CSV_PUT('V');

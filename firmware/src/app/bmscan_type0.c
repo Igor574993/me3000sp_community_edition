@@ -22,7 +22,7 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 	int bad = 0;
 
 	BatUpg_RxMsg(m);
-	maybe_SofarCan_RxCluster(m);
+	SofarCan_RxCluster(m);
 	switch (m.id) {
 	case 0x351:
 		g_pylonCan.chgVoltage = m.d0[0] | (m.d0[1] << 8);

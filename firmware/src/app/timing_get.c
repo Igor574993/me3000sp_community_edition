@@ -7,7 +7,7 @@
 
 #define BCD2BIN(x) (((x) & 0xF) + ((x) >> 4) * 10)
 
-uint16_t maybe_TimingCfg_GetValue(uint8_t n)
+uint16_t TimingCfg_GetValue(uint8_t n)
 {
 	uint16_t r = 0;
 	int hi, lo;
@@ -49,7 +49,7 @@ uint16_t maybe_TimingCfg_GetValue(uint8_t n)
 
 /* 0x56BAC - Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from
  * the digits; 1 when all fields are valid and the two windows do not overlap */
-uint8_t maybe_Timing_CheckWindows(void)
+uint8_t Timing_CheckWindows(void)
 {
 	struct { uint8_t csH, csM, ceH, ceM; uint16_t cp; uint8_t dsH, dsM, deH, deM; uint16_t dp; } t;
 

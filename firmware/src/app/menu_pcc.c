@@ -146,7 +146,7 @@ void Menu_Pcc(void)
 
 /* 0x2FF94 - list Up/Down key handler: move the selection, clear the screen when it crosses
  * line 3, redraw the 9-line page */
-void maybe_MenuList_UpDown(void)
+void MenuList_UpDown(void)
 {
 	uint8_t k, row = 3, page, pages;
 

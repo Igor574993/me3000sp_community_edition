@@ -39,7 +39,7 @@ void Pcc_ResetRam(void);
 
 /* ---- src/app/ee_misc.c ---- */
 /* save the 24 hourly values, EEPROM 0xA0 + 2 hour */
-void likely_Energy_SaveHourly(void);
+void Energy_SaveHourly(void);
 /* peak shaving thresholds, EEPROM 0x130D (mirror 0x530D), both <= 2500 */
 void PeakShave_Load(void);
 /* when ForceCharge_WindowLong allows it, save g_forceChargeStart / 23e at EEPROM 0x2020 / 0x2022; 1 = not saved */
@@ -51,17 +51,17 @@ void EnergyStats_ResetBlk2(void);
 /* CT/PV scale, EEPROM 0x130B (mirror 0x530B), 100..500, default 100 */
 void CtpvScale_Load(void);
 /* load the monthly values of this year up to this month (EEPROM 0x10E + 4 m) */
-void likely_Energy_LoadMonthly(void);
+void Energy_LoadMonthly(void);
 /* load the hourly values of today up to this hour (EEPROM 0xA0 + 2 h); likely_g_pvEnergyHoursSum = sum of ... */
-void likely_Energy_LoadHourly(void);
+void Energy_LoadHourly(void);
 /* CT calibration, EEPROM 0x13B1 (mirror 0x53B1), -500..500, default 0 */
 void CtCalib_Load(void);
 /* load the 20 yearly values (EEPROM 0x13F + 4 y, through YearRec_Addr) */
-void likely_Energy_LoadYearly(void);
+void Energy_LoadYearly(void);
 /* save the anti-reflux (export limit) settings, EEPROM 0x1301..0x1307 (+0x4000) */
 void AntiReflux_SaveAll(void);
 /* after the year shift: start new blocks 2 (EEPROM 0x2250) and 3 (0x2278) */
-void maybe_EnergyStats_NewYear(void);
+void EnergyStats_NewYear(void);
 /* load the energy calibration (EEPROM 0x13B3, backup 0x53B3); entries 0 and 7 must be in 50..150 (percent), ... */
 void EnergyCalib_Load(void);
 /* load the anti-reflux settings (EEPROM 0x1301..0x1307, backup +0x4000); bad values load the defaults ... */
@@ -135,7 +135,7 @@ void EnergyMode_2(void);
 void EnergyStats_RollOver(uint32_t last);
 
 /* ---- src/app/energy_save.c ---- */
-void likely_Energy_SaveAll(void);
+void Energy_SaveAll(void);
 
 /* ---- src/app/energy_stamp.c ---- */
 void EnergyStats_StampAll(void);
@@ -144,7 +144,7 @@ void EnergyStats_StampAll(void);
 void Energy_Update(void);
 
 /* ---- src/app/energy_year.c ---- */
-void likely_Energy_SaveYear(uint8_t year, uint8_t *le32);
+void Energy_SaveYear(uint8_t year, uint8_t *le32);
 
 /* ---- src/app/gen_simple.c ---- */
 void EpsMode_Default(void);
@@ -160,15 +160,15 @@ void LogicIf_Update(void);
 
 /* ---- src/app/mb_blocks6000.c ---- */
 /* block 0x6000: 24 hourly values (big-endian); likely_g_pvEnergyHoursSum = sum of the hours already passed today */
-uint8_t likely_Energy_SetHourly(uint8_t *d);
+uint8_t Energy_SetHourly(uint8_t *d);
 /* block 0x6003: 32-bit total (big-endian) into likely_g_pvEnergyTotal; likely_g_pvEnergyTotalBase = what is ... */
-uint8_t likely_Energy_SetTotal(uint8_t *d);
+uint8_t Energy_SetTotal(uint8_t *d);
 /* block 0x6001: 31 daily values (EEPROM 0xD0 + 2 day); likely_g_pvEnergyMonthBase = this month up to ... */
-uint8_t likely_Energy_SetDaily(uint8_t *d);
+uint8_t Energy_SetDaily(uint8_t *d);
 /* block 0x6002: 12 monthly values (EEPROM 0x10E + 4 month) */
-uint8_t likely_Energy_SetMonthly(uint8_t *d);
+uint8_t Energy_SetMonthly(uint8_t *d);
 /* block 0x6004: one yearly value (d[0] = year 1..20) or all 20 (d[0] = 0xFF) */
-uint8_t likely_Energy_SetYearly(uint8_t *d);
+uint8_t Energy_SetYearly(uint8_t *d);
 
 /* ---- src/app/menu_apply.c ---- */
 /* Set ForceCharge Enable: option 0 = on (0xAA), 1 = off (0x55) */
@@ -219,7 +219,7 @@ void WorkMode_SelectPassive(void);
 /* ---- src/app/misc_small.c ---- */
 void EnergyMode_Passive(void);
 /* new year: shift the yearly values up by one */
-void likely_Energy_ShiftYears(void);
+void Energy_ShiftYears(void);
 
 /* ---- src/app/passive_apply.c ---- */
 void EnergyMode_PassiveApply(void);
@@ -277,16 +277,16 @@ void StorageMode_SaveIfChanged(void);
 
 /* ---- src/app/sys_misc2.c ---- */
 /* load the daily values of this month up to today (EEPROM 0xD0 + 2 day) */
-void likely_Energy_LoadDaily(void);
+void Energy_LoadDaily(void);
 
 /* ---- src/app/task07_energy.c ---- */
 /* run the energy management of the selected storage mode; entering mode 0 clears the passive set-points */
 void EnergyMode_Run(void);
 
 /* ---- src/app/timing_get.c ---- */
-uint16_t maybe_TimingCfg_GetValue(uint8_t n);
+uint16_t TimingCfg_GetValue(uint8_t n);
 /* Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from the digits; 1 when ... */
-uint8_t maybe_Timing_CheckWindows(void);
+uint8_t Timing_CheckWindows(void);
 
 /* ---- src/app/workmode_set.c ---- */
 uint8_t WorkMode_Set(uint8_t mode);
@@ -298,8 +298,9 @@ typedef struct {
 } PeakShave_t;
 
 /* an energy statistics record (g_energyStats): 8 counters, the date stamp, a checksum; 40 bytes,
- * EEPROM 0x2200 + 40n (+0x4000). Counters: [1] PV production, [2] PV self-use, [3] export,
- * [5] load, [6] load self-use, [7] import ([0], [4] unlabelled). */
+ * EEPROM 0x2200 + 40n (+0x4000). Counters (as the CSV logs and the Modbus registers 0x218..0x21B
+ * use them): [0] battery discharge, [1] battery charge, [2] bought from the grid, [3] sold to the
+ * grid, [4] generation, [5] load; [6], [7] are used by neither. */
 typedef union {
 	uint32_t w[10];
 	struct {
@@ -435,7 +436,8 @@ typedef struct {
 	uint32_t part2;                 /* +0x20 */
 	uint16_t pct2;                  /* +0x24 */
 } Ratio_t;
-/* Ratio_Calc's input: the first six counters of an energy record (EnergyRec_t v[0..5]) */
+/* Ratio_Calc's input: the first six counters of an energy record (EnergyRec_t v[0..5]): share 1 =
+ * sold (part1) of the generation (tot1), share 2 = bought (part2) of the load (tot2) */
 typedef struct { uint32_t v0, v1, part2, part1, tot1, tot2; } RatioArgs_t;
 void Ratio_Calc(Ratio_t *r, RatioArgs_t q);
 
@@ -461,13 +463,13 @@ extern uint16_t g_tmDisPower;   /* 0x1000086A */
 /* data block stored by Sofar FC 0x38, EEPROM 0xB01 */
 extern uint8_t g_fc38Data[100];   /* 0x10000E48 */
 /* uint16_t[24] */
-extern uint16_t likely_g_energyHourly[24];   /* 0x10000EC6 */
+extern uint16_t g_energyHourly[24];   /* 0x10000EC6 */
 /* uint16_t[31]; daily energy of this month */
-extern uint16_t likely_g_energyDaily[31];   /* 0x10000EF6 */
+extern uint16_t g_energyDaily[31];   /* 0x10000EF6 */
 /* uint32_t[12]; monthly energy of this year */
-extern uint32_t likely_g_energyMonthly[12];   /* 0x10000F34 */
+extern uint32_t g_energyMonthly[12];   /* 0x10000F34 */
 /* uint32_t[20]; yearly energy */
-extern uint32_t likely_g_energyYearly[20];   /* 0x10000F64 */
+extern uint32_t g_energyYearly[20];   /* 0x10000F64 */
 extern uint32_t g_energyStatsAtStart[6];   /* 0x10000FB4 the energy totals at start-up */
 extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t above) */
 /* EEPROM 0x2250 record buffer (40 bytes) */

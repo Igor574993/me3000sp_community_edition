@@ -15,70 +15,70 @@ void Wizard_CountryStep(void)
 void Wizard_NumStep1(void)
 {
 	g_wizardNumStep = 0x1;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2DE4C */
 void Wizard_NumStep9(void)
 {
 	g_wizardNumStep = 0x9;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2DE60 */
 void Wizard_NumStep7(void)
 {
 	g_wizardNumStep = 0x7;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2DE74 */
 void Wizard_NumStep5(void)
 {
 	g_wizardNumStep = 0x5;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2DE88 */
 void Wizard_NumStep4(void)
 {
 	g_wizardNumStep = 0x4;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2DE9C */
 void Wizard_NumStep3(void)
 {
 	g_wizardNumStep = 0x3;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2DEB0 */
 void Wizard_NumStep6(void)
 {
 	g_wizardNumStep = 0x6;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2DEC4 */
 void Wizard_NumStep8(void)
 {
 	g_wizardNumStep = 0x8;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2E92C */
 void Wizard_NumStep11(void)
 {
 	g_wizardNumStep = 0xb;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2E940 */
 void Wizard_NumStep12(void)
 {
 	g_wizardNumStep = 0xc;
-	likely_Wizard_NumScreen();
+	Wizard_NumScreen();
 }
 
 /* 0x2E994 */

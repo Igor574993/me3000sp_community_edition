@@ -99,7 +99,7 @@ void CountryUnlock_Save(void);
 void Settings_LoadAll(void);
 
 /* ---- src/app/storage_load.c ---- */
-void likely_StorageCfg_Load(void);
+void StorageCfg_Load(void);
 
 /* ---- src/app/sys_1c0.c ---- */
 /* default for EEPROM 0x57 */

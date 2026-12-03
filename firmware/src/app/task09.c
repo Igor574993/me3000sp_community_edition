@@ -206,7 +206,7 @@ void Task09_PeriodicJobs(void)
 	}
 	else if ((g_bms.type == BATTYPE_DEFAULT) && (g_dspParam39.b[0] & 0x80) && ((g_sofarFc46Value & 1) == 0))
 	{
-		if (likely_Pylon_LinkTest() == 0)
+		if (Pylon_LinkTest() == 0)
 		{
 			fails++;
 		}
@@ -285,7 +285,7 @@ void Task09_PeriodicJobs(void)
 		}
 	}
 
-	likely_EventLog_CheckChange();
+	EventLog_CheckChange();
 	if (++g_stateFlags.cnt13 >= 10)
 	{
 		g_stateFlags.cnt13 = 0;

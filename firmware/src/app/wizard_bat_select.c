@@ -15,7 +15,7 @@ void Wizard_Step3(void)
 void Wizard_Step2(void)
 {
 	g_wizardStep = 2;
-	maybe_Wizard_BatteryType();
+	Wizard_BatteryType();
 }
 
 /* 0x2D574 */

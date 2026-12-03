@@ -126,63 +126,63 @@ void Menu_Main(void)
 void ForceChargeTime_Back2(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2A844: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatMaxDischargeA_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2A96C: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatOverVProt_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2AA90: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatMaxChargeA_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2ABD4: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatMaxChargeV_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2AD88: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatMinDischargeV_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2AF0C: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatLowVProt_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2B1DC: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatEmptyV_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x2B31C: clone of Menu_EventList_Back (tools/clonegen.py) */
 void BatFullV_Back(void)
 {
 	NAV_POP_SEL();
-	maybe_Menu_BatteryParamListFull();
+	Menu_BatteryParamListFull();
 }
 
 /* 0x308D8: clone of Menu_EventList_Back (tools/clonegen.py) */

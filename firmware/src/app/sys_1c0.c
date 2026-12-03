@@ -106,7 +106,7 @@ uint8_t Inv_NotRunning(void)
 /* 0x1C258 - default for EEPROM 0x57 */
 void Ee57_Default(void)
 {
-	MemCopy16(likely_g_lastDateStamp, k_defaultLastDate, 7);
+	MemCopy16(g_lastDateStamp, k_defaultLastDate, 7);
 	Ee57_Save();
 }
 

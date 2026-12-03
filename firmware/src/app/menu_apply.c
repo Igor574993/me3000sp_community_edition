@@ -483,7 +483,7 @@ void Bat_RememberLine(void)
 	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
-		maybe_Menu_BatteryParamListFull();
+		Menu_BatteryParamListFull();
 }
 
 /* PF Time Setting: OK moves to the next of 4 digits; on the last one assemble and check <= 1000 */
@@ -659,7 +659,7 @@ void ForceChargeTime_Back(void)
 		else
 		{
 			NAV_POP_SEL();
-			maybe_Menu_BatteryParamListFull();
+			Menu_BatteryParamListFull();
 		}
 	}
 }
@@ -836,12 +836,12 @@ void TimingEdit_Open(void)
 	g_menuSel = 0;
 	g_menu[0].back = WorkModeTiming_Back;
 	g_menu[0].ok = TimingEdit_Next;
-	g_menu[0].down = g_menu[0].up = maybe_TimeDigitEdit_Key;
+	g_menu[0].down = g_menu[0].up = TimeDigitEdit_Key;
 	for (j = 1; j < 24; j++)
 	{
 		g_menu[j].back = TimingEdit_Back;
 		g_menu[j].ok = TimingEdit_Next;
-		g_menu[j].down = g_menu[j].up = maybe_TimeDigitEdit_Key;
+		g_menu[j].down = g_menu[j].up = TimeDigitEdit_Key;
 	}
 	g_menu[23].ok = WorkMode_ApplyTiming;
 	LCD_Clear();
@@ -1067,7 +1067,7 @@ uint8_t TouEdit_WriteReg(uint8_t idx, uint16_t v)
 
 /* 0x2BFA4 - two-step % editor for the battery settings: the first value (row 2) goes to
  * +0x14 and becomes the minimum of the second (row 6, +0x12) */
-void maybe_BatPctPair_Apply(void)
+void BatPctPair_Apply(void)
 {
 	uint16_t v;
 	uint8_t row = 2;

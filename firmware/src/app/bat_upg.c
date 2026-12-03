@@ -62,7 +62,7 @@ uint8_t BatUpg_FlashApp(void)
 	}
 	SoftDelay(200);
 	for (i = 0; i < g_batUpgState.blocks; i++) {
-		likely_BatUpg_SendBlock(&fil);
+		BatUpg_SendBlock(&fil);
 		g_batUpgState.block++;
 		g_bmsUpdatePct = g_batUpgState.block * 100 / (g_batUpgState.blocks + 1) / 2;
 		if (g_bmsUpdatePctShown != g_bmsUpdatePct) {
@@ -140,7 +140,7 @@ uint8_t BatUpg_FlashCore(void)
 	}
 	SoftDelay(200);
 	for (i = 0; i < g_batUpgState.blocks; i++) {
-		likely_BatUpg_SendBlock(&fil);
+		BatUpg_SendBlock(&fil);
 		g_batUpgState.block++;
 		g_bmsUpdatePct = g_batUpgState.block * 100 / (g_batUpgState.blocks + 1) / 2 + 50;
 		if (g_bmsUpdatePctShown != g_bmsUpdatePct) {

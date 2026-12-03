@@ -14,8 +14,8 @@
 
 #define R g_lastReadings.r[k].v
 
-/* NO BIN MATCH, SAME EFFECT (maybe_EventCsv_Snapshot): register order of the sprintf vararg loads (arguments 5..8) differs; 8 bytes shorter */
-int maybe_EventCsv_Snapshot(void)
+/* NO BIN MATCH, SAME EFFECT (EventCsv_Snapshot): register order of the sprintf vararg loads (arguments 5..8) differs; 8 bytes shorter */
+int EventCsv_Snapshot(void)
 {
 	char path[28];
 	char head[64];

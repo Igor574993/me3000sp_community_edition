@@ -18,8 +18,8 @@ void AutoTest_RunKeys(void)
 	g_menu[0].ok = Menu_Nop;
 	g_stateFlags.b6.autotest = 0;
 	g_sysFlags.b2.liveScreen = 0;
-	DspParam_Write(0x31, likely_g_autoTestVoltLimits);
-	DspParam_Write(0x32, likely_g_autoTestFreqLimits);
+	DspParam_Write(0x31, g_autoTestVoltLimits);
+	DspParam_Write(0x32, g_autoTestFreqLimits);
 	DspParam_Write(0x30, g_autoTestDspParams);
 	LCD_DrawText(0, 0, k_txtBreakEsc, 0);
 }
@@ -38,5 +38,5 @@ void Menu_SystemInfoPages(void)
 		g_menu[i].up = Menu_UpDownForward;
 		g_menu[i].down = Menu_UpDownForward;
 	}
-	maybe_SystemInfo_Page(4);
+	SystemInfo_Page(4);
 }

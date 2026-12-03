@@ -13,11 +13,11 @@
 #include "me3k/fs.h"
 
 /* ---- src/app/bat_can_cmd.c ---- */
-void likely_BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id);
+void BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id);
 /* one CAN2 frame 0x606 { a, FF FF FF, FF FF FF FF }, then wait up to 10 ticks */
-void likely_BatCan_Send606(uint8_t a);
+void BatCan_Send606(uint8_t a);
 /* BMS CAN polling, every second call: request block pos of the modules (0x605 per module, then 0x705 in ... */
-void likely_BatCan_PollStep(void);
+void BatCan_PollStep(void);
 
 /* ---- src/app/bat_dsp.c ---- */
 uint8_t maybe_BatType_FromDsp(uint8_t keep);
@@ -104,7 +104,7 @@ void Bat_ApplyLowVProt(void);
 /* battery screen: remember the selected line, back to the brand screen for the access level */
 void Bat_RememberLine(void);
 /* two-step % editor for the battery settings: the first value (row 2) goes to +0x14 and becomes the minimum ... */
-void maybe_BatPctPair_Apply(void);
+void BatPctPair_Apply(void);
 
 /* ---- src/app/menu_bat.c ---- */
 /* battery type selected: save it, keep the edited parameters, restart the BMS link */
@@ -127,14 +127,14 @@ void Pylon_GetAnalog(int idx);
 /* CID2 0x92 "get charge/discharge management info" for battery idx (address idx+2). */
 void Pylon_GetChargeMgmt(int idx);
 /* UART2 link test: send 01..08 and wait for up to 8 receive signals (100 ticks each); a timeout gives 0, ... */
-uint8_t likely_Pylon_LinkTest(void);
+uint8_t Pylon_LinkTest(void);
 
 /* ---- src/app/pylon_checksum.c ---- */
 uint16_t Pylon_FrameChecksum(uint8_t *buf, uint16_t len);
 
 /* ---- src/app/sys_1bc.c ---- */
 /* 1 when one of the first three big-endian uint16_t values is above 1 */
-uint8_t likely_Words_AnyAbove1(const uint8_t *p);
+uint8_t Words_AnyAbove1(const uint8_t *p);
 
 /* ---- src/app/sys_24x.c ---- */
 /* battery type 6 */
@@ -276,9 +276,9 @@ typedef struct {
 	uint8_t format;                 /* 0 = 11-bit ID, 1 = 29-bit ID */
 	uint16_t timeout;               /* OS ticks to wait after each frame */
 } BmsCanPollCfg_t;
-uint8_t likely_BatUpg_SendBlock(FIL_t *f);
+uint8_t BatUpg_SendBlock(FIL_t *f);
 void BatUpg_RxMsg(CanMsg_t msg);
-void maybe_SofarCan_RxCluster(BmsCanMsg_t m);
+void SofarCan_RxCluster(BmsCanMsg_t m);
 void BmsCan_OnRx(BmsCanMsg_t msg);
 void BmsCan_RxPylon(BmsCanMsg_t msg);
 void BmsCan_RxType0(BmsCanMsg_t m);

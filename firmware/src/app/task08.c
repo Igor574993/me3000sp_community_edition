@@ -155,8 +155,8 @@ void Task08_Supervisor(void *pdata)
 			if (!g_sysFlags.b0.dspSeen)
 				g_sysFlags.b0.dspSeen = 1;
 			if (!done) {
-				if (likely_g_lastDateStamp[4] != g_clockBcd[4] || likely_g_lastDateStamp[5] != g_clockBcd[5]
-				    || likely_g_lastDateStamp[6] != g_clockBcd[6])
+				if (g_lastDateStamp[4] != g_clockBcd[4] || g_lastDateStamp[5] != g_clockBcd[5]
+				    || g_lastDateStamp[6] != g_clockBcd[6])
 					LastDateStamp_SetNow();
 			}
 			done = 1;
@@ -164,7 +164,7 @@ void Task08_Supervisor(void *pdata)
 			if (g_task08Seconds == 8)
 				MbInfoRegs_Clear();
 			if (g_sysFlags.b0.dspSeen && g_task08Seconds == 10)
-				likely_Energy_SaveAll();
+				Energy_SaveAll();
 			done = 0;
 			if (g_sysFlags.b0.dspSeen) {
 				if (g_sysFlags.b0.dspAlive) {

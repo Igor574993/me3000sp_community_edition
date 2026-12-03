@@ -17,12 +17,12 @@
 
 #define B(sym, off, n) (((Bits8_t *)((uint8_t *)&(sym) + (off)))->b##n)
 
-/* NOT 1:1 (likely_Event_ScanAll): 2 bytes differ, same size and same relocations. In
- * `g_activeEventCodes.list[maybe_g_activeEvents.idx] = code;` the original loads `code` (ldr r0,[sp,#0x48])
+/* NOT 1:1 (Event_ScanAll): 2 bytes differ, same size and same relocations. In
+ * `g_activeEventCodes.list[g_activeEvents.idx] = code;` the original loads `code` (ldr r0,[sp,#0x48])
  * before the list address (ldr r2,=g_activeEventCodes); armcc 5.06u7 loads the address first.
  * Both are independent loads into the same registers before the same strb, so the effect is
  * identical. */
-uint8_t likely_Event_ScanAll(void)
+uint8_t Event_ScanAll(void)
 {
 int code;
 	uint8_t w;
@@ -38,7 +38,7 @@ int code;
 	code = 0;
 #endif
 	cnt = 0;
-	maybe_g_activeEvents.count = 0;
+	g_activeEvents.count = 0;
 	g_stateFlags.b4.f3 = 0;
 	MemFill(g_activeEventCodes, 0xAA, 50);
 	if (B(g_invStatus, 0x46, 7)) {
@@ -48,9 +48,9 @@ int code;
 				if (!Event_Log(code))
 					cnt++;
 			}
-			g_activeEventCodes[maybe_g_activeEvents.count] = code;
-			if (maybe_g_activeEvents.count < 49)
-				maybe_g_activeEvents.count++;
+			g_activeEventCodes[g_activeEvents.count] = code;
+			if (g_activeEvents.count < 49)
+				g_activeEvents.count++;
 		}
 		if (Code_InList(code))
 			g_stateFlags.b4.f3 = 1;

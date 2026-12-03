@@ -20,7 +20,7 @@ repository.
 - Each pass of `Task09_PeriodicJobs`: if something has cleared `g_bmsCommLost` since the previous
   pass (i.e. CAN BMS frames are arriving), it uses CAN (`g_bmsUseCan = 1`); otherwise it polls
   RS485. After `threshold / 2` passes without any valid reply, it **toggles** between CAN and RS485.
-- Other types: 0, 2, 3, 4, 5 use the CAN driver only; 6 (no BMS) uses `likely_Pylon_LinkTest` (UART2) plus
+- Other types: 0, 2, 3, 4, 5 use the CAN driver only; 6 (no BMS) uses `Pylon_LinkTest` (UART2) plus
   `g_bmsOps.poll2` in a test mode only (names of the types: `docs/battery_types.md`).
 
 ## RS485 link (UART2)

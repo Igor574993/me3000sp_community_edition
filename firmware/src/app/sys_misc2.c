@@ -17,12 +17,12 @@
 #define OS_ENTER_CRITICAL() OS_Svc(2)
 #define OS_EXIT_CRITICAL()  OS_Svc(3)
 
-/* 0x496AC - a log record is pending (g_sysFlags.b1.logPending): write it (maybe_EventCsv_Snapshot); on
+/* 0x496AC - a log record is pending (g_sysFlags.b1.logPending): write it (EventCsv_Snapshot); on
  * failure set g_sysFlags.b1.logFailed, else clear both flags and CsvLine_Clear */
 void LogPending_Flush(void)
 {
 	if (g_sysFlags.b1.logPending) {
-		if (maybe_EventCsv_Snapshot()) {
+		if (EventCsv_Snapshot()) {
 			OS_ENTER_CRITICAL();
 			g_sysFlags.b1.logFailed = 1;
 			OS_EXIT_CRITICAL();
@@ -151,7 +151,7 @@ void Timer0_Setup(void)
 }
 
 /* 0x401D0 - load the daily values of this month up to today (EEPROM 0xD0 + 2 * day) */
-void likely_Energy_LoadDaily(void)
+void Energy_LoadDaily(void)
 {
 	uint8_t b[2];
 	uint32_t i;
@@ -161,7 +161,7 @@ void likely_Energy_LoadDaily(void)
 		for (i = 0; i < day; i++) {
 			if (Eeprom_Read(b, 0xD0 + i * 2, 2) && Eeprom_Read(b, 0xD0 + i * 2 + 0x4000, 2))
 				break;
-			likely_g_energyDaily[i] = (b[1] << 8) | b[0];
+			g_energyDaily[i] = (b[1] << 8) | b[0];
 		}
 	}
 }

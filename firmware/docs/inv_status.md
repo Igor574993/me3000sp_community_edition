@@ -25,7 +25,7 @@ other instructions).
 | Place | Name | Meaning | Set by | Read by |
 |---|---|---|---|---|
 | +0x00 (u16) | `state` | reg 0x200 running state (`INVSTATE_*`) | `ILink_Exchange` (copy of 0x200..0x205), `EventRec_Load` | the home screen, the daily restart, the auto test, the CE pages, ... |
-| +0x02 (u16) | `fault1` | reg 0x201 fault list 1; bits `f2`, `f3`: with the grid voltage below 50 V the frequency reads 0 | `ILink_Exchange`, `EventRec_Load` | `Task11_Indicators`, `likely_EventLog_CheckChange`, `BatUpg_Start` (`f1`) |
+| +0x02 (u16) | `fault1` | reg 0x201 fault list 1; bits `f2`, `f3`: with the grid voltage below 50 V the frequency reads 0 | `ILink_Exchange`, `EventRec_Load` | `Task11_Indicators`, `EventLog_CheckChange`, `BatUpg_Start` (`f1`) |
 | +0x04 (u16) | `fault2` | reg 0x202 fault list 2; `fault3` .. `fault5` (+0x06 .. +0x0A) the same for 0x203..0x205 | as `fault1` | as `fault1` |
 | +0x06 (u16) | `fault3` | reg 0x203 | | |
 | +0x08 (u16) | `fault4` | reg 0x204 | | |
@@ -44,7 +44,7 @@ other instructions).
 | +0x40 (u16) | `wait` | reg 0x22A countdown (reconnect wait) | `ILink_Exchange` | `Home_DrawStatus`, CE status texts |
 | +0x42 (u16) | `alerts` | reg 0x22B alert message | `ILink_Exchange` (copy), `EventRec_Load` | `Sofar_Fn42_PassiveCmd`, `Sofar_Fn49_Heartbeat` (`.byte >> 4`), `Task11_Indicators` |
 | +0x44 | `b44` | sent to the DSPs by `ILink_Hello` | | `ILink_Hello` |
-| +0x46 (u16) | `armFaults` | reg 0x242 faults of the ARM board (IDs 91..106: bit N = ID 91 + N) | the bits below, `EventRec_Load` | `Modbus_Fn03_ReadRegs` (masked 0xFF5F for some battery types), `ILink_Exchange` (sent to the DSPs), `Task11_Indicators`, `likely_EventLog_CheckChange` |
+| +0x46 (u16) | `armFaults` | reg 0x242 faults of the ARM board (IDs 91..106: bit N = ID 91 + N) | the bits below, `EventRec_Load` | `Modbus_Fn03_ReadRegs` (masked 0xFF5F for some battery types), `ILink_Exchange` (sent to the DSPs), `Task11_Indicators`, `EventLog_CheckChange` |
 | +0x50 (u16) | `battI` | reg 0x20F battery current, + = charge, 0.01 A (signed) | `ILink_Exchange` | `Home_Draw`, `Info_DrawChargeCurrent` / `Neg` |
 | +0x52 (u16) | `todayB` | the DSPs' second energy-today counter (with `g_energyTotalB`) | `ILink_Exchange` | the energy log and totals |
 | +0x54 (u16) | `todayC` | the third (with `g_energyTotalC`) | `ILink_Exchange` | the energy log and totals |

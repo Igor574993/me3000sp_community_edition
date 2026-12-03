@@ -11,7 +11,7 @@
 #include "LPC17xx.h"
 
 
-void likely_BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id)
+void BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id)
 {
 	uint8_t err;
 	CanMsg_t msg;
@@ -44,7 +44,7 @@ void likely_BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id)
 }
 
 /* 0x3D1F4 - one CAN2 frame 0x606 { a, FF FF FF, FF FF FF FF }, then wait up to 10 ticks */
-void likely_BatCan_Send606(uint8_t a)
+void BatCan_Send606(uint8_t a)
 {
 	uint8_t err;
 	CanMsg_t msg;
@@ -68,7 +68,7 @@ void likely_BatCan_Send606(uint8_t a)
 /* 0x24944 - BMS CAN polling, every second call: request block pos of the modules (0x605 per
  * module, then 0x705 in groups of 5), next block when the answer came (or was 0xFFFF / 0x7FFF);
  * a pending wake-up (flags) first sends 0x606 to modules 1..3 three times */
-void likely_BatCan_PollStep(void)
+void BatCan_PollStep(void)
 {
 	uint8_t j = 0;
 	uint8_t i = 0;
@@ -77,7 +77,7 @@ void likely_BatCan_PollStep(void)
 	if ((g_batCanWakeOther2 || g_batCanWakeOther1 || g_batCanWakeAmass) && g_bmsType0Answered == 1) {
 		for (i = 0; i < 3; i++)
 			for (j = 1; j <= 3; j++) {
-				likely_BatCan_Send606(j);
+				BatCan_Send606(j);
 				OSTimeDly(5);
 			}
 		if (g_batCanWakeOther2)
@@ -116,7 +116,7 @@ void likely_BatCan_PollStep(void)
 				g_batCanPollCnt = g_batCanPollIdx = g_batCanPollGroup = 0;
 				return;
 			}
-			likely_BatCan_SendBurst(g_batCanModule, g_batCanSubIdx, g_batCanReqId);
+			BatCan_SendBurst(g_batCanModule, g_batCanSubIdx, g_batCanReqId);
 			if (g_batCanRx605Mask == 0xFFFF || g_batCanRx705Mask == 0x7FFF) {
 				g_batCanPollIdx++;
 				if (g_batCanSubIdx == 4)

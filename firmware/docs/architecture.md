@@ -32,7 +32,7 @@ does. Names marked *likely* are not confirmed.
 | 9 | `Task09_Calendar` | software clock and date roll-over; once a second `Task09_PeriodicJobs` (the exchange with the DSPs `ILink_Exchange`, battery polling and supervision), once a minute `Task09_MinuteJobs` (the energy manager `EnergyMode_Run`) |
 | 10 | `Task10_Uart0` | UART0 (9600 8N1): a second Modbus port (PC link; *likely* where the logger stick connects) |
 | 11 | `Task11_Indicators` | **the three LEDs** (P0.8, P0.22, P0.9 = fault) from the inverter state (see front_panel.md) |
-| 12 | `Task12_Poll` | 5-tick loop; `likely_BatCan_PollStep` every 21st pass while the battery type is 0 |
+| 12 | `Task12_Poll` | 5-tick loop; `BatCan_PollStep` every 21st pass while the battery type is 0 |
 | 13 | `Task_Prio13` | every 100 ticks: polls the external energy meter (`Meter_PollStep`) and, with Meter Control on (`g_meterCtrl == 0x55`), its reply timeout |
 
 Each task increments its own counter in `g_taskAlive` (`0x10001668`..`0x10001674`).

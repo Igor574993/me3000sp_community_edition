@@ -10,7 +10,7 @@
 #include "me3k/bms.h"
 #include "menu.h"
 
-void likely_Wizard_NumOk(void)
+void Wizard_NumOk(void)
 {
 	uint16_t v;
 	uint8_t s;
@@ -23,7 +23,7 @@ void likely_Wizard_NumOk(void)
 	len = e.len;
 	if (direct == 1) {
 		g_bms.h[g_wizardNumStep] = g_menuSel;
-		likely_SetupWizard_Next();
+		SetupWizard_Next();
 	} else if (g_menuLast - 1 > g_menuSel) {
 		g_menuSel++;
 		switch (g_menuLast) {
@@ -60,13 +60,13 @@ void likely_Wizard_NumOk(void)
 		}
 		g_wizValue2 = v;
 		g_bms.h[g_wizardNumStep] = v;
-		likely_SetupWizard_Next();
+		SetupWizard_Next();
 	}
 }
 
 /* 0x2DC54 - setup wizard Up: next option of a direct step, else the selected digit +1 (wraps
  * to 0; refused outside min..max) */
-void likely_Wizard_NumUp(void)
+void Wizard_NumUp(void)
 {
 	uint16_t v;
 	uint8_t s;
@@ -121,7 +121,7 @@ void likely_Wizard_NumUp(void)
 
 /* 0x2D880 - setup wizard Down: previous option of a direct step (wraps to the last), else the
  * selected digit -1 (wraps to 9; refused outside min..max) */
-void likely_Wizard_NumDown(void)
+void Wizard_NumDown(void)
 {
 	uint16_t v;
 	uint8_t s;
@@ -178,7 +178,7 @@ typedef void (*Fn_t)(void);
 
 /* 0x2D614 - setup wizard number step: open the editor for the g_bms value of the step (digits
  * from its current value), or the option list of a direct step; Back goes to the previous step */
-void likely_Wizard_NumScreen(void)
+void Wizard_NumScreen(void)
 {
 	uint16_t v;
 	WizNum_t e;
@@ -195,23 +195,23 @@ void likely_Wizard_NumScreen(void)
 	if (direct == 1) {
 		for (i = 0; i < g_menuLast; i++) {
 			g_menu[i].back = k_wizardSteps[g_wizardStep - 1].fn;
-			g_menu[i].ok = likely_Wizard_NumOk;
-			g_menu[i].up = likely_Wizard_NumUp;
-			g_menu[i].down = likely_Wizard_NumDown;
+			g_menu[i].ok = Wizard_NumOk;
+			g_menu[i].up = Wizard_NumUp;
+			g_menu[i].down = Wizard_NumDown;
 		}
 		LCD_Clear();
 		LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0);
 		LCD_DrawText(10, 3, k_wizardSteps[g_wizardStep].opts[g_menuSel].text[g_language], 0);
 	} else {
 		g_menu[0].back = k_wizardSteps[g_wizardStep - 1].fn;
-		g_menu[0].ok = likely_Wizard_NumOk;
-		g_menu[0].up = likely_Wizard_NumUp;
-		g_menu[0].down = likely_Wizard_NumDown;
+		g_menu[0].ok = Wizard_NumOk;
+		g_menu[0].up = Wizard_NumUp;
+		g_menu[0].down = Wizard_NumDown;
 		for (i = 1; i < g_menuLast; i++) {
-			g_menu[i].back = likely_Wizard_NumScreen;
-			g_menu[i].ok = likely_Wizard_NumOk;
-			g_menu[i].up = likely_Wizard_NumUp;
-			g_menu[i].down = likely_Wizard_NumDown;
+			g_menu[i].back = Wizard_NumScreen;
+			g_menu[i].ok = Wizard_NumOk;
+			g_menu[i].up = Wizard_NumUp;
+			g_menu[i].down = Wizard_NumDown;
 		}
 		BinToBcd16(g_bcdScratch, &v);
 		switch (g_menuLast) {

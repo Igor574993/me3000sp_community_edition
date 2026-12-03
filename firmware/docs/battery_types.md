@@ -50,7 +50,7 @@ The menu index is **not** the firmware value. Evidence per value:
 | 3 | **Alpha.ESS** (29-bit CAN frames at 250 kbit/s, handler `0x51260`) | name table | high (name) |
 | 4 | **General Lithium** (any other name in `0x35E`, SOFAR BMS CAN protocol); WECO on Z units | name table; `0x35E` with another name -> 4 | high |
 | 5 | **Dowell** (own CAN handler `0x52994`) | name table | high (name) |
-| 6 | **DEFAULT**: no BMS, settings by hand (for example lead acid) | name table; Task09 "else" branch: limits = configured maxima, no communication fault. UART2 (`likely_Pylon_LinkTest`) and `g_bmsOps.poll2` are used only while DSP parameter 0x39 bit 7 is set (a test mode). While the type is 6 the CAN handler only listens for a battery that announces itself | high |
+| 6 | **DEFAULT**: no BMS, settings by hand (for example lead acid) | name table; Task09 "else" branch: limits = configured maxima, no communication fault. UART2 (`Pylon_LinkTest`) and `g_bmsOps.poll2` are used only while DSP parameter 0x39 bit 7 is set (a test mode). While the type is 6 the CAN handler only listens for a battery that announces itself | high |
 | 7 and above | not valid: the CAN handlers ignore it | `BmsCan_OnRx`, `BmsCan_Poll` | high |
 
 ## Auto-detection
@@ -105,7 +105,7 @@ matching type. CAN messages from the expected battery clear `g_bmsCommLost` (no 
   ignores the return anyway). The semaphore is only posted in test mode or by UART2 RX, so the wait
   works as a 10-tick gap between frames.
 - `BmsCan_Poll2` (`0x4B358`, `g_bmsOps.poll2`): **the only thing that sets `testMode`**. Task09
-  calls it only for **battery type 6**, after the UART2 exchange (`likely_Pylon_LinkTest`), when
+  calls it only for **battery type 6**, after the UART2 exchange (`Pylon_LinkTest`), when
   `g_dspParam39 & 0x80` and not `g_sofarFc46Value & 1`. It sets `testMode` = 1, sends
   `g_canTestFrame` (`0x305`, `00 01 .. 07`, 11-bit) and waits 120 ticks. If `BmsCan_OnRx` receives
   the same frame back (ID 0x305 + that data), it posts the semaphore: `g_bmsCommLost` = 0 and the

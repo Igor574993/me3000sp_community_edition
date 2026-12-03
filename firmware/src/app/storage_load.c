@@ -38,8 +38,8 @@ ME3K_AS_BUILT_DATA(FcTimeEntry_t, g_forceChargeTimeEntry[2], g_forceChargeTimeEe
 	Eeprom_Write(&g_forceChargeTimeEntry[1], 0x2022, 2); \
 	Eeprom_Write(&g_forceChargeTimeEntry[1], 0x6022, 2)
 
-/* NO BIN MATCH, SAME EFFECT (likely_StorageCfg_Load): temp register of the 0x2010 constant in the timing-table addresses (original r3, here r2); 8 bytes shorter */
-void likely_StorageCfg_Load(void)
+/* NO BIN MATCH, SAME EFFECT (StorageCfg_Load): temp register of the 0x2010 constant in the timing-table addresses (original r3, here r2); 8 bytes shorter */
+void StorageCfg_Load(void)
 {
 	uint8_t mode;
 	uint16_t slot[18];

@@ -4,7 +4,7 @@
 #include "me3k/events.h"
 
 
-void likely_AutotestCsv_EndLine(void)
+void AutotestCsv_EndLine(void)
 {
 	g_csvLen = 0;
 	g_csvLine[g_csvLen] = ' ';

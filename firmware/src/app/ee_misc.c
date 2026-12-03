@@ -61,9 +61,9 @@ void Ee27_Load(void)
 void UserPassword_Load(void)
 {
 	Eeprom_Read(g_userPassword, 0x23, 4);
-	if (likely_Rec_CheckBad(g_userPassword)) {
+	if (Rec_CheckBad(g_userPassword)) {
 		Eeprom_Read(g_userPassword, 0x4023, 4);
-		if (likely_Rec_CheckBad(g_userPassword)) {
+		if (Rec_CheckBad(g_userPassword)) {
 			MemCopy16(g_userPassword, k_defaultUserPassword, 4);
 			UserPassword_Save();
 		}
@@ -234,13 +234,13 @@ uint8_t Rtc_WriteRegs(uint8_t *src, uint8_t reg, uint8_t n)
 }
 
 /* 0x5009C - save the 24 hourly values, EEPROM 0xA0 + 2 * hour */
-void likely_Energy_SaveHourly(void)
+void Energy_SaveHourly(void)
 {
 	uint8_t b[2];
 	uint8_t i;
 	for (i = 0; i < 24; i++) {
-		b[0] = likely_g_energyHourly[i];
-		b[1] = (unsigned)likely_g_energyHourly[i] >> 8;
+		b[0] = g_energyHourly[i];
+		b[1] = (unsigned)g_energyHourly[i] >> 8;
 		Eeprom_Write(b, 0xA0 + i * 2, 2);
 		Eeprom_Write(b, 0xA0 + i * 2 + 0x4000, 2);
 	}
@@ -404,7 +404,7 @@ void Rs485_SendReadRegs(uint8_t addr, uint16_t reg, uint8_t *buf, uint8_t n)
 }
 
 /* 0x4030C - load the monthly values of this year up to this month (EEPROM 0x10E + 4 * m) */
-void likely_Energy_LoadMonthly(void)
+void Energy_LoadMonthly(void)
 {
 	uint8_t b[4];
 	uint32_t i;
@@ -414,14 +414,14 @@ void likely_Energy_LoadMonthly(void)
 		for (i = 0; i < month; i++) {
 			if (Eeprom_Read(b, 0x10E + i * 4, 4) && Eeprom_Read(b, 0x10E + i * 4 + 0x4000, 4))
 				break;
-			likely_g_energyMonthly[i] = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
+			g_energyMonthly[i] = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 		}
 	}
 }
 
 /* 0x40410 - load the hourly values of today up to this hour (EEPROM 0xA0 + 2 * h);
  * likely_g_pvEnergyHoursSum = sum of the hours already passed */
-void likely_Energy_LoadHourly(void)
+void Energy_LoadHourly(void)
 {
 	uint8_t b[2];
 	uint32_t i;
@@ -432,9 +432,9 @@ void likely_Energy_LoadHourly(void)
 		for (i = 0; i <= hour; i++) {
 			if (Eeprom_Read(b, 0xA0 + i * 2, 2) && Eeprom_Read(b, 0xA0 + i * 2 + 0x4000, 2))
 				break;
-			likely_g_energyHourly[i] = (b[1] << 8) | b[0];
+			g_energyHourly[i] = (b[1] << 8) | b[0];
 			if (i < hour)
-				likely_g_pvEnergyHoursSum += likely_g_energyHourly[i];
+				likely_g_pvEnergyHoursSum += g_energyHourly[i];
 		}
 	}
 }
@@ -576,7 +576,7 @@ void CtCalib_Load(void)
 }
 
 /* 0x40490 - load the 20 yearly values (EEPROM 0x13F + 4 * y, through YearRec_Addr) */
-void likely_Energy_LoadYearly(void)
+void Energy_LoadYearly(void)
 {
 	uint8_t b[4];
 	uint8_t i;
@@ -594,7 +594,7 @@ void likely_Energy_LoadYearly(void)
 			if (Eeprom_Read(b, a, 4))
 				return;
 		}
-		likely_g_energyYearly[i] = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
+		g_energyYearly[i] = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 	}
 }
 
@@ -757,10 +757,10 @@ void DailyRestart_SaveFlags(void)
 #endif
 
 /* 0x3A394 - after the year shift: start new blocks 2 (EEPROM 0x2250) and 3 (0x2278) */
-void maybe_EnergyStats_NewYear(void)
+void EnergyStats_NewYear(void)
 {
 	EeRing_StepBack();
-	likely_Energy_ShiftYears();
+	Energy_ShiftYears();
 	Energy_ClearYear();
 	g_energyStats[2].v[0] = 0;
 	g_energyStats[2].v[1] = 0;

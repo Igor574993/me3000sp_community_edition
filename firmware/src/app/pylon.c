@@ -250,7 +250,7 @@ void Pylon_GetChargeMgmt(int idx)
 
 /* 0x3DD34 - UART2 link test: send 01..08 and wait for up to 8 receive signals (100 ticks each);
  * a timeout gives 0, otherwise the BMS link counts as present (g_bmsCommLost = 0) and 1 */
-uint8_t likely_Pylon_LinkTest(void)
+uint8_t Pylon_LinkTest(void)
 {
 	uint8_t err;
 	uint8_t i;

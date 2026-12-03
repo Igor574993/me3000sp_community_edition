@@ -79,7 +79,7 @@ uint8_t Modbus_Fn02_Handler(const uint8_t *rx)
 	Clock_Set();
 	if (g_runClock.b[0] != g_clockBcd[5])
 		Energy_ClearMonth();
-	if (likely_g_lastDateStamp[6] != g_clockBcd[6])
+	if (g_lastDateStamp[6] != g_clockBcd[6])
 		Energy_ClearYear();
 	if (g_runClock.b[0] != g_clockBcd[5] || g_runClock.b[1] != g_clockBcd[4]) {
 		if (g_runClock.b[1] == g_clockBcd[4])
@@ -95,8 +95,8 @@ uint8_t Modbus_Fn02_Handler(const uint8_t *rx)
 		Energy_ClearToday();
 	}
 	if (g_sysFlags.b0.dspAlive) {
-		if (likely_g_lastDateStamp[4] != g_clockBcd[4] || likely_g_lastDateStamp[5] != g_clockBcd[5]
-		    || likely_g_lastDateStamp[6] != g_clockBcd[6])
+		if (g_lastDateStamp[4] != g_clockBcd[4] || g_lastDateStamp[5] != g_clockBcd[5]
+		    || g_lastDateStamp[6] != g_clockBcd[6])
 			LastDateStamp_SetNow();
 	}
 	EventLog_StampWrite();
@@ -138,7 +138,7 @@ void DateEdit_Ok(void)
 			EnergyStats_StampAll();
 			if (g_runClock.b[0] != g_clockBcd[5])
 				Energy_ClearMonth();
-			if (likely_g_lastDateStamp[6] != g_clockBcd[6])
+			if (g_lastDateStamp[6] != g_clockBcd[6])
 				Energy_ClearYear();
 			if (g_runClock.b[0] != g_clockBcd[5] || g_runClock.b[1] != g_clockBcd[4]) {
 				if (g_runClock.b[1] == g_clockBcd[4])
@@ -154,13 +154,13 @@ void DateEdit_Ok(void)
 				Energy_ClearToday();
 			}
 			if (g_sysFlags.b0.dspAlive) {
-				if (likely_g_lastDateStamp[4] != g_clockBcd[4] || likely_g_lastDateStamp[5] != g_clockBcd[5]
-				    || likely_g_lastDateStamp[6] != g_clockBcd[6])
+				if (g_lastDateStamp[4] != g_clockBcd[4] || g_lastDateStamp[5] != g_clockBcd[5]
+				    || g_lastDateStamp[6] != g_clockBcd[6])
 					LastDateStamp_SetNow();
 			}
 			EventLog_StampWrite();
 			if (g_sysFlags.b2.inWizard)
-				likely_SetupWizard_Next();
+				SetupWizard_Next();
 			else
 				Msg_SetOk();
 		}

@@ -401,7 +401,7 @@ uint8_t ILink_Exchange(void)
 		RtcChip_Read();
 		if (g_runClock.b[0] == g_clockBcd[5] && g_runClock.b[1] == g_clockBcd[4]) {
 			g_runClock.b[4] = 0;
-			likely_Energy_LoadHourly();
+			Energy_LoadHourly();
 			likely_PvEnergyTotal_Load();
 			likely_PvEnergyTotalBase_Load();
 			Ee19B_Load();
@@ -472,27 +472,27 @@ uint8_t ILink_Exchange(void)
 		}
 		g_energyTotalC = e;
 		EnergyTotalC_Save();
-		if (likely_g_lastDateStamp[5] != g_clockBcd[5])
+		if (g_lastDateStamp[5] != g_clockBcd[5])
 			Energy_ClearMonth();
-		if (likely_g_lastDateStamp[6] != g_clockBcd[6]) {
+		if (g_lastDateStamp[6] != g_clockBcd[6]) {
 			EeRing_StepBack();
-			likely_Energy_ShiftYears();
+			Energy_ShiftYears();
 			Energy_ClearYear();
 		}
 		maybe_PvEnergyTodaySaved_Load();
-		likely_Energy_LoadDaily();
-		likely_Energy_LoadMonthly();
+		Energy_LoadDaily();
+		Energy_LoadMonthly();
 		likely_g_pvEnergyMonthBase = 0;
 		day = BcdToBin(g_clockBcd[4]);
 		if (day > 0 && day <= 31) {
 			for (n = 0; day - 1 > n; n++)
-				likely_g_pvEnergyMonthBase += likely_g_energyDaily[n];
+				likely_g_pvEnergyMonthBase += g_energyDaily[n];
 		}
 		likely_g_pvEnergyYearBase = likely_g_pvEnergyMonthBase;
 		mon = BcdToBin(g_clockBcd[5]);
 		if (mon > 0 && mon <= 12) {
 			for (n = 0; mon - 1 > n; n++)
-				likely_g_pvEnergyYearBase += likely_g_energyMonthly[n];
+				likely_g_pvEnergyYearBase += g_energyMonthly[n];
 		}
 	}
 	g_sysFlags.b0.busy = 0;

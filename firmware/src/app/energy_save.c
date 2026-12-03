@@ -9,7 +9,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 
-void likely_Energy_SaveAll(void)
+void Energy_SaveAll(void)
 {
 	uint8_t b[12] = {0};
 	uint8_t h;
@@ -28,7 +28,7 @@ void likely_Energy_SaveAll(void)
 		v = g_invStatus.pvToday - likely_g_pvEnergyHoursSum;
 		h = BcdToBin(g_clockBcd[2]);
 		if (h < 24) {
-			likely_g_energyHourly[h] = v;
+			g_energyHourly[h] = v;
 			b[0] = v;
 			b[1] = (unsigned)v >> 8;
 			Eeprom_Write(b, 0xA0 + h * 2, 2);
@@ -45,7 +45,7 @@ void likely_Energy_SaveAll(void)
 	v = g_invStatus.pvToday;
 	d = BcdToBin(g_clockBcd[4]);
 	if (d > 0 && d <= 31) {
-		likely_g_energyDaily[d - 1] = v;
+		g_energyDaily[d - 1] = v;
 		b[0] = v;
 		b[1] = (unsigned)v >> 8;
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2, 2);
@@ -54,7 +54,7 @@ void likely_Energy_SaveAll(void)
 	t = g_invStatus.pvToday + *(const uint16_t *)&likely_g_pvEnergyMonthBase;   /* its low half, as built */
 	m = BcdToBin(g_clockBcd[5]);
 	if (m > 0 && m <= 12) {
-		likely_g_energyMonthly[m - 1] = t;
+		g_energyMonthly[m - 1] = t;
 		b[0] = t;
 		b[1] = (unsigned)t >> 8;
 		b[2] = 0;
@@ -63,7 +63,7 @@ void likely_Energy_SaveAll(void)
 		Eeprom_Write(b, 0x10E + (m - 1) * 4 + 0x4000, 4);
 	}
 	t = g_invStatus.pvToday + *(const uint16_t *)&likely_g_pvEnergyYearBase;   /* its low half, as built */
-	likely_g_energyYearly[0] = t;
+	g_energyYearly[0] = t;
 	b[0] = t;
 	b[1] = (unsigned)t >> 8;
 	b[2] = 0;

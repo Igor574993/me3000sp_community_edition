@@ -105,7 +105,7 @@ void Task09_Calendar(void *pdata)
 		}
 		if (g_stateFlags.b1.year) {
 			g_stateFlags.b1.year = 0;
-			maybe_EnergyStats_NewYear();
+			EnergyStats_NewYear();
 		}
 	}
 }

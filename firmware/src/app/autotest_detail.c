@@ -20,11 +20,11 @@ void name(uint8_t k) \
 	LCD_FillRow13(4); \
 	G(0, 8) G(1, 1) G(2, x) G(3, 0x24) G(4, k) G(5, 0x0C) \
 	if (k == 1) \
-		v = BE16(likely_g_autoTestFreqLimits, o1); \
+		v = BE16(g_autoTestFreqLimits, o1); \
 	else if (k == 2) \
-		v = BE16(likely_g_autoTestFreqLimits, o2); \
+		v = BE16(g_autoTestFreqLimits, o2); \
 	else \
-		v = BE16(likely_g_autoTestFreqLimits, o2); \
+		v = BE16(g_autoTestFreqLimits, o2); \
 	BinToBcd16(g_bcdScratch, &v); \
 	G(6, (g_bcdScratch[1] & 0xF0) >> 4) G(7, g_bcdScratch[1] & 0xF) G(8, 0x0A) \
 	G(9, (g_bcdScratch[0] & 0xF0) >> 4) G(10, g_bcdScratch[0] & 0xF) G(11, 0x19) G(12, 0x45) \
@@ -36,7 +36,7 @@ void name(uint8_t k) \
 	else \
 	{ \
 		if (k == 1) \
-			v = BE16(likely_g_autoTestFreqLimits, o3); \
+			v = BE16(g_autoTestFreqLimits, o3); \
 		else if (k == 2) \
 			v = 10; \
 		else \
@@ -119,13 +119,13 @@ void name(uint8_t k) \
 }
 
 /* 0x1F3B0 - detail line of test 59 (over-voltage), stage k: threshold (V), trip time (ms). */
-DETAIL27(AutoTest_Detail59, 5, 9, BE16(likely_g_autoTestVoltLimits, 0x12), BE16(likely_g_autoTestVoltLimits, 6), 90, BE16(likely_g_autoTestVoltLimits, 8))
+DETAIL27(AutoTest_Detail59, 5, 9, BE16(g_autoTestVoltLimits, 0x12), BE16(g_autoTestVoltLimits, 6), 90, BE16(g_autoTestVoltLimits, 8))
 /* 0x1F560 - detail line of test 27 (under-voltage), stage k: threshold (V), trip time (ms). */
-DETAIL27(AutoTest_Detail27, 2, 7, BE16(likely_g_autoTestVoltLimits, 0x0A), BE16(likely_g_autoTestVoltLimits, 0x0E), BE16(likely_g_autoTestVoltLimits, 0x0C),
-	BE16(likely_g_autoTestVoltLimits, 0x10))
+DETAIL27(AutoTest_Detail27, 2, 7, BE16(g_autoTestVoltLimits, 0x0A), BE16(g_autoTestVoltLimits, 0x0E), BE16(g_autoTestVoltLimits, 0x0C),
+	BE16(g_autoTestVoltLimits, 0x10))
 /* 0x21400 - draw "ff.ffHz ttt0ms"-style line at (col,row): f / 100 Hz, t in 10 ms with blank
  * leading digits */
-void likely_AutoTest_DrawFreqLine(uint8_t col, uint8_t row, uint16_t f, uint16_t t)
+void AutoTest_DrawFreqLine(uint8_t col, uint8_t row, uint16_t f, uint16_t t)
 {
 	BinToBcd16(g_bcdScratch, &f);
 	LCD_PutGlyph(col++, row, (g_bcdScratch[1] & 0xF0) >> 4);
@@ -158,7 +158,7 @@ void likely_AutoTest_DrawFreqLine(uint8_t col, uint8_t row, uint16_t f, uint16_t
 }
 
 /* 0x21588 - draw "vvv.vV ttt0ms"-style line at (col,row): v / 10 V (blank leading digit) */
-void likely_AutoTest_DrawVoltLine(uint8_t col, uint8_t row, uint16_t v, uint16_t t)
+void AutoTest_DrawVoltLine(uint8_t col, uint8_t row, uint16_t v, uint16_t t)
 {
 	BinToBcd16(g_bcdScratch, &v);
 	if (g_bcdScratch[1] & 0xF0)

@@ -78,9 +78,9 @@ void AutotestCsv_Freq1(uint8_t ph)
 	CSV_PUT(':');
 	CSV_PUT(',');
 	if (ph == 1)
-		v = likely_g_autoTestFreqLimits[2] << 8 | likely_g_autoTestFreqLimits[2 + 1];
+		v = g_autoTestFreqLimits[2] << 8 | g_autoTestFreqLimits[2 + 1];
 	else
-		v = likely_g_autoTestFreqLimits[6] << 8 | likely_g_autoTestFreqLimits[6 + 1];
+		v = g_autoTestFreqLimits[6] << 8 | g_autoTestFreqLimits[6 + 1];
 	BinToBcd16(g_bcdScratch, &v);
 	CSV_BCD_HI(1);
 	CSV_BCD_LO(1);
@@ -91,9 +91,9 @@ void AutotestCsv_Freq1(uint8_t ph)
 	CSV_PUT('z');
 	CSV_PUT(',');
 	if (ph == 1)
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS1Value);
+		BinToBcd16(g_bcdScratch, &g_at81oS1Value);
 	else
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS2bValue);
+		BinToBcd16(g_bcdScratch, &g_at81oS2bValue);
 	CSV_BCD_HI(1);
 	CSV_BCD_LO(1);
 	CSV_PUT('.');
@@ -133,9 +133,9 @@ void AutotestCsv_Freq1(uint8_t ph)
 	CSV_PUT('s');
 	CSV_PUT(',');
 	if (ph == 1)
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS1Time);
+		BinToBcd16(g_bcdScratch, &g_at81oS1Time);
 	else
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS2bTime);
+		BinToBcd16(g_bcdScratch, &g_at81oS2bTime);
 	if (g_bcdScratch[1] & 0xF0) {
 		CSV_BCD_HI(1);
 	}

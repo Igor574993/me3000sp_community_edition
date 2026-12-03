@@ -6,7 +6,7 @@
 
 
 
-void likely_AutotestCsv_Serial(void)
+void AutotestCsv_Serial(void)
 {
 	g_csvLen = 0;
 	CSV_PUT('N');

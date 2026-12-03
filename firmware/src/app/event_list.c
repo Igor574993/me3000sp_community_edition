@@ -94,7 +94,7 @@ void EventList_DrawActive(void)
 	uint8_t err;
 	uint8_t n, i, col, idx, d1, d2;
 	LCD_Clear();
-	if (maybe_g_activeEvents.count == 0)
+	if (g_activeEvents.count == 0)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, g_txtNoEvents[g_language], 0);
 		return;
@@ -103,7 +103,7 @@ void EventList_DrawActive(void)
 	OSMutexPend(g_mtx3, 0, &err);
 	n = 0;
 	if (g_menuSel == g_menuLast)
-		n = maybe_g_activeEvents.count % 8;
+		n = g_activeEvents.count % 8;
 	if (n == 0)
 		n = 8;
 	for (i = 0; i < n; i++)

@@ -143,7 +143,7 @@ void Task10_Uart0(void *pdata);
 void Task11_Indicators(void *pdata);
 
 /* ---- src/app/task12_13.c ---- */
-/* every 5 ticks; likely_BatCan_PollStep every 21st pass while the battery type is 0 */
+/* every 5 ticks; BatCan_PollStep every 21st pass while the battery type is 0 */
 void Task12_Poll(void *pdata);
 /* every 100 ticks: Meter_PollStep(g_meterProto), and the meter when enabled (0x55) */
 void Task_Prio13(void *pdata);

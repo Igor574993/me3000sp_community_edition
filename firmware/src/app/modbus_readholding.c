@@ -18,22 +18,22 @@ uint8_t Modbus_ReadHoldingReg(uint16_t *val, uint16_t reg)
 		*val = g_storageMode;
 		break;
 	case 0x1201:
-		*val = maybe_TimingCfg_GetValue(0);
+		*val = TimingCfg_GetValue(0);
 		break;
 	case 0x1202:
-		*val = maybe_TimingCfg_GetValue(1);
+		*val = TimingCfg_GetValue(1);
 		break;
 	case 0x1203:
-		*val = maybe_TimingCfg_GetValue(3);
+		*val = TimingCfg_GetValue(3);
 		break;
 	case 0x1204:
-		*val = maybe_TimingCfg_GetValue(4);
+		*val = TimingCfg_GetValue(4);
 		break;
 	case 0x1205:
-		*val = maybe_TimingCfg_GetValue(2);
+		*val = TimingCfg_GetValue(2);
 		break;
 	case 0x1206:
-		*val = maybe_TimingCfg_GetValue(5);
+		*val = TimingCfg_GetValue(5);
 		break;
 	case 0x1207:
 		*val = TouEdit_FieldToReg(0);

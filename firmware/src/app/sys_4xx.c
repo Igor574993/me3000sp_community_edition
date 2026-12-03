@@ -37,7 +37,7 @@ void SysTick_Handler(void)
 /* 0x4F958 - copy the clock, then Ee57_Save */
 void LastDateStamp_SetNow(void)
 {
-	*(BcdClock_t *)likely_g_lastDateStamp = *(BcdClock_t *)g_clockBcd;
+	*(BcdClock_t *)g_lastDateStamp = *(BcdClock_t *)g_clockBcd;
 	Ee57_Save();
 }
 
@@ -73,13 +73,13 @@ uint8_t Uart0_HandleFrame(void)
 	return 0;
 }
 
-/* 0x4B89C - every 6th call: maybe_SystemInfo_Page(4) */
+/* 0x4B89C - every 6th call: SystemInfo_Page(4) */
 void SystemInfo_Refresh(void)
 {
 	if (++g_sysInfoRefreshCnt > 5)
 	{
 		g_sysInfoRefreshCnt = 0;
-		maybe_SystemInfo_Page(4);
+		SystemInfo_Page(4);
 	}
 }
 

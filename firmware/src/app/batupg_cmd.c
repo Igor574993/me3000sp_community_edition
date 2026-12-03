@@ -214,7 +214,7 @@ void BatUpg_RxMsg(CanMsg_t msg)
 
 /* 0x50C88 - BMS updater: read the current block from the file, send its header (CRC) and then
  * the data in 8-byte CAN frames; 1 = failed */
-uint8_t likely_BatUpg_SendBlock(FIL_t *f)
+uint8_t BatUpg_SendBlock(FIL_t *f)
 {
 	uint8_t r = 1;
 	uint16_t crc = 0;
@@ -299,7 +299,7 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 							break;
 						}
 					} else {
-						__nop(); for (;;) { blk = BitMask_PopLowest(((BatUpgMissing_t *)g_batUpgState.ptr)->group, &((BatUpgMissing_t *)g_batUpgState.ptr)->missing); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; likely_BatUpg_SendBlock(fp); }
+						__nop(); for (;;) { blk = BitMask_PopLowest(((BatUpgMissing_t *)g_batUpgState.ptr)->group, &((BatUpgMissing_t *)g_batUpgState.ptr)->missing); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; BatUpg_SendBlock(fp); }
 						r = 0;
 						break;
 					}

@@ -271,24 +271,24 @@ uint8_t Sofar_Fn50_Handler(uint8_t *rx, uint8_t *tx)
 	switch (reg) {
 	case 0x6000:
 		for (i = 0; i < 24; i++) {
-			tx[i * 2 + 3] = likely_g_energyHourly[i] >> 8;
-			tx[i * 2 + 4] = (uint8_t)likely_g_energyHourly[i];
+			tx[i * 2 + 3] = g_energyHourly[i] >> 8;
+			tx[i * 2 + 4] = (uint8_t)g_energyHourly[i];
 		}
 		n = 0x30;
 		break;
 	case 0x6001:
 		for (i = 0; i < 31; i++) {
-			tx[i * 2 + 3] = likely_g_energyDaily[i] >> 8;
-			tx[i * 2 + 4] = (uint8_t)likely_g_energyDaily[i];
+			tx[i * 2 + 3] = g_energyDaily[i] >> 8;
+			tx[i * 2 + 4] = (uint8_t)g_energyDaily[i];
 		}
 		n = 0x3E;
 		break;
 	case 0x6002:
 		for (i = 0; i < 12; i++) {
-			tx[i * 4 + 3] = likely_g_energyMonthly[i] >> 24;
-			tx[i * 4 + 3 + 1] = (uint8_t)(likely_g_energyMonthly[i] >> 16);
-			tx[i * 4 + 3 + 2] = (uint8_t)((uint16_t)likely_g_energyMonthly[i] >> 8);
-			tx[i * 4 + 3 + 3] = (uint8_t)likely_g_energyMonthly[i];
+			tx[i * 4 + 3] = g_energyMonthly[i] >> 24;
+			tx[i * 4 + 3 + 1] = (uint8_t)(g_energyMonthly[i] >> 16);
+			tx[i * 4 + 3 + 2] = (uint8_t)((uint16_t)g_energyMonthly[i] >> 8);
+			tx[i * 4 + 3 + 3] = (uint8_t)g_energyMonthly[i];
 		}
 		n = 0x30;
 		break;
@@ -301,17 +301,17 @@ uint8_t Sofar_Fn50_Handler(uint8_t *rx, uint8_t *tx)
 		break;
 	case 0x6004:
 		if (cnt > 0 && cnt <= 20) {
-			tx[3] = likely_g_energyYearly[cnt - 1] >> 24;
-			tx[4] = likely_g_energyYearly[cnt - 1] >> 16;
-			tx[5] = (uint16_t)likely_g_energyYearly[cnt - 1] >> 8;
-			tx[6] = (uint8_t)likely_g_energyYearly[cnt - 1];
+			tx[3] = g_energyYearly[cnt - 1] >> 24;
+			tx[4] = g_energyYearly[cnt - 1] >> 16;
+			tx[5] = (uint16_t)g_energyYearly[cnt - 1] >> 8;
+			tx[6] = (uint8_t)g_energyYearly[cnt - 1];
 			n = 4;
 		} else if (cnt == 0xFF) {
 			for (i = 0; i < 20; i++) {
-				tx[4 * i + 3] = (uint8_t)(likely_g_energyYearly[i] >> 24);
-				tx[4 * i + 4] = (uint8_t)(likely_g_energyYearly[i] >> 16);
-				tx[4 * i + 5] = (uint8_t)((uint16_t)likely_g_energyYearly[i] >> 8);
-				tx[4 * i + 6] = (uint8_t)likely_g_energyYearly[i];
+				tx[4 * i + 3] = (uint8_t)(g_energyYearly[i] >> 24);
+				tx[4 * i + 4] = (uint8_t)(g_energyYearly[i] >> 16);
+				tx[4 * i + 5] = (uint8_t)((uint16_t)g_energyYearly[i] >> 8);
+				tx[4 * i + 6] = (uint8_t)g_energyYearly[i];
 			}
 			n = 0x50;
 		} else {

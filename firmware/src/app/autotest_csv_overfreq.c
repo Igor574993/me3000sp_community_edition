@@ -7,7 +7,7 @@
 #include "me3k/events.h"
 
 
-void maybe_AutotestCsv_OverFreq(uint8_t ph)
+void AutotestCsv_OverFreq(uint8_t ph)
 {
 	uint16_t v;
 
@@ -79,9 +79,9 @@ void maybe_AutotestCsv_OverFreq(uint8_t ph)
 	CSV_PUT(':');
 	CSV_PUT(',');
 	if (ph == 1)
-		v = likely_g_autoTestFreqLimits[2] << 8 | likely_g_autoTestFreqLimits[3];
+		v = g_autoTestFreqLimits[2] << 8 | g_autoTestFreqLimits[3];
 	else
-		v = likely_g_autoTestFreqLimits[6] << 8 | likely_g_autoTestFreqLimits[7];
+		v = g_autoTestFreqLimits[6] << 8 | g_autoTestFreqLimits[7];
 	BinToBcd16(g_bcdScratch, &v);
 	CSV_BCD_HI(1);
 	CSV_BCD_LO(1);
@@ -92,9 +92,9 @@ void maybe_AutotestCsv_OverFreq(uint8_t ph)
 	CSV_PUT('z');
 	CSV_PUT(',');
 	if (ph == 1)
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS1Value);
+		BinToBcd16(g_bcdScratch, &g_at81oS1Value);
 	else
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS2Value);
+		BinToBcd16(g_bcdScratch, &g_at81oS2Value);
 	CSV_BCD_HI(1);
 	CSV_BCD_LO(1);
 	CSV_PUT('.');
@@ -121,7 +121,7 @@ void maybe_AutotestCsv_OverFreq(uint8_t ph)
 	CSV_PUT('o');
 	CSV_PUT(',');
 	if (ph == 1)
-		v = likely_g_autoTestFreqLimits[4] << 8 | likely_g_autoTestFreqLimits[5];
+		v = g_autoTestFreqLimits[4] << 8 | g_autoTestFreqLimits[5];
 	else
 		v = 10;
 	v = v * 10;
@@ -138,9 +138,9 @@ void maybe_AutotestCsv_OverFreq(uint8_t ph)
 	CSV_PUT('s');
 	CSV_PUT(',');
 	if (ph == 1)
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS1Time);
+		BinToBcd16(g_bcdScratch, &g_at81oS1Time);
 	else
-		BinToBcd16(g_bcdScratch, &likely_g_at81oS2Time);
+		BinToBcd16(g_bcdScratch, &g_at81oS2Time);
 	if (g_bcdScratch[1] & 0xF0) {
 		CSV_BCD_HI(1);
 	}

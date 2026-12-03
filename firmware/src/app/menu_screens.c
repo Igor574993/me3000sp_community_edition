@@ -36,7 +36,7 @@ void Menu_Communication(void)
 	CommMenu_UpDown();
 }
 
-/* System Information: 3 pages drawn by maybe_SystemInfo_Page */
+/* System Information: 3 pages drawn by SystemInfo_Page */
 void Menu_SystemInfo(void)
 {
 	g_menuLast = 2;
@@ -53,7 +53,7 @@ void Menu_SystemInfo(void)
 	g_menu[2].up = Menu_UpDownForward;
 	g_menu[2].down = Menu_Nop;
 	maybe_BatType_FromDsp(0);
-	maybe_SystemInfo_Page(3);
+	SystemInfo_Page(3);
 	g_uiPeriodicFn = SystemInfo_Refresh;
 	g_sysFlags.b2.liveScreen = 1;
 }
@@ -400,7 +400,7 @@ void Insulation_LoadAndSend(void)
 	MemFill(buf, 0, 0x20);
 	if (Log_ReadFields4(buf, k_pathInsulation, 4) == 0)
 	{
-		if (likely_Words_AnyAbove1(buf))
+		if (Words_AnyAbove1(buf))
 		{
 			Msg_SetDisabled();
 			return;
@@ -626,14 +626,14 @@ void Menu_BackToSettingsList(void)
 	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
-		maybe_Menu_BatteryParamListFull();
+		Menu_BatteryParamListFull();
 }
 
 /* 0x26170 - Up in the country list */
 void CountryList_Up(void)
 {
 	uint8_t row = 3;
-	maybe_NumEdit_StepCodes(12, row + 1, 1, "");
+	NumEdit_StepCodes(12, row + 1, 1, "");
 	LCD_DrawText(0, row, "                           ", 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
@@ -645,7 +645,7 @@ void BatteryParam_Back(void)
 	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
-		maybe_Menu_BatteryParamListFull();
+		Menu_BatteryParamListFull();
 }
 
 /* 0x2A70C: clone of Menu_BackToSettingsList (tools/clonegen.py) */
@@ -655,7 +655,7 @@ void BatDischargeDepth_Back(void)
 	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
-		maybe_Menu_BatteryParamListFull();
+		Menu_BatteryParamListFull();
 }
 
 /* 0x2B088: clone of Menu_BackToSettingsList (tools/clonegen.py) */
@@ -665,14 +665,14 @@ void BatBrand_Back(void)
 	if (g_accessLevel == ACCESS_USER)
 		Menu_BatteryParamList();
 	else
-		maybe_Menu_BatteryParamListFull();
+		Menu_BatteryParamListFull();
 }
 
 /* 0x261D0 - Down in the country list */
 void CountryList_Down(void)
 {
 	uint8_t row = 3;
-	maybe_NumEdit_StepCodes(12, row + 1, 0, "");
+	NumEdit_StepCodes(12, row + 1, 0, "");
 	LCD_DrawText(0, row, "                           ", 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }

@@ -30,7 +30,7 @@ void EnergyMode_Passive(void)
 }
 
 /* 0x3A5D8 - 1 when Bcd_AnyInvalid(p, 4) reports a problem */
-uint8_t likely_Rec_CheckBad(uint8_t *p)
+uint8_t Rec_CheckBad(uint8_t *p)
 {
 	if (Bcd_AnyInvalid(p, 4))
 		return 1;
@@ -79,12 +79,12 @@ void EeRec1684_Save(void)
 }
 
 /* 0x427D4 - new year: shift the yearly values up by one */
-void likely_Energy_ShiftYears(void)
+void Energy_ShiftYears(void)
 {
 	uint8_t i;
 	for (i = 19; i >= 1; i--)
-		likely_g_energyYearly[i] = likely_g_energyYearly[i - 1];
-	likely_g_energyYearly[0] = 0;
+		g_energyYearly[i] = g_energyYearly[i - 1];
+	g_energyYearly[0] = 0;
 }
 
 /* 0x50D38 */
@@ -230,10 +230,10 @@ void Rtc_SetFromClock(void)
 /* 0x3D33C - load the 7-byte BCD time stamp at EEPROM 0x57 (mirror 0x4057); both bad -> default */
 void Ee57Stamp_Load(void)
 {
-	Eeprom_Read(likely_g_lastDateStamp, 0x57, 7);
-	if (BcdTime_Invalid(likely_g_lastDateStamp)) {
-		Eeprom_Read(likely_g_lastDateStamp, 0x4057, 7);
-		if (BcdTime_Invalid(likely_g_lastDateStamp))
+	Eeprom_Read(g_lastDateStamp, 0x57, 7);
+	if (BcdTime_Invalid(g_lastDateStamp)) {
+		Eeprom_Read(g_lastDateStamp, 0x4057, 7);
+		if (BcdTime_Invalid(g_lastDateStamp))
 			Ee57_Default();
 	}
 }

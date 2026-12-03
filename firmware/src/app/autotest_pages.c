@@ -42,30 +42,30 @@ void name(void) \
 #define OK_TEXT(s) LCD_DrawText(0, 0, (s), 0);
 
 PAGE(AutoTest_ResultPage1, TITLE17(5, 9, 0x0A, 1), SUB(5, 9, 0x0A, 1),
-	AutoTest_DrawDfltRslt(3, 0x9E2, 900, likely_g_at59S1Value, likely_g_at59S1Time), OK_TEXT(k_txtOk59S2))
+	AutoTest_DrawDfltRslt(3, 0x9E2, 900, g_at59S1Value, g_at59S1Time), OK_TEXT(k_txtOk59S2))
 PAGE(AutoTest_ResultPage2, TITLE17(5, 9, 0x0A, 2), SUB(5, 9, 0x0A, 2),
-	AutoTest_DrawDfltRslt(3, BE16(likely_g_autoTestVoltLimits, 6), BE16(likely_g_autoTestVoltLimits, 8) * 10, likely_g_at59S2Value, likely_g_at59S2Time),
+	AutoTest_DrawDfltRslt(3, BE16(g_autoTestVoltLimits, 6), BE16(g_autoTestVoltLimits, 8) * 10, g_at59S2Value, g_at59S2Time),
 	OK_TEXT(k_txtOk27S1))
 PAGE(AutoTest_ResultPage3, TITLE17(2, 7, 0x0A, 1), SUB(2, 7, 0x0A, 1),
-	AutoTest_DrawDfltRslt(3, BE16(likely_g_autoTestVoltLimits, 10), BE16(likely_g_autoTestVoltLimits, 12) * 10, likely_g_at27S1Value, likely_g_at27S1Time),
+	AutoTest_DrawDfltRslt(3, BE16(g_autoTestVoltLimits, 10), BE16(g_autoTestVoltLimits, 12) * 10, g_at27S1Value, g_at27S1Time),
 	OK_TEXT(k_txtOk27S2))
 PAGE(AutoTest_ResultPage4, TITLE17(2, 7, 0x0A, 2), SUB(2, 7, 0x0A, 2),
-	AutoTest_DrawDfltRslt(3, BE16(likely_g_autoTestVoltLimits, 14), BE16(likely_g_autoTestVoltLimits, 16) * 10, likely_g_at27S2Value, likely_g_at27S2Time),
+	AutoTest_DrawDfltRslt(3, BE16(g_autoTestVoltLimits, 14), BE16(g_autoTestVoltLimits, 16) * 10, g_at27S2Value, g_at27S2Time),
 	OK_TEXT(k_txtOk81oS1))
 
 PAGE(AutoTest_ResultPage5, TITLE16(8, 1, 0x47, 1), SUB(8, 1, 0x47, 1),
-	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 2), BE16(likely_g_autoTestFreqLimits, 4) * 10, likely_g_at81oS1Value, likely_g_at81oS1Time),
+	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 2), BE16(g_autoTestFreqLimits, 4) * 10, g_at81oS1Value, g_at81oS1Time),
 	OK_TEXT(k_txtOk81oS2))
 PAGE(AutoTest_ResultPage6, TITLE16(8, 1, 0x47, 2), SUB(8, 1, 0x47, 2),
-	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 6), 100, likely_g_at81oS2Value, likely_g_at81oS2Time), OK_TEXT(k_txtOk81uS1))
+	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 6), 100, g_at81oS2Value, g_at81oS2Time), OK_TEXT(k_txtOk81uS1))
 PAGE(AutoTest_ResultPage7, TITLE16(8, 1, 0x47, 2), SUB(8, 1, 0x47, 2),
-	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 6), 1000, likely_g_at81oS2bValue, likely_g_at81oS2bTime), OK_TEXT(k_txtOk81uS1))
+	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 6), 1000, g_at81oS2bValue, g_at81oS2bTime), OK_TEXT(k_txtOk81uS1))
 PAGE(AutoTest_ResultPage8, TITLE16(8, 1, 0x48, 1), SUB(8, 1, 0x48, 1),
-	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 10), BE16(likely_g_autoTestFreqLimits, 12) * 10, likely_g_at81uS1Value, likely_g_at81uS1Time),
+	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 10), BE16(g_autoTestFreqLimits, 12) * 10, g_at81uS1Value, g_at81uS1Time),
 	OK_TEXT(k_txtOk81uS2))
 PAGE(AutoTest_ResultPage9, TITLE16(8, 1, 0x48, 2), SUB(8, 1, 0x48, 2),
-	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 14), 100, likely_g_at81uS2Value, likely_g_at81uS2Time), OK_TEXT(k_txtOk81uS2))
+	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 14), 100, g_at81uS2Value, g_at81uS2Time), OK_TEXT(k_txtOk81uS2))
 /* the last page: OK ends the test and returns to the auto test screen */
 PAGE(AutoTest_ResultPage10, TITLE16(8, 1, 0x48, 2), SUB(8, 1, 0x48, 2),
-	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 14), 4000, likely_g_at81uS2bValue, likely_g_at81uS2bTime),
+	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 14), 4000, g_at81uS2bValue, g_at81uS2bTime),
 	g_stateFlags.b7.f1 = 1; g_sysFlags.b2.liveScreen = 0; g_autoTestTimer = 1200; g_menuSel = 0; AutoTest_DrawRunning();)

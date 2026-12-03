@@ -6,7 +6,7 @@
 
 
 
-void likely_AutotestCsv_DateTime(void)
+void AutotestCsv_DateTime(void)
 {
 	g_csvLen = 0;
 	CSV_PUT('D');

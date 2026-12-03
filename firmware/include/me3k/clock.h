@@ -171,7 +171,7 @@ extern uint8_t g_dateEditDigits[12];   /* 0x10005114 */
 extern uint16_t g_clockMinSecEe;   /* 0x2007C09E */
 extern uint8_t g_clockBcd[7];   /* 0x2007C0A6 BCD clock {sec, min, hour, wday, mday, month, year} */
 extern BcdClock_t g_clockSaved;   /* 0x2007C0AD copy of the clock taken when the date editor opens */
-extern uint8_t likely_g_lastDateStamp[7];   /* 0x2007C0B4 BCD date / time of the last day roll-over, EEPROM 0x57 */
+extern uint8_t g_lastDateStamp[7];   /* 0x2007C0B4 BCD date / time of the last day roll-over, EEPROM 0x57 */
 extern RunClock_t g_runClock;   /* 0x2007C0C2 run clock (RunClock_t above) */
 extern RunTime_t g_runTime69;   /* 0x2007C0C8 run-time record, EEPROM 0x69 (hours < 24: the first day, country unlock) */
 extern RunTime_t g_runTime6D;   /* 0x2007C0D0 run-time record, EEPROM 0x6D */

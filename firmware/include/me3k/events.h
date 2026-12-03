@@ -18,7 +18,7 @@ void EventLog_Add(uint8_t *rec);
 void EventCsv_Add(const uint8_t *s, uint8_t n);
 
 /* ---- src/app/event_csv_snap.c ---- */
-int maybe_EventCsv_Snapshot(void);
+int EventCsv_Snapshot(void);
 
 /* ---- src/app/event_log.c ---- */
 /* time stamp the current record and write it */
@@ -31,7 +31,7 @@ void EventLog_LoadHeader(void);
 void EventLog_NewRecord(void);
 
 /* ---- src/app/event_scan.c ---- */
-uint8_t likely_Event_ScanAll(void);
+uint8_t Event_ScanAll(void);
 
 /* ---- src/app/log_read.c ---- */
 /* /20yy/Monthly/20yy-mm_SF.csv: the 31 daily PV values of month q[1] of year q[0] */
@@ -45,7 +45,7 @@ uint8_t Log_ReadFields4(uint8_t *out, const char *path, uint8_t n);
 
 /* ---- src/app/misc_small.c ---- */
 /* 1 when Bcd_AnyInvalid(p, 4) reports a problem */
-uint8_t likely_Rec_CheckBad(uint8_t *p);
+uint8_t Rec_CheckBad(uint8_t *p);
 
 /* ---- src/app/mmc_sd.c ---- */
 uint8_t SD_GetResponse(uint8_t Response);
@@ -76,7 +76,7 @@ void EventRec_Load(void);
 /* count an event: BCD counter +1, ring index, time stamp, save */
 void EventCount_Add(void);
 /* log a new event record when any fault/alarm word changed since the last one */
-void likely_EventLog_CheckChange(void);
+void EventLog_CheckChange(void);
 
 /* ---- src/app/sys_208.c ---- */
 void ActiveEvents_Collect(void);
@@ -101,7 +101,7 @@ void CsvLine_Clear(void);
 uint8_t Sd_ReadCsd(void);
 
 /* ---- src/app/sys_misc2.c ---- */
-/* a log record is pending (g_sysFlags.b1 bit 0): write it (maybe_EventCsv_Snapshot); on failure mark the SD ... */
+/* a log record is pending (g_sysFlags.b1 bit 0): write it (EventCsv_Snapshot); on failure mark the SD ... */
 void LogPending_Flush(void);
 /* FatFs time stamp from the BCD clock (seconds not halved, as found) */
 uint32_t get_fattime(void);
@@ -114,7 +114,7 @@ int EventRec_Offset(uint8_t x);
 uint16_t YearRec_Addr(uint16_t v);
 uint16_t EventLogRec_Addr(uint16_t v);
 
-/* maybe_g_activeEvents: the active events */
+/* g_activeEvents: the active events */
 typedef struct { uint8_t b0; uint8_t count; } EvtCount_t;
 
 /* g_eventLogState: the event log record being written, saved with a checksum at EEPROM 0x1000 */
@@ -314,7 +314,7 @@ extern uint8_t g_csvDayOpen;   /* 0x2007C355 */
 extern uint8_t g_csvMonthOpen;   /* 0x2007C356 */
 /* yearly energy CSV open; yearly file open */
 extern uint8_t g_csvYearOpen;   /* 0x2007C357 */
-extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 the number of active events */
+extern EvtCount_t g_activeEvents;   /* 0x2007C358 the number of active events */
 /* first record of the event ring (0..99) */
 extern uint8_t g_eventRingHead;   /* 0x2007C35C */
 extern uint8_t g_faultOutTimer;   /* 0x2007C35D */

@@ -1,5 +1,5 @@
 /* 0x20824 - collect the 8-byte records of g_eventRecs whose first byte is one of the ids in
- * g_activeEventCodes[0..count-1] (1..0xA9) into g_activeEventRecs, count = maybe_g_activeEvents[1];
+ * g_activeEventCodes[0..count-1] (1..0xA9) into g_activeEventRecs, count = g_activeEvents[1];
  * the table is searched in the order given by EventRec_Offset(0..99). Under g_mtx3. */
 #include <stdint.h>
 #include "me3k/events.h"
@@ -19,14 +19,14 @@ void ActiveEvents_Collect(void)
 	uint8_t j;
 
 	OSMutexPend(g_mtx3, 0, &err);
-	for (i = 0; i < maybe_g_activeEvents.count; i++) {
+	for (i = 0; i < g_activeEvents.count; i++) {
 		if (g_activeEventCodes[i] > 0 && g_activeEventCodes[i] < 0xAA) {
 			for (j = 0; j < 100; j++) {
 				idx = EventRec_Offset_u8(j);
 				if (g_eventRecs[idx] == g_activeEventCodes[i]) {
 					MemCopy16(g_activeEventRecs[n], &g_eventRecs[idx], 8);
 					n++;
-					if (maybe_g_activeEvents.count == n) {
+					if (g_activeEvents.count == n) {
 						OSMutexPost(g_mtx3);
 						return;
 					}

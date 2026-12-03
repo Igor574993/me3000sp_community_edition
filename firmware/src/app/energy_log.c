@@ -48,7 +48,7 @@ void EnergyLog_Tick(void)
 		}
 		hour = BcdToBin(g_clockBcd[2]);
 		if (hour < 24) {
-			likely_g_energyHourly[hour] = v;
+			g_energyHourly[hour] = v;
 			b[0] = v;
 			b[1] = (unsigned)v >> 8;
 			Eeprom_Write(b, 0xA0 + hour * 2, 2);
@@ -61,7 +61,7 @@ void EnergyLog_Tick(void)
 		v = g_invStatus.pvToday;
 		day = BcdToBin(g_clockBcd[4]);
 		if (day > 0 && day <= 31) {
-			likely_g_energyDaily[day - 1] = v;
+			g_energyDaily[day - 1] = v;
 			b[0] = v;
 			b[1] = (unsigned)v >> 8;
 			Eeprom_Write(b, 0xD0 + (day - 1) * 2, 2);
@@ -72,7 +72,7 @@ void EnergyLog_Tick(void)
 		sum = g_invStatus.pvToday + likely_g_pvEnergyMonthBase;
 		mon = BcdToBin(g_clockBcd[5]);
 		if (mon > 0 && mon <= 12) {
-			likely_g_energyMonthly[mon - 1] = sum;
+			g_energyMonthly[mon - 1] = sum;
 			b[0] = sum;
 			b[1] = sum >> 8;
 			b[2] = sum >> 16;
@@ -83,7 +83,7 @@ void EnergyLog_Tick(void)
 	}
 	if (min % 5 == 4 && g_clockBcd[0] == 0x45) {
 		sum = g_invStatus.pvToday + likely_g_pvEnergyYearBase;
-		likely_g_energyYearly[0] = sum;
+		g_energyYearly[0] = sum;
 		b[0] = sum;
 		b[1] = sum >> 8;
 		b[2] = sum >> 16;

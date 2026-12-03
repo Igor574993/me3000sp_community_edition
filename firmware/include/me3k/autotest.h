@@ -26,22 +26,22 @@ void AutotestCsv_Volt1(uint8_t ph);
 void AutotestCsv_Volt2(uint8_t ph);
 
 /* ---- src/app/autotest_csv_dt.c ---- */
-void likely_AutotestCsv_DateTime(void);
+void AutotestCsv_DateTime(void);
 
 /* ---- src/app/autotest_csv_eol.c ---- */
-void likely_AutotestCsv_EndLine(void);
+void AutotestCsv_EndLine(void);
 
 /* ---- src/app/autotest_csv_model.c ---- */
-void likely_AutotestCsv_Model(void);
+void AutotestCsv_Model(void);
 
 /* ---- src/app/autotest_csv_overfreq.c ---- */
-void maybe_AutotestCsv_OverFreq(uint8_t ph);
+void AutotestCsv_OverFreq(uint8_t ph);
 
 /* ---- src/app/autotest_csv_sn.c ---- */
-void likely_AutotestCsv_Serial(void);
+void AutotestCsv_Serial(void);
 
 /* ---- src/app/autotest_csv_ver.c ---- */
-void likely_AutotestCsv_Version(void);
+void AutotestCsv_Version(void);
 
 /* ---- src/app/autotest_detail.c ---- */
 /* detail line of test 81> (over-frequency), stage k: threshold (Hz), trip time (ms). */
@@ -53,9 +53,9 @@ void AutoTest_Detail59(uint8_t k);
 /* detail line of test 27 (under-voltage), stage k: threshold (V), trip time (ms). */
 void AutoTest_Detail27(uint8_t k);
 /* draw "ff.ffHz ttt0ms"-style line at (col,row): f / 100 Hz, t in 10 ms with blank leading digits */
-void likely_AutoTest_DrawFreqLine(uint8_t col, uint8_t row, uint16_t f, uint16_t t);
+void AutoTest_DrawFreqLine(uint8_t col, uint8_t row, uint16_t f, uint16_t t);
 /* draw "vvv.vV ttt0ms"-style line at (col,row): v / 10 V (blank leading digit) */
-void likely_AutoTest_DrawVoltLine(uint8_t col, uint8_t row, uint16_t v, uint16_t t);
+void AutoTest_DrawVoltLine(uint8_t col, uint8_t row, uint16_t v, uint16_t t);
 
 /* ---- src/app/autotest_exit.c ---- */
 void AutoTest_Exit(void);
@@ -84,9 +84,9 @@ void AutoTest_PageUpDown(void);
 /* Up/Down while the test runs: g_autoTestStep is the running test step */
 void AutoTest_RunUpDown(void);
 /* auto test: start the next protection test of an even step (show "Testing ...", the step becomes odd = ... */
-void likely_AutoTest_NextStep(void);
+void AutoTest_NextStep(void);
 /* auto test: a step finished (g_autoTestStep even); store its trip value / time (time with the seconds digit ... */
-void likely_AutoTest_StepDone(void);
+void AutoTest_StepDone(void);
 
 /* ---- src/app/autotest_start.c ---- */
 /* start the auto test (fails at once if AutoTest_Start reports an error) */
@@ -117,7 +117,7 @@ int AutoTest_Start(void);
 /* ---- src/app/sys_21x.c ---- */
 /* "DFLT:" value on row, "RSLT:" value on row + 1 */
 void AutoTest_DrawDfltRslt(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt);
-void likely_AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt);
+void AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt);
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "Start AutoTest..." */
@@ -139,8 +139,8 @@ extern uint8_t g_autoTestDir;   /* 0x10000438 */
 extern uint16_t g_autoTestTicks;   /* 0x1000043A */
 /* auto test voltage limits read from the DSP (big-endian uint16_t); DSP auto test limits (big-endian
  * uint16_t) */
-extern uint8_t likely_g_autoTestVoltLimits[32];   /* 0x10000DC8 */
-extern uint8_t likely_g_autoTestFreqLimits[32];   /* 0x10000DE8 auto test frequency limits read from the DSP (big-endian uint16_t) */
+extern uint8_t g_autoTestVoltLimits[32];   /* 0x10000DC8 */
+extern uint8_t g_autoTestFreqLimits[32];   /* 0x10000DE8 auto test frequency limits read from the DSP (big-endian uint16_t) */
 /* DSP parameter block 0x30 (32 bytes) used by the auto test */
 extern uint8_t g_autoTestDspParams[32];   /* 0x10000E08 */
 /* copy of the DSP parameter block 0x30 before the auto test; copy of the DSP parameter block 0x30
@@ -151,45 +151,45 @@ extern uint8_t g_autoTestStep;   /* 0x2007C06C */
 /* auto test down-counter */
 extern uint16_t g_autoTestTimer;   /* 0x2007C06E */
 /* auto test 59.S1: trip value (result page 1) */
-extern uint16_t likely_g_at59S1Value;   /* 0x2007C070 */
+extern uint16_t g_at59S1Value;   /* 0x2007C070 */
 /* auto test 59.S1: trip time */
-extern uint16_t likely_g_at59S1Time;   /* 0x2007C072 */
+extern uint16_t g_at59S1Time;   /* 0x2007C072 */
 /* auto test 59.S2: trip value (result page 2) */
-extern uint16_t likely_g_at59S2Value;   /* 0x2007C074 */
+extern uint16_t g_at59S2Value;   /* 0x2007C074 */
 /* auto test 59.S2: trip time */
-extern uint16_t likely_g_at59S2Time;   /* 0x2007C076 */
+extern uint16_t g_at59S2Time;   /* 0x2007C076 */
 /* auto test 27.S1: trip value (result page 3) */
-extern uint16_t likely_g_at27S1Value;   /* 0x2007C078 */
+extern uint16_t g_at27S1Value;   /* 0x2007C078 */
 /* auto test 27.S1: trip time */
-extern uint16_t likely_g_at27S1Time;   /* 0x2007C07A */
+extern uint16_t g_at27S1Time;   /* 0x2007C07A */
 /* auto test 27.S2: trip value (result page 4) */
-extern uint16_t likely_g_at27S2Value;   /* 0x2007C07C */
+extern uint16_t g_at27S2Value;   /* 0x2007C07C */
 /* auto test 27.S2: trip time */
-extern uint16_t likely_g_at27S2Time;   /* 0x2007C07E */
+extern uint16_t g_at27S2Time;   /* 0x2007C07E */
 /* auto test 81>.S1: trip value (result page 5) */
-extern uint16_t likely_g_at81oS1Value;   /* 0x2007C080 */
+extern uint16_t g_at81oS1Value;   /* 0x2007C080 */
 /* auto test 81>.S1: trip time */
-extern uint16_t likely_g_at81oS1Time;   /* 0x2007C082 */
+extern uint16_t g_at81oS1Time;   /* 0x2007C082 */
 /* auto test 81>.S2: trip value (result page 6) */
-extern uint16_t likely_g_at81oS2Value;   /* 0x2007C084 */
+extern uint16_t g_at81oS2Value;   /* 0x2007C084 */
 /* auto test 81>.S2: trip time */
-extern uint16_t likely_g_at81oS2Time;   /* 0x2007C086 */
+extern uint16_t g_at81oS2Time;   /* 0x2007C086 */
 /* auto test 81<.S1: trip value (result page 8) */
-extern uint16_t likely_g_at81uS1Value;   /* 0x2007C088 */
+extern uint16_t g_at81uS1Value;   /* 0x2007C088 */
 /* auto test 81<.S1: trip time */
-extern uint16_t likely_g_at81uS1Time;   /* 0x2007C08A */
+extern uint16_t g_at81uS1Time;   /* 0x2007C08A */
 /* auto test 81<.S2: trip value (result page 9) */
-extern uint16_t likely_g_at81uS2Value;   /* 0x2007C08C */
+extern uint16_t g_at81uS2Value;   /* 0x2007C08C */
 /* auto test 81<.S2: trip time */
-extern uint16_t likely_g_at81uS2Time;   /* 0x2007C08E */
+extern uint16_t g_at81uS2Time;   /* 0x2007C08E */
 /* auto test 81>.S2, second limit: trip time */
-extern uint16_t likely_g_at81oS2bTime;   /* 0x2007C090 */
+extern uint16_t g_at81oS2bTime;   /* 0x2007C090 */
 /* auto test 81<.S2, second limit: trip time */
-extern uint16_t likely_g_at81uS2bTime;   /* 0x2007C092 */
+extern uint16_t g_at81uS2bTime;   /* 0x2007C092 */
 /* auto test 81<.S2, second limit: trip value (result page 10) */
-extern uint16_t likely_g_at81uS2bValue;   /* 0x2007C094 */
+extern uint16_t g_at81uS2bValue;   /* 0x2007C094 */
 /* auto test 81>.S2, second limit: trip value (result page 7) */
-extern uint16_t likely_g_at81oS2bValue;   /* 0x2007C096 */
+extern uint16_t g_at81oS2bValue;   /* 0x2007C096 */
 /* auto test counter, EEPROM 0x2C */
 extern uint16_t g_autoTestCount;   /* 0x2007C098 */
 /* copy of g_autoTestTicks */

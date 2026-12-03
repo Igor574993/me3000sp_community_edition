@@ -11,7 +11,7 @@
 #define Q2 g_sofarFn63Recs[g_batCanModule][g_batCanSubIdx]
 #define W(a, b) m.a | m.b << 8
 
-void maybe_SofarCan_RxCluster(BmsCanMsg_t m)
+void SofarCan_RxCluster(BmsCanMsg_t m)
 {
 	uint8_t x = 0;
 

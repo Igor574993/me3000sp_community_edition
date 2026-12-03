@@ -286,11 +286,11 @@ uint8_t Sofar_Fn51_Handler(uint8_t *req, uint8_t *resp)
 	if (Modbus_CrcMismatch(req, len))
 		return 0;
 	switch (reg) {
-	case 0x6000: r = likely_Energy_SetHourly(req + 5); break;
-	case 0x6001: r = likely_Energy_SetDaily(req + 5); break;
-	case 0x6002: r = likely_Energy_SetMonthly(req + 5); break;
-	case 0x6003: r = likely_Energy_SetTotal(req + 5); break;
-	case 0x6004: r = likely_Energy_SetYearly(req + 4); break;
+	case 0x6000: r = Energy_SetHourly(req + 5); break;
+	case 0x6001: r = Energy_SetDaily(req + 5); break;
+	case 0x6002: r = Energy_SetMonthly(req + 5); break;
+	case 0x6003: r = Energy_SetTotal(req + 5); break;
+	case 0x6004: r = Energy_SetYearly(req + 4); break;
 	default: r = 1;
 	}
 	if (r)

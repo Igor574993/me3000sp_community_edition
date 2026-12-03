@@ -1,5 +1,5 @@
 /* 0x40E10 - Modbus FC 0x10. A 6-byte frame with a valid CRC is Sofar's clock read
- * (register 0x8000 = RTC time, 0x8001 = likely_g_lastDateStamp, 7 BCD bytes); anything else is a
+ * (register 0x8000 = RTC time, 0x8001 = g_lastDateStamp, 7 BCD bytes); anything else is a
  * normal "write multiple registers" (Modbus_WriteRegs), not answered for address 0 / 0x88. */
 #include <stdint.h>
 #include "me3k_enums.h"
@@ -23,7 +23,7 @@ uint8_t Modbus_Fn10_Handler(uint8_t *req, uint8_t *resp)
 	reg |= req[3];
 	switch (reg) {
 	case 0x8000: MemCopy16(resp + 3, g_clockBcd, 7); break;
-	case 0x8001: MemCopy16(resp + 3, likely_g_lastDateStamp, 7); break;
+	case 0x8001: MemCopy16(resp + 3, g_lastDateStamp, 7); break;
 	default: return 0;
 	}
 	n = 7;

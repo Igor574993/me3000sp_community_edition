@@ -16,8 +16,8 @@
 
 #define LINE(label) Info_LabelValue(label[g_language], buf, col, row++)
 
-/* NO BIN MATCH, SAME EFFECT (maybe_SystemInfo_Page): callee-saved register assignment differs (original r4 row, r5 key, r6 col, r7..r10 a..d); 12 bytes larger */
-void maybe_SystemInfo_Page(uint8_t key)
+/* NO BIN MATCH, SAME EFFECT (SystemInfo_Page): callee-saved register assignment differs (original r4 row, r5 key, r6 col, r7..r10 a..d); 12 bytes larger */
+void SystemInfo_Page(uint8_t key)
 {
 	char buf[28];
 	uint8_t col = 1;

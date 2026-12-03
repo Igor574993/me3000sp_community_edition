@@ -39,7 +39,7 @@ void Country_ListOk(void)
 		&& g_countryCode != 0x2C && g_countryCode != 0x2E && g_countryCode != 0x2F && g_countryCode != 0x30)
 	{
 		CountryCode_Save();
-		likely_SetupWizard_Next();
+		SetupWizard_Next();
 	}
 	else
 	{
@@ -116,7 +116,7 @@ void Country_ListDown(void)
 
 /* 0x52DB4 - setup wizard: next step (k_wizardSteps[n].fn; 13 steps, 3 for battery types 0..5);
  * after the last one show "Wait...", take the battery settings and send them (3 tries) */
-void likely_SetupWizard_Next(void)
+void SetupWizard_Next(void)
 {
 	uint8_t tries;
 	uint8_t r;
@@ -157,20 +157,20 @@ void likely_SetupWizard_Next(void)
 }
 
 /* 0x2DFD4 - setup wizard: battery type list (Trina / SN 0x5A / standard name tables) */
-void maybe_Wizard_BatteryType(void)
+void Wizard_BatteryType(void)
 {
 	uint8_t i;
 	g_menuLast = 7;
 	g_menuSel = 1;
 	g_menu[0].back = Wizard_CountryStep;
 	g_menu[0].ok = Bat_ApplySettings;
-	g_menu[0].up = maybe_Wizard_BatteryTypeUp;
-	g_menu[0].down = maybe_Wizard_BatteryTypeDown;
+	g_menu[0].up = Wizard_BatteryTypeUp;
+	g_menu[0].down = Wizard_BatteryTypeDown;
 	for (i = 1; i < g_menuLast; i++) {
 		g_menu[i].back = Wizard_CountryStep;
 		g_menu[i].ok = Bat_ApplySettings;
-		g_menu[i].up = maybe_Wizard_BatteryTypeUp;
-		g_menu[i].down = maybe_Wizard_BatteryTypeDown;
+		g_menu[i].up = Wizard_BatteryTypeUp;
+		g_menu[i].down = Wizard_BatteryTypeDown;
 	}
 	LCD_Clear();
 	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0);
@@ -194,7 +194,7 @@ void maybe_Wizard_BatteryType(void)
 		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0)
 
 /* 0x2E130 - setup wizard battery type list: Down (next entry in the list order of the model) */
-void maybe_Wizard_BatteryTypeDown(void)
+void Wizard_BatteryTypeDown(void)
 {
 	if (g_oemTrina == 1) {
 		if (g_menuSel == 0)
@@ -240,7 +240,7 @@ void maybe_Wizard_BatteryTypeDown(void)
 }
 
 /* 0x2E390 - setup wizard battery type list: Up (previous entry) */
-void maybe_Wizard_BatteryTypeUp(void)
+void Wizard_BatteryTypeUp(void)
 {
 	if (g_oemTrina == 1) {
 		if (g_menuSel == 0)
@@ -317,7 +317,7 @@ void Country_ApplyCode(void)
 				g_countryCode = c;
 				CountryCode_Save();
 				LogicIf_Default();
-				likely_SetupWizard_Next();
+				SetupWizard_Next();
 			} else {
 				LCD_Clear();
 				LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInvalidCountry[g_language], 0);

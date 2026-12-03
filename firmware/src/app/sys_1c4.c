@@ -34,7 +34,7 @@ void Energy_ClearMonth(void)
 	uint8_t buf[0x40] = {0};
 	uint8_t i;
 	for (i = 0; i < 31; i++)
-		likely_g_energyDaily[i] = 0;
+		g_energyDaily[i] = 0;
 	likely_g_pvEnergyMonthBase = 0;
 	Eeprom_Write(buf, 0xD0, 0x3E);
 	Eeprom_Write(buf, 0xD0 + 0x4000, 0x3E);
@@ -78,7 +78,7 @@ void Energy_ClearYear(void)
 	uint8_t buf[0x30] = {0};
 	unsigned int i;
 	for (i = 0; i < 12; i++)
-		likely_g_energyMonthly[i] = 0;
+		g_energyMonthly[i] = 0;
 	likely_g_pvEnergyMonthBase = 0;
 	likely_g_pvEnergyYearBase = 0;
 	Eeprom_Write(buf, 0x10E, 0x30);
@@ -111,7 +111,7 @@ void Energy_ClearToday(void)
 	uint8_t buf[0x30] = {0};
 	uint8_t i;
 	for (i = 0; i < 24; i++)
-		likely_g_energyHourly[i] = 0;
+		g_energyHourly[i] = 0;
 	g_invStatus.pvToday = 0;
 	likely_g_pvEnergyHoursSum = 0;
 	maybe_PvEnergyTodaySaved_Clear();
@@ -125,7 +125,7 @@ void Energy_ClearYears(void)
 	uint8_t buf[0x51] = {0};
 	unsigned int i;
 	for (i = 0; i < 20; i++)
-		likely_g_energyYearly[i] = 0;
+		g_energyYearly[i] = 0;
 	g_yearRecIdx = 0;
 	Eeprom_Write(buf, 0x13E, 0x51);
 	Eeprom_Write(buf, 0x13E + 0x4000, 0x51);
@@ -282,8 +282,8 @@ void EeRec10BE_Count(void)
 
 
 /* 0x23324 - log a new event record when any fault/alarm word changed since the last one */
-/* NO BIN MATCH, SAME EFFECT (likely_EventLog_CheckChange): same size; operand load order in the compare chain differs (same comparisons) */
-void likely_EventLog_CheckChange(void)
+/* NO BIN MATCH, SAME EFFECT (EventLog_CheckChange): same size; operand load order in the compare chain differs (same comparisons) */
+void EventLog_CheckChange(void)
 {
 	uint8_t err;
 	OSMutexPend(g_mtx3, 0, &err);
@@ -308,7 +308,7 @@ void likely_EventLog_CheckChange(void)
 		|| g_eventMask16A != g_invStatus.armFaults.w || g_bmsAlarmMask[0] != g_bms.alarms.w
 		|| g_bmsAlarmMask[1] != g_mbInfoRegs[0x3E] || g_bmsAlarmMask[2] != g_mbInfoRegs[0x3F]
 		|| g_bmsAlarmMask[3] != g_mbInfoRegs[0x40] || g_bmsAlarmMask[4] != g_mbInfoRegs[0x41]) {
-		if (likely_Event_ScanAll()) {
+		if (Event_ScanAll()) {
 			g_dspTripFlags[0] = g_invStatus.fault1.w;
 			g_dspTripFlags[1] = g_invStatus.fault2;
 			g_dspTripFlags[2] = g_invStatus.fault3;

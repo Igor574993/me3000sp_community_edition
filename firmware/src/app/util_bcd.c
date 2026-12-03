@@ -42,8 +42,8 @@ uint8_t BcdToBin2(uint8_t b)
 /* 0x1AF68 - save 7 bytes to EEPROM 0x57 */
 void Ee57_Save(void)
 {
-	Eeprom_Write(likely_g_lastDateStamp, 0x57, 7);
-	Eeprom_Write(likely_g_lastDateStamp, 0x57 + 0x4000, 7);
+	Eeprom_Write(g_lastDateStamp, 0x57, 7);
+	Eeprom_Write(g_lastDateStamp, 0x57 + 0x4000, 7);
 }
 
 /* 0x1AF88 - compare n bytes from the end; no return statement after the loop (r0 is then 0) */

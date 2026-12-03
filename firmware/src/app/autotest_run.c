@@ -25,17 +25,17 @@ void AutoTest_Run(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 	LCD_DrawText(0, 0, k_txtOk59S1, 0);
-	likely_AutotestCsv_EndLine();
-	likely_AutotestCsv_EndLine();
-	likely_AutotestCsv_EndLine();
-	likely_AutotestCsv_EndLine();
-	likely_AutotestCsv_EndLine();
-	likely_AutotestCsv_EndLine();
-	likely_AutotestCsv_EndLine();
-	likely_AutotestCsv_Model();
-	likely_AutotestCsv_Version();
-	likely_AutotestCsv_DateTime();
-	likely_AutotestCsv_Serial();
+	AutotestCsv_EndLine();
+	AutotestCsv_EndLine();
+	AutotestCsv_EndLine();
+	AutotestCsv_EndLine();
+	AutotestCsv_EndLine();
+	AutotestCsv_EndLine();
+	AutotestCsv_EndLine();
+	AutotestCsv_Model();
+	AutotestCsv_Version();
+	AutotestCsv_DateTime();
+	AutotestCsv_Serial();
 	r = DspParam_Read(0x30, g_autoTestDspParams);
 	if (r) {
 		r = DspParam_Read(0x30, g_autoTestDspParams);
@@ -67,26 +67,26 @@ void AutoTest_Run(void)
 	ILink_Exchange();
 	g_autoTestGridV = g_invStatus.gridV;
 	g_autoTestGridF = g_invStatus.gridFreq;
-	r = DspParam_Read(0x31, likely_g_autoTestVoltLimits);
+	r = DspParam_Read(0x31, g_autoTestVoltLimits);
 	if (r) {
 		AutoTest_RunKeys();
 		return;
 	}
-	r = DspParam_Read(0x32, likely_g_autoTestFreqLimits);
+	r = DspParam_Read(0x32, g_autoTestFreqLimits);
 	if (r) {
 		AutoTest_RunKeys();
 		return;
 	}
-	likely_g_at59S1Value = likely_g_autoTestVoltLimits[18] << 8 | likely_g_autoTestVoltLimits[19];
-	likely_g_at59S2Value = likely_g_autoTestVoltLimits[6] << 8 | likely_g_autoTestVoltLimits[7];
-	likely_g_at27S1Value = likely_g_autoTestVoltLimits[10] << 8 | likely_g_autoTestVoltLimits[11];
-	likely_g_at27S2Value = likely_g_autoTestVoltLimits[14] << 8 | likely_g_autoTestVoltLimits[15];
-	likely_g_at81oS1Value = likely_g_autoTestFreqLimits[2] << 8 | likely_g_autoTestFreqLimits[3];
-	likely_g_at81oS2Value = likely_g_autoTestFreqLimits[6] << 8 | likely_g_autoTestFreqLimits[7];
-	likely_g_at81oS2bValue = likely_g_autoTestFreqLimits[6] << 8 | likely_g_autoTestFreqLimits[7];
-	likely_g_at81uS1Value = likely_g_autoTestFreqLimits[10] << 8 | likely_g_autoTestFreqLimits[11];
-	likely_g_at81uS2Value = likely_g_autoTestFreqLimits[14] << 8 | likely_g_autoTestFreqLimits[15];
-	likely_g_at81uS2bValue = likely_g_autoTestFreqLimits[14] << 8 | likely_g_autoTestFreqLimits[15];
+	g_at59S1Value = g_autoTestVoltLimits[18] << 8 | g_autoTestVoltLimits[19];
+	g_at59S2Value = g_autoTestVoltLimits[6] << 8 | g_autoTestVoltLimits[7];
+	g_at27S1Value = g_autoTestVoltLimits[10] << 8 | g_autoTestVoltLimits[11];
+	g_at27S2Value = g_autoTestVoltLimits[14] << 8 | g_autoTestVoltLimits[15];
+	g_at81oS1Value = g_autoTestFreqLimits[2] << 8 | g_autoTestFreqLimits[3];
+	g_at81oS2Value = g_autoTestFreqLimits[6] << 8 | g_autoTestFreqLimits[7];
+	g_at81oS2bValue = g_autoTestFreqLimits[6] << 8 | g_autoTestFreqLimits[7];
+	g_at81uS1Value = g_autoTestFreqLimits[10] << 8 | g_autoTestFreqLimits[11];
+	g_at81uS2Value = g_autoTestFreqLimits[14] << 8 | g_autoTestFreqLimits[15];
+	g_at81uS2bValue = g_autoTestFreqLimits[14] << 8 | g_autoTestFreqLimits[15];
 	g_autoTestVoltStep = g_invStatus.gridV / 20;
 	g_autoTestFreqStep = 10;
 	g_autoTestTimer = 0;

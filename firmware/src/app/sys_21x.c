@@ -12,11 +12,11 @@ void AutoTest_DrawDfltRslt(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t r
 	uint8_t col;
 	col = 0;
 	col = LCD_DrawText(col, row, "DFLT:", 0);
-	likely_AutoTest_DrawVoltLine(col, row, dflt, dfmt);
+	AutoTest_DrawVoltLine(col, row, dflt, dfmt);
 	row++;
 	col = 0;
 	col = LCD_DrawText(col, row, "RSLT:", 0);
-	likely_AutoTest_DrawVoltLine(col, row, rslt, rfmt);
+	AutoTest_DrawVoltLine(col, row, rslt, rfmt);
 }
 
 /* 0x3DC8C - read event record idx (1-based, 6 bytes) */
@@ -28,16 +28,16 @@ void EventRec_Read(uint8_t idx, uint8_t *buf)
 }
 
 /* 0x21274: clone of AutoTest_DrawDfltRslt (tools/clonegen.py) */
-void likely_AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt)
+void AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt)
 {
 	uint8_t col;
 	col = 0;
 	col = LCD_DrawText(col, row, "DFLT:", 0);
-	likely_AutoTest_DrawFreqLine(col, row, dflt, dfmt);
+	AutoTest_DrawFreqLine(col, row, dflt, dfmt);
 	row++;
 	col = 0;
 	col = LCD_DrawText(col, row, "RSLT:", 0);
-	likely_AutoTest_DrawFreqLine(col, row, rslt, rfmt);
+	AutoTest_DrawFreqLine(col, row, rslt, rfmt);
 }
 
 /* 0x40EBC: clone of EventRec_Read (tools/clonegen.py) */

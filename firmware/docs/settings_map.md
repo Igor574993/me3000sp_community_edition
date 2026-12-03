@@ -2,7 +2,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | Menu_PeakShaveThresh | Peak Shaving Mode / Discharge Threshold | 0x64 | 0x9c4 | 0 | 0x29cd8 | [g_peakShave] | PeakShave_Apply | g_peakShave=[g_numEdit+0x8]; g_peakShave+0x2=[g_numEdit+0x8] |  |
 | Menu_BatCapacity | Battery Capacity | 1 | 0x3e7 | 0 |  | [g_batteryTypeSetting+0x2] | Bat_ApplyCapacity | g_batteryTypeSetting+0x2=[g_numEdit+0x8] |  |
-| Menu_BatDischargeDepth | Discharge Depth | 0 | 0x50 | 0 | EPS | [g_bms+0x14] | maybe_BatPctPair_Apply | g_batteryTypeSetting+0x14=[g_numEdit+0x8]; g_batteryTypeSetting+0x12=[g_numEdit+0x8] |  |
+| Menu_BatDischargeDepth | Discharge Depth | 0 | 0x50 | 0 | EPS | [g_bms+0x14] | BatPctPair_Apply | g_batteryTypeSetting+0x14=[g_numEdit+0x8]; g_batteryTypeSetting+0x12=[g_numEdit+0x8] |  |
 | Menu_BatMaxDischargeA | Max Discharge(A) | 0 | 0x1b58 | 2 |  | [g_batteryTypeSetting+0xE] | Bat_ApplyMaxDischargeA | g_batteryTypeSetting+0xE=[g_numEdit+0x8] |  |
 | Menu_BatOverVProt | Over(V)Protection | [g_batteryTypeSetting+0x6] | 0x251 | 1 |  | [g_batteryTypeSetting+0xA] | Bat_ApplyOverVProt | g_batteryTypeSetting+0xA=[g_numEdit+0x8] |  |
 | Menu_BatMaxChargeA | Max Charge(A) | 0 | 0x1964 | 2 |  | [g_batteryTypeSetting+0x8] | Bat_ApplyMaxChargeA | g_batteryTypeSetting+0x8=[g_numEdit+0x8] |  |
@@ -11,7 +11,7 @@
 | Menu_BatLowVProt | Low(V)Protection | 0x1a9 | -1 + [g_batteryTypeSetting+0xC] | 1 |  | [g_batteryTypeSetting+0x10] | Bat_ApplyLowVProt | g_batteryTypeSetting+0x10=[g_numEdit+0x8] |  |
 | Menu_BatEmptyV | Empty Discharged(V) | 0x109a | -1 + [g_batteryTypeSetting+0x18] | 2 |  | [g_batteryTypeSetting+0x16] | Bat_ApplyEmptyV | g_batteryTypeSetting+0x16=[g_numEdit+0x8] |  |
 | Menu_BatFullV | Full Charged(V) | 1 + [g_batteryTypeSetting+0x16] | 0x1702 | 2 |  | [g_batteryTypeSetting+0x18] | Bat_ApplyFullV | g_batteryTypeSetting+0x18=[g_numEdit+0x8] |  |
-| maybe_BatPctPair_Apply |  | [g_numEdit+0x8] |  |  |  | [g_numEdit+0x8] | BatDischargeDepth_Back | g_navSel=-1 + [g_navSel] |  |
+| BatPctPair_Apply |  | [g_numEdit+0x8] |  |  |  | [g_numEdit+0x8] | BatDischargeDepth_Back | g_navSel=-1 + [g_navSel] |  |
 | PeakShave_Apply |  |  |  |  |  | [g_peakShave+0x2] | Menu_Back | g_navSel=-1 + [g_navSel]; g_navScr=-1 + [g_navScr]; g_curScreen=[268456360 + 4*[g_navScr]] |  |
 | Menu_LogicInterface | Logic interface | 0 | 1 | 0 |  | 0 | LogicIf_Ok | g_logicIf=0x55; g_logicIf=0xaa | 0x003A/1 |
 | Menu_EpsModeCtrl | EPS Mode Control | 0 | 1 | 0 |  | 0 | EpsMode_Ok | g_epsMode=0xaa | 0x0035/1 |

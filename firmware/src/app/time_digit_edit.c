@@ -37,8 +37,8 @@
 		break; \
 	}
 
-/* NOT 1:1 (maybe_TimeDigitEdit_Key): 36 bytes: in 7 constant stores D[S] = c the value and base registers are swapped (movs r0,#c; ldr r1,=D ... strb r0,[r1,r2] instead of movs r1 / ldr r0 / strb r1,[r0,r2]); same value to the same element, each following path reloads its registers */
-void maybe_TimeDigitEdit_Key(void)
+/* NOT 1:1 (TimeDigitEdit_Key): 36 bytes: in 7 constant stores D[S] = c the value and base registers are swapped (movs r0,#c; ldr r1,=D ... strb r0,[r1,r2] instead of movs r1 / ldr r0 / strb r1,[r0,r2]); same value to the same element, each following path reloads its registers */
+void TimeDigitEdit_Key(void)
 {
 	if (S == 0 || S == 4 || S == 12 || S == 16) {
 		switch (g_key) {

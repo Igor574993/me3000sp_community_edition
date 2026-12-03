@@ -21,7 +21,7 @@ uint8_t WorkMode_Set(uint8_t mode)
 			Eeprom_Write(&g_touSchedule[i], (uint16_t)(0x1200 + i * 36) + 0x4000, 36);
 		}
 	} else if (mode == WORKMODE_TIMING) {
-		if (maybe_Timing_CheckWindows()) {
+		if (Timing_CheckWindows()) {
 			g_timingCfg[0].val = g_tmChgStart;
 			g_timingCfg[1].val = g_tmChgEnd;
 			g_timingCfg[2].val = g_tmChgPower;
