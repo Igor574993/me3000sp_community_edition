@@ -7,36 +7,36 @@
 #include "me3k/modbus.h"
 #include "me3k/inv_status.h"
 
-/* 0x1D26C - status icons at x 0 (blinking when both a and the meter are on) and x 0x45 */
-void Status_DrawIcons(uint8_t a, uint8_t b)
+/* 0x1D26C - status icons: RS485 / meter at x 0 (the two in turn when both are active), UART0 at x 0x45 */
+void Status_DrawIcons(uint8_t rs485, uint8_t uart0)
 {
 	uint8_t on = 0;
 	if (g_meterCtrl == SETTING_ON && !g_invStatus.armFaults.meterLost)
 		on = 1;
 	else
 		on = 0;
-	if (a && on)
+	if (rs485 && on)
 	{
 		if (g_iconBlink < 5)
 		{
-			LCD_Image32(0, 0, k_iconA);
+			LCD_Image32(0, 0, k_iconRs485);
 			g_iconBlink++;
 		}
 		else
-			LCD_Image32(0, 0, k_iconB);
+			LCD_Image32(0, 0, k_iconMeter);
 		if (g_iconBlink < 10)
 			g_iconBlink++;
 		else
 			g_iconBlink = 0;
 	}
-	else if (a)
-		LCD_Image32(0, 0, k_iconA);
+	else if (rs485)
+		LCD_Image32(0, 0, k_iconRs485);
 	else if (on)
-		LCD_Image32(0, 0, k_iconB);
+		LCD_Image32(0, 0, k_iconMeter);
 	else
 		LCD_Image32(0, 0, k_iconBlank);
-	if (b)
-		LCD_Image32(0x45, 0, k_iconC);
+	if (uart0)
+		LCD_Image32(0x45, 0, k_iconUart0);
 	else
 		LCD_Image32(0x45, 0, k_iconBlank);
 }

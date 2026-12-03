@@ -270,7 +270,7 @@ void Meter_PollStep(MeterCfg_t *cfg);
 typedef struct { uint16_t a[4]; uint16_t alarm[8]; } MbReg0239_t;
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
-/* uint16_t[88] test values for the Modbus info registers (FUN_00058c04) */
+/* uint16_t[88] test values for the Modbus info registers (maybe_TestValues_Load) */
 extern const uint16_t k_mbTestRegs[88];   /* 0x59E04 */
 /* Modbus CRC high-byte table (const, flash) */
 extern const uint8_t auchCRCHi[256];   /* 0x5A124 */
@@ -310,7 +310,7 @@ extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
  * (Meter_PollStep asks the meter), else RS485 is silent; EEPROM 0x1307, copy 0x5307 */
 extern uint8_t g_meterCtrl;   /* 0x2007C179 */
 extern int16_t g_meterPowerW;   /* 0x2007C17A power from the external meter, W (signed) */
-extern uint8_t g_unk_2007c17c;   /* 0x2007C17C */
+extern uint8_t g_unk_2007c17c;   /* 0x2007C17C only cleared (meter_ctrl.c), never set or read */
 /* meter type 0x55 / 0x5A */
 extern uint8_t g_meterType;   /* 0x2007C17D */
 /* set to 30 on a UART0 frame (status icon) */

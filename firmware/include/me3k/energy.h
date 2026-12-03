@@ -444,7 +444,7 @@ void Ratio_Calc(Ratio_t *r, RatioArgs_t q);
 extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
 /* an energy block is being saved */
 extern uint8_t g_energySaveBusy;   /* 0x1000001C */
-/* uint8_t set once g_unk_10000fb4 holds the counters of the last 15-minute log */
+/* uint8_t set once g_energyStatsAtStart holds the counters of the last 15-minute log */
 extern uint8_t g_energySnapValid;   /* 0x1000001D */
 /* work mode (EEPROM 0x3E): 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; must be 3
  * (Passive) for remote commands except 0x104/0x2201 */
@@ -548,13 +548,13 @@ extern uint8_t g_lowVoltDebounce;   /* 0x2007C1B0 */
 /* seconds at 99 % SOC during a forced charge */
 extern uint8_t g_fullSocSeconds;   /* 0x2007C1B1 */
 /* 0 while a time-of-use rule is active */
-extern uint8_t g_unk_2007c1b2;   /* 0x2007C1B2 */
+extern uint8_t g_touNoRule;   /* 0x2007C1B2 1: no time-of-use rule active, the self-use mode runs (EnergyMode_1) */
 /* last storage mode */
 extern uint8_t g_storageModePrev;   /* 0x2007C1B3 */
 extern uint8_t g_forceChargeReqNew;   /* 0x2007C1B8 */
 extern uint8_t g_forceChargeReqOld;   /* 0x2007C1B9 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 power offset sent to the DSPs, W (signed) */
-/* uint16_t[4] Set ForceChargeTime fields, EEPROM 0x2020.. (FUN_0004f8f8) */
+/* uint16_t[4] Set ForceChargeTime fields, EEPROM 0x2020.. (ForceChargeTime_Save) */
 extern uint16_t g_forceChargeTime[4];   /* 0x2007C234 */
 /* force charge start (BCD hhmm) */
 extern uint16_t g_forceChargeStart;   /* 0x2007C23C */

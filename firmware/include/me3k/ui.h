@@ -84,23 +84,23 @@ void Home_Draw(void);
 
 /* ---- src/app/info_200.c ---- */
 /* |f5a| in kW at (4, 2) */
-void Info_DrawKwAbsF5a(void);
+void Info_DrawPvPower(void);
 /* positive f5e in kW at (0x11, 5) */
-void Info_DrawKwPosF5e(void);
+void Info_DrawLoadPower(void);
 /* append the country name */
 void Info_AppendCountry(char *buf);
 /* "Enabled 5s" */
 void Info_DrawEnabled5s(char *buf);
 /* "ddd.d%" line */
-void Info_DrawPctLine(void);
+void Info_DrawEpsVoltage(void);
 /* "dd.dd" + 0x19 0x45 (Hz) from f1c */
-void Info_DrawHzF1c(void);
+void Info_DrawGridFreq(void);
 /* "dd.dd" + unit 0x12 from f20 */
-void Info_DrawF20(void);
+void Info_DrawGridCurrent(void);
 /* |f18| in kW at (0x11, 2) */
-void Info_DrawKwAbsF18(void);
+void Info_DrawGridPower(void);
 /* "ddd.d%" line from f1e */
-void Info_DrawPctF1e(void);
+void Info_DrawGridVoltage(void);
 
 /* ---- src/app/info_20b.c ---- */
 /* "dd.dd" from the 4 version characters (EEPROM 0x16) */
@@ -122,15 +122,15 @@ void Msg_SetDisabled(void);
 
 /* ---- src/app/info_lines.c ---- */
 /* |f5c| / 10 as "d.dd" + 2 unit glyphs at column 4, row 5 */
-void Info_DrawF5c(void);
+void Info_DrawInvPower(void);
 /* positive part of f50 */
-void Info_DrawF50Pos(void);
+void Info_DrawChargeCurrent(void);
 /* negative part of f50 */
-void Info_DrawF50Neg(void);
+void Info_DrawDischargeCurrent(void);
 /* temperature f36, "-dd" (limited to 99) and the degree sign */
-void Info_DrawTempF36(void);
+void Info_DrawBattTemp(void);
 /* "ddd.d%" (the line only with g_menuSel == 1) */
-void Info_DrawPctSel1(void);
+void Info_DrawBattVoltage(void);
 /* battery SOC "1dd" + '%' (0x49) */
 void Info_DrawSoc(void);
 
@@ -548,7 +548,7 @@ void Home_DrawStatus(void);
 
 /* ---- src/app/sys_1d1.c ---- */
 /* status icons at x 0 (blinking when both a and the meter are on) and x 0x45 */
-void Status_DrawIcons(uint8_t a, uint8_t b);
+void Status_DrawIcons(uint8_t rs485, uint8_t uart0);
 
 /* ---- src/app/sys_208.c ---- */
 void CountryStdVersion_Text(uint8_t *buf);
@@ -681,7 +681,7 @@ extern uint16_t g_keyRepeatCnt;   /* 0x10000008 */
 extern uint8_t g_pwdShown[4];   /* 0x1000001E */
 /* time-of-use editor option texts; option texts per field */
 extern const char *g_txtTouOptions[][10];   /* 0x10000560 */
-extern uint16_t g_unk_10001568;   /* 0x10001568 */
+extern uint16_t g_mbReg0216_EpsV;   /* 0x10001568 SOFAR_REG_EPSV EPS output voltage, 0.1 V */
 extern char g_wizText[30];   /* 0x100051E6 */
 extern int8_t g_touEditDigits[24];   /* 0x10005F44 time-of-use editor digits: hh mm hh mm pppp (charge), the same (discharge) */
 /* uint8_t selected line = index into g_menu */
@@ -781,7 +781,7 @@ extern const char *g_optLockEnable[][2];   /* 0x2007C918 */
 extern const char *g_optResetFlag[][2];   /* 0x2007C968 */
 /* const char *[lang][2] option texts */
 extern const char *g_optLockFlagClear[][2];   /* 0x2007C9B8 */
-extern const char *g_unk_2007ca08[][10];   /* 0x2007CA08 texts [n][language]: [2] System Information, [3] / [4] peak shaving; the first entries are also read as [n][2] pairs (CT direction options) */
+extern const char *g_txtMisc[][10];   /* 0x2007CA08 texts [n][language]: [2] System Information, [3] / [4] peak shaving; the first entries are also read as [n][2] pairs (CT direction options) */
 /* const char *[5][10]: Enter Setting, Event List, System Information, Software Update, Energy
  * Statistic */
 extern const char *g_txtMainMenu[][10];   /* 0x2007CAD0 */
@@ -875,7 +875,7 @@ extern const char *g_txtEps[][10];   /* 0x2007DB38 EPS texts ("Set EPS Changeove
 extern const char *g_txtSuccess[];   /* 0x2007DCC8 */
 /* "Input Password!" */
 extern const char *g_txtInputPassword[];   /* 0x2007DCF0 */
-extern const char *g_unk_2007dd18[];   /* 0x2007DD18 */
+extern const char *g_txtPwdIncorrect[];   /* 0x2007DD18 "Incorrect, Try Again!" */
 /* "Fail"; " Input Password! " */
 extern const char *g_txtFail[];   /* 0x2007DD40 */
 /* "Success" */
@@ -883,14 +883,14 @@ extern const char *g_txtSuccess2[];   /* 0x2007DD68 */
 extern const char *g_txtSetDisable[][10];   /* 0x2007DDB8 "Set Disable!", "Battery Paras set complete!" [n][language] */
 /* "Leading" / "Lagging" */
 extern const char *g_txtLeadLag[][10];   /* 0x2007DE08 */
-extern const char *g_unk_2007de58[];   /* 0x2007DE58 */
-extern const char *g_unk_2007de80[];   /* 0x2007DE80 */
-extern const char *g_unk_2007dea8[];   /* 0x2007DEA8 */
-extern const char *g_unk_2007ded0[];   /* 0x2007DED0 */
-extern const char *g_unk_2007def8[];   /* 0x2007DEF8 */
-extern const char *g_unk_2007df48[];   /* 0x2007DF48 */
-extern const char *g_unk_2007df70[];   /* 0x2007DF70 */
-extern const char *g_unk_2007df98[];   /* 0x2007DF98 */
+extern const char *g_txtInfoEpsV[];   /* 0x2007DE58 "EPS(V):" */
+extern const char *g_txtInfoGridV[];   /* 0x2007DE80 "Grid(V):" */
+extern const char *g_txtInfoGridI[];   /* 0x2007DEA8 "Grid(A):" */
+extern const char *g_txtInfoGridFreq[];   /* 0x2007DED0 "Frequency:" */
+extern const char *g_txtInfoBattV[];   /* 0x2007DEF8 "Batt(V):" */
+extern const char *g_txtInfoChargeI[];   /* 0x2007DF48 "Batt Chrg Cur:" */
+extern const char *g_txtInfoDischargeI[];   /* 0x2007DF70 "Batt DisChrg Cur:" */
+extern const char *g_txtInfoBattTemp[];   /* 0x2007DF98 "Batt Temp:" */
 extern const char *g_txtStatusMsgs[][10];   /* 0x2007DFC0 status line: [0] "None", [1] "Communicate Fail", ... [n][language] */
 /* "Enabled" / "Disabled" */
 extern const char *g_txtEnabled[][10];   /* 0x2007E010 */

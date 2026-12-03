@@ -155,9 +155,9 @@ extern uint8_t g_productSN[];   /* 0x10000EB8 product serial number, 14 characte
  * 0x71 */
 extern uint16_t g_countryUnlockMin;   /* 0x2007C0D8 */
 extern uint8_t g_userPassword[4];   /* 0x2007C0DB user password, 4 digits, EEPROM 0x23 (+0x4023) */
-/* 4 digits for access level 2, set at start-up by FUN_00034674 */
+/* 4 digits for access level 2, set at start-up by Settings_LoadAll */
 extern uint8_t g_password2[4];   /* 0x2007C0DF */
-/* 4 digits for access level 3, set at start-up by FUN_00034674 */
+/* 4 digits for access level 3, set at start-up by Settings_LoadAll */
 extern uint8_t g_password3[4];   /* 0x2007C0E3 */
 /* uint8_t country / grid standard, EEPROM 0x28 (+0x4028) */
 extern uint8_t g_countryCode;   /* 0x2007C0E7 */

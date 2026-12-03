@@ -331,7 +331,7 @@ void BmsCan_RxType6(BmsCanMsg_t m)
 			g_pylonNameSeen = 1;
 			g_batTypeRequested = BATTYPE_PYLON;
 		}
-		g_unk_10000425 = 1;
+		g_rx359Seen = 1;
 		break;
 	case 0x71C:
 		g_batTypeChangeReq = 1;
@@ -344,12 +344,12 @@ void BmsCan_RxType6(BmsCanMsg_t m)
 			g_batTypeRequested = BATTYPE_PYLON;
 			break;
 		} else if (m.d0[0] == 'A' && m.d0[1] == 'M') {
-			if (g_unk_10000425) {
+			if (g_rx359Seen) {
 				g_batTypeChangeReq = 1;
 				g_batTypeRequested = BATTYPE_AMASS;
-				g_unk_10000401 = 1;
+				g_batCanWakeAmass = 1;
 				g_pylonNameSeen = 0;
-				g_unk_10000425 = 0;
+				g_rx359Seen = 0;
 			} else {
 				g_batTypeChangeReq = 1;
 				g_batTypeRequested = BATTYPE_GENERAL;
@@ -358,7 +358,7 @@ void BmsCan_RxType6(BmsCanMsg_t m)
 			g_batTypeChangeReq = 1;
 			g_batTypeRequested = BATTYPE_AMASS;
 			g_batUpgradeAvail = 1;
-			g_unk_10000401 = 1;
+			g_batCanWakeAmass = 1;
 			g_pylonNameSeen = 0;
 		} else {
 			g_batTypeChangeReq = 1;

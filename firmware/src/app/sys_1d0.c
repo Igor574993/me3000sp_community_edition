@@ -14,7 +14,7 @@ void LCD_PctLine(void)
 {
 	uint32_t v = g_invStatus.battCycles;
 	BinToBcd16(g_bcdScratch, &v);
-	LCD_DrawText(0, g_msgRow, g_unk_2007df20[g_language], 0);
+	LCD_DrawText(0, g_msgRow, g_txtInfoBattCycles[g_language], 0);
 	LCD_PutGlyph(0x15, g_msgRow, (unsigned)g_bcdScratch[1] >> 4);
 	LCD_PutGlyph(0x16, g_msgRow, g_bcdScratch[1] & 0xF);
 	LCD_PutGlyph(0x17, g_msgRow, (unsigned)g_bcdScratch[0] >> 4);

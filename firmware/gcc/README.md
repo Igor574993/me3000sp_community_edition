@@ -83,7 +83,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 | `emucompare.py IMAGE` | original and rebuilt image in the emulator with the same keys: screens after every key, LEDs, UART / DSP / CAN traffic, EEPROM, SD card |
 | `equivimg.py ELF [FUNC] --jobs 4` | function by function: original code vs GCC code on fuzzed inputs (calls by name, memory, peripherals, return value); status in `EQUIVIMG_STATUS.md` |
 | `flashcheck.py` | pre-flash: image size <= original, vector table by handler name, assembly port instruction bytes, islands, **optimiser check** (-O0 vs -Og per function: lost calls / global references / loops), trap instructions, functions running off their end, size table |
-| `uninitcheck.py` | scalar locals that can be read before they are written (GCC drops such code without a warning: `-Wuninitialized` did not report the LCD_Icon640CE case); reviewed cases in `config/uninit_reviewed.txt` |
+| `uninitcheck.py` | scalar locals that can be read before they are written (GCC drops such code without a warning: `-Wuninitialized` did not report the LCD_IconArrowLeft case); reviewed cases in `config/uninit_reviewed.txt` |
 | `protomismatch.py` | declarations that do not match the definition in another file, by the compiler's own type system (LTO link, diagnostics only); DANGER = a wider value passes through a narrower type |
 | `iocompare.py IMAGE [--sd --keys ...]` | both images in the emulator: every hardware register write (clock, pins, UART, timers, CAN, SSP, watchdog, NVIC enables and priorities, SCB) and every DSP link frame, compared per register |
 | `stackcheck.py` | static stack depth per task (pessimistic for function pointers) |

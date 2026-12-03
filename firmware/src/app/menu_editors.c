@@ -6,7 +6,7 @@
 #include "me3k/ui.h"
 #include "me3k/events.h"
 #include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(const char *, g_unk_2007ca08Pairs[][2], g_unk_2007ca08);   /* the table as [n][2] pairs */
+ME3K_AS_BUILT_DATA(const char *, g_txtMiscPairs[][2], g_txtMisc);   /* the table as [n][2] pairs */
 
 MENU_OPTION_SCREEN(Menu_AntiRefluxCtrl, AntiReflux_ApplyEnable, g_optLimitBit, g_antiRefluxEn ? 1 : 0, g_txtAntiRefluxCtrl)
 MENU_EDIT_SCREEN(Menu_RefluxPower, AntiReflux_ApplyPower, "W", 0, 3100, g_antiRefluxPower, g_txtRefluxPower)
@@ -180,7 +180,7 @@ void Menu_CtDirection(void)
 	g_numEdit.max = 1;
 	g_numEdit.col = 8;
 	g_numEdit.row = 8;
-	g_numEdit.options = (const char *)g_unk_2007ca08Pairs[g_language > 1 ? 1 : g_language];
+	g_numEdit.options = (const char *)g_txtMiscPairs[g_language > 1 ? 1 : g_language];
 	g_numEdit.apply = CtDir_Apply;
 	g_numEdit.value = g_ctDirection;
 	LCD_Clear();

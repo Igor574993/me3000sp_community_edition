@@ -218,6 +218,6 @@ void BmsCan_RxType0(BmsCanMsg_t m)
 	}
 	if (!bad) {
 		g_bmsCommLost = 0;
-		g_unk_2007c151 = 1;
+		g_bmsType0Answered = 1;
 	}
 }

@@ -74,19 +74,19 @@ void likely_BatCan_PollStep(void)
 	uint8_t i = 0;
 	uint8_t k = 0;
 
-	if ((g_unk_1000042a || g_unk_10000400 || g_unk_10000401) && g_unk_2007c151 == 1) {
+	if ((g_batCanWakeOther2 || g_batCanWakeOther1 || g_batCanWakeAmass) && g_bmsType0Answered == 1) {
 		for (i = 0; i < 3; i++)
 			for (j = 1; j <= 3; j++) {
 				likely_BatCan_Send606(j);
 				OSTimeDly(5);
 			}
-		if (g_unk_1000042a)
-			g_unk_1000042a = 0;
-		if (g_unk_10000400)
-			g_unk_10000400 = 0;
-		if (g_unk_10000401)
-			g_unk_10000401 = 0;
-		g_unk_2007c151 = 0;
+		if (g_batCanWakeOther2)
+			g_batCanWakeOther2 = 0;
+		if (g_batCanWakeOther1)
+			g_batCanWakeOther1 = 0;
+		if (g_batCanWakeAmass)
+			g_batCanWakeAmass = 0;
+		g_bmsType0Answered = 0;
 		return;
 	} else {
 		g_batCanPollCnt++;
@@ -117,15 +117,15 @@ void likely_BatCan_PollStep(void)
 				return;
 			}
 			likely_BatCan_SendBurst(g_batCanModule, g_batCanSubIdx, g_batCanReqId);
-			if (g_unk_1000041a == 0xFFFF || g_unk_1000041c == 0x7FFF) {
+			if (g_batCanRx605Mask == 0xFFFF || g_batCanRx705Mask == 0x7FFF) {
 				g_batCanPollIdx++;
 				if (g_batCanSubIdx == 4)
 					g_batCanPollGroup++;
-				g_unk_1000041c = g_unk_1000041a = 0;
+				g_batCanRx705Mask = g_batCanRx605Mask = 0;
 			} else {
-				g_unk_1000042c++;
-				if (g_unk_1000042c >= 3)
-					g_batCanPollIdx = g_unk_1000042c = 0;
+				g_batCanRetries++;
+				if (g_batCanRetries >= 3)
+					g_batCanPollIdx = g_batCanRetries = 0;
 			}
 		}
 	}

@@ -321,7 +321,7 @@ void Bat_ApplySettings(void)
 void Menu_BatteryParam_Ok(void)
 {
 	uint8_t i;
-	g_unk_2007c21f = 0;
+	g_batTypeApplied = 0;
 	MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
 	if (g_oemTrina == 1) {
 		if (g_menuSel == 0)

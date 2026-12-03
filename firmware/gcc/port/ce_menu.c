@@ -1808,7 +1808,7 @@ static uint8_t CE_Force_Find(void)
 	uint16_t soc = STAT_U16(0x58), volt = STAT_U16(0x56);
 	char *p = s_reasonLine;
 
-	if (g_bms.type != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == WORKMODE_TIME_OF_USE && g_unk_2007c1b2 == 0))
+	if (g_bms.type != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == WORKMODE_TIME_OF_USE && g_touNoRule == 0))
 		return 0;
 	if (*(volatile uint16_t *)&maybe_g_forceChargeState[1])
 	{
@@ -1851,7 +1851,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	uint16_t soc = STAT_U16(0x58);           /* the SOC Sofar's rules use */
 	uint16_t depth = BMS_U16(0x14);          /* Discharge Depth (on-grid), % */
 	uint8_t chg = cmd == DSPCMD_CHARGE || (gridChg && chgW);                  /* charging is asked for */
-	uint8_t touHold = mode == WORKMODE_TIME_OF_USE && g_unk_2007c1b2 == 0;           /* a time-of-use rule is active */
+	uint8_t touHold = mode == WORKMODE_TIME_OF_USE && g_touNoRule == 0;           /* a time-of-use rule is active */
 	uint16_t limChg = 1, limDis = 1;
 	uint32_t now = OSTime;
 	uint8_t lim = (uint8_t)CE_Reason_Limits(&limChg, &limDis);

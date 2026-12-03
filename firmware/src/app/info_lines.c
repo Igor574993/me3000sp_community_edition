@@ -10,8 +10,8 @@
 
 #define HI(x) ((x) & 0xF0) >> 4
 
-/* 0x1F718 - |f5c| / 10 as "d.dd" + 2 unit glyphs at column 4, row 5 */
-void Info_DrawF5c(void)
+/* 0x1F718 - inverter power (|invPower| / 10) as "d.dd" kW at column 4, row 5 */
+void Info_DrawInvPower(void)
 {
 	uint16_t v;
 	uint8_t col, row;
@@ -46,34 +46,34 @@ void Info_DrawF5c(void)
 	LCD_PutGlyph(0x19, g_msgRow, 0x12); \
 	g_msgRow++;
 
-/* 0x1F7C4 - positive part of f50 */
-void Info_DrawF50Pos(void)
+/* 0x1F7C4 - "Batt Chrg Cur:" line: the positive part of battI */
+void Info_DrawChargeCurrent(void)
 {
 	uint16_t v;
 	if (g_invStatus.battI < 0)
 		v = 0;
 	else
 		v = g_invStatus.battI;
-#define TEXT g_unk_2007df48
+#define TEXT g_txtInfoChargeI
 	LINE_DD_DD(v)
 #undef TEXT
 }
 
-/* 0x1F894 - negative part of f50 */
-void Info_DrawF50Neg(void)
+/* 0x1F894 - "Batt DisChrg Cur:" line: the negative part of battI */
+void Info_DrawDischargeCurrent(void)
 {
 	uint16_t v;
 	if (g_invStatus.battI < 0)
 		v = -g_invStatus.battI;
 	else
 		v = 0;
-#define TEXT g_unk_2007df70
+#define TEXT g_txtInfoDischargeI
 	LINE_DD_DD(v)
 #undef TEXT
 }
 
-/* 0x1F9E4 - temperature f36, "-dd" (limited to 99) and the degree sign */
-void Info_DrawTempF36(void)
+/* 0x1F9E4 - "Batt Temp:" line: battTempC, "-dd" (limited to 99) and the degree sign */
+void Info_DrawBattTemp(void)
 {
 	uint16_t v;
 	if (g_invStatus.battTempC < 0)
@@ -83,7 +83,7 @@ void Info_DrawTempF36(void)
 	if (v > 99)
 		v = 99;
 	BinToBcd16(g_bcdScratch, &v);
-	LCD_DrawText(0, g_msgRow, g_unk_2007df98[g_language], 0);
+	LCD_DrawText(0, g_msgRow, g_txtInfoBattTemp[g_language], 0);
 	if (g_invStatus.battTempC < 0)
 		LCD_PutGlyph(0x15, g_msgRow, 0x0B);
 	LCD_PutGlyph(0x16, g_msgRow, HI(g_bcdScratch[0]));
@@ -92,11 +92,11 @@ void Info_DrawTempF36(void)
 	g_msgRow++;
 }
 
-/* 0x1FA98 - "ddd.d%" (the line only with g_menuSel == 1) */
-void Info_DrawPctSel1(void)
+/* 0x1FA98 - "Batt(V):" line, ddd.d V (only with g_menuSel == 1) */
+void Info_DrawBattVoltage(void)
 {
 	BinToBcd16(g_bcdScratch, &g_invStatus.battV);
-	LCD_DrawText(0, g_msgRow, g_unk_2007def8[g_language], 0);
+	LCD_DrawText(0, g_msgRow, g_txtInfoBattV[g_language], 0);
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
 	LCD_PutGlyph(0x15, g_msgRow, g_bcdScratch[1] & 0xF);

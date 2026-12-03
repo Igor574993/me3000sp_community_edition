@@ -1,5 +1,5 @@
 """Find scalar locals that can be read before they are written (undefined behaviour that GCC
-uses to drop code without any warning, e.g. the table read of LCD_Icon640CE).
+uses to drop code without any warning, e.g. the table read of LCD_IconArrowLeft).
 
 Every source is compiled with -ftrivial-auto-var-init=zero and -fdump-tree-ssa (the first dump
 in SSA form, before any folding). There every scalar local without an initialiser starts as

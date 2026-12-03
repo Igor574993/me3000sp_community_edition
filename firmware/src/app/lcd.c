@@ -265,48 +265,48 @@ void LCD_Image24(uint8_t x, uint8_t y, const uint8_t *img)
 	}
 }
 
-void LCD_Icon63E33(uint8_t x, uint8_t y)
+void LCD_IconGrid(uint8_t x, uint8_t y)
 {
 	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 37; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
 		for (j = 0; j < 1; j++) {
-			a = g_icon_63E33[i * 3 + j * 3];
-			b = g_icon_63E33[i * 3 + j * 3 + 1];
-			c = g_icon_63E33[i * 3 + j * 3 + 2];
+			a = k_iconGrid[i * 3 + j * 3];
+			b = k_iconGrid[i * 3 + j * 3 + 1];
+			c = k_iconGrid[i * 3 + j * 3 + 2];
 			LCD_Put24(a, b, c);
 		}
 		y++;
 	}
 }
 
-void LCD_Icon6416C(uint8_t x, uint8_t y)
+void LCD_IconInverter(uint8_t x, uint8_t y)
 {
 	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 78; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
 		for (j = 0; j < 2; j++) {
-			a = g_icon_6416C[i * 6 + j * 3];
-			b = g_icon_6416C[i * 6 + j * 3 + 1];
-			c = g_icon_6416C[i * 6 + j * 3 + 2];
+			a = k_iconInverter[i * 6 + j * 3];
+			b = k_iconInverter[i * 6 + j * 3 + 1];
+			c = k_iconInverter[i * 6 + j * 3 + 2];
 			LCD_Put24(a, b, c);
 		}
 		y++;
 	}
 }
 
-void LCD_Icon640F4(uint8_t x, uint8_t y)
+void LCD_IconLoad(uint8_t x, uint8_t y)
 {
 	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 40; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
 		for (j = 0; j < 1; j++) {
-			a = g_icon_640F4[i * 3 + j * 3];
-			b = g_icon_640F4[i * 3 + j * 3 + 1];
-			c = g_icon_640F4[i * 3 + j * 3 + 2];
+			a = k_iconLoad[i * 3 + j * 3];
+			b = k_iconLoad[i * 3 + j * 3 + 1];
+			c = k_iconLoad[i * 3 + j * 3 + 2];
 			LCD_Put24(a, b, c);
 		}
 		y++;
@@ -397,16 +397,16 @@ void LCD_Image32(uint8_t x, uint8_t y, const uint8_t *img)
 	}
 }
 
-void LCD_Icon63F86(uint8_t x, uint8_t y)
+void LCD_IconPv(uint8_t x, uint8_t y)
 {
 	uint8_t i, j, a, b, c;
 
 	for (i = 0; i < 28; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
 		for (j = 0; j < 1; j++) {
-			a = g_icon_63F86[i * 3 + j * 3];
-			b = g_icon_63F86[i * 3 + j * 3 + 1];
-			c = g_icon_63F86[i * 3 + j * 3 + 2];
+			a = k_iconPv[i * 3 + j * 3];
+			b = k_iconPv[i * 3 + j * 3 + 1];
+			c = k_iconPv[i * 3 + j * 3 + 2];
 			LCD_Put24(a, b, c);
 		}
 		y++;
@@ -414,7 +414,7 @@ void LCD_Icon63F86(uint8_t x, uint8_t y)
 }
 
 /* 8x7 icon, blank when on != 1. j is never set: the inner loop was removed but its index kept */
-void LCD_Icon640CE(uint8_t x, uint8_t y, uint8_t on)
+void LCD_IconArrowLeft(uint8_t x, uint8_t y, uint8_t on)
 {
 	uint8_t i, j, d;
 
@@ -427,7 +427,7 @@ void LCD_Icon640CE(uint8_t x, uint8_t y, uint8_t on)
 	for (i = 0; i < 7; i++) {
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
 		if (on == 1)
-			d = g_icon_640CE[i * 1 + j];
+			d = k_iconArrowLeft[i * 1 + j];
 		else
 			d = 0;
 		LCD_Put8(d);
@@ -435,7 +435,7 @@ void LCD_Icon640CE(uint8_t x, uint8_t y, uint8_t on)
 	}
 }
 
-void LCD_Icon640D5(uint8_t x, uint8_t y, uint8_t on)
+void LCD_IconArrowRight(uint8_t x, uint8_t y, uint8_t on)
 {
 	uint8_t i, j, d;
 
@@ -443,7 +443,7 @@ void LCD_Icon640D5(uint8_t x, uint8_t y, uint8_t on)
 		LCD_WINDOW(x, 0x4F, y, 0x9F);
 		for (j = 0; j < 1; j++) {
 			if (on == 1)
-				d = g_icon_640D5[i + j];
+				d = k_iconArrowRight[i + j];
 			else
 				d = 0;
 			LCD_Put8(d);

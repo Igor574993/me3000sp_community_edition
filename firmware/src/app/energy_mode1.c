@@ -17,21 +17,21 @@ void EnergyMode_1(void)
 	int p;
 	p = Tou_ActivePower_bcd8(0, *(BcdTime_t *)g_clockBcd, g_invStatus.soc);
 	if (p < 0) {
-		if (g_unk_2007c1b2 == 1) {
+		if (g_touNoRule == 1) {
 			EnergyMode_0();
 		} else {
-			g_unk_2007c1b2 = 1;
+			g_touNoRule = 1;
 			g_sysFlags.b2.forcedCharge = 0;
 			g_sysFlags.b2.dischargeBlocked = 0;
 			g_dspPowerOffsetW = 0;
 		}
 	} else if (p == 0) {
-		g_unk_2007c1b2 = 0;
+		g_touNoRule = 0;
 		g_sysFlags.b2.forcedCharge = 0;
 		g_sysFlags.b2.dischargeBlocked = 1;
 		g_dspPowerOffsetW = 0;
 	} else {
-		g_unk_2007c1b2 = 0;
+		g_touNoRule = 0;
 		g_sysFlags.b2.forcedCharge = 1;
 		g_sysFlags.b2.dischargeBlocked = 1;
 		g_dspDischargePowerW = 0;

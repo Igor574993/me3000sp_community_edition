@@ -31,9 +31,9 @@ void LCD_Put32(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
 void LCD_TextSel(uint8_t col, uint8_t row, const char *s, uint8_t sel);
 /* 24-pixel wide image, 41 rows */
 void LCD_Image24(uint8_t x, uint8_t y, const uint8_t *img);
-void LCD_Icon63E33(uint8_t x, uint8_t y);
-void LCD_Icon6416C(uint8_t x, uint8_t y);
-void LCD_Icon640F4(uint8_t x, uint8_t y);
+void LCD_IconGrid(uint8_t x, uint8_t y);
+void LCD_IconInverter(uint8_t x, uint8_t y);
+void LCD_IconLoad(uint8_t x, uint8_t y);
 /* 56-pixel solid line, 1 row */
 void LCD_Bar56(uint8_t x, uint8_t y);
 /* 8x16 bitmap g_glyph16[idx] at text column/row */
@@ -42,10 +42,10 @@ void LCD_PutCharInv(uint8_t col, uint8_t row, uint8_t ch);
 void LCD_PutGlyphInv(uint8_t col, uint8_t row, uint8_t idx);
 /* 32-pixel wide image, 15 rows */
 void LCD_Image32(uint8_t x, uint8_t y, const uint8_t *img);
-void LCD_Icon63F86(uint8_t x, uint8_t y);
+void LCD_IconPv(uint8_t x, uint8_t y);
 /* 8x7 icon, blank when on != 1. */
-void LCD_Icon640CE(uint8_t x, uint8_t y, uint8_t on);
-void LCD_Icon640D5(uint8_t x, uint8_t y, uint8_t on);
+void LCD_IconArrowLeft(uint8_t x, uint8_t y, uint8_t on);
+void LCD_IconArrowRight(uint8_t x, uint8_t y, uint8_t on);
 void LCD_Put8Inv(uint8_t b);
 /* whole screen: rows alternate data bytes a and b (80 bytes = 240 pixels per row) */
 void LCD_Fill(uint8_t a, uint8_t b);
@@ -102,25 +102,25 @@ extern const uint8_t k_batLevelIcon3[];   /* 0x63D3D */
 /* 24-px battery level icon */
 extern const uint8_t k_batLevelIcon4[];   /* 0x63DB8 */
 /* icon 24x37; 37 rows x 24 px */
-extern const uint8_t g_icon_63E33[];   /* 0x63E33 */
+extern const uint8_t k_iconGrid[];   /* 0x63E33 home screen: power pylon, 24x37 */
 /* icon 24x28; 28 rows x 24 px */
-extern const uint8_t g_icon_63F86[];   /* 0x63F86 */
+extern const uint8_t k_iconPv[];   /* 0x63F86 home screen: solar panel, 24x28 */
 /* 32-px status icon */
-extern const uint8_t k_iconC[];   /* 0x63FDA */
+extern const uint8_t k_iconUart0[];   /* 0x63FDA status line: UART0 activity, 32x15 */
 /* 32-px status icon */
-extern const uint8_t k_iconA[];   /* 0x64016 */
+extern const uint8_t k_iconRs485[];   /* 0x64016 status line: RS485 activity, 32x15 */
 /* 32-px status icon */
-extern const uint8_t k_iconB[];   /* 0x64052 */
+extern const uint8_t k_iconMeter[];   /* 0x64052 status line: external meter on and answering, 32x15 */
 /* 32-px status icon (blank) */
 extern const uint8_t k_iconBlank[];   /* 0x64092 */
 /* icon 8x7; 7 rows x 8 px */
-extern const uint8_t g_icon_640CE[];   /* 0x640CE */
+extern const uint8_t k_iconArrowLeft[];   /* 0x640CE home screen: power flow arrow '<', 8x7 */
 /* icon 8x7; 7 rows x 8 px */
-extern const uint8_t g_icon_640D5[];   /* 0x640D5 */
+extern const uint8_t k_iconArrowRight[];   /* 0x640D5 home screen: power flow arrow '>', 8x7 */
 /* icon 24x40; 40 rows x 24 px */
-extern const uint8_t g_icon_640F4[];   /* 0x640F4 */
+extern const uint8_t k_iconLoad[];   /* 0x640F4 home screen: light bulb, 24x40 */
 /* icon 48x78; 78 rows x 48 px */
-extern const uint8_t g_icon_6416C[];   /* 0x6416C */
+extern const uint8_t k_iconInverter[];   /* 0x6416C home screen: the inverter, 48x78 */
 /* LCD panel variant, read from pin P0.6 at start-up: 0 = column offset 0, 1 = column offset 24 and
  * other contrast settings; Modbus register 0x1264; the screen detected at start-up
  * (src/nxp/gpio_init.c) */

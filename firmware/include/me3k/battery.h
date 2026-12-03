@@ -302,8 +302,8 @@ extern const CanTestFrame_t g_canTestFrame[1];   /* 0x6333C the CAN self-test fr
 extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];   /* 0x6336C the poll frames per battery type */
 /* passes without a valid BMS reply; fault at the threshold (60, or 10 for types 2/6) */
 extern uint8_t g_bmsFailCnt;   /* 0x100003FF */
-extern uint8_t g_unk_10000400;   /* 0x10000400 */
-extern uint8_t g_unk_10000401;   /* 0x10000401 */
+extern uint8_t g_batCanWakeOther1;   /* 0x10000400 another reason to send the 0x606 frames; never set in V3.60 */
+extern uint8_t g_batCanWakeAmass;   /* 0x10000401 an Amass battery was recognised: send the 0x606 frames to modules 1..3 */
 /* set at the end of Uart2_Setup */
 extern uint8_t g_uart2Ready;   /* 0x10000404 */
 /* set when 0x35E "PYLON" seen (suppresses 0x35A -> type 4) */
@@ -321,8 +321,8 @@ extern uint8_t g_batCanSubIdx;   /* 0x10000414 */
 extern uint16_t g_batCanReqId;   /* 0x10000416 */
 /* battery module being polled on CAN */
 extern uint8_t g_batCanModule;   /* 0x10000418 */
-extern uint16_t g_unk_1000041a;   /* 0x1000041A */
-extern uint16_t g_unk_1000041c;   /* 0x1000041C */
+extern uint16_t g_batCanRx605Mask;   /* 0x1000041A Sofar cluster CAN: one bit per frame 0x670..0x6D1 received for the 0x605 request */
+extern uint16_t g_batCanRx705Mask;   /* 0x1000041C the same for the frames 0x770..0x7C0 of the 0x705 request */
 /* likely: set for GTX ("GT") batteries (Update(BAT) menu) */
 extern uint8_t g_batUpgradeAvail;   /* 0x1000041E */
 /* BMS update running */
@@ -334,22 +334,22 @@ extern uint8_t g_bmsType3Mode;   /* 0x10000423 */
 extern uint16_t g_batCanPollCnt;   /* 0x10000426 */
 /* CAN poll index */
 extern uint16_t g_batCanPollIdx;   /* 0x10000428 */
-extern uint8_t g_unk_1000042a;   /* 0x1000042A */
+extern uint8_t g_batCanWakeOther2;   /* 0x1000042A another reason to send the 0x606 frames; never set in V3.60 */
 /* CAN poll group */
 extern uint8_t g_batCanPollGroup;   /* 0x1000042B */
-extern uint8_t g_unk_1000042c;   /* 0x1000042C */
+extern uint8_t g_batCanRetries;   /* 0x1000042C Sofar cluster CAN: requests repeated for the same block (3: start again) */
 /* second flag set for the BMS events (Event_Raise) */
 extern uint16_t g_bmsAlarmMask[5];   /* 0x100015EC */
 extern BatUpgStatus_t g_batUpgStatus;   /* 0x10005462 BMS updater status words */
 extern BatUpgState_t g_batUpgState;   /* 0x10005474 BMS firmware updater state */
 /* likely: cleared by every valid Pylontech reply */
 extern uint8_t g_bmsCommLost;   /* 0x2007C150 */
-extern uint8_t g_unk_2007c151;   /* 0x2007C151 */
+extern uint8_t g_bmsType0Answered;   /* 0x2007C151 a valid type 0 (Sofar) BMS frame was received: the 0x606 frames may be sent */
 /* minutes left before g_bms.x1a is cleared (set to 10 by BMS type 0 / 4 frames) */
 extern uint8_t g_bmsType0Hold;   /* 0x2007C15E */
 /* BMS CAN frame counter (> 10 -> restart CAN2); frames this second */
 extern uint8_t g_bmsCanFrameCnt;   /* 0x2007C162 */
-/* set once the BMS CAN (CAN2) has been started (FUN_0001b104(LPC_CAN2, 0, 1)) */
+/* set once the BMS CAN (CAN2) has been started (CAN_IRQCmd(LPC_CAN2, 0, 1)) */
 extern uint8_t g_canStarted;   /* 0x2007C163 */
 /* 0..7: even = 0x42, odd = 0x92, battery = step >> 1 (max 4 modules) */
 extern uint8_t g_pylonPollStep;   /* 0x2007C1BA */

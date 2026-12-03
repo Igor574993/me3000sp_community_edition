@@ -68,7 +68,7 @@ uint8_t BatSet_SendToDsp(void)
 		g_stateFlags.b2.f2 = 0;
 		Uart2_Setup();
 		BmsCan_Init();
-		g_unk_2007c21f = 1;
+		g_batTypeApplied = 1;
 	}
 	return r;
 }

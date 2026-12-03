@@ -109,19 +109,19 @@ g_bms.alarms.a6 = m.d0[1] & 1;
 			g_batTypeRequested = BATTYPE_PYLON;
 			break;
 		} else if (m.d0[0] == 'A' && m.d0[1] == 'M') {
-			if (g_unk_10000424) {
+			if (g_rx359SeenType4) {
 				g_batTypeChangeReq = 1;
 				g_batTypeRequested = BATTYPE_AMASS;
-				g_unk_10000401 = 1;
+				g_batCanWakeAmass = 1;
 				g_pylonNameSeen = 0;
-				g_unk_10000424 = 0;
+				g_rx359SeenType4 = 0;
 				break;
 			}
 		} else if (m.d0[0] == 'G' && m.d0[1] == 'T') {
 			g_batTypeChangeReq = 1;
 			g_batTypeRequested = BATTYPE_AMASS;
 			g_batUpgradeAvail = 1;
-			g_unk_10000401 = 1;
+			g_batCanWakeAmass = 1;
 			g_pylonNameSeen = 0;
 		}
 		for (v = 0; v < 4; v++)
@@ -150,7 +150,7 @@ g_bms.alarms.a6 = m.d0[1] & 1;
 			g_batTypeRequested = BATTYPE_PYLON;
 			g_pylonNameSeen = 1;
 		}
-		g_unk_10000424 = 1;
+		g_rx359SeenType4 = 1;
 		break;
 	case 0x71C:
 		g_batTypeChangeReq = 1;

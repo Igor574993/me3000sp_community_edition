@@ -79,7 +79,7 @@ void maybe_SystemInfo_Page(uint8_t key)
 		Info_AppendCountry(buf);
 		LINE(g_txtSysInfo[5]);
 		MemZero(buf, 28);
-		sprintf(buf, g_unk_2007ca08[2][g_language]);
+		sprintf(buf, g_txtMisc[2][g_language]);
 		LINE(g_txtSysInit[2]);
 		MemZero(buf, 28);
 		Info_DrawEnabled5s(buf);

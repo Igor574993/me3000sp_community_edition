@@ -12,8 +12,8 @@
 #include "me3k/settings.h"
 #include "me3k/inv_status.h"
 
-/* 0x201E0 - |f5a| in kW at (4, 2) */
-void Info_DrawKwAbsF5a(void)
+/* 0x201E0 - PV power (|pvPower|) in kW at (4, 2) */
+void Info_DrawPvPower(void)
 {
 	uint16_t v;
 	uint8_t row, col;
@@ -36,8 +36,8 @@ void Info_DrawKwAbsF5a(void)
 	NumEdit_Step(col, row, 5, "kW");
 }
 
-/* 0x20250 - positive f5e in kW at (0x11, 5) */
-void Info_DrawKwPosF5e(void)
+/* 0x20250 - load power (positive part of loadPower) in kW at (0x11, 5) */
+void Info_DrawLoadPower(void)
 {
 	uint16_t v;
 	uint8_t row, col;
@@ -82,11 +82,11 @@ void Info_DrawEnabled5s(char *buf)
 
 #define HI(x) ((x) & 0xF0) >> 4
 
-/* 0x20370 - "ddd.d%" line */
-void Info_DrawPctLine(void)
+/* 0x20370 - "EPS(V):" line, ddd.d V (Modbus register 0x216) */
+void Info_DrawEpsVoltage(void)
 {
-	BinToBcd16(g_bcdScratch, &g_unk_10001568);
-	LCD_DrawText(0, g_msgRow, g_unk_2007de58[g_language], 0);
+	BinToBcd16(g_bcdScratch, &g_mbReg0216_EpsV);
+	LCD_DrawText(0, g_msgRow, g_txtInfoEpsV[g_language], 0);
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
 	if (g_bcdScratch[1])
@@ -98,11 +98,11 @@ void Info_DrawPctLine(void)
 	LCD_PutGlyph(0x1A, g_msgRow, 0x0D);
 	g_msgRow++;
 }
-/* 0x208C0 - "dd.dd" + 0x19 0x45 (Hz) from f1c */
-void Info_DrawHzF1c(void)
+/* 0x208C0 - "Frequency:" line, dd.dd Hz */
+void Info_DrawGridFreq(void)
 {
 	BinToBcd16(g_bcdScratch, &g_invStatus.gridFreq);
-	LCD_DrawText(0, g_msgRow, g_unk_2007ded0[g_language], 0);
+	LCD_DrawText(0, g_msgRow, g_txtInfoGridFreq[g_language], 0);
 	LCD_PutGlyph(0x13, g_msgRow, HI(g_bcdScratch[1]));
 	LCD_PutGlyph(0x14, g_msgRow, g_bcdScratch[1] & 0xF);
 	LCD_PutGlyph(0x15, g_msgRow, 0x0A);
@@ -113,11 +113,11 @@ void Info_DrawHzF1c(void)
 	g_msgRow++;
 }
 
-/* 0x20968 - "dd.dd" + unit 0x12 from f20 */
-void Info_DrawF20(void)
+/* 0x20968 - "Grid(A):" line, dd.dd A */
+void Info_DrawGridCurrent(void)
 {
 	BinToBcd16(g_bcdScratch, &g_invStatus.gridI);
-	LCD_DrawText(0, g_msgRow, g_unk_2007dea8[g_language], 0);
+	LCD_DrawText(0, g_msgRow, g_txtInfoGridI[g_language], 0);
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
 	LCD_PutGlyph(0x15, g_msgRow, g_bcdScratch[1] & 0xF);
@@ -128,8 +128,8 @@ void Info_DrawF20(void)
 	g_msgRow++;
 }
 
-/* 0x20A10 - |f18| in kW at (0x11, 2) */
-void Info_DrawKwAbsF18(void)
+/* 0x20A10 - grid power (|gridPower|) in kW at (0x11, 2) */
+void Info_DrawGridPower(void)
 {
 	uint16_t v;
 	uint8_t row, col;
@@ -152,11 +152,11 @@ void Info_DrawKwAbsF18(void)
 	NumEdit_Step(col, row, 5, "kW");
 }
 
-/* 0x20A7C - "ddd.d%" line from f1e */
-void Info_DrawPctF1e(void)
+/* 0x20A7C - "Grid(V):" line, ddd.d V */
+void Info_DrawGridVoltage(void)
 {
 	BinToBcd16(g_bcdScratch, &g_invStatus.gridV);
-	LCD_DrawText(0, g_msgRow, g_unk_2007de80[g_language], 0);
+	LCD_DrawText(0, g_msgRow, g_txtInfoGridV[g_language], 0);
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
 	if (g_bcdScratch[1])

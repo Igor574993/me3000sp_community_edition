@@ -56,7 +56,7 @@ void Info_DrawCtpvScale(char *buf)
 void Msg_PasswordLine(void)
 {
 	uint8_t row = 3;
-	LCD_DrawText(0, row, g_unk_2007dd18[g_language], 0);
+	LCD_DrawText(0, row, g_txtPwdIncorrect[g_language], 0);
 }
 
 /* 0x20ED8 - power factor setting (DSP parameter 0x36) as "100%" / "Leading 95%" */

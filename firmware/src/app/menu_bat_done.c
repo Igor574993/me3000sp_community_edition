@@ -29,7 +29,7 @@ void BatParam_Apply(void)
 	else
 		Msg_SetDisabled();
 	if (g_bms.type == BATTYPE_AMASS)
-		g_unk_10000401 = 1;
+		g_batCanWakeAmass = 1;
 	Bms34_Save();
 	g_wizardDone = 0x55;
 	Ee_Save33();

@@ -166,7 +166,7 @@ extern uint8_t g_ilinkReq40Errs, g_ilinkReq50Errs, g_ilinkReq80Errs, g_ilinkReq8
 extern const uint8_t k_dspUpgEof[6];   /* 0x62E32 end-of-file record of a DSP update: ':' 00 00 00 ... */
 extern LastReadings_t g_lastReadings;   /* 0x100015F6 the last four sets of DSP readings */
 extern DspCmdQueue_t g_dspCmdQueue;   /* 0x100050C0 commands waiting for the DSPs */
-/* parameter buffer for the DSP parameter read/write (FUN_00023cbc / FUN_000240c4, id 0x32 = 81.S1) */
+/* parameter buffer for the DSP parameter read/write (DspParam_Read / DspParam_Write, id 0x32 = 81.S1) */
 extern uint8_t g_dspParamBuf[];   /* 0x10005164 */
 /* DSP upgrade packet buffer (0x3A, len, address, data); record buffer */
 extern uint8_t g_dspUpgPacket[];   /* 0x100053BC */
@@ -198,7 +198,7 @@ extern uint8_t g_ilinkWriteErrs;   /* 0x2007C1EF */
 extern uint8_t g_ilinkSendErrs;   /* 0x2007C1F8 */
 /* consecutive send errors (ILink_SendFrame2); consecutive errors */
 extern uint8_t g_ilinkSendErrs2;   /* 0x2007C1F9 */
-extern uint8_t g_unk_2007c21f;   /* 0x2007C21F */
+extern uint8_t g_batTypeApplied;   /* 0x2007C21F set when a battery type is applied, cleared by the battery type menu; never read */
 extern uint16_t g_dspParam39Logged;   /* 0x2007C35E */
 extern uint32_t g_dspUpgAddr;   /* 0x2007C374 */
 extern uint8_t g_dspUpgExtSent;   /* 0x2007C378 */

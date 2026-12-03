@@ -184,9 +184,9 @@ extern uint8_t g_ledMode1;   /* 0x10000010 */
 /* LED P0.9 (fault) mode: on in states 6/7 or on any fault flag */
 extern uint8_t g_ledMode2;   /* 0x10000011 */
 /* "AM" name seen once (type 4 handler) */
-extern uint8_t g_unk_10000424;   /* 0x10000424 */
+extern uint8_t g_rx359SeenType4;   /* 0x10000424 the same for the battery type 4 receiver */
 /* "AM" seen once (AMASS) */
-extern uint8_t g_unk_10000425;   /* 0x10000425 */
+extern uint8_t g_rx359Seen;   /* 0x10000425 0x359 received since the last 0x35E (battery type detection: 'AM' then means Amass) */
 extern uint16_t g_taskAlive[8];   /* 0x10001668 alive counters of the tasks */
 /* ADC channels 0,1,2,3,5 in mV */
 extern uint32_t g_adcMv[5];   /* 0x10005F68 */
@@ -204,7 +204,7 @@ extern uint16_t g_timer1Cnt2;   /* 0x2007C00A */
 extern uint8_t g_armUpdateFlag;   /* 0x2007C0A2 */
 /* 1 = the once-a-day bootloader jump is done; re-armed 00:00..00:04; EEPROM 0x130A */
 extern uint8_t g_dailyRestartDone;   /* 0x2007C152 */
-extern uint8_t g_unk_2007c164;   /* 0x2007C164 */
+extern uint8_t g_unk_2007c164;   /* 0x2007C164 only cleared (Task08, test values), never set or read */
 extern uint16_t g_dailyRestartTicks;   /* 0x2007C1B4 */
 /* low count */
 extern uint8_t g_pin29HighCnt;   /* 0x2007C1B6 */
@@ -217,7 +217,7 @@ extern uint8_t g_remoteTimeoutCnt;   /* 0x2007C1BD */
 extern uint16_t g_lastState;   /* 0x2007C1C0 */
 /* second counter of Task08 */
 extern uint32_t g_task08Seconds;   /* 0x2007C1C4 */
-extern const char *g_unk_2007df20[];   /* 0x2007DF20 */
+extern const char *g_txtInfoBattCycles[];   /* 0x2007DF20 "Batt Cycles:" */
 extern FwUpdateReq_t g_fwUpdateReq;   /* 0x2007E154 a firmware update requested over Modbus */
 extern uint8_t g_fwUpdatePending;   /* 0x2007E15C firmware update pending (set by Modbus); the XMODEM buffer follows it */
 /* XMODEM packet buffer (1030 bytes) */

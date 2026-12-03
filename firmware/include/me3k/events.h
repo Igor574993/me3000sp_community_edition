@@ -299,7 +299,7 @@ extern uint8_t likely_g_logicIfExportPct;   /* 0x2007C069 */
 extern uint8_t likely_g_logicIfImportPct;   /* 0x2007C06A */
 extern uint16_t g_eventMask168;   /* 0x2007C168 second flag set for the derating events */
 extern uint16_t g_eventMask16A;   /* 0x2007C16A second flag set for the communication events */
-/* auto test CSV line length (g_unk_2007e878) */
+/* auto test CSV line length (g_csvLine) */
 extern uint8_t g_csvLen;   /* 0x2007C2F8 */
 extern char g_sdRootPath[];   /* 0x2007C2F9 */
 /* byte count of the last f_write; bytes written */

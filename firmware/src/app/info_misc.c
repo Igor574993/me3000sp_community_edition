@@ -7,7 +7,7 @@
 #include "me3k/settings.h"
 #include "me3k/inv_status.h"
 #include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(const char *, g_unk_2007ca08Pairs[][2], g_unk_2007ca08);   /* the table as [n][2] pairs */
+ME3K_AS_BUILT_DATA(const char *, g_txtMiscPairs[][2], g_txtMisc);   /* the table as [n][2] pairs */
 
 /* 0x1F964 - level icon (5 steps of 20) at (1, 0x5A) */
 void Info_DrawLevelIcon(void)
@@ -28,7 +28,7 @@ void Info_DrawLevelIcon(void)
 void CtDir_Text(char *buf)
 {
 	if (g_ctDirection)
-		sprintf(buf, g_unk_2007ca08Pairs[g_language > 1 ? 1 : g_language][1]);
+		sprintf(buf, g_txtMiscPairs[g_language > 1 ? 1 : g_language][1]);
 	else
-		sprintf(buf, g_unk_2007ca08Pairs[g_language > 1 ? 1 : g_language][0]);
+		sprintf(buf, g_txtMiscPairs[g_language > 1 ? 1 : g_language][0]);
 }

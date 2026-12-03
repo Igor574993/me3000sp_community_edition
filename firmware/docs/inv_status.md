@@ -30,29 +30,29 @@ other instructions).
 | +0x06 (u16) | `fault3` | reg 0x203 | | |
 | +0x08 (u16) | `fault4` | reg 0x204 | | |
 | +0x0A (u16) | `fault5` | reg 0x205 | | |
-| +0x18 (u16) | `gridPower` | reg 0x212 feed in / out power, + = export, 0.01 kW (signed) | `ILink_Exchange` | `Home_Draw`, `Info_DrawKwAbsF18` |
-| +0x1C (u16) | `gridFreq` | reg 0x20C grid frequency, 0.01 Hz | `ILink_Exchange` | the auto test, `Info_DrawHzF1c` |
-| +0x1E (u16) | `gridV` | reg 0x206 grid voltage, 0.1 V | `ILink_Exchange` | the auto test, `BatUpg_Start`, `Info_DrawPctF1e` |
-| +0x20 (u16) | `gridI` | reg 0x207 grid current, 0.01 A | `ILink_Exchange` | `Info_DrawF20` |
+| +0x18 (u16) | `gridPower` | reg 0x212 feed in / out power, + = export, 0.01 kW (signed) | `ILink_Exchange` | `Home_Draw`, `Info_DrawGridPower` |
+| +0x1C (u16) | `gridFreq` | reg 0x20C grid frequency, 0.01 Hz | `ILink_Exchange` | the auto test, `Info_DrawGridFreq` |
+| +0x1E (u16) | `gridV` | reg 0x206 grid voltage, 0.1 V | `ILink_Exchange` | the auto test, `BatUpg_Start`, `Info_DrawGridVoltage` |
+| +0x20 (u16) | `gridI` | reg 0x207 grid current, 0.01 A | `ILink_Exchange` | `Info_DrawGridCurrent` |
 | +0x22 (u16) | `gridBV` | reg 0x208..0x20B: grid B / C voltage and current (`gridBV`, `gridBI`, `gridCV`, `gridCI`), three-phase models | `ILink_Exchange` | |
 | +0x24 (u16) | `gridBI` | | | |
 | +0x26 (u16) | `gridCV` | | | |
 | +0x28 (u16) | `gridCI` | | | |
 | +0x32 (u16) | `pvToday` | PV energy today as the DSPs count it, 0.01 kWh | `ILink_Exchange`; cleared by `Energy_ClearToday`, `SoftClock_Tick` (new day), `Task06_InternalLink` | the energy log and totals |
-| +0x36 (u16) | `battTempC` | reg 0x211 battery temperature, 1 C (signed): the BMS value for BMS battery types, else the DSPs' | `ILink_Exchange`, the BMS receivers (`BmsCan_Rx*`, `Pylon_GetAnalog`) | `Info_DrawTempF36`, `ILink_Exchange` |
+| +0x36 (u16) | `battTempC` | reg 0x211 battery temperature, 1 C (signed): the BMS value for BMS battery types, else the DSPs' | `ILink_Exchange`, the BMS receivers (`BmsCan_Rx*`, `Pylon_GetAnalog`) | `Info_DrawBattTemp`, `ILink_Exchange` |
 | +0x38 (u16) | `innerTempC` | reg 0x238 inner temperature, 1 C | `ILink_Exchange` | |
 | +0x40 (u16) | `wait` | reg 0x22A countdown (reconnect wait) | `ILink_Exchange` | `Home_DrawStatus`, CE status texts |
 | +0x42 (u16) | `alerts` | reg 0x22B alert message | `ILink_Exchange` (copy), `EventRec_Load` | `Sofar_Fn42_PassiveCmd`, `Sofar_Fn49_Heartbeat` (`.byte >> 4`), `Task11_Indicators` |
 | +0x44 | `b44` | sent to the DSPs by `ILink_Hello` | | `ILink_Hello` |
 | +0x46 (u16) | `armFaults` | reg 0x242 faults of the ARM board (IDs 91..106: bit N = ID 91 + N) | the bits below, `EventRec_Load` | `Modbus_Fn03_ReadRegs` (masked 0xFF5F for some battery types), `ILink_Exchange` (sent to the DSPs), `Task11_Indicators`, `likely_EventLog_CheckChange` |
-| +0x50 (u16) | `battI` | reg 0x20F battery current, + = charge, 0.01 A (signed) | `ILink_Exchange` | `Home_Draw`, `Info_DrawF50Pos` / `Neg` |
+| +0x50 (u16) | `battI` | reg 0x20F battery current, + = charge, 0.01 A (signed) | `ILink_Exchange` | `Home_Draw`, `Info_DrawChargeCurrent` / `Neg` |
 | +0x52 (u16) | `todayB` | the DSPs' second energy-today counter (with `g_energyTotalB`) | `ILink_Exchange` | the energy log and totals |
 | +0x54 (u16) | `todayC` | the third (with `g_energyTotalC`) | `ILink_Exchange` | the energy log and totals |
 | +0x56 (u16) | `battV` | reg 0x20E battery voltage, 0.1 V (the register carries 0.01 V) | `ILink_Exchange` | `EnergyMode_0`, `ForceCharge_Request`, `Task09_PeriodicJobs` |
 | +0x58 (u16) | `soc` | reg 0x210 battery SOC, 1 % | `ILink_Exchange`, the BMS receivers | `EnergyMode_0` / `_1`, `ForceCharge_Request`, `Info_DrawLevelIcon` |
-| +0x5A (u16) | `pvPower` | reg 0x215 generation power, 0.01 kW (signed here; the register has the sign removed) | `ILink_Exchange` | `Info_DrawKwAbsF5a`, `PassiveCtrl_Apply` |
-| +0x5C (u16) | `invPower` | reg 0x214 inverter AC power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawF5c` |
-| +0x5E (u16) | `loadPower` | reg 0x213 load power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawKwPosF5e`, `PassiveCtrl_Apply` |
+| +0x5A (u16) | `pvPower` | reg 0x215 generation power, 0.01 kW (signed here; the register has the sign removed) | `ILink_Exchange` | `Info_DrawPvPower`, `PassiveCtrl_Apply` |
+| +0x5C (u16) | `invPower` | reg 0x214 inverter AC power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawInvPower` |
+| +0x5E (u16) | `loadPower` | reg 0x213 load power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawLoadPower`, `PassiveCtrl_Apply` |
 | +0x60 (u16) | `battCycles` | reg 0x22C battery cycle count (from the BMS for BMS battery types) | `ILink_Exchange`, `BmsCan_RxType5`, `Pylon_GetAnalog` | `LCD_PctLine` |
 
 `x0c`, `x0e`, `x10` (+0x0C..+0x11): only read, by `BatUpg_Start` (no battery update while
