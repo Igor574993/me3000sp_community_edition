@@ -29,7 +29,6 @@ extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 			(q).count++; \
 	} while (0)
 
-extern int16_t g_ctCalib;
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 

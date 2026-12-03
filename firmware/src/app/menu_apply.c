@@ -610,9 +610,7 @@ void Control81S1_Apply(void)
 	;
 }
 
-typedef struct { u16 chargeThresh, dischargeThresh; } PeakShave_t;
 typedef struct { u8 col, row; u16 min, max, _pad; const char *unit; } FieldEdit_t;
-extern PeakShave_t g_peakShave;
 extern const FieldEdit_t g_forceChargeTimeEdit[4];
 
 /* Peak Shaving Mode: Charge Threshold (line 0), then Discharge Threshold; then switch to mode 4 */
@@ -1169,7 +1167,6 @@ void maybe_BatPctPair_Apply(void)
 	}
 }
 
-extern const char *g_unk_2007ca08[][10];   /* peak shaving texts [n][language] */
 
 /* 0x29B8C - Peak Shaving thresholds: discharge (row 6) and charge (row 3), 100..2500 W */
 void Menu_PeakShaveThresh(void)
@@ -1227,7 +1224,6 @@ void Menu_BatBrand(void)
 }
 
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E force charge start / end, BCD hh:mm */
-extern const char *g_txtForceCharge[][10];   /* 0x2007CD00 */
 extern const struct { const char *text[10]; u8 row, col; } k_fctLabels[2];   /* 0x623F8 */
 
 /* 0x318AC - Set ForceChargeTime: start / end hour and minute as four number fields */

@@ -50,7 +50,6 @@ void Bms26_Default(void)
 	ModbusAddr_Save();
 }
 
-extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 
 /* 0x24FAC */
 void Ee13A0_Clear(void)
@@ -61,7 +60,6 @@ void Ee13A0_Clear(void)
 	Ee_Save13A0();
 }
 
-extern u16 g_ctCalib;
 
 /* 0x24FC4 */
 void CtCalib_Default(void)
@@ -248,7 +246,6 @@ u8 ForceCharge_WindowLong(void)
 
 typedef struct { u16 start; u16 f2; u16 end; } TimeWin_t;
 extern TimeWin_t g_forceChargeTimeEe;   /* 0x2007C26E */
-extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 
 /* 0x24748 - force charge request (battery types 1 and 4) */
 void ForceCharge_Request(void)

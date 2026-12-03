@@ -12,11 +12,10 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
+#include "me3k/dsplink.h"
 
 #define u8 uint8_t
 
-extern u8 g_dspParam39;   /* 0x2007C18C */
-extern const char *g_txtStatusMsgs[][10], *g_txtEps[][10];   /* 0x2007DFC0 0x2007DB38 */
 
 void Home_DrawStatus(void)
 {
@@ -75,7 +74,7 @@ void Home_DrawStatus(void)
 	if (CE_Row1InUse())
 		return;
 #endif
-	if ((g_dspParam39 & 0x80) == 0x80)
+	if ((g_dspParam39.b[0] & 0x80) == 0x80)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, "*", 0);
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, " ", 0);

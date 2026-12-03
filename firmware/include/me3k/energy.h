@@ -290,6 +290,12 @@ uint8_t maybe_Timing_CheckWindows(void);
 /* ---- src/app/workmode_set.c ---- */
 uint8_t WorkMode_Set(uint8_t mode);
 
+/* g_peakShave: the peak shaving thresholds, EEPROM 0x130D (4 bytes) */
+typedef struct {
+	uint16_t chargeThresh;
+	uint16_t dischargeThresh;
+} PeakShave_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
 extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
@@ -321,6 +327,7 @@ extern uint32_t likely_g_energyMonthly[12];   /* 0x10000F34 */
 extern uint32_t likely_g_energyYearly[20];   /* 0x10000F64 */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
+extern uint32_t maybe_g_energyPending[8];   /* 0x100052CC energy values not yet saved */
 /* u16 PF Time Setting 0..1000 (CEI 0-21 autotest menu), EEPROM 0x3B */
 extern uint16_t g_pfTime;   /* 0x2007C064 */
 /* u8 QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D */
@@ -355,6 +362,8 @@ extern uint32_t g_energyTotalC;   /* 0x2007C124 */
 extern uint32_t g_energyTotalCPrev;   /* 0x2007C128 */
 /* sum of today's hourly PV values */
 extern uint16_t likely_g_pvEnergyHoursSum;   /* 0x2007C12C */
+extern uint32_t likely_g_pvEnergyMonthBase;   /* 0x2007C130 PV energy of this month up to yesterday */
+extern uint32_t likely_g_pvEnergyYearBase;   /* 0x2007C134 PV energy of this year up to yesterday */
 /* total PV energy before today, EEPROM 0x193 */
 extern uint32_t likely_g_pvEnergyTotalBase;   /* 0x2007C138 */
 /* g_energyTotalB before today, EEPROM 0x19F */
@@ -367,8 +376,10 @@ extern uint32_t maybe_g_pvEnergyTodaySaved;   /* 0x2007C144 */
 extern uint32_t g_energyStatsDate;   /* 0x2007C14C */
 /* u8 CT Direction (0/1), EEPROM 0x1311 */
 extern uint8_t g_ctDirection;   /* 0x2007C156 */
+extern int16_t g_ctCalib;   /* 0x2007C160 CT calibration, max 300, EEPROM 0x13B1 */
 /* u8 Set ForceCharge Enable: 0xAA on, EEPROM 0x13BB */
 extern uint8_t g_forceChargeEn;   /* 0x2007C165 */
+extern uint16_t maybe_g_forceChargeState[3];   /* 0x2007C16C force charge state, EEPROM 0x13A0 (6 bytes) */
 /* u16 Reflux Power (export limit, W), 0..3100, EEPROM 0x1301 */
 extern uint16_t g_antiRefluxPower;   /* 0x2007C172 */
 /* u8 Anti Reflux Control on/off, EEPROM 0x1303 */
@@ -390,6 +401,7 @@ extern uint8_t g_unk_2007c1b2;   /* 0x2007C1B2 */
 extern uint8_t g_storageModePrev;   /* 0x2007C1B3 */
 extern uint8_t g_forceChargeReqNew;   /* 0x2007C1B8 */
 extern uint8_t g_forceChargeReqOld;   /* 0x2007C1B9 */
+extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 power offset sent to the DSPs, W (signed) */
 /* u16[4] Set ForceChargeTime fields, EEPROM 0x2020.. (FUN_0004f8f8) */
 extern uint16_t g_forceChargeTime[4];   /* 0x2007C234 */
 /* force charge start (BCD hhmm) */
@@ -398,6 +410,7 @@ extern uint16_t g_forceChargeStart;   /* 0x2007C23C */
 extern uint16_t g_forceChargeEnd;   /* 0x2007C23E */
 /* int16 from cmd 0x104 (< 9999 or 0xFFFF) */
 extern uint16_t g_cmd104Value;   /* 0x2007C280 */
+extern PeakShave_t g_peakShave;   /* 0x2007C2C8 peak shaving thresholds (PeakShave_t above) */
 /* seconds over the limit */
 extern uint8_t g_pccLimitTimer;   /* 0x2007C37A */
 /* PCC frame to the DSP; DSP command payload */

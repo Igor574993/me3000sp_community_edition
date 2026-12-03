@@ -12,7 +12,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u16 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C12C 0x2007C130 0x2007C134 */
 extern void OSTimeDly(u16 ticks);
 
 void likely_Energy_SaveAll(void)
@@ -57,7 +56,7 @@ void likely_Energy_SaveAll(void)
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2, 2);
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2 + 0x4000, 2);
 	}
-	t = g_invStatus.pvToday + likely_g_pvEnergyMonthBase;
+	t = g_invStatus.pvToday + *(const uint16_t *)&likely_g_pvEnergyMonthBase;   /* its low half, as built */
 	m = BcdToBin(g_clockBcd[5]);
 	if (m > 0 && m <= 12) {
 		likely_g_energyMonthly[m - 1] = t;
@@ -68,7 +67,7 @@ void likely_Energy_SaveAll(void)
 		Eeprom_Write(b, 0x10E + (m - 1) * 4, 4);
 		Eeprom_Write(b, 0x10E + (m - 1) * 4 + 0x4000, 4);
 	}
-	t = g_invStatus.pvToday + likely_g_pvEnergyYearBase;
+	t = g_invStatus.pvToday + *(const uint16_t *)&likely_g_pvEnergyYearBase;   /* its low half, as built */
 	likely_g_energyYearly[0] = t;
 	b[0] = t;
 	b[1] = (unsigned)t >> 8;

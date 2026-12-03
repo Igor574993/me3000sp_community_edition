@@ -119,7 +119,6 @@ void Country_ListDown(void)
 	COUNTRY_DRAW();
 }
 extern struct { uint16_t h[0x22]; } g_batteryTypeSetting;
-extern const char *g_txtSysInit[][10];
 extern void MemCopy(void *dst, const void *src, uint16_t n);
 
 /* 0x52DB4 - setup wizard: next step (k_wizardSteps[n].fn; 13 steps, 3 for battery types 0..5);

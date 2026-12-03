@@ -59,10 +59,9 @@ void Uart0_SendAt(void)
 }
 
 /* 0x4FCB4 */
-extern u8 g_dspParam39;   /* 0x2007C18C */
 void Uart0_AtPoll(void)
 {
-	if ((g_dspParam39 & 0x80) != 0x80)
+	if ((g_dspParam39.b[0] & 0x80) != 0x80)
 		return;
 	Uart0_SendAt();
 }
@@ -172,7 +171,6 @@ u8 Sd_ReadCsd(void)
 }
 
 /* 0x4B480 - send the peak shaving thresholds and the enable flag to the DSP (command 2) */
-extern struct { u16 chargeThresh, dischargeThresh; } g_peakShave;
 u8 PeakShave_SendToDsp(u8 on)
 {
 	u8 buf[5];

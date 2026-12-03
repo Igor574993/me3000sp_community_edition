@@ -230,7 +230,6 @@ ILINK_REQ0(ILink_Req50, 0x50, 0x50, g_ilinkReq50Errs)
 /* 0x42B08 - command 0x40, no data */
 ILINK_REQ0(ILink_Req40, 0x40, 0x40, g_ilinkReq40Errs)
 
-extern u16 g_dspParam39;   /* 0x2007C18C */
 
 /* 0x40F9C - read DSP parameter id (command 0x60): 64 data bytes for 0x36/0x37/0x3A/0x3B, else
  * 32 (0x39: 2 bytes, also kept in g_dspParam39) into dst; error counting as above */
@@ -312,7 +311,7 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 	if (id == 0x3A || id == 0x36 || id == 0x3B || id == 0x37) {
 		MemCopy16(dst, &g_ilinkRx[4], 0x40);
 	} else if (id == 0x39) {
-		g_dspParam39 = g_ilinkRx[5] | (g_ilinkRx[4] << 8);
+		g_dspParam39.w = g_ilinkRx[5] | (g_ilinkRx[4] << 8);
 		MemCopy16(dst, &g_ilinkRx[4], 2);
 	} else {
 		MemCopy16(dst, &g_ilinkRx[4], 0x20);
@@ -427,7 +426,6 @@ typedef struct {
 	volatile u32 FIO2SET;                /* +0x58 */
 } GpioP2_T;
 #define GPIOP2 ((GpioP2_T *)0x2009C000)
-extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
 
 #define BE32(p, i) ((p)[i] << 24 | (p)[(i) + 1] << 16 | (p)[(i) + 2] << 8 | (p)[(i) + 3])
 

@@ -272,6 +272,7 @@ extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
 /* u8 Meter Control: 0xAA = off, no external meter (Task07 runs the Modbus slave), 0x55 = on
  * (Meter_PollStep asks the meter), else RS485 is silent; EEPROM 0x1307, copy 0x5307 */
 extern uint8_t g_meterCtrl;   /* 0x2007C179 */
+extern int16_t g_meterPowerW;   /* 0x2007C17A power from the external meter, W (signed) */
 extern uint8_t g_unk_2007c17c;   /* 0x2007C17C */
 /* meter type 0x55 / 0x5A */
 extern uint8_t g_meterType;   /* 0x2007C17D */

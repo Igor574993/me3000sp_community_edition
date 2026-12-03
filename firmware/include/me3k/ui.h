@@ -757,11 +757,13 @@ extern const char *g_optLockEnable[][2];   /* 0x2007C918 */
 extern const char *g_optResetFlag[][2];   /* 0x2007C968 */
 /* const char *[lang][2] option texts */
 extern const char *g_optLockFlagClear[][2];   /* 0x2007C9B8 */
+extern const char *g_unk_2007ca08[][10];   /* 0x2007CA08 texts [n][language]: [2] System Information, [3] / [4] peak shaving; the first entries are also read as [n][2] pairs (CT direction options) */
 /* const char *[5][10]: Enter Setting, Event List, System Information, Software Update, Energy
  * Statistic */
 extern const char *g_txtMainMenu[][10];   /* 0x2007CAD0 */
 /* "Enable 81.S1", "Disable 81.S1" */
 extern const char *g_txt81S1[][10];   /* 0x2007CB98 */
+extern const char *g_txtForceCharge[][10];   /* 0x2007CD00 "Set ForceCharge Enable" / "... Time" [n][language] */
 /* anti-reflux menu texts; anti-reflux menu: [0..3] items, [4] "Meter Control" */
 extern const char *g_txtAntiReflux[][10];   /* 0x2007CD50 */
 /* text table: Anti Reflux Control */
@@ -796,6 +798,7 @@ extern const char *g_txtPccResetFlag[];   /* 0x2007CF30 */
 extern const char *g_txtPccLockFlagClear[];   /* 0x2007CF58 */
 /* text tables x19: Menu_Settings items (Battery Parameter ...) */
 extern const char *g_txtSettings[][10];   /* 0x2007CFA8 */
+extern const char *g_txtSetCountry[][10];   /* 0x2007D020 "Set Country" [n][language] */
 /* "Logic interface" */
 extern const char *g_txtLogicIf[];   /* 0x2007D110 */
 /* "CT Direction" */
@@ -808,6 +811,7 @@ extern const char *g_txtComm[][10];   /* 0x2007D2A0 */
 extern const char *g_txtStartParams[][10];   /* 0x2007D368 */
 /* "EventID TrigTime" */
 extern const char *g_txtEventHeader[];   /* 0x2007D408 */
+extern const char *g_txtSysInfo[][10];   /* 0x2007D430 System Information / event list labels [n][language] */
 /* country names */
 extern const char *g_txtCountries[];   /* 0x2007D660 */
 /* "Invalid Country Code!" */
@@ -823,6 +827,7 @@ extern const char *g_txtBmsUpdate[][10];   /* 0x2007D8E0 */
 extern const char *g_txtUpdatingDsp2[10];   /* 0x2007D908 */
 /* "Updating DSP1..." */
 extern const char *g_txtUpdatingDsp1[10];   /* 0x2007D930 */
+extern const char *g_txtUpdating[][10];   /* 0x2007D958 "Start Update", "Updating ARM...", ... [n][language] */
 /* "Update ARM Fail!", "Update BMS Fail!" */
 extern const char *g_txtUpdateArmFail[];   /* 0x2007D9A8 */
 /* "Update BMS Success!" */
@@ -839,6 +844,8 @@ extern const char *g_txtUpdateDsp1Ok[];   /* 0x2007DA70 */
 extern const char *g_txtBmsUpdateOk[];   /* 0x2007DA98 */
 /* text tables x2: Current EventList, ... */
 extern const char *g_txtEventMenu[][10];   /* 0x2007DAC0 */
+extern const char *g_txtEpsMode[][10];   /* 0x2007DB10 EPS mode title / list [n][language] */
+extern const char *g_txtEps[][10];   /* 0x2007DB38 EPS texts ("Set EPS Changeover Time", ...) [n][language] */
 /* "Success"; " Input Password! " */
 extern const char *g_txtSuccess[];   /* 0x2007DCC8 */
 /* "Input Password!" */
@@ -858,10 +865,12 @@ extern const char *g_unk_2007def8[];   /* 0x2007DEF8 */
 extern const char *g_unk_2007df48[];   /* 0x2007DF48 */
 extern const char *g_unk_2007df70[];   /* 0x2007DF70 */
 extern const char *g_unk_2007df98[];   /* 0x2007DF98 */
+extern const char *g_txtStatusMsgs[][10];   /* 0x2007DFC0 status line: [0] "None", [1] "Communicate Fail", ... [n][language] */
 /* "Enabled" / "Disabled" */
 extern const char *g_txtEnabled[][10];   /* 0x2007E010 */
 /* "No Events!", " System Initializing... " */
 extern const char *g_txtNoEvents[];   /* 0x2007E060 */
+extern const char *g_txtSysInit[][10];   /* 0x2007E088 "System Initializing..." [n][language] */
 /* language names */
 extern const char *g_txtLanguages[];   /* 0x2007E128 */
 

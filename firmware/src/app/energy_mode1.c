@@ -14,7 +14,6 @@
 
 typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 extern int Tou_ActivePower(u8 a, BcdTime8_t t, u16 x);
-extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 /* 0x4F978 */
 void EnergyMode_1(void)

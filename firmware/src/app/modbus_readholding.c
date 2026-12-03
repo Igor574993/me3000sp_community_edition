@@ -21,7 +21,6 @@ typedef struct {
 	u16 w38;                 /* +0x38 */
 } PassiveRd_t;
 extern PassiveRd_t g_passive;
-extern int16_t g_ctCalib;
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern u16 g_mbInfoRegs[];
 

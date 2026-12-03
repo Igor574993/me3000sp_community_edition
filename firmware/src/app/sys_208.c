@@ -17,7 +17,6 @@ extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern OS_EVENT *g_mtx3;
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
-extern u8 g_activeEventRecs[];   /* 0x100012EC */
 extern u8 maybe_g_activeEvents[];   /* 0x2007C358 */
 
 void ActiveEvents_Collect(void)
@@ -34,7 +33,7 @@ void ActiveEvents_Collect(void)
 			for (j = 0; j < 100; j++) {
 				idx = EventRec_Offset_u8(j);
 				if (g_eventRecs[idx] == g_activeEventCodes[i]) {
-					MemCopy16(&g_activeEventRecs[n * 8], &g_eventRecs[idx], 8);
+					MemCopy16(g_activeEventRecs[n], &g_eventRecs[idx], 8);
 					n++;
 					if (maybe_g_activeEvents[1] == n) {
 						OSMutexPost(g_mtx3);

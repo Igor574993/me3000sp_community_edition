@@ -1774,7 +1774,6 @@ static void CE_LineCentered(uint8_t row, const char *s)
  * The limits are taken from the battery's frame 0x351 and not from the active limits, because
  * the pause and the cell protection set those to 0 as well. Like the original, a frame whose
  * charge voltage is outside 30.0 .. 62.0 V is not believed. */
-extern const char *g_txtEps[][10];           /* [1] "Standby", [3..6] the texts of states 1..4 */
 
 #define READY_TICKS (120UL * OS_TICKS_PER_SEC)
 
@@ -1805,7 +1804,6 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
  *   200 W discharge above 94 % SOC. The selected work mode is bypassed meanwhile.
  * The "charge" flag is set by a time-of-use rule and by the scheduled ForceCharge as well.
  * 0 = none of it; 1 = charging, 2 = discharging, the text is in s_reasonLine. */
-extern uint16_t maybe_g_forceChargeState[3];  /* [1] != 0: the 24 hour charge is on */
 
 #define FORCE_SOC_ON   15                    /* the literal numbers of EnergyMode_0 */
 #define FORCE_SOC_OFF  19

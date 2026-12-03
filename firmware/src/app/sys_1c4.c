@@ -37,7 +37,6 @@ void EeRec1695_Clear(void)
 	EeRec1695_Save();
 }
 
-extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C130 0x2007C134 0x2007C114 0x2007C138 0x2007C144 */
 
 /* 0x1C444 */
 void Energy_ClearMonth(void)
@@ -197,8 +196,6 @@ void EeRec10BE_Load(void)
 		EeRec10BE_Clear();
 }
 
-extern u16 g_dspTripFlags[5];   /* 0x100015EC 0x100014CC */
-extern u16 g_eventMask168, g_eventMask16A;   /* 0x2007C168 0x2007C16A */
 
 /* 0x2315C - clear the event records (RAM and EEPROM 0x650..) */
 void EventRec_Clear(void)
@@ -318,7 +315,6 @@ extern OS_EVENT *g_mtx3;
 extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern struct { u8 f0 : 5; u8 epsOut : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
-extern union { u16 w; u8 b[2]; } g_dspParam39;   /* 0x2007C18C */
 extern u16 g_mbInfoRegs[];
 #define LPC_GPIO2_FIOCLR (*(volatile u32 *)0x2009C05C)
 

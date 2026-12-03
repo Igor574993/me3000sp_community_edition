@@ -10,7 +10,6 @@
 
 #define u8 uint8_t
 
-extern const char *g_txtSysInfo[][10];   /* 0x2007D430 [3] "Hardware Version", [11], [12], [13] "Software Version" */
 
 /* 0x26B60 - System Information: serial, software versions, hardware version */
 void SystemInfo_Draw(void)

@@ -61,13 +61,10 @@ typedef struct {
 } PccSave_t;
 extern PccSave_t g_pccCfg;
 
-extern u8 maybe_g_forceChargeState[6];   /* 0x2007C0EB 0x2007C16C */
 extern u8 g_rs485Cfg[12];   /* 0x2007C0A3 */
-extern u8 g_peakShave[4];   /* 0x2007C152 0x2007C17E 0x2007C0EC 0x2007C0F8 */
-extern u16 g_ctCalib;   /* 0x2007C0F6 */
 
 EE_SAVE(Ee_Save13A0, maybe_g_forceChargeState, 0x13A0, 6)
-EE_SAVE16U(CtCalib_Save, g_ctCalib, 0x13B1)
+EE_SAVE16U(CtCalib_Save, *(const uint16_t *)&g_ctCalib, 0x13B1)   /* the word as it is saved */
 EE_SAVE(CtDirection_Save, g_ctDirection, 0x1311, 1)
 EE_SAVE(CountryCode_Save, g_countryCode, 0x28, 1)
 EE_SAVE(LogicIf_Save, g_logicIf, 0x3A, 1)

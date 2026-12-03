@@ -35,15 +35,12 @@ extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 extern OS_EVENT *g_mtxInternalLink, *g_semInternalLinkRx;
 
 extern u16 g_mbInfoRegs[];
-extern u16 g_dspPowerOffsetW;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
-extern int16_t g_ctCalib, g_meterPowerW;   /* 0x2007C158 0x2007C15A 0x2007C15C 0x2007C17A */
 extern u8 g_dspFlagsFA;   /* 0x2007C0FA */
 extern struct { u8 b[10]; u8 state, f0b, f0c; } g_pccCfg;
 extern u32 g_energyStats[];
 typedef struct { int16_t w0, w2, w4, w6, w8, wa, wc, we, w10, w12, w14, w16, w18, w1a; } LinkRec_t;
 extern struct { LinkRec_t r[4]; u8 idx; } g_lastReadings;      /* 0x100015F6 last four readings */
 extern u8 likely_g_lastDateStamp[];   /* 0x2007C0B4 */
-extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C118 0x2007C120 0x2007C128 0x2007C130 0x2007C134 */
 
 typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK, FIOPIN, FIOSET, FIOCLR; } GPIO_T;
 #define GPIO2 ((GPIO_T *)0x2009C040)
@@ -135,8 +132,8 @@ u8 ILink_Exchange(void)
 		PUT16(2, g_bmsDischgLimitActive);
 		PUT16(4, g_dspChargePowerW);
 		PUT16(6, g_dspDischargePowerW);
-		d[8] = (unsigned)g_dspPowerOffsetW >> 8;
-		d[9] = g_dspPowerOffsetW;
+		d[8] = *(const uint16_t *)&g_dspPowerOffsetW >> 8;
+		d[9] = *(const uint16_t *)&g_dspPowerOffsetW;   /* the word as it is sent */
 		break;
 	case 1:
 		PUT16(0, g_ctpvScale);

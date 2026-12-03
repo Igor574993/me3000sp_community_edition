@@ -395,7 +395,6 @@ void Menu_BatteryParam_Ok(void)
 	g_stateFlags.b2.f1 = 1;
 }
 
-extern const char *g_txtSysInit[][10];
 
 /* 0x2F220 - Battery Parameter list: type, capacity (not for the BMS battery types 0..5),
  * discharge depth, brand (type 1 only), Save */
@@ -433,7 +432,6 @@ void Menu_BatteryParamList(void)
 }
 
 #define C5A8 ((const char *(*)[10])g_txtBatLowVProt)   /* rows: Low(V)Protection, Min Discharge(V), Empty, Full, Brand */
-extern const char *g_txtForceCharge[][10];  /* 0x2007CD00 ForceCharge Enable / Time */
 
 /* 0x2ED84 - Battery Parameter list with the user-defined battery items (capacity, voltages,
  * currents; only for the types that need them) and ForceCharge for lead-acid / AZZURRO */

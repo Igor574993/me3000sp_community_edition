@@ -15,6 +15,7 @@
 #include "me3k/as_built.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/events.h"
 ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 #define u8  uint8_t
@@ -23,7 +24,6 @@ ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* b
 
 void __svc(0) OS_Svc(int op);
 typedef void (*Fn_t)(void);
-extern struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } g_dspTripFlags;   /* 0x100014CC trip flags from the DSP */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Step): same size; bic-r1 bit-clear shape of g_stateFlags in the original (five clears); everything else identical */
@@ -294,7 +294,7 @@ void AutoTest_Step(void)
 		ILink_Exchange();
 		if (g_invStatus.state == INVSTATE_FAULT) {
 			if (g_autoTestStep == 1) {
-				if (g_dspTripFlags.f0) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 1) {
 					g_autoTestStep = 2;
 					param = 0;
 					r = DspParam_Write(49, likely_g_autoTestVoltLimits);
@@ -306,7 +306,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 3) {
-				if (g_dspTripFlags.f0) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 1) {
 					g_autoTestStep = 4;
 					param = 0;
 					r = DspParam_Write(49, likely_g_autoTestVoltLimits);
@@ -318,7 +318,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 5) {
-				if (g_dspTripFlags.f1) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 2) {
 					g_autoTestStep = 6;
 					param = 0;
 					r = DspParam_Write(49, likely_g_autoTestVoltLimits);
@@ -330,7 +330,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 7) {
-				if (g_dspTripFlags.f1) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 2) {
 					g_autoTestStep = 8;
 					param = 0;
 					r = DspParam_Write(49, likely_g_autoTestVoltLimits);
@@ -342,7 +342,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 9) {
-				if (g_dspTripFlags.f2) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 4) {
 					g_autoTestStep = 10;
 					param = 0;
 					r = DspParam_Write(50, likely_g_autoTestFreqLimits);
@@ -354,7 +354,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 11) {
-				if (g_dspTripFlags.f2) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 4) {
 					g_autoTestStep = 12;
 					param = 0;
 					r = DspParam_Write(50, likely_g_autoTestFreqLimits);
@@ -366,7 +366,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 13) {
-				if (g_dspTripFlags.f2) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 4) {
 					g_autoTestStep = 14;
 					param = 0;
 					r = DspParam_Write(50, likely_g_autoTestFreqLimits);
@@ -378,7 +378,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 15) {
-				if (g_dspTripFlags.f3) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 8) {
 					g_autoTestStep = 16;
 					param = 0;
 					r = DspParam_Write(50, likely_g_autoTestFreqLimits);
@@ -390,7 +390,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 17) {
-				if (g_dspTripFlags.f3) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 8) {
 					g_autoTestStep = 18;
 					param = 0;
 					r = DspParam_Write(50, likely_g_autoTestFreqLimits);
@@ -402,7 +402,7 @@ void AutoTest_Step(void)
 					}
 				}
 			} else if (g_autoTestStep == 19) {
-				if (g_dspTripFlags.f3) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & 8) {
 					g_autoTestStep = 20;
 					param = 0;
 					r = DspParam_Write(50, likely_g_autoTestFreqLimits);

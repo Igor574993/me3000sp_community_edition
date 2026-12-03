@@ -16,7 +16,6 @@
 
 typedef struct { u16 y, m, d, dow; } Date_t;
 extern u32 g_energyStats[50];
-extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
 extern int Days_Between(Date_t a, Date_t b);
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])

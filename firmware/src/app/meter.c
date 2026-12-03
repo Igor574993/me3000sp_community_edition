@@ -19,7 +19,6 @@ typedef struct {
 	u16 ratio;          /* +0x0C */
 } Meter_t;
 extern Meter_t g_meterScale;   /* 0x100016AC */
-extern s16 g_meterPowerW;   /* 0x2007C17A */
 
 /* 0x22680 - FC 3 reply with one register: the CT ratio */
 

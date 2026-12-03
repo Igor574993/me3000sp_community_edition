@@ -83,8 +83,6 @@ extern PassiveView_t g_passive;
 extern PylonBatt_t   g_pylonBatt[8];
 extern OS_EVENT     *g_semTask06;
 
-extern uint8_t  maybe_g_energyPending[];   /* 0x100052CC */
-extern uint8_t  g_dspParam39;   /* 0x2007C18C */
 extern uint16_t g_batteryTypeSetting;
 extern uint8_t  g_pccCfg[];
 extern uint8_t  g_uart0Timeout[];
@@ -131,7 +129,7 @@ void Task09_PeriodicJobs(void)
 	{
 		RtcChip_Read();
 	}
-	if (g_sysFlags.b2.inWizard && (g_dspParam39 & 0x80))
+	if (g_sysFlags.b2.inWizard && (g_dspParam39.b[0] & 0x80))
 	{
 		g_sysFlags.b2.inWizard = 0;
 		OSSemPost(g_semTask06);
@@ -266,7 +264,7 @@ void Task09_PeriodicJobs(void)
 			}
 		}
 	}
-	else if ((g_bms.type == BATTYPE_DEFAULT) && (g_dspParam39 & 0x80) && ((g_sofarFc46Value & 1) == 0))
+	else if ((g_bms.type == BATTYPE_DEFAULT) && (g_dspParam39.b[0] & 0x80) && ((g_sofarFc46Value & 1) == 0))
 	{
 		if (likely_Pylon_LinkTest() == 0)
 		{

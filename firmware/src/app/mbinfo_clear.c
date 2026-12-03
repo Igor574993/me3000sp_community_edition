@@ -8,7 +8,6 @@
 #define u16 uint16_t
 
 extern u16 g_mbInfoRegs[];
-extern u8 g_dspParam39[2];   /* 0x2007C18C */
 
 void MbInfoRegs_Clear(void)
 {
@@ -35,7 +34,7 @@ u8 DspParam39_Read(void)
 		for (i = 0; i < 1; i++) {
 			b[1] = g_dspParamBuf[i * 2];
 			b[0] = g_dspParamBuf[1 + i * 2];
-			MemCopy16(g_dspParam39, b, 2);
+			MemCopy16(&g_dspParam39, b, 2);
 		}
 	}
 	return r;

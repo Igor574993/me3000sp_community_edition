@@ -103,7 +103,6 @@ void DateEdit_Open(void)
 	DateEdit_Draw();
 }
 
-extern const char *g_txtSetCountry[][10];   /* 0x2007D020 */
 
 /* 0x33074 - "Set Time" screen: the date/time editor with its own Back */
 void Menu_SetTime(void)

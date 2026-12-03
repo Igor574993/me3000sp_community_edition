@@ -12,7 +12,6 @@
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C14C 0x2007C130 0x2007C134 */
 extern u32 g_energyStats[50];
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | d)

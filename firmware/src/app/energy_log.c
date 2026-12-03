@@ -20,7 +20,6 @@ typedef struct { u32 v[6]; } Energy6_t;   /* pv, sell, buy, load, charge, discha
 extern u32 g_energyStats[6];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern Energy6_t g_energyDelta;
-extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C130 0x2007C134 0x2007C138 0x2007C13C 0x2007C140 */
 extern int EnergyCsv_AddDay(Energy6_t e), EnergyCsv_AddMonth(Energy6_t e), EnergyCsv_AddYear(Energy6_t e);
 
 #define SNAP() \

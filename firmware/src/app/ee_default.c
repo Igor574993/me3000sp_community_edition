@@ -29,13 +29,10 @@ typedef struct {
 	u8 parity, dataBits, stopBits, _7;
 	u8 valid;                /* +8 0xA5 */
 } Rs485Cfg_t;
-typedef struct { u16 chargeThresh, dischargeThresh; } PeakShave_t;
 typedef struct { u8 b[8]; u16 cmd104Value; } Passive_t;
 
 extern Rs485Cfg_t g_rs485Cfg;
-extern PeakShave_t g_peakShave;
 extern Passive_t g_passive;
-extern const char *g_txtSysInit[];       /* 0x2007E088 " System Initializing... " */
 
 
 

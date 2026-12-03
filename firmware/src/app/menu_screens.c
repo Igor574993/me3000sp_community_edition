@@ -561,7 +561,6 @@ void WorkModeMenu_UpDown(void)
 }
 
 /* 0x2F670: clone of EventListMenu_UpDown (tools/clonegen.py) */
-extern const char *g_txtEpsMode[][10];   /* 0x2007DB10 */
 void TwoLineMenu_UpDown(void)
 {
 	u8 i, row, page, last;
@@ -1187,7 +1186,6 @@ void TextList_UpDownPage(void)
 	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
-extern const char *g_txtEpsMode[][10];   /* 0x2007DB10 */
 
 /* 0x300D8 - two-line settings menu */
 void Menu_TwoLineSettings(void)

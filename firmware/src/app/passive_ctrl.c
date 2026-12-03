@@ -42,7 +42,6 @@ typedef struct
 extern PassiveCtrl_t g_passive;          /* 0x2007C278 */
 /* Signedness read from the code: armcc extracts the high byte of a signed 16-bit value with LSR
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
-extern int16_t       g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 
 /* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to

@@ -8,6 +8,7 @@
 #include "me3k/util.h"
 #include "me3k/as_built.h"
 #include "me3k/settings.h"
+#include "me3k/ui.h"
 ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp, uint8_t tmo, uint8_t rounds));   /* defined returning int, tmo uint32_t; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -37,7 +38,6 @@ extern void likely_BatUpg_SendBlock(FIL_t *fp);
 
 extern FILINFO_t g_bmsFileInfo;          /* 0x10005CD8 file found by f_findfirst */
 extern struct { u16 unk0; u16 blocks; u16 block; u8 b6[0x84A - 6]; u8 verCheck; u8 modules; } g_batUpgState;   /* 0x10005474 */
-extern const char *g_txtUpdating[][10];  /* 0x2007D958 [1] "Updating BMS" */
 
 /* 0x1AA80 */
 u8 BatUpg_FlashApp(void)

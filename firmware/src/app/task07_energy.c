@@ -20,7 +20,6 @@ extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern OS_EVENT *g_semTask07;
 
-extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 /* 0x4FDF4 - run the energy management of the selected storage mode; entering mode 0 clears
  * the passive set-points */

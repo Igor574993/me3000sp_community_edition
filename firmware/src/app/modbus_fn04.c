@@ -80,7 +80,6 @@ u8 Modbus_Fn04_Handler(u8 *rx, u8 *tx)
 
 
 extern const struct { u8 b[0x22]; u16 code; } k_batTypes[7];   /* 0x62E8C battery types */
-extern u16 g_dspParam39;   /* 0x2007C18C */
 
 /* 0x36A24 - FC 0x13 write registers: 0x1000.. DSP parameter blocks 0x30..0x3B (0x10B0 = the
  * battery settings: also into g_bms, battery type looked up, saved, BMS links restarted),
@@ -140,9 +139,9 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 		default: err = 1; break;
 		}
 	} else if (reg == 0x3100) {
-		g_dspParam39 = rx[6];
-		g_dspParam39 <<= 8;
-		g_dspParam39 |= rx[7];
+		g_dspParam39.w = rx[6];
+		g_dspParam39.w <<= 8;
+		g_dspParam39.w |= rx[7];
 		err = DspParam_Write(0x39, rx + 6);
 	} else {
 		return 0;
@@ -158,7 +157,6 @@ u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx)
 
 extern uint32_t g_energyStats[];
 extern u16 g_mbInfoRegs[];
-extern u16 g_dspParam39;   /* 0x2007C18C */
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and
@@ -241,7 +239,7 @@ u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx)
 	g_mbInfoRegs[0x3A] = g_countryCode;
 	g_mbInfoRegs[0x3D] = g_bms.alarms.w;
 	((int16_t *)g_mbInfoRegs)[0x37] = (int16_t)g_bms.soh;
-	if (*(u8 *)&g_dspParam39 & 0x80)
+	if (g_dspParam39.b[0] & 0x80)
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w;
 	else
 		g_mbInfoRegs[0x42] = g_invStatus.armFaults.w & 0xFF5F;

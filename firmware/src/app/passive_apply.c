@@ -11,7 +11,6 @@
 #define u16 uint16_t
 
 extern struct { u8 unk00, mode; u16 powerW; int16_t autoOffsetW; } g_passive;
-extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 void EnergyMode_PassiveApply(void)
 {

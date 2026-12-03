@@ -34,7 +34,6 @@ typedef struct {
 
 typedef struct { uint32_t w[0x228 / 4]; } FIL_t;   /* FatFs FIL */
 extern int f_open(FIL_t *fp, const char *path, u8 mode);
-extern const char *g_txtUpdating[];   /* 0x2007D8B8 0x2007D9A8 0x2007D958 "Start Update", "Updating ARM...", "Update ARM Fail!" */
 
 /* 0x272C8 - "Start Update": find ARM.hex / ARM.bin on the SD card and mark the update for the boot loader */
 /* NOT 1:1 (ArmUpdate_Start): 6 bytes: the two g_stateFlags +5 bit-3 clears use bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value, same byte; both paths continue at movw r0,#5000; bl SoftDelay, which overwrites r0 and does not read r1) */
@@ -93,7 +92,7 @@ void ArmUpdate_Start(void)
 		res = f_open(&fil, k_pathArmBin, FA_READ);
 	if (res == 0)
 	{
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtUpdating[g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtUpdating[0][g_language], 0);
 		g_armUpdateFlag = 0xAA;
 		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);

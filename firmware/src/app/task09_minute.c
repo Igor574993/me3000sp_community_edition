@@ -19,7 +19,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u16 x0, x2, x4; } maybe_g_forceChargeState;   /* 0x2007C16C */
 extern u16 g_taskAlive[];
 
 void Task09_MinuteJobs(void)
@@ -52,19 +51,19 @@ void Task09_MinuteJobs(void)
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
-		if (maybe_g_forceChargeState.x2)
-			maybe_g_forceChargeState.x2--;
-		if (maybe_g_forceChargeState.x2 == 0)
-			maybe_g_forceChargeState.x0 = 0;
+		if (maybe_g_forceChargeState[1])
+			maybe_g_forceChargeState[1]--;
+		if (maybe_g_forceChargeState[1] == 0)
+			maybe_g_forceChargeState[0] = 0;
 	} else {
 		if (g_clockBcd[1] % 0x30 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
-		if (maybe_g_forceChargeState.x0 < 1440)
-			maybe_g_forceChargeState.x0++;
+		if (maybe_g_forceChargeState[0] < 1440)
+			maybe_g_forceChargeState[0]++;
 		else
-			maybe_g_forceChargeState.x2 = 5;
+			maybe_g_forceChargeState[1] = 5;
 	}
 	if (g_invStatus.state != g_lastState) {
 		n = strlen(g_txtState[g_invStatus.state]);
@@ -84,6 +83,6 @@ void Task09_MinuteJobs(void)
 	if (g_productSN[0] == 0x5A) {
 		ForceCharge_Request();
 	} else {
-		g_forceChargeActive = g_forceChargeDue = maybe_g_forceChargeState.x4 = 0;
+		g_forceChargeActive = g_forceChargeDue = maybe_g_forceChargeState[2] = 0;
 	}
 }

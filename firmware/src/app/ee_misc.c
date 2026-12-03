@@ -244,7 +244,6 @@ u8 Rtc_WriteRegs(u8 *src, u8 reg, u8 n)
 	return 1;
 }
 
-extern u16 g_peakShave[2];
 
 /* 0x5009C - save the 24 hourly values, EEPROM 0xA0 + 2 * hour */
 void likely_Energy_SaveHourly(void)
@@ -262,10 +261,10 @@ void likely_Energy_SaveHourly(void)
 /* 0x40DC4 - peak shaving thresholds, EEPROM 0x130D (mirror 0x530D), both <= 2500 */
 void PeakShave_Load(void)
 {
-	Eeprom_Read(g_peakShave, 0x130D, 4);
-	if (g_peakShave[0] > 2500 || g_peakShave[1] > 2500) {
-		Eeprom_Read(g_peakShave, 0x530D, 4);
-		if (g_peakShave[0] > 2500 || g_peakShave[1] > 2500)
+	Eeprom_Read(&g_peakShave, 0x130D, 4);
+	if (g_peakShave.chargeThresh > 2500 || g_peakShave.dischargeThresh > 2500) {
+		Eeprom_Read(&g_peakShave, 0x530D, 4);
+		if (g_peakShave.chargeThresh > 2500 || g_peakShave.dischargeThresh > 2500)
 			PeakShave_Default();
 	}
 }
@@ -590,7 +589,6 @@ u8 Rtc_ReadClock(void)
 #endif
 }
 
-extern int16_t g_ctCalib;
 
 /* 0x3D3D0 - CT calibration, EEPROM 0x13B1 (mirror 0x53B1), -500..500, default 0 */
 void CtCalib_Load(void)

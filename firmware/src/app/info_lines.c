@@ -13,7 +13,6 @@
 #define s16 int16_t
 
 
-extern const char *g_txtStatusMsgs[];   /* 0x2007DFC0 */
 
 #define HI(x) ((x) & 0xF0) >> 4
 
@@ -121,7 +120,7 @@ void Info_DrawPctSel1(void)
 void Info_DrawSoc(void)
 {
 	BinToBcd16(g_bcdScratch, &g_invStatus.soc);
-	LCD_DrawText(0, g_msgRow, g_txtStatusMsgs[g_language], 0);
+	LCD_DrawText(0, g_msgRow, g_txtStatusMsgs[0][g_language], 0);
 	if (g_bcdScratch[1])
 		LCD_PutGlyph(0x16, g_msgRow, 1);
 	if (g_bcdScratch[1] || (g_bcdScratch[0] & 0xF0))

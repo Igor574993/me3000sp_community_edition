@@ -13,7 +13,6 @@
 enum { E_OFF = 0, E_ON = 1 };
 typedef enum { B_FALSE = 0, B_TRUE } Bool_e;
 
-extern u16 g_meterPowerW;   /* 0x2007C17A */
 extern struct { u8 b[0xC]; u16 f0c; } g_meterScale;   /* 0x100016AC */
 
 /* 0x2C630 - Meter Control OK: 0x55 = on, 0xAA = off */

@@ -255,12 +255,15 @@ extern const char k_pathDspSHex[];   /* 0x62D98 */
 extern const char k_pathDspMBin[];   /* 0x62DB2 */
 /* "/ES3000firmware/DSPS.bin" */
 extern const char k_pathDspSBin[];   /* 0x62DCC */
+extern const char *g_txtEvents[][2];   /* 0x10000024 event texts [code - 1][language 0 / 1] */
 /* number of valid event records */
 extern uint8_t g_eventRecCount;   /* 0x100003FC */
 /* event list view (0 / 1) */
 extern uint8_t g_eventListView;   /* 0x100003FD */
 /* event records, 100 x 8 bytes (code, BCD date / time); record buffer (BCD date) */
 extern uint8_t g_eventRecs[];   /* 0x10000FCC */
+extern uint8_t g_activeEventRecs[][8];   /* 0x100012EC the event records of the active events, 8 bytes each */
+extern uint16_t g_dspTripFlags[5];   /* 0x100014CC trip flags from the DSPs (second flag of Event_Raise) */
 /* logic interface input state 0x55 / 0x66 (sent to the DSP) */
 extern uint8_t g_logicIfState;   /* 0x2007C067 */
 /* u8 Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */
@@ -269,6 +272,8 @@ extern uint8_t g_logicIf;   /* 0x2007C068 */
 extern uint8_t likely_g_logicIfExportPct;   /* 0x2007C069 */
 /* logic interface (DRM) power limit 2 in % (100 = none), sent to the DSP */
 extern uint8_t likely_g_logicIfImportPct;   /* 0x2007C06A */
+extern uint16_t g_eventMask168;   /* 0x2007C168 second flag set for the derating events */
+extern uint16_t g_eventMask16A;   /* 0x2007C16A second flag set for the communication events */
 /* auto test CSV line length (g_unk_2007e878) */
 extern uint8_t g_csvLen;   /* 0x2007C2F8 */
 extern char g_sdRootPath[];   /* 0x2007C2F9 */

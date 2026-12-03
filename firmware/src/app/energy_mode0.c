@@ -16,8 +16,6 @@
 #define u16 uint16_t
 
 extern struct { u8 f0 : 5; u8 b5 : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
-extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
-extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 #define STOP_BOTH() \
 	g_sysFlags.b2.forcedCharge = 1; \

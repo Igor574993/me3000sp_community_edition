@@ -10,12 +10,12 @@
 #include "me3k/system.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern u16 g_energyStats[5][20];
-extern u16 maybe_g_energyPending[20];   /* 0x100052CC */
 extern u16 g_mbInfoRegs[88];
 extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
 extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
@@ -43,8 +43,8 @@ void maybe_TestValues_Load(void)
 				p[k * 20 + i] = 0;
 	}
 #endif
-	for (i = 0; i < sizeof(maybe_g_energyPending) / 2; i++)
-		maybe_g_energyPending[i] = 0;
+	for (i = 0; i < 20; i++)
+		((uint16_t *)maybe_g_energyPending)[i] = 0;
 	for (i = 0; i < sizeof(g_mbInfoRegs) / 2; i++)
 		g_mbInfoRegs[i] = k_mbTestRegs[i];
 	g_invStatus.gridV = g_mbInfoRegs[6];

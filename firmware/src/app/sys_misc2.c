@@ -158,7 +158,6 @@ void Timer0_Setup(void)
 	TIM_Cmd(LPC_TIM0, ENABLE);
 }
 
-extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 
 /* 0x401D0 - load the daily values of this month up to today (EEPROM 0xD0 + 2 * day) */
 void likely_Energy_LoadDaily(void)

@@ -115,7 +115,6 @@ void Menu_ClearProd(void)
 	Msg_SetOk();
 }
 
-extern int16_t g_ctCalib;
 
 /* 0x2612C - CT calibration editor OK */
 void CtCalib_Ok(void)
@@ -521,7 +520,6 @@ void Menu_BackToMain(void)
 	Menu_Main();
 }
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
-extern const char *g_txtSetCountry[];   /* 0x2007D020 "Set Country" */
 
 /* 0x33718 - Set Country (only in the first 24 h of operation, or when unlocked) */
 void Menu_SetCountryLocked(void)
@@ -532,7 +530,7 @@ void Menu_SetCountryLocked(void)
 	LCD_Clear();
 	if (g_runTime69.f4 < 24 || g_stateFlags.b4.countryUnlock)
 	{
-		LCD_DrawText(0, 0, g_txtSetCountry[g_language], 0);
+		LCD_DrawText(0, 0, g_txtSetCountry[0][g_language], 0);
 		g_menu[0].back = Menu_BackToSettings2;
 		g_menu[0].ok = Menu_SetCountry;
 		g_menu[0].up = Menu_Nop;

@@ -126,6 +126,13 @@ void Uart1_IntTransmit(void);
 /* UART1 9600 8N1, interrupt driven */
 void Uart1_Setup(void);
 
+/* g_dspParam39: the first word of DSP parameter 0x39 (big-endian in the DSP's block); most code
+ * tests bit 7 of its low byte (.b[0] & 0x80: the status line row, the wizard, the UART0 AT poll). */
+typedef union {
+	uint16_t w;
+	uint8_t b[2];
+} DspParam39_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern const uint8_t k_dspUpgEof[6];   /* 0x62E32 end-of-file record of a DSP update: ':' 00 00 00 ... */
 /* parameter buffer for the DSP parameter read/write (FUN_00023cbc / FUN_000240c4, id 0x32 = 81.S1) */
@@ -141,6 +148,7 @@ extern int16_t g_phasePowerR;   /* 0x2007C158 */
 extern int16_t g_phasePowerS;   /* 0x2007C15A */
 /* phase power T (signed) */
 extern int16_t g_phasePowerT;   /* 0x2007C15C */
+extern DspParam39_t g_dspParam39;   /* 0x2007C18C DSP parameter 0x39, first word (DspParam39_t above) */
 /* command mode, << 2 into the link flags byte; 0 auto, 1 standby, 2 discharge, 3 charge */
 extern uint8_t g_dspCmdMode;   /* 0x2007C1E0 */
 /* charge power command sent to the DSP (link request bytes 4-5) */

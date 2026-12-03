@@ -48,7 +48,6 @@ u8 likely_Energy_SetTotal(u8 *d)
 	return 0;
 }
 
-extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C130 0x2007C134 */
 
 /* 0x36CF4 - block 0x6001: 31 daily values (EEPROM 0xD0 + 2 * day); likely_g_pvEnergyMonthBase = this month
  * up to yesterday, likely_g_pvEnergyYearBase = that plus the months already passed */
