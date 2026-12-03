@@ -92,12 +92,12 @@ void RunClock_TickSecond(void);
 /* ---- src/app/soft_clock.c ---- */
 void SoftClock_Tick(void);
 
-/* ---- src/app/sys_1bc.c ---- */
+/* ---- src/app/checks_defaults.c ---- */
 uint8_t Bcd_IsLeapYear(uint8_t x);
 /* days in a month (BCD); in this file because it keeps r2/r3 over the call */
 uint8_t Bcd_DaysInMonth(uint8_t year, uint8_t mon);
 
-/* ---- src/app/sys_1c0.c ---- */
+/* ---- src/app/counters.c ---- */
 /* 1 when a BCD {sec, min, hour, wday, mday, mon, year} is invalid */
 uint8_t BcdTime_Invalid(const void *time);
 void RunTime_Clear(void);
@@ -108,10 +108,10 @@ void RunTime_Save(void);
 void RunTime69_Tick(void);
 void RunTime69_Save(void);
 
-/* ---- src/app/sys_1c4.c ---- */
+/* ---- src/app/counter_resets.c ---- */
 void RunTime69_Clear(void);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 /* copy the BCD date/time without the week day: {sec, min, hour, mday, mon, year} */
 void BcdTime_CopyNoWday(uint8_t *p);
 /* clear bit 7 of RTC register 0 (start the oscillator) */
@@ -121,7 +121,7 @@ void maybe_Rtc_WriteSignature(void);
 void Rtc_StopOsc(void);
 void maybe_Rtc_WriteCtrl89(void);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 void LastDateStamp_SetNow(void);
 
 /* ---- src/app/sys_misc2.c ---- */

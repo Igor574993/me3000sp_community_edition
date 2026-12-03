@@ -132,11 +132,11 @@ uint8_t Pylon_LinkTest(void);
 /* ---- src/app/pylon_checksum.c ---- */
 uint16_t Pylon_FrameChecksum(uint8_t *buf, uint16_t len);
 
-/* ---- src/app/sys_1bc.c ---- */
+/* ---- src/app/checks_defaults.c ---- */
 /* 1 when one of the first three big-endian uint16_t values is above 1 */
 uint8_t Words_AnyAbove1(const uint8_t *p);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 /* battery type 6 */
 void BatType_Default6(void);
 /* (saves with ModbusAddr_Save: firmware slip, kept as found) */

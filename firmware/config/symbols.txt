@@ -173,7 +173,7 @@
 0x1CE84 LogicIf_Update code   # DRM inputs via ADC -> power limits %
 0x1D0B8 SoftDelay code   # likely: short busy-wait delay (main uses 0x32 / 0x96)
 0x1D0CE DelayLoop code   # busy wait n * 20 nops
-0x1D0EC LCD_PctLine code
+0x1D0EC Info_DrawBattCycles code
 0x1D184 Timer0Irq_DisablePriv code
 0x1D1BC LCD_FillRow13 code   # glyph 13 over 30 columns of a row
 0x1D1D8 Nop_1d1d8 code   # empty function

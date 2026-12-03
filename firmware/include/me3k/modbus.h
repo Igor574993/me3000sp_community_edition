@@ -185,7 +185,7 @@ uint8_t Sofar_Fn63_Record(uint8_t *rx, uint8_t *tx, uint8_t g, uint8_t k);
 /* Sofar FC 0x62 reply: record b as big-endian registers */
 uint8_t Sofar_Fn62_Record(uint8_t *rx, uint8_t *tx, uint8_t b);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 void Uart0_SendAt(void);
 void Uart0_AtPoll(void);
 uint8_t Uart0_HandleFrame(void);

@@ -128,6 +128,9 @@ space is limited (about 18 KB free in the 1.3 source; `gccbuild --link` prints t
   or the way to "Software Update" depend on is not on that list, so that a fault introduced
   by the optimiser cannot leave an inverter that can no longer be updated.
 - The Community Edition's own files (`gcc/port/ce_*.c`) are built `-Os`.
+- Link order: the sources are linked in alphabetical order, and the code follows it in the
+  image. A renamed file is listed in `firmware/gcc/link_order.txt` with its former name and
+  sorted by that, so a rename does not move code and `tools/samebin.py` can confirm it.
 
 ### Names for numbers
 

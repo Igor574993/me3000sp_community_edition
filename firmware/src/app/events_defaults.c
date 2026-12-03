@@ -1,4 +1,6 @@
-/* More setting defaults (0x24F54..0x2503F) and the firmware stamp writer. */
+/* Functions 0x24F54..: events (Event_Raise, Event_Log, the fault output), setting defaults, the RTC
+ * oscillator and RAM signature, the forced-charge request, the DSP update from the SD card and the
+ * firmware stamp writer. */
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"

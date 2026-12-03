@@ -151,7 +151,7 @@ void Key_Process(uint32_t back, uint32_t ok, uint32_t up, uint32_t down);
 /* ---- src/app/keys.c ---- */
 void Key_TimerIsr(void);
 
-/* ---- src/app/label_value_1d1dc.c ---- */
+/* ---- src/app/info_label_value.c ---- */
 /* "label:" on row 2n-1, the value right-aligned below; both branches are the same */
 void Info_LabelValue(const char *label, const char *val, uint8_t flag, uint8_t n);
 
@@ -520,7 +520,7 @@ void QvTime_DigitUp(void);
 /* OK on the password prompt: next digit, or after the 4th compare with the passwords (level 3 / 2 / user 1; ... */
 void Menu_PasswordCheck(void);
 
-/* ---- src/app/menu_small.c ---- */
+/* ---- src/app/menu_keys.c ---- */
 /* System Information: four pages, OK does nothing, Up/Down turn the page */
 void Menu_SystemInfoPages(void);
 
@@ -540,24 +540,24 @@ int NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *unit);
 /* format an energy value (1/100 kWh) as "d.ddKWh" with up to 8 integer digits */
 void Energy_FormatKwh(uint32_t v, char *out);
 
-/* ---- src/app/power_page_28c58.c ---- */
+/* ---- src/app/power_page_standby.c ---- */
 void maybe_PowerPage_DrawStandby(void);
 
 /* ---- src/app/status_line.c ---- */
 void Home_DrawStatus(void);
 
-/* ---- src/app/sys_1d1.c ---- */
+/* ---- src/app/status_icons.c ---- */
 /* status icons at x 0 (blinking when both a and the meter are on) and x 0x45 */
 void Status_DrawIcons(uint8_t rs485, uint8_t uart0);
 
-/* ---- src/app/sys_208.c ---- */
+/* ---- src/app/active_events.c ---- */
 void CountryStdVersion_Text(uint8_t *buf);
 
-/* ---- src/app/sys_25x.c ---- */
+/* ---- src/app/lcd_init.c ---- */
 /* open a sub screen from the main menu */
 void Menu_OpenSub(void);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 /* every 6th call: SystemInfo_Page(4) */
 void SystemInfo_Refresh(void);
 

@@ -50,13 +50,13 @@ void I2cEe_Stop(void);
 /* STOP, delay, START */
 void I2cEe_Restart(void);
 
-/* ---- src/app/sys_1bc.c ---- */
+/* ---- src/app/checks_defaults.c ---- */
 /* 1 when the 8-byte signature at EEPROM addr is not "P0165195" */
 uint8_t EeSig_Bad(uint16_t addr);
 /* no valid signature in any of the three copies: write all defaults */
 void EeSig_WriteDefaults(void);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 /* write the 8-byte firmware signature to its three copies */
 void Eeprom_WriteFwStamp(void);
 

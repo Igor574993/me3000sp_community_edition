@@ -12,11 +12,11 @@
 # Before adding a file: docs/verification.md, "Files built for size".
 
 # auto test (Italy, CEI 0-21): screens, sequence, report on the SD card
-autotest_csv_43a6c.c
-autotest_csv_44558.c
-autotest_csv_4506c.c
-autotest_csv_45e1c.c
-autotest_csv_4690c.c
+autotest_csv_overfreq2.c
+autotest_csv_underfreq.c
+autotest_csv_underfreq2.c
+autotest_csv_overvolt.c
+autotest_csv_undervolt.c
 autotest_csv_dt.c
 autotest_csv_eol.c
 autotest_csv_model.c
@@ -31,7 +31,7 @@ autotest_screen.c
 autotest_start.c
 autotest_step.c
 log_autotest.c
-sys_21x.c
+autotest_results.c
 
 # System Information pages
 sys_info.c

@@ -10,19 +10,19 @@
 
 #include <stdint.h>
 
-/* ---- src/app/autotest_csv_43a6c.c ---- */
+/* ---- src/app/autotest_csv_overfreq2.c ---- */
 void AutotestCsv_Freq1(uint8_t ph);
 
-/* ---- src/app/autotest_csv_44558.c ---- */
+/* ---- src/app/autotest_csv_underfreq.c ---- */
 void AutotestCsv_Freq2(uint8_t ph);
 
-/* ---- src/app/autotest_csv_4506c.c ---- */
+/* ---- src/app/autotest_csv_underfreq2.c ---- */
 void AutotestCsv_Freq3(uint8_t ph);
 
-/* ---- src/app/autotest_csv_45e1c.c ---- */
+/* ---- src/app/autotest_csv_overvolt.c ---- */
 void AutotestCsv_Volt1(uint8_t ph);
 
-/* ---- src/app/autotest_csv_4690c.c ---- */
+/* ---- src/app/autotest_csv_undervolt.c ---- */
 void AutotestCsv_Volt2(uint8_t ph);
 
 /* ---- src/app/autotest_csv_dt.c ---- */
@@ -106,15 +106,15 @@ void AutoTestMenu_Back(void);
 /* ---- src/app/menu_screens.c ---- */
 void AutoTestMenu_UpDown(void);
 
-/* ---- src/app/menu_small.c ---- */
+/* ---- src/app/menu_keys.c ---- */
 /* auto test running: only Back (leave the test) works; restore the DSP limits */
 void AutoTest_RunKeys(void);
 
-/* ---- src/app/sys_1bc.c ---- */
+/* ---- src/app/checks_defaults.c ---- */
 /* start the auto test: DSP parameter 0x30 with the limits set to 0x0A00 */
 int AutoTest_Start(void);
 
-/* ---- src/app/sys_21x.c ---- */
+/* ---- src/app/autotest_results.c ---- */
 /* "DFLT:" value on row, "RSLT:" value on row + 1 */
 void AutoTest_DrawDfltRslt(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt);
 void AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t rslt, uint16_t rfmt);

@@ -101,12 +101,12 @@ void Settings_LoadAll(void);
 /* ---- src/app/storage_load.c ---- */
 void StorageCfg_Load(void);
 
-/* ---- src/app/sys_1c0.c ---- */
+/* ---- src/app/counters.c ---- */
 /* default for EEPROM 0x57 */
 void Ee57_Default(void);
 void UserPassword_Default(void);
 
-/* ---- src/app/sys_1c4.c ---- */
+/* ---- src/app/counter_resets.c ---- */
 void EeRec1695_Clear(void);
 /* load the record at EEPROM 0x107D; reset it when invalid */
 void EeRec107D_Load(void);
@@ -120,11 +120,11 @@ void EeRec1695_Save(void);
 void EeRec10BE_Save(void);
 void EeRec10BE_Count(void);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 void Ee13A0_Clear(void);
 void CountryCode_Default(void);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 void ProductSN_Default(void);
 
 /* ---- src/app/sys_misc2.c ---- */

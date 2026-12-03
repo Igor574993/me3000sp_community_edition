@@ -1,4 +1,5 @@
-/* Application functions 0x1D0EC..0x1D1D9: event list line, switch to unprivileged thread mode. */
+/* Functions 0x1D0EC..0x1D1D9: the "Batt Cycles:" home screen line, NVIC_DisableIRQ, the switch to
+ * unprivileged thread mode, an empty function. */
 #include <stdint.h>
 #include "me3k/lcd.h"
 #include "me3k/system.h"
@@ -9,8 +10,8 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 
-/* 0x1D0EC - one text line with a 4-digit number and '%' (glyph 0x25), then next row */
-void LCD_PctLine(void)
+/* 0x1D0EC - "Batt Cycles:" line: battCycles as 4 digits and glyph 0x25, then the next row */
+void Info_DrawBattCycles(void)
 {
 	uint32_t v = g_invStatus.battCycles;
 	BinToBcd16(g_bcdScratch, &v);

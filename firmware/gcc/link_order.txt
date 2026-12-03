@@ -1,0 +1,29 @@
+# Files that keep the link position of their former name.
+# Read by tools/gccbuild.py and gcc/CMakeLists.txt; one "new-path old-path" pair per line, relative to
+# firmware/.
+#
+# The linker places the code in the order of the object files, and both builds pass the sources in
+# alphabetical order. A renamed file would therefore move its functions to other addresses (same
+# code, different image). Sorting a renamed file by its former name keeps the image byte-identical,
+# so that a rename can be checked with tools/samebin.py. New files need no entry: they are sorted by
+# their own name.
+
+src/app/checks_defaults.c        src/app/sys_1bc.c
+src/app/counters.c               src/app/sys_1c0.c
+src/app/counter_resets.c         src/app/sys_1c4.c
+src/app/irq_priv.c               src/app/sys_1d0.c
+src/app/status_icons.c           src/app/sys_1d1.c
+src/app/active_events.c          src/app/sys_208.c
+src/app/autotest_results.c       src/app/sys_21x.c
+src/app/events_defaults.c        src/app/sys_24x.c
+src/app/lcd_init.c               src/app/sys_25x.c
+src/app/sys_helpers.c            src/app/sys_4xx.c
+src/app/autotest_csv_overfreq2.c src/app/autotest_csv_43a6c.c
+src/app/autotest_csv_underfreq.c src/app/autotest_csv_44558.c
+src/app/autotest_csv_underfreq2.c src/app/autotest_csv_4506c.c
+src/app/autotest_csv_overvolt.c  src/app/autotest_csv_45e1c.c
+src/app/autotest_csv_undervolt.c src/app/autotest_csv_4690c.c
+src/app/delay_loop.c             src/app/delay_1d0ce.c
+src/app/info_label_value.c       src/app/label_value_1d1dc.c
+src/app/power_page_standby.c     src/app/power_page_28c58.c
+src/app/menu_keys.c              src/app/menu_small.c

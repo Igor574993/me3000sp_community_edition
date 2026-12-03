@@ -64,11 +64,11 @@ void SPI_SetSpeed(uint8_t SpeedSet);
 void SSP0_Init(void);
 uint8_t SPI_ReadWriteByte(uint8_t data);
 
-/* ---- src/app/sys_1bc.c ---- */
+/* ---- src/app/checks_defaults.c ---- */
 /* count the leading valid records (first byte < 200) */
 void Records_CountValid(void);
 
-/* ---- src/app/sys_1c4.c ---- */
+/* ---- src/app/counter_resets.c ---- */
 /* clear the event records (RAM and EEPROM 0x650..) */
 void EventRec_Clear(void);
 /* load the event records (100 x 8 bytes, 10-byte EEPROM slots) */
@@ -78,15 +78,15 @@ void EventCount_Add(void);
 /* log a new event record when any fault/alarm word changed since the last one */
 void EventLog_CheckChange(void);
 
-/* ---- src/app/sys_208.c ---- */
+/* ---- src/app/active_events.c ---- */
 void ActiveEvents_Collect(void);
 
-/* ---- src/app/sys_21x.c ---- */
+/* ---- src/app/autotest_results.c ---- */
 /* read event record idx (1-based, 6 bytes) */
 void EventRec_Read(uint8_t idx, uint8_t *buf);
 void EventLogRec_Read(uint8_t idx, uint8_t *buf);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 /* 1 when v is one of the g_fc38Len listed codes */
 uint8_t Code_InList(uint8_t v);
 /* log an event: {code, year, mon, mday, wday, hour, min, sec, 0x55, 0xAA} */
@@ -96,7 +96,7 @@ uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name);
 /* fault output P2.3: on while one of the faults is active (after 30 s off) */
 void FaultOut_Update(uint8_t reset);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 void CsvLine_Clear(void);
 uint8_t Sd_ReadCsd(void);
 

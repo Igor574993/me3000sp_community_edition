@@ -96,13 +96,13 @@ void SafetyVolt_LoadAndSend(void);
 /* write DSP parameter block 0x30, one retry; 0 ok, -1 failed */
 int DspParam30_Write(uint8_t *p);
 
-/* ---- src/app/sys_1c0.c ---- */
+/* ---- src/app/counters.c ---- */
 uint8_t SafetyStart_Check(const uint8_t *p);
 uint8_t SafetyFreq_Check(const uint8_t *p);
 uint8_t SafetyVolt_Check(const uint8_t *p);
 uint8_t Inv_NotRunning(void);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 /* update the master ('M') or slave ('S') DSP; P2.10 selects the slave */
 uint8_t Dsp_Update(uint8_t which);
 /* 1 when a file for at least one DSP is on the card: a DSP update will follow */
@@ -111,7 +111,7 @@ int Dsp_UpdateFailed(void);
 /* update both DSPs from the SD card (.hex, else .bin) and show the results */
 void Dsp_UpdateBothFromSd(void);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 uint8_t PeakShave_SendToDsp(uint8_t on);
 
 /* ---- src/app/uart2_flush.c ---- */

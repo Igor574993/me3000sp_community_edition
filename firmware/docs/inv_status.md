@@ -53,7 +53,7 @@ other instructions).
 | +0x5A (u16) | `pvPower` | reg 0x215 generation power, 0.01 kW (signed here; the register has the sign removed) | `ILink_Exchange` | `Info_DrawPvPower`, `PassiveCtrl_Apply` |
 | +0x5C (u16) | `invPower` | reg 0x214 inverter AC power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawInvPower` |
 | +0x5E (u16) | `loadPower` | reg 0x213 load power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawLoadPower`, `PassiveCtrl_Apply` |
-| +0x60 (u16) | `battCycles` | reg 0x22C battery cycle count (from the BMS for BMS battery types) | `ILink_Exchange`, `BmsCan_RxType5`, `Pylon_GetAnalog` | `LCD_PctLine` |
+| +0x60 (u16) | `battCycles` | reg 0x22C battery cycle count (from the BMS for BMS battery types) | `ILink_Exchange`, `BmsCan_RxType5`, `Pylon_GetAnalog` | `Info_DrawBattCycles` |
 
 `x0c`, `x0e`, `x10` (+0x0C..+0x11): only read, by `BatUpg_Start` (no battery update while
 `x0c` and `x10` are below 1800, `fault1.f1` is set and `gridV` is at most 500); nothing in the

@@ -97,15 +97,15 @@ void Pin29State_Update(void);
 /* Task09: woken every second by the soft clock; runs the per-second jobs and the minute / hour / day / week ... */
 void Task09_Calendar(void *pdata);
 
-/* ---- src/app/sys_1d0.c ---- */
+/* ---- src/app/irq_priv.c ---- */
 /* critical section: op 4, disable IRQ 1 (TIMER0), CONTROL = 1 */
 void Timer0Irq_DisablePriv(void);
 void Nop_1d1d8(void);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 void Nop_24f80(void);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 /* uC/OS-II tick */
 void SysTick_Handler(void);
 __attribute__((noreturn)) void Sys_Reset(uint8_t mode);

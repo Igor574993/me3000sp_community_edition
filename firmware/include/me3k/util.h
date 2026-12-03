@@ -33,7 +33,7 @@ void InvertUint16(short unsigned int *dBuf, short unsigned int *srcBuf);
 /* ---- src/app/date_dow.c ---- */
 uint8_t BcdToBin(uint8_t b);
 
-/* ---- src/app/delay_1d0ce.c ---- */
+/* ---- src/app/delay_loop.c ---- */
 void DelayLoop(unsigned int n);
 /* The three fixed delays of the bit-banged I2C buses (0x537C8, 0x53C26, 0x53C32). */
 void Delay5us_b(void);
@@ -85,13 +85,13 @@ void Pct_Format(uint32_t v, char *out);
 /* ---- src/app/soft_delay.c ---- */
 void SoftDelay(uint16_t n);
 
-/* ---- src/app/sys_1bc.c ---- */
+/* ---- src/app/checks_defaults.c ---- */
 /* 1 when a byte is not valid BCD */
 uint8_t Bcd_IsInvalid(uint8_t b);
 /* 1 when any of n bytes is not valid BCD */
 uint8_t Bcd_AnyInvalid(const uint8_t *p, uint16_t n);
 
-/* ---- src/app/sys_1c0.c ---- */
+/* ---- src/app/counters.c ---- */
 /* byte sum */
 uint16_t ByteSum(const uint8_t *p, uint16_t n);
 

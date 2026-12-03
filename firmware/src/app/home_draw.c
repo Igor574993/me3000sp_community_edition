@@ -101,7 +101,7 @@ void Home_Draw(void)
 		Info_DrawChargeCurrent();
 		Info_DrawDischargeCurrent();
 		Info_DrawSoc();
-		LCD_PctLine();
+		Info_DrawBattCycles();
 		Info_DrawBattTemp();
 	} else {
 		Info_DrawCtPowers();

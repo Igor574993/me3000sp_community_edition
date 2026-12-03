@@ -2928,7 +2928,7 @@ static uint8_t s_updTail[UPD_TAIL];
 static char s_updNewVer[ME3K_CE_MARK_LEN];   /* version text from the marker of the file on the card */
 static uint8_t s_updSkipDsp;                 /* this update leaves the DSPs alone */
 
-/* For Dsp_UpdateBothFromSd (src/app/sys_24x.c) */
+/* For Dsp_UpdateBothFromSd (src/app/events_defaults.c) */
 int CE_Update_SkipDsp(void)
 {
 	return s_updSkipDsp;

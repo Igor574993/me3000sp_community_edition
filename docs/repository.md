@@ -19,7 +19,7 @@ firmware/
     include/    headers
     gcc/        free-toolchain build: linker script, start-up, RTOS port and the Community
                 Edition's own code (port/, ce_*.c), generated linker fragments (gen/), version.h,
-                compat.h, size_opt.txt (files built -Os), CMake files
+                compat.h, size_opt.txt (files built -Os), link_order.txt (renamed files), CMake files
     config/     symbols.txt (every name with its original address), name lists, reviewed-case lists,
                 caches of the equivalence tests
     tools/      the tools to build, check, test and release (Python, standard library)

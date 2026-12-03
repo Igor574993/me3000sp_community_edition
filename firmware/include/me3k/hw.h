@@ -88,7 +88,7 @@ void WDT_UpdateTimeOut(uint32_t timeout);
 #endif
 
 /* The NVIC enable registers for the two files that define NVIC_EnableIRQ / NVIC_DisableIRQ as
- * functions, as the original does (src/app/meter.c, sys_1d0.c): they cannot include core_cm3.h,
+ * functions, as the original does (src/app/meter.c, irq_priv.c): they cannot include core_cm3.h,
  * whose versions are inline. Everywhere else: NVIC of include/nxp/LPC17xx.h. */
 typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; } NvicEnable_t;
 #define NVIC_ENABLE ((NvicEnable_t *)0xE000E100)

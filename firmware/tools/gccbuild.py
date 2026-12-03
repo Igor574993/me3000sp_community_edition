@@ -47,8 +47,27 @@ COMMON = ["-mcpu=cortex-m3", "-mthumb", "-std=gnu99", "-ffunction-sections", "-f
           "-Wno-unknown-pragmas", "-Wno-builtin-declaration-mismatch", "-g"]
 
 
+def link_order():
+    """gcc/link_order.txt: {new path: former path}; a renamed file is sorted by its former name, so
+    that its code keeps its place in the image."""
+    out = {}
+    p = RE / "gcc" / "link_order.txt"
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            f = line.split("#")[0].split()
+            if len(f) == 2:
+                out[f[0]] = f[1]
+    return out
+
+
 def sources():
-    out = sorted((RE / "src").rglob("*.c"))
+    keep = link_order()
+    app = list((RE / "src").rglob("*.c"))
+    known = {s.relative_to(RE).as_posix() for s in app}
+    missing = sorted(n for n in keep if n not in known)
+    if missing:
+        raise SystemExit("gcc/link_order.txt: no such file: " + ", ".join(missing))
+    out = sorted(app, key=lambda s: Path(keep.get(s.relative_to(RE).as_posix(), s.relative_to(RE).as_posix())))
     for d in (RE / "gcc" / "port", RE / "gcc" / "gen"):
         if d.exists():
             out += sorted(d.glob("*.c")) + sorted(d.glob("*.S"))

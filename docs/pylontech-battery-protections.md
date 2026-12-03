@@ -394,7 +394,7 @@ Any such change will be optional at first and documented here, with what was tes
 | Current limit ramp | `bms_limits.c` (`Bms_SetCurrentLimits`) |
 | Discharge rules, protective charge | `energy_mode0.c` (`EnergyMode_0`) |
 | Other work modes | `task07_energy.c`, `energy_mode1.c`, `passive_apply.c` |
-| Standstill counter, scheduled full charge | `task09_minute.c`, `sys_24x.c` (`ForceCharge_Request`) |
+| Standstill counter, scheduled full charge | `task09_minute.c`, `events_defaults.c` (`ForceCharge_Request`) |
 | Communication supervision | `task09.c` (`Task09_PeriodicJobs`) |
 | Data to the DSPs | `ilink_exchange.c` |
 | Battery events | `event_scan.c` |

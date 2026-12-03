@@ -234,10 +234,10 @@ void PassiveCtrl_Apply(void);
 /* ---- src/app/pcc_process.c ---- */
 void Pcc_Process(void);
 
-/* ---- src/app/sys_1bc.c ---- */
+/* ---- src/app/checks_defaults.c ---- */
 uint8_t WorkMode_Allowed(uint8_t mode);
 
-/* ---- src/app/sys_1c0.c ---- */
+/* ---- src/app/counters.c ---- */
 void EnergyTotalB_Clear(void);
 void EnergyTotalBBase_Clear(void);
 void EnergyTotalC_Clear(void);
@@ -246,7 +246,7 @@ void EnergyTotalCBase_Clear(void);
 void EnergyStats_ClearAll(void);
 void Energy_ClearAll(void);
 
-/* ---- src/app/sys_1c4.c ---- */
+/* ---- src/app/counter_resets.c ---- */
 void Energy_ClearMonth(void);
 void likely_PvEnergyTotal_Clear(void);
 void likely_PvEnergyTotalBase_Clear(void);
@@ -256,7 +256,7 @@ void EnergyDate_SetToday(void);
 void Energy_ClearToday(void);
 void Energy_ClearYears(void);
 
-/* ---- src/app/sys_24x.c ---- */
+/* ---- src/app/events_defaults.c ---- */
 void CtCalib_Default(void);
 void CtDirection_Default(void);
 /* anti-reflux defaults: meter off, 3000 W, disabled */
@@ -266,11 +266,11 @@ uint8_t ForceCharge_WindowLong(void);
 /* force charge request (battery types 1 and 4) */
 void ForceCharge_Request(void);
 
-/* ---- src/app/sys_25x.c ---- */
+/* ---- src/app/lcd_init.c ---- */
 /* logic interface default: on (0x55) for these country codes when the alternate key pins are fitted */
 void LogicIf_Default(void);
 
-/* ---- src/app/sys_4xx.c ---- */
+/* ---- src/app/sys_helpers.c ---- */
 void EnergyMode_4(void);
 /* save the storage mode when it changed, then run it */
 void StorageMode_SaveIfChanged(void);

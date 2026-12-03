@@ -69,7 +69,7 @@ int CE_Timing_DisOn(void);
 int CE_Tm_OffNow(void);
 /* Work Mode Set -> Timing Mode (src/app/menu_screens.c): selecting it switches the work mode to Timing at ... */
 void CE_TimingMenu_Open(void);
-/* For Dsp_UpdateBothFromSd (src/app/sys_24x.c) */
+/* For Dsp_UpdateBothFromSd (src/app/events_defaults.c) */
 int CE_Update_SkipDsp(void);
 /* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
 void CE_Update_Start(void);

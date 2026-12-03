@@ -64,11 +64,11 @@ void LCD_FillPixelRow(uint8_t row, uint8_t v);
 /* format into a 32-byte buffer and draw it */
 int LCD_Printf(uint8_t col, uint8_t row, uint8_t inv, const char *fmt, ...);
 
-/* ---- src/app/sys_1d0.c ---- */
+/* ---- src/app/irq_priv.c ---- */
 /* one text line with a 4-digit number and '%' (glyph 0x25), then next row */
-void LCD_PctLine(void);
+void Info_DrawBattCycles(void);
 
-/* ---- src/app/sys_25x.c ---- */
+/* ---- src/app/lcd_init.c ---- */
 /* LCD reset pulse on P1.1, controller init, clear */
 void LCD_Reset(void);
 /* LCD controller init sequence */
