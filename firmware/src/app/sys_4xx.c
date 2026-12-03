@@ -11,6 +11,7 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/ui.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -90,14 +91,13 @@ void SystemInfo_Refresh(void)
 }
 
 /* 0x4B448 */
-extern struct { u8 b[2]; u8 f0 : 5; u8 f5 : 1; u8 f6 : 1; u8 f7 : 1; } g_sysFlags;
 void EnergyMode_4(void)
 {
 	if (EnergyMode_0())
 		return;
 	PeakShave_SendToDsp(1);
-	g_sysFlags.f5 = 0;
-	g_sysFlags.f6 = 0;
+	g_sysFlags.b2.forcedCharge = 0;
+	g_sysFlags.b2.dischargeBlocked = 0;
 	g_dspCmdMode = DSPCMD_AUTO;
 }
 /* 0x4CFF4 - reset: 0/1 = system reset request, 2 = core (VECTRESET) */

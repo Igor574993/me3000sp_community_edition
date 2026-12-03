@@ -14,6 +14,7 @@
 #include "me3k/lcd.h"
 #include "me3k/modbus.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -33,12 +34,6 @@ typedef struct { Fn_t ok, back, up, down; const char *text; } MenuLine_t;
 extern MenuLine_t g_menu[64];
 extern struct { u8 depth; u8 sel[10]; } g_navSel;
 extern struct { u8 depth; Fn_t scr[10]; } g_navScr;
-extern struct {
-	u8 f0_0 : 1; u8 keyWake : 1; u8 f0_2 : 3; u8 f0_5 : 1; u8 f0_6 : 2;
-	u8 f1_0 : 5; u8 f1_5 : 1; u8 f1_6 : 2;
-	u8 f2_0 : 3; u8 f2_3 : 1; u8 f2_4 : 1; u8 f2_5 : 3;
-	u8 inWorkMode : 1; u8 f3_1 : 7;
-} g_sysFlags;
 extern struct { u8 b[0x32]; u16 w32; } g_invStatus;   /* 0x100014D6 */
 extern struct { u16 w[8]; } g_taskAlive;
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
@@ -69,7 +64,7 @@ void Task06_InternalLink(void *pdata)
 	Uart1_Setup();
 	g_semInternalLinkRx = OSSemCreate(0);
 	g_semUart2Rx = OSSemCreate(0);
-	g_sysFlags.f1_5 = 1;
+	g_sysFlags.b1.reqDone = 1;
 	g_uiPeriodicFn = 0;
 	maybe_g_uiPeriodicFnPrev = 0;
 	g_invStatus.w32 = 0;
@@ -84,17 +79,17 @@ void Task06_InternalLink(void *pdata)
 	tmo = 0;
 	GPIO1->FIOCLR = LCD_BL;
 	NAV_RESET();
-	if (g_sysFlags.f2_3) {
+	if (g_sysFlags.b2.inWizard) {
 		Wizard_DateStep();
 		Key_InjectBack();
 	}
-	while (g_sysFlags.f2_3) {
+	while (g_sysFlags.b2.inWizard) {
 		OSSemPend(g_semTask06, tmo, &err);
 		OSSemSet(g_semTask06, 0, &err2);
 		if (err != OS_TIMEOUT) {
 		GPIO1->FIOCLR = LCD_BL;
-		if (g_sysFlags.keyWake)
-			g_sysFlags.keyWake = 0;
+		if (g_sysFlags.b0.menuIdle)
+			g_sysFlags.b0.menuIdle = 0;
 		sel = g_menuSel;
 		if (sel >= 64)
 			sel = 63;
@@ -122,7 +117,7 @@ void Task06_InternalLink(void *pdata)
 				if (r <= 0) {
 					g_fwUpdatePending = 0;
 					g_stateFlags.b5.serviceHold = 0;
-					g_sysFlags.f0_5 = 0;
+					g_sysFlags.b0.dspReady = 0;
 					break;
 				} else {
 					WDT_Feed();
@@ -130,23 +125,23 @@ void Task06_InternalLink(void *pdata)
 			}
 		}
 		if (err == OS_TIMEOUT) {
-			if (g_sysFlags.keyWake) {
-				g_sysFlags.f2_4 = 0;
+			if (g_sysFlags.b0.menuIdle) {
+				g_sysFlags.b2.energyPage = 0;
 				Timer0Irq_DisablePriv();
 				Screen_Home();
 				Timer0Irq_EnablePriv();
-				g_sysFlags.keyWake = 0;
+				g_sysFlags.b0.menuIdle = 0;
 				g_stateFlags.b4.eventPage = 0;
-				g_sysFlags.inWorkMode = 0;
+				g_sysFlags.b3.inWorkMode = 0;
 				NAV_RESET();
 				tmo = 0;
 			} else if (g_menuTimeout != 0) {
 				GPIO1->FIOSET = LCD_BL;
-				g_sysFlags.keyWake = 1;
+				g_sysFlags.b0.menuIdle = 1;
 				tmo = 1000;
 			}
 		} else {
-			g_sysFlags.keyWake = 0;
+			g_sysFlags.b0.menuIdle = 0;
 			if (GPIO1->FIOPIN & LCD_BL) {
 				GPIO1->FIOCLR = LCD_BL;
 			} else {

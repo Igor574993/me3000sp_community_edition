@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -21,10 +22,6 @@ typedef struct {
 #define GPIO2 ((GPIO_T *)0x2009C040)
 #define LPC_UART1 ((void *)0x40010000)
 
-typedef struct {
-	struct { u8 f0 : 5; u8 abort : 1; u8 f6 : 2; } b1;
-} LinkFlags1_t;
-extern struct { u8 b0; struct { u8 f0 : 5; u8 abort : 1; u8 f6 : 2; } b1; } g_sysFlags;
 
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock */
@@ -35,7 +32,7 @@ u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)
 	u8 err;
 	uint32_t sum;
 	u8 n;
-	g_sysFlags.b1.abort = 0;
+	g_sysFlags.b1.reqDone = 0;
 	GPIO2->FIOSET |= 1 << 10;
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
@@ -55,7 +52,7 @@ u8 InternalLink_SendFrame(u8 sub, u8 *data, u8 len)
 	n = Uart1_Send(LPC_UART1, g_ilinkTx, len);
 	if (n != len)
 		return 0xFF;
-	g_sysFlags.b1.abort = 1;
+	g_sysFlags.b1.reqDone = 1;
 	g_ilinkSendErrs = 0;
 	return g_ilinkSendErrs;
 }
@@ -66,7 +63,7 @@ u8 ILink_SendFrame2(u8 sub, u8 *data, u8 len)
 	u8 err;
 	uint32_t sum;
 	u8 n;
-	g_sysFlags.b1.abort = 0;
+	g_sysFlags.b1.reqDone = 0;
 	GPIO2->FIOSET |= 1 << 10;
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
@@ -86,7 +83,7 @@ u8 ILink_SendFrame2(u8 sub, u8 *data, u8 len)
 	n = Uart1_Send(LPC_UART1, g_ilinkTx, len);
 	if (n != len)
 		return 0xFF;
-	g_sysFlags.b1.abort = 1;
+	g_sysFlags.b1.reqDone = 1;
 	g_ilinkSendErrs2 = 0;
 	return g_ilinkSendErrs2;
 }

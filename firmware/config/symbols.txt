@@ -1155,7 +1155,7 @@
 0x2007C186 g_oemTrina data   # u8 1 when g_productSN[0] == 'T' (4-line battery list AMASS/Trinabess/LG/Alpha)
 0x100014D6 g_invStatus data   # inverter status block from the DSP link (+0x00.. copy of info regs 0x200.., +0x42 state byte, +0x46 fault bits, +0x32 PV energy today)
 0x1000043C g_storageMode data   # work mode (EEPROM 0x3E): 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; must be 3 (Passive) for remote commands except 0x104/0x2201
-0x2007C14A g_sysFlags_2007c14a data   # bit5 set -> commands rejected (3/7); bit6 set -> discharge flagged
+0x2007C14A g_sysFlags_2007c14a data   # = g_sysFlags byte 2 (forcedCharge bit 5, dischargeBlocked bit 6); not used in the source
 0x10001518 g_stateByte_10001518 data   # = g_unk_100014d6[0x42]; bit7 blocks discharge, bit6 blocks charge; >>4 sent in FC42/49 replies
 0x2007C279 g_passiveMode data   # 0 standby, 1 discharge, 2 charge, 3 auto, 4 power set-points
 0x2007C27A g_passivePowerW data   # int16 charge/discharge power, 0..3000 W (out of range -> 3000)
@@ -1176,7 +1176,7 @@
 0x2007C2AC g_setpoint11A data   # cmd 0x119/0x11A, no range check
 0x2007C2B0 g_passiveCtrlState data   # 3 after standby/charge/discharge, 0 after auto, 1 after set-points, 0..2 via cmd 0x11B
 0x2007C278 g_passive data   # PassiveCtrl_t; fields documented in src/app/passive_ctrl.c
-0x2007C148 g_sysFlags data   # SysFlags_t; byte +2 bit5 cmdBlocked, bit6 dischargeBlocked
+0x2007C148 g_sysFlags data   # SysFlags_t, include/me3k/sys_flags.h; every bit: docs/sys_flags.md
 0x2007C1E0 g_dspCmdMode data   # command mode, << 2 into the link flags byte
 0x2007C1E2 g_dspChargePowerW data   # charge power command sent to the DSP (link request bytes 4-5)
 0x2007C1E4 g_dspDischargePowerW data   # discharge power command sent to the DSP (link request bytes 6-7)

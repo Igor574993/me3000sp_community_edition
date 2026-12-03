@@ -118,7 +118,7 @@ void LCD_InitController(void)
 /* 0x2583C - open a sub screen from the main menu */
 void Menu_OpenSub(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
 	Menu_PasswordPccUnlock();

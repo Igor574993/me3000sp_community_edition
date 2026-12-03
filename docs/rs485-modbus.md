@@ -259,7 +259,7 @@ exception `addr 90 code CRC`:
 | 2 | unknown register; also the low half of a 32-bit value without its high half in the same request just before; or the frame is too long |
 | 3 | bad value (or bad CRC of the request) |
 | 4 | the DSPs refused the setting |
-| 7 | locked (0x1200..0x1210 while an internal lock flag is set, `g_sysFlags` +3 bit 0), or a remote-control command is held **[CE]** |
+| 7 | locked (0x1200..0x1210 while the Work Mode menu is open on the display), or a remote-control command is held **[CE]** |
 | 8 | bad value (firmware update request) |
 
 Not answered for addresses 0 and 0x88 (but carried out).

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "me3k/ce.h"
 #include "me3k/events.h"
+#include "me3k/sys_flags.h"
 
 #define u8 uint8_t
 
@@ -10,7 +11,6 @@ void __svc(0) OS_Svc(int op);
 #define OS_ENTER_CRITICAL()  OS_Svc(2)
 #define OS_EXIT_CRITICAL()   OS_Svc(3)
 
-extern struct { u8 b0; struct { u8 pending : 1; u8 f1 : 7; } b1; } g_sysFlags;
 extern char g_csvLine[];   /* 0x2007E878 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 
@@ -44,7 +44,7 @@ void EventCsv_Add(const u8 *s, u8 n)
 	g_logBusy = 1;
 	OS_EXIT_CRITICAL();
 #endif
-	g_sysFlags.b1.pending = 1;
+	g_sysFlags.b1.logPending = 1;
 	g_csvLen = 0;
 	if (g_csvLen + n < 200) {
 		APPEND('0' + (g_clockBcd[2] >> 4));

@@ -8,6 +8,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
+#include "me3k/sys_flags.h"
 
 typedef struct
 {
@@ -33,19 +34,6 @@ typedef struct
 	uint16_t ctrlState;      /* +0x38  3 after standby/charge/discharge, 0 auto, 1 set-points */
 } PassiveCtrl_t;
 
-typedef struct
-{
-	uint8_t b0;
-	uint8_t b1;
-	uint8_t f0 : 1;
-	uint8_t f1 : 1;
-	uint8_t f2 : 1;
-	uint8_t f3 : 1;
-	uint8_t f4 : 1;
-	uint8_t cmdBlocked : 1;      /* bit 5: remote commands rejected */
-	uint8_t dischargeBlocked : 1;/* bit 6 */
-	uint8_t f7 : 1;
-} SysFlags_t;
 
 /* Status block at 0x100014D6. The Modbus handlers read byte +0x42 whole (>> 4 = state);
  * here its top bits are bit-fields. */
@@ -63,7 +51,6 @@ typedef struct
 } StatusBlock_t;
 
 extern PassiveCtrl_t g_passive;          /* 0x2007C278 */
-extern SysFlags_t    g_sysFlags;         /* 0x2007C148 */
 extern StatusBlock_t g_invStatus;     /* 0x100014D6 */
 /* Signedness read from the code: armcc extracts the high byte of a signed 16-bit value with LSR
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
@@ -113,7 +100,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			ret = SOFAR_LO_BYTE_INVALID_MODE;
 			return ret;
 		}
-		if (g_sysFlags.cmdBlocked)
+		if (g_sysFlags.b2.forcedCharge)
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 			return ret;
@@ -135,7 +122,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		break;
 	case SOFAR_FN_DISCHARGE:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
-		if (g_invStatus.dischargeBlocked || g_sysFlags.dischargeBlocked
+		if (g_invStatus.dischargeBlocked || g_sysFlags.b2.dischargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW
 		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* Community Edition */
 		{
@@ -409,7 +396,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		rec[3] = g_dspDischargePowerW;
 		rec[4] = g_dspPowerOffsetW >> 8;
 		rec[5] = g_dspPowerOffsetW;
-		rec[6] = (uint8_t)(g_sysFlags.cmdBlocked + (g_sysFlags.dischargeBlocked << 1) + (g_dspCmdMode << 2));
+		rec[6] = (uint8_t)(g_sysFlags.b2.forcedCharge + (g_sysFlags.b2.dischargeBlocked << 1) + (g_dspCmdMode << 2));
 		InternalLink_SendLocked(0, rec, 7);
 		__nop();
 	}

@@ -47,7 +47,7 @@ a mode: 1 off (FIOCLR), 2 blink (toggle each run), 3 on (FIOSET).
 | other | off | off | off |
 
 LED P0.9 is the **fault LED**. It is also forced on when any of these is non-zero: the fault
-words at `0x100014D6` +2..+0xA, bits 1..3 of +0x42, `+0x46 & 0xFF5F`, `g_bms+0x2A`, or when bit 5 of
-`g_sysFlags` byte 0 is clear. In state 0 the code keeps the two blinking LEDs in phase. The
+words at `0x100014D6` +2..+0xA, bits 1..3 of +0x42, `+0x46 & 0xFF5F`, `g_bms+0x2A`, or when
+`g_sysFlags.b0.dspReady` is clear (the DSPs have not reported ready). In state 0 the code keeps the two blinking LEDs in phase. The
 states are 0 Wait, 1 Check (charge), 2 Charge, 3 Check (discharge), 4 Discharge, 5 EPS,
 6 Fault, 7 Permanent fault (the texts of the home screen).

@@ -32,8 +32,8 @@ that case).
 
 ## Gate
 All commands except `0x104` and `0x2201` require `g_storageMode == 3` (inverter in **Passive**
-energy-storage mode), else result **1**. If `g_sysFlags.cmdBlocked` (byte `0x2007C14A` bit 5)
-is set they return 3.
+energy-storage mode), else result **1**. If `g_sysFlags.b2.forcedCharge` (byte `0x2007C14A` bit 5: the DSPs charge
+with a forced power, [sys_flags.md](sys_flags.md)) is set they return 3.
 
 ## Commands
 State lives in `g_passive` (`PassiveCtrl_t` at `0x2007C278`).

@@ -8,10 +8,10 @@
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
+#include "me3k/sys_flags.h"
 
 #define u8 uint8_t
 
-extern struct { u8 b0; struct { u8 f0 : 4; u8 addrChanged : 1; u8 f5 : 3; } b1; } g_sysFlags;
 
 /* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_fc38Data, save, echo */
 u8 Sofar_Fn38_Handler(u8 *req, u8 *resp)

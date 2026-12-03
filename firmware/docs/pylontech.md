@@ -88,7 +88,7 @@ A battery asking for 0 A is therefore ramped down over several polling passes.
 
 ## Communication loss
 - `g_bmsFailCnt` counts passes with no valid reply; threshold **60** passes (10 for types 2 and 6).
-- At `threshold`: `g_sysFlags.bmsCommOk = 0`, status block `+0x46` bit 6 (**BMS comm fault**) set,
+- At `threshold`: `g_sysFlags.b1.bmsCommOk = 0`, status block `+0x46` bit 6 (**BMS comm fault**) set,
   `BmsCan_Reinit()` called. Below it, `BmsCan_Reinit()` is called every 5th failed pass.
 - For the CAN types 0, 2, 3, 4, 5 (not Pylontech), after more than 10 failed passes the limits are forced to **5 A / 5 A** when the
   battery voltage (status `+0x56`) is near the configured limits (`g_bms` `+0x06` / `+0x0C`).

@@ -10,6 +10,7 @@
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -21,17 +22,11 @@ typedef struct
 	u8 day, month, year, pad;
 } BcdTime_t;
 
-typedef struct {
-	struct { u8 f0 : 3; u8 rtcOk : 1; u8 f4 : 4; } b0;
-	struct { u8 f0 : 3; u8 dayChanged : 1; u8 f4 : 4; } b1;
-	struct { u8 f0 : 3; u8 inWizard : 1; u8 f4 : 4; } b2;
-} SysFlags_t;
 
 
 extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock: sec min hour wday day month year */
 extern u8 g_runClock[];
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
-extern SysFlags_t g_sysFlags;
 
 /* 0x1BB24 - "Calictime yy-MM-dd hh:mm:ss" (26 characters, not terminated) */
 void FormatCalibTimeText(u8 *buf, BcdTime_t t)
@@ -103,7 +98,7 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 		Energy_ClearYear();
 	if (g_runClock[0] != g_clockBcd[5] || g_runClock[1] != g_clockBcd[4]) {
 		if (g_runClock[1] == g_clockBcd[4])
-			g_sysFlags.b1.dayChanged = 1;
+			g_sysFlags.b1.dspNewDay = 1;
 		likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 		likely_PvEnergyTotalBase_Save();
 		g_energyTotalBBase = g_energyTotalB;
@@ -114,7 +109,7 @@ u8 Modbus_Fn02_Handler(const u8 *rx)
 		ILink_Exchange();
 		Energy_ClearToday();
 	}
-	if (g_sysFlags.b0.rtcOk) {
+	if (g_sysFlags.b0.dspAlive) {
 		if (likely_g_lastDateStamp[4] != g_clockBcd[4] || likely_g_lastDateStamp[5] != g_clockBcd[5]
 		    || likely_g_lastDateStamp[6] != g_clockBcd[6])
 			LastDateStamp_SetNow();
@@ -167,7 +162,7 @@ void DateEdit_Ok(void)
 				Energy_ClearYear();
 			if (g_runClock[0] != g_clockBcd[5] || g_runClock[1] != g_clockBcd[4]) {
 				if (g_runClock[1] == g_clockBcd[4])
-					g_sysFlags.b1.dayChanged = 1;
+					g_sysFlags.b1.dspNewDay = 1;
 				likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 				likely_PvEnergyTotalBase_Save();
 				g_energyTotalBBase = g_energyTotalB;
@@ -178,7 +173,7 @@ void DateEdit_Ok(void)
 				ILink_Exchange();
 				Energy_ClearToday();
 			}
-			if (g_sysFlags.b0.rtcOk) {
+			if (g_sysFlags.b0.dspAlive) {
 				if (likely_g_lastDateStamp[4] != g_clockBcd[4] || likely_g_lastDateStamp[5] != g_clockBcd[5]
 				    || likely_g_lastDateStamp[6] != g_clockBcd[6])
 					LastDateStamp_SetNow();

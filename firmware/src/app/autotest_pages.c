@@ -6,6 +6,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -58,7 +59,6 @@ PAGE(AutoTest_ResultPage4, TITLE17(2, 7, 0x0A, 2), SUB(2, 7, 0x0A, 2),
 	AutoTest_DrawDfltRslt(3, BE16(likely_g_autoTestVoltLimits, 14), BE16(likely_g_autoTestVoltLimits, 16) * 10, likely_g_at27S2Value, likely_g_at27S2Time),
 	OK_TEXT(k_txtOk81oS1))
 
-extern struct { u8 b[2]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b2; } g_sysFlags;
 
 PAGE(AutoTest_ResultPage5, TITLE16(8, 1, 0x47, 1), SUB(8, 1, 0x47, 1),
 	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 2), BE16(likely_g_autoTestFreqLimits, 4) * 10, likely_g_at81oS1Value, likely_g_at81oS1Time),
@@ -75,4 +75,4 @@ PAGE(AutoTest_ResultPage9, TITLE16(8, 1, 0x48, 2), SUB(8, 1, 0x48, 2),
 /* the last page: OK ends the test and returns to the auto test screen */
 PAGE(AutoTest_ResultPage10, TITLE16(8, 1, 0x48, 2), SUB(8, 1, 0x48, 2),
 	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 14), 4000, likely_g_at81uS2bValue, likely_g_at81uS2bTime),
-	g_stateFlags.b7.f1 = 1; g_sysFlags.b2.f1 = 0; g_autoTestTimer = 1200; g_menuSel = 0; AutoTest_DrawRunning();)
+	g_stateFlags.b7.f1 = 1; g_sysFlags.b2.liveScreen = 0; g_autoTestTimer = 1200; g_menuSel = 0; AutoTest_DrawRunning();)

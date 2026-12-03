@@ -17,21 +17,9 @@
 #include "me3k/autotest.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
-typedef struct
-{
-	uint8_t b0;
-	uint8_t unk1_0 : 6;
-	uint8_t bmsCommOk : 1;      /* +1 bit 6 */
-	uint8_t unk1_7 : 1;
-	uint8_t unk2_0 : 3;
-	uint8_t wakeTask06 : 1;     /* +2 bit 3 */
-	uint8_t unk2_4 : 1;
-	uint8_t cmdBlocked : 1;     /* +2 bit 5 */
-	uint8_t dischargeBlocked : 1; /* +2 bit 6 */
-	uint8_t unk2_7 : 1;
-} SysFlags_t;                   /* 0x2007C148 */
 
 typedef struct
 {
@@ -109,7 +97,6 @@ typedef struct
 typedef struct os_event OS_EVENT;
 extern uint8_t OSSemPost(OS_EVENT *pevent);
 
-extern SysFlags_t    g_sysFlags;
 extern StatusView_t  g_invStatus;   /* 0x100014D6 */
 extern BmsView_t     g_bms;
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
@@ -168,9 +155,9 @@ void Task09_PeriodicJobs(void)
 	{
 		RtcChip_Read();
 	}
-	if (g_sysFlags.wakeTask06 && (g_dspParam39 & 0x80))
+	if (g_sysFlags.b2.inWizard && (g_dspParam39 & 0x80))
 	{
-		g_sysFlags.wakeTask06 = 0;
+		g_sysFlags.b2.inWizard = 0;
 		OSSemPost(g_semTask06);
 	}
 
@@ -229,7 +216,7 @@ void Task09_PeriodicJobs(void)
 		}
 		if (g_bmsFailCnt > 10)
 		{
-			g_sysFlags.bmsCommOk = 0;
+			g_sysFlags.b1.bmsCommOk = 0;
 			if ((g_invStatus.battVoltage56 + 20 > g_bms.limit06) ||
 			    (g_invStatus.battVoltage56 < g_bms.limit0C + 10))
 			{
@@ -342,7 +329,7 @@ void Task09_PeriodicJobs(void)
 		}
 		else
 		{
-			g_sysFlags.bmsCommOk = 1;
+			g_sysFlags.b1.bmsCommOk = 1;
 			g_bmsFailCnt = 0;
 		}
 		g_bmsCommLost = 1;
@@ -358,7 +345,7 @@ void Task09_PeriodicJobs(void)
 		if (g_bmsFailCnt >= thr)
 		{
 			g_bmsFailCnt = thr;
-			g_sysFlags.bmsCommOk = 0;
+			g_sysFlags.b1.bmsCommOk = 0;
 			g_invStatus.bmsCommFault = 1;
 			BmsCan_Reinit();
 		}
@@ -443,8 +430,8 @@ void Task09_PeriodicJobs(void)
 	}
 	if (g_stateFlags.b6.autotest)
 	{
-		g_sysFlags.cmdBlocked = 1;
-		g_sysFlags.dischargeBlocked = 1;
+		g_sysFlags.b2.forcedCharge = 1;
+		g_sysFlags.b2.dischargeBlocked = 1;
 		g_dspChargePowerW = 0x50;
 	}
 

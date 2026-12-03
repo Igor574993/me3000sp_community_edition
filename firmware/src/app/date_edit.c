@@ -60,7 +60,7 @@ void DateEdit_Draw(void)
 	case 11: pos = 20; break;
 	default: break;
 	}
-	if (g_sysFlags.f2_3)
+	if (g_sysFlags.b2.inWizard)
 		LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].name[g_language], 0);
 	for (i = 0; i < 27; i++)
 	{

@@ -8,6 +8,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/modbus.h"
 #include "me3k/system.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -18,7 +19,6 @@ extern u16 g_mbInfoRegs[88];
 extern u16 g_invStatus[49];   /* 0x100014D6 */
 extern struct { u8 b[0x0A]; u16 soc; u8 c[4]; u8 failCount; u8 d; } g_pylonBatt[8];
 extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
-extern struct { u8 b0; struct { u8 f0 : 6; u8 b6 : 1; u8 f7 : 1; } b1; struct { u8 f0 : 5; u8 b5 : 1; u8 b6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern struct { u16 w[11]; u16 days[7]; } g_touSchedule[4];   /* +0x16: days[7] (all 1 by default) */
 
 /* NO BIN MATCH, SAME EFFECT (maybe_TestValues_Load): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
@@ -85,9 +85,9 @@ void maybe_TestValues_Load(void)
 	g_lastReadings.x70 = 0;
 	g_modbusAddr = 1;
 	g_dspChargePowerW = 0;
-	g_sysFlags.b2.b5 = 0;
-	g_sysFlags.b2.b6 = 0;
-	g_sysFlags.b1.b6 = 0;
+	g_sysFlags.b2.forcedCharge = 0;
+	g_sysFlags.b2.dischargeBlocked = 0;
+	g_sysFlags.b1.bmsCommOk = 0;
 	MemFill(g_touSchedule, 0, 0x90);
 	for (i = 0; i < 4; i++) {
 		g_touSchedule[i].w[1] = 1;

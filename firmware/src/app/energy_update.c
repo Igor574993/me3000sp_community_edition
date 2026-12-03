@@ -6,12 +6,12 @@
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
 #include "me3k/util.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern struct { struct { u8 f0 : 3; u8 ilinkUp : 1; u8 f4 : 4; } b0; } g_sysFlags;
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase;   /* 0x2007C14C 0x2007C130 0x2007C134 */
 extern u32 g_energyStats[50];
@@ -24,7 +24,7 @@ void Energy_Update(void)
 	u8 d;
 
 	EnergyDate_SetToday();
-	if (g_sysFlags.b0.ilinkUp)
+	if (g_sysFlags.b0.dspAlive)
 		LastDateStamp_SetNow();
 	Energy_ClearToday();
 	d = BcdToBin(g_clockBcd[4]);

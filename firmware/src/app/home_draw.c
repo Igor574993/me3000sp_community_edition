@@ -8,17 +8,17 @@
 #include "me3k/ui.h"
 #include "me3k/modbus.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8 uint8_t
 
-extern struct { u8 b0, b1; struct { u8 f0 : 1; u8 inMenu : 1; u8 f2 : 6; } b2; } g_sysFlags;
 extern struct { uint16_t state; u8 b2[0x16]; int16_t x18; u8 b1a[0x36]; int16_t x50; } g_invStatus;   /* 0x100014D6 */
 
 void Home_Draw(void)
 {
 	if (!g_stateFlags.b2.shown)
 		return;
-	if (!g_sysFlags.b2.inMenu)
+	if (!g_sysFlags.b2.liveScreen)
 		return;
 #ifndef __CC_ARM
 	/* Community Edition: the Pylontech pages after the three original ones (gcc/port/ce_menu.c) */

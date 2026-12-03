@@ -300,8 +300,9 @@ void maybe_Wizard_BatteryTypeUp(void)
 	|| (c) == 0x2F || (c) == 0x30)
 
 /* 0x2D020 - OK on the country code editor: hidden codes become 0x83 (refused) unless SN 0x5A;
- * from the menu: save and confirm; inside the setup wizard (f2_3): save and go to the next step */
-/* NO BIN MATCH, SAME EFFECT (Country_ApplyCode): for 'if (g_sysFlags.f2_3 == 0)' the original has cmp r0,#0 / bne, 5.06u7 emits cbnz (2 bytes shorter) */
+ * from the menu: save and confirm; inside the setup wizard (g_sysFlags.b2.inWizard): save and go to
+ * the next step */
+/* NO BIN MATCH, SAME EFFECT (Country_ApplyCode): for 'if (g_sysFlags.b2.inWizard == 0)' the original has cmp r0,#0 / bne, 5.06u7 emits cbnz (2 bytes shorter) */
 void Country_ApplyCode(void)
 {
 	u8 row = 3;
@@ -310,7 +311,7 @@ void Country_ApplyCode(void)
 		c = (u8)g_numEdit.value;
 		if (g_productSN != 0x5A && COUNTRY_HIDDEN(c))
 			c = 0x83;
-		if (g_sysFlags.f2_3 == 0) {
+		if (g_sysFlags.b2.inWizard == 0) {
 			if (!COUNTRY_LOCKED(c)) {
 				g_countryCode = c;
 				CountryCode_Save();

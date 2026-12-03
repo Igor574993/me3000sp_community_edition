@@ -24,7 +24,7 @@ void AutoTest_Exit(void)
 	if (g_uiPeriodicFn == AutoTest_Step) {
 		g_uiPeriodicFn = 0;
 		maybe_g_uiPeriodicFnPrev = 0;
-		g_sysFlags.inMenu = 0;
+		g_sysFlags.b2.liveScreen = 0;
 	}
 	OS_Svc(3);
 	g_autoTestTimer = 0;

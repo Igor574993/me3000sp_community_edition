@@ -5,17 +5,17 @@
 #include "me3k_enums.h"
 #include "me3k/energy.h"
 #include "me3k/dsplink.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 2; } b2; } g_sysFlags;
 extern struct { u8 unk00, mode; u16 powerW; int16_t autoOffsetW; } g_passive;
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 void EnergyMode_PassiveApply(void)
 {
-	if (g_storageMode != WORKMODE_PASSIVE || g_sysFlags.b2.hold)
+	if (g_storageMode != WORKMODE_PASSIVE || g_sysFlags.b2.forcedCharge)
 		return;
 	PassiveCtrl_Apply();
 	switch (g_passive.mode) {

@@ -1,6 +1,6 @@
 /* 0x4C86C - storage mode 0 (self consumption) charge / discharge permission per battery type:
- * g_sysFlags +2 bit 5 = stop discharging (force charge), bit 6 = stop charging; g_dspChargePowerW =
- * charge power request. Lead-acid (type 0/2/4) uses the voltage / depth limits of g_bms, Pylon
+ * g_sysFlags.b2.forcedCharge = charge with g_dspChargePowerW (the charge power request),
+ * g_sysFlags.b2.dischargeBlocked = no discharge (also below the discharge depth g_bms +0x14). Lead-acid (type 0/2/4) uses the voltage / depth limits of g_bms, Pylon
  * (1) the SOC, type 3 the BMS force-charge bit. Returns bit 5. */
 #include <stdint.h>
 #include "me3k_enums.h"
@@ -8,6 +8,7 @@
 #include "me3k/settings.h"
 #include "me3k/dsplink.h"
 #include "me3k/ui.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -25,17 +26,16 @@ extern struct {
 	u8  perm;                /* +0x1A 2 = discharge allowed, 4 = force charge */
 } g_bms;
 extern struct { u8 b[0x56]; u16 volt; u16 soc; } g_invStatus;   /* 0x100014D6 */
-extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 noDis : 1; u8 noChg : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern struct { u8 f0 : 5; u8 b5 : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 #define STOP_BOTH() \
-	g_sysFlags.b2.noDis = 1; \
-	g_sysFlags.b2.noChg = 1
+	g_sysFlags.b2.forcedCharge = 1; \
+	g_sysFlags.b2.dischargeBlocked = 1
 #define ALLOW_BOTH() \
-	g_sysFlags.b2.noDis = 0; \
-	g_sysFlags.b2.noChg = 0
+	g_sysFlags.b2.forcedCharge = 0; \
+	g_sysFlags.b2.dischargeBlocked = 0
 #define FC_END() \
 	ALLOW_BOTH(); \
 	g_dspChargePowerW = 0; \
@@ -110,7 +110,7 @@ u8 EnergyMode_0(void)
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
 		} else if (!(g_bms.perm & 2)) {
-			g_sysFlags.b2.noChg = 1;
+			g_sysFlags.b2.dischargeBlocked = 1;
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_LG) {
@@ -124,7 +124,7 @@ u8 EnergyMode_0(void)
 				g_dspChargePowerW = 0;
 			}
 		} else if (!(g_bms.perm & 2)) {
-			g_sysFlags.b2.noChg = 1;
+			g_sysFlags.b2.dischargeBlocked = 1;
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else {
@@ -142,14 +142,14 @@ u8 EnergyMode_0(void)
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	}
-	if (!g_sysFlags.b2.noDis) {
+	if (!g_sysFlags.b2.forcedCharge) {
 		if (g_dspFlagsFA.b5) {
-			g_sysFlags.b2.noChg = 0;
+			g_sysFlags.b2.dischargeBlocked = 0;
 		} else if (g_invStatus.soc < 100 - g_bms.x14) {
-			g_sysFlags.b2.noChg = 1;
+			g_sysFlags.b2.dischargeBlocked = 1;
 			g_dspPowerOffsetW = 0;
 		} else if (g_invStatus.soc > -g_bms.x14 + 101) {
-			g_sysFlags.b2.noChg = 0;
+			g_sysFlags.b2.dischargeBlocked = 0;
 		}
 	}
 	if (g_forceChargeActive) {
@@ -168,5 +168,5 @@ u8 EnergyMode_0(void)
 	} else {
 		g_fullSocSeconds = 0;
 	}
-	return g_sysFlags.b2.noDis;
+	return g_sysFlags.b2.forcedCharge;
 }

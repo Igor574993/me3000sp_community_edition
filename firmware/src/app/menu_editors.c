@@ -63,7 +63,7 @@ extern const char *g_txtEpsMode[];   /* 0x2007DB10 EPS mode title */
 void Menu_EpsModeCtrl(void)
 {
 	u8 i;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
 	g_menuLast = 1;
@@ -202,6 +202,6 @@ void Menu_CtDirection(void)
 	LCD_DrawText(3, 6, " PF", 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
 	g_uiPeriodicFn = (uint32_t)maybe_PowerPage_DrawStandby;
-	g_sysFlags.inMenu = 1;
+	g_sysFlags.b2.liveScreen = 1;
 	g_menuTimeout = 0;
 }

@@ -15,6 +15,7 @@
 #include "me3k/util.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -121,7 +122,6 @@ void RunClock_Save(void)
  *                           3 (= write at the next call) after a failed read or a new clock.
  *  linkIdle       +0x16     quarter seconds since the last frame to the DSPs (Uart1_Send sets it
  *                           to 0); LinkWatchdog_Check restarts at 241 (60 s). */
-extern struct { u8 b[2]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b2; } g_sysFlags;
 extern void JumpToImage(const u32 *vectors);
 
 /* 0x42AC4 - Sofar's link watchdog. Called by TIMER3_IRQHandler -> Timer3_Jobs every 0.25 s;
@@ -138,7 +138,7 @@ void LinkWatchdog_Check(void)
 	g_stateFlags.linkIdle++;
 	if (g_stateFlags.linkIdle > 240) {
 		g_stateFlags.linkIdle = 0;
-		g_sysFlags.b2.f3 = 0;
+		g_sysFlags.b2.inWizard = 0;
 		JumpToImage(0);
 	}
 }

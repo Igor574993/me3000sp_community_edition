@@ -1,17 +1,19 @@
-"""g_stateFlags (0x100014B0): the declaration in include/me3k/state_flags.h against its
-documentation, docs/state_flags.md.
+"""The flag blocks g_stateFlags (0x100014B0) and g_sysFlags (0x2007C148): their declarations in
+include/me3k/state_flags.h and sys_flags.h against their documentation, docs/state_flags.md and
+docs/sys_flags.md.
 
 The flags were declared in every file that used them, each file with only the bytes it needed;
-now there is one declaration (StateFlags_t), so the compiler keeps one name per bit. This tool
+now there is one declaration of each (StateFlags_t, SysFlags_t), so the compiler keeps one name
+per bit. This tool
 parses it (u8 / u16 fields, bit-fields, arrays, nested and anonymous structs and unions; GCC's
 little-endian layout: bit-fields from bit 0 of their byte) and checks:
   - every member named in the tables of docs/state_flags.md is at the place given there;
   - every named member of the declaration (not fN / bN / byte) is in the tables;
-  - no C file declares g_stateFlags itself (an ME3K_AS_BUILT_DATA alias is allowed).
+  - no C file (or include/*.h) declares the block itself (an ME3K_AS_BUILT_DATA alias is allowed).
 
-usage: stateflags.py               check; exit code 1 on a problem
-       stateflags.py --map         the named members, by place
-       stateflags.py --at 5.3      the members that cover +5 bit 3 (or a byte: 8)
+usage: stateflags.py                          check both; exit code 1 on a problem
+       stateflags.py --map [--block g_sysFlags]    the named members, by place
+       stateflags.py --at 5.3 [--block g_sysFlags] the members that cover +5 bit 3 (or a byte: 8)
 """
 import collections
 import re
@@ -119,24 +121,27 @@ def layout(body, typedefs, union=False):
     return fields, (maxsize if union else off)
 
 
-HEADER = RE / "include" / "me3k" / "state_flags.h"
-DOC = RE / "docs" / "state_flags.md"
+BLOCKS = {   # symbol: (header, type, doc)
+    "g_stateFlags": ("state_flags.h", "StateFlags_t", "state_flags.md"),
+    "g_sysFlags": ("sys_flags.h", "SysFlags_t", "sys_flags.md"),
+}
 
 
-def declaration():
-    """the fields of StateFlags_t (include/me3k/state_flags.h)"""
-    t = strip_comments(HEADER.read_text(encoding="utf-8"))
-    m = re.search(r"typedef\s+struct\s*\{", t)
+def declaration(sym):
+    """the fields of the block's type (include/me3k/<header>)"""
+    header, tname, _ = BLOCKS[sym]
+    t = strip_comments((RE / "include" / "me3k" / header).read_text(encoding="utf-8"))
+    m = re.search(r"typedef\s+(struct|union)\s*\{", t)
     e = body_end(t, m.end())
-    assert re.match(r"\s*StateFlags_t\s*;", t[e:]), "StateFlags_t not found"
-    return layout(t[m.end():e - 1], {})[0]
+    assert re.match(r"\s*%s\s*;" % tname, t[e:]), "%s not found" % tname
+    return layout(t[m.end():e - 1], {}, m.group(1) == "union")[0]
 
 
-def documented():
-    """{name: (byte, bit or None)} from the tables of docs/state_flags.md: | +5 bit 3 | `name` |,
+def documented(sym):
+    """{name: (byte, bit or None)} from the tables of docs/<doc>: | +5 bit 3 | `name` |,
     | +1 bit 1..7 | `half` `sec` ... |, | +0x10 (u16) | `cnt` |"""
     out = {}
-    for l in DOC.read_text(encoding="utf-8").splitlines():
+    for l in (RE / "docs" / BLOCKS[sym][2]).read_text(encoding="utf-8").splitlines():
         m = re.match(r"\|\s*\+(0x[0-9A-Fa-f]+|\d+)(?:\s+bit\s+(\d+)(?:\.\.(\d+))?)?[^|]*\|([^|]*)\|", l)
         if not m:
             continue
@@ -151,13 +156,13 @@ def documented():
     return out
 
 
-def local_declarations():
-    """C files that declare g_stateFlags themselves (other than through ME3K_AS_BUILT_DATA)"""
+def local_declarations(sym):
+    """C files that declare the block themselves (other than through ME3K_AS_BUILT_DATA)"""
     out = []
-    for f in sorted(RE.glob("src/**/*.c")) + sorted(RE.glob("gcc/port/*.c")):
+    for f in sorted(RE.glob("src/**/*.c")) + sorted(RE.glob("gcc/port/*.c")) + sorted(RE.glob("include/*.h")):
         t = strip_comments(f.read_text(encoding="utf-8", errors="replace"))
-        if (re.search(r"\bextern\b[^;]*\bg_stateFlags\s*(\[[^\]]*\])?\s*;", t)
-                or re.search(r"\}\s*g_stateFlags\s*;", t)):
+        if (re.search(r"\bextern\b[^;]*\b%s\s*(\[[^\]]*\])?\s*;" % sym, t)
+                or re.search(r"\}\s*%s\s*;" % sym, t)):
             out.append(f.relative_to(RE).as_posix())
     return out
 
@@ -170,10 +175,40 @@ def fmt(p):
     return "+0x%02X%s" % (p[0], " bit %d" % p[1] if p[1] is not None else "")
 
 
+def named_members(fields):
+    named = {}
+    for p, b, bi, nb, sz in fields:
+        leaf = p.split(".")[-1]
+        pl = place_of(b, bi, sz)
+        if pl and (bi is None or nb == 1) and not generic(leaf) and not re.fullmatch(r"b\d+|b[0-9a-f]{2}|w", leaf):
+            named[leaf] = pl
+    return named
+
+
+def check(sym):
+    fields = declaration(sym)
+    named = named_members(fields)
+    doc = documented(sym)
+    problems = []
+    for n, pl in doc.items():
+        if n not in named and n not in {p.split(".")[-1] for p, *_ in fields}:
+            problems.append("%s.%s (docs, %s) is not in the declaration" % (sym, n, fmt(pl)))
+        elif n in named and named[n] != pl:
+            problems.append("%s.%s: docs say %s, the declaration has %s" % (sym, n, fmt(pl), fmt(named[n])))
+    for n, pl in named.items():
+        if n not in doc:
+            problems.append("%s.%s (%s) is not in docs/%s" % (sym, n, fmt(pl), BLOCKS[sym][2]))
+    for f in local_declarations(sym):
+        problems.append("%s declares %s itself (use include/me3k/%s)" % (f, sym, BLOCKS[sym][0]))
+    print("%-13s %d named members, %d in the docs, %d problems" % (sym, len(named), len(doc), len(problems)))
+    return problems
+
+
 def main():
-    fields = declaration()
     av = sys.argv[1:]
+    sym = av[av.index("--block") + 1] if "--block" in av else "g_stateFlags"
     if "--at" in av:
+        fields = declaration(sym)
         want = av[av.index("--at") + 1]
         wb, _, wbit = want.partition(".")
         wb = int(wb, 0)
@@ -183,31 +218,15 @@ def main():
                 where = "+0x%02X" % b + (" bit %d%s" % (bi, ".." + str(bi + nb - 1) if nb > 1 else "") if bi is not None else " (%d bytes)" % sz)
                 print("%-20s %s" % (where, p))
         return 0
-    named = {}
-    for p, b, bi, nb, sz in fields:
-        leaf = p.split(".")[-1]
-        pl = place_of(b, bi, sz)
-        if pl and (bi is None or nb == 1) and not generic(leaf) and not re.fullmatch(r"b\d+|b[0-9a-f]{2}", leaf):
-            named[leaf] = pl
     if "--map" in av:
-        for n, pl in sorted(named.items(), key=lambda x: (x[1][0], -1 if x[1][1] is None else x[1][1])):
+        for n, pl in sorted(named_members(declaration(sym)).items(), key=lambda x: (x[1][0], -1 if x[1][1] is None else x[1][1])):
             print("%-12s %s" % (fmt(pl), n))
         return 0
-    doc = documented()
     problems = []
-    for n, pl in doc.items():
-        if n not in named and n not in {p.split(".")[-1] for p, *_ in fields}:
-            problems.append("%s (docs, %s) is not in the declaration" % (n, fmt(pl)))
-        elif n in named and named[n] != pl:
-            problems.append("%s: docs say %s, the declaration has %s" % (n, fmt(pl), fmt(named[n])))
-    for n, pl in named.items():
-        if n not in doc:
-            problems.append("%s (%s) is not in docs/state_flags.md" % (n, fmt(pl)))
-    for f in local_declarations():
-        problems.append("%s declares g_stateFlags itself (use include/me3k/state_flags.h)" % f)
+    for s in BLOCKS:
+        problems += check(s)
     for s in problems:
         print("PROBLEM ", s)
-    print("%d named members, %d in the docs, %d problems" % (len(named), len(doc), len(problems)))
     return 1 if problems else 0
 
 

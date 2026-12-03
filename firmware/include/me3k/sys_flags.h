@@ -1,0 +1,80 @@
+/* include/me3k/sys_flags.h - g_sysFlags (RAM 0x2007C148): flags of the DSP link, the screens, the
+ * setup wizard and the energy manager. Who sets and who reads every member: docs/sys_flags.md.
+ *
+ * Like g_stateFlags (me3k/state_flags.h): a flag byte is a union of .byte and its bits
+ * (g_sysFlags.b2.inWizard); a bit without a known use is fN (bit N of its byte); .w is all four
+ * bytes. tools/stateflags.py checks this declaration against docs/sys_flags.md. */
+#ifndef ME3K_SYS_FLAGS_H
+#define ME3K_SYS_FLAGS_H
+
+#include <stdint.h>
+
+typedef union {
+	uint32_t w;                             /* all four bytes (Settings_LoadAll clears them) */
+	struct {
+		union {                             /* +0: the DSP link, home screen, SD card */
+			uint8_t byte;
+			struct {
+				uint8_t busy : 1;           /* a request to the DSPs is running (internal link) */
+				uint8_t menuIdle : 1;       /* the menu was idle once: the next idle time-out goes home */
+				uint8_t dspReplied : 1;     /* the last request to the DSPs got its answer */
+				uint8_t dspAlive : 1;       /* the DSPs answered within the last 10 s */
+				uint8_t dspSeen : 1;        /* the DSPs answered; cleared after 0xFD20 s without */
+				uint8_t dspReady : 1;       /* the DSPs reported ready at the start-up handshake */
+				uint8_t sdOk : 1;           /* the SD card is mounted and its folder opened */
+				uint8_t inHome : 1;         /* the home screen is shown */
+			};
+		} b0;
+		union {                             /* +1: log, DSP requests, BMS */
+			uint8_t byte;
+			struct {
+				uint8_t logPending : 1;     /* an event log line waits to be written to the SD card */
+				uint8_t logFailed : 1;      /* writing it failed */
+				uint8_t f2 : 1;
+				uint8_t dspNewDay : 1;      /* the next exchange sends the next day of the month */
+				uint8_t addrChanged : 1;    /* the Modbus address was changed */
+				uint8_t reqDone : 1;        /* the running DSP request has ended (answered or given up) */
+				uint8_t bmsCommOk : 1;      /* the BMS talks (sent to the DSPs in every exchange) */
+				uint8_t f7 : 1;
+			};
+		} b1;
+		union {                             /* +2: screens, wizard, energy manager */
+			uint8_t byte;
+			struct {
+				uint8_t f0 : 1;
+				uint8_t liveScreen : 1;     /* a self-refreshing screen is open: Task08 calls
+				                             * g_uiPeriodicFn (or Home_Draw) every second */
+				uint8_t f2 : 1;
+				uint8_t inWizard : 1;       /* the setup wizard runs (until the country is confirmed) */
+				uint8_t energyPage : 1;     /* the Energy Statistic page is open */
+				uint8_t forcedCharge : 1;   /* the DSPs charge with g_dspChargePowerW (low battery,
+				                             * timing charge window, auto test); passive commands busy */
+				uint8_t dischargeBlocked : 1; /* no discharge (low SOC, BMS, timing mode) */
+				uint8_t redraw : 1;         /* Task08: redraw the open screen once */
+			};
+		} b2;
+		union {                             /* +3 */
+			uint8_t byte;
+			struct {
+				uint8_t inWorkMode : 1;     /* the Work Mode menu is open: Modbus writes to
+				                             * 0x1200..0x1210 are refused */
+				uint8_t f1 : 1;
+				uint8_t f2 : 1;
+				uint8_t f3 : 1;
+				uint8_t f4 : 1;
+				uint8_t f5 : 1;
+				uint8_t f6 : 1;
+				uint8_t f7 : 1;
+			};
+		} b3;
+	};
+} SysFlags_t;
+
+extern SysFlags_t g_sysFlags;   /* 0x2007C148 */
+
+/* A fresh read, for code that waits for another task or an interrupt to change the flags:
+ * SYS_FLAGS_NOW.b0.byte & 0x01 (b0.busy) reads the byte every time. Read whole bytes this way;
+ * a volatile bit-field read (SYS_FLAGS_NOW.b0.busy) is compiled differently. */
+#define SYS_FLAGS_NOW   (*(volatile SysFlags_t *)&g_sysFlags)
+
+#endif

@@ -10,6 +10,7 @@
 #include "me3k/settings.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -19,21 +20,20 @@ void __svc(0) OS_Svc(int op);
 #define OS_ENTER_CRITICAL() OS_Svc(2)
 #define OS_EXIT_CRITICAL()  OS_Svc(3)
 
-extern struct { struct { u8 f0 : 6; u8 sdOk : 1; u8 f7 : 1; } b0; struct { u8 pending : 1; u8 failed : 1; u8 f2 : 6; } b1; } g_sysFlags;
 
-/* 0x496AC - a log record is pending (g_sysFlags.b1 bit 0): write it (maybe_EventCsv_Snapshot); on failure
- * mark the SD card failed (bit 1), else clear both flags and CsvLine_Clear */
+/* 0x496AC - a log record is pending (g_sysFlags.b1.logPending): write it (maybe_EventCsv_Snapshot); on
+ * failure set g_sysFlags.b1.logFailed, else clear both flags and CsvLine_Clear */
 void LogPending_Flush(void)
 {
-	if (g_sysFlags.b1.pending) {
+	if (g_sysFlags.b1.logPending) {
 		if (maybe_EventCsv_Snapshot()) {
 			OS_ENTER_CRITICAL();
-			g_sysFlags.b1.failed = 1;
+			g_sysFlags.b1.logFailed = 1;
 			OS_EXIT_CRITICAL();
 		} else {
 			OS_ENTER_CRITICAL();
-			g_sysFlags.b1.pending = 0;
-			g_sysFlags.b1.failed = 0;
+			g_sysFlags.b1.logPending = 0;
+			g_sysFlags.b1.logFailed = 0;
 			OS_EXIT_CRITICAL();
 			CsvLine_Clear();
 		}
@@ -195,7 +195,7 @@ extern int f_opendir(DIR_t *dp, const char *path);
 extern FATFS_t g_sdFatFs;   /* 0x2007E940 */
 extern DIR_t g_sdDir;   /* 0x2007EB74 */
 
-/* 0x491C0 - mount the SD card and open the log folder (two tries); g_sysFlags.b0 bit 6 = ok */
+/* 0x491C0 - mount the SD card and open the log folder (two tries); g_sysFlags.b0.sdOk = ok */
 int Sd_Mount(void)
 {
 	int res;

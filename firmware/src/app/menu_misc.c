@@ -50,8 +50,8 @@ void ForceChargeEn_Back(void)
 void EventPage_Open(void)
 {
 	g_stateFlags.b4.eventPage = 1;
-	g_sysFlags.inMenu = 0;
-	g_sysFlags.inHome = 0;
+	g_sysFlags.b2.liveScreen = 0;
+	g_sysFlags.b0.inHome = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	EventPage_Reopen();
@@ -80,8 +80,8 @@ PWD_GATE_KEEP(Settings_OkCtpvScale, Menu_CtpvScale)
 void EventPage_Open2(void)
 {
 	g_stateFlags.b4.eventPage = 1;
-	g_sysFlags.inMenu = 0;
-	g_sysFlags.inHome = 0;
+	g_sysFlags.b2.liveScreen = 0;
+	g_sysFlags.b0.inHome = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	EventPage_Refresh();
@@ -104,7 +104,7 @@ extern unsigned strlen(const char *s);
 void Menu_ClearProd(void)
 {
 	u8 n;
-	g_sysFlags.b1_3 = 1;
+	g_sysFlags.b1.dspNewDay = 1;
 	ILink_Exchange();
 	Energy_ClearAll();
 	RunCounters_ClearAll();
@@ -184,7 +184,7 @@ void WorkMode_SelectPassive(void)
 void Menu_PasswordThen26b60(void)
 {
 	g_stateFlags.b6.sysInfoPwd = 1;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_SystemInfoPages;
 	g_pwdOkScreen = SystemInfo_Draw;
@@ -312,7 +312,7 @@ void CtDir_Back(void)
 {
 	g_menuTimeout = 6000;
 	g_uiPeriodicFn = 0;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	Menu_Back();
 }
 
@@ -336,7 +336,7 @@ void CountryNum_UpDown(void)
 /* 0x2E954 */
 void Wizard_Finish(void)
 {
-	g_sysFlags.f2_3 = 0;
+	g_sysFlags.b2.inWizard = 0;
 	Screen_Home();
 }
 
@@ -409,7 +409,7 @@ void LogicIf_Ok(void)
 /* 0x33020 */
 void StartParams_Open(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	g_menuSel = 0;
 	Menu_StartParams();
 }
@@ -429,7 +429,7 @@ void Menu_ClearEvents(void)
 void WorkMode_Back(void)
 {
 	NAV_POP_SEL();
-	g_sysFlags.inWorkMode = 0;
+	g_sysFlags.b3.inWorkMode = 0;
 	Menu_Settings();
 }
 
@@ -514,7 +514,7 @@ void Menu_UpDownForward(void)
 /* 0x34260 - Back to the main menu */
 void Menu_BackToMain(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
 	LCD_Clear();

@@ -11,7 +11,7 @@
 /* Back from Energy Statistic */
 void Menu_EnergyStat_Back(void)
 {
-	g_sysFlags.f2_4 = 0;
+	g_sysFlags.b2.energyPage = 0;
 	NAV_POP_SEL();
 	LCD_Clear();
 	Menu_Main();
@@ -25,7 +25,7 @@ void EventList_Ok(void)
 /* item 4: Energy Statistic */
 void Menu_Main_OkEnergyStat(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_EnergyStat();
@@ -47,7 +47,7 @@ void EventList_Ok2(void)
 /* item 3: Software Update (via the password screen) */
 void Menu_Main_OkUpdate(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(Menu_Main);
 	Menu_PasswordUpdate();
@@ -56,7 +56,7 @@ void Menu_Main_OkUpdate(void)
 /* item 0: Enter Setting */
 void Menu_Main_OkSettings(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_Settings();
@@ -65,7 +65,7 @@ void Menu_Main_OkSettings(void)
 /* item 2: System Information */
 void Menu_Main_OkSystemInfo(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_SystemInfo();
@@ -87,8 +87,8 @@ void Menu_Main(void)
 {
 	uint8_t i, row, page, last;
 
-	g_sysFlags.inMenu = 0;
-	g_sysFlags.inHome = 0;
+	g_sysFlags.b2.liveScreen = 0;
+	g_sysFlags.b0.inHome = 0;
 	g_stateFlags.b5.serviceHold = 0;
 	g_menuLast = 4;
 	g_menu[0].back = Screen_Home;
@@ -204,7 +204,7 @@ void ClearEvents_Back(void)
 /* 0x312F4: clone of Menu_Main_OkEnergyStat (tools/clonegen.py) */
 void TwoLineSettings_OkEpsChangeover(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_EpsChangeoverTime();

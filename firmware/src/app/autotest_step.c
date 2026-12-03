@@ -13,6 +13,7 @@
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
 #include "me3k/as_built.h"
+#include "me3k/sys_flags.h"
 ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 #define u8  uint8_t
@@ -21,7 +22,6 @@ ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* b
 
 void __svc(0) OS_Svc(int op);
 typedef void (*Fn_t)(void);
-extern struct { u8 b0, b1; u8 f2_0 : 1; u8 inMenu : 1; u8 f2_2 : 6; u8 b3; } g_sysFlags;
 extern struct { u16 w0; u8 b[0x1A]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
 extern struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } g_dspTripFlags;   /* 0x100014CC trip flags from the DSP */
 extern u8 likely_g_autoTestFreqLimits[32];   /* 0x10000DC8 0x10000DE8 0x10005DF0 */
@@ -50,7 +50,7 @@ void AutoTest_Step(void)
 		g_stateFlagsAlign1.b6.autotest = 1;
 		g_autoTestTicks = 0;
 	}
-	g_sysFlags.inMenu = 1;
+	g_sysFlags.b2.liveScreen = 1;
 	OS_Svc(2);
 	maybe_g_uiPeriodicFnPrev = g_uiPeriodicFn;
 	OS_Svc(3);

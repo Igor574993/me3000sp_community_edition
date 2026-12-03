@@ -4,6 +4,7 @@
 #include "me3k/ce.h"
 #include "me3k/energy.h"
 #include "me3k/dsplink.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -13,7 +14,6 @@ typedef struct { u8 sec, min, hour, wday, day, month, year, pad; } BcdTime8_t;
 extern u8 g_clockBcd[8];   /* 0x2007C0A6 */
 extern struct { u8 b[0x58]; u16 x58; } g_invStatus;   /* 0x100014D6 */
 extern int Tou_ActivePower(u8 a, BcdTime8_t t, u16 x);
-extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 /* 0x4F978 */
@@ -26,19 +26,19 @@ void EnergyMode_1(void)
 			EnergyMode_0();
 		} else {
 			g_unk_2007c1b2 = 1;
-			g_sysFlags.b2.hold = 0;
-			g_sysFlags.b2.f6 = 0;
+			g_sysFlags.b2.forcedCharge = 0;
+			g_sysFlags.b2.dischargeBlocked = 0;
 			g_dspPowerOffsetW = 0;
 		}
 	} else if (p == 0) {
 		g_unk_2007c1b2 = 0;
-		g_sysFlags.b2.hold = 0;
-		g_sysFlags.b2.f6 = 1;
+		g_sysFlags.b2.forcedCharge = 0;
+		g_sysFlags.b2.dischargeBlocked = 1;
 		g_dspPowerOffsetW = 0;
 	} else {
 		g_unk_2007c1b2 = 0;
-		g_sysFlags.b2.hold = 1;
-		g_sysFlags.b2.f6 = 1;
+		g_sysFlags.b2.forcedCharge = 1;
+		g_sysFlags.b2.dischargeBlocked = 1;
 		g_dspDischargePowerW = 0;
 		g_dspChargePowerW = p;
 	}

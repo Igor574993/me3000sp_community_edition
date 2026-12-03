@@ -9,6 +9,7 @@
 #include "me3k/events.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -19,7 +20,6 @@ extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern OS_EVENT *g_semTask07;
 
-extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
 /* 0x4FDF4 - run the energy management of the selected storage mode; entering mode 0 clears
@@ -29,8 +29,8 @@ void EnergyMode_Run(void)
 	g_ceEnergyRan = 1;
 	if (!g_stateFlags.b6.autotest) {
 		if (g_storageMode != g_storageModePrev && g_storageMode == WORKMODE_AUTO) {
-			g_sysFlags.b2.hold = 0;
-			g_sysFlags.b2.f6 = 0;
+			g_sysFlags.b2.forcedCharge = 0;
+			g_sysFlags.b2.dischargeBlocked = 0;
 			g_dspPowerOffsetW = g_dspChargePowerW = g_dspDischargePowerW = g_dspCmdMode = 0;
 		}
 		g_storageModePrev = g_storageMode;

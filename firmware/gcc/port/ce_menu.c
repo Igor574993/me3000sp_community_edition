@@ -94,7 +94,7 @@ void CE_MainMenu_UpDown(void)
 
 static void CE_MainMenu_OkExtras(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	CE_Extras();
@@ -1030,7 +1030,7 @@ int CE_Home_DrawPage(void)
 	uint8_t want = g_bms.batteryType == BATTYPE_PYLON ? HOME_PAGES_ORIG + PYL_PAGES - 1 : HOME_PAGES_ORIG - 1;
 	uint8_t i;
 
-	if (!g_sysFlags.inHome)
+	if (!g_sysFlags.b0.inHome)
 		return 0;
 #ifdef CE_CAN_MONITOR
 	CE_Can_Closed();                         /* the CAN Monitor closed by the menu timeout */
@@ -1065,7 +1065,7 @@ static void CE_Pyl_UpDown(void)
 
 static void CE_Pyl_Back(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
 	CE_Extras();
@@ -1089,7 +1089,7 @@ static void CE_Pyl_Show(void)
 	/* live refresh: Task08 calls g_uiPeriodicFn while this flag of the original is set (as
 	 * on the home screen); Screen_Home resets both when the menu times out */
 	g_uiPeriodicFn = CE_Pyl_Draw;
-	g_sysFlags.inMenu = 1;
+	g_sysFlags.b2.liveScreen = 1;
 }
 
 /* ---- Pylontech Protections ----
@@ -1549,7 +1549,7 @@ static int16_t CE_BatteryPowerW(void);      /* defined below, after g_invStatus 
 
 /* Give the update flag back and leave the link to the DSPs quiet. The DSP update that may
  * follow uses the same serial port. With the flag set no new exchange starts; one that the
- * calendar task has under way is given up to a second to finish (g_sysFlags bit 0 is set
+ * calendar task has under way is given up to a second to finish (g_sysFlags.b0.busy is set
  * for the duration of an exchange). The original does not
  * wait here at all: there, "Start Update" can fall into a running exchange. */
 static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
@@ -1557,7 +1557,7 @@ static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
 	uint8_t i;
 
 	*busy |= wasBusy;
-	for (i = 0; i < 100 && (*(volatile uint8_t *)&g_sysFlags & 1); i++)
+	for (i = 0; i < 100 && (SYS_FLAGS_NOW.b0.byte & 0x01); i++)   /* b0.busy */
 		OSTimeDly(1);
 }
 
@@ -1809,7 +1809,7 @@ extern uint16_t maybe_g_forceChargeState[3];  /* [1] != 0: the 24 hour charge is
 
 static uint8_t CE_Force_Find(void)
 {
-	uint8_t gridChg = (((const volatile uint8_t *)&g_sysFlags)[2] >> 5) & 1;
+	uint8_t gridChg = (SYS_FLAGS_NOW.b2.byte >> 5) & 1;   /* b2.forcedCharge */
 	uint16_t soc = STAT_U16(0x58), volt = STAT_U16(0x56);
 	char *p = s_reasonLine;
 
@@ -1849,7 +1849,7 @@ static uint8_t CE_Force_Find(void)
 static const char *CE_Reason_Find(uint8_t held)
 {
 	static uint32_t readyTick, lastTick;
-	uint8_t flags = ((const volatile uint8_t *)&g_sysFlags)[2];
+	uint8_t flags = SYS_FLAGS_NOW.b2.byte;   /* one read: bit 5 forcedCharge, bit 6 dischargeBlocked */
 	uint8_t gridChg = (flags >> 5) & 1, noDis = (flags >> 6) & 1;
 	uint8_t mode = g_storageMode, cmd = g_dspCmdMode;
 	uint16_t chgW = g_dspChargePowerW, disW = g_dspDischargePowerW;
@@ -1910,7 +1910,7 @@ static void CE_Reason_Update(uint8_t held)
 	const char *r = 0;
 	uint16_t state = g_invStatus.state;
 
-	if ((*(volatile uint8_t *)&g_sysFlags >> 5) & 1)         /* link to the DSPs up */
+	if ((SYS_FLAGS_NOW.b0.byte >> 5) & 1)   /* b0.dspReady: link to the DSPs up */
 	{
 		if (state == INVSTATE_STANDBY && g_invStatus.wait == 0)
 			r = CE_Reason_Find(held);
@@ -1946,7 +1946,7 @@ static void CE_Home_DrawProt(void)
 	 * 2 s after "Communicate Fail"). The flag is the one the row above uses; it belongs to the
 	 * handshake at start-up, so a DSP that falls silent later does not bring up either line.
 	 * It comes before the other texts of this row: nothing else matters in that state. */
-	if (!((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))
+	if (!((SYS_FLAGS_NOW.b0.byte >> 5) & 1))   /* b0.dspReady */
 	{
 		if (linkDown < 4)
 			linkDown++;
@@ -2034,7 +2034,7 @@ static char CE_BlockNow(char *line)
 	char now;
 	char *p;
 
-	if (!((*(volatile uint8_t *)&g_sysFlags >> 5) & 1))       /* "Communicate Fail" */
+	if (!((SYS_FLAGS_NOW.b0.byte >> 5) & 1))   /* b0.dspReady clear: "Communicate Fail" */
 		return 0;
 	switch (g_invStatus.state)
 	{
@@ -3120,7 +3120,7 @@ static void CE_UpdAsk_Show(void)
 	LCD_DrawText(0, 8, "OK: start   Back: cancel", 0);
 }
 
-/* 1 = the DSPs answer. The flag (g_sysFlags +0 bit 2) only tells whether the LAST exchange with
+/* 1 = the DSPs answer. The flag (g_sysFlags.b0.dspReplied) only tells whether the LAST exchange with
  * them got its answer (src/app/ilink_req.c), and one late answer is enough to clear it: on an
  * inverter that ran 1.2 normally, the question was left out and the DSPs were updated again.
  * So when it is clear, wait for the next exchanges (Task09 makes one every second and does not
@@ -3131,11 +3131,11 @@ static int CE_Update_DspsAnswer(void)
 
 	for (i = 0; i < 15; i++)                 /* up to 1.5 s */
 	{
-		if (*(volatile uint8_t *)&g_sysFlags & 0x04)
+		if (SYS_FLAGS_NOW.b0.byte & 0x04)   /* b0.dspReplied */
 			return 1;
 		OSTimeDly(10);
 	}
-	return (*(volatile uint8_t *)&g_sysFlags & 0x04) != 0;
+	return (SYS_FLAGS_NOW.b0.byte & 0x04) != 0;
 }
 
 /* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
@@ -3382,7 +3382,7 @@ static void CE_Can_Ok(void)
 
 static void CE_Can_Back(void)
 {
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	g_uiPeriodicFn = 0;                      /* from here on the interrupt records nothing */
 	g_menuTimeout = MENU_TICKS;
 	NAV_POP_SEL();
@@ -3410,7 +3410,7 @@ static void CE_Can_Show(void)
 	LCD_Clear();
 	__asm volatile ("" ::: "memory");        /* the list is empty before the interrupt sees the screen */
 	g_uiPeriodicFn = CE_Can_Draw;
-	g_sysFlags.inMenu = 1;
+	g_sysFlags.b2.liveScreen = 1;
 }
 
 static void CE_Can_Closed(void)

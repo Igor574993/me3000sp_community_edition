@@ -3,7 +3,7 @@
  *   answer 01 n cmd ... with sum16 over the frame, and a 0x55 (ack) byte at [3].
  * Each pend on g_semInternalLinkRx waits up to 100 ticks; a timeout or a bad answer counts an
  * error in a per-request counter: after 3 errors the counter is cleared, the link is marked
- * done (g_sysFlags.b1.done = 1) and 0xFF is returned, else the counter value is returned (the
+ * done (g_sysFlags.b1.reqDone = 1) and 0xFF is returned, else the counter value is returned (the
  * caller, LINK_LOCKED in ilink_locked.c, retries). 0 = acknowledged. */
 #include <stdint.h>
 #include "me3k_enums.h"
@@ -12,6 +12,7 @@
 #include "me3k/util.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -29,10 +30,6 @@ typedef struct {
 #define GPIO ((GpioAll_T *)0x2009C000)
 #define LPC_UART1 ((void *)0x40010000)
 
-extern struct {
-	struct { u8 f0 : 2; u8 rxok : 1; u8 f3 : 2; u8 linkOk : 1; u8 f6 : 2; } b0;
-	struct { u8 f0 : 5; u8 done : 1; u8 f6 : 2; } b1;
-} g_sysFlags;
 
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 extern int Uart1_Read(void *uart, u8 *buf, u8 n);   /* 0x4E8E4 */
@@ -47,7 +44,7 @@ u8 name(u8 *data) \
 	u32 sum; \
 	u8 i; \
 	u16 tmo; \
-	g_sysFlags.b1.done = 0; \
+	g_sysFlags.b1.reqDone = 0; \
 	GPIO->FIO2SET |= 1 << 10; \
 	tmo = 100; \
 	Uart1_FlushRx(); \
@@ -69,23 +66,23 @@ u8 name(u8 *data) \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
 		if (err == OS_TIMEOUT) { \
-			g_sysFlags.b0.rxok = 0; \
+			g_sysFlags.b0.dspReplied = 0; \
 			cnt++; \
 			if (cnt >= 3) { \
 				cnt = 0; \
-				g_sysFlags.b1.done = 1; \
+				g_sysFlags.b1.reqDone = 1; \
 				return 0xFF; \
 			} \
 			return cnt; \
 		} \
 	} \
-	g_sysFlags.b0.rxok = 1; \
+	g_sysFlags.b0.dspReplied = 1; \
 	Uart1_Read(LPC_UART1, g_ilinkRx, 6); \
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -95,7 +92,7 @@ u8 name(u8 *data) \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -106,7 +103,7 @@ u8 name(u8 *data) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			cnt = 0; \
 			return 0xFF; \
 		} \
@@ -116,13 +113,13 @@ u8 name(u8 *data) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			cnt = 0; \
 			return 0xFF; \
 		} \
 		return cnt; \
 	} \
-	g_sysFlags.b1.done = 1; \
+	g_sysFlags.b1.reqDone = 1; \
 	cnt = 0; \
 	return cnt; \
 }
@@ -137,7 +134,7 @@ u8 name(void) \
 	u32 sum; \
 	u8 i; \
 	u16 tmo; \
-	g_sysFlags.b1.done = 0; \
+	g_sysFlags.b1.reqDone = 0; \
 	GPIO->FIO2SET |= 1 << 10; \
 	tmo = 100; \
 	Uart1_FlushRx(); \
@@ -157,23 +154,23 @@ u8 name(void) \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
 		if (err == OS_TIMEOUT) { \
-			g_sysFlags.b0.rxok = 0; \
+			g_sysFlags.b0.dspReplied = 0; \
 			cnt++; \
 			if (cnt >= 3) { \
 				cnt = 0; \
-				g_sysFlags.b1.done = 1; \
+				g_sysFlags.b1.reqDone = 1; \
 				return 0xFF; \
 			} \
 			return cnt; \
 		} \
 	} \
-	g_sysFlags.b0.rxok = 1; \
+	g_sysFlags.b0.dspReplied = 1; \
 	Uart1_Read(LPC_UART1, g_ilinkRx, 6); \
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -183,7 +180,7 @@ u8 name(void) \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -194,7 +191,7 @@ u8 name(void) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			cnt = 0; \
 			return 0xFF; \
 		} \
@@ -204,13 +201,13 @@ u8 name(void) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.done = 1; \
+			g_sysFlags.b1.reqDone = 1; \
 			cnt = 0; \
 			return 0xFF; \
 		} \
 		return cnt; \
 	} \
-	g_sysFlags.b1.done = 1; \
+	g_sysFlags.b1.reqDone = 1; \
 	cnt = 0; \
 	return cnt; \
 }
@@ -242,7 +239,7 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 	u32 sum;
 	u8 i;
 	u16 tmo;
-	g_sysFlags.b1.done = 0;
+	g_sysFlags.b1.reqDone = 0;
 	GPIO->FIO2SET |= 1 << 10;
 	tmo = 100;
 	Uart1_FlushRx();
@@ -267,23 +264,23 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 	for (i = 0; i < len + 4; i++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.b0.rxok = 0;
+			g_sysFlags.b0.dspReplied = 0;
 			g_ilinkReadErrs++;
 			if (g_ilinkReadErrs >= 3) {
 				g_ilinkReadErrs = 0;
-				g_sysFlags.b1.done = 1;
+				g_sysFlags.b1.reqDone = 1;
 				return 0xFF;
 			}
 			return g_ilinkReadErrs;
 		}
 	}
-	g_sysFlags.b0.rxok = 1;
+	g_sysFlags.b0.dspReplied = 1;
 	Uart1_Read(LPC_UART1, g_ilinkRx, len + 4);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x60 || g_ilinkRx[3] != id) {
 		g_ilinkReadErrs++;
 		if (g_ilinkReadErrs >= 3) {
 			g_ilinkReadErrs = 0;
-			g_sysFlags.b1.done = 1;
+			g_sysFlags.b1.reqDone = 1;
 			return 0xFF;
 		}
 		return g_ilinkReadErrs;
@@ -293,7 +290,7 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 		g_ilinkReadErrs++;
 		if (g_ilinkReadErrs >= 3) {
 			g_ilinkReadErrs = 0;
-			g_sysFlags.b1.done = 1;
+			g_sysFlags.b1.reqDone = 1;
 			return 0xFF;
 		}
 		return g_ilinkReadErrs;
@@ -304,7 +301,7 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 		Uart1_FlushRx();
 		g_ilinkReadErrs++;
 		if (g_ilinkReadErrs >= 3) {
-			g_sysFlags.b1.done = 1;
+			g_sysFlags.b1.reqDone = 1;
 			g_ilinkReadErrs = 0;
 			return 0xFF;
 		}
@@ -318,7 +315,7 @@ u8 ILink_ReadParam(u8 id, u8 *dst)
 	} else {
 		MemCopy16(dst, &g_ilinkRx[4], 0x20);
 	}
-	g_sysFlags.b1.done = 1;
+	g_sysFlags.b1.reqDone = 1;
 	g_ilinkReadErrs = 0;
 	return g_ilinkReadErrs;
 }
@@ -334,7 +331,7 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 	u8 i;
 	u8 n;
 	u16 tmo;
-	g_sysFlags.b1.done = 0;
+	g_sysFlags.b1.reqDone = 0;
 	GPIO->FIO2SET |= 1 << 10;
 	tmo = 50;
 	Uart1_FlushRx();
@@ -362,17 +359,17 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 	for (i = 0; i < 7; i++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.b0.rxok = 0;
+			g_sysFlags.b0.dspReplied = 0;
 			g_ilinkWriteErrs++;
 			if (g_ilinkWriteErrs >= 3) {
 				g_ilinkWriteErrs = 0;
-				g_sysFlags.b1.done = 1;
+				g_sysFlags.b1.reqDone = 1;
 				return 0xFF;
 			}
 			return g_ilinkWriteErrs;
 		}
 	}
-	g_sysFlags.b0.rxok = 1;
+	g_sysFlags.b0.dspReplied = 1;
 	n = Uart1_Read(LPC_UART1, g_ilinkRx, 7);
 	if (n != 7)
 		return 0xFF;
@@ -380,7 +377,7 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
 			g_ilinkWriteErrs = 0;
-			g_sysFlags.b1.done = 1;
+			g_sysFlags.b1.reqDone = 1;
 			return 0xFF;
 		}
 		return g_ilinkWriteErrs;
@@ -390,7 +387,7 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
 			g_ilinkWriteErrs = 0;
-			g_sysFlags.b1.done = 1;
+			g_sysFlags.b1.reqDone = 1;
 			return 0xFF;
 		}
 		return g_ilinkWriteErrs;
@@ -401,7 +398,7 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 		Uart1_FlushRx();
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
-			g_sysFlags.b1.done = 1;
+			g_sysFlags.b1.reqDone = 1;
 			g_ilinkWriteErrs = 0;
 			return 0xFF;
 		}
@@ -411,13 +408,13 @@ u8 ILink_WriteParam(u8 id, u8 *src)
 		Uart1_FlushRx();
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
-			g_sysFlags.b1.done = 1;
+			g_sysFlags.b1.reqDone = 1;
 			g_ilinkWriteErrs = 0;
 			return 0xFF;
 		}
 		return g_ilinkWriteErrs;
 	}
-	g_sysFlags.b1.done = 1;
+	g_sysFlags.b1.reqDone = 1;
 	g_ilinkWriteErrs = 0;
 	return g_ilinkWriteErrs;
 }
@@ -446,11 +443,11 @@ void ILink_Hello(void)
 	u16 tmo;
 
 	if (!(GPIOP2->FIO2PIN & 0x800)) {
-		g_sysFlags.b0.linkOk = 0;
+		g_sysFlags.b0.dspReady = 0;
 		g_canStarted = 0;
 		return;
 	}
-	if (g_sysFlags.b0.linkOk)
+	if (g_sysFlags.b0.dspReady)
 		return;
 	tmo = 80;
 	Uart1_FlushRx();
@@ -474,11 +471,11 @@ void ILink_Hello(void)
 	for (len = 0; len < 0x2F; len++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.b0.rxok = 0;
+			g_sysFlags.b0.dspReplied = 0;
 			return;
 		}
 	}
-	g_sysFlags.b0.rxok = 1;
+	g_sysFlags.b0.dspReplied = 1;
 	Uart1_Read(LPC_UART1, g_ilinkRx, 0x2F);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[1] != 0x2B)
 		return;
@@ -489,9 +486,9 @@ void ILink_Hello(void)
 		return;
 	}
 	if (g_ilinkRx[0x2C] == 0x55) {
-		g_sysFlags.b0.linkOk = 1;
+		g_sysFlags.b0.dspReady = 1;
 	} else if (g_ilinkRx[0x2C] == 0x66) {
-		g_sysFlags.b0.linkOk = 0;
+		g_sysFlags.b0.dspReady = 0;
 		g_canStarted = 0;
 		return;
 	}
@@ -518,7 +515,7 @@ void ILink_Hello(void)
 	MemCopy16(g_versionDigits, &g_ilinkRx[4], 8);
 	if (MemCmp(k_fwVersion, &g_ilinkRx[4], 4) == 0 && MemCmp(k_fwVersion, &g_ilinkRx[8], 4) == 0)
 		g_invStatus.b46.serialOk = 0;
-	else if (g_sysFlags.b0.linkOk)
+	else if (g_sysFlags.b0.dspReady)
 		g_invStatus.b46.serialOk = 1;
 	maybe_BatType_FromDsp(1);
 	DspParam39_Read();

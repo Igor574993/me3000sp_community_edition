@@ -18,6 +18,7 @@
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -31,12 +32,6 @@ extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 extern OS_EVENT *g_mtxInternalLink, *g_semInternalLinkRx;
 
-extern struct {
-	u8 busy : 1; u8 f0_1 : 1; u8 linkOk : 1; u8 f0_3 : 2; u8 linkOn : 1; u8 f0_6 : 2;
-	u8 f1_0 : 3; u8 dayStep : 1; u8 f1_4 : 2; u8 f1_6 : 1; u8 f1_7 : 1;
-	u8 f2_0 : 5; u8 f2_5 : 1; u8 f2_6 : 1; u8 f2_7 : 1;
-	u8 b3;
-} g_sysFlags;
 extern struct {
 	u16 w0;
 	struct { u8 f0 : 2; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } b2;
@@ -100,13 +95,13 @@ u8 ILink_Exchange(void)
 	u8 tries;
 	u16 w22;
 
-	if (!g_sysFlags.linkOn)
+	if (!g_sysFlags.b0.dspReady)
 		return 1;
 	if (g_stateFlags.b5.serviceHold)
 		return 1;
 	OSMutexPend(g_mtxInternalLink, 0, &err);
 	tries = 0;
-	while (g_sysFlags.busy) {
+	while (g_sysFlags.b0.busy) {
 		OSMutexPost(g_mtxInternalLink);
 		OSTimeDly(5);
 		tries++;
@@ -114,7 +109,7 @@ u8 ILink_Exchange(void)
 			return 1;
 		OSMutexPend(g_mtxInternalLink, 0, &err);
 	}
-	g_sysFlags.busy = 1;
+	g_sysFlags.b0.busy = 1;
 	OSMutexPost(g_mtxInternalLink);
 	tmo = 100;
 	Uart1_FlushRx();
@@ -148,12 +143,12 @@ u8 ILink_Exchange(void)
 	g_ilinkTx[1] = 0xAA;
 	g_ilinkTx[2] = 1;
 	g_ilinkTx[3] = len;
-	if (g_sysFlags.dayStep) {
+	if (g_sysFlags.b1.dspNewDay) {
 		if (Bcd_DaysInMonth(g_clockBcd[6], g_clockBcd[5]) > g_clockBcd[4])
 			g_ilinkTx[4] = BcdToBin(g_clockBcd[4]) + 1;
 		else
 			g_ilinkTx[4] = 1;
-		g_sysFlags.dayStep = 0;
+		g_sysFlags.b1.dspNewDay = 0;
 	} else {
 		g_ilinkTx[4] = BcdToBin(g_clockBcd[4]);
 	}
@@ -200,9 +195,9 @@ u8 ILink_Exchange(void)
 #else
 	g_ilinkTx[n++] = g_epsMode;
 #endif
-	g_ilinkTx[n++] = g_sysFlags.f2_5 + (g_sysFlags.f2_6 << 1) + (g_dspCmdMode << 2);
+	g_ilinkTx[n++] = g_sysFlags.b2.forcedCharge + (g_sysFlags.b2.dischargeBlocked << 1) + (g_dspCmdMode << 2);
 	g_ilinkTx[n++] = g_invStatus.w46.byte;
-	g_ilinkTx[n++] = g_sysFlags.f1_6;
+	g_ilinkTx[n++] = g_sysFlags.b1.bmsCommOk;
 	g_ilinkTx[n++] = g_logicIfState;
 	g_ilinkTx[n++] = g_ilinkSetIdx;
 	g_ilinkSetIdx++;
@@ -235,27 +230,27 @@ u8 ILink_Exchange(void)
 	for (len = 0; len < 0x8A; len++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.linkOk = 0;
-			g_sysFlags.busy = 0;
+			g_sysFlags.b0.dspReplied = 0;
+			g_sysFlags.b0.busy = 0;
 			return 1;
 		}
 	}
-	g_sysFlags.linkOk = 1;
+	g_sysFlags.b0.dspReplied = 1;
 	Uart1_Read(UART1, g_ilinkRx, 0x8A);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x20) {
-		g_sysFlags.busy = 0;
+		g_sysFlags.b0.busy = 0;
 		return 1;
 	}
 	if (g_ilinkRx[1] != 0x86) {
 		Uart1_FlushRx();
-		g_sysFlags.busy = 0;
+		g_sysFlags.b0.busy = 0;
 		return 1;
 	}
 	len = g_ilinkRx[1];
 	sum = g_ilinkRx[len + 2] | (g_ilinkRx[len + 3] << 8);
 	if (ByteSum(g_ilinkRx, len + 2) != sum) {
 		Uart1_FlushRx();
-		g_sysFlags.busy = 0;
+		g_sysFlags.b0.busy = 0;
 		return 1;
 	}
 	n = 3;
@@ -548,6 +543,6 @@ u8 ILink_Exchange(void)
 				likely_g_pvEnergyYearBase += likely_g_energyMonthly[n];
 		}
 	}
-	g_sysFlags.busy = 0;
+	g_sysFlags.b0.busy = 0;
 	return 0;
 }

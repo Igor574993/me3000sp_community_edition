@@ -141,7 +141,7 @@ void likely_AutoTest_NextStep(void)
 	default:
 		break;
 	}
-	g_sysFlags.inMenu = 1;
+	g_sysFlags.b2.liveScreen = 1;
 	g_menuSel = 0;
 	g_menu[0].back = Menu_Nop;
 	g_menu[0].ok = Menu_Nop;
@@ -163,7 +163,7 @@ void likely_AutoTest_StepDone(void)
 
 	g_menuLast = 2;
 	g_menuSel = 0;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	if (g_autoTestStep == 2) {
 		likely_g_at59S1Value = g_autoTestGridV - 1;
 		v = 90;

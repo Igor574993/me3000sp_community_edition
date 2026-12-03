@@ -14,6 +14,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -31,11 +32,6 @@ extern struct { u16 w[8]; } g_taskAlive;
 extern u8 g_productSN[14];
 extern u8 g_clockBcd[7], likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
 extern struct { u16 state; u8 b[0x44]; struct { u8 f0 : 5; u8 rtcRetry : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
-extern struct {
-	struct { u8 f0 : 2; u8 minute : 1; u8 b3 : 1; u8 b4 : 1; u8 b5 : 1; u8 f6 : 2; } b0;
-	u8 b1;
-	struct { u8 f0 : 1; u8 b1 : 1; u8 f2 : 1; u8 b3 : 1; u8 b4 : 1; u8 f5 : 2; u8 b7 : 1; } b2;
-} g_sysFlags;
 extern void (*g_uiPeriodicFn)(void);   /* 0x2007C050 */
 extern u8 g_fwUpdatePending;   /* 0x2007E15C */
 
@@ -97,15 +93,15 @@ void Task08_Supervisor(void *pdata)
 			tmo = 100;
 		}
 		DspCmdQueue_Run();
-		if (g_sysFlags.b0.b5 && !g_stateFlags.b2.shown) {
-			if (!g_sysFlags.b2.b3) {
+		if (g_sysFlags.b0.dspReady && !g_stateFlags.b2.shown) {
+			if (!g_sysFlags.b2.inWizard) {
 				g_stateFlags.b2.shown = 1;
 				g_stateFlags.cnt12 = 0;
 				Home_Open();
 			}
 			Key_InjectBack();
 		}
-		if (!g_sysFlags.b2.b3 && g_stateFlags.cnt12 != 0) {
+		if (!g_sysFlags.b2.inWizard && g_stateFlags.cnt12 != 0) {
 			g_stateFlags.cnt12--;
 			if (g_stateFlags.cnt12 == 0) {
 				g_stateFlags.b2.shown = 1;
@@ -115,15 +111,15 @@ void Task08_Supervisor(void *pdata)
 		}
 		OSMutexPend(g_mtx1, 0, &err);
 		if (err == 0) {
-			if ((g_sysFlags.b2.b1 || g_sysFlags.b2.b7 == 1) && !g_sysFlags.b2.b4 && !g_sysFlags.b2.b3) {
-				g_sysFlags.b2.b7 = 0;
+			if ((g_sysFlags.b2.liveScreen || g_sysFlags.b2.redraw == 1) && !g_sysFlags.b2.energyPage && !g_sysFlags.b2.inWizard) {
+				g_sysFlags.b2.redraw = 0;
 				if (g_uiPeriodicFn)
 					g_uiPeriodicFn();
 				else
 					Home_Draw();
 			}
 			g_unk_2007c164 = 0;
-			if (g_sysFlags.b2.b4 && !g_sysFlags.b2.b1)
+			if (g_sysFlags.b2.energyPage && !g_sysFlags.b2.liveScreen)
 				Energy_DrawPage(g_menuSel);
 		}
 		OSMutexPost(g_mtx1);
@@ -169,12 +165,12 @@ void Task08_Supervisor(void *pdata)
 			RunTime69_Tick();
 		}
 		RunTime_Tick();
-		if (g_sysFlags.b0.minute) {
+		if (g_sysFlags.b0.dspReplied) {
 			g_task08Seconds = 0;
-			if (!g_sysFlags.b0.b3)
-				g_sysFlags.b0.b3 = 1;
-			if (!g_sysFlags.b0.b4)
-				g_sysFlags.b0.b4 = 1;
+			if (!g_sysFlags.b0.dspAlive)
+				g_sysFlags.b0.dspAlive = 1;
+			if (!g_sysFlags.b0.dspSeen)
+				g_sysFlags.b0.dspSeen = 1;
 			if (!done) {
 				if (likely_g_lastDateStamp[4] != g_clockBcd[4] || likely_g_lastDateStamp[5] != g_clockBcd[5]
 				    || likely_g_lastDateStamp[6] != g_clockBcd[6])
@@ -184,15 +180,15 @@ void Task08_Supervisor(void *pdata)
 		} else {
 			if (g_task08Seconds == 8)
 				MbInfoRegs_Clear();
-			if (g_sysFlags.b0.b4 && g_task08Seconds == 10)
+			if (g_sysFlags.b0.dspSeen && g_task08Seconds == 10)
 				likely_Energy_SaveAll();
 			done = 0;
-			if (g_sysFlags.b0.b4) {
-				if (g_sysFlags.b0.b3) {
+			if (g_sysFlags.b0.dspSeen) {
+				if (g_sysFlags.b0.dspAlive) {
 					if (g_task08Seconds >= 10)
-						g_sysFlags.b0.b3 = 0;
+						g_sysFlags.b0.dspAlive = 0;
 				} else if (g_task08Seconds > 0xFD20) {
-					g_sysFlags.b0.b4 = 0;
+					g_sysFlags.b0.dspSeen = 0;
 				}
 			}
 			g_task08Seconds++;

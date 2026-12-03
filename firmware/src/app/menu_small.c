@@ -20,7 +20,7 @@ void AutoTest_RunKeys(void)
 	g_menu[0].down = Menu_Nop;
 	g_menu[0].ok = Menu_Nop;
 	g_stateFlags.b6.autotest = 0;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	DspParam_Write(0x31, likely_g_autoTestVoltLimits);
 	DspParam_Write(0x32, likely_g_autoTestFreqLimits);
 	DspParam_Write(0x30, g_autoTestDspParams);

@@ -59,7 +59,7 @@ void Menu_SystemInfo(void)
 	maybe_BatType_FromDsp(0);
 	maybe_SystemInfo_Page(3);
 	g_uiPeriodicFn = SystemInfo_Refresh;
-	g_sysFlags.inMenu = 1;
+	g_sysFlags.b2.liveScreen = 1;
 }
 
 
@@ -145,7 +145,7 @@ void Menu_EnergyStat(void)
 	u8 i;
 
 	g_menuLast = 4;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	g_menu[0].back = Menu_EnergyStat_Back;
 	g_menu[0].up = g_menu[0].ok = Menu_Nop;
 	g_menu[0].down = EnergyStat_UpDown;
@@ -161,7 +161,7 @@ void Menu_EnergyStat(void)
 	g_menu[4].down = Menu_Nop;
 	LCD_Clear();
 	Energy_DrawPage(g_menuSel);
-	g_sysFlags.f2_4 = 1;
+	g_sysFlags.b2.energyPage = 1;
 }
 
 /* uC/OS-II critical section through the SVC handler: 2 = enter, 3 = exit */
@@ -173,8 +173,8 @@ void Screen_Home(void)
 {
 	if (!(g_stateFlags.b2.byte & 1))
 		return;
-	g_sysFlags.inMenu = 1;
-	g_sysFlags.inHome = 1;
+	g_sysFlags.b2.liveScreen = 1;
+	g_sysFlags.b0.inHome = 1;
 	OS_Svc(2);
 	g_uiPeriodicFn = 0;
 	OS_Svc(3);
@@ -210,7 +210,7 @@ void Menu_EventList(void)
 	u8 i, row, page, last;
 
 	g_menuLast = 1;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	g_menu[0].back = Menu_EventList_Back;
 	g_menu[0].ok = EventList_Ok;
 	g_menu[0].up = Menu_Nop;
@@ -228,7 +228,7 @@ void Menu_AutoTest(void)
 {
 	u8 i, row, page, last;
 
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	g_menuLast = 4;
 	LCD_Clear();
 	g_menu[0].back = AutoTestMenu_Back;
@@ -256,7 +256,7 @@ void Menu_WorkMode(void)
 	u8 i, row, page, last;
 
 	g_menuLast = 4;
-	g_sysFlags.inWorkMode = 1;
+	g_sysFlags.b3.inWorkMode = 1;
 	g_menuSel = g_storageMode;
 	LCD_Clear();
 	g_menu[0].back = WorkMode_Back;
@@ -297,7 +297,7 @@ void Menu_Settings(void)
 {
 	u8 i, k, row, page, pages;
 
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	LCD_Clear();
 	i = 0;
 	g_menu[i].text = g_txtSettings[0][g_language];

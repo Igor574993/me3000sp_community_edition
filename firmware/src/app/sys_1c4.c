@@ -12,6 +12,7 @@
 #include "me3k/battery.h"
 #include "me3k/dsplink.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 #endif
 
 #define u8  uint8_t
@@ -332,7 +333,6 @@ extern u8 OSMutexPost(OS_EVENT *pevent);
 extern struct { u8 f0 : 5; u8 epsOut : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern union { u16 w; u8 b[2]; } g_dspParam39;   /* 0x2007C18C */
 extern u16 g_mbInfoRegs[];
-extern struct { u8 b0, b1; struct { u8 f0 : 7; u8 evt : 1; } b2; } g_sysFlags;
 #define LPC_GPIO2_FIOCLR (*(volatile u32 *)0x2009C05C)
 
 /* 0x23324 - log a new event record when any fault/alarm word changed since the last one */
@@ -377,7 +377,7 @@ void likely_EventLog_CheckChange(void)
 			g_bmsAlarmMask[4] = g_mbInfoRegs[0x41];
 		}
 		if (g_stateFlags.b4.eventPage)
-			g_sysFlags.b2.evt = 1;
+			g_sysFlags.b2.redraw = 1;
 	}
 	OSMutexPost(g_mtx3);
 }

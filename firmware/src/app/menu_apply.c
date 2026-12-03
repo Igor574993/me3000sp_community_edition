@@ -492,7 +492,7 @@ void CtDir_Apply(void)
 	uint32_t v = (u8)g_numEdit.value;
 
 	g_uiPeriodicFn = 0;
-	g_sysFlags.inMenu = 0;
+	g_sysFlags.b2.liveScreen = 0;
 	if (!InternalLink_SendLocked(1, (u8 *)&v, 1)) {
 		g_ctDirection = g_numEdit.value;
 		CtDirection_Save();

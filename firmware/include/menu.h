@@ -2,6 +2,7 @@
 #ifndef MENU_H
 #define MENU_H
 #include <stdint.h>
+#include "me3k/sys_flags.h"   /* g_sysFlags */
 
 typedef void (*Fn_t)(void);
 
@@ -26,24 +27,6 @@ typedef struct {
 typedef struct { uint8_t depth; uint8_t sel[10]; } NavSel_t;     /* g_navSel, 0x100051D0 */
 typedef struct { uint8_t depth; Fn_t scr[10]; } NavScr_t;        /* g_navScr, 0x100051A4 */
 
-/* the g_sysFlags bits the menu code uses (byte +2) */
-typedef struct {
-	uint8_t b0_0 : 7;
-	uint8_t inHome : 1;      /* +0 bit 7: set by Screen_Home, cleared by Menu_Main */
-	uint8_t b1_0 : 3;
-	uint8_t b1_3 : 1;        /* +1 bit 3: set by the "ClearProd" command (0x260DC) */
-	uint8_t addrChanged : 1; /* +1 bit 4: Modbus address changed (Comm_ApplyAddr) */
-	uint8_t b1_5 : 3;
-	uint8_t f2_0 : 1;
-	uint8_t inMenu : 1;      /* +2 bit 1: cleared when a main-menu item opens */
-	uint8_t f2_2 : 1;
-	uint8_t f2_3 : 1;        /* +2 bit 3: show the country name on the date/time editor */
-	uint8_t f2_4 : 1;        /* +2 bit 4: cleared by Back from Energy Statistic */
-	uint8_t f2_5 : 3;
-	uint8_t inWorkMode : 1;  /* +3 bit 0: set by Menu_WorkMode */
-	uint8_t f3_1 : 7;
-} MenuSysFlags_t;                   /* g_sysFlags, 0x2007C148 */
-
 extern MenuLine_t g_menu[64];
 extern NumEdit_t  g_numEdit;
 extern NavSel_t   g_navSel;
@@ -52,7 +35,6 @@ extern volatile uint8_t g_menuSel;
 extern uint8_t    g_menuLast;
 extern Fn_t       g_curScreen;
 extern uint8_t    g_key;
-extern MenuSysFlags_t g_sysFlags;
 
 #define NAV_PUSH_SEL() \
 	do { \

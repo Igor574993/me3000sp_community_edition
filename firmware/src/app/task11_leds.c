@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/system.h"
+#include "me3k/sys_flags.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);
@@ -30,18 +31,11 @@ typedef struct
 	uint16_t fault2A;          /* +0x2A BMS fault word */
 } LedBmsView_t;                /* 0x2007F49C g_bms */
 
-typedef struct
-{
-	uint8_t  b0_0 : 5;
-	uint8_t  b0_5 : 1;         /* +0 bit 5: clear -> fault LED on */
-	uint8_t  b0_6 : 2;
-} LedSysFlags_t;               /* 0x2007C148 g_sysFlags */
 
 extern OS_EVENT        *g_semTask11;     /* 0x2007C034 */
 extern uint16_t         g_taskAlive[];   /* 0x10001668: one counter per task */
 extern LedStatusView_t  g_invStatus;   /* 0x100014D6 */
 extern LedBmsView_t     g_bms;
-extern LedSysFlags_t    g_sysFlags;
 
 #define LED_OFF    1
 #define LED_BLINK  2
@@ -115,7 +109,7 @@ void Task11_Indicators(void *pdata)
 		}
 		if (g_invStatus.fault02 || g_invStatus.fault04 || g_invStatus.fault06 ||
 		    g_invStatus.fault08 || g_invStatus.fault0A || (g_invStatus.flags42 & 0x0E) ||
-		    (g_invStatus.flags46 & 0xFF5F) || g_bms.fault2A || !g_sysFlags.b0_5)
+		    (g_invStatus.flags46 & 0xFF5F) || g_bms.fault2A || !g_sysFlags.b0.dspReady)
 		{
 			g_ledMode2 = LED_ON;
 		}

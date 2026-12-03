@@ -109,7 +109,7 @@ void Comm_ApplyAddr(void)
 		v = g_numEdit.value;
 		if (v <= 99) {
 			if (v != g_modbusAddr)
-				g_sysFlags.addrChanged = 1;
+				g_sysFlags.b1.addrChanged = 1;
 			g_modbusAddr = v;
 			ModbusAddr_Save();
 			Msg_SetOk();

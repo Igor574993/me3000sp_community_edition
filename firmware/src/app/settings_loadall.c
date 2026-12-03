@@ -13,21 +13,12 @@
 #include "me3k/dsplink.h"
 #include "me3k/system.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef union {
-	u32 w;
-	struct {
-		u8 b0;
-		u8 f1_0 : 1; u8 f1_1 : 7;
-		u8 f2_0 : 3; u8 f2_3 : 1; u8 f2_4 : 1; u8 f2_5 : 1; u8 f2_6 : 1; u8 f2_7 : 1;
-		u8 b3;
-	} b;
-} SysFlagsU_t;
-extern SysFlagsU_t g_sysFlags;
 extern struct { u8 b[0x46]; struct { u8 f0 : 4; u8 eeBlank : 1; u8 f5 : 1; u8 f6 : 2; } b46; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_bms[0x44];
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
@@ -99,8 +90,8 @@ void Settings_LoadAll(void)
 		Pcc_ResetRam();
 		Pcc_LoadAll();
 		if (g_storageMode == WORKMODE_PASSIVE) {
-			g_sysFlags.b.f2_5 = 0;
-			g_sysFlags.b.f2_6 = 0;
+			g_sysFlags.b2.forcedCharge = 0;
+			g_sysFlags.b2.dischargeBlocked = 0;
 			g_dspCmdMode = DSPCMD_STANDBY;
 			g_dspChargePowerW = 0;
 			g_dspDischargePowerW = 0;
@@ -113,11 +104,11 @@ void Settings_LoadAll(void)
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
 	}
 	g_sysFlags.w = 0;
-	g_sysFlags.b.f2_3 = 1;
+	g_sysFlags.b2.inWizard = 1;
 	if (CountryValid_Load())
-		g_sysFlags.b.f2_3 = 0;
+		g_sysFlags.b2.inWizard = 0;
 	else
-		g_sysFlags.b.f2_3 = 1;
+		g_sysFlags.b2.inWizard = 1;
 	g_menuTimeout = 6000;
 	g_energyStatsAtStart[0] = 0;
 	g_energyStatsAtStart[1] = 0;
@@ -125,7 +116,7 @@ void Settings_LoadAll(void)
 	g_energyStatsAtStart[3] = 0;
 	g_energyStatsAtStart[4] = 0;
 	g_energyStatsAtStart[5] = 0;
-	g_sysFlags.b.f1_0 = 0;
+	g_sysFlags.b1.logPending = 0;
 	g_stateFlags.cnt12 = 2;
 	WDT_Feed();
 	UserPassword_Default();

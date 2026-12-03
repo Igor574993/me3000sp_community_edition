@@ -13,6 +13,7 @@
 #include "me3k/util.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
+#include "me3k/sys_flags.h"
 
 
 extern uint8_t g_invStatus[];    /* 0x100014D6 status block; byte [0x42] >> 4 is returned in replies */
@@ -101,7 +102,6 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 	return 7;
 }
 
-extern struct { uint8_t b0; struct { uint8_t f0 : 3; uint8_t f3 : 1; uint8_t f4 : 4; } b1; } g_sysFlags;
 
 /* 0x3491C - command: set g_stateFlags.b4 bit 1, echo the request */
 uint8_t Sofar_Fn34_Handler(uint8_t *req, uint8_t *resp)
@@ -115,13 +115,13 @@ uint8_t Sofar_Fn34_Handler(uint8_t *req, uint8_t *resp)
 	return n;
 }
 
-/* 0x34954 - command: set g_sysFlags.b1 bit 3 and g_stateFlags.b4 bit 0, echo the request */
+/* 0x34954 - command: set g_sysFlags.b1.dspNewDay and g_stateFlags.b4.clrProd, echo the request */
 uint8_t Sofar_Fn33_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	g_sysFlags.b1.f3 = 1;
+	g_sysFlags.b1.dspNewDay = 1;
 	g_stateFlags.b4.clrProd = 1;
 	n = 8;
 	MemCopy16(resp, req, n);
@@ -139,7 +139,7 @@ uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp)
 	if (r)
 		return 0;
 	g_stateFlags.b0.clrToday = 1;
-	g_sysFlags.b1.f3 = 1;
+	g_sysFlags.b1.dspNewDay = 1;
 	ILink_Exchange();
 	likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
 	likely_PvEnergyTotalBase_Save();
@@ -151,13 +151,13 @@ uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp)
 	MemCopy16(resp, req, n);
 	return n;
 }
-/* 0x35E80 - command: set g_sysFlags.b1 bit 3 and g_stateFlags bit 6, echo */
+/* 0x35E80 - command: set g_sysFlags.b1.dspNewDay and g_stateFlags.b0.clrAll, echo */
 uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	g_sysFlags.b1.f3 = 1;
+	g_sysFlags.b1.dspNewDay = 1;
 	g_stateFlags.b0.clrAll = 1;
 	n = 8;
 	MemCopy16(resp, req, n);

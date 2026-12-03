@@ -97,7 +97,7 @@ void AutoTest_Run(void)
 	g_autoTestFreqStep = 10;
 	g_autoTestTimer = 0;
 	g_stateFlags.b7.f2 = 0;
-	g_sysFlags.inMenu = 1;
+	g_sysFlags.b2.liveScreen = 1;
 	g_stateFlags.b5.f6 = 0;
 	g_stateFlags.b7.f1 = 0;
 	OS_Svc(2);

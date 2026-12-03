@@ -1,6 +1,6 @@
 /* 0x35FE8 - write one holding register of the extended map (FC 0x06 / 0x10): 0 ok, 2 illegal
  * address (also: the low half of a 32-bit passive set-point without its high half just
- * before), 3 illegal value, 4 DSP refused, 7 locked (0x1200..0x1210 while g_sysFlags +3 bit 0),
+ * before), 3 illegal value, 4 DSP refused, 7 locked (0x1200..0x1210 while the Work Mode menu is open, g_sysFlags.b3.inWorkMode),
  * 8 bad value. Counterpart of Modbus_ReadHoldingReg. */
 #include <stdint.h>
 #include "me3k_enums.h"
@@ -12,6 +12,7 @@
 #include "me3k/ui.h"
 #include "me3k/as_built.h"
 #include "me3k/events.h"
+#include "me3k/sys_flags.h"
 ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, uint16_t v));   /* defined with an int16_t v; see me3k/as_built.h */
 
 #define u8  uint8_t
@@ -27,7 +28,6 @@ extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
 			(q).count++; \
 	} while (0)
 
-extern struct { u8 b0, b1; struct { u8 f0 : 3; u8 countryValid : 1; u8 f4 : 4; } b2; struct { u8 locked : 1; u8 f1 : 7; } b3; } g_sysFlags;
 extern int16_t g_ctCalib;
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
@@ -39,7 +39,7 @@ u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 	u32 t;
 	u8 r = 0;
 
-	if (reg >= 0x1200 && reg <= 0x1210 && g_sysFlags.b3.locked)
+	if (reg >= 0x1200 && reg <= 0x1210 && g_sysFlags.b3.inWorkMode)
 		return 7;
 	switch (reg) {
 	case 0x1042:
@@ -342,7 +342,7 @@ u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 		if (val != 0) {
 			r = 3;
 		} else {
-			g_sysFlags.b2.countryValid = 0;
+			g_sysFlags.b2.inWizard = 0;
 			CountryValid_Save();
 		}
 		break;
