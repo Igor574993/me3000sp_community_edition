@@ -4,29 +4,28 @@
 #include "me3k/events.h"
 
 
-#define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 
 void likely_AutotestCsv_Version(void)
 {
 	g_csvLen = 0;
-	APPEND('V');
-	APPEND('e');
-	APPEND('r');
-	APPEND('s');
-	APPEND('i');
-	APPEND('o');
-	APPEND('n');
-	APPEND('e');
-	APPEND(' ');
-	APPEND('F');
-	APPEND('W');
-	APPEND(',');
-	APPEND('V');
-	APPEND('3');
-	APPEND('.');
-	APPEND('0');
-	APPEND('0');
-	APPEND(0xd);
-	APPEND(0xa);
+	CSV_PUT('V');
+	CSV_PUT('e');
+	CSV_PUT('r');
+	CSV_PUT('s');
+	CSV_PUT('i');
+	CSV_PUT('o');
+	CSV_PUT('n');
+	CSV_PUT('e');
+	CSV_PUT(' ');
+	CSV_PUT('F');
+	CSV_PUT('W');
+	CSV_PUT(',');
+	CSV_PUT('V');
+	CSV_PUT('3');
+	CSV_PUT('.');
+	CSV_PUT('0');
+	CSV_PUT('0');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
 	AutotestCsv_Append();
 }

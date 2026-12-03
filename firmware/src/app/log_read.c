@@ -6,10 +6,6 @@
 #include "me3k/events.h"
 #include "me3k/util.h"
 #include "me3k/fs.h"
-#ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
- * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
-#define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
-#endif
 
 /* 0x478F8 - /20yy/Monthly/20yy-mm_SF.csv: the 31 daily PV values of month q[1] of year q[0] */
 uint8_t Log_ReadMonthFile(uint8_t *q, uint8_t *out)

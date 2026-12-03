@@ -10,7 +10,6 @@
 #define OS_ENTER_CRITICAL()  OS_Svc(2)
 #define OS_EXIT_CRITICAL()   OS_Svc(3)
 
-#define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 
 void EventCsv_Add(const uint8_t *s, uint8_t n)
 {
@@ -43,19 +42,19 @@ void EventCsv_Add(const uint8_t *s, uint8_t n)
 	g_sysFlags.b1.logPending = 1;
 	g_csvLen = 0;
 	if (g_csvLen + n < 200) {
-		APPEND('0' + (g_clockBcd[2] >> 4));
-		APPEND((g_clockBcd[2] & 0x0F) + '0');
-		APPEND(':');
-		APPEND('0' + (g_clockBcd[1] >> 4));
-		APPEND((g_clockBcd[1] & 0x0F) + '0');
-		APPEND(':');
-		APPEND('0' + (g_clockBcd[0] >> 4));
-		APPEND((g_clockBcd[0] & 0x0F) + '0');
-		APPEND(',');
+		CSV_PUT('0' + (g_clockBcd[2] >> 4));
+		CSV_PUT((g_clockBcd[2] & 0x0F) + '0');
+		CSV_PUT(':');
+		CSV_PUT('0' + (g_clockBcd[1] >> 4));
+		CSV_PUT((g_clockBcd[1] & 0x0F) + '0');
+		CSV_PUT(':');
+		CSV_PUT('0' + (g_clockBcd[0] >> 4));
+		CSV_PUT((g_clockBcd[0] & 0x0F) + '0');
+		CSV_PUT(',');
 		for (i = 0; i < n; i++) {
-			APPEND(s[i]);
+			CSV_PUT(s[i]);
 		}
-		APPEND(',');
+		CSV_PUT(',');
 		LogPending_Flush();
 	}
 	g_logBusy = 0;

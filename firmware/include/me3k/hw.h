@@ -28,6 +28,12 @@ typedef CanMsg_t BmsCanMsg_t;
 
 /* the ring buffers of the UARTs (src/app/uart_ring.c, uart2.c, uart_getbyte.c) */
 #define UART_RING_BUFSIZE 256
+#define __BUF_MASK (UART_RING_BUFSIZE-1)
+#define __BUF_IS_FULL(head, tail) ((tail&__BUF_MASK)==((head+1)&__BUF_MASK))
+#define __BUF_WILL_FULL(head, tail) ((tail&__BUF_MASK)==((head+2)&__BUF_MASK))
+#define __BUF_IS_EMPTY(head, tail) ((head&__BUF_MASK)==(tail&__BUF_MASK))
+#define __BUF_RESET(bufidx)	(bufidx=0)
+#define __BUF_INCR(bufidx)	(bufidx=(bufidx+1)&__BUF_MASK)
 typedef struct {
 	volatile uint32_t tx_head;
 	volatile uint32_t tx_tail;

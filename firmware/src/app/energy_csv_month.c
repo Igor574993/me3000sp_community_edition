@@ -11,10 +11,6 @@
 #include "me3k/fs.h"
 #include "me3k/energy.h"
 ME3K_AS_BUILT(int, BcdToBin_int, BcdToBin, (uint8_t b));   /* defined returning uint8_t; see me3k/as_built.h */
-#ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
- * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
-#define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
-#endif
 
 /* NOT 1:1 (EnergyCsv_AddMonth): 14 bytes: the same digit-store register permutation as EnergyCsv_AddYear (movs r1,#10; sdiv r2; mls r1 ... instead of movs r0,#10; sdiv r1; mls r0 ...) in both 2-digit loops - tools/regmap.py PROVEN */
 int EnergyCsv_AddMonth(EnergyCsv_t e)

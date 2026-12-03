@@ -147,4 +147,10 @@ int __2sprintf(char *buf, const char *fmt, ...);
 /* the bits of a byte, for views of flag bytes */
 typedef struct { uint8_t b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } Bits8_t;
 
+/* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past the literal like
+ * the original; gcc/compat.h defines it to zero-fill the rest instead (never read) */
+#ifndef ME3K_COPY_LIT
+#define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
+#endif
+
 #endif

@@ -130,6 +130,11 @@ typedef struct {
  * written next (EeRec1082_Addr / EeRec10C3_Addr), then a BCD counter */
 typedef struct { uint8_t sum; uint8_t head; uint8_t b[9]; } EeRing_t;
 
+/* building g_csvLine: one character, and the two BCD digits of g_bcdScratch[k] (me3k/util.h) */
+#define CSV_PUT(c) g_csvLine[g_csvLen] = (c); g_csvLen++
+#define CSV_BCD_HI(k) CSV_PUT('0' + ((unsigned)g_bcdScratch[k] >> 4))
+#define CSV_BCD_LO(k) CSV_PUT((g_bcdScratch[k] & 0x0F) + '0')
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* default BCD clock; default clock */
 extern const uint8_t k_defaultClock[7];   /* 0x5A324 */

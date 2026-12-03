@@ -5,46 +5,45 @@
 #include "me3k/settings.h"
 
 
-#define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 
 void likely_AutotestCsv_Serial(void)
 {
 	g_csvLen = 0;
-	APPEND('N');
-	APPEND('u');
-	APPEND('m');
-	APPEND('e');
-	APPEND('r');
-	APPEND('o');
-	APPEND(' ');
-	APPEND('d');
-	APPEND('i');
-	APPEND(' ');
-	APPEND('s');
-	APPEND('e');
-	APPEND('r');
-	APPEND('i');
-	APPEND('e');
-	APPEND(':');
-	APPEND(',');
-	APPEND(g_productSN[0]);
-	APPEND(g_productSN[1]);
-	APPEND(g_productSN[2]);
-	APPEND(g_productSN[3]);
-	APPEND(g_productSN[4]);
-	APPEND(g_productSN[5]);
-	APPEND(g_productSN[6]);
-	APPEND(g_productSN[7]);
-	APPEND(g_productSN[8]);
-	APPEND(g_productSN[9]);
-	APPEND(g_productSN[10]);
-	APPEND(g_productSN[11]);
-	APPEND(g_productSN[12]);
-	APPEND(g_productSN[13]);
-	APPEND(0xd);
-	APPEND(0xa);
-	APPEND(' ');
-	APPEND(0xd);
-	APPEND(0xa);
+	CSV_PUT('N');
+	CSV_PUT('u');
+	CSV_PUT('m');
+	CSV_PUT('e');
+	CSV_PUT('r');
+	CSV_PUT('o');
+	CSV_PUT(' ');
+	CSV_PUT('d');
+	CSV_PUT('i');
+	CSV_PUT(' ');
+	CSV_PUT('s');
+	CSV_PUT('e');
+	CSV_PUT('r');
+	CSV_PUT('i');
+	CSV_PUT('e');
+	CSV_PUT(':');
+	CSV_PUT(',');
+	CSV_PUT(g_productSN[0]);
+	CSV_PUT(g_productSN[1]);
+	CSV_PUT(g_productSN[2]);
+	CSV_PUT(g_productSN[3]);
+	CSV_PUT(g_productSN[4]);
+	CSV_PUT(g_productSN[5]);
+	CSV_PUT(g_productSN[6]);
+	CSV_PUT(g_productSN[7]);
+	CSV_PUT(g_productSN[8]);
+	CSV_PUT(g_productSN[9]);
+	CSV_PUT(g_productSN[10]);
+	CSV_PUT(g_productSN[11]);
+	CSV_PUT(g_productSN[12]);
+	CSV_PUT(g_productSN[13]);
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
+	CSV_PUT(' ');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
 	AutotestCsv_Append();
 }

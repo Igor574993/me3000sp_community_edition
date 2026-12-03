@@ -6,10 +6,6 @@
 #include "me3k/util.h"
 #include "me3k/hw.h"
 
-#define UART_RING_BUFSIZE 256
-#define __BUF_MASK (UART_RING_BUFSIZE-1)
-#define __BUF_IS_EMPTY(head, tail) ((head&__BUF_MASK)==(tail&__BUF_MASK))
-#define __BUF_INCR(bufidx)	(bufidx=(bufidx+1)&__BUF_MASK)
 
 
 

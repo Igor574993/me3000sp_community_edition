@@ -8,10 +8,6 @@
 #include "me3k/util.h"
 #include "me3k/events.h"
 #include "me3k/fs.h"
-#ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
- * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
-#define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
-#endif
 
 int AutotestCsv_Append(void)
 {

@@ -5,21 +5,20 @@
 #include "me3k/events.h"
 
 
-#define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
-#define APPEND4(a, b, c, d) APPEND(a); APPEND(b); APPEND(c); APPEND(d)
+#define APPEND4(a, b, c, d) CSV_PUT(a); CSV_PUT(b); CSV_PUT(c); CSV_PUT(d)
 
 void likely_AutotestCsv_Model(void)
 {
 	g_csvLen = 0;
-	APPEND('M');
-	APPEND('o');
-	APPEND('d');
-	APPEND('e');
-	APPEND('l');
-	APPEND('l');
-	APPEND('o');
-	APPEND(':');
-	APPEND(',');
+	CSV_PUT('M');
+	CSV_PUT('o');
+	CSV_PUT('d');
+	CSV_PUT('e');
+	CSV_PUT('l');
+	CSV_PUT('l');
+	CSV_PUT('o');
+	CSV_PUT(':');
+	CSV_PUT(',');
 	if (g_dspModelIdx == 0) {
 		APPEND4('3', '0', '0', '0');
 	} else if (g_dspModelIdx == 1) {
@@ -33,8 +32,8 @@ void likely_AutotestCsv_Model(void)
 	} else {
 		APPEND4('6', '0', '0', '0');
 	}
-	APPEND('W');
-	APPEND(0xd);
-	APPEND(0xa);
+	CSV_PUT('W');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
 	AutotestCsv_Append();
 }

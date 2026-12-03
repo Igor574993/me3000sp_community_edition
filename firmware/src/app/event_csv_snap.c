@@ -11,10 +11,6 @@
 #include "me3k/fs.h"
 #include "me3k/util.h"
 #include "me3k/dsplink.h"
-#ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
- * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
-#define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
-#endif
 
 #define R g_lastReadings.r[k].v
 

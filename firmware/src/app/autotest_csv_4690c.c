@@ -5,123 +5,120 @@
 #include "me3k/util.h"
 #include "me3k/events.h"
 
-#define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
-#define HI(k) APPEND('0' + ((unsigned)g_bcdScratch[k] >> 4))
-#define LO(k) APPEND((g_bcdScratch[k] & 0x0F) + '0')
 
 void AutotestCsv_Volt2(uint8_t ph)
 {
 	uint16_t v;
 
 	g_csvLen = 0;
-	APPEND('C');
-	APPEND('h');
-	APPEND('e');
-	APPEND('c');
-	APPEND('k');
-	APPEND(' ');
-	APPEND('S');
-	APPEND('o');
-	APPEND('t');
-	APPEND('t');
-	APPEND('o');
-	APPEND('t');
-	APPEND('e');
-	APPEND('n');
-	APPEND('s');
-	APPEND('i');
-	APPEND('o');
-	APPEND('n');
-	APPEND('e');
-	APPEND(' ');
-	APPEND(ph + '0');
-	APPEND(0xd);
-	APPEND(0xa);
-	APPEND(' ');
-	APPEND(',');
-	APPEND('V');
-	APPEND('a');
-	APPEND('l');
-	APPEND('o');
-	APPEND('r');
-	APPEND('e');
-	APPEND(' ');
-	APPEND('i');
-	APPEND('m');
-	APPEND('p');
-	APPEND('o');
-	APPEND('s');
-	APPEND('t');
-	APPEND('a');
-	APPEND('t');
-	APPEND('o');
-	APPEND(',');
-	APPEND('V');
-	APPEND('a');
-	APPEND('l');
-	APPEND('o');
-	APPEND('r');
-	APPEND('e');
-	APPEND(' ');
-	APPEND('m');
-	APPEND('i');
-	APPEND('s');
-	APPEND('u');
-	APPEND('r');
-	APPEND('a');
-	APPEND('t');
-	APPEND('o');
-	APPEND(0xd);
-	APPEND(0xa);
-	APPEND('2');
-	APPEND('7');
-	APPEND('.');
-	APPEND('S');
-	APPEND(ph + '0');
-	APPEND(':');
-	APPEND(',');
+	CSV_PUT('C');
+	CSV_PUT('h');
+	CSV_PUT('e');
+	CSV_PUT('c');
+	CSV_PUT('k');
+	CSV_PUT(' ');
+	CSV_PUT('S');
+	CSV_PUT('o');
+	CSV_PUT('t');
+	CSV_PUT('t');
+	CSV_PUT('o');
+	CSV_PUT('t');
+	CSV_PUT('e');
+	CSV_PUT('n');
+	CSV_PUT('s');
+	CSV_PUT('i');
+	CSV_PUT('o');
+	CSV_PUT('n');
+	CSV_PUT('e');
+	CSV_PUT(' ');
+	CSV_PUT(ph + '0');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
+	CSV_PUT(' ');
+	CSV_PUT(',');
+	CSV_PUT('V');
+	CSV_PUT('a');
+	CSV_PUT('l');
+	CSV_PUT('o');
+	CSV_PUT('r');
+	CSV_PUT('e');
+	CSV_PUT(' ');
+	CSV_PUT('i');
+	CSV_PUT('m');
+	CSV_PUT('p');
+	CSV_PUT('o');
+	CSV_PUT('s');
+	CSV_PUT('t');
+	CSV_PUT('a');
+	CSV_PUT('t');
+	CSV_PUT('o');
+	CSV_PUT(',');
+	CSV_PUT('V');
+	CSV_PUT('a');
+	CSV_PUT('l');
+	CSV_PUT('o');
+	CSV_PUT('r');
+	CSV_PUT('e');
+	CSV_PUT(' ');
+	CSV_PUT('m');
+	CSV_PUT('i');
+	CSV_PUT('s');
+	CSV_PUT('u');
+	CSV_PUT('r');
+	CSV_PUT('a');
+	CSV_PUT('t');
+	CSV_PUT('o');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
+	CSV_PUT('2');
+	CSV_PUT('7');
+	CSV_PUT('.');
+	CSV_PUT('S');
+	CSV_PUT(ph + '0');
+	CSV_PUT(':');
+	CSV_PUT(',');
 	if (ph == 1)
 		v = likely_g_autoTestVoltLimits[10] << 8 | likely_g_autoTestVoltLimits[10 + 1];
 	else
 		v = likely_g_autoTestVoltLimits[14] << 8 | likely_g_autoTestVoltLimits[14 + 1];
 	BinToBcd16(g_bcdScratch, &v);
 	if (g_bcdScratch[1] & 0xF0) {
-		HI(1);
+		CSV_BCD_HI(1);
 	}
-	LO(1);
-	HI(0);
-	APPEND('.');
-	LO(0);
-	APPEND('V');
-	APPEND(',');
+	CSV_BCD_LO(1);
+	CSV_BCD_HI(0);
+	CSV_PUT('.');
+	CSV_BCD_LO(0);
+	CSV_PUT('V');
+	CSV_PUT(',');
 	if (ph == 1)
 		BinToBcd16(g_bcdScratch, &likely_g_at27S1Value);
 	else
 		BinToBcd16(g_bcdScratch, &likely_g_at27S2Value);
-	HI(1);
-	LO(1);
-	HI(0);
-	APPEND('.');
-	LO(0);
-	APPEND('V');
-	APPEND(0xd);
-	APPEND(0xa);
-	APPEND('t');
-	APPEND('e');
-	APPEND('m');
-	APPEND('p');
-	APPEND('o');
-	APPEND(' ');
-	APPEND('d');
-	APPEND('i');
-	APPEND(' ');
-	APPEND('s');
-	APPEND('c');
-	APPEND('a');
-	APPEND('t');
-	APPEND('t');
-	APPEND('o');
-	APPEND(',');
+	CSV_BCD_HI(1);
+	CSV_BCD_LO(1);
+	CSV_BCD_HI(0);
+	CSV_PUT('.');
+	CSV_BCD_LO(0);
+	CSV_PUT('V');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
+	CSV_PUT('t');
+	CSV_PUT('e');
+	CSV_PUT('m');
+	CSV_PUT('p');
+	CSV_PUT('o');
+	CSV_PUT(' ');
+	CSV_PUT('d');
+	CSV_PUT('i');
+	CSV_PUT(' ');
+	CSV_PUT('s');
+	CSV_PUT('c');
+	CSV_PUT('a');
+	CSV_PUT('t');
+	CSV_PUT('t');
+	CSV_PUT('o');
+	CSV_PUT(',');
 	if (ph == 1)
 		v = likely_g_autoTestVoltLimits[12] << 8 | likely_g_autoTestVoltLimits[12 + 1];
 	else
@@ -129,40 +126,40 @@ void AutotestCsv_Volt2(uint8_t ph)
 	v = v * 10;
 	BinToBcd16(g_bcdScratch, &v);
 	if (g_bcdScratch[1] & 0xF0) {
-		HI(1);
+		CSV_BCD_HI(1);
 	}
 	if (g_bcdScratch[1]) {
-		LO(1);
+		CSV_BCD_LO(1);
 	}
-	HI(0);
-	LO(0);
-	APPEND('m');
-	APPEND('s');
-	APPEND(',');
+	CSV_BCD_HI(0);
+	CSV_BCD_LO(0);
+	CSV_PUT('m');
+	CSV_PUT('s');
+	CSV_PUT(',');
 	if (ph == 1)
 		BinToBcd16(g_bcdScratch, &likely_g_at27S1Time);
 	else
 		BinToBcd16(g_bcdScratch, &likely_g_at27S2Time);
 	if (g_bcdScratch[1] & 0xF0) {
-		HI(1);
+		CSV_BCD_HI(1);
 	}
 	if (g_bcdScratch[1]) {
-		LO(1);
+		CSV_BCD_LO(1);
 	}
-	HI(0);
-	LO(0);
-	APPEND('m');
-	APPEND('s');
-	APPEND(0xd);
-	APPEND(0xa);
-	APPEND('P');
-	APPEND('a');
-	APPEND('s');
-	APPEND('s');
-	APPEND(0xd);
-	APPEND(0xa);
-	APPEND(' ');
-	APPEND(0xd);
-	APPEND(0xa);
+	CSV_BCD_HI(0);
+	CSV_BCD_LO(0);
+	CSV_PUT('m');
+	CSV_PUT('s');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
+	CSV_PUT('P');
+	CSV_PUT('a');
+	CSV_PUT('s');
+	CSV_PUT('s');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
+	CSV_PUT(' ');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
 	AutotestCsv_Append();
 }

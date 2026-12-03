@@ -5,40 +5,39 @@
 #include "me3k/clock.h"
 
 
-#define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 
 void likely_AutotestCsv_DateTime(void)
 {
 	g_csvLen = 0;
-	APPEND('D');
-	APPEND('a');
-	APPEND('t');
-	APPEND('e');
-	APPEND(':');
-	APPEND(',');
-	APPEND('2');
-	APPEND('0');
-	APPEND('0' + (g_clockBcd[6] >> 4));
-	APPEND((g_clockBcd[6] & 0x0F) + '0');
-	APPEND('-');
-	APPEND('0' + (g_clockBcd[5] >> 4));
-	APPEND((g_clockBcd[5] & 0x0F) + '0');
-	APPEND('-');
-	APPEND('0' + (g_clockBcd[4] >> 4));
-	APPEND((g_clockBcd[4] & 0x0F) + '0');
-	APPEND(0xd);
-	APPEND(0xa);
-	APPEND('O');
-	APPEND('r');
-	APPEND('a');
-	APPEND(':');
-	APPEND(',');
-	APPEND('0' + (g_clockBcd[2] >> 4));
-	APPEND((g_clockBcd[2] & 0x0F) + '0');
-	APPEND(':');
-	APPEND('0' + (g_clockBcd[1] >> 4));
-	APPEND((g_clockBcd[1] & 0x0F) + '0');
-	APPEND(0xd);
-	APPEND(0xa);
+	CSV_PUT('D');
+	CSV_PUT('a');
+	CSV_PUT('t');
+	CSV_PUT('e');
+	CSV_PUT(':');
+	CSV_PUT(',');
+	CSV_PUT('2');
+	CSV_PUT('0');
+	CSV_PUT('0' + (g_clockBcd[6] >> 4));
+	CSV_PUT((g_clockBcd[6] & 0x0F) + '0');
+	CSV_PUT('-');
+	CSV_PUT('0' + (g_clockBcd[5] >> 4));
+	CSV_PUT((g_clockBcd[5] & 0x0F) + '0');
+	CSV_PUT('-');
+	CSV_PUT('0' + (g_clockBcd[4] >> 4));
+	CSV_PUT((g_clockBcd[4] & 0x0F) + '0');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
+	CSV_PUT('O');
+	CSV_PUT('r');
+	CSV_PUT('a');
+	CSV_PUT(':');
+	CSV_PUT(',');
+	CSV_PUT('0' + (g_clockBcd[2] >> 4));
+	CSV_PUT((g_clockBcd[2] & 0x0F) + '0');
+	CSV_PUT(':');
+	CSV_PUT('0' + (g_clockBcd[1] >> 4));
+	CSV_PUT((g_clockBcd[1] & 0x0F) + '0');
+	CSV_PUT(0xd);
+	CSV_PUT(0xa);
 	AutotestCsv_Append();
 }
