@@ -12,15 +12,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-typedef struct {
-	u8 b[0x0C];
-	int32_t s[8];            /* +0x0C .. +0x28 */
-	int32_t s2c;             /* +0x2C */
-	uint32_t u30;            /* +0x30 */
-	uint32_t u34;            /* +0x34 */
-	u16 w38;                 /* +0x38 */
-} PassiveRd_t;
-extern PassiveRd_t g_passive;
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 
 u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
@@ -77,73 +68,73 @@ u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 		*val = TouEdit_FieldToReg(1);
 		break;
 	case 0x1219:
-		*val = g_passive.s[0] >> 16;
+		*val = g_passive.sp106 >> 16;
 		break;
 	case 0x121A:
-		*val = g_passive.s[0];
+		*val = g_passive.sp106;
 		break;
 	case 0x121B:
-		*val = g_passive.s[1] >> 16;
+		*val = g_passive.sp108 >> 16;
 		break;
 	case 0x121C:
-		*val = g_passive.s[1];
+		*val = g_passive.sp108;
 		break;
 	case 0x121D:
-		*val = g_passive.s[2] >> 16;
+		*val = g_passive.sp10A >> 16;
 		break;
 	case 0x121E:
-		*val = g_passive.s[2];
+		*val = g_passive.sp10A;
 		break;
 	case 0x121F:
-		*val = g_passive.s[3] >> 16;
+		*val = g_passive.sp10C >> 16;
 		break;
 	case 0x1220:
-		*val = g_passive.s[3];
+		*val = g_passive.sp10C;
 		break;
 	case 0x1221:
-		*val = g_passive.s[4] >> 16;
+		*val = g_passive.sp10E >> 16;
 		break;
 	case 0x1222:
-		*val = g_passive.s[4];
+		*val = g_passive.sp10E;
 		break;
 	case 0x1223:
-		*val = g_passive.s[5] >> 16;
+		*val = g_passive.sp110 >> 16;
 		break;
 	case 0x1224:
-		*val = g_passive.s[5];
+		*val = g_passive.sp110;
 		break;
 	case 0x1225:
-		*val = g_passive.s[6] >> 16;
+		*val = g_passive.sp112 >> 16;
 		break;
 	case 0x1226:
-		*val = g_passive.s[6];
+		*val = g_passive.sp112;
 		break;
 	case 0x1227:
-		*val = g_passive.s[7] >> 16;
+		*val = g_passive.sp114 >> 16;
 		break;
 	case 0x1228:
-		*val = g_passive.s[7];
+		*val = g_passive.sp114;
 		break;
 	case 0x1229:
-		*val = g_passive.s2c >> 16;
+		*val = g_passive.sp116 >> 16;
 		break;
 	case 0x122A:
-		*val = g_passive.s2c;
+		*val = g_passive.sp116;
 		break;
 	case 0x122B:
-		*val = g_passive.u30 >> 16;
+		*val = (uint32_t)g_passive.sp118 >> 16;
 		break;
 	case 0x122C:
-		*val = g_passive.u30;
+		*val = (uint32_t)g_passive.sp118;
 		break;
 	case 0x122D:
-		*val = g_passive.u34 >> 16;
+		*val = (uint32_t)g_passive.sp11A >> 16;
 		break;
 	case 0x122E:
-		*val = g_passive.u34;
+		*val = (uint32_t)g_passive.sp11A;
 		break;
 	case 0x122F:
-		*val = g_passive.w38;
+		*val = g_passive.ctrlState;
 		break;
 	case 0x1240:
 		*val = g_epsMode;

@@ -10,7 +10,6 @@
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern struct { u8 unk00, mode; u16 powerW; int16_t autoOffsetW; } g_passive;
 
 void EnergyMode_PassiveApply(void)
 {

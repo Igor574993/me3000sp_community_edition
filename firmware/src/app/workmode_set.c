@@ -14,7 +14,6 @@ typedef struct { u16 en; u8 rest[34]; } TouSchedule_t;
 typedef struct { u16 val; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
 extern TouSchedule_t g_touSchedule[4];
 extern TimingCfg_t g_timingCfg[6];
-extern struct { u8 unk00, mode; } g_passive;
 
 /* NOT 1:1 (WorkMode_Set): 4 instructions: in the Timing branch the constant 0x2010 is built in r2 instead of r3 (movw r2 / add r1,r2,r4,lsl #1, twice); r2 is overwritten right after and r3 is not an argument of Eeprom_Write - tools/regmap.py PROVEN */
 u8 WorkMode_Set(u8 mode)

@@ -29,10 +29,8 @@ typedef struct {
 	u8 parity, dataBits, stopBits, _7;
 	u8 valid;                /* +8 0xA5 */
 } Rs485Cfg_t;
-typedef struct { u8 b[8]; u16 cmd104Value; } Passive_t;
 
 extern Rs485Cfg_t g_rs485Cfg;
-extern Passive_t g_passive;
 
 
 

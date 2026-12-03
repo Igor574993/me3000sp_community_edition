@@ -6,12 +6,12 @@
 #include <string.h>
 #include "me3k/modbus.h"
 #include "me3k/hw.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 
 typedef u8 (*Handler)(u8 *rx, u8 *tx);
 
-extern struct { u8 unk00, mode; uint16_t powerW; int16_t autoOffsetW; u8 remoteAlive; } g_passive;
 
 
 u8 Modbus_SlaveDispatch(u8 *rx, u8 *tx)

@@ -6,29 +6,6 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 
-typedef struct
-{
-	uint8_t  unk00;
-	uint8_t  mode;
-	uint16_t powerW;
-	int16_t  autoOffsetW;
-	uint8_t  remoteAlive;
-	uint8_t  unk07;
-	uint16_t cmd104Value;
-	int16_t  unk0A;
-	int32_t  sp106;
-	int32_t  sp108;
-	int32_t  sp10A;
-	int32_t  sp10C;
-	int32_t  sp10E;
-	int32_t  sp110;
-	int32_t  sp112;
-	int32_t  sp114;
-	int32_t  sp116;
-	int32_t  sp118;
-	int32_t  sp11A;
-	uint16_t ctrlState;
-} PassiveCtrl_t;
 
 typedef struct
 {
@@ -41,7 +18,6 @@ typedef struct
 	int32_t  sp10A;          /* +0x10 */
 } PassiveSnap_t;
 
-extern PassiveCtrl_t g_passive;
 extern PassiveSnap_t g_passiveSnap;      /* 0x2007C2B4 */
 
 void PassiveCtrl_Snapshot(void)

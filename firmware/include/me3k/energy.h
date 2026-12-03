@@ -308,6 +308,31 @@ typedef union {
 	};
 } EnergyRec_t;
 
+/* g_passive: the passive mode (Modbus remote control) state and set-points */
+typedef struct
+{
+	uint8_t  unk00;          /* +0x00 */
+	uint8_t  mode;           /* +0x01  0 standby, 1 discharge, 2 charge, 3 auto, 4 set-points */
+	uint16_t powerW;         /* +0x02  charge/discharge power, 0..3000 */
+	int16_t  autoOffsetW;    /* +0x04  auto-mode offset, |v| < 10000 */
+	uint8_t  remoteAlive;    /* +0x06  set by heartbeat / handled Modbus frames */
+	uint8_t  unk07;          /* +0x07 */
+	uint16_t cmd104Value;    /* +0x08 */
+	int16_t  unk0A;          /* +0x0A */
+	int32_t  sp106;          /* +0x0C  +-10000, mode 4 */
+	int32_t  sp108;          /* +0x10  +-3000, mode 4, min of pair with sp10A */
+	int32_t  sp10A;          /* +0x14  +-3000, mode 4, max of pair */
+	int32_t  sp10C;          /* +0x18  +-10000 */
+	int32_t  sp10E;          /* +0x1C  +-3000, min of pair with sp110 */
+	int32_t  sp110;          /* +0x20  +-3000, max of pair */
+	int32_t  sp112;          /* +0x24  +-10000 */
+	int32_t  sp114;          /* +0x28  +-3000, min of pair with sp116 */
+	int32_t  sp116;          /* +0x2C  +-3000, max of pair */
+	int32_t  sp118;          /* +0x30  no range check */
+	int32_t  sp11A;          /* +0x34  no range check */
+	uint16_t ctrlState;      /* +0x38  3 after standby/charge/discharge, 0 auto, 1 set-points */
+} PassiveCtrl_t;
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* u8[5] EEPROM read / checksum error counts of the energy blocks (Energy_Load) */
 extern uint8_t g_energyLoadErr[5];   /* 0x10000017 */
@@ -421,6 +446,7 @@ extern uint16_t g_forceChargeTime[4];   /* 0x2007C234 */
 extern uint16_t g_forceChargeStart;   /* 0x2007C23C */
 /* force charge end (BCD hhmm) */
 extern uint16_t g_forceChargeEnd;   /* 0x2007C23E */
+extern PassiveCtrl_t g_passive;   /* 0x2007C278 passive mode (PassiveCtrl_t above; docs/passive_commands.md) */
 /* int16 from cmd 0x104 (< 9999 or 0xFFFF) */
 extern uint16_t g_cmd104Value;   /* 0x2007C280 */
 extern PeakShave_t g_peakShave;   /* 0x2007C2C8 peak shaving thresholds (PeakShave_t above) */

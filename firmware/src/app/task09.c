@@ -39,15 +39,6 @@ typedef struct
 } BmsOps_t;                     /* 0x2007F588 */
 
 
-typedef struct
-{
-	uint8_t  unk00;
-	uint8_t  mode;              /* +0x01 */
-	uint8_t  unk02[0x04];
-	uint8_t  remoteAlive;       /* +0x06 */
-	uint8_t  unk07;
-	uint16_t cmd104Value;       /* +0x08  remote-control timeout, 0xFFFF = off */
-} PassiveView_t;                /* 0x2007C278 */
 
 typedef struct
 {
@@ -71,7 +62,6 @@ typedef struct
 
 
 extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
-extern PassiveView_t g_passive;
 extern PylonBatt_t   g_pylonBatt[8];
 
 extern uint8_t  g_pccCfg[];

@@ -11,35 +11,11 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 
-typedef struct
-{
-	uint8_t  unk00;          /* +0x00 */
-	uint8_t  mode;           /* +0x01  0 standby, 1 discharge, 2 charge, 3 auto, 4 set-points */
-	uint16_t powerW;         /* +0x02  charge/discharge power, 0..3000 */
-	int16_t  autoOffsetW;    /* +0x04  auto-mode offset, |v| < 10000 */
-	uint8_t  remoteAlive;    /* +0x06  set by heartbeat / handled Modbus frames */
-	uint8_t  unk07;          /* +0x07 */
-	uint16_t cmd104Value;    /* +0x08 */
-	int16_t  unk0A;          /* +0x0A */
-	int32_t  sp106;          /* +0x0C  +-10000, mode 4 */
-	int32_t  sp108;          /* +0x10  +-3000, mode 4, min of pair with sp10A */
-	int32_t  sp10A;          /* +0x14  +-3000, mode 4, max of pair */
-	int32_t  sp10C;          /* +0x18  +-10000 */
-	int32_t  sp10E;          /* +0x1C  +-3000, min of pair with sp110 */
-	int32_t  sp110;          /* +0x20  +-3000, max of pair */
-	int32_t  sp112;          /* +0x24  +-10000 */
-	int32_t  sp114;          /* +0x28  +-3000, min of pair with sp116 */
-	int32_t  sp116;          /* +0x2C  +-3000, max of pair */
-	int32_t  sp118;          /* +0x30  no range check */
-	int32_t  sp11A;          /* +0x34  no range check */
-	uint16_t ctrlState;      /* +0x38  3 after standby/charge/discharge, 0 auto, 1 set-points */
-} PassiveCtrl_t;
 
 
 /* Status block at 0x100014D6. The Modbus handlers read byte +0x42 whole (>> 4 = state);
  * here its top bits are bit-fields. */
 
-extern PassiveCtrl_t g_passive;          /* 0x2007C278 */
 /* Signedness read from the code: armcc extracts the high byte of a signed 16-bit value with LSR
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
 
