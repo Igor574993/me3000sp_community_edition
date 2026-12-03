@@ -2,6 +2,15 @@
 #include <stdint.h>
 #include "LPC17xx.h"
 #include "me3k_enums.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -29,7 +38,6 @@ void SysTick_Handler(void)
 /* 0x4F958 - copy the clock, then Ee57_Save */
 typedef struct { u8 b[7]; } Clock7_t;
 extern Clock7_t likely_g_lastDateStamp, g_clockBcd;   /* 0x2007C0B4 0x2007C0A6 */
-extern void Ee57_Save(void);
 void LastDateStamp_SetNow(void)
 {
 	likely_g_lastDateStamp = g_clockBcd;
@@ -63,7 +71,6 @@ void Uart0_AtPoll(void)
 /* 0x4FC68 - build a frame from g_uart0RxBuf and send it on UART0; 1 = nothing to send */
 extern u8 g_uart0RxBuf[];   /* 0x2007E708 */
 extern void __aeabi_memclr(void *p, unsigned n);
-extern u8 Modbus_SlaveDispatch2(const u8 *src, u8 *dst);
 u8 Uart0_HandleFrame(void)
 {
 	__aeabi_memclr(g_uart0TxBuf, 200);
@@ -77,7 +84,6 @@ u8 Uart0_HandleFrame(void)
 
 /* 0x4B89C - every 6th call: maybe_SystemInfo_Page(4) */
 extern u8 g_sysInfoRefreshCnt;   /* 0x2007C2F4 */
-extern void maybe_SystemInfo_Page(u8 key);
 void SystemInfo_Refresh(void)
 {
 	if (++g_sysInfoRefreshCnt > 5)
@@ -90,8 +96,6 @@ void SystemInfo_Refresh(void)
 /* 0x4B448 */
 extern struct { u8 b[2]; u8 f0 : 5; u8 f5 : 1; u8 f6 : 1; u8 f7 : 1; } g_sysFlags;
 extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
-extern int EnergyMode_0(void);
-extern u8 PeakShave_SendToDsp(u8 on);   /* 0x4B480 */
 void EnergyMode_4(void)
 {
 	if (EnergyMode_0())
@@ -125,9 +129,6 @@ void Sys_Reset(u8 mode)
 
 /* 0x49B0C - save the storage mode when it changed, then run it */
 extern u8 g_storageMode;
-extern int Eeprom_Read(void *dst, u16 addr, u16 len);
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void EnergyMode_Run(void);
 void StorageMode_SaveIfChanged(void)
 {
 	u8 b;
@@ -142,7 +143,6 @@ void StorageMode_SaveIfChanged(void)
 }
 /* 0x4B0EC - default product serial number */
 extern u8 g_productSN[14];
-extern void ProductSN_Save(void);   /* 0x4B130 */
 void ProductSN_Default(void)
 {
 	g_productSN[0] = 'S';
@@ -164,8 +164,6 @@ void ProductSN_Default(void)
 
 /* 0x49230 - read the SD card CSD (CMD9); sets/clears the SD fault flag */
 extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
-extern u8 SD_SendCommand(u8 cmd, uint32_t arg, u8 crc);
-extern u8 SD_ReceiveData(u8 *buf, u16 len, u8 release);
 u8 Sd_ReadCsd(void)
 {
 	u8 buf[16];
@@ -183,7 +181,6 @@ u8 Sd_ReadCsd(void)
 
 /* 0x4B480 - send the peak shaving thresholds and the enable flag to the DSP (command 2) */
 extern struct { u16 chargeThresh, dischargeThresh; } g_peakShave;
-extern u8 InternalLink_SendLocked(u8 cmd, u8 *buf, u8 len);
 u8 PeakShave_SendToDsp(u8 on)
 {
 	u8 buf[5];

@@ -1,14 +1,14 @@
 /* 0x35EFC - Modbus FC 0x10 write multiple registers: each register through
  * Modbus_WriteHoldingReg; exception 0x90 with code 2 (too long), 3 (CRC) or the write's code */
 #include <stdint.h>
+#include "me3k/modbus.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint8_t len));   /* defined returning uint8_t; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern u8 g_modbusAddr;
-extern int Modbus_CrcMismatch(const u8 *p, u8 len);
-extern u16 Modbus_CRC16(u8 *p, u8 len);
-extern u8 Modbus_WriteHoldingReg(u16 reg, u16 val);
 
 u8 Modbus_WriteRegs(u8 *rx, u8 *tx)
 {
@@ -25,7 +25,7 @@ u8 Modbus_WriteRegs(u8 *rx, u8 *tx)
 		goto fail;
 	}
 	n = rx[6] + 9;
-	if (Modbus_CrcMismatch(rx, n - 2)) {
+	if (Modbus_CrcMismatch_int(rx, n - 2)) {
 		err = 3;
 		goto fail;
 	}

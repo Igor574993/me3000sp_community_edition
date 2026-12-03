@@ -4,6 +4,10 @@
  * See docs/passive_commands.md. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
 
 typedef struct
 {
@@ -70,11 +74,6 @@ extern uint16_t      g_dspChargePowerW;   /* 0x2007C1E2 */
 extern uint16_t      g_dspDischargePowerW;   /* 0x2007C1E4 */
 extern int16_t       g_dspPowerOffsetW;   /* 0x2007C1E6 */
 
-extern void PassiveCmd104_Save(void);
-extern uint8_t CE_BlockReasonBits(void);   /* gcc/port/ce_menu.c: what the Community Edition holds now */
-extern void PassiveCtrl_Snapshot(void);
-extern void EnergyMode_Run(void);
-extern uint8_t InternalLink_SendLocked(uint8_t id, uint8_t *data, uint8_t len);
 
 /* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to
  * Sofar's functions 0x42 / 0x49 (modbus_sofar_fn.c): only the holds of the direction the passive

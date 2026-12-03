@@ -3,13 +3,13 @@
  * shows. Written out case by case in the firmware (n counts the significant digits, unused). */
 #include <stdint.h>
 #include <string.h>
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern char g_wizNumText[8];
-extern void MemCopy16(void *dst, const void *src, u16 n);
-extern void MemFill(void *p, u8 v, u16 n);
 
 void Wizard_NumToDigits(int val, int dec, int w)
 {

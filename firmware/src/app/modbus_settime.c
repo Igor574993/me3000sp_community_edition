@@ -3,6 +3,13 @@
  * written to the RTC and the day/month counters are rolled over if the date changed. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -20,22 +27,6 @@ typedef struct {
 	struct { u8 f0 : 3; u8 inWizard : 1; u8 f4 : 4; } b2;
 } SysFlags_t;
 
-extern u8 Modbus_CrcMismatch(const u8 *frame, u16 len);
-extern u8 BcdTime_Invalid(BcdTime_t *t);
-extern void EventLog_NewRecord(void);
-extern void EventCsv_Add(u8 *text, u16 len);
-extern void MemCopy16(u8 *dst, const u8 *src, u16 len);
-extern void Clock_Set(void);
-extern void Energy_ClearMonth(void);   /* 0x1C444 */
-extern void Energy_ClearYear(void);   /* 0x1C52C */
-extern void likely_PvEnergyTotalBase_Save(void);   /* 0x5000C */
-extern void EnergyTotalBBase_Save(void);   /* 0x4FEEC */
-extern void EnergyTotalCBase_Save(void);   /* 0x4FF7C */
-extern void EnergyDate_SetToday(void);   /* 0x1C594 */
-extern void ILink_Exchange(void);   /* 0x3EDFC */
-extern void Energy_ClearToday(void);   /* 0x1C5BC */
-extern void LastDateStamp_SetNow(void);   /* 0x4F958 */
-extern void EventLog_StampWrite(void);
 
 extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock: sec min hour wday day month year */
 extern u8 g_runClock[];
@@ -139,10 +130,6 @@ typedef struct { u32 total; u32 v[7]; u32 date; u32 sum; } EnergyBlk_t;
 extern Clock7_t g_clockSaved;
 extern struct { u32 a[10]; EnergyBlk_t b1, b2, b3; } g_energyStats;
 extern volatile u8 g_menuSel;
-extern u8 Bcd_DayOfWeek(u8 year, u8 month, u8 day);
-extern void MemFill(void *p, u8 v, u16 n);
-extern void DateEdit_Draw(void), Msg_SetDisabled(void), Msg_SetOk(void), EnergyStats_StampAll(void);
-extern void likely_SetupWizard_Next(void);
 
 /* 0x2CD48 - OK in the date/time editor: next digit, after the last one check and set the clock
  * (logged like the RS485 clock set), clear the energy blocks of a changed year / month and roll

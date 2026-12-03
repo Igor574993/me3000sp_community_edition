@@ -1,11 +1,12 @@
 /* System information helpers 0x1F964, 0x1FE28. */
 #include <stdint.h>
 #include <stdio.h>
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void LCD_Image24(u8 x, u8 y, const u8 *img);
 
 typedef struct {
 	u8 b0[0x58];

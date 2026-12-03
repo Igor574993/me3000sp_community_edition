@@ -2,6 +2,8 @@
  * from k_mbTestRegs and derive the status values from them, reset the Pylontech module table,
  * CAN state, Modbus address (1) and the time-of-use schedule (4 default slots) */
 #include <stdint.h>
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -17,8 +19,6 @@ extern struct { u8 b[0x70]; u8 x70; } g_lastReadings;   /* 0x100015F6 */
 extern u16 g_dspChargePowerW;   /* 0x2007C1E2 */
 extern struct { u8 b0; struct { u8 f0 : 6; u8 b6 : 1; u8 f7 : 1; } b1; struct { u8 f0 : 5; u8 b5 : 1; u8 b6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
 extern struct { u16 w[11]; u16 days[7]; } g_touSchedule[4];   /* +0x16: days[7] (all 1 by default) */
-extern void MemCopy16(void *dst, const void *src, u16 n);
-extern void MemFill(void *p, u8 v, unsigned n);
 
 /* NO BIN MATCH, SAME EFFECT (maybe_TestValues_Load): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
 void maybe_TestValues_Load(void)

@@ -4,11 +4,11 @@
  * addresses) - then the runtime's own .data / .bss (newlib, FatFs statics), then calls main.
  * Like the original, SystemInit is called by main, not here. */
 #include <stdint.h>
+#include "me3k/system.h"
 
 extern const uint32_t __me3k_copy_table[];   /* {lma, vma, bytes}..., {0, 0, 0} */
 extern const uint32_t __me3k_zero_table[];   /* {address, bytes}..., {0, 0} */
 extern uint32_t __data_lma[], __data_start[], __data_end[], __bss_start[], __bss_end[];
-extern int main(void);
 
 static void copy_words(uint32_t *dst, const uint32_t *src, uint32_t bytes)
 {
@@ -26,7 +26,6 @@ static void zero_words(uint32_t *dst, uint32_t bytes)
 	}
 }
 
-void Reset_Handler(void) __attribute__((noreturn));
 void Reset_Handler(void)
 {
 	const uint32_t *t;

@@ -137,6 +137,27 @@ constants only: do not change the type of a variable to an enum, because this co
 enum as small as its values allow, and many of these variables lie at fixed addresses in RAM and
 in the EEPROM. A change that only introduces names must leave the image byte-identical.
 
+### Declarations
+
+The prototypes of the functions are in `firmware/include/me3k/<subsystem>.h` (`battery.h`,
+`clock.h`, `dsplink.h`, `eeprom.h`, `energy.h`, `events.h`, `lcd.h`, `modbus.h`, `settings.h`,
+`system.h`, `ui.h`, `util.h`, `autotest.h`, and `ce.h` for the Community Edition's own code),
+grouped by the file that defines them, each with a one-line summary where the definition has one.
+
+- A C file includes the headers of the functions it calls and of the functions it defines (so the
+  compiler checks the prototype against the definition). A new function gets its prototype in the
+  header of its subsystem; do not declare it `extern` in the files that call it.
+- A few files call a function through a second name declared with `ME3K_AS_BUILT`
+  (`include/me3k/as_built.h`): their code was built with a view of the function's types that
+  differs from its definition (e.g. a result taken as `uint8_t` from a function that returns
+  `int`), and the header prototype would change a few instructions of theirs. Replace such a
+  call by the function's own name only together with a check of the image.
+- Still declared in the C files: the functions with types that the headers do not know yet
+  (`FRESULT`, `OS_EVENT`, ...), the library and assembler functions, and the global data.
+- `tools/samebin.py` checks that a change that only moves declarations (or renames, or edits
+  comments) leaves `ARM.bin` byte-identical; `tools/protomismatch.py` lists the declarations
+  that still differ from their definitions.
+
 ### Rules
 
 - GCC removes code that depends on an uninitialised variable **without a warning**. After every

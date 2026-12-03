@@ -3,16 +3,15 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/autotest.h"
+#include "me3k/dsplink.h"
+#include "me3k/lcd.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void Menu_Nop(void), AutoTest_Exit(void);   /* 0x258AC */
-extern void AutoTest_ResultPage1(void), AutoTest_ResultPage2(void), AutoTest_ResultPage3(void), AutoTest_ResultPage4(void);   /* 0x1E584 0x1E6C4 0x1E824 0x1E984 */
-extern void AutoTest_ResultPage5(void), AutoTest_ResultPage6(void), AutoTest_ResultPage7(void), AutoTest_ResultPage8(void);   /* 0x1D8B4 0x1DA08 0x1DB48 0x1DC88 */
-extern void AutoTest_ResultPage9(void), AutoTest_ResultPage10(void);   /* 0x1DDDC 0x1DF1C */
-void AutoTest_PageUpDown(void);
 
 extern u8 g_stateFlags[8];   /* 0x100014B0 */
 extern u16 g_autoTestTimer;   /* 0x2007C06E */
@@ -163,10 +162,6 @@ extern u16 likely_g_at27S2Value, likely_g_at27S2Time, likely_g_at81oS1Value, lik
 extern u16 likely_g_at81uS1Value, likely_g_at81uS1Time, likely_g_at81uS2Value, likely_g_at81uS2Time, likely_g_at81oS2bTime, likely_g_at81uS2bTime;   /* 0x2007C088 0x2007C08A 0x2007C08C 0x2007C08E 0x2007C090 0x2007C092 */
 extern u16 likely_g_at81uS2bValue, likely_g_at81oS2bValue, g_autoTestCount;   /* 0x2007C094 0x2007C096 0x2007C098 */
 extern u8 likely_g_autoTestVoltLimits[], likely_g_autoTestFreqLimits[], g_autoTestDspParams[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
-extern void AutotestCsv_Volt1(u8 a), AutotestCsv_Volt2(u8 a), maybe_AutotestCsv_OverFreq(u8 a), AutotestCsv_Freq1(u8 a);   /* 0x45E1C 0x4690C 0x43A6C */
-extern void AutotestCsv_Freq2(u8 a), AutotestCsv_Freq3(u8 a), Ee_Save2C(void);   /* 0x44558 0x4506C */
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern void AutoTest_RunUpDown(void), likely_AutoTest_NextStep(void);
 
 /* 0x25C74 - auto test: a step finished (g_autoTestStep even); store its trip value / time
  * (time with the seconds digit as offset) and show its result page; after the last step set the

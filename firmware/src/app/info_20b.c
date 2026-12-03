@@ -3,17 +3,15 @@
 #include <stdio.h>
 #include <string.h>
 #include "me3k_enums.h"
+#include "me3k/dsplink.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
-extern void LCD_Clear(void);
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void BinToBcd16(u8 *dst, void *v);
-extern u8 DspParam_Read(u8 id, u8 *buf);
-extern void Screen_Home(void);
 
 extern u8 g_language;
 extern u8 g_versionEe16[4];   /* 0x2007C102 */

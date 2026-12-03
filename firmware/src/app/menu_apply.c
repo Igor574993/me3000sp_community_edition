@@ -3,6 +3,12 @@
  * docs\settings.md has the setting <-> RAM <-> EEPROM table. */
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -28,14 +34,6 @@ extern BatSet_t g_batteryTypeSetting;
 extern u16 g_ctpvScale;
 extern u8  g_forceChargeEn;
 
-extern int  NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit);
-extern void Msg_SetOk(void);
-extern void Msg_SetDisabled(void);
-extern void Menu_BackToSettingsList(void);
-extern void BatMaxDischargeA_Back(void);   /* 0x2A844 */
-extern void ForceChargeEn_Back(void);   /* 0x31850 */
-extern void CtpvScale_Save(void);
-extern void ForceChargeEn_Save(void);
 
 /* Battery Capacity 1..999 Ah */
 void Bat_ApplyCapacity(void)
@@ -103,10 +101,6 @@ void Ctpv_ApplyScale(void)
 	Msg_SetOk();
 }
 
-extern void BatOverVProt_Back(void);   /* 0x2A96C */
-extern void BatMaxChargeA_Back(void);   /* 0x2AA90 */
-extern void BatEmptyV_Back(void);   /* 0x2B1DC */
-extern void BatFullV_Back(void);   /* 0x2B31C */
 
 /* battery-parameter apply with an upper limit / a range (same code in the original, per field) */
 #define BAT_APPLY_MAX(name, unit, hi, field, next) \
@@ -154,9 +148,6 @@ BAT_APPLY_MAX(Bat_ApplyMaxChargeA, "A", 6500, maxChargeA, BatMaxChargeA_Back)   
 BAT_APPLY_RANGE(Bat_ApplyEmptyV, "V", 4250, 5400, emptyV, BatEmptyV_Back)    /* Empty Discharged(V) 42.50..54.00 */
 BAT_APPLY_RANGE(Bat_ApplyFullV, "V", 4701, 5890, fullV, BatFullV_Back)     /* Full Charged(V) 47.01..58.90 */
 
-extern void BatMaxChargeV_Back(void);   /* 0x2ABD4 */
-extern void BatMinDischargeV_Back(void);   /* 0x2AD88 */
-extern void BatLowVProt_Back(void);   /* 0x2AF0C */
 
 #define BAT_KNOWN_TYPE(t) ((t) == BATTYPE_AMASS || (t) == BATTYPE_PYLON || (t) == BATTYPE_ALPHA || (t) == BATTYPE_LG || (t) == BATTYPE_GENERAL || (t) == BATTYPE_DOWELL)
 
@@ -255,8 +246,6 @@ void Bat_ApplyLowVProt(void)
 
 extern u8  g_antiRefluxEn, g_hardRefluxEn;
 extern u16 g_antiRefluxPower, g_hardRefluxPower;
-extern int  InternalLink_SendLocked(u8 cmd, const u8 *data, u8 len);
-extern void AntiReflux_SaveAll(void);
 
 /* export limits to the DSP (internal link command 3): power big-endian, AA AA = limit off */
 #define ANTIREFLUX_SEND(buf) \
@@ -341,8 +330,6 @@ typedef struct {
 	u8 f2c;                  /* +0x2C */
 } PccCfgFull_t;
 extern PccCfgFull_t g_pccCfg;
-extern void Pcc_SaveDeviceType(void);   /* save +7 */
-extern void Pcc_SaveFlags(void);   /* save +0 */
 
 #define PCC_DONE() \
 	g_menu[0].ok = g_menu[0].back = Menu_Back; \
@@ -439,12 +426,6 @@ void Pcc_ApplyLockEnable(void)
 }
 
 extern const char *g_txtBaud[];
-extern int  NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options);
-extern int  WorkMode_Set(u8 mode);
-extern void Menu_WorkMode(void);
-extern void Menu_AutoTest(void);
-extern void TouEdit_DrawRows(void);
-extern void WorkModeTiming_Back(void);   /* 0x295F0 */
 
 /* Settings -> Auto Test: open the autotest screen */
 void Menu_Settings_OkAutoTest(void)
@@ -512,12 +493,6 @@ extern u8  g_ctDirection;
 extern u16 g_epsChangeoverTime;
 extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
 extern u8  g_accessLevel;
-extern void Menu_CtDirection(void);
-extern void CtDirection_Save(void);
-extern void EpsChangeoverTime_Save(void);
-extern void EpsChangeover_Back(void);   /* 0x3140C */
-extern void Menu_BatteryParamList(void);
-extern void maybe_Menu_BatteryParamListFull(void);
 
 /* CT Direction: tell the DSP (internal link command 1), then save */
 void CtDir_Apply(void)
@@ -526,7 +501,7 @@ void CtDir_Apply(void)
 
 	g_uiPeriodicFn = 0;
 	g_sysFlags.inMenu = 0;
-	if (!InternalLink_SendLocked(1, (const u8 *)&v, 1)) {
+	if (!InternalLink_SendLocked(1, (u8 *)&v, 1)) {
 		g_ctDirection = g_numEdit.value;
 		CtDirection_Save();
 		Msg_SetOk();
@@ -573,11 +548,6 @@ extern u8  g_digitEdit[];
 extern u8  g_digitEdit2[];
 extern u16 g_pfTime;
 extern u8  g_qvTime;
-extern u8  BcdToBin(u8 b);
-extern void PfTime_Save(void);
-extern void QvTime_Save(void);
-extern void PfTime_Back(void);   /* 0x32D54 */
-extern void QvTime_Back(void);   /* 0x32FF0 */
 
 /* PF Time Setting: OK moves to the next of 4 digits; on the last one assemble and check <= 1000 */
 void PfTime_Apply(void)
@@ -625,9 +595,6 @@ void QvTime_Apply(void)
 }
 extern u8 g_dspParamBuf[];
 extern u8 g_ctrl81S1;
-extern u8 DspParam_Read(u8 id, u8 *buf);
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern void Control81S1_Back(void);   /* 0x308D8 */
 
 /* Control 81.S1: read DSP parameter 0x32, set byte 1, write it back */
 void Control81S1_Apply(void)
@@ -657,9 +624,6 @@ typedef struct { u8 col, row; u16 min, max, _pad; const char *unit; } FieldEdit_
 extern PeakShave_t g_peakShave;
 extern u16 g_forceChargeTime[4];
 extern const FieldEdit_t g_forceChargeTimeEdit[4];
-extern int  PeakShave_SendToDsp(u8 x);   /* 0x4B480 */
-extern int  ForceChargeTime_Save(void);
-extern void ForceChargeTime_Back2(void);   /* 0x294DC */
 
 /* Peak Shaving Mode: Charge Threshold (line 0), then Discharge Threshold; then switch to mode 4 */
 void PeakShave_Apply(void)
@@ -711,7 +675,6 @@ void ForceChargeTime_Apply(void)
 }
 
 /* 0x300A0: clone of Menu_Settings_OkAutoTest (tools/clonegen.py) */
-extern void Menu_TwoLineSettings(void);
 void Settings_OkEpsMode(void)
 {
 	NAV_PUSH_SEL();
@@ -728,7 +691,6 @@ void Settings_OkWorkMode(void)
 }
 
 /* 0x33FB0: clone of Menu_Settings_OkAutoTest (tools/clonegen.py) */
-extern void Menu_Communication(void);
 void Settings_OkCommunication(void)
 {
 	NAV_PUSH_SEL();
@@ -749,7 +711,6 @@ void CommParity_UpDown(void)
 	}
 }
 
-extern void maybe_Menu_BatteryParamListFull(void);
 
 /* 0x2950C - force charge time editor Back/step: previous field, or leave */
 void ForceChargeTime_Back(void)
@@ -779,8 +740,6 @@ void ForceChargeTime_Back(void)
 typedef union { u8 b[36]; u16 h[18]; } TouSlot_t;
 extern TouSlot_t g_touSchedule[4], g_touEditRec;   /* 0x10005F20 4 slots, the slot being edited */
 extern u8 g_touEditIdx;                  /* 0x1000043D TOU slot being edited */
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern void TouEdit_Back(void), TouEdit_Ok(void), TouEdit_UpDown(void), TouEdit_DrawPage(u8 redraw);
 
 /* 0x29B08 - open the TOU slot editor on slot 0 (copied to g_touEditRec) */
 void TouEdit_Open(void)
@@ -800,7 +759,6 @@ void TouEdit_Open(void)
 typedef struct { u8 b0, b1; u16 min, max; u8 _6[2]; const char *unit; } TouField_t;
 extern const TouField_t k_touEditFields[];         /* 0x633A4 TOU editor fields: unit == 0 -> option field */
 extern const char *g_txtTouOptions[][10];       /* 0x10000560 option texts per field */
-extern void WorkMode_ApplyTou(void);
 
 /* 0x29A0C - TOU slot editor Back: save the slot (field 0) or step back one field */
 void TouEdit_Back(void)
@@ -853,7 +811,6 @@ void TouEdit_UpDown(void)
 typedef struct { u16 val; u8 kind; u8 row; u8 col; u8 _5; } TimingCfg_t;
 extern TimingCfg_t g_timingCfg[6];
 extern u8 g_touEditDigits[24];          /* 0x10005F44 TOU editor digits, 4 per row */
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx), LCD_PutGlyphInv(u8 col, u8 row, u8 idx);
 
 #define TOU_DIGIT(k, c) \
 	if ((k) == g_menuSel) \
@@ -895,7 +852,6 @@ typedef struct { u8 b[7]; } Clock7_t;
 extern Clock7_t g_clockBcd;                /* 0x2007C0A6 BCD clock */
 extern const char *g_txtWorkMode[][10];
 extern const char *g_txtUpdate[][10];       /* 0x2007C788 [2..5] TOU editor rules text */
-extern void LCD_FillPixelRow(u8 row, u8 v);
 extern int Tou_RuleInactive(Clock7_t now);         /* 0 = the TOU rule is not active now */
 
 #define TOU_FIELD(i, mode) \
@@ -944,8 +900,6 @@ void TouEdit_DrawPage(u8 redraw)
 }
 typedef struct { const char *text[10]; u8 row, col; u8 _2a[2]; } TimingLabel_t;
 extern const TimingLabel_t k_timingLabels[6];   /* 0x622F0 */
-extern void WorkModeTiming_Back(void), TimingEdit_Next(void), maybe_TimeDigitEdit_Key(void), TimingEdit_Back(void);   /* 0x2C858 0x29604 0x295F0 */
-extern void WorkMode_ApplyTiming(void);
 
 /* 0x2961C - timing editor: split the 6 values into digits (BCD times, decimal for every third) and draw */
 void TimingEdit_Open(void)
@@ -1075,7 +1029,6 @@ u16 TouEdit_FieldToReg(u8 idx)
 	}
 	return v;
 }
-extern u8 BcdToBin(u8 b);
 
 /* 0x4DC7C - 0 when the TOU rule in the editor is active at time now (BCD clock) */
 int Tou_RuleInactive(Clock7_t now)
@@ -1199,7 +1152,6 @@ u8 TouEdit_WriteReg(u8 idx, u16 v)
 	}
 	return 0;
 }
-extern void BatDischargeDepth_Back(void);   /* 0x2A70C */
 
 /* 0x2BFA4 - two-step % editor for the battery settings: the first value (row 2) goes to
  * +0x14 and becomes the minimum of the second (row 6, +0x12) */
@@ -1234,7 +1186,6 @@ void maybe_BatPctPair_Apply(void)
 }
 
 extern const char *g_unk_2007ca08[][10];   /* peak shaving texts [n][language] */
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
 
 /* 0x29B8C - Peak Shaving thresholds: discharge (row 6) and charge (row 3), 100..2500 W */
 void Menu_PeakShaveThresh(void)
@@ -1268,8 +1219,6 @@ void Menu_PeakShaveThresh(void)
 
 extern struct { u8 b[0x34]; u8 brand; } g_bms;   /* +0x34 battery brand line */
 extern const char *g_txtBatBrands[][2];                   /* 0x2007C478: "US2000", ... */
-extern void BatBrand_Back(void), TextList_UpDownClear(void);   /* 0x2B088 */
-extern void Menu_DrawLine(u8 n, u8 row, const char *text, u8 sel);
 
 /* 0x2AF3C - battery brand list (3 lines, the stored one selected) */
 void Menu_BatBrand(void)
@@ -1296,8 +1245,6 @@ void Menu_BatBrand(void)
 }
 
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E force charge start / end, BCD hh:mm */
-extern u8 BcdToBin(u8 b);
-extern void ForceChargeTime_Back(void), ForceChargeTime_Apply(void);
 extern const char *g_txtForceCharge[][10];   /* 0x2007CD00 */
 extern const struct { const char *text[10]; u8 row, col; } k_fctLabels[2];   /* 0x623F8 */
 

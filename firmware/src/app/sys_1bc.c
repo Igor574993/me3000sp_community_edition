@@ -2,6 +2,17 @@
  * checks, work-mode check, auto test start. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/autotest.h"
+#include "me3k/battery.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/lcd.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -12,15 +23,7 @@ extern u8 OSMutexPost(OS_EVENT *pevent);
 extern void OSTimeDlyHMSM(u8 hours, u8 minutes, u8 seconds, u16 milli);
 extern OS_EVENT *g_mtx3;
 
-extern int Eeprom_Read(void *dst, u16 addr, u16 len);
-extern void MemFill(u8 *p, u8 v, u16 n);
-extern int MemCmp(const void *a, const void *b, u16 n);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern u8 DspParam_Read(u8 id, u8 *buf);
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 
-extern int EventRec_Offset(u8 x);   /* 0x1B8B4 */
 extern u8 g_eventRecCount;   /* 0x100003FC */
 extern u8 g_eventRecs[];   /* 0x10000FCC */
 
@@ -70,7 +73,6 @@ typedef struct {
 	u8 rest[34];
 } TouRec_t;
 extern TouRec_t g_touSchedule[4];
-extern u8 maybe_Timing_CheckWindows(void);
 
 /* 0x1BD48 */
 u8 WorkMode_Allowed(u8 mode)
@@ -116,17 +118,6 @@ u8 EeSig_Bad(u16 addr)
 	return 1;
 }
 
-extern void Eeprom_WriteFwStamp(void), ProductSN_Default(void), Ee16_Default(void), Clock_Default(void);   /* 0x4B0EC 0x256A4 */
-extern void UserPassword_Default(void), RunCounters_ClearAll(void), CountryUnlock_Clear(void), Energy_ClearAll(void);   /* 0x3A5F0 0x1C66C 0x1C658 0x1C3AC */
-extern void EnergyStats_ClearAll(void), EventRec_Clear(void), EventLog_Clear(void), EeRec1695_Clear(void);   /* 0x1C420 */
-extern void EeRec10BE_Clear(void), SofarFc36Value_Default(void), Fc38Block_Default(void), ModbusAddr_Default(void);   /* 0x230E0 0x42850 */
-extern void Ee33_DefaultAll(void), CountryCode_Default(void), Language_Default(void), Ee_Default2A(void);   /* 0x2502C 0x25318 */
-extern void Ee_Default2B(void), Ee_Default2E(void), Bms26_Default(void), BatType_Default6(void);   /* 0x24F98 */
-extern void Bms34_Default(void), Ee_Default33(void), EpsMode_Default(void), PfTime_Default(void);   /* 0x221C4 */
-extern void QvTime_Default(void), LogicIf_Default(void), Ee_Default130A(void), CtpvScale_Default(void);
-extern void PeakShave_Default(void), CtDirection_Default(void), Cmd104Value_Default(void), Ee13A0_Clear(void);   /* 0x24FD8 0x25350 0x24FAC */
-extern void CtCalib_Default(void), EnergyCalib_Default(void), ForceChargeEn_Default(void), AntiReflux_Default(void);   /* 0x24FC4 */
-extern void Ee_Default13A0(void), Pcc_SaveAll(void);
 
 /* 0x1BD94 - no valid signature in any of the three copies: write all defaults */
 void EeSig_WriteDefaults(void)
@@ -221,8 +212,6 @@ typedef struct {
 } Flags14b0_t;
 extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 extern u8 g_autoTestDspParams[32];   /* 0x10000E08 */
-extern void ILink_Exchange(void), AutoTest_RunKeys(void);   /* 0x3EDFC 0x25BF0 */
-extern void DspParam30_Write(u8 *buf);
 
 /* 0x1BF14 - start the auto test: DSP parameter 0x30 with the limits set to 0x0A00 */
 int AutoTest_Start(void)

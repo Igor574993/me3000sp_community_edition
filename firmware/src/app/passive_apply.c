@@ -3,6 +3,7 @@
  * g_dspDischargePowerW (discharge) or g_dspChargePowerW (charge), auto offset to g_dspPowerOffsetW. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -13,7 +14,6 @@ extern struct { u8 unk00, mode; u16 powerW; int16_t autoOffsetW; } g_passive;
 extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
-extern void PassiveCtrl_Apply(void);
 
 void EnergyMode_PassiveApply(void)
 {

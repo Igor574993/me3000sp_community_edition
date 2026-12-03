@@ -2,11 +2,14 @@
  * value corrections. */
 #include <stdint.h>
 #include <time.h>
+#include "me3k/eeprom.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 
 /* 0x1AF0C - add 1 to a little-endian BCD counter of n bytes */
 u8 Bcd_IncN(u8 *p, u8 n)
@@ -70,8 +73,11 @@ int MemCmp(const u8 *a, const u8 *b, u16 n)
 }
 
 /* 0x1AFD6 - copy n halfwords */
-void MemCopyHalf(u16 *d, const u16 *s, u16 n)
+void MemCopyHalf(void *dst, const void *src, u16 n)
 {
+	u16 *d = dst;
+	const u16 *s = src;
+
 	while (n--)
 	{
 		*d = *s;

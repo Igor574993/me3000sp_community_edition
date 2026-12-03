@@ -2,6 +2,7 @@
  * restored by Task09 when the remote side stops sending (see docs/passive_commands.md). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/energy.h"
 
 typedef struct
 {
@@ -54,7 +55,6 @@ void PassiveCtrl_Snapshot(void)
 
 extern struct { uint8_t b[0x5A]; int16_t x5a; int16_t x5c; int16_t x5e; } g_invStatus;   /* 0x100014D6 */
 extern struct { uint8_t b0; struct { uint8_t f0 : 5; uint8_t day : 1; uint8_t f6 : 2; } b1; } g_stateFlags;   /* 0x100014B0 */
-extern int Passive_ClampPower(int a, int b, int c, int lo, int hi);
 extern uint32_t Clock_ToTimeT(void);
 
 /* 0x344BC - passive control state: 0 = auto (mode 7), 1 = band sp106..sp10A, 2 = time window:

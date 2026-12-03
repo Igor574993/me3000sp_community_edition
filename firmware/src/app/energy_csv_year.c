@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "me3k_enums.h"
+#include "me3k/util.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -22,9 +23,6 @@ extern int f_write(FIL_t *fp, const void *buf, u32 btw, u32 *bw);
 extern int f_close(FIL_t *fp);
 extern int f_stat(const char *path, FILINFO_t *fno);
 extern int f_mkdir(const char *path);
-extern int DecStrToInt(const u8 *s, u8 n);
-extern u8 FormatFixed(char *buf, int size, int v, int dec);
-extern u8 BcdToBin(u8 b);
 extern FIL_t g_logFile;
 extern u32 g_logBr;
 extern u32 g_fileBytesWritten;               /* 0x2007C34C bytes written */

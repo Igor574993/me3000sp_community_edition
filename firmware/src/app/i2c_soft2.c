@@ -3,6 +3,8 @@
  * looks like the original was written with block macros. The 5 us delay (0x537C8) lives in
  * another file. */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 
@@ -19,7 +21,6 @@ typedef struct {
 #define SDA (1 << 27)
 #define SCL (1 << 28)
 
-extern void Delay5us(void);     /* 0x53C32 delay 5 us */
 #define DELAY() Delay5us()
 
 /* 0x4D034 - ACK: SDA low, one SCL pulse */
@@ -76,7 +77,7 @@ void I2cRtc_Nack(void)
 }
 
 /* 0x4D114 - write a byte, MSB first, then clock the ACK bit (not checked: returns 0) */
-int I2cRtc_WriteByte(u8 b)
+u8 I2cRtc_WriteByte(u8 b)
 {
 	do
 	{

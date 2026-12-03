@@ -1,6 +1,8 @@
 /* 0x37298 - Timing Mode values: records 0, 1, 3, 4 hold a BCD time (hour:minute in the high and
  * low byte) returned as binary hour << 8 | minute; records 2 and 5 are returned raw. (cases 2 and 5 come last in the source) */
 #include <stdint.h>
+#include "me3k/ce.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -54,9 +56,6 @@ extern u16 g_tmChgStart, g_tmChgEnd, g_tmChgPower, g_tmDisStart, g_tmDisEnd, g_t
 
 /* 0x56BAC - Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from
  * the digits; 1 when all fields are valid and the two windows do not overlap */
-#ifndef __CC_ARM
-extern int CE_Timing_ChgOn(void), CE_Timing_DisOn(void);   /* gcc/port/ce_menu.c */
-#endif
 u8 maybe_Timing_CheckWindows(void)
 {
 	struct { u8 csH, csM, ceH, ceM; u16 cp; u8 dsH, dsM, deH, deM; u16 dp; } t;

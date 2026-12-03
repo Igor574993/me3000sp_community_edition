@@ -2,6 +2,8 @@
 /* 0x42F58 - auto test report (Italian CEI 0-21), over-frequency stage ph (81>S1 / 81>S2): set
  * and measured trip frequency and trip time */
 #include <stdint.h>
+#include "me3k/autotest.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,8 +13,6 @@ extern char g_csvLine[];   /* 0x2007E878 */
 extern u8 likely_g_autoTestFreqLimits[16];             /* 0x10000DE8 DSP auto test limits (big-endian u16) */
 extern u8 g_bcdScratch[4];              /* 0x10000E38 BCD scratch */
 extern u16 likely_g_at81oS1Value, likely_g_at81oS1Time, likely_g_at81oS2Value, likely_g_at81oS2Time;   /* 0x2007C080 0x2007C082 0x2007C084 0x2007C086 measured f / t */
-extern void BinToBcd16(u8 *dst, u16 *v);
-extern void AutotestCsv_Append(void);
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 #define HI(k) APPEND('0' + ((unsigned)g_bcdScratch[k] >> 4))

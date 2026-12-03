@@ -1,6 +1,9 @@
 /* Ring-buffer receive (NXP uart_interrupt example "UARTReceive" for one byte), one per UART:
  * 0 = got a byte, 2 = buffer empty. */
 #include "lpc17xx_uart.h"
+#include "me3k/dsplink.h"
+#include "me3k/modbus.h"
+#include "me3k/util.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -42,7 +45,6 @@ RING_GETC(Uart3_GetByte, LPC_UART3, g_uart3Ring)
 /* 0x40F40 */
 RING_GETC(Uart0_GetByte, LPC_UART0, g_uart0Ring)
 
-extern uint16_t Crc16Ccitt(const uint8_t *p, uint32_t n);
 
 /* 0x5938C - frame check: CRC-16/CCITT (big-endian after the data) or an 8-bit sum; 1 = ok */
 uint8_t FrameCheck(uint8_t crcMode, uint8_t *p, uint32_t n)

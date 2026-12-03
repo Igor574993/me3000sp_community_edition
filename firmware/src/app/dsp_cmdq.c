@@ -1,6 +1,8 @@
 /* 0x36750 - run the queued DSP commands (g_dspCmdQueue: 20 entries {cmd, value}, count at
  * +0x50, taken from the top): 0x1200 work mode, 0x1600 on/off, 0x1601 value * 10 / 3. */
 #include <stdint.h>
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -8,8 +10,6 @@
 
 typedef struct { u16 cmd; u16 val; } DspCmd_t;
 extern struct { DspCmd_t e[20]; u8 count; } g_dspCmdQueue;
-extern void WorkMode_Set(u8 mode);
-extern u8 ILink_Req84Locked(u8 *d), ILink_Req83Locked(u8 *d);   /* 0x23A88 0x23C00 */
 
 #define QUEUE_POP(q, x) \
 	do { \

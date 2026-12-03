@@ -1,6 +1,10 @@
 /* Interrupt-driven UART transmit with ring buffers (NXP uart_interrupt example code, one copy per
  * UART). UART1 = internal link to the DSPs. */
 #include "lpc17xx_uart.h"
+#include "me3k/dsplink.h"
+#include "me3k/modbus.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -113,7 +117,6 @@ uint32_t Uart1_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 typedef struct os_event OS_EVENT;
 extern OS_EVENT *g_semInternalLinkRx;
 extern uint8_t OSSemPost(OS_EVENT *pevent);
-extern uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio);
 
 /* 0x4E7F0 - UART1 line error callback (ignored) */
 void UART1_IntErr(uint8_t bLSErrType)
@@ -186,11 +189,9 @@ void Uart1_Setup(void)
 /* UART3 = RS485 (Modbus): P2.13 is the driver enable */
 extern UART_RING_BUFFER_T g_uart3Ring;   /* 0x10004E98 */
 extern __IO FlagStatus g_uart1TxIntStat;   /* 0x10000001 */
-extern void SoftDelay(uint32_t n);
 #define rb g_uart3Ring
 #define TxIntStat g_uart1TxIntStat
 
-void Uart3_IntTransmit(void);
 
 /* 0x4EA94 - UART3 line error callback (ignored) */
 void UART3_IntErr(uint8_t bLSErrType)
@@ -337,7 +338,6 @@ extern void Timeout_Clear(void *ev);
 #define rb g_uart0Ring
 #define TxIntStat g_uart3TxIntStat
 
-void Uart0_IntTransmit(void);
 
 /* 0x4F070 - UART0 line error callback: stop here */
 void UART0_IntErr(uint8_t bLSErrType)

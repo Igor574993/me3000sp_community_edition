@@ -4,6 +4,8 @@
  * BMS CAN driver table. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/system.h"
 
 /* CAN_MSG_Type as this (v2.x-era) driver lays it out: dataB at +0xA, 20 bytes in all. */
 typedef struct
@@ -24,8 +26,8 @@ typedef struct
 {
 	CanMsg_t    txMsg;         /* +0x00 */
 	uint8_t     testMode;      /* +0x14 */
-	void      (*poll)(void);   /* +0x18 */
-	void      (*poll2)(void);  /* +0x1C */
+	int       (*poll)(void);   /* +0x18 BmsCan_Poll */
+	int       (*poll2)(void);  /* +0x1C BmsCan_Poll2 */
 	BmsCanRxFn  onRx;          /* +0x20 */
 	BmsCanRxFn  rx[7];         /* +0x24 */
 } BmsOps_t;
@@ -48,8 +50,6 @@ typedef struct LPC_CANAF_TypeDef LPC_CANAF_TypeDef;
 extern void CAN_Init(LPC_CAN_TypeDef *CANx, uint32_t baudrate);
 extern void CAN_SetAFMode(LPC_CANAF_TypeDef *CANAFx, uint32_t AFMode);
 extern void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
-extern uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio);
-extern void BmsCan_InitOps(void);
 
 typedef struct
 {
@@ -139,8 +139,6 @@ void CAN_IRQHandler(void)
 	OSIntExit();
 }
 
-extern void BmsCan_Poll(void);
-extern void BmsCan_Poll2(void);
 extern void BmsCan_OnRx(CanMsg_t msg);
 extern void BmsCan_RxType0(CanMsg_t msg);
 extern void BmsCan_RxPylon(CanMsg_t msg);

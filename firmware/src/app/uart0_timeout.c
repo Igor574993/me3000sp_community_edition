@@ -1,6 +1,7 @@
 /* UART0 receive timeout: Task09 ticks it (Timeout_Tick); every received frame clears the count
  * (Timeout_Clear, from Uart0_IntTransmit); after 600 ticks without one, UART0 is set up again. */
 #include <stdint.h>
+#include "me3k/modbus.h"
 
 #define u32 uint32_t
 
@@ -13,7 +14,6 @@ typedef struct
 } Timeout_t;
 
 extern Timeout_t g_uart0Timeout;
-extern void Uart0_Setup(void);
 
 /* 0x50900 */
 void Uart0Timeout_Nop(void)

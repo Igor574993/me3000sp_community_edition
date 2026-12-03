@@ -1,6 +1,8 @@
 /* BCD date helpers: BcdToBin (0x5090A) and the day of the week (0x1B924). DayOfWeek keeps a
  * value in r3 across the BcdToBin call, so both are in one file. */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 

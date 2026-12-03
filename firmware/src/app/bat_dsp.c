@@ -2,13 +2,13 @@
  * into g_bms and derive the battery type from the brand table. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 DspParam_Read(u8 id, u8 *buf);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern void BatType_Save(void), Uart2_Setup(void), BmsCan_Init(void);
 
 typedef struct {
 	u16 type;          /* +0x00 */

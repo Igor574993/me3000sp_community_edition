@@ -1,5 +1,6 @@
 /* Sofar application code: ASCII-hex digit parser used by the Pylontech RS485 protocol. */
 #include <stdint.h>
+#include "me3k/util.h"
 
 /* 0x0001AA1C - '0'..'9', 'A'..'F', 'a'..'f' -> 0..15.
  * Any other character is returned unchanged: the original leaves the result variable

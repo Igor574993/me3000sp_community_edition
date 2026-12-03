@@ -1,6 +1,11 @@
 /* 0x23870 - save all counters (power failing / shutdown): run time and clock, the energy blocks,
  * today's energy into the hour / day / month / year records (EEPROM, both copies) and the totals */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -14,12 +19,7 @@ extern u16 likely_g_energyHourly[24];
 extern u16 likely_g_energyDaily[31];
 extern u32 likely_g_energyMonthly[12];
 extern u32 likely_g_energyYearly[20];
-extern void RunClock_Save(void), RunTime69_Save(void), RunTime_Save(void), CountryUnlock_Save(void);   /* 0x4DDCC 0x3AD58 */
 extern void OSTimeDly(u16 ticks);
-extern void EnergyStats_StampAll(void), likely_PvEnergyTotal_Save(void), Ee19B_Save(void), EnergyTotalC_Save(void);   /* 0x4FFC4 0x4FF34 */
-extern void EeRec13F_Save(u8 *b);
-extern u8 BcdToBin(u8 b);
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 
 void likely_Energy_SaveAll(void)
 {

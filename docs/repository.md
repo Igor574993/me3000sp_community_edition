@@ -51,8 +51,8 @@ release/                         build output: the firmware package and the emul
 ## Names in the source
 
 - Every function and global of the recovered source carries its address in the original image
-  (in `config/symbols.txt` and as a comment at `extern` declarations). The Community Edition's
-  own code (`gcc/port/ce_*.c`, names starting with `CE_`) has no such address.
+  (in `config/symbols.txt` and as a comment at the definition or the `extern` declarations). The
+  Community Edition's own code (`gcc/port/ce_*.c`, names starting with `CE_`) has no such address.
 - `likely_` / `maybe_` prefixes mark names that are inferred, not confirmed.
 - `g_unk_<addr>` / `k_unk_<addr>` are data whose meaning is not known yet (26 left).
 

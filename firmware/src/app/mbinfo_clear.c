@@ -1,15 +1,15 @@
 /* 0x23A60 - clear the Modbus info registers (0x200..0x237) but keep 0x218..0x21B */
 #include <stdint.h>
+#include "me3k/dsplink.h"
+#include "me3k/modbus.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern u16 g_mbInfoRegs[];
-extern void MemFill(void *p, u8 v, u16 n);
 extern u8 g_dspParamBuf[];
 extern u8 g_dspParam39[2];   /* 0x2007C18C */
-extern u8 DspParam_Read(u8 id, u8 *buf);
-extern void MemCopy16(u8 *dst, const u8 *src, u16 len);
 
 void MbInfoRegs_Clear(void)
 {

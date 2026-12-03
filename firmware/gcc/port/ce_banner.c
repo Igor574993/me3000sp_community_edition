@@ -6,8 +6,9 @@
 #include <stdint.h>
 #include "../version.h"
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/lcd.h"
 
-extern void LCD_DrawTextAligned(uint8_t mode, uint8_t col, uint8_t row, const char *s, uint8_t inv);
 
 /* The marker at the end of the image (see version.h; placed by the linker script, section
  * .ce_marker at 0x6D240). Nothing in this image reads it: it is for the firmware that will be

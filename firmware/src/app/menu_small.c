@@ -1,15 +1,14 @@
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/autotest.h"
+#include "me3k/dsplink.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
 extern const char k_txtBreakEsc[];          /* 0x6363C "Break!(ESC) exit" */
 extern struct { u8 b[6]; struct { u8 sysInfoPwd : 1; u8 f1 : 5; u8 autotest : 1; u8 autotestBegin1 : 1; } b6; u8 b7; } g_stateFlags;   /* 0x100014B0 */
 extern u8 likely_g_autoTestVoltLimits[], likely_g_autoTestFreqLimits[], g_autoTestDspParams[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern void AutoTest_Exit(void);   /* 0x258AC */
-extern void Menu_BackToMain2(void), Menu_UpDownForward(void);   /* 0x31820 */
-extern void maybe_SystemInfo_Page(u8 page);
 
 /* 0x25BF0 - auto test running: only Back (leave the test) works; restore the DSP limits */
 /* NO BIN MATCH, SAME EFFECT (AutoTest_RunKeys): same size; bic-r1 bit-clear shape of g_stateFlags in the original */

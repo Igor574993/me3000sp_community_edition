@@ -1,13 +1,15 @@
 /* Date / time editor drawing. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/clock.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
 extern u8 g_dateEditDigits[12];   /* 0x10005114 edited date/time digits */
 extern u8 g_wizardStep;       /* 0x2007C247 country index */
 extern const struct { void (*fn)(void); const char *name[11]; } k_wizardSteps[];   /* setup wizard steps */
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx), LCD_PutGlyphInv(u8 col, u8 row, u8 idx);
 
 /* 0x26D7C - draw "20yy-mm-dd hh:mm:ss" with the selected digit inverted */
 void DateEdit_Draw(void)
@@ -73,8 +75,6 @@ void DateEdit_Draw(void)
 extern u8 g_clockBcd[14];   /* 0x2007C0A6 BCD clock sec, min, hour, wday, day, month, year; +7 saved copy */
 typedef struct { u8 b[7]; } Clock7_t;
 extern Clock7_t g_clockSaved;      /* 0x2007C0AD */
-extern void Wizard_DateStep(void), DateEdit_Ok(void), DateEdit_Up(void), DateEdit_Down(void);   /* 0x2E994 */
-extern void LCD_Clear(void);
 
 /* 0x2DED8 - open the date/time editor: split the clock into 12 digits (yy mm dd hh mm ss), keep
  * a copy of the clock, install the digit handlers and draw */
@@ -107,8 +107,6 @@ void DateEdit_Open(void)
 }
 
 extern const char *g_txtSetCountry[][10];   /* 0x2007D020 */
-extern void SetTime_Back(void);   /* 0x331B0 */
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 
 /* 0x33074 - "Set Time" screen: the date/time editor with its own Back */
 void Menu_SetTime(void)
@@ -236,7 +234,6 @@ void DateEdit_Down(void)
 	DateEdit_Draw();
 }
 
-extern u8 Bcd_IsLeapYear(u8 x);   /* 0x1BEF0 */
 
 /* 0x333C4 - date/time editor Up: the selected BCD digit +1 within the month / day (leap year,
  * 30-day months) / hour / minute limits */

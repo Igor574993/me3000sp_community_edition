@@ -2,6 +2,7 @@
  * section (tasks run unprivileged). Uses the CMSIS 5 inline NVIC helpers; system handlers
  * (MemManage, BusFault, UsageFault) are enabled through SCB->SHCSR. */
 #include <stdint.h>
+#include "me3k/system.h"
 
 typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; uint32_t r1[24];
                  volatile uint32_t ISPR[8]; uint32_t r2[24]; volatile uint32_t ICPR[8]; uint32_t r3[24];

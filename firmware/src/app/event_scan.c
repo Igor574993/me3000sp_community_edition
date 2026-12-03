@@ -5,6 +5,8 @@
  * new was logged. (armcc keeps every local of this large function on the stack.) */
 #include <stdint.h>
 #include <stdio.h>
+#include "me3k/events.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -22,10 +24,6 @@ extern u16 g_bmsAlarmMask[];   /* 0x100015EC */
 extern struct { u16 a[4]; u16 alarm[8]; } g_mbReg0239_HSTemp;
 extern struct { u16 alarm[8]; } g_mbReg0239_HSTemp_8;
 extern const char *g_txtEvents[];   /* 0x10000024 */
-extern void MemFill(void *p, u8 v, unsigned n);
-extern u8 Event_Log(int code), Code_InList(int code);
-extern void EventCsv_Add(const char *s, u8 n);
-extern u8 Event_Raise(u8 id, u8 now, u8 before, const char *name);
 extern const char k_ev_GridOVP[];
 extern const char k_ev_GridUVP[];
 extern const char k_ev_GridOFP[];

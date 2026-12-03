@@ -2,12 +2,12 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "me3k_enums.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_Image32(u8 x, u8 y, const u8 *img);
 
 extern u8 g_meterCtrl;
 typedef struct {

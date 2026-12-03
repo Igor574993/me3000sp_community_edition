@@ -6,6 +6,12 @@
 #include "LPC17xx.h"
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/clock.h"
+#include "me3k/energy.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 void LCD_BusWrite(uint8_t d)
 {
@@ -61,10 +67,7 @@ extern const u8 g_icon_640F4[];          /* 40 rows x 24 px */
 extern const u8 g_icon_6416C[];          /* 78 rows x 48 px */
 extern u8 g_lcdColOffset;                /* 0x2007E150 */
 
-extern void SoftDelay(uint32_t n);
 
-void LCD_PutCharInv(u8 col, u8 row, u8 ch);
-void LCD_Put8Inv(u8 b);
 
 /* Window = columns x0..x1 (3-pixel units, after g_lcdColOffset), rows y0..y1, then memory write */
 #define LCD_WINDOW(x0, x1, y0, y1) \
@@ -494,8 +497,6 @@ void LCD_Fill(u8 a, u8 b)
 extern const u8  g_asciiGlyphIdx[128];
 extern const uint16_t g_gbGlyphIdx[];
 extern const u8  g_font16x16[][34];
-void LCD_Put16(u8 hi, u8 lo);
-void LCD_Put16Inv(u8 hi, u8 lo);
 
 /* Text at text column col (< 28) and row (< 9); '\n' starts the next row; bytes >= 0x80 are GB2312
  * pairs drawn from the 16x16 font (2 columns wide, lead bytes 0xA6..0xA8 count as 1). Returns the
@@ -691,13 +692,6 @@ typedef struct {
 } PccCfg_t;
 extern PccCfg_t   g_pccCfg;
 
-extern int  NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit);
-extern int  NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options);
-extern void Msg_SetOk(void);
-extern void Pcc_SaveExportLimit(void);
-extern void Pcc_SaveImportLimit(void);
-extern void Pcc_SaveLimitTime(void);
-extern void Pcc_SaveProtectTime(void);
 
 /* mode 1: centre on the 27-column line, mode 2: right-align, else at col.
  * Width: ASCII 1, GB2312 2 (lead bytes 0xA6..0xA8 are 1 column wide). */
@@ -859,10 +853,6 @@ void Menu_DrawLine(u8 n, u8 row, const char *text, u8 sel)
 
 extern const char *g_txtSysInit[];
 extern u8 g_language;
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
-#ifndef __CC_ARM
-extern void CE_DrawBootBanner(void);   /* gcc/port/ce_banner.c: Community Edition name, version, date */
-#endif
 void Msg_SysInit(void)
 {
 	u8 row = 3;
@@ -929,9 +919,9 @@ void LCD_FillPixelRow(u8 row, u8 v)
 		LCD_WriteData(v);
 	SoftDelay(1);
 }
-/* 0x57A82: clone of LCD_Clear (tools/clonegen.py) */
-void Rtc_WriteReg(u8 a, u8 b);
-void Rtc_ClearReg0(void)
+/* 0x57A82 - clock chip register 0 (control) = 0; returns Rtc_WriteReg's result (a tail call;
+ * Rtc_SetTime tests it). Clone of LCD_Clear (tools/clonegen.py). */
+u8 Rtc_ClearReg0(void)
 {
-	Rtc_WriteReg(0, 0);
+	return Rtc_WriteReg(0, 0);
 }

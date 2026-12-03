@@ -1,5 +1,6 @@
 /* Small ASCII number helpers used by the CSV log writers and the DSP firmware updater. */
 #include <stdint.h>
+#include "me3k/util.h"
 
 #define u8  uint8_t
 

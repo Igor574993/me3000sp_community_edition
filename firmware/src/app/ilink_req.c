@@ -7,6 +7,9 @@
  * caller, LINK_LOCKED in ilink_locked.c, retries). 0 = acknowledged. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -29,10 +32,6 @@ extern struct {
 	struct { u8 f0 : 5; u8 done : 1; u8 f6 : 2; } b1;
 } g_sysFlags;
 
-extern void Uart1_FlushRx(void);   /* 0x42AB4 */
-extern u8 BcdToBin(u8 b);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern u16 ByteSum(const u8 *p, u16 n);
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 extern int Uart1_Read(void *uart, u8 *buf, u8 n);   /* 0x4E8E4 */
 extern u8 g_ilinkTx[];      /* tx frame */
@@ -437,8 +436,6 @@ extern u16 g_dspModelIdx;   /* 0x2007C100 */
 extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
 extern u8 g_versionDigits[8];   /* 0x2007C108 */
 extern const u8 k_fwVersion[4];   /* 0x59DE0 */
-extern int MemCmp(const void *a, const void *b, unsigned n);
-extern void maybe_BatType_FromDsp(u8 a), DspParam39_Read(void);   /* 0x23D7C */
 
 #define BE32(p, i) ((p)[i] << 24 | (p)[(i) + 1] << 16 | (p)[(i) + 2] << 8 | (p)[(i) + 3])
 

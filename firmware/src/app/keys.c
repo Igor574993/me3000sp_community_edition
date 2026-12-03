@@ -5,11 +5,11 @@
  * Key_Process (0x25700: debounce, release event, auto-repeat) is in key_process.c. */
 #include "LPC17xx.h"
 #include <stdint.h>
+#include "me3k/ui.h"
 
 extern void OSIntEnter(void);
 extern void OSIntExit(void);
 extern void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
-extern void Key_Process(uint32_t back, uint32_t ok, uint32_t up, uint32_t down);
 
 extern uint8_t g_keyPinsAlt;      /* 0x2007C06B: 0 = keys on P0, else on P1 */
 

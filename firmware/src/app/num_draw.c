@@ -1,12 +1,12 @@
 /* Number drawing for the editors: NumEdit_t passed by value. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/lcd.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
 
-extern int LCD_Printf(u8 col, u8 row, u8 inv, const char *fmt, ...);
-extern u32 PowU32(u32 base, u8 exp);   /* base ** exp */
 
 /* 0x26948 - draw e.value right-aligned in the width of e.max, with e.dec decimals and e.unit */
 int NumEdit_DrawValue(NumEdit_t e)

@@ -1,5 +1,10 @@
 /* Event log header in EEPROM (0x1000: checksum, count, ...; records from 0x1005). */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -13,13 +18,7 @@ typedef struct {
 } EventLog_t;
 
 extern EventLog_t g_eventLogState;   /* 0x10001684 */
-extern int Eeprom_Read(void *dst, u16 addr, u16 len);
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void Eeprom_Fill(u16 addr, u16 len, u8 val);
-extern u16 EventLogRec_Addr(u16 v);   /* 0x1B8F8 */
-extern u8 ByteSum_Plus1(const u8 *p, u16 n);
 extern void __aeabi_memclr(void *p, unsigned n);
-extern void BcdTime_CopyNoWday(u8 *t), EeRec1684_Save(void);
 
 /* 0x4D8F4 - time stamp the current record and write it */
 void EventLog_StampWrite(void)
@@ -50,7 +49,6 @@ void EventLog_LoadHeader(void)
 	if (g_eventLogState.count >= 10 || ByteSum_Plus1(&g_eventLogState.count, 16) != g_eventLogState.sum)
 		EventLog_Clear();
 }
-extern void Bcd_IncN(u8 *p, u8 n), MemFill(void *p, u8 v, unsigned n);
 
 /* 0x4D98C - start a new event record (ring of 10) */
 void EventLog_NewRecord(void)

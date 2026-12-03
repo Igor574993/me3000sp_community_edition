@@ -1,11 +1,12 @@
 /* 0x58768 - format a ratio in 1/10000 as percent text ("0.00%" .. "99.99%", "100%"); out gets
  * 14 zero bytes first */
 #include <stdint.h>
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
 
-extern void MemCopy16(void *dst, const void *src, uint16_t n);
 
 void Pct_Format(u32 v, char *out)
 {

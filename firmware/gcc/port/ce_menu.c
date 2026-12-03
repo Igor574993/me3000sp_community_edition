@@ -21,6 +21,15 @@
 #include "ucos_ii.h"
 #include "../version.h"
 #include "me3k_enums.h"
+#include "me3k/autotest.h"
+#include "me3k/ce.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/lcd.h"
+#include "me3k/system.h"
+#include "me3k/ui.h"
 
 #define MAIN_LINES_ORIG 5
 
@@ -32,20 +41,12 @@
  * Left as protection there: the battery's own current limit and its BMS. The off-grid discharge
  * depth is only stored in the DSPs; for a Pylontech battery this firmware does not use it.
  * (Defined below, after g_invStatus.) */
-int CE_InEps(void);
 
 extern const char *g_txtMainMenu[][10];
 extern void OSMutexPend(OS_EVENT *pevent, uint16_t timeout, uint8_t *err);
 extern OS_EVENT *g_mtx0;                 /* serialises the EEPROM access */
 extern uint8_t g_energySaveBusy;         /* an energy block is being saved */
 
-extern void Menu_Main(void);
-extern void Screen_Home(void);
-extern void MainMenu_UpDown(void);
-extern void Menu_DrawLine(uint8_t n, uint8_t row, const char *text, uint8_t sel);
-extern void LCD_DrawTextAligned(uint8_t mode, uint8_t col, uint8_t row, const char *s, uint8_t inv);
-extern void EnergyStats_StampAll(void);
-extern void Key_HoldAction(void);        /* stops the watchdog feed: the device resets */
 
 static const char k_txtExtras[] = "Community Extras";
 
@@ -125,7 +126,6 @@ static void CE_Reboot_Back(void)
  * loader runs as after power-on).
  * In addition the EEPROM mutex is taken first and never given back, so the reset cannot fall
  * into an EEPROM write of another task. */
-void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row);
 
 static void CE_Reboot_Do(void)
 {
@@ -207,8 +207,6 @@ static void CE_Reboot_Ask(void)
 #define DR_FALLBACK_CALLS 160                /* TIMER3 calls (0.25 s): 40 s */
 
 extern void JumpToImage(const uint32_t *vectors);
-extern int DailyRestart_StateOk(void), DailyRestart_Held(void);   /* src/app/ee_misc.c */
-extern void DailyRestart_SaveFlags(void);
 
 static volatile uint8_t s_drState;           /* DR_IDLE / DR_REQUESTED / DR_GO */
 static volatile uint8_t s_drCalls;           /* TIMER3 calls since the request */
@@ -277,9 +275,6 @@ void CE_DailyRestart_Task(void)
 
 extern uint8_t g_pwdDigits[4], g_pwdShown[4];
 extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
-extern void Msg_InputPassword(void), Menu_Password(void);
-extern uint8_t Eeprom_Read(void *dst, uint16_t addr, uint16_t len);
-extern uint8_t Eeprom_Write(const void *src, uint16_t addr, uint16_t len);
 
 static uint8_t s_pwd[4];
 static uint8_t s_pwdState;               /* 0 not read yet, 1 none stored, 2 stored */
@@ -1553,7 +1548,6 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
  * it, and sent three times. After the restart the limits come back by themselves: the
  * start-up begins at 0 and follows the battery's frames again.
  * Used by Software Update (SD card and serial), and by Reboot Device. */
-extern uint8_t ILink_Exchange(void);
 
 static int16_t CE_BatteryPowerW(void);      /* defined below, after g_invStatus */
 extern uint8_t g_stateFlagsBytes[] __asm__("g_stateFlags");   /* 0x100014B0, as bytes */
@@ -1781,7 +1775,6 @@ static void CE_LineCentered(uint8_t row, const char *s)
  * the pause and the cell protection set those to 0 as well. Like the original, a frame whose
  * charge voltage is outside 30.0 .. 62.0 V is not believed. */
 extern uint8_t g_storageMode;                /* 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving */
-int CE_Tm_OffNow(void);                      /* Timing Mode: now inside a window that is OFF (further down) */
 extern uint8_t g_dspCmdMode;           /* 0 auto, 1 standby, 2 discharge, 3 charge */
 extern uint8_t g_unk_2007c1b2;               /* 0 while a time-of-use rule is active */
 extern uint16_t g_dspChargePowerW, g_dspDischargePowerW;
@@ -2313,7 +2306,6 @@ static void CE_ProtMenu_FromExtras(void)
 	Menu_Password();
 }
 
-extern void WorkModeTiming_Back(void);      /* back to Work Mode Set, on the Timing Mode line */
 
 /* 1 when a BCD hh << 8 | mm is not a time 00:00 .. 23:59 */
 static int CE_BcdTimeBad(uint16_t hhmm)
@@ -2345,7 +2337,6 @@ static int CE_BcdTimeBad(uint16_t hhmm)
 /* g_timingCfg (CeTimingEntry_t, declared above): start, end, power of charge; the same of discharge */
 extern uint8_t g_touEditDigits[24];          /* the original editor's digits: WorkMode_Set(2) reads them */
 extern uint8_t g_clockBcd[8];                /* sec min hour ... (BCD) */
-extern uint8_t WorkMode_Set(uint8_t mode);
 
 static uint8_t s_tmOn = 3;                   /* bit 0 charge window ON, bit 1 discharge window ON */
 static uint16_t s_tmEdit[6];                 /* the values being edited (times BCD hh << 8 | mm, power W) */
@@ -2884,7 +2875,6 @@ void CE_TimingMenu_Open(void)
 
 /* ---- Build Information ---- */
 
-extern void CE_BuildDate(char *out);         /* ce_banner.c */
 extern const uint8_t k_fwVersion[4];         /* "V360": the vendor version this is built from */
 extern uint8_t g_versionDigits[8];           /* versions the two DSPs report at start-up, 4 + 4 characters */
 extern uint8_t g_lcdPanelType;               /* the screen detected at start-up (src/nxp/gpio_init.c) */
@@ -2952,8 +2942,6 @@ static void CE_BuildInfo(void)
  * update starts at once and does what it always did. The screen only sets one flag, which makes
  * the DSP part behave as if the card held no DSP files: the path of the "community update",
  * which is the one used on an inverter. */
-extern void ArmUpdate_Start(void), Menu_Update(void), Sd_Mount(void);
-extern int Dsp_AnyFileOnCard(void);
 extern const char k_pathArmHex[], k_pathArmBin[];   /* "/ES3000firmware/ARM.hex", ".bin" */
 typedef struct { uint8_t b[0xC]; uint32_t fsize; uint8_t rest[0x218]; } CeFil_t;   /* FatFs FIL */
 extern int f_open(CeFil_t *fp, const char *path, uint8_t mode);
@@ -3216,7 +3204,6 @@ typedef struct
 
 extern uint32_t g_menuTimeout;
 extern volatile uint32_t g_canErrCount;      /* controller resets after bus errors */
-extern void EventCsv_Add(const uint8_t *s, uint8_t n);
 
 static volatile CanSeen_t s_can[CAN_IDS];
 static volatile uint8_t s_canN, s_canMore;
@@ -3482,11 +3469,6 @@ static void CE_Extras(void)
 /* ---- wrap-around in the lists of the original ---- */
 
 /* The list key handlers that wrap around (CE_WRAP_TO_LAST / CE_WRAP_TO_FIRST in their source) */
-extern void EventListMenu_UpDown(void), WorkModeMenu_UpDown(void), TwoLineMenu_UpDown(void);
-extern void AutoTestMenu_UpDown(void), StartParams_UpDown(void), LanguageList_UpDown(void);
-extern void TextList_UpDown(void), CommMenu_UpDown(void), TextList_UpDownPage(void);
-extern void TextList_UpDownClear(void), maybe_MenuList_UpDown(void), Ctrl81S1_UpDown(void);
-extern void Menu_ListUpDown(void);
 
 static const Fn_t k_wrapHandlers[] = {
 	EventListMenu_UpDown, WorkModeMenu_UpDown, TwoLineMenu_UpDown, AutoTestMenu_UpDown,

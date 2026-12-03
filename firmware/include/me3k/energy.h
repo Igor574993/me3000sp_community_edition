@@ -1,0 +1,289 @@
+/* include/me3k/energy.h - energy counters and statistics, the energy manager and its work modes.
+ * The prototypes of the functions defined in the files named below, with the types of their
+ * definitions. Each C file includes the headers of the functions it defines, so the compiler
+ * checks prototype and definition. A new function gets its prototype here, not an extern
+ * declaration in the C files that call it. */
+#ifndef ME3K_ENERGY_H
+#define ME3K_ENERGY_H
+
+#include <stdint.h>
+
+/* ---- src/app/ee_default.c ---- */
+void EnergyCalib_Default(void);
+void ForceChargeEn_Default(void);
+void PfTime_Default(void);
+void CtpvScale_Default(void);
+/* slip: wrong save */
+void Cmd104Value_Default(void);
+/* slip: wrong save */
+void QvTime_Default(void);
+void PeakShave_Default(void);
+
+/* ---- src/app/ee_load.c ---- */
+void CtDirection_Load(void);
+void LogicIf_Load(void);
+void EpsMode_Load(void);
+void ForceChargeEn_Load(void);
+void QvTime_Load(void);
+void Cmd104Value_Load(void);
+void EpsChangeoverTime_Load(void);
+void PfTime_Load(void);
+void Pcc_LoadAll(void);
+/* factory defaults for the PCC limitation scheme, all saved */
+void Pcc_SaveAll(void);
+/* reset the PCC limitation state in RAM only (no save) */
+void Pcc_ResetRam(void);
+
+/* ---- src/app/ee_misc.c ---- */
+/* save the 24 hourly values, EEPROM 0xA0 + 2 hour */
+void likely_Energy_SaveHourly(void);
+/* peak shaving thresholds, EEPROM 0x130D (mirror 0x530D), both <= 2500 */
+void PeakShave_Load(void);
+/* when ForceCharge_WindowLong allows it, save g_forceChargeStart / 23e at EEPROM 0x2020 / 0x2022; 1 = not saved */
+uint8_t ForceChargeTime_Save(void);
+/* start a new block 1 (EEPROM 0x2228): zero, date stamp, checksum, save */
+void EnergyStats_ResetBlk1(void);
+/* the same for block 2 (EEPROM 0x2250), after Energy_ClearMonth */
+void EnergyStats_ResetBlk2(void);
+/* CT/PV scale, EEPROM 0x130B (mirror 0x530B), 100..500, default 100 */
+void CtpvScale_Load(void);
+/* load the monthly values of this year up to this month (EEPROM 0x10E + 4 m) */
+void likely_Energy_LoadMonthly(void);
+/* load the hourly values of today up to this hour (EEPROM 0xA0 + 2 h); likely_g_pvEnergyHoursSum = sum of ... */
+void likely_Energy_LoadHourly(void);
+/* CT calibration, EEPROM 0x13B1 (mirror 0x53B1), -500..500, default 0 */
+void CtCalib_Load(void);
+/* load the 20 yearly values (EEPROM 0x13F + 4 y, through YearRec_Addr) */
+void likely_Energy_LoadYearly(void);
+/* save the anti-reflux (export limit) settings, EEPROM 0x1301..0x1307 (+0x4000) */
+void AntiReflux_SaveAll(void);
+/* after the year shift: start new blocks 2 (EEPROM 0x2250) and 3 (0x2278) */
+void maybe_EnergyStats_NewYear(void);
+/* load the energy calibration (EEPROM 0x13B3, backup 0x53B3); entries 0 and 7 must be in 50..150 (percent), ... */
+void EnergyCalib_Load(void);
+/* load the anti-reflux settings (EEPROM 0x1301..0x1307, backup +0x4000); bad values load the defaults ... */
+void AntiReflux_Load(void);
+
+/* ---- src/app/ee_save.c ---- */
+void CtCalib_Save(void);
+void CtDirection_Save(void);
+void LogicIf_Save(void);
+void EpsChangeoverTime_Save(void);
+void EpsMode_Save(void);
+void EnergyCalib_Save(void);
+void ForceChargeEn_Save(void);
+void Pcc_Save49(void);
+void Pcc_SaveDeviceType(void);
+void Pcc_SaveFlags(void);
+void Pcc_Save01(void);
+void Pcc_Save02(void);
+void Pcc_Save2C(void);
+void Pcc_Save0F(void);
+void Pcc_SaveState(void);
+void Pcc_SaveImportLimit(void);
+void Pcc_SaveLimitTime(void);
+void Pcc_SaveExportLimit(void);
+void Pcc_SaveProtectTime(void);
+void PfTime_Save(void);
+void CtpvScale_Save(void);
+void PassiveCmd104_Save(void);
+void QvTime_Save(void);
+void PeakShave_Save(void);
+void Pcc_SaveTime0(void);
+void Pcc_SaveTime1(void);
+void Pcc_SaveTime2(void);
+void Pcc_SaveTime3(void);
+void Pcc_SaveTime4(void);
+/* slip: last byte to 0x13E1, not 0x13F1 */
+void Pcc_SaveTime5(void);
+void Pcc_SaveTime6(void);
+void Pcc_SaveTime7(void);
+void Pcc_Save13FE(void);
+
+/* ---- src/app/ee_u32.c ---- */
+void EnergyTotalBBase_Load(void);
+void EnergyTotalC_Load(void);
+void EnergyTotalCBase_Load(void);
+void likely_PvEnergyTotal_Load(void);
+void likely_PvEnergyTotalBase_Load(void);
+void maybe_PvEnergyTodaySaved_Load(void);
+void EnergyTotalBBase_Save(void);
+void EnergyTotalC_Save(void);
+void EnergyTotalCBase_Save(void);
+void likely_PvEnergyTotal_Save(void);
+void likely_PvEnergyTotalBase_Save(void);
+void maybe_PvEnergyTodaySaved_Save(void);
+
+/* ---- src/app/energy_load.c ---- */
+void Energy_Load(void);
+
+/* ---- src/app/energy_log.c ---- */
+void EnergyLog_Tick(void);
+
+/* ---- src/app/energy_mode0.c ---- */
+uint8_t EnergyMode_0(void);
+
+/* ---- src/app/energy_mode1.c ---- */
+void EnergyMode_1(void);
+/* Timing mode: charge with the set power inside the charge window, discharge inside the discharge window ... */
+void EnergyMode_2(void);
+
+/* ---- src/app/energy_roll.c ---- */
+void EnergyStats_RollOver(uint32_t last);
+
+/* ---- src/app/energy_save.c ---- */
+void likely_Energy_SaveAll(void);
+
+/* ---- src/app/energy_stamp.c ---- */
+void EnergyStats_StampAll(void);
+
+/* ---- src/app/energy_update.c ---- */
+void Energy_Update(void);
+
+/* ---- src/app/energy_year.c ---- */
+void likely_Energy_SaveYear(uint8_t year, uint8_t *le32);
+
+/* ---- src/app/gen_simple.c ---- */
+void EpsMode_Default(void);
+
+/* ---- src/app/lcd.c ---- */
+void Pcc_ApplyImportLimit(void);
+void Pcc_ApplyLimitTime(void);
+void Pcc_ApplyExportLimit(void);
+void Pcc_ApplyProtectTime(void);
+
+/* ---- src/app/logic_if.c ---- */
+void LogicIf_Update(void);
+
+/* ---- src/app/mb_blocks6000.c ---- */
+/* block 0x6000: 24 hourly values (big-endian); likely_g_pvEnergyHoursSum = sum of the hours already passed today */
+uint8_t likely_Energy_SetHourly(uint8_t *d);
+/* block 0x6003: 32-bit total (big-endian) into likely_g_pvEnergyTotal; likely_g_pvEnergyTotalBase = what is ... */
+uint8_t likely_Energy_SetTotal(uint8_t *d);
+/* block 0x6001: 31 daily values (EEPROM 0xD0 + 2 day); likely_g_pvEnergyMonthBase = this month up to ... */
+uint8_t likely_Energy_SetDaily(uint8_t *d);
+/* block 0x6002: 12 monthly values (EEPROM 0x10E + 4 month) */
+uint8_t likely_Energy_SetMonthly(uint8_t *d);
+/* block 0x6004: one yearly value (d[0] = year 1..20) or all 20 (d[0] = 0xFF) */
+uint8_t likely_Energy_SetYearly(uint8_t *d);
+
+/* ---- src/app/menu_apply.c ---- */
+/* Set ForceCharge Enable: option 0 = on (0xAA), 1 = off (0x55) */
+void ForceCharge_ApplyEnable(void);
+/* CTpv Scale Factor */
+void Ctpv_ApplyScale(void);
+/* Anti Reflux Control on/off */
+void AntiReflux_ApplyEnable(void);
+/* Reflux Power */
+void AntiReflux_ApplyPower(void);
+/* Hard Anti Reflux Control on/off */
+void AntiReflux_ApplyHardEnable(void);
+/* Hard Reflux Power */
+void AntiReflux_ApplyHardPower(void);
+/* Device type */
+void Pcc_ApplyDeviceType(void);
+/* Lock flag bit cleared */
+void Pcc_ApplyLockFlagClear(void);
+/* Reset flag bit */
+void Pcc_ApplyResetFlag(void);
+/* PCC Limit bit */
+void Pcc_ApplyLimitBit(void);
+/* Lock enable bit */
+void Pcc_ApplyLockEnable(void);
+/* Work Mode Set -> Auto Mode */
+void WorkMode_ApplyAuto(void);
+/* Work Mode Set -> Timing Mode */
+void WorkMode_ApplyTiming(void);
+/* Work Mode Set -> Time-of-use Mode */
+void WorkMode_ApplyTou(void);
+/* CT Direction: tell the DSP (internal link command 1), then save */
+void CtDir_Apply(void);
+/* Set EPS Changeover Time 1..600 */
+void EpsChangeover_Apply(void);
+/* PF Time Setting: OK moves to the next of 4 digits; on the last one assemble and check <= 1000 */
+void PfTime_Apply(void);
+/* QV Time Setting: 2 BCD digits, <= 30 */
+void QvTime_Apply(void);
+/* Peak Shaving Mode: Charge Threshold (line 0), then Discharge Threshold; then switch to mode 4 */
+void PeakShave_Apply(void);
+/* Set ForceChargeTime: 4 fields edited in turn, then saved */
+void ForceChargeTime_Apply(void);
+
+/* ---- src/app/menu_misc.c ---- */
+/* work mode 3 selected */
+void WorkMode_SelectPassive(void);
+
+/* ---- src/app/misc_small.c ---- */
+void EnergyMode_Passive(void);
+/* new year: shift the yearly values up by one */
+void likely_Energy_ShiftYears(void);
+
+/* ---- src/app/passive_apply.c ---- */
+void EnergyMode_PassiveApply(void);
+/* in the passive modes 4..7: p = a - b + c clamped to [lo, hi]; at a limit command a fixed charge (mode 5) ... */
+int Passive_ClampPower(int a, int b, int c, int lo, int hi);
+
+/* ---- src/app/passive_snap.c ---- */
+void PassiveCtrl_Snapshot(void);
+/* passive control state: 0 = auto (mode 7), 1 = band sp106..sp10A, 2 = time window: before sp118 band ... */
+void PassiveCtrl_Apply(void);
+
+/* ---- src/app/pcc_process.c ---- */
+void Pcc_Process(void);
+
+/* ---- src/app/sys_1bc.c ---- */
+uint8_t WorkMode_Allowed(uint8_t mode);
+
+/* ---- src/app/sys_1c0.c ---- */
+void EnergyTotalB_Clear(void);
+void EnergyTotalBBase_Clear(void);
+void EnergyTotalC_Clear(void);
+void EnergyTotalCBase_Clear(void);
+/* clear all energy statistics and save them */
+void EnergyStats_ClearAll(void);
+void Energy_ClearAll(void);
+
+/* ---- src/app/sys_1c4.c ---- */
+void Energy_ClearMonth(void);
+void likely_PvEnergyTotal_Clear(void);
+void likely_PvEnergyTotalBase_Clear(void);
+void maybe_PvEnergyTodaySaved_Clear(void);
+void Energy_ClearYear(void);
+void EnergyDate_SetToday(void);
+void Energy_ClearToday(void);
+void Energy_ClearYears(void);
+
+/* ---- src/app/sys_24x.c ---- */
+void CtCalib_Default(void);
+void CtDirection_Default(void);
+/* anti-reflux defaults: meter off, 3000 W, disabled */
+void AntiReflux_Default(void);
+/* 1 when the force-charge window (start..end, may wrap midnight) is >= 3 hours */
+uint8_t ForceCharge_WindowLong(void);
+/* force charge request (battery types 1 and 4) */
+void ForceCharge_Request(void);
+
+/* ---- src/app/sys_25x.c ---- */
+/* logic interface default: on (0x55) for these country codes when the alternate key pins are fitted */
+void LogicIf_Default(void);
+
+/* ---- src/app/sys_4xx.c ---- */
+void EnergyMode_4(void);
+void StorageMode_SaveIfChanged(void);
+
+/* ---- src/app/sys_misc2.c ---- */
+/* load the daily values of this month up to today (EEPROM 0xD0 + 2 day) */
+void likely_Energy_LoadDaily(void);
+
+/* ---- src/app/task07_energy.c ---- */
+void EnergyMode_Run(void);
+
+/* ---- src/app/timing_get.c ---- */
+uint16_t maybe_TimingCfg_GetValue(uint8_t n);
+/* Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from the digits; 1 when ... */
+uint8_t maybe_Timing_CheckWindows(void);
+
+/* ---- src/app/workmode_set.c ---- */
+uint8_t WorkMode_Set(uint8_t mode);
+
+#endif

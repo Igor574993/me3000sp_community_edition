@@ -2,6 +2,9 @@
  * copy cannot be read (+1) or has a bad checksum (+10) is taken from the mirror; when both fail
  * it is cleared, stamped with today's date and written back to both. */
 #include <stdint.h>
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -13,9 +16,6 @@ extern u8 g_energyLoadErr[5];
 extern u8 g_energyBlk2Buf[40];   /* 0x10004D10 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u32 g_energyStatsDate;   /* 0x2007C14C */
-extern u8 Eeprom_Read(void *dst, u16 addr, u16 len);
-extern int Eeprom_Write(const void *src, u16 addr, u16 len);
-extern u32 SumWords(const u32 *p, int8_t n);
 
 #define BLK_RESET(i) \
 	g_energyStats[i].v[0] = 0; \

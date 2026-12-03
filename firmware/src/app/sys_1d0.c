@@ -1,13 +1,13 @@
 /* Application functions 0x1D0EC..0x1D1D9: event list line, switch to unprivileged thread mode. */
 #include <stdint.h>
+#include "me3k/lcd.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx);
-extern void BinToBcd16(u8 *dst, u32 *v);
 
 typedef struct {
 	u8 b[0x60];

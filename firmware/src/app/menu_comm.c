@@ -1,6 +1,9 @@
 /* Communication parameter editors (RS485 Modbus address, data bits, parity, stop bits). */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/lcd.h"
+#include "me3k/modbus.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
@@ -8,12 +11,6 @@ extern u8 g_modbusAddr;
 extern u8 g_rs485Cfg[12];                 /* +4 parity, +5 data bits - 5, +6 stop bits - 1 */
 extern const char *g_txtComm[][10];
 extern const char g_txtParity[];
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern int NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit);
-extern int NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options);
-extern void Menu_Communication_Back(void), CountryNum_UpDown(void), CommParity_UpDown(void);   /* 0x3447C */
-extern void Comm_ApplyAddr(void), Comm_ApplyDataBits(void), Comm_ApplyParity(void), Comm_ApplyStopBits(void);
-extern void Comm_ApplyBaud(void), Comm_BaudUpDown(void);
 extern const char *g_txtBaud[];
 
 #define COMM_KEYS(ok_, updown_) \
@@ -106,7 +103,6 @@ void Menu_CommStopBits(void)
 
 /* ---- apply handlers (OK on the editors above), 0x2D1F8..0x2D3DF ---- */
 extern const char *g_txtBaud[];
-extern void ModbusAddr_Save(void), Msg_SetOk(void), Rs485Cfg_Save(void), Uart3_SetupFromSettings(void);
 
 /* 0x2D1F8 */
 void Comm_ApplyAddr(void)

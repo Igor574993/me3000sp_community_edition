@@ -1,6 +1,7 @@
 /* 0x4FCD0 - poll P2.2: while its level keeps changing P3.26 stays a high output; when it has not
  * changed for 720 calls P3.26 is pulled low for 4 calls (a reset pulse to whatever drives P2.2). */
 #include <stdint.h>
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t

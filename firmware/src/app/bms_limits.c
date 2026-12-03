@@ -4,6 +4,7 @@
  * g_bmsCommLost. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
 
 /* Bms_SetCurrentLimits: apply BMS charge/discharge current requests (0.01 A units). Each call
  * moves the active limit at most 10 A (1000) towards the request, then caps it at the configured

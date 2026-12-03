@@ -1,9 +1,8 @@
 /* CRC-16/CCITT with reflected bytes (0x50822, 0x5091E): the widespread CRC16_CCITT example code.
  * The bit reversal helpers are in crc16_invert.c. */
 #include <stdint.h>
+#include "me3k/util.h"
 
-void InvertUint8(unsigned char *dBuf, unsigned char *srcBuf);
-void InvertUint16(unsigned short *dBuf, unsigned short *srcBuf);
 
 /* 0x50822 - CRC-16/KERMIT style (init 0, reflected in and out) */
 unsigned short CRC16_CCITT(unsigned char *puchMsg, unsigned int usDataLen)
@@ -56,8 +55,10 @@ unsigned short CRC16_CCITT_Seed(unsigned char *puchMsg, unsigned int usDataLen, 
  * at n, so n = 0 filled 65,536 bytes over the RAM behind the buffer (it happened in the reply to
  * Sofar's Modbus function 0x37, see modbus_sofar_fn3.c). Now n = 0 does nothing; every other
  * length fills the same bytes as before. */
-void MemFill(uint8_t *p, uint8_t v, uint16_t n)
+void MemFill(void *dst, uint8_t v, uint16_t n)
 {
+	uint8_t *p = dst;
+
 	while (n--)
 	{
 		*p++ = v;

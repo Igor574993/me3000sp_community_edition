@@ -1,12 +1,13 @@
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 #define u8  uint8_t
 #define u16 uint16_t
-extern u8 Modbus_CrcMismatch(u8 *buf, u8 len);
-extern u16 Modbus_CRC16(u8 *buf, u8 len);
-extern u8 DspParam_Read(u8 id, u8 *buf);
-extern void DeviceInfo_Fill(u8 *d);
-extern u8 ILink_ReadParam3ALocked(u8 *d);   /* 0x23E48 */
 
 /* 0x41840 - FC 0x04 read input registers: 0x1000.. DSP parameter blocks 0x30..0x3B (16 registers
  * each), 0x2000.. device info, 0x3000.. ILink_ReadParam3ALocked, 0x3100 DSP parameter 0x39 */
@@ -74,12 +75,9 @@ u8 Modbus_Fn04_Handler(u8 *rx, u8 *tx)
 
 
 
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern void MemCopy16(void *dst, const void *src, u16 n);
 extern u16 g_bms[];
 extern const struct { u8 b[0x22]; u16 code; } k_batTypes[7];   /* 0x62E8C battery types */
 extern u16 g_dspParam39;   /* 0x2007C18C */
-extern void BatType_Save(void), Uart2_Setup(void), BmsCan_Init(void);
 
 /* 0x36A24 - FC 0x13 write registers: 0x1000.. DSP parameter blocks 0x30..0x3B (0x10B0 = the
  * battery settings: also into g_bms, battery type looked up, saved, BMS links restarted),
@@ -163,7 +161,6 @@ extern u16 g_dspParam39;   /* 0x2007C18C */
 extern u8 g_runClock[4];
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 extern struct { u8 b[0x46]; u16 x46; } g_invStatus;   /* 0x100014D6 */
-extern u8 Modbus_Fn03_ReadRegsExt(u8 *tx, u16 reg, u16 cnt);
 
 /* 0x41488 - FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and
  * status values refreshed first); above 0x1000 Modbus_Fn03_ReadRegsExt (not for 0x88 / broadcast) */
@@ -269,8 +266,6 @@ extern uint32_t likely_g_energyMonthly[12], likely_g_energyYearly[20];
 extern uint32_t likely_g_pvEnergyTotal;   /* 0x2007C114 */
 extern u8 g_eventRecs[];   /* 0x10000FCC */
 extern u8 g_modbusAddr;
-extern int EventRec_Offset(u8 x);   /* 0x1B8B4 */
-extern void EventLogRec_Read(u8 idx, u8 *dst), EventRec_Read(u8 idx, u8 *dst), EeRec10C3_Read(u8 idx, u8 *dst);   /* 0x40EBC */
 
 /* 0x41208 - Sofar FC 0x50: energy history (0x6000 hours, 0x6001 days, 0x6002 months, 0x6003
  * total, 0x6004 years (n or 0xFF = all), 0x6005 event records, 0x6006..0x6008 record n) */

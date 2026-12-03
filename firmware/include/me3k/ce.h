@@ -1,0 +1,81 @@
+/* include/me3k/ce.h - Community Edition additions (gcc/port).
+ * The prototypes of the functions defined in the files named below, with the types of their
+ * definitions. Each C file includes the headers of the functions it defines, so the compiler
+ * checks prototype and definition. A new function gets its prototype here, not an extern
+ * declaration in the C files that call it. */
+#ifndef ME3K_CE_H
+#define ME3K_CE_H
+
+#include <stdint.h>
+
+/* ---- gcc/port/ce_banner.c ---- */
+/* the build date as "yyyy-mm-dd" (10 characters + NUL) from the compiler's "Mmm dd yyyy" */
+void CE_BuildDate(char *out);
+void CE_DrawBootBanner(void);
+
+/* ---- gcc/port/ce_menu.c ---- */
+void CE_MainMenu_Draw(void);
+void CE_MainMenu_UpDown(void);
+/* called by Menu_Main after it has installed the five original lines */
+void CE_MainMenu_Extend(void);
+/* TIMER3 interrupt (DailyRestart_Check): the decision to restart has been made */
+void CE_DailyRestart_Request(void);
+/* TIMER3 interrupt, at the start of DailyRestart_Check: 1 while a request is open (it is served here, no new ... */
+int CE_DailyRestart_Tick(void);
+/* Task09_PeriodicJobs, once a second (src/app/task09.c). */
+void CE_DailyRestart_Task(void);
+/* Hook in Menu_Password, after it has blanked the four digits and before it draws them */
+void CE_Pwd_Prefill(void);
+/* Hook in Password_Back: 1 = the stored password is shown, leave the screen (the original would start the ... */
+int CE_Pwd_BackLeaves(void);
+/* Hook in Password_DigitUp / Password_DigitDown: the first Up/Down on a filled-in password starts an empty ... */
+void CE_Pwd_EditKey(void);
+/* Hook in BmsCan_OnRx (CAN interrupt): keep the last copy of the frames listed above */
+void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len);
+void CE_Home_DrawCell(void);
+/* Hook in Home_Draw: 1 = the selected page is one of the Pylontech pages and has been drawn. */
+int CE_Home_DrawPage(void);
+/* Community Edition holding registers for Modbus_ReadHoldingReg (src/app/modbus_readholding.c): 0 and *val ... */
+uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg);
+/* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and for a BUSY ... */
+uint8_t CE_BlockReasonBits(void);
+/* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
+int CE_EventLog_Enter(void);
+void CE_EventLog_Leave(void);
+/* Called once by Task06 after the settings are loaded */
+void CE_Init(void);
+/* ---- Software Update screen: two hints, text only ---- * Rows of that screen: 0 "Start Update"; after a ... */
+/* Software Update screen: two hints, text only */
+void CE_Update_DrawHint(void);
+/* After the DSP part, when a DSP reported a failure (not when its file was just missing) */
+void CE_Update_DspFailNote(void);
+void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row);
+/* Called by ILink_Exchange when it sets the limits to 0 A itself (battery communication fault) */
+void CE_NoteDischargeZero(void);
+/* Called by ILink_Exchange for the EPS byte of the frame; mode = the user's setting */
+uint8_t CE_EpsModeForDsp(uint8_t mode);
+void CE_Prot_Clamp(void);
+int CE_InEps(void);
+/* 1 = row 1 shows a text of the Community Edition (see CE_Home_DrawProt): called by Sofar's Home_DrawStatus, ... */
+int CE_Row1InUse(void);
+int CE_Home_StatusText(void);
+/* Hook in Menu_BatOverVProt (the vendor's "Over(V)Protection" setting of the battery, a limit on the stack ... */
+void CE_Prot_DrawHint(void);
+int CE_Timing_ChgOn(void);
+int CE_Timing_DisOn(void);
+/* now inside a window that is OFF (for the home screen's reason) */
+int CE_Tm_OffNow(void);
+/* Work Mode Set -> Timing Mode (src/app/menu_screens.c): selecting it switches the work mode to Timing at ... */
+void CE_TimingMenu_Open(void);
+/* For Dsp_UpdateBothFromSd (src/app/sys_24x.c) */
+int CE_Update_SkipDsp(void);
+/* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
+void CE_Update_Start(void);
+/* Called by Task06 before it runs the handler of a key. */
+int CE_MenuEdgeKey(uint8_t sel);
+
+/* ---- src/app/passive_ctrl.c ---- */
+/* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to Sofar's ... */
+uint8_t CE_PassiveReasonBits(void);
+
+#endif

@@ -2,6 +2,10 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/events.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -12,11 +16,6 @@ extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern OS_EVENT *g_mtx3;
 
-extern void LCD_Clear(void);
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx);
-extern void BinToBcd16(u8 *dst, u32 *v);
 
 typedef struct { u8 b0; u8 count; } EvtCount_t;
 extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
@@ -31,8 +30,6 @@ extern u8 g_eventRecCount, g_eventListView;   /* 0x100003FD 0x100003FC */
 extern const char *g_txtEventHeader[];   /* 0x2007D408 "EventID   TrigTime         " */
 extern u8 g_eventRecs[];   /* 0x10000FCC */
 extern u8 g_dateGlyphs[16];   /* 0x2007F0E8 */
-extern int EventRec_Offset(u8 x);   /* 0x1B8B4 */
-extern void Record_DrawTime(u8 idx);
 
 /* 0x1E084 - event list with trigger time (g_eventListView == 0) or event text */
 void EventList_Draw(void)

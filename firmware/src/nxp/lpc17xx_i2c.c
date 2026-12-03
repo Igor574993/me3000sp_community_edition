@@ -1,9 +1,8 @@
 /* NXP LPC17xx I2C driver (CMSIS driver library v2.x), partial: 0x24BE4, 0x24F08, 0x24F20.
  * The NVIC helpers are the out-of-line CMSIS 5 copies at 0x50800 / 0x507DC (nvic_enable.c). */
 #include "lpc17xx_i2c.h"
+#include "me3k/system.h"
 
-extern void NVIC_EnableIRQ2(int IRQn);   /* 0x50800 */
-extern void NVIC_DisableIRQ2(int IRQn);   /* 0x507DC */
 #undef NVIC_EnableIRQ
 #undef NVIC_DisableIRQ
 #define NVIC_EnableIRQ  NVIC_EnableIRQ2

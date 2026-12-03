@@ -4,6 +4,8 @@
  * lock-outs in 30 days (t4..t6), f0f / t7 = 4 h recovery wait, f49 = recovered once. */
 #include <stdint.h>
 #include <string.h>
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -35,11 +37,7 @@ typedef struct { u8 b[12]; } PccSnap_t;
 extern PccSnap_t g_pccStatus, g_pccStatusSent;   /* 0x10005F88 0x10005F7C settings snapshot: now / last sent */
 extern u8 g_pccTxBuf[];               /* 0x2007E4E2 DSP command payload */
 extern u8 g_pccLimitTimer;                 /* 0x2007C37A seconds over the limit */
-extern u8 ILink_SendFrameLocked(u8 cmd, u8 *buf, u16 n);   /* 0x24244 */
 extern u32 BcdTime_ToTimeT(PccTime_t t);
-extern void Pcc_Save49(void), Pcc_SaveFlags(void), Pcc_SaveState(void), Pcc_SaveTime7(void), Pcc_Save0F(void);
-extern void Pcc_Save2C(void), Pcc_SaveTime4(void), Pcc_SaveTime5(void), Pcc_SaveTime6(void), Pcc_Save01(void);
-extern void Pcc_Save02(void), Pcc_SaveTime0(void), Pcc_SaveTime1(void), Pcc_SaveTime2(void), Pcc_SaveTime3(void);
 
 /* NO BIN MATCH, SAME EFFECT (Pcc_Process): 4 bytes larger: the two places that shift the time stamps (t4 = t5, t5 = t6 and t1 = t2, t2 = t3) hold the destination / source pointers in the other registers and reload the base once more; everything else is identical */
 void Pcc_Process(void)

@@ -1,5 +1,6 @@
 /* uC/OS-II Cortex-M3 port, C part: the (empty) hooks, 0x183D0..0x183E7. */
 #include "ucos_ii.h"
+#include "me3k/system.h"
 
 /* 0x183D0 */
 void OSInitHookBegin(void)
@@ -80,7 +81,6 @@ OS_STK *OSTaskStkInit (void (*task)(void *pd), void *pdata, OS_STK *ptos, INT16U
 
 /* 0x37D34 - PendSV / SysTick at the lowest priorities, SysTick from the calibration value
  * (scaled 96 MHz / 100 MHz), then start the highest priority task */
-extern void NVIC_SetPriorityEnable(int irq, unsigned prio);
 extern void OSStartHighRdy(void);
 typedef struct { volatile INT32U CTRL, LOAD, VAL, CALIB; } SysTick_T;
 #define SYSTICK ((SysTick_T *)0xE000E010)

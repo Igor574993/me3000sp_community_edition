@@ -1,6 +1,9 @@
 /* Task12 and Task13 (priorities 12 and 13), 0x380B8 / 0x380E4. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/modbus.h"
+#include "me3k/system.h"
 
 #define u8 uint8_t
 
@@ -8,7 +11,6 @@ extern void OSTimeDly(uint16_t ticks);
 extern struct { uint16_t type; } g_bms;
 extern u8 g_meterCtrl;
 extern u8 g_meterProto[];   /* 0x20080748 */
-extern void likely_BatCan_PollStep(void), Meter_ReplyTimeout(void);
 extern void Meter_PollStep(u8 *p);   /* 0x55268 */
 
 /* every 5 ticks; likely_BatCan_PollStep every 21st pass while the battery type is 0 */

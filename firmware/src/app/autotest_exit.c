@@ -2,6 +2,8 @@
  * AutoTest_Step) under the OS lock, clear the menu flags, back to the auto-test menu */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/autotest.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,7 +13,6 @@ typedef void (*Fn_t)(void);
 void __svc(0) OS_Svc(int op);
 extern Fn_t g_uiPeriodicFn;   /* 0x2007C050 */
 extern Fn_t maybe_g_uiPeriodicFnPrev;   /* 0x2007C054 */
-extern void AutoTest_Step(void);   /* 0x41B9C */
 extern u16 g_autoTestTimer;   /* 0x2007C06E */
 extern u32 g_menuTimeout;   /* 0x2007C0FC */
 extern struct {
@@ -19,7 +20,6 @@ extern struct {
 	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
 	struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b7;
 } g_stateFlags;   /* 0x100014B0 */
-extern void Menu_AutoTest(void);
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Exit): same size; the bit clears of g_stateFlags use the bic-r1 shape in the original (address reloaded for each clear), 5.06u7 keeps the address register */
 void AutoTest_Exit(void)

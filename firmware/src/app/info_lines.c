@@ -1,14 +1,14 @@
 /* Information list lines (0x1F718..0x1FBD7): one text label from a 10-language table and a BCD
  * number drawn with LCD_PutGlyph on row g_msgRow, which then moves to the next row. */
 #include <stdint.h>
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx);
-extern void BinToBcd16(u8 *dst, u16 *v);
 
 typedef struct {
 	u8 b0[0x36];

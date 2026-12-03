@@ -53,6 +53,7 @@ def base_bin(rev, keep):
         if not ok:
             raise SystemExit("build of %s failed:\n%s" % (rev, log))
         shutil.copyfile(wt / "firmware" / OUT / "ARM.bin", out)
+        shutil.copyfile(wt / "firmware" / OUT / "me3k.map", out.with_suffix(".map"))
     finally:
         if not keep:
             subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=ROOT, capture_output=True)
@@ -94,6 +95,16 @@ def main():
     diffs = [i for i in range(min(len(a), len(b))) if a[i] != b[i]] + list(range(min(len(a), len(b)), max(len(a), len(b))))
     print("DIFFERENT  %d bytes differ (lengths %d / %d)" % (len(diffs), len(a), len(b)))
     syms = symbols(FW / OUT / "me3k.map")
+    base_map = ref.with_suffix(".map")
+    if base_map.exists():
+        old = {n: z for s, z, n in symbols(base_map)}
+        new = {n: z for s, z, n in syms}
+        sized = sorted(n for n in set(old) & set(new) if old[n] != new[n])
+        if sized:
+            print("  size changed (%d): %s" % (len(sized), ", ".join("%s %d->%d" % (n, old[n], new[n]) for n in sized[:40])))
+        only = sorted(set(old) ^ set(new))
+        if only:
+            print("  only in one image (%d): %s" % (len(only), ", ".join(only[:30])))
     seen = []
     for off in diffs:
         addr = 0x18000 + off

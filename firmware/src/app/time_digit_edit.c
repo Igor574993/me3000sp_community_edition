@@ -4,11 +4,11 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 
 extern int8_t g_touEditDigits[24];   /* 0x10005F44 */
-extern void TouEdit_DrawRows(void);
 
 #define D g_touEditDigits
 #define S g_menuSel

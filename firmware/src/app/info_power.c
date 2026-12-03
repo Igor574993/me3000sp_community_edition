@@ -1,13 +1,14 @@
 /* Phase power information pages: 0x1FE7C (three phase powers EXPORT/IMPORT and their load in %). */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 #define u32 uint32_t
 
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 extern void NumEdit_DrawValue(NumEdit_t e);      /* draws e.value with e.dec decimals and e.unit */
 
 extern s16 g_phasePowerR, g_phasePowerS, g_phasePowerT;   /* 0x2007C158 0x2007C15A 0x2007C15C phase powers (signed, 0.1 W?) */

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "me3k_enums.h"
+#include "me3k/events.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))

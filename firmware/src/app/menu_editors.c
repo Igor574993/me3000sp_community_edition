@@ -1,6 +1,9 @@
 /* Setting editor screens built from the shared editor macros (menu.h). */
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 
@@ -9,8 +12,6 @@ extern uint16_t g_antiRefluxPower, g_hardRefluxPower;
 extern const char *g_optLimitBit[][2];
 extern const char *g_txtAntiRefluxCtrl[], *g_txtHardAntiRefluxCtrl[];
 extern const char *g_txtRefluxPower[], *g_txtHardRefluxPower[];
-extern void AntiReflux_ApplyEnable(void), AntiReflux_ApplyHardEnable(void);
-extern void AntiReflux_ApplyPower(void), AntiReflux_ApplyHardPower(void);
 
 MENU_OPTION_SCREEN(Menu_AntiRefluxCtrl, AntiReflux_ApplyEnable, g_optLimitBit, g_antiRefluxEn ? 1 : 0, g_txtAntiRefluxCtrl)
 MENU_EDIT_SCREEN(Menu_RefluxPower, AntiReflux_ApplyPower, "W", 0, 3100, g_antiRefluxPower, g_txtRefluxPower)
@@ -19,7 +20,6 @@ MENU_EDIT_SCREEN(Menu_HardRefluxPower, AntiReflux_ApplyHardPower, "W", 0, 3100, 
 
 extern u8 g_meterCtrl, g_logicIf;
 extern const char *g_txtMeterCtrl[], *g_txtLogicIf[];   /* 0x2007D278 0x2007D110 "Meter Control", "Logic interface" */
-extern void MeterCtrl_Apply(void), LogicIf_Ok(void);   /* 0x2C630 */
 
 #define OPTION_KEYS() \
 	g_menuSel = g_menuLast = 0; \
@@ -65,7 +65,6 @@ void Menu_LogicInterface(void)
 }
 extern u8 g_epsMode;
 extern const char *g_txtEpsMode[];   /* 0x2007DB10 EPS mode title */
-extern void EpsMode_Ok(void);
 
 /* 0x2F530 - EPS mode on/off */
 void Menu_EpsModeCtrl(void)
@@ -97,7 +96,6 @@ void Menu_EpsModeCtrl(void)
 extern int16_t g_ctCalib;
 extern uint16_t g_ctpvScale;
 extern const char *g_txtCtpvScale[];   /* 0x2007D1B0 "CTpv Scale Factor" */
-extern void CtCalib_Ok(void), Ctpv_ApplyScale(void);
 
 #define EDIT_KEYS() \
 	g_menuSel = g_menuLast = 0; \
@@ -138,7 +136,6 @@ void Menu_CtpvScale(void)
 }
 extern uint16_t g_epsChangeoverTime;
 extern const char *g_txtEps[];   /* 0x2007DB38 "Set EPS Changeover Time" */
-extern void EpsChangeover_Back(void), EpsChangeover_Apply(void), EpsChangeover_Up(void), EpsChangeover_Down(void);   /* 0x26FB0 0x26F98 0x3140C */
 
 /* 0x3133C - Set EPS Changeover Time 1..600 s */
 void Menu_EpsChangeoverTime(void)
@@ -166,7 +163,6 @@ void Menu_EpsChangeoverTime(void)
 }
 extern u8 g_forceChargeEn;
 extern const char *g_txtForceCharge[];   /* 0x2007CD00 "Set ForceCharge Enable" */
-extern void ForceChargeEn_Back(void), ForceCharge_ApplyEnable(void);   /* 0x31850 */
 
 /* 0x31AC0 - Set ForceCharge Enable on/off */
 void Menu_ForceChargeEn(void)
@@ -193,7 +189,6 @@ extern u8 g_ctDirection;
 extern const char *g_unk_2007ca08[][2];   /* CT direction options */
 extern const char *g_txtCtDirection[];      /* 0x2007D1D8 "CT Direction" */
 extern uint32_t g_uiPeriodicFn, g_menuTimeout;   /* 0x2007C050 0x2007C0FC */
-extern void CtDir_Back(void), CtDir_Apply(void), maybe_PowerPage_DrawStandby(void);
 
 /* 0x30EDC - CT Direction: option editor and the CT A/B/C power lines */
 void Menu_CtDirection(void)

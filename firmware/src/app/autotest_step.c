@@ -5,6 +5,10 @@
  * stage is done (report line, 30 s pause, limits restored). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/autotest.h"
+#include "me3k/dsplink.h"
+#include "me3k/lcd.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -32,14 +36,6 @@ extern u32 g_canIrqCount, g_canErrCount;
 extern const char k_txtTesting59S1[];          /* 0x636FB "Testing 59.S1...      " */
 extern const char k_txtTest59S2[], k_txtTest27S1[], k_txtTest27S2[], k_txtTest81oS1[], k_txtTest81oS2[];
 extern const char k_txtTest81uS1[], k_txtTest81uS2[];
-extern u8 Inv_NotRunning(void);   /* 0x1C23C */
-extern void AutoTest_RunKeys(void);   /* 0x25BF0 */
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void MemCopy16(void *dst, const void *src, u16 n);
-extern void AutoTest_Detail27S1(u8 n), AutoTest_Detail27S2(u8 n), AutoTest_Detail81oS1(u8 n), AutoTest_Detail81uS1(u8 n);   /* 0x1F3B0 0x1F560 0x1EFB8 0x1F1B4 */
-extern void likely_AutoTest_StepDone(void);
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern void ILink_Exchange(void);   /* 0x3EDFC */
 
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Step): same size; bic-r1 bit-clear shape of g_stateFlags in the original (five clears); everything else identical */
 void AutoTest_Step(void)

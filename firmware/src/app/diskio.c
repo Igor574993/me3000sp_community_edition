@@ -1,6 +1,7 @@
 /* FatFs low-level disk interface for the SD card (0x54170..0x54223; the functions are in
  * alphabetical order: initialize, ioctl, read, status, write). */
 #include <stdint.h>
+#include "me3k/events.h"
 
 typedef uint8_t  BYTE;
 typedef uint16_t WORD;
@@ -23,9 +24,6 @@ typedef enum {
 #define GET_BLOCK_SIZE      3
 #define CTRL_ERASE_SECTOR   4
 
-extern BYTE SD_Init(void);
-extern BYTE SD_ReadSingleBlock(DWORD sector, BYTE *buffer);
-extern BYTE SD_WriteSingleBlock(DWORD sector, const BYTE *data);
 
 extern DSTATUS Stat;                       /* 0x10000878 */
 

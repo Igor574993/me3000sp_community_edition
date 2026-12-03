@@ -1,6 +1,8 @@
 /* 0x4740C - event CSV record: "hh:mm:ss," + n bytes of s + "," then LogPending_Flush (when the
  * line fits in the 200-byte buffer); guarded by g_logBusy */
 #include <stdint.h>
+#include "me3k/ce.h"
+#include "me3k/events.h"
 
 #define u8 uint8_t
 
@@ -13,11 +15,6 @@ extern struct { u8 b0; struct { u8 pending : 1; u8 f1 : 7; } b1; } g_sysFlags;
 extern u8 g_csvLen;
 extern char g_csvLine[];   /* 0x2007E878 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern void LogPending_Flush(void);
-#ifndef __CC_ARM
-extern int CE_EventLog_Enter(void);     /* gcc/port/ce_menu.c */
-extern void CE_EventLog_Leave(void);
-#endif
 
 #define APPEND(c) g_csvLine[g_csvLen] = (c); g_csvLen++
 

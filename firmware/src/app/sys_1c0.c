@@ -2,16 +2,19 @@
  * date/time check, energy statistics reset and counter resets. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(int, Bcd_DaysInMonth_int, Bcd_DaysInMonth, (uint8_t year, uint8_t mon));   /* defined returning uint8_t; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern u8 Bcd_AnyInvalid(const u8 *p, u16 n);
-extern int Bcd_DaysInMonth(u8 year, u8 mon);
-extern int SumWords(uint8_t *p, uint32_t n);
 
 /* 0x1C01C */
 u8 SafetyStart_Check(const u8 *p)
@@ -84,10 +87,12 @@ u16 ByteSum(const u8 *p, u16 n)
 }
 
 /* 0x1C1F0 - 1 when a BCD {sec, min, hour, wday, mday, mon, year} is invalid */
-u8 BcdTime_Invalid(const u8 *t)
+u8 BcdTime_Invalid(const void *time)
 {
+	const u8 *t = time;
+
 	if (Bcd_AnyInvalid(t, 7) == 0 && t[5] != 0 && t[5] < 0x13 && t[4] != 0
-		&& Bcd_DaysInMonth(t[6], t[5]) >= t[4] && t[3] < 8 && t[2] < 0x24
+		&& Bcd_DaysInMonth_int(t[6], t[5]) >= t[4] && t[3] < 8 && t[2] < 0x24
 		&& t[1] < 0x60 && t[0] < 0x60)
 		return 0;
 	return 1;
@@ -108,7 +113,6 @@ u8 Inv_NotRunning(void)
 
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
 extern u8 k_defaultLastDate[7];   /* 0x62217 */
-extern void Ee57_Save(void);
 
 /* 0x1C258 - default for EEPROM 0x57 */
 void Ee57_Default(void)
@@ -119,7 +123,6 @@ void Ee57_Default(void)
 
 extern u32 g_energyTotalB, g_energyTotalBBase, g_energyTotalC, g_energyTotalCBase;   /* 0x2007C11C 0x2007C13C 0x2007C124 0x2007C140 */
 extern u32 likely_g_pvEnergyTotalPrev, g_energyTotalBPrev, g_energyTotalCPrev;   /* 0x2007C118 0x2007C120 0x2007C128 */
-extern void Ee19B_Save(void), EnergyTotalBBase_Save(void), EnergyTotalC_Save(void), EnergyTotalCBase_Save(void);   /* 0x4FEEC 0x4FF34 0x4FF7C */
 
 void EnergyTotalB_Clear(void)
 {
@@ -177,8 +180,6 @@ void EnergyStats_ClearAll(void)
 
 typedef struct { u32 a, b, c, d, e, f; } Six_t;
 extern Six_t g_energyStatsAtStart;   /* 0x10000FB4 */
-extern void Energy_ClearToday(void), Energy_ClearMonth(void), Energy_ClearYear(void), Energy_ClearYears(void);   /* 0x1C5BC 0x1C444 0x1C52C 0x1C610 */
-extern void likely_PvEnergyTotal_Clear(void), likely_PvEnergyTotalBase_Clear(void), maybe_PvEnergyTodaySaved_Clear(void);   /* 0x1C48C 0x1C4A0 0x1C4B4 */
 
 /* 0x1C3AC */
 void Energy_ClearAll(void)
@@ -207,7 +208,6 @@ void Energy_ClearAll(void)
 
 typedef struct { u8 a, b; u16 pad; u32 c; } Rec0d0_t;
 extern Rec0d0_t g_runTime6D;   /* 0x2007C0D0 */
-extern void RunTime_Save(void);
 
 /* 0x1C408 */
 void RunTime_Clear(void)
@@ -221,7 +221,6 @@ void RunTime_Clear(void)
 /* 0x3A5F0: clone of Ee57_Default (tools/clonegen.py) */
 extern u8 k_defaultUserPassword[7];   /* 0x62213 */
 extern u8 g_userPassword[7];
-extern void UserPassword_Save(void);   /* 0x4FA44 */
 void UserPassword_Default(void)
 {
 	MemCopy16(g_userPassword, k_defaultUserPassword, 0x4);

@@ -1,6 +1,9 @@
 /* Energy manager entry and Task07 (RS485 Modbus master / meter / DRM inputs). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -18,7 +21,6 @@ extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1
 extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
-extern void EnergyMode_0(void), EnergyMode_1(void), EnergyMode_2(void), EnergyMode_Passive(void), EnergyMode_4(void);
 
 /* 0x4FDF4 - run the energy management of the selected storage mode; entering mode 0 clears
  * the passive set-points */
@@ -46,9 +48,6 @@ void EnergyMode_Run(void)
 	}
 }
 
-extern void Uart3_SetupFromSettings(void), Timer1_Setup(void), Adc_Setup(void);
-extern u8 Adc_Read(void);
-extern void Rs485_RxFrame(void), Pin29State_Update(void), LogicIf_Update(void);
 extern u8 g_keyPinsAlt, g_meterCtrl, g_logicIf;
 extern u8 g_rs485RxTimeout, g_rs485RxState;
 extern struct { u16 w[8]; } g_taskAlive;

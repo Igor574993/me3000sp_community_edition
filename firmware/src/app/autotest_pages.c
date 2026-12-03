@@ -2,15 +2,12 @@
  * 81<.S2"), 0x1D8B4..0x1E083 and 0x1E584..0x1EAE3. g_menuSel 0 = title line, 1 = limit /
  * measured value / trip time, else "(OK) Test ...". */
 #include <stdint.h>
+#include "me3k/autotest.h"
+#include "me3k/lcd.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void LCD_FillRow13(uint32_t row);
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx);
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void AutoTest_DrawDfltRslt(u8 mode, u16 limit, u16 value, u16 t, u16 t2);
-extern void likely_AutoTest_DrawFreqResult(u8 mode, u16 limit, u16 value, u16 t, u16 t2);   /* 0x21274 */
 
 extern volatile u8 g_menuSel;
 extern u8 likely_g_autoTestVoltLimits[], likely_g_autoTestFreqLimits[];   /* 0x10000DC8 0x10000DE8 */
@@ -69,7 +66,6 @@ PAGE(AutoTest_ResultPage4, TITLE17(2, 7, 0x0A, 2), SUB(2, 7, 0x0A, 2),
 extern struct { u8 b[7]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b7; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[2]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b2; } g_sysFlags;
 extern u16 g_autoTestTimer;   /* 0x2007C06E */
-extern void AutoTest_DrawRunning(void);   /* 0x1D334 */
 
 PAGE(AutoTest_ResultPage5, TITLE16(8, 1, 0x47, 1), SUB(8, 1, 0x47, 1),
 	likely_AutoTest_DrawFreqResult(3, BE16(likely_g_autoTestFreqLimits, 2), BE16(likely_g_autoTestFreqLimits, 4) * 10, likely_g_at81oS1Value, likely_g_at81oS1Time),

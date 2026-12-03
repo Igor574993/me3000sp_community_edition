@@ -1,5 +1,6 @@
 /* External interrupt 2 (P2.12): wakes Task08. */
 #include <stdint.h>
+#include "me3k/system.h"
 
 #define u8  uint8_t
 
@@ -13,7 +14,6 @@ typedef struct { u8 line; u8 mode; u8 polarity; } ExtiCfg_t;
 extern void EXTI_Init(void);
 extern void EXTI_Config(ExtiCfg_t *cfg);
 extern void EXTI_ClearEXTIFlag(int line);
-extern uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio);
 
 /* 0x2217C */
 void EINT2_IRQHandler(void)

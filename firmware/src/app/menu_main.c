@@ -1,15 +1,10 @@
 /* Main menu item handlers (0x2F7EC..0x2F9EB): OK pushes the selected line and opens the item's
  * screen; Back returns to Menu_Main. */
 #include "menu.h"
+#include "me3k/autotest.h"
+#include "me3k/ce.h"
+#include "me3k/ui.h"
 
-extern void Menu_Main(void);
-extern void Menu_EnergyStat(void);
-extern void Menu_EventList(void);
-extern void Menu_SystemInfo(void);
-extern void Menu_Settings(void);
-extern void EventPage_Open(void);
-extern void EventPage_Open2(void);   /* 0x2F9EC */
-extern void Menu_PasswordUpdate(void);
 
 /* Back from Energy Statistic */
 void Menu_EnergyStat_Back(void)
@@ -82,11 +77,6 @@ void Menu_EventList_Back(void)
 }
 
 #include "menu.h"
-void Menu_Main_OkSettings(void);
-void Menu_Main_OkEventList(void);
-void Menu_Main_OkSystemInfo(void);
-void Menu_Main_OkUpdate(void);
-void Menu_Main_OkEnergyStat(void);
 
 /* ---- Menu_Main (0x2EA64) ---- */
 typedef struct {
@@ -98,12 +88,6 @@ typedef struct {
 extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 extern const char *g_txtMainMenu[][10];   /* 0x2007CAD0 */
 extern uint8_t g_language;
-extern void Screen_Home(void);
-extern void MainMenu_UpDown(void);   /* 0x343AC */
-extern void Menu_DrawLine(uint8_t n, uint8_t row, const char *text, uint8_t sel);
-#ifndef __CC_ARM
-extern void CE_MainMenu_Extend(void), CE_MainMenu_Draw(void);
-#endif
 
 /* NOT 1:1 (Menu_Main): 3 bytes: the g_stateFlags +5 bit-3 clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value to the same byte; r0 and r1 are overwritten before they are read again - tools/deadregs.py SAFE) */
 void Menu_Main(void)
@@ -148,7 +132,6 @@ void Menu_Main(void)
 }
 
 /* 0x294DC: clone of Menu_EventList_Back (tools/clonegen.py) */
-extern void maybe_Menu_BatteryParamListFull(void);
 void ForceChargeTime_Back2(void)
 {
 	NAV_POP_SEL();
@@ -212,7 +195,6 @@ void BatFullV_Back(void)
 }
 
 /* 0x308D8: clone of Menu_EventList_Back (tools/clonegen.py) */
-extern void Menu_AutoTest(void);
 void Control81S1_Back(void)
 {
 	NAV_POP_SEL();
@@ -227,7 +209,6 @@ void ClearEvents_Back(void)
 }
 
 /* 0x312F4: clone of Menu_Main_OkEnergyStat (tools/clonegen.py) */
-extern void Menu_EpsChangeoverTime(void);
 void TwoLineSettings_OkEpsChangeover(void)
 {
 	g_sysFlags.inMenu = 0;
@@ -237,7 +218,6 @@ void TwoLineSettings_OkEpsChangeover(void)
 }
 
 /* 0x3140C: clone of Menu_EventList_Back (tools/clonegen.py) */
-extern void Menu_TwoLineSettings(void);
 void EpsChangeover_Back(void)
 {
 	NAV_POP_SEL();
@@ -322,7 +302,6 @@ void Language_Back(void)
 }
 
 /* 0x33BBC: clone of Menu_EventList_Back (tools/clonegen.py) */
-extern void Menu_Communication(void);
 void Menu_Communication_Back(void)
 {
 	NAV_POP_SEL();

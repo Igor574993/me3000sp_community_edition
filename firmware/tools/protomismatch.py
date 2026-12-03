@@ -39,6 +39,9 @@ def width(t):
     return WIDTH.get(t.strip(), 4), t.strip()
 
 
+AS_BUILT = {}   # alias -> function, from the ME3K_AS_BUILT declarations of the C files
+
+
 def proto(path, line, name):
     """(return type, [parameter types]) of the declaration / definition of name at path:line."""
     try:
@@ -46,7 +49,13 @@ def proto(path, line, name):
     except OSError:
         return None
     chunk = " ".join(text[max(0, line - 2):line + 6])
+    a = re.search(r"ME3K_AS_BUILT\(\s*([^,]+?)\s*,\s*%s\s*,\s*\w+\s*,\s*\(([^)]*)\)\s*\)" % re.escape(name), chunk)
+    if a:                       # an alias with the caller's old view (include/me3k/as_built.h)
+        params = [p.strip() for p in a.group(2).split(",")] if a.group(2).strip() not in ("", "void") else []
+        return a.group(1).strip(), params
     m = re.search(r"([\w\s\*]+?)\b%s\s*\(([^)]*)\)" % re.escape(name), chunk)
+    if not m and name in AS_BUILT:   # the definition, under the function's own name
+        m = re.search(r"([\w\s\*]+?)\b%s\s*\(([^)]*)\)" % re.escape(AS_BUILT[name]), chunk)
     if not m:
         return None
     ret = m.group(1).replace("extern", "").strip().split(",")[-1].strip()
@@ -58,6 +67,9 @@ def main():
     out = RE / "gcc" / "build" / "lto"
     out.mkdir(parents=True, exist_ok=True)
     srcs = [s for s in gccbuild.sources() if s.suffix == ".c"]
+    for s in srcs:
+        for al, fn in re.findall(r"ME3K_AS_BUILT\(\s*[^,]+?\s*,\s*(\w+)\s*,\s*(\w+)\s*,", s.read_text(errors="replace")):
+            AS_BUILT[al] = fn
     flags = [f for f in gccbuild.COMMON if f != "-g"] + ["-Og", "-flto"]
 
     def one(s):
@@ -133,8 +145,9 @@ def main():
             f = l.split("	")
             if len(f) >= 2 and not l.startswith("#"):
                 ok[f[0]] = f[1]
-    rows = [(("reviewed", r_[1], r_[2], r_[3], ok[r_[1]] + " | " + r_[4], r_[5], r_[6])
-             if r_[0] in ("DANGER", "?") and r_[1] in ok else r_) for r_ in rows]
+    fn = lambda name: AS_BUILT.get(name, name)   # an alias is reviewed under its function's name
+    rows = [(("reviewed", r_[1], r_[2], r_[3], ok[fn(r_[1])] + " | " + r_[4], r_[5], r_[6])
+             if r_[0] in ("DANGER", "?") and fn(r_[1]) in ok else r_) for r_ in rows]
     rows.sort()
     lines = ["%-6s %-26s %-22s -> %-18s %s\n         declared: %s\n         defined:  %s" % r_ for r_ in rows]
     (RE / "build" / "protomismatch.txt").write_text("\n".join(lines) + "\n")

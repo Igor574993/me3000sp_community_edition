@@ -1,11 +1,22 @@
 /* More setting defaults (0x24F54..0x2503F) and the firmware stamp writer. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/ce.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/lcd.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 extern const char k_fwSignature[];   /* 0x59DCC "P01651951.1301.1325" */
 
 /* 0x24F54 - write the 8-byte firmware signature to its three copies */
@@ -27,8 +38,6 @@ typedef struct {
 	u8 f26;
 } BmsDef_t;
 extern BmsDef_t g_bms;
-extern void BatType_Save(void), ModbusAddr_Save(void), Ee_Save13A0(void), CtCalib_Save(void);
-extern void CtDirection_Save(void), AntiReflux_SaveAll(void), CountryCode_Save(void);
 
 /* 0x24F84 - battery type 6 */
 void BatType_Default6(void)
@@ -125,8 +134,6 @@ u8 Code_InList(u8 v)
 	return 0;
 }
 
-extern int Rtc_ReadRegs(u8 *buf, u8 reg, u8 n);   /* RTC chip register read */
-extern int Rtc_WriteRegs(u8 *buf, u8 reg, u8 n);   /* RTC chip register write */
 
 /* 0x24E64 - clear bit 7 of RTC register 0 (start the oscillator) */
 void Rtc_StartOsc(void)
@@ -171,7 +178,6 @@ void maybe_Rtc_WriteCtrl89(void)
 }
 typedef struct { u8 b[7]; } BcdTime7_t;
 #define g_time7 (*(BcdTime7_t *)&g_clockBcd)
-extern u8 EventLog_Add(u8 *rec);
 
 /* 0x232A8 - log an event: {code, year, mon, mday, wday, hour, min, sec, 0x55, 0xAA} */
 u8 Event_Log(u8 code)
@@ -202,8 +208,6 @@ typedef struct {
 	volatile uint32_t FIOCLR;
 } GPIO_T;
 #define GPIO2 ((GPIO_T *)0x2009C040)
-extern void Uart1_Setup(void);
-extern u8 DspUpg_Start(const char *name);
 extern const char k_txtDspM[], k_txtDspS[];   /* 0x62D74 0x62D79 "FDSPM", "FDSPS" (DSP firmware file tags) */
 
 /* 0x246E8 - update the master ('M') or slave ('S') DSP; P2.10 selects the slave */
@@ -228,7 +232,6 @@ u8 Dsp_Update(u8 which)
 }
 extern u16 g_forceChargeTime[4];
 extern u16 g_forceChargeStart, g_forceChargeEnd;   /* 0x2007C23C 0x2007C23E force charge start / end as BCD hhmm */
-extern u8 BinToBcd(u8 v);                /* binary -> BCD */
 
 /* 0x2486C - 1 when the force-charge window (start..end, may wrap midnight) is >= 3 hours */
 u8 ForceCharge_WindowLong(void)
@@ -266,7 +269,6 @@ typedef struct {
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 extern u8 g_forceChargeDue, g_forceChargeEn, g_forceChargeActive, g_forceChargeReqNew, g_forceChargeReqOld;   /* 0x2007C17E 0x2007C18E 0x2007C1B8 0x2007C1B9 */
-extern void Ee_Save13BC(void);
 
 /* 0x24748 - force charge request (battery types 1 and 4) */
 void ForceCharge_Request(void)
@@ -325,8 +327,6 @@ extern Flags14b0b_t g_stateFlags;   /* 0x100014B0 */
 typedef struct { u8 b0; u8 count; } EvtCount_t;
 extern EvtCount_t maybe_g_activeEvents;   /* 0x2007C358 */
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
-extern u8 Code_InList(u8 v);
-extern void EventCsv_Add(const char *s, u8 n);
 
 /* 0x243D4 - event code raised (on) or cleared: event list, active list and SD log line */
 u8 Event_Raise(u8 code, u8 on, u8 x, const char *name)
@@ -393,14 +393,9 @@ void FaultOut_Update(u8 reset)
 		g_faultOutTimer = 0;
 	}
 }
-extern void Sd_Mount(void);
-extern u8 DspUpg_SendFile(const char *tag, const char *path, u8 bin);   /* 0x4F274 */
 extern const char k_pathDspMHex[], k_pathDspMBin[], k_pathDspSHex[], k_pathDspSBin[];   /* 0x62D7E 0x62DB2 0x62D98 0x62DCC DSPM/DSPS .hex/.bin paths */
 extern const char *g_txtUpdateDsp1Fail[], *g_txtUpdateDsp1Ok[], *g_txtUpdateDsp2Fail[], *g_txtUpdateDsp2Ok[];   /* 0x2007DA20 0x2007DA70 0x2007D9F8 0x2007DA48 */
 extern u8 g_language;
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
-extern void SoftDelay(u16 n);
 
 #ifndef __CC_ARM
 /* Community Edition: an update package without DSP files is the normal case (the community
@@ -411,7 +406,6 @@ extern void SoftDelay(u16 n);
 typedef struct { u8 b[0x118]; } FILINFO_t;
 extern int f_stat(const char *path, FILINFO_t *fno);
 
-extern int CE_Update_SkipDsp(void);   /* gcc/port/ce_menu.c: this update leaves the DSPs alone */
 
 /* 1 when neither file of a DSP is on the card, and also when the user chose to skip the DSP
  * update (Community Edition to Community Edition, DSPs already on the right version): the

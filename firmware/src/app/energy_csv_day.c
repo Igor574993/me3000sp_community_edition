@@ -4,6 +4,9 @@
 #include <stdint.h>
 #include <string.h>
 #include "me3k_enums.h"
+#include "me3k/util.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(int, BcdToBin_int, BcdToBin, (uint8_t b));   /* defined returning uint8_t; see me3k/as_built.h */
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -22,9 +25,6 @@ extern int f_write(FIL_t *fp, const void *buf, u32 btw, u32 *bw);
 extern int f_close(FIL_t *fp);
 extern int f_stat(const char *path, FILINFO_t *fno);
 extern int f_mkdir(const char *path);
-extern int DecStrToInt(const u8 *s, u8 n);
-extern u8 FormatFixed(char *buf, int size, int v, int dec);
-extern int BcdToBin(u8 b);         /* the original sees an int result (uxth after the call) */
 extern FIL_t g_logFile;
 extern u32 g_logBr;
 extern u32 g_fileBytesWritten;               /* 0x2007C34C bytes written */
@@ -67,7 +67,7 @@ int EnergyCsv_AddDay(Energy6_t e)
 	path[16] = (g_clockBcd[5] & 0x0F) + '0';
 	path[18] = '0' + (g_clockBcd[4] >> 4);
 	path[19] = (g_clockBcd[4] & 0x0F) + '0';
-	mon = BcdToBin(g_clockBcd[2]);
+	mon = BcdToBin_int(g_clockBcd[2]);
 	res = f_stat(path, &g_fileStat);
 	if (res == 0) {
 		res = f_open(&g_logFile, path, FA_READ | FA_WRITE);

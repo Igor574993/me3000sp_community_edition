@@ -4,6 +4,7 @@
 #include "LPC17xx.h"
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/system.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);

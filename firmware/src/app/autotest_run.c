@@ -1,5 +1,8 @@
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/autotest.h"
+#include "me3k/dsplink.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -22,14 +25,6 @@ extern u16 g_autoTestGridV, g_autoTestGridF, g_autoTestVoltStep, g_autoTestFreqS
 extern u16 likely_g_at59S1Value, likely_g_at59S2Value, likely_g_at27S1Value, likely_g_at27S2Value;   /* 0x2007C070 0x2007C074 0x2007C078 0x2007C07C */
 extern u16 likely_g_at81oS1Value, likely_g_at81oS2Value, likely_g_at81oS2bValue, likely_g_at81uS1Value, likely_g_at81uS2Value, likely_g_at81uS2bValue;   /* 0x2007C080 0x2007C084 0x2007C096 0x2007C088 0x2007C08C 0x2007C094 */
 extern Fn_t g_uiPeriodicFn, maybe_g_uiPeriodicFnPrev;   /* 0x2007C050 0x2007C054 */
-extern void AutoTest_Step(void);   /* 0x41B9C */
-extern u8 DspParam_Read(u8 id, u8 *buf);
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern void MemCopy16(u8 *dst, const u8 *src, u16 len);
-extern void likely_AutotestCsv_EndLine(void), likely_AutotestCsv_Model(void), likely_AutotestCsv_Version(void);
-extern void likely_AutotestCsv_DateTime(void), likely_AutotestCsv_Serial(void);
-extern void AutoTest_RunKeys(void);   /* 0x25BF0 */
-extern void ILink_Exchange(void);   /* 0x3EDFC */
 
 /* 0x2595C - auto test run: write the report header, read the DSP protection limits (blocks
  * 0x30..0x32), write the test limits, take the trip thresholds for the report and install the

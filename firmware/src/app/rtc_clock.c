@@ -1,5 +1,9 @@
 /* Real time clock (BCD in g_clockBcd: ss mm hh dow dd MM yy) save / set. */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -10,11 +14,6 @@ extern u16 g_clockMinSecEe;   /* 0x2007C09E */
 extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
 extern u8 g_rtcType;              /* 0x2007C187 RTC chip type: 0 or 1 */
 extern struct { u8 div0 : 1; u8 div1 : 1; u8 div2 : 1; u8 f3 : 5; u8 b1[7]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern u8 Bcd_DayOfWeek(u8 yy, u8 mm, u8 dd);
-extern void Rtc_SyncEvery3(void), maybe_Rtc_Init(void), Rtc_SetFromClock(void), Rtc_WriteClock(void);   /* 0x579BC 0x579AE */
-extern void Rtc_ReadClock(void), Rtc_LoadClockCall(void);   /* 0x57A7A */
 
 /* 0x4DD34 - save the clock to EEPROM (both copies) */
 void Clock_SaveEeprom(void)
@@ -72,9 +71,6 @@ void CountryUnlock_Save(void)
 	Eeprom_Write(b, 0x71, 2);
 	Eeprom_Write(b, 0x4071, 2);
 }
-extern int Rtc_ReadClockChecked(void), Rtc_LoadClock(void);
-extern int BcdTime_Invalid(const u8 *clk);   /* nonzero = invalid clock */
-extern int Eeprom_Read(void *dst, u16 addr, u16 len);
 
 /* 0x4D9F8 - read the clock chip at start-up; fall back to the EEPROM copies, then the default */
 void Clock_LoadAtStart(void)

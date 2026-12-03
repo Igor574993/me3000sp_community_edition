@@ -2,6 +2,11 @@
  * and Eeprom_ReadRaw (0x551B8). Uses the bit-banged bus in i2c_soft.c; g_mtx0 guards the bus. */
 #include <stdint.h>
 #include <stdlib.h>
+#include "me3k/eeprom.h"
+#include "me3k/util.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
+ME3K_AS_BUILT(uint8_t, Eeprom_VerifyWrite_u8, Eeprom_VerifyWrite, (const uint8_t *src, uint16_t addr, uint16_t len));   /* defined returning int; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,20 +16,8 @@ extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern void OSTimeDly(u16 ticks);
 extern OS_EVENT *g_mtx0;
-extern void SoftDelay(u16 n);
 
-extern void I2cEe_Ack(void);     /* ACK */
-extern u8   I2cEe_ReadByte(void);     /* read byte (defined returning int) */
-extern void I2cEe_Nack(void);     /* NACK */
-extern int  I2cEe_WriteByte(u8 b);     /* write byte */
-extern void I2cEe_Start(void);     /* START */
-extern void I2cEe_Stop(void);     /* STOP */
-extern void I2cEe_Restart(void);     /* STOP + START */
-extern u8 Bcd_IsInvalid(u8 b);       /* 1 = not valid BCD */
-u8 Eeprom_Write(const void *src, u16 addr, u16 len);
 /* NO BIN MATCH, SAME EFFECT (Eeprom_FillPage): branch layout of the write loop exit differs (original: shared cbnz target with 'nop; b; nop'), 4 bytes larger */
-extern u8 Eeprom_FillPage(u16 addr, u8 n, u8 v);           /* 0x2238C below */
-extern u8 Eeprom_VerifyWrite(const u8 *src, u16 addr, u16 len);  /* 0x22588 eeprom_verify.c (defined there returning int) */
 
 typedef struct {
 	volatile uint32_t FIODIR;
@@ -61,7 +54,7 @@ u8 Eeprom_ReadRaw(u8 *dst, u16 addr, u16 len)
 		{
 			do
 			{
-				v = I2cEe_ReadByte();
+				v = I2cEe_ReadByte_u8();
 				if (Bcd_IsInvalid(v))
 					g_stateFlags.badBcd = 1;
 				*dst++ = v;
@@ -191,7 +184,7 @@ u8 Eeprom_Write(const void *src, u16 addr, u16 len)
 		}
 		retry--;
 		if (len == 0)
-			ret = Eeprom_VerifyWrite(s0, a0, n0);
+			ret = Eeprom_VerifyWrite_u8(s0, a0, n0);
 	} while (ret == 1 && retry > 0);
 	return ret;
 }

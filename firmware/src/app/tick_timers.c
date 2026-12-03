@@ -1,11 +1,13 @@
 /* Countdown timers ticked from the timer interrupt (timer_irq.c) and an LCD helper. */
 #include <stdint.h>
+#include "me3k/battery.h"
+#include "me3k/lcd.h"
+#include "me3k/modbus.h"
 
 #define u8 uint8_t
 
 extern u8 g_rs485RxTimeout, g_rs485RxState;
 extern u8 g_uart0RxTimeout, g_uart0RxState;   /* 0x2007C1FD 0x2007C1FE */
-extern void LCD_PutGlyph(u8 col, u8 row, u8 glyph);
 
 /* 0x3CA8C - RS485 receive timeout: back to the idle state when it runs out */
 void Rs485_RxTimeoutTick(void)

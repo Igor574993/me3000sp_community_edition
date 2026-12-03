@@ -4,6 +4,16 @@
 #include "LPC17xx.h"
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/ce.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 /* ---- views of shared structures (only the fields used here) ---- */
 typedef struct
@@ -161,35 +171,10 @@ extern uint8_t  g_task09Seconds;   /* 0x2007C1BC */
 extern uint8_t  g_sofarCanClusterCnt;   /* 0x10000421 */
 extern uint8_t  g_sofarCanClusterCntLast;   /* 0x10000422 */
 
-extern void     ILink_Hello(void);
-extern int      SumWords(uint8_t *p, uint32_t n);
-extern void     EnergyStats_RollOver(uint32_t x);   /* 0x52EC4 */
-extern uint8_t  Eeprom_CheckMarker(void);
-extern void     RtcChip_Read(void);
-extern int      ILink_Exchange(void);   /* 0x3EDFC */
 extern void     CAN_IRQCmd(void *can, uint32_t arg, uint32_t newState);
 extern void     __aeabi_memclr(uint8_t *p, uint32_t n);
-extern uint8_t  Modbus_SlaveDispatch2(uint8_t *req, uint8_t *resp);
 extern void     Uart3_Send(LPC_UART_TypeDef *uart, uint8_t *buf, uint8_t len);
-extern void     BatType_CopyName(void);
-extern void     BatSet_SendToDsp(void);
-extern void     Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg);
-extern void     Pylon_GetAnalog(int idx);
-extern void     Pylon_GetChargeMgmt(int idx);
-extern int      likely_Pylon_LinkTest(void);
-extern void     BmsCan_Reinit(void);
-extern uint8_t  InternalLink_SendLocked(uint8_t id, uint8_t *data, uint8_t len);
-extern void     likely_EventLog_CheckChange(void);
-extern void     SD_Init(void);
-extern void     Sd_ReadCsd(void);   /* 0x49230 */
-extern void     Uart0_AtPoll(void);   /* 0x4FCB4 */
-extern void     WorkMode_Set(uint8_t x);
-extern void     Pcc_Process(void);
-extern void     EnergyMode_PassiveApply(void);
 extern void     Timeout_Tick(uint8_t *p);
-#ifndef __CC_ARM
-extern void     CE_DailyRestart_Task(void);   /* gcc/port/ce_menu.c */
-#endif
 
 /* 0x00039C04 */
 void Task09_PeriodicJobs(void)

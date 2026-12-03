@@ -1,8 +1,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "me3k_enums.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 #define u8 uint8_t
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
 
 /* 0x1D1DC - "label:" on row 2n-1, the value right-aligned below; both branches are the same */
 /* NO BIN MATCH, SAME EFFECT (Info_LabelValue): callee-saved register order of the parameters / locals differs; 4 bytes larger */

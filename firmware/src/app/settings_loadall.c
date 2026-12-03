@@ -1,5 +1,14 @@
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -33,62 +42,6 @@ extern u32 g_menuTimeout;   /* 0x2007C0FC */
 extern u32 g_energyStatsAtStart[6];   /* 0x10000FB4 */
 extern u8 g_password3[4], g_password2[4];
 extern void WDT_Feed(void);
-extern void MemFill(void *p, u8 v, u16 n);
-extern u8 Eeprom_CheckMarker(void);
-extern u8 CountryValid_Load(void);
-extern u8 Eeprom_Read(void *dst, u16 addr, u16 len);
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void UserPassword_Default(void);   /* 0x3A5F0 */
-extern void Meter_SetProtocol(void);
-extern void EeSig_WriteDefaults(void);
-extern void Language_Load(void);
-extern void Msg_SysInit(void);   /* 0x254B4 */
-extern void EventLog_LoadHeader(void);
-extern void EeRec107D_Load(void);
-extern void EeRec10BE_Load(void);
-extern void ProductSN_Load(void);
-extern void Ee27_Load(void);
-extern void Fc38Block_Load(void);
-extern void Ee_Load16(void);
-extern void UserPassword_Load(void);
-extern void Ee57Stamp_Load(void);
-extern void EventRec_Load(void);
-extern void RunTime69_Load(void);   /* 0x40388 */
-extern void Ee6D_Load(void);
-extern void Energy_Load(void);
-extern void CountryUnlock_Load(void);   /* 0x40EE4 */
-extern void Rs485Cfg_Load(void);
-extern void Clock_LoadAtStart(void);
-extern void likely_Energy_LoadYearly(void);
-extern void CountryCode_Load(void);
-extern void EpsChangeoverTime_Load(void);
-extern void ModbusAddr_Load(void);
-extern void Ee_Load2A(void);
-extern void Ee_Load2B(void);
-extern void Ee_Load2E(void);
-extern void Bms26_Load(void);
-extern void BatType_Load(void);
-extern void Bms34_Load(void);
-extern void Ee_Load33(void);
-extern void EpsMode_Load(void);
-extern void PfTime_Load(void);
-extern void QvTime_Load(void);
-extern void LogicIf_Load(void);
-extern void RtcChip_Read(void);
-extern void likely_StorageCfg_Load(void);
-extern void Ee_Load130A(void);
-extern void CtpvScale_Load(void);
-extern void PeakShave_Load(void);
-extern void CtDirection_Load(void);
-extern void Cmd104Value_Load(void);
-extern void Ee_Load13A0(void);
-extern void CtCalib_Load(void);
-extern void EnergyCalib_Load(void);
-extern void ForceChargeEn_Load(void);
-extern void AntiReflux_Load(void);
-extern void Ee_Load13BC(void);
-extern void Pcc_ResetRam(void);
-extern void Pcc_LoadAll(void);
 
 /* 0x34674 - start-up: clear the state blocks, load every setting from the EEPROM (unless the
  * EEPROM marker check fails), make sure the "ARM image valid" byte (EEPROM 0x2000) is 0x55 and

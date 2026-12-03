@@ -13,6 +13,8 @@
  * "(unsigned int)x >> n", "(uint8_t)x >> n") each pick a different r0/r1 assignment. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/ce.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
@@ -119,7 +121,6 @@ extern uint8_t       g_pylonNameSeen;     /* 0x10000405 */
 extern uint8_t       g_batUpgradeAvail;   /* 0x1000041E */
 extern uint8_t       g_bmsCommLost;       /* 0x2007C150 */
 
-extern void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg);
 
 typedef void (*BmsCanRxFn)(BmsCanMsg_t msg);
 
@@ -151,7 +152,6 @@ extern OS_EVENT            *g_semUart2Rx;        /* 0x2007C03C */
 
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
 #ifndef __CC_ARM
-extern void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len);
 #ifdef CE_CAN_MONITOR
 extern void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, const uint8_t *d4, uint8_t len);
 #endif

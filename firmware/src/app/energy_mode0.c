@@ -4,6 +4,8 @@
  * (1) the SOC, type 3 the BMS force-charge bit. Returns bit 5. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -27,7 +29,6 @@ extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
 extern u8 g_dspCmdMode, g_oemTrina, g_forceChargeActive, g_forceChargeDue, g_lowVoltDebounce, g_fullSocSeconds;   /* 0x2007C18E 0x2007C17E 0x2007C1B0 0x2007C1B1 0x2007C1E0 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
-extern void Ee_Save13A0(void), Ee_Save13BC(void);
 
 #define STOP_BOTH() \
 	g_sysFlags.b2.noDis = 1; \

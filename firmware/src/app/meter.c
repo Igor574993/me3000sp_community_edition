@@ -1,12 +1,15 @@
 /* External meter (Modbus master on RS485) replies, 0x22638..0x2279B. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/modbus.h"
+#include "me3k/system.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint16_t len));   /* defined uint8_t (uint8_t *buf, uint8_t len); see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
-extern int Modbus_CrcMismatch(const u8 *p, u16 len);
 
 typedef struct {
 	u8 b0[8];
@@ -17,11 +20,10 @@ extern Meter_t g_meterScale;   /* 0x100016AC */
 extern s16 g_meterPowerW;   /* 0x2007C17A */
 
 /* 0x22680 - FC 3 reply with one register: the CT ratio */
-u8 Meter_CheckReply(const u8 *req, const u8 *rx);
 
 u8 Meter_ReplyCtRatio(const u8 *rx)
 {
-	if (Modbus_CrcMismatch(rx, 5))
+	if (Modbus_CrcMismatch_int(rx, 5))
 		return 1;
 	g_meterScale.ratio = (rx[3] << 8) | rx[4];
 	return 0;
@@ -31,7 +33,7 @@ u8 Meter_ReplyCtRatio(const u8 *rx)
 u8 Meter_ReplyFloatPower(const u8 *rx)
 {
 	union { u8 b[4]; float f; } u;
-	if (Modbus_CrcMismatch(rx, 7))
+	if (Modbus_CrcMismatch_int(rx, 7))
 		return 1;
 	u.b[0] = rx[6];
 	u.b[1] = rx[5];
@@ -74,9 +76,7 @@ typedef struct MeterCfg {
 } MeterCfg_t;
 extern MeterCfg_t g_meterProto;   /* 0x20080748 */
 extern u8 g_rs485TxBuf[];
-extern void Rs485_SendReadRegs(u8 addr, u16 reg, u8 *buf, u8 n);
 extern u8 g_meterType;           /* 0x2007C17D meter type: 0x55, 0x5A */
-extern u8 Meter_CheckReply2(const u8 *req, const u8 *rx);   /* 0x5540C */
 
 typedef struct {
 	u8 b0[0x1A];
@@ -194,8 +194,6 @@ void Timer0Irq_EnablePriv(void)
 	OS_Svc(3);
 }
 /* 0x5540C: clone of Meter_CheckReply (tools/clonegen.py) */
-u8 Meter_ReplyFloatKw(const u8 *rx);
-u8 Meter_ReplyCtRatio2(const u8 *rx);
 u8 Meter_CheckReply2(const u8 *req, const u8 *rx)
 {
 	u8 r = 0;
@@ -216,7 +214,7 @@ u8 Meter_CheckReply2(const u8 *req, const u8 *rx)
 /* 0x57EE0: clone of Meter_ReplyCtRatio (tools/clonegen.py) */
 u8 Meter_ReplyCtRatio2(const u8 *rx)
 {
-	if (Modbus_CrcMismatch(rx, 5))
+	if (Modbus_CrcMismatch_int(rx, 5))
 		return 1;
 	g_meterScale.ratio = (rx[3] << 8) | rx[4];
 	return 0;
@@ -227,7 +225,7 @@ u8 Meter_ReplyCtRatio2(const u8 *rx)
 u8 Meter_ReplyFloatKw(const u8 *rx)
 {
 	union { u8 b[4]; float f; } u;
-	if (Modbus_CrcMismatch(rx, 7))
+	if (Modbus_CrcMismatch_int(rx, 7))
 		return 1;
 	u.b[0] = rx[6];
 	u.b[1] = rx[5];
@@ -240,12 +238,10 @@ u8 Meter_ReplyFloatKw(const u8 *rx)
 
 #include <string.h>
 typedef struct os_event OS_EVENT;
-extern u16 Modbus_CRC16(u8 *buf, u8 len);
 extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern void OSTimeDly(u16 ticks);
 extern OS_EVENT *g_semTask07;
 extern void Uart3_Send(void *uart, u8 *buf, u16 n);
-extern u8 Rs485_CollectRx(u8 *dst);
 extern u8 g_rs485RxBuf[150];
 extern u8 g_meterCtrl;
 extern u8 g_meterProbeCnt;           /* 0x10000872 meter poll phase: 0 = request 0xA0, 1..59 = request 0xA1 */
@@ -278,7 +274,7 @@ u8 Meter_Probe(void)
 	memset(g_rs485RxBuf, 0, 150);
 	len = Rs485_CollectRx(g_rs485RxBuf);
 	if (len == 7) {
-		if (Modbus_CrcMismatch(g_rs485RxBuf, 7))
+		if (Modbus_CrcMismatch_int(g_rs485RxBuf, 7))
 			return 1;
 		if (g_rs485RxBuf[0] != 1 || g_rs485RxBuf[1] != 3)
 			return 1;

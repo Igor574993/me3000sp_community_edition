@@ -1,5 +1,7 @@
 /* Battery parameters to the DSP (command 0x3B). */
 #include <stdint.h>
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -9,10 +11,7 @@ extern struct { u16 h[0x22]; } g_bms;
 extern u8 g_dspParamBuf[];
 extern struct { u8 b[2]; struct { u8 f0 : 2; u8 f2 : 1; u8 f3 : 5; } b2; } g_stateFlags;   /* 0x100014B0 */
 extern u8 g_unk_2007c21f;
-extern u8 DspParam_Write(u8 id, u8 *buf);
 extern void MemCopy(void *dst, const void *src, u16 n);
-extern void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg);
-extern void BatType_Save(void), Uart2_Setup(void), BmsCan_Init(void);
 
 /* 0x28E40 - send the edited battery settings (big-endian words) to the DSP, up to 6 tries; on success
  * make them current and restart the BMS link. Returns 0 on success. */

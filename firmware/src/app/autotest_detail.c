@@ -1,12 +1,12 @@
 /* Auto test detail lines, 0x1EFB8..: "81>.S1 / 81<.S2 ..." threshold and trip time lines. */
 #include <stdint.h>
+#include "me3k/autotest.h"
+#include "me3k/lcd.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void LCD_FillRow13(uint32_t row);
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx);
-extern void BinToBcd16(u8 *dst, u16 *v);
 
 extern u8 likely_g_autoTestFreqLimits[], g_bcdScratch[2];   /* 0x10000DE8 0x10000E38 */
 extern u8 g_countryCode;

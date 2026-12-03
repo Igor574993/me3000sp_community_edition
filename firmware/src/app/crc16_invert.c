@@ -1,6 +1,7 @@
 /* CRC-16/CCITT bit reversal helpers (0x5089E, 0x508C8). The CRC functions that call them are in
  * crc16_ccitt.c: their frames keep the alignment pad, so the callees were in another file. */
 #include <stdint.h>
+#include "me3k/util.h"
 
 /* 0x508C8 - reverse the bits of a byte */
 void InvertUint8(unsigned char *dBuf, unsigned char *srcBuf)

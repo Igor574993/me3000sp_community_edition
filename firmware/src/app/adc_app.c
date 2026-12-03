@@ -1,6 +1,7 @@
 /* On-chip ADC use: channels 0, 1, 2, 3 and 5 in burst mode, results scaled to millivolts
  * (x * 3258 / 4096, 3.258 V reference) into g_adcMv[5]. */
 #include "lpc17xx_adc.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u32 uint32_t

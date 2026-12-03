@@ -2,6 +2,9 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/ce.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -22,7 +25,6 @@ typedef struct {
 	u16 fullV;               /* +0x18 x0.01 V */
 } BatSet_t;
 extern BatSet_t g_batteryTypeSetting;
-extern void BatAmps_Up(void), BatAmps_Down(void);   /* 0x27C00 0x27BE8 */
 
 #define BAT_KEYS(i, back_, ok_) BAT_KEYS2(i, back_, ok_, BatAmps_Up, BatAmps_Down)
 #define BAT_KEYS2(i, back_, ok_, up_, down_) \
@@ -32,7 +34,6 @@ extern void BatAmps_Up(void), BatAmps_Down(void);   /* 0x27C00 0x27BE8 */
 	g_menu[i].down = down_;
 
 extern const char *g_txtBatMaxDischargeA[];   /* 0x2007C580 "Max Discharge(A)" */
-extern void BatMaxDischargeA_Back(void), Bat_ApplyMaxDischargeA(void);   /* 0x2A844 */
 
 /* 0x2A750 - Max Discharge(A) 0..70.00 */
 void Menu_BatMaxDischargeA(void)
@@ -54,8 +55,6 @@ void Menu_BatMaxDischargeA(void)
 	NumEdit_Step(10, row, 4, "A");
 }
 extern const char *g_txtBatMaxChargeA[], *g_txtBatOverVProt[];   /* 0x2007C530 0x2007C508 "Max Charge(A)", "Over(V)Protection" */
-extern void BatMaxChargeA_Back(void), Bat_ApplyMaxChargeA(void), BatMaxChargeA_Up(void), BatMaxChargeA_Down(void);   /* 0x27C60 0x27C48 0x2AA90 */
-extern void BatOverVProt_Back(void), Bat_ApplyOverVProt(void), BatOverVProt_Up(void), BatOverVProt_Down(void);   /* 0x27C30 0x27C18 0x2A96C */
 
 /* 0x2A99C - Max Charge(A) 0..65.00 */
 void Menu_BatMaxChargeA(void)
@@ -77,9 +76,6 @@ void Menu_BatMaxChargeA(void)
 	NumEdit_Step(10, row, 4, "A");
 }
 
-#ifndef __CC_ARM
-extern void CE_Prot_DrawHint(void);
-#endif
 /* 0x2A874 - Over(V)Protection: at least the max charge voltage (47.0 V) .. 59.3 V */
 void Menu_BatOverVProt(void)
 {
@@ -105,7 +101,6 @@ void Menu_BatOverVProt(void)
 #endif
 }
 extern const char *g_txtBatCapacity[];   /* 0x2007C4B8 "Battery Capacity" */
-extern void Menu_BackToSettingsList(void), Bat_ApplyCapacity(void), BatCapacity_Up(void), BatCapacity_Down(void);   /* 0x25F94 0x25F7C */
 
 /* 0x29EA8 - Battery Capacity 1..999 Ah */
 void Menu_BatCapacity(void)
@@ -128,8 +123,6 @@ void Menu_BatCapacity(void)
 	NumEdit_Step(col, row, 4, "Ah");
 }
 extern const char *g_txtBatEmptyV[], *g_txtBatVoltLimits[];   /* 0x2007C5F8 0x2007C620 "Empty Discharged(V)", "Full Charged(V)" */
-extern void BatEmptyV_Back(void), Bat_ApplyEmptyV(void), BatEmptyV_Up(void), BatEmptyV_Down(void);   /* 0x2D4F0 0x2D4D8 0x2B1DC */
-extern void BatFullV_Back(void), Bat_ApplyFullV(void), BatFullV_Up(void), BatFullV_Down(void);   /* 0x2D520 0x2D508 0x2B31C */
 
 /* 0x2B0CC - Empty Discharged(V) 42.50 .. min(54.00, full - 0.01) */
 void Menu_BatEmptyV(void)
@@ -177,7 +170,6 @@ void Menu_BatFullV(void)
 	NumEdit_Step(10, row, 4, "V");
 }
 extern const char *g_txtBatMaxChargeV[];   /* 0x2007C558 "Max Charge(V)" */
-extern void BatMaxChargeV_Back(void), Bat_ApplyMaxChargeV(void), BatMaxChargeV_Up(void), BatMaxChargeV_Down(void);   /* 0x27C90 0x27C78 0x2ABD4 */
 
 /* 0x2AAC0 - Max Charge(V): max(46.0, min discharge + 0.1) .. min(58.9, over protection - 0.1) */
 void Menu_BatMaxChargeV(void)
@@ -204,7 +196,6 @@ void Menu_BatMaxChargeV(void)
 	NumEdit_Step(10, row, 4, "V");
 }
 extern const char *g_txtBatMinDischargeV[];   /* 0x2007C5D0 "Min Discharge(V)" */
-extern void BatMinDischargeV_Back(void), Bat_ApplyMinDischargeV(void), BatMinDischargeV_Up(void), BatMinDischargeV_Down(void);   /* 0x27D70 0x27D58 0x2AD88 */
 
 /* 0x2AC04 - Min Discharge(V): limits depend on the battery type */
 void Menu_BatMinDischargeV(void)
@@ -246,7 +237,6 @@ void Menu_BatMinDischargeV(void)
 	NumEdit_Step(10, row, 4, "V");
 }
 extern const char *g_txtBatLowVProt[];   /* 0x2007C5A8 "Low(V)Protection" */
-extern void BatLowVProt_Back(void), Bat_ApplyLowVProt(void), BatLowVProt_Up(void), BatLowVProt_Down(void);   /* 0x27DA0 0x27D88 0x2AF0C */
 
 /* 0x2ADB8 - Low(V)Protection: below the min discharge voltage (max 54.0 V) */
 void Menu_BatLowVProt(void)
@@ -284,7 +274,6 @@ void Menu_BatLowVProt(void)
 extern const char *g_txtBatDischargeDepth[];   /* 0x2007C4E0 "Discharge Depth" */
 extern u8 g_oemTrina;
 extern struct { u8 b0[0x12]; u16 depthOffGrid; u16 depthOnGrid; } g_bms;
-extern void BatDischargeDepth_Back(void), maybe_BatPctPair_Apply(void), BatDischargeDepth_Up(void), NumStep_Row2or6(void);   /* 0x26B30 0x2A70C */
 
 /* 0x2A598 - Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (80 % for type 1 unless Trina) */
 void Menu_BatDischargeDepth(void)
@@ -319,7 +308,6 @@ void Menu_BatDischargeDepth(void)
 }
 extern struct { u8 b0[2]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b2; } g_stateFlags;   /* 0x100014B0 */
 extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
-extern void Menu_Password(void), Menu_BatteryParam(void), Msg_InputPassword(void);   /* 0x20B58 */
 
 /* 0x30D20 - password, then the Battery Parameter screen */
 void Menu_GoBatteryParam(void)
@@ -340,8 +328,7 @@ void Menu_Settings_OkBattery(void)
 	Menu_GoBatteryParam();
 }
 
-extern void BatType_Save(void), MemCopy(void *dst, const void *src, u16 n), BatType_CopyName(void);
-extern void Uart2_Setup(void), BmsCan_Init(void), likely_SetupWizard_Next(void);
+extern void MemCopy(void *dst, const void *src, u16 n);
 
 /* 0x2E350 - battery type selected: save it, keep the edited parameters, restart the BMS link */
 void Bat_ApplySettings(void)
@@ -358,7 +345,6 @@ void Bat_ApplySettings(void)
 
 extern u8 g_unk_2007c21f;
 extern u8 g_productSN;
-extern void Msg_SetOk(void), Menu_SettingsList(void);
 
 /* 0x2BCCC - OK on the battery type list: the line becomes the battery type (the list order
  * depends on Trina / SN 0x5A / standard), take its parameters, confirm */
@@ -418,8 +404,6 @@ void Menu_BatteryParam_Ok(void)
 
 extern const char *g_txtBatParam[][10];   /* 0x2007C490: "Battery Type", "Battery Capacity", "Discharge Depth" */
 extern const char *g_txtSysInit[][10];
-extern void BatParam_Apply(void), SettingsList_Back(void), maybe_MenuList_UpDown(void), Menu_BatBrand(void);
-extern void Menu_DrawLine(u8 n, u8 row, const char *text, u8 sel);
 
 /* 0x2F220 - Battery Parameter list: type, capacity (not for the BMS battery types 0..5),
  * discharge depth, brand (type 1 only), Save */
@@ -458,10 +442,6 @@ void Menu_BatteryParamList(void)
 
 #define C5A8 ((const char *(*)[10])g_txtBatLowVProt)   /* rows: Low(V)Protection, Min Discharge(V), Empty, Full, Brand */
 extern const char *g_txtForceCharge[][10];  /* 0x2007CD00 ForceCharge Enable / Time */
-extern void Menu_BatDischargeDepth(void), Menu_BatMaxChargeA(void), Menu_BatOverVProt(void);
-extern void Menu_BatMaxChargeV(void), Menu_BatMaxDischargeA(void), Menu_BatLowVProt(void);
-extern void Menu_BatMinDischargeV(void), Menu_BatEmptyV(void), Menu_BatFullV(void), Menu_BatCapacity(void);
-extern void Menu_ForceChargeEn(void), Menu_ForceChargeTime(void), TextList_UpDownPage(void);
 
 /* 0x2ED84 - Battery Parameter list with the user-defined battery items (capacity, voltages,
  * currents; only for the types that need them) and ForceCharge for lead-acid / AZZURRO */
@@ -534,7 +514,6 @@ void maybe_Menu_BatteryParamListFull(void)
 }
 
 extern const char *g_batNamesTrina[][2], *g_batNamesAzzurro[][2], *g_batNamesDefault[][2];   /* 0x2007C440 0x2007C3D0 0x2007C408 battery names (en, 2nd language) */
-extern void TextList_UpDown(void), BatteryParam_Back(void);   /* 0x2A524 */
 #define LANG2 (g_language > 1 ? 1 : g_language)
 
 /* 0x29FCC - Battery Type list: the brands of the OEM variant (Trina: 4, AZZURRO: 6, others: 7),

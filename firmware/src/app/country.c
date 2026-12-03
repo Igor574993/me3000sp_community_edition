@@ -2,6 +2,13 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/lcd.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8 uint8_t
 
@@ -9,11 +16,6 @@ extern u8 g_countryCode, g_wizardStep;   /* 0x2007C247 */
 extern const struct { void (*fn)(void); const char *name[11]; } k_wizardSteps[];   /* setup wizard steps */
 extern const struct { int code; const char *name; } k_countries[];   /* 0x637BC */
 extern const char *g_txtInvalidCountry[];   /* 0x2007D868 */
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_TextCentered(u8 row, const char *s);
-extern void CountryCode_Save(void), likely_SetupWizard_Next(void);
-extern void Wizard_DateStep(void), Country_ListOk(void), Country_ListDown(void), Country_ListUp(void);   /* 0x2E994 */
 
 /* 0x2E5A0 - country list (0..0x81) */
 void Menu_CountryList(void)
@@ -123,10 +125,6 @@ extern struct { uint16_t h[0x22]; } g_batteryTypeSetting;
 extern const char *g_txtSysInit[][10];
 extern u8 g_wizardDone;   /* 0x2007C0F8 */
 extern void MemCopy(void *dst, const void *src, uint16_t n);
-extern u8 BatSet_SendToDsp(void);
-extern void Msg_SetOk(void), Msg_SetDisabled(void), CountryValid_Save(void), Ee_Save33(void);
-extern void SoftDelay(uint16_t n);
-extern void Wizard_Finish(void);   /* 0x2E954 */
 
 /* 0x52DB4 - setup wizard: next step (k_wizardSteps[n].fn; 13 steps, 3 for battery types 0..5);
  * after the last one show "Wait...", take the battery settings and send them (3 tries) */
@@ -172,7 +170,6 @@ void likely_SetupWizard_Next(void)
 
 extern u8 g_oemTrina;
 extern const char *g_batNamesTrina[][2], *g_batNamesAzzurro[][2], *g_batNamesDefault[][2];   /* 0x2007C440 0x2007C3D0 0x2007C408 battery names (en, 2nd language) */
-extern void Wizard_CountryStep(void), Bat_ApplySettings(void), maybe_Wizard_BatteryTypeUp(void), maybe_Wizard_BatteryTypeDown(void);   /* 0x2D560 */
 
 /* 0x2DFD4 - setup wizard: battery type list (Trina / SN 0x5A / standard name tables) */
 void maybe_Wizard_BatteryType(void)
@@ -302,7 +299,6 @@ void maybe_Wizard_BatteryTypeUp(void)
 	WIZ_BAT_DRAW();
 }
 
-extern void LogicIf_Default(void), Menu_BackToSettings2(void), Wizard_CountryStep(void), Msg_SetOk(void);   /* 0x2D560 0x338B8 */
 
 #define COUNTRY_LOCKED(c) ((c) >= 0x82 || (c) == 0x22 || (c) == 0x23 || (c) == 0x24 || (c) == 0x25 \
 	|| (c) == 0x26 || (c) == 0x28 || (c) == 0x29 || (c) == 0x2A || (c) == 0x2C || (c) == 0x2E \

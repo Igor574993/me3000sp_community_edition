@@ -1,5 +1,7 @@
 /* Sofar application code: UART2 receive flush (ring buffer layout as in uart2.c). */
 #include <stdint.h>
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
 
 typedef struct
 {

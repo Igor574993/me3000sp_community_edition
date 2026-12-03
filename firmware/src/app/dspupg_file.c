@@ -6,6 +6,9 @@
  * 8 = record not acknowledged (4 tries). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/dsplink.h"
+#include "me3k/lcd.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -15,16 +18,8 @@ typedef struct { u8 b[0xC]; u32 fsize; u8 rest[0x218]; } FIL_t;   /* FatFs FIL (
 extern int f_open(FIL_t *fp, const char *path, u8 mode);
 extern int f_close(FIL_t *fp);
 extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
-extern void MemCopy16(void *dst, const void *src, u16 n);
-extern u16 ByteSum(const u8 *p, u16 n);
 extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
-extern u8 DspUpg_RxAnswer(void);
-extern void SoftDelay(u16 n);
 extern void WDT_Feed(void);
-extern int MemAllEqual(const u8 *p, u16 n, u8 v);
-extern void HexCharsToNibbles(u8 i, u8 n);
-extern void HexPairs_ToBytes(u8 dst, u8 src, u8 n);
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
 extern u8 g_dspUpgRx[];
 extern u8 k_dspUpgEof[];
 extern const char *g_txtUpdatingDsp2[10];     /* 0x2007D908 "Updating DSP2..." */

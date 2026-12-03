@@ -2,6 +2,7 @@
  * 0x351 with the current direction from the 0x35C permission flags, SOC/SOH 0x355, voltage /
  * current 0x356, name 0x35E, temperature 0x370; 0x371/0x373/0x380/0x381/0x71C ignored). */
 #include <stdint.h>
+#include "me3k/battery.h"
 
 typedef struct
 {
@@ -84,7 +85,6 @@ extern uint8_t       g_bmsCapChangePending, g_batTypeChangeReq, g_unk_10000401, 
 extern uint16_t      g_batTypeRequested;   /* 0x10000408 */
 extern uint8_t       g_pylonNameSeen, g_batUpgradeAvail, g_bmsCommLost;
 extern char          g_bmsMfrName[9];
-extern void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg);
 
 void BmsCan_RxType5(BmsCanMsg_t m)
 {

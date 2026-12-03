@@ -3,6 +3,13 @@
  * Several save the default with the wrong save function (firmware slips, kept as found). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/lcd.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -33,14 +40,7 @@ extern Passive_t g_passive;
 extern const char *g_txtSysInit[];       /* 0x2007E088 " System Initializing... " */
 extern u8 g_language;
 
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
-extern void Ee_Save2A(void), EnergyCalib_Save(void), ForceChargeEn_Save(void), Ee_Save2E(void);
-extern void ModbusAddr_Save(void), PfTime_Save(void), CtpvScale_Save(void), Bms34_Save(void);
-extern void Rs485Cfg_Save(void), Ee_Save33(void), PeakShave_Save(void), Ee_Save130A(void);
-extern void Ee_Save13A0(void), Ee_Save2B(void), Language_Save(void);
 
-void Ee16_Save(void);
 
 EE_DEFAULT(Ee_Default2A, g_sofarFc44Value, 10, Ee_Save2A)
 

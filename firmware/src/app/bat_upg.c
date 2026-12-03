@@ -3,6 +3,11 @@
  * 1 no file, 2 bad name, 3 open, 4 stat, 5 empty, 6 start refused, 7 / 8 finish refused. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/lcd.h"
+#include "me3k/util.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp, uint8_t tmo, uint8_t rounds));   /* defined returning int, tmo uint32_t; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -26,13 +31,8 @@ extern int f_close(FIL_t *fp);
 extern int memcmp(const void *a, const void *b, unsigned int n);
 extern void MemCopy(void *dst, const void *src, unsigned int n);
 extern int __2sprintf(char *buf, const char *fmt, ...);
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
-extern void SoftDelay(u16 n);
 extern void OSTimeDly(u16 ticks);
-extern u8 BatUpg_Start(void);
 extern void likely_BatUpg_SendBlock(FIL_t *fp);
-extern u8 BatUpg_ResendMissing(FIL_t *fp, u8 a, u8 b);
-extern u8 BatUpg_SendCmd7FF(u8 a, u16 b, u8 c);
 
 extern FILINFO_t g_bmsFileInfo;          /* 0x10005CD8 file found by f_findfirst */
 extern struct { u16 unk0; u16 blocks; u16 block; u8 b6[0x84A - 6]; u8 verCheck; u8 modules; } g_batUpgState;   /* 0x10005474 */
@@ -101,7 +101,7 @@ u8 BatUpg_FlashApp(void)
 		}
 		SoftDelay(400);
 	}
-	r = BatUpg_ResendMissing(&fil, 0x20, 10);
+	r = BatUpg_ResendMissing_u8(&fil, 0x20, 10);
 	if (r) {
 		r = 7;
 		goto fail;
@@ -124,7 +124,6 @@ extern u8 g_bmsUpdateRunning;   /* 0x1000041F */
 extern u8 g_bmsFileVersion[4];              /* 0x2007C36E version of the found APP file: [0] letter, [1..3] BCD */
 typedef struct { u8 b[0x5B]; u8 ver[4]; u8 rest[100 - 0x5F]; } BatModule_t;
 extern BatModule_t g_batModules[];      /* 0x2007F5C8 per battery module, 100 bytes */
-extern u8 BcdToBin2(u8 bcd);
 
 /* 0x1AC38 - core image, then check that every module reports the version of the APP file */
 u8 BatUpg_FlashCore(void)
@@ -186,7 +185,7 @@ u8 BatUpg_FlashCore(void)
 		}
 		SoftDelay(400);
 	}
-	r = BatUpg_ResendMissing(&fil, 0x20, 10);
+	r = BatUpg_ResendMissing_u8(&fil, 0x20, 10);
 	if (r) {
 		r = 7;
 		goto fail;

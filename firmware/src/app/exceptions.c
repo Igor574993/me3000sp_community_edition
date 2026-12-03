@@ -1,8 +1,8 @@
 /* Cortex-M3 exception handlers (Sofar's own, the vector table at 0x18000 points here): the
  * faults loop forever; NMI_Handler is also the default for every unused interrupt. */
 #include <stdint.h>
+#include "me3k/system.h"
 
-extern __declspec(noreturn) void Sys_Reset(int code);   /* 0x4CFF4 */
 
 /* 0x53C20 */
 void NMI_Handler(void)

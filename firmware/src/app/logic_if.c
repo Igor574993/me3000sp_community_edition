@@ -4,6 +4,7 @@
  * (both limits), country 0 a 4-step table on likely_g_logicIfExportPct, a group of European countries only
  * DRM0-style 3 %, every other country clears both limits and g_logicIfState. */
 #include <stdint.h>
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u32 uint32_t

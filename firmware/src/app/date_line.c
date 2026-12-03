@@ -1,9 +1,10 @@
 /* 0x1E490: "20YY-MM-DD        hh:mm:ss" from the BCD clock g_clockBcd on text row 8. */
 #include <stdint.h>
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx);
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 BCD {sec, min, hour, wday, mday, mon, year} */
 
 void Home_DrawDateLine(void)

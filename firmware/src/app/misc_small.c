@@ -1,15 +1,21 @@
 /* Small helpers (various places). */
 #include <stdint.h>
+#include "me3k/battery.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern void Rtc_WriteRegs(void *p, u8 v, u16 n);
-extern u8 EnergyMode_0(void);
-extern void EnergyMode_PassiveApply(void);
-extern u8 Bcd_AnyInvalid(u8 *p, u8 n);
 
 /* 0x42E74 - write the BCD clock g_clockBcd to the RTC (registers 0..6) */
 void Rtc_WriteClock(void)
@@ -34,8 +40,9 @@ u8 likely_Rec_CheckBad(u8 *p)
 }
 
 /* 0x57ACA - sum of n 32-bit words */
-u32 SumWords(const u32 *p, int8_t n)
+u32 SumWords(const void *words, int8_t n)
 {
+	const u32 *p = words;
 	u32 s = 0;
 	while (n--)
 		s += *p++;
@@ -62,7 +69,6 @@ u32 PowU32(u32 b, u8 n)
 typedef struct { char s[36]; } BatTypeText_t;
 extern const BatTypeText_t k_batTypes[];   /* 0x62E8C */
 extern struct { u16 type; char name[18]; } g_batteryTypeSetting;
-extern void MemCopyHalf(char *dst, const char *src, u16 n);
 
 /* 0x3D318 - copy the name text of the selected battery type */
 void BatType_CopyName(void)
@@ -71,8 +77,6 @@ void BatType_CopyName(void)
 }
 
 extern struct { u8 sum; u8 b[16]; } g_eventLogState;   /* 0x10001684 */
-extern u8 ByteSum_Plus1(u8 *p, u8 n);
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 
 /* 0x3A4C8 - checksum of the 16 bytes after g_eventLogState, saved at EEPROM 0x1000 */
 void EeRec1684_Save(void)
@@ -82,12 +86,6 @@ void EeRec1684_Save(void)
 }
 
 extern u32 likely_g_energyYearly[20];
-extern void BatUpg_SetStatus(u32 v);   /* 0x51058 */
-extern u8 BatUpg_SendStart(u16 a, u8 b);
-extern u8 Uart3_GetByte(u8 *b);
-extern u8 DspParam_Write(u8 id, u8 *buf);
-extern u16 EeRec10C3_Addr(u16 addr);   /* 0x1B85C */
-extern void Eeprom_Read(void *dst, u16 addr, u16 len);
 
 /* 0x427D4 - new year: shift the yearly values up by one */
 void likely_Energy_ShiftYears(void)
@@ -99,7 +97,7 @@ void likely_Energy_ShiftYears(void)
 }
 
 /* 0x50D38 */
-u8 BatUpg_Begin(void)
+int BatUpg_Begin(void)
 {
 	u8 r = 1;
 	BatUpg_SetStatus(0);
@@ -147,19 +145,10 @@ void EeRec10C3_Read(u8 idx, u8 *dst)
 }
 
 extern struct { u8 b[8]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
-extern void maybe_Rtc_WriteCtrl89(void), maybe_Rtc_WriteSignature(void);   /* 0x24EE8 0x24E88 */
 extern u8 g_productSN[], g_versionEe16[4];   /* 0x2007C102 */
-extern void MemCopy16(u8 *dst, const u8 *src, u16 len);
-extern void ProductSN_Save(void), Ee16_Save(void);   /* 0x256C0 0x4B130 */
 extern u8 g_hexText[], g_dspUpgPacket[];   /* 0x100053EE 0x100053BC */
-extern u8 Uart0_GetByte(u8 *p);
 extern void Uart0_Send(void *uart, u8 *buf, u32 n);
-extern void Rtc_SetTime(u8 *clk);
 extern u8 likely_g_lastDateStamp[7];   /* 0x2007C0B4 */
-extern u8 BcdTime_Invalid(u8 *t);
-extern void Ee57_Default(void);
-extern void I2cRtc_Restart(void), I2cRtc_Stop(void);
-extern u8 I2cRtc_WriteByte(u8 b);
 extern u8 g_countryValid;
 
 /* 0x3D2E4 - select battery type t (< 7) and copy its name */

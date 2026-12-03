@@ -6,12 +6,12 @@
  * is 'unsigned int' (crc >> 8 is LSR, not ASR). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/util.h"
 
-extern uint8_t Modbus_CrcMismatch(uint8_t *buf, uint8_t len);
-extern uint16_t Modbus_CRC16(uint8_t *puchMsg, uint8_t usDataLen);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t flag);
-extern uint8_t CE_PassiveReasonBits(void);   /* passive_ctrl.c: reason bits 4..6 */
 
 extern uint8_t g_oemTrina;      /* 1 = echo requests instead of answering */
 extern uint8_t g_invStatus[];    /* 0x100014D6 status block; byte [0x42] >> 4 is returned in replies */
@@ -103,8 +103,6 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 extern struct { uint8_t b0_0 : 6; uint8_t clrAll : 1; uint8_t clrToday : 1; uint8_t b1_3[3]; struct { uint8_t clrProd : 1; uint8_t clrEvents : 1; uint8_t f2 : 6; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern struct { uint8_t b0; struct { uint8_t f0 : 3; uint8_t f3 : 1; uint8_t f4 : 4; } b1; } g_sysFlags;
 extern uint32_t likely_g_pvEnergyTotal, likely_g_pvEnergyTotalBase, g_energyTotalB, g_energyTotalBBase, g_energyTotalC, g_energyTotalCBase;   /* 0x2007C114 0x2007C138 0x2007C11C 0x2007C13C 0x2007C124 0x2007C140 */
-extern int ILink_Req50Locked(void);   /* 0x237B8 */
-extern void ILink_Exchange(void), likely_PvEnergyTotalBase_Save(void), EnergyTotalBBase_Save(void), EnergyTotalCBase_Save(void);   /* 0x3EDFC 0x5000C 0x4FEEC 0x4FF7C */
 
 /* 0x3491C - command: set g_stateFlags.b4 bit 1, echo the request */
 uint8_t Sofar_Fn34_Handler(uint8_t *req, uint8_t *resp)
@@ -167,7 +165,6 @@ uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp)
 	return n;
 }
 
-extern int ILink_Req40Locked(void);   /* 0x2400C */
 
 /* 0x35EC8 - command ILink_Req40Locked, echo on success */
 uint8_t Sofar_Fn32_Handler(uint8_t *req, uint8_t *resp)

@@ -6,6 +6,13 @@
  * Returns 0 = ok, 1 = link off, busy, timeout or bad frame. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/clock.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -59,12 +66,6 @@ extern u16 g_bmsChgLimitActive, g_bmsDischgLimitActive;
 extern u8 g_ilinkTx[], g_ilinkRx[];
 extern u16 g_mbInfoRegs[];
 extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock (BCD) */
-#ifndef __CC_ARM
-extern void CE_Prot_Clamp(void);
-extern void CE_NoteDischargeZero(void);
-extern int CE_InEps(void);
-extern u8 CE_EpsModeForDsp(u8 mode);
-#endif
 extern u8 g_ilinkSetIdx;                 /* 0x2007C1ED which of the three value sets goes out next */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW, g_dspPowerOffsetW, g_ctpvScale, g_epsChangeoverTime;   /* 0x2007C1E2 0x2007C1E4 0x2007C1E6 */
 extern u8 likely_g_logicIfImportPct, likely_g_logicIfExportPct, g_epsMode, g_dspCmdMode, g_logicIfState, g_meterCtrl;   /* 0x2007C06A 0x2007C069 0x2007C1E0 0x2007C067 */
@@ -85,19 +86,8 @@ typedef struct { volatile u32 FIODIR; u32 r0[3]; volatile u32 FIOMASK, FIOPIN, F
 #define GPIO2 ((GPIO_T *)0x2009C040)
 #define UART1 ((void *)0x40010000)
 
-extern void Uart1_FlushRx(void);   /* 0x42AB4 */
-extern u8 Bcd_DaysInMonth(u8 year, u8 month);
-extern u8 BcdToBin(u8 b);
-extern u16 ByteSum(const u8 *p, u16 n);
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 extern int Uart1_Read(void *uart, u8 *buf, u8 n);   /* 0x4E8E4 */
-extern void MemCopy16(void *dst, const void *src, u16 n);
-extern void RunClock_Load(void), RtcChip_Read(void), likely_Energy_LoadHourly(void), likely_PvEnergyTotal_Load(void);   /* 0x40234 */
-extern void likely_PvEnergyTotalBase_Load(void), Ee19B_Load(void), EnergyTotalBBase_Load(void), EnergyTotalC_Load(void), EnergyTotalCBase_Load(void);   /* 0x4027C 0x3D764 0x3DDA4 0x3DDEC */
-extern void likely_PvEnergyTotalBase_Save(void), EnergyDate_SetToday(void), Energy_ClearToday(void), EnergyTotalBBase_Save(void), EnergyTotalCBase_Save(void);   /* 0x5000C 0x1C594 0x1C5BC 0x4FEEC 0x4FF7C */
-extern void likely_PvEnergyTotal_Save(void), Ee19B_Save(void), EnergyTotalC_Save(void), Energy_ClearMonth(void), EeRing_StepBack(void);   /* 0x4FFC4 0x4FF34 0x1C444 */
-extern void likely_Energy_ShiftYears(void), Energy_ClearYear(void), maybe_PvEnergyTodaySaved_Load(void), likely_Energy_LoadDaily(void);   /* 0x1C52C 0x402C4 */
-extern void likely_Energy_LoadMonthly(void);
 
 #define PUT16(k, v) d[k] = (v) >> 8; d[k + 1] = (v)
 

@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8 uint8_t
 
@@ -10,11 +13,6 @@ extern u8 g_accessLevel;
 extern const char *g_txtMainMenu[][10];
 extern const char *g_txtSysInfo[][10];   /* 0x2007D430 [3] "Hardware Version", [11], [12], [13] "Software Version" */
 extern u8 g_versionDigits[8];               /* 0x2007C108 two version numbers as ASCII digits */
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
-extern void MemZero(void *p, unsigned n);
-extern void Info_DrawFwVersion(char *s), Info_DrawVersion16(char *s);   /* 0x2171C */
-extern void Info_LabelValue(const char *label, const char *value, u8 col, u8 row);   /* 0x1D1DC */
-extern void Menu_SystemInfoPages(void);   /* 0x26CB0 */
 
 /* 0x26B60 - System Information: serial, software versions, hardware version */
 void SystemInfo_Draw(void)

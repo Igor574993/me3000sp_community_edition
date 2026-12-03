@@ -3,6 +3,9 @@
  * values, other pages the CT powers */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
@@ -11,20 +14,7 @@ extern struct { u8 b0, b1; struct { u8 f0 : 1; u8 inMenu : 1; u8 f2 : 6; } b2; }
 extern volatile u8 g_menuSel;
 extern struct { uint16_t state; u8 b2[0x16]; int16_t x18; u8 b1a[0x36]; int16_t x50; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_uart0ActivityTimer, g_rs485ActivityTimer, g_msgRow, g_homeSel;   /* 0x2007C04D 0x2007C188 0x2007C189 0x2007C213 */
-extern void Info_DrawLevelIcon(void), Home_DrawStatus(void), Info_DrawKwAbsF18(void), Info_DrawF5c(void);
-extern void Info_DrawKwAbsF5a(void), Info_DrawKwPosF5e(void), Home_DrawDateLine(void);   /* 0x1E490 */
-extern void Info_DrawPctLine(void), Info_DrawPctF1e(void), Info_DrawF20(void), Info_DrawHzF1c(void);
-extern void Info_DrawPctSel1(void), Info_DrawF50Pos(void), Info_DrawF50Neg(void), Info_DrawSoc(void);
-extern void LCD_PctLine(void), Info_DrawTempF36(void), Info_DrawCtPowers(void);
-extern void Status_DrawIcons(u8 a, u8 b);
-extern void LCD_Icon640CE(u8 x, u8 y, u8 on), LCD_Icon640D5(u8 x, u8 y, u8 on);
-extern void LCD_Icon63F86(u8 x, u8 y), LCD_Icon63E33(u8 x, u8 y), LCD_Icon640F4(u8 x, u8 y);
-extern void LCD_Icon6416C(u8 x, u8 y), LCD_Bar56(u8 x, u8 y);
 
-#ifndef __CC_ARM
-extern void CE_Home_DrawCell(void);
-extern int CE_Home_DrawPage(void);
-#endif
 void Home_Draw(void)
 {
 	if (!g_stateFlags.b2.shown)

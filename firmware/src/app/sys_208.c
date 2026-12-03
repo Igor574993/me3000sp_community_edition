@@ -2,6 +2,11 @@
  * g_activeEventCodes[0..count-1] (1..0xA9) into g_activeEventRecs, count = maybe_g_activeEvents[1];
  * the table is searched in the order given by EventRec_Offset(0..99). Under g_mtx3. */
 #include <stdint.h>
+#include "me3k/events.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(uint8_t, EventRec_Offset_u8, EventRec_Offset, (uint8_t x));   /* defined returning int; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -10,8 +15,6 @@ typedef struct os_event OS_EVENT;
 extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern OS_EVENT *g_mtx3;
-extern u8 EventRec_Offset(u8 i);   /* 0x1B8B4 */
-extern void MemCopy16(u8 *dst, const u8 *src, u16 len);
 extern u8 g_activeEventCodes[];   /* 0x1000147C */
 extern u8 g_eventRecs[];   /* 0x10000FCC */
 extern u8 g_activeEventRecs[];   /* 0x100012EC */
@@ -29,7 +32,7 @@ void ActiveEvents_Collect(void)
 	for (i = 0; i < maybe_g_activeEvents[1]; i++) {
 		if (g_activeEventCodes[i] > 0 && g_activeEventCodes[i] < 0xAA) {
 			for (j = 0; j < 100; j++) {
-				idx = EventRec_Offset(j);
+				idx = EventRec_Offset_u8(j);
 				if (g_eventRecs[idx] == g_activeEventCodes[i]) {
 					MemCopy16(&g_activeEventRecs[n * 8], &g_eventRecs[idx], 8);
 					n++;

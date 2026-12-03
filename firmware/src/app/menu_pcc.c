@@ -1,6 +1,9 @@
 /* PCC Limit Scheme Config editor screens (0x3216C..0x324FF, partly). */
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/energy.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 
@@ -13,11 +16,6 @@ extern PccView_t g_pccCfg;
 extern u8 g_language;
 extern const char *g_txtPccExport[], *g_txtPccImport[], *g_txtPccLimitTime[], *g_txtPccProtectTime[];
 
-extern u8   LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern int  NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit);
-extern void NumEdit_Back(void), NumEdit_Ok(void), NumEdit_UpDown(void);
-extern void Pcc_ApplyExportLimit(void), Pcc_ApplyImportLimit(void);
-extern void Pcc_ApplyLimitTime(void), Pcc_ApplyProtectTime(void);
 
 /* numeric editor screen: push nav state, install the editor keys, draw the title and the value */
 #define PCC_EDIT_SCREEN(name, fn_, unit_, hi, field, title) \
@@ -60,12 +58,6 @@ typedef struct {
 
 extern const char *g_optLimitBit[][2], *g_optLockEnable[][2], *g_optDeviceType[][2], *g_optResetFlag[][2];
 extern const char *g_txtPccLimitBit[], *g_txtPccLockEnable[], *g_txtPccDeviceType[], *g_txtPccResetFlag[];
-extern int  NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options);
-extern void NumEdit_OkOption(void), NumEdit_UpDownOption(void), Menu_Back(void);
-extern void Pcc_ApplyLimitBit(void), Pcc_ApplyLockEnable(void), Pcc_ApplyDeviceType(void);
-extern void Pcc_ApplyResetFlag(void);
-void Menu_PccLimitBit(void), Menu_PccDeviceType(void), Menu_PccExportLimit(void), Menu_PccImportLimit(void);
-void Menu_PccLimitTime(void), Menu_PccProtectTime(void), Menu_PccLockEnable(void), Menu_PccResetFlag(void);
 
 /* on/off option screen */
 #define PCC_OPTION_SCREEN(name, fn_, opts, valexpr, title) \
@@ -100,7 +92,6 @@ PCC_OPTION_SCREEN(Menu_PccResetFlag, Pcc_ApplyResetFlag, g_optResetFlag, (g_pcc.
 
 typedef struct { u8 b[9]; u8 lockClearReq; } PccClearView_t;
 extern const char *g_optLockFlagClear[][2], *g_txtPccLockFlagClear[];
-extern void Pcc_ApplyLockFlagClear(void);
 
 /* Lock flag bit cleared (the caller pushed the navigation state) */
 void Menu_PccLockFlagClear(void)
@@ -128,9 +119,6 @@ void Menu_PccLockFlagClear(void)
 /* ---- Menu_Pcc (0x31BC0): "PCC Limit Scheme Config" list ---- */
 extern const char *g_txtPccItemsA[][10];   /* = g_txtPccLimitBit: 7 tables */
 extern const char *g_txtPccItemsB[][10];   /* = g_txtPccResetFlag: 3 tables */
-extern void Menu_OpenSub(void), Menu_PccStatus(void), TextList_UpDownClear(void);
-extern void Menu_DrawLine(u8 n, u8 row, const char *text, u8 sel);
-void Menu_Pcc(void);
 
 void Menu_Pcc(void)
 {
@@ -209,7 +197,6 @@ void maybe_MenuList_UpDown(void)
 }
 
 extern const char *g_txtLanguages[];   /* 0x2007E128 language names */
-extern void Language_Back(void), Language_Ok(void), LanguageList_UpDown(void);   /* 0x33A0C */
 
 /* 0x338E8 - language list (10 entries, the current one selected) */
 void Menu_Language(void)
@@ -233,7 +220,6 @@ void Menu_Language(void)
 		Menu_DrawLine(k + 1, row, g_txtLanguages[k], g_menuSel == k ? 1 : 0);
 }
 
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
 extern int sprintf(char *s, const char *fmt, ...);
 #define PCC_B(i) (((u8 *)&g_pccCfg)[i])
 

@@ -1,11 +1,15 @@
 /* Setting save functions (0x49800..0x4ADFF, partly): every setting is written to its EEPROM slot
  * A and to the mirror A + 0x4000. docs\eeprom.md / docs\eeprom_map.md list the slots. */
 #include <stdint.h>
+#include "me3k/battery.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 
 /* plain copy */
 #define EE_SAVE(name, var, addr, len) \
@@ -134,7 +138,6 @@ void name(void) \
 	} \
 }
 
-extern int Eeprom_Read(void *dst, u16 addr, u16 len);
 
 #define INIT_FFFF = { 0xFF, 0xFF }
 EE_SAVE16_IFCHANGED(BatType_Save, g_bms.type, 0x31, INIT_FFFF)

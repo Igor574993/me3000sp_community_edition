@@ -2,15 +2,18 @@
  * reply buffer and returns the reply length (0 = no reply). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8 uint8_t
 
-extern u8 Modbus_CrcMismatch(u8 *buf, u8 len);
-extern void MemCopy16(u8 *dst, u8 *src, uint16_t len);
 extern struct { u8 b0; struct { u8 f0 : 4; u8 addrChanged : 1; u8 f5 : 3; } b1; } g_sysFlags;
 extern u8 g_modbusAddr, g_sofarFc44Value, g_fc38Len;   /* 0x2007C0EB 0x2007C0A4 */
 extern u8 g_fc38Data[];   /* 0x10000E48 */
-extern void ModbusAddr_Save(void), Ee_Save2A(void), EeB00_Save(void);
 
 /* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_fc38Data, save, echo */
 u8 Sofar_Fn38_Handler(u8 *req, u8 *resp)
@@ -65,7 +68,6 @@ u8 Sofar_Fn44_Handler(u8 *req, u8 *resp)
 
 extern u8 g_epsMode, g_language, g_sofarFc46Value;   /* 0x2007C0EC */
 extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
-extern void EpsMode_Save(void), Language_Save(void), Ee_Save2B(void), Ee_Save2E(void);
 
 /* 0x36914 - FC 0x41: EPS mode, [6..7] = 0x0055 enables, anything else disables (0xAA); echo 10 */
 u8 Sofar_Fn41_Handler(u8 *req, u8 *resp)
@@ -131,10 +133,6 @@ u8 Sofar_Fn47_Handler(u8 *req, u8 *resp)
 }
 
 extern u8 g_sofarFc36Value;   /* 0x2007C0A3 */
-extern uint16_t Modbus_CRC16(u8 *buf, u8 len);
-extern void Ee_Save27(void);
-extern void MemFill(void *p, u8 v, uint16_t n);
-extern u8 ILink_Req80Locked(u8 *data), ILink_Req81Locked(u8 *data), ILink_Req82Locked(u8 *data), ILink_Req83Locked(u8 *data);   /* 0x236FC 0x23B44 0x23F50 0x23C00 */
 
 /* 0x37128 - FC 0x36: g_sofarFc36Value (EEPROM 0x27) = [5], echo */
 u8 Sofar_Fn36_Handler(u8 *req, u8 *resp)
@@ -226,8 +224,6 @@ u8 Sofar_Fn35_Handler(u8 *req, u8 *resp)
 	return n;
 }
 
-extern void Sofar_Fn21_Data(u8 *data);
-extern u8 ILink_WriteParam3ALocked(u8 *data);   /* 0x24184 */
 
 /* 0x504E0 - FC 0x21: write registers 0x2000..0x200F (data handed to Sofar_Fn21_Data), echo */
 u8 Sofar_Fn21_Handler(u8 *req, u8 *resp)
@@ -288,7 +284,6 @@ u8 Sofar_Fn07_Handler(u8 *req, u8 *resp)
 	return len;
 }
 
-extern u8 likely_Energy_SetHourly(u8 *d), likely_Energy_SetDaily(u8 *d), likely_Energy_SetMonthly(u8 *d), likely_Energy_SetTotal(u8 *d), likely_Energy_SetYearly(u8 *d);
 
 /* 0x50412 - FC 0x51: write one of the settings blocks 0x6000..0x6004, echo */
 u8 Sofar_Fn51_Handler(u8 *req, u8 *resp)
@@ -318,7 +313,6 @@ u8 Sofar_Fn51_Handler(u8 *req, u8 *resp)
 }
 
 extern u8 g_productSN[], g_countryCode;
-extern void CountryCode_Save(void), LogicIf_Default(void);
 
 /* 0x3684C - FC 0x40: set the country code [5] (some codes are refused; codes 1/15/23/32 and
  * 50..99 become 0x83 unless the serial number starts with 'Z'); echo 8 */
@@ -354,7 +348,6 @@ u8 Sofar_Fn40_Handler(u8 *req, u8 *resp)
 }
 
 
-extern u8 Log_ReadDayFile(u8 *q, u8 *out), Log_ReadMonthFile(u8 *q, u8 *out), Log_ReadYearFile(u8 *q, u8 *out);
 
 /* 0x419EC - FC 0x60: read a record from the SD card logs: register 0x7000 / 0x7002 (48 bytes)
  * or 0x7001 (62 bytes); 1 from the reader = not found, no reply */

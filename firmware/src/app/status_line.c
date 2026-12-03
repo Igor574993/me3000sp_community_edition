@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8 uint8_t
 
@@ -13,12 +17,7 @@ extern u8 g_language;
 extern u8 g_bcdScratch[2], g_rtcReadBuf[2];   /* 0x10000E28 0x10000E38 */
 extern u8 g_dspParam39;   /* 0x2007C18C */
 extern const char *g_txtStatusMsgs[][10], *g_txtEps[][10];   /* 0x2007DFC0 0x2007DB38 */
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
-extern void BinToBcd16(u8 *dst, u8 *v);
 
-#ifndef __CC_ARM
-extern int CE_Home_StatusText(void), CE_Row1InUse(void);
-#endif
 void Home_DrawStatus(void)
 {
 	char buf[32];

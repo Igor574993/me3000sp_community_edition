@@ -4,6 +4,9 @@
  * written back to both copies */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -13,9 +16,6 @@ extern TimingCfg_t g_timingCfg[6];
 extern struct { union { u16 val; u8 lo; } u; u16 pad; } g_forceChargeTimeEe[2];   /* 0x2007C26E ForceCharge start / end */
 extern u8 g_storageMode;
 extern union { u8 b[36]; u16 h[18]; } g_touSchedule[4];
-extern u8 Eeprom_Read(void *dst, u16 addr, u16 len);
-extern int Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void StorageMode_SaveIfChanged(void);   /* 0x49B0C */
 
 #define TCFG_SAVE(i) \
 	Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2); \

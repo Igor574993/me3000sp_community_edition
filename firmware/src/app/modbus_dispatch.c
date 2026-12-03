@@ -4,6 +4,7 @@
  * swallowed without a reply (g_modbusNoReply = 1). */
 #include <stdint.h>
 #include <string.h>
+#include "me3k/modbus.h"
 
 #define u8  uint8_t
 
@@ -12,34 +13,6 @@ typedef u8 (*Handler)(u8 *rx, u8 *tx);
 extern u8 g_modbusNoReply;
 extern struct { u8 unk00, mode; uint16_t powerW; int16_t autoOffsetW; u8 remoteAlive; } g_passive;
 
-extern u8 Modbus_Fn10_Handler(u8 *rx, u8 *tx);
-extern u8 Modbus_Fn02_Handler(u8 *rx);
-extern u8 Modbus_Fn03_ReadRegs(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn21_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn50_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn51_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn60_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn30_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn33_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn34_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn35_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn36_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn37_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn38_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn39_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn40_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn41_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn42_PassiveCmd(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn43_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn44_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn45_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn46_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn47_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn48_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn49_Heartbeat(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn61_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn62_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn63_Handler(u8 *rx, u8 *tx);
 
 u8 Modbus_SlaveDispatch(u8 *rx, u8 *tx)
 {
@@ -89,12 +62,6 @@ u8 Modbus_SlaveDispatch(u8 *rx, u8 *tx)
 }
 
 
-extern u8 Sofar_Fn01_Handler(u8 *rx);
-extern u8 Modbus_Fn04_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn13_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn07_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn31_Handler(u8 *rx, u8 *tx);
-extern u8 Sofar_Fn32_Handler(u8 *rx, u8 *tx);
 
 /* 0x1CB98 - the second port's dispatcher (Task09 / Uart0_HandleFrame): no g_modbusNoReply, no
  * remote-alive marking; unknown function codes return 0 */

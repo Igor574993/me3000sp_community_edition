@@ -6,6 +6,9 @@
 #define ME3K_SPIN()   /* empty delay loop body (armcc -O0 keeps the loop; gcc\compat.h makes it a barrier) */
 #endif
 #include <stdint.h>
+#include "me3k/dsplink.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -20,15 +23,10 @@
 #define DLY_1S 1000
 #define MAXRETRANS 10
 
-extern u8 Xm_InByte(u32 n, u8 *p);
-extern void Xm_FlushInput(void);
-extern void Xm_OutByte(u8 c);
-extern int FrameCheck(int crc, const u8 *buf, int sz);
-extern u8 DspUpg_SendHex(const u8 *data, u32 len, u8 mode);
 extern void WDT_Feed(void);
 extern u8 g_xmodemBuf[1030];
 
-int xmodemReceive(void)
+int xmodemReceive(u8 *buf, int n)   /* buf, n: unused, the packets go to DspUpg_SendHex (the caller passes them) */
 {
 	u8 c;
 	u8 *p;

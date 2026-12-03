@@ -1,13 +1,16 @@
 /* u32 counters saved little-endian in EEPROM (two copies): save / load pairs. The other copies of
  * these two functions are added by tools/clonegen.py. */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern int Eeprom_Read(void *dst, u16 addr, u16 len);
 extern u32 g_energyTotalB, likely_g_pvEnergyTotal;   /* 0x2007C11C 0x2007C114 */
 
 /* 0x4FEA4 - save g_energyTotalB to EEPROM 0x19B */
@@ -186,7 +189,6 @@ void RunTime69_Load(void)
 	g_runTime69.f0 = 0;
 }
 
-extern u16 YearRec_Addr(u16 v);   /* 0x1B8D4 */
 
 /* 0x4ABF0 - save 4 bytes at the record address for 0x13F (both copies) */
 void EeRec13F_Save(const u8 *p)

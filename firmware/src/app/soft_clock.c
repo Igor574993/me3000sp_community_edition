@@ -2,6 +2,10 @@
  * clock (g_clockBcd) counts seconds, minutes, hours and the weekday; b1 bits flag what
  * rolled over (for the tasks), the day roll-over also restarts the daily energy counters. */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/energy.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -17,9 +21,7 @@ extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern struct { u8 b[0x32]; u16 x32; } g_invStatus;   /* 0x100014D6 */
 extern OS_EVENT *g_semTask09;
 extern u32 likely_g_pvEnergyTotal, g_energyTotalB, g_energyTotalC, likely_g_pvEnergyTotalBase, g_energyTotalBBase, g_energyTotalCBase;   /* 0x2007C114 0x2007C11C 0x2007C124 0x2007C138 0x2007C13C 0x2007C140 */
-extern void Bcd_IncN(u8 *bcd, u8 n);
 extern u8 OSSemPost(OS_EVENT *pevent);
-extern void likely_PvEnergyTotalBase_Save(void), EnergyTotalBBase_Save(void), EnergyTotalCBase_Save(void);   /* 0x5000C 0x4FEEC 0x4FF7C */
 
 void SoftClock_Tick(void)
 {
@@ -68,9 +70,6 @@ void SoftClock_Tick(void)
 extern OS_EVENT *OSSemCreate(u16 cnt);
 extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
 extern u16 g_taskAlive[];
-extern void Energy_Update(void), Task09_PeriodicJobs(void), Task09_MinuteJobs(void), Nop_3997c(void);   /* 0x3997C */
-extern void EnergyStats_ResetBlk1(void), EnergyStats_ResetBlk2(void), maybe_EnergyStats_NewYear(void);
-extern u8 Bcd_DaysInMonth(u8 year, u8 month);   /* days in the month (BCD) */
 
 /* 0x38C04 - Task09: woken every second by the soft clock; runs the per-second jobs and the
  * minute / hour / day / week / month / year roll-overs (date counting, energy statistics) */

@@ -4,6 +4,8 @@
  * g_keyPinsAlt: P0.25/P0.24/P0.26/P0.23 or P1.20/P1.19/P1.21/P1.18. */
 #include "LPC17xx.h"
 #include <stdint.h>
+#include "me3k/system.h"
+#include "me3k/ui.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern void OSIntEnter(void);
@@ -25,7 +27,6 @@ extern uint16_t   g_keyRepeatCnt;    /* 0x10000008: auto-repeat timer */
 extern uint8_t    g_keyEvent;        /* 0x2007C0A0: released key code for Task05 */
 extern uint8_t    g_keyPinsAlt;      /* 0x2007C06B: 0 = keys on P0, else on P1 */
 extern OS_EVENT  *g_semTask05;       /* 0x2007C010 */
-extern void       Key_HoldAction(void);   /* 0x4FA8C */
 
 /* 0x00025700 */
 /* NO BIN MATCH, SAME EFFECT (Key_Process): the last store: original 'mov r0,r1; strb r4,[r0,#9]', here 'strb r4,[r1,#9]' (4 bytes shorter) */

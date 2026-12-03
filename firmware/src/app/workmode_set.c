@@ -3,6 +3,9 @@
  * Returns 1 when refused. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -14,11 +17,6 @@ extern TimingCfg_t g_timingCfg[6];
 extern u16 g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd, g_tmChgPower, g_tmDisPower;
 extern u8 g_storageMode;
 extern struct { u8 unk00, mode; } g_passive;
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern int maybe_Timing_CheckWindows(void);
-extern void PeakShave_Save(void);
-extern int PeakShave_SendToDsp(u8 a);   /* 0x4B480 */
-extern void StorageMode_SaveIfChanged(void);   /* 0x49B0C */
 
 /* NOT 1:1 (WorkMode_Set): 4 instructions: in the Timing branch the constant 0x2010 is built in r2 instead of r3 (movw r2 / add r1,r2,r4,lsl #1, twice); r2 is overwritten right after and r3 is not an argument of Eeprom_Write - tools/regmap.py PROVEN */
 u8 WorkMode_Set(u8 mode)

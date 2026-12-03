@@ -2,6 +2,9 @@
  * today's for the longer periods), the self-consumption ratios (Ratio_Calc) and ten label rows */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -29,12 +32,6 @@ extern u32 g_energyStatsDate;   /* 0x2007C14C */
 extern struct { u32 idx; const char *text[10]; } g_energyPeriodNames[6];
 extern struct { const char *text[10]; u8 row; u8 col; u8 w; u8 vcol; u8 pad[4]; } g_energyRowLabels[10];
 extern u8 g_language;
-extern void Energy_FormatKwh(u32 v, char *out);
-extern void Pct_Format(u32 v, char *out);
-extern void Hex8_ToText(u32 v, char *s);
-extern void LCD_DrawTextAligned(u8 mode, u8 col, u8 row, const char *s, u8 inv);
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_Text(u8 col, u8 row, const char *s);
 
 #define CAL(p, i) e[p].v[i] = g_energyStats[p][i] * g_energyCalib[i] / 100
 

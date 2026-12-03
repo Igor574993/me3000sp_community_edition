@@ -1,4 +1,9 @@
 #include <stdint.h>
+#include "me3k/ce.h"
+#include "me3k/dsplink.h"
+#include "me3k/eeprom.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -8,21 +13,12 @@ extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 
 extern u8 g_fwUpdatePending[];   /* 0x2007E15C */
 extern u8 g_armUpdateFlag;                         /* 0x2007C0A2 0xA5 = ARM update requested (EEPROM 0x2000) */
 extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void SoftDelay(u16 n);
 extern void JumpToImage2(u32 a);
-extern u8 Dsp_Update(u8 which);
-extern void Xm_OutByte(u8 c);
 extern void WDT_UpdateTimeOut(u32 us);
-extern u8 DspUpg_SendHex(const u8 *data, u32 len, u8 mode);
-extern int xmodemReceive(u8 *buf, int n);
 
 /* 0x59264 - firmware update by XMODEM on UART0: mode 1 = ARM (mark EEPROM, jump to the
  * bootloader), 2 / 3 = DSP 'M' / 'S' (start the DSP updater, then receive the file) */
 /* NO BIN MATCH, SAME EFFECT (FwUpdate_Xmodem): bic-r1 bit-clear shape of g_stateFlags (3 instructions) */
-#ifndef __CC_ARM
-extern void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row);
-#endif
 int FwUpdate_Xmodem(void)
 {
 	int r;

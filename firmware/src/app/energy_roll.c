@@ -5,6 +5,10 @@
  * checksum); a block whose period ended is cleared instead. Every block is saved to the EEPROM
  * (0x2228.., mirror 0x6228..). Then the running counters are cleared. */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -14,10 +18,6 @@ typedef struct { u16 y, m, d, dow; } Date_t;
 extern u8 g_clockBcd[7];              /* 0x2007C0A6 clock, BCD: [3] hour? [4] day [5] month [6] year */
 extern u32 g_energyStats[50];
 extern u32 maybe_g_energyPending[8];   /* 0x100052CC */
-extern u32 SumWords(const u32 *p, int8_t n);
-extern int Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void MemFill(void *p, u8 v, u16 n);
-extern u8 Bcd_DayOfWeek(u8 y, u8 m, u8 d);
 extern int Days_Between(Date_t a, Date_t b);
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | g_clockBcd[4])

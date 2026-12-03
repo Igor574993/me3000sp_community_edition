@@ -8,6 +8,9 @@
 #include "lpc17xx_uart.h"
 #include "LPC17xx.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define UART_RING_BUFSIZE 256
 #define __BUF_MASK (UART_RING_BUFSIZE-1)
@@ -34,8 +37,6 @@ extern void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs)
 
 typedef struct os_event OS_EVENT;
 extern uint8_t OSSemPost(OS_EVENT *pevent);
-extern uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio);
-extern void SoftDelay(uint32_t n);
 
 extern UART_RING_BUFFER_T g_uart2Ring;   /* 0x2007F0F8 */
 extern __IO FlagStatus g_uart2TxIntStat; /* 0x100003FE */
@@ -44,9 +45,6 @@ typedef struct { uint16_t batteryType; } BmsData_t;   /* 0x2007F49C, see pylon.c
 extern BmsData_t g_bms;
 extern uint8_t g_uart2Ready;             /* 0x10000404 */
 
-void Uart2_IntReceive(void);
-void Uart2_IntErr(uint8_t bLSErrType);
-void Uart2_IntTransmit(void);
 
 /* 0x0004DECC - RX callback: drain the FIFO into the ring buffer, then wake the reader. */
 void Uart2_IntReceive(void)

@@ -2,19 +2,9 @@
  * for them; they are only reached through g_menu handler pointers). Each selects battery list
  * entry g_wizardStep and opens the next screen. */
 #include <stdint.h>
+#include "me3k/ui.h"
 
 extern uint8_t g_wizardStep;   /* 0x2007C247 */
-extern void Wizard_NumStep1(void);   /* 0x2D600 */
-extern void maybe_Wizard_BatteryType(void);
-extern void Wizard_NumStep9(void);   /* 0x2DE4C */
-extern void Wizard_NumStep7(void);   /* 0x2DE60 */
-extern void Wizard_NumStep5(void);   /* 0x2DE74 */
-extern void Wizard_NumStep4(void);   /* 0x2DE88 */
-extern void Wizard_NumStep3(void);   /* 0x2DE9C */
-extern void Wizard_NumStep6(void);   /* 0x2DEB0 */
-extern void Wizard_NumStep8(void);   /* 0x2DEC4 */
-extern void Wizard_NumStep11(void);   /* 0x2E92C */
-extern void Wizard_NumStep12(void);   /* 0x2E940 */
 /* 0x2D538 */
 void Wizard_Step3(void)
 {

@@ -3,18 +3,18 @@
 #include <stdint.h>
 #ifndef __CC_ARM
 #include <string.h>   /* memset (armcc: implicit declaration, as in the original) */
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 #endif
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern int Eeprom_Read(void *dst, uint32_t addr, u16 len);
-extern void Eeprom_Fill(u16 addr, u16 len, u8 v);
-extern u16 EeRec1082_Addr(u16 v);   /* 0x1B830 */
-extern u8 ByteSum_Plus1(const u8 *p, u16 n);
-extern void EeRec1695_Save(void);
 
 typedef struct {
 	u8 sum;
@@ -46,7 +46,6 @@ void Energy_ClearMonth(void)
 	Eeprom_Write(buf, 0xD0 + 0x4000, 0x3E);
 }
 
-extern void likely_PvEnergyTotal_Save(void), likely_PvEnergyTotalBase_Save(void);   /* 0x4FFC4 0x5000C */
 
 void likely_PvEnergyTotal_Clear(void)
 {
@@ -97,7 +96,6 @@ void Energy_ClearYear(void)
 
 typedef struct { u8 a, b; u16 pad; u32 c; } Rec8_t;
 extern Rec8_t g_runTime69;   /* 0x2007C0C8 */
-extern void RunTime69_Save(void), RunClock_Save(void);   /* 0x3AD58 */
 
 /* 0x1C57C */
 void RunTime69_Clear(void)
@@ -165,7 +163,6 @@ void Energy_ClearYears(void)
 	Eeprom_Write(buf, 0x13E + 0x4000, 0x51);
 }
 
-extern void RunTime_Clear(void), Ee57_Default(void);   /* 0x1C408 */
 
 /* 0x1C658 */
 void RunCounters_ClearAll(void)
@@ -177,7 +174,6 @@ void RunCounters_ClearAll(void)
 }
 
 extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
-extern void CountryUnlock_Save(void);   /* 0x4DDCC */
 
 /* 0x1C66C */
 void CountryUnlock_Clear(void)
@@ -192,8 +188,6 @@ typedef struct {
 	u8 b[9];
 } Rec11b_t;
 extern Rec11b_t g_eeRec10BE;   /* 0x100016A0 */
-extern u16 EeRec10C3_Addr(u16 v);   /* 0x1B85C */
-extern void EeRec10BE_Save(void);   /* 0x3A4A4 */
 
 /* 0x230E0 */
 void EeRec10BE_Clear(void)
@@ -221,10 +215,6 @@ extern u16 g_dspTripFlags[5], g_bmsAlarmMask[5];   /* 0x100015EC 0x100014CC */
 extern u16 g_eventMask168, g_eventMask16A;   /* 0x2007C168 0x2007C16A */
 extern u8 g_eventRingHead;   /* 0x2007C35C */
 extern u8 g_eventRecs[];   /* 0x10000FCC */
-extern void MemFill(u8 *p, u8 v, u16 n);
-extern int EventRec_Offset(u8 x);   /* 0x1B8B4 */
-extern u16 EventRec_Addr(u16 v);   /* 0x1B888 */
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
 
 /* 0x2315C - clear the event records (RAM and EEPROM 0x650..) */
 void EventRec_Clear(void)
@@ -293,9 +283,6 @@ void EventRec_Load(void)
 		MemCopy16((u8 *)p, buf, 8);
 	}
 }
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
-extern u8 Bcd_IncN(u8 *p, u8 n);
-extern void BcdTime_CopyNoWday(u8 *p);
 
 /* 0x3A480 - checksum and save the first byte of the record */
 void EeRec1695_Save(void)
@@ -354,8 +341,6 @@ extern u16 g_dspParam39Logged;   /* 0x2007C35E */
 extern union { u16 w; u8 b[2]; } g_dspParam39;   /* 0x2007C18C */
 extern u16 g_mbInfoRegs[];
 extern struct { u8 b0, b1; struct { u8 f0 : 7; u8 evt : 1; } b2; } g_sysFlags;
-extern void FaultOut_Update(u8 on);
-extern int likely_Event_ScanAll(void);
 #define LPC_GPIO2_FIOCLR (*(volatile u32 *)0x2009C05C)
 
 /* 0x23324 - log a new event record when any fault/alarm word changed since the last one */

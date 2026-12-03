@@ -2,6 +2,11 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/events.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8 uint8_t
 
@@ -25,10 +30,6 @@ extern u8 g_bmsUpdateStarted;      /* 0x10000420 BMS update running */
 extern const char *g_txtSdFault[][10];   /* 0x2007D890 [0] "SD Card Fault!", [1] "Start Update" */
 extern const char *g_txtBmsUpdate[][10];   /* 0x2007D8E0 [0] "Start Update BMS", [3] "Updating ARM...", [5] "Update ARM Fail!", [6] "Update BMS Fail!" */
 extern const char *g_txtBmsUpdateOk[], *g_txtBmsUpdateOk2[];      /* 0x2007DA98 0x2007D9D0 "Update BMS Success!" */
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
-extern int Sd_ReadCsd(void);   /* 0x49230 */
-extern void Sd_Mount(void), SoftDelay(uint32_t n);
-extern u8 BatUpg_FlashApp(void), BatUpg_FlashCore(void);
 
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */
 void Menu_StartBmsUpdate(void)

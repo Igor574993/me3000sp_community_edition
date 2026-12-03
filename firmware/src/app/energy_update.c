@@ -2,6 +2,10 @@
  * month / year / total blocks of g_energyStats (10 words each: 8 counters, BCD date stamp,
  * checksum) add the running counters s[0..7] and are saved to EEPROM 0x2228.. (mirror 0x6228..) */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -12,11 +16,6 @@ extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u16 likely_g_energyDaily[31];
 extern u32 likely_g_pvEnergyMonthBase, likely_g_pvEnergyYearBase, g_energyStatsDate;   /* 0x2007C14C 0x2007C130 0x2007C134 */
 extern u32 g_energyStats[50];
-extern void EnergyDate_SetToday(void), Energy_ClearToday(void), LastDateStamp_SetNow(void);   /* 0x1C594 0x1C5BC 0x4F958 */
-extern u8 BcdToBin(u8 b);
-extern u8 Bcd_IncN(u8 *p, u8 n);
-extern u32 SumWords(const u32 *p, int8_t n);
-extern int Eeprom_Write(const void *src, u16 addr, u16 len);
 
 #define STAMP (g_clockBcd[6] << 24 | g_clockBcd[5] << 16 | g_clockBcd[3] << 8 | d)
 

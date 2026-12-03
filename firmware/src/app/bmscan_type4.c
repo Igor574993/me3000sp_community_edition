@@ -4,6 +4,7 @@
  * off. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
 
 typedef struct
 {
@@ -82,7 +83,6 @@ extern uint8_t       g_bmsCapChangePending, g_batTypeChangeReq, g_unk_10000401, 
 extern uint16_t      g_batTypeRequested;   /* 0x10000408 */
 extern uint8_t       g_pylonNameSeen, g_batUpgradeAvail, g_bmsCommLost;
 extern char          g_bmsMfrName[9];
-extern void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg);
 
 void BmsCan_RxType4(BmsCanMsg_t m)
 {

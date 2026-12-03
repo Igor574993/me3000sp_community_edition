@@ -2,6 +2,14 @@
 #include <stdint.h>
 #include <time.h>
 #include "lpc17xx_timer.h"
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -12,8 +20,6 @@ void __svc(0) OS_Svc(int op);
 #define OS_EXIT_CRITICAL()  OS_Svc(3)
 
 extern struct { struct { u8 f0 : 6; u8 sdOk : 1; u8 f7 : 1; } b0; struct { u8 pending : 1; u8 failed : 1; u8 f2 : 6; } b1; } g_sysFlags;
-extern u8 maybe_EventCsv_Snapshot(void);
-extern void CsvLine_Clear(void);   /* 0x4927C */
 
 /* 0x496AC - a log record is pending (g_sysFlags.b1 bit 0): write it (maybe_EventCsv_Snapshot); on failure
  * mark the SD card failed (bit 1), else clear both flags and CsvLine_Clear */
@@ -36,8 +42,6 @@ void LogPending_Flush(void)
 
 extern u8 g_fc38Len;   /* 0x2007C0A4 */
 extern u8 g_fc38Data[100];   /* 0x10000E48 */
-extern void MemFill(void *p, u8 v, u16 n);
-extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 
 /* 0x427F8 - default for the FC 0x38 block: length 2, data 0C 38, rest 0; saved at 0xB00 */
 void Fc38Block_Default(void)
@@ -53,7 +57,6 @@ void Fc38Block_Default(void)
 }
 
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u8 BcdToBin2(u8 bcd);
 
 /* 0x568F4 - FatFs time stamp from the BCD clock (seconds not halved, as found) */
 u32 get_fattime(void)
@@ -68,7 +71,6 @@ u32 get_fattime(void)
 	return t;
 }
 
-extern uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio);
 
 /* 0x57F68 - TIMER1: 1 MHz tick (prescale 24), match 0 every 10000 ticks, interrupt + reset */
 void Timer1_Setup(void)
@@ -117,9 +119,6 @@ u8 Hms_Less(Hms_t a, Hms_t b)
 	return 0;
 }
 
-extern void I2cRtc_Restart(void), I2cRtc_Stop(void), I2cRtc_Start(void), I2cRtc_Nack(void), I2cRtc_Ack(void);
-extern u8 I2cRtc_WriteByte(u8 b);
-extern u8 I2cRtc_ReadByte(void);
 
 /* 0x42E1C - read n bytes from the RTC chip (I2C 0xD0) from register reg on; 0 ok */
 u8 Rtc_ReadRegs(u8 *dst, u8 reg, u8 n)
@@ -162,11 +161,8 @@ void Timer0_Setup(void)
 	TIM_Cmd(LPC_TIM0, ENABLE);
 }
 
-extern u8 BcdToBin(u8 b);
-extern u8 Eeprom_Read(void *dst, u16 addr, u16 len);
 extern u16 likely_g_energyDaily[31];
 extern u16 maybe_g_forceChargeState[3];   /* 0x2007C16C */
-extern void Ee13A0_Clear(void);   /* 0x24FAC */
 
 /* 0x401D0 - load the daily values of this month up to today (EEPROM 0xD0 + 2 * day) */
 void likely_Energy_LoadDaily(void)

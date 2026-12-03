@@ -2,6 +2,9 @@
  * k_wizNumSteps[g_wizardNumStep] gives the digit count, decimals and unit; direct steps store
  * the selected line instead. The value goes to the g_bms halfword of the step. */
 #include <stdint.h>
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -16,11 +19,7 @@ extern u8 g_wizDigits[4];                /* 0x2007C218 */
 extern u16 g_wizValue, g_wizValue2;      /* 0x2007C220, 0x2007C222 */
 extern char g_wizText[30];               /* 0x100051E6 */
 extern char g_wizNumText[];              /* 0x2007C240 */
-extern void likely_SetupWizard_Next(void);
-extern void Wizard_NumToDigits(u16 v, u8 dec, u8 len);   /* 0x58018 */
-extern void MemFill(void *p, u8 v, u16 n);
 extern char *strcat(char *d, const char *s);
-extern void LCD_TextSel(u8 col, u8 row, const char *s, u8 sel);
 
 void likely_Wizard_NumOk(void)
 {
@@ -79,8 +78,6 @@ void likely_Wizard_NumOk(void)
 typedef struct { int id; const char *text[10]; } WizOpt_t;
 extern const struct { void (*fn)(void); const char *title[10]; const WizOpt_t *opts; } k_wizardSteps[];
 extern u8 g_wizardStep, g_language;   /* 0x2007C247 */
-extern void LCD_Clear(void);
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 
 /* 0x2DC54 - setup wizard Up: next option of a direct step, else the selected digit +1 (wraps
  * to 0; refused outside min..max) */
@@ -195,7 +192,6 @@ void likely_Wizard_NumDown(void)
 typedef void (*Fn_t)(void);
 extern struct { Fn_t ok, back, up, down; const char *text; } g_menu[];
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
-extern void BinToBcd16(u8 *dst, u16 *v);
 
 /* 0x2D614 - setup wizard number step: open the editor for the g_bms value of the step (digits
  * from its current value), or the option list of a direct step; Back goes to the previous step */

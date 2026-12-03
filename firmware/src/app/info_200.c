@@ -5,12 +5,14 @@
 #include <string.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define s16 int16_t
 
-extern int NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit);
 
 typedef struct {
 	u8 b0[0x18];
@@ -104,9 +106,6 @@ void Info_DrawEnabled5s(char *buf)
 
 extern u8 g_bcdScratch[2];   /* 0x10000E38 */
 extern u8 g_msgRow;   /* 0x2007C213 */
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
-extern void LCD_PutGlyph(u8 col, u8 row, u8 idx);
-extern void BinToBcd16(u8 *dst, u16 *v);
 extern u16 g_unk_10001568;
 extern const char *g_unk_2007de58[], *g_unk_2007de80[], *g_unk_2007dea8[], *g_unk_2007ded0[];
 #define HI(x) ((x) & 0xF0) >> 4

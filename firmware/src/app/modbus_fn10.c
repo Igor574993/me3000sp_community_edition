@@ -3,13 +3,11 @@
  * normal "write multiple registers" (Modbus_WriteRegs), not answered for address 0 / 0x88. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/modbus.h"
+#include "me3k/util.h"
 
 #define u8 uint8_t
 
-extern u8 Modbus_CrcMismatch(u8 *buf, u8 len);
-extern uint16_t Modbus_CRC16(u8 *buf, u8 len);
-extern void MemCopy16(u8 *dst, u8 *src, uint16_t len);
-extern u8 Modbus_WriteRegs(u8 *req, u8 *resp);
 extern u8 g_modbusAddr;
 extern u8 g_clockBcd[7], likely_g_lastDateStamp[7];   /* 0x2007C0A6 0x2007C0B4 */
 

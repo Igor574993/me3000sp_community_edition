@@ -4,6 +4,7 @@
  * word (0x30F) allows it and no protection flag is set. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -100,7 +101,6 @@ extern u8 g_clockBcd[7];         /* 0x2007C0A6 BCD clock: +1 minute, +2 hour */
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern u16 g_forceChargeStart, g_forceChargeEnd;   /* 0x2007C23C 0x2007C23E */
 extern const char k_bmsCompatVersion[];   /* 0x59DE5 */
-extern void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg);
 extern void BatUpg_RxMsg(BmsCanMsg_t m);
 extern void maybe_SofarCan_RxCluster(BmsCanMsg_t m);
 

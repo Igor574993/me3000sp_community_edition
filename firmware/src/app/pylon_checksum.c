@@ -1,6 +1,7 @@
 /* Sofar application code: Pylontech RS485 frame checksum (spec "CHKSUM"):
  * sum of the ASCII characters after '~' and before CHKSUM, modulo 65536, inverted, plus one. */
 #include <stdint.h>
+#include "me3k/battery.h"
 
 /* 0x0003A568 */
 uint16_t Pylon_FrameChecksum(uint8_t *buf, uint16_t len)

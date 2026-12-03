@@ -1,6 +1,11 @@
 /* 0x56F10 - main: reset cause, watchdog, key pins, peripherals, then the uC/OS-II tasks
  * (stack top = last word of each g_stkTaskNN array) and the five mutexes. */
 #include <stdint.h>
+#include "me3k/clock.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -18,17 +23,12 @@ extern OS_STK g_stkTask10[256], g_stkTask11[128], g_stkTask12[256], g_stkTask13[
 extern OS_EVENT *g_mtx0, *g_mtx1, *g_mtxInternalLink, *g_mtx3, *g_mtx4;
 extern u8 g_keyPinsAlt, g_rtcType;   /* 0x2007C187 */
 extern struct { u8 b0, b1; struct { u8 f0 : 3; u8 inWizard : 1; u8 f4 : 4; } b2; } g_sysFlags;
-extern void SoftDelay(uint16_t n);
-extern void SystemInit(void), Gpio_Init(void), Uart0Timeout_Init(void), maybe_Rtc_Init(void);   /* 0x579AE */
-extern void maybe_TestValues_Load(void), Timer3_Setup(void), Eint2_Setup(void);
+extern void SystemInit(void), Gpio_Init(void);   /* 0x579AE */
 extern void WDT_Init(u8 clk, u8 mode);
 extern void WDT_Start(u32 timeout);
 extern void OSInit(void), OSStart(void);
 extern u8 OSTaskCreate(void (*task)(void *p_arg), void *p_arg, OS_STK *ptos, u8 prio);
 extern OS_EVENT *OSMutexCreate(u8 prio, u8 *err);
-extern void Task05_Keys(void *), Task06_InternalLink(void *), Task07_Rs485(void *), Task08_Supervisor(void *);
-extern void Task09_Calendar(void *), Task10_Uart0(void *), Task11_Indicators(void *), Task12_Poll(void *);
-extern void Task_Prio13(void *);
 
 int main(void)
 {

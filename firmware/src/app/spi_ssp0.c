@@ -1,5 +1,6 @@
 /* SSP0 as the SD card SPI bus (separate module, at 0x57BF0). */
 #include "LPC17xx.h"
+#include "me3k/events.h"
 
 /* 0x00057BF0 */
 void SSP0_Init(void)

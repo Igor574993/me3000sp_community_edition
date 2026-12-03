@@ -6,8 +6,8 @@ usage: gccbuild.py [--opt O0|Og|O1|Os] [--only REGEX] [--link [--layout islands|
 Compiles every src/**/*.c (plus gcc/port/*.c, *.S and gcc/gen/*.S) to gcc/build/<opt>/obj, in
 parallel, and
 prints a short summary: files with errors (first error line each), warning count, and the code
-size per file and in total (from arm-none-eabi-size). Objects are reused when the source and the
-flags did not change. --link links gcc/build/<opt>/me3k.elf with gcc/me3k.ld (newlib, libgcc)
+size per file and in total (from arm-none-eabi-size). Objects are reused when the source, the project
+headers it includes and the flags did not change. --link links gcc/build/<opt>/me3k.elf with gcc/me3k.ld (newlib, libgcc)
 and writes ARM.bin (from 0x18000, gaps 0xFF) and me3k.map, in gcc/build/<opt>/<layout>/.
 Layout "islands" (default) keeps the functions the emulator replaces by host code at their V360
 address and bytes (gcc/gen/islands.S), so ../emulator runs the image with its shortcuts;
@@ -60,10 +60,34 @@ def obj_path(src, objdir):
     return objdir / (rel.rsplit(".", 1)[0] + ".o")
 
 
+INC_RE = re.compile(rb'^\s*#\s*include\s*"([^"]+)"', re.M)
+
+
+def project_headers(src):
+    """the contents of the project headers a file includes ("..." includes, recursively, looked up
+    next to the including file, then in include/, include/nxp/, gcc/), for the object's cache key:
+    a changed header recompiles the files that include it"""
+    seen, out, todo = set(), [], [src]
+    while todo:
+        f = todo.pop()
+        for name in INC_RE.findall(f.read_bytes()):
+            name = name.decode()
+            for d in (f.parent, RE / "include", RE / "include" / "nxp", RE / "gcc"):
+                h = (d / name).resolve()
+                if h.is_file():
+                    if h not in seen:
+                        seen.add(h)
+                        out.append(h)
+                        todo.append(h)
+                    break
+    return b"".join(str(h).encode() + h.read_bytes() for h in sorted(out))
+
+
 def compile_one(src, objdir, flags):
     obj = obj_path(src, objdir)
     text = src.read_bytes()
-    extra = (RE / "gcc" / "version.h").read_bytes() if b"version.h" in text else b""
+    extra = project_headers(src) + project_headers(RE / "gcc" / "compat.h")
+    extra += (RE / "gcc" / "version.h").read_bytes() if b"version.h" in text else b""
     if b"__DATE__" in text:                      # the boot banner shows the build date
         extra += time.strftime("%Y-%m-%d").encode()
     key = hashlib.sha256((text + (RE / "gcc" / "compat.h").read_bytes() + extra

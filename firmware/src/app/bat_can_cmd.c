@@ -4,6 +4,7 @@
  * twice more with 250-tick waits while no answer comes. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
 
 #define u8  uint8_t
 #define u32 uint32_t

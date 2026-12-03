@@ -3,6 +3,9 @@
  * caller has no narrowing, the callee no uxtb). */
 #include <stdint.h>
 #include <stdlib.h>
+#include "me3k/eeprom.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,13 +14,6 @@ typedef struct os_event OS_EVENT;
 extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
 extern OS_EVENT *g_mtx0;
-extern void I2cEe_Ack(void);
-extern u8   I2cEe_ReadByte(void);
-extern void I2cEe_Nack(void);
-extern int  I2cEe_WriteByte(u8 b);
-extern void I2cEe_Start(void);
-extern void I2cEe_Stop(void);
-extern void I2cEe_Restart(void);
 
 /* 0x22588 - compare len bytes at addr with src; 1 = different or bus error */
 /* NO BIN MATCH, SAME EFFECT (Eeprom_VerifyWrite): same size; only the order of 'mov r0,r9' (free argument) and 'ldr r10,[sp]' (return value) before free() is swapped */
@@ -45,7 +41,7 @@ int Eeprom_VerifyWrite(const u8 *src, u16 addr, u16 len)
 		{
 			do
 			{
-				v = I2cEe_ReadByte();
+				v = I2cEe_ReadByte_u8();
 				*p = v;
 				if (*p != *src)
 				{

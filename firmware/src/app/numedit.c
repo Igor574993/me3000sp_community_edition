@@ -3,13 +3,16 @@
  * 5 = draw only. The edited field is drawn inverted except when done. */
 #include <stdint.h>
 #include "menu.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(int, LCD_Printf_inv32, LCD_Printf, (uint8_t col, uint8_t row, uint32_t inv, const char *fmt, ...));   /* defined with a uint8_t inv; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u32 uint32_t
 
-extern int LCD_Printf(u8 col, u8 row, u32 inv, const char *fmt, ...);
 extern unsigned int strlen(const char *s);
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 
 /* 0x269FC - option list editor: options[value] is shown */
 int NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options)
@@ -39,16 +42,15 @@ int NumEdit_StepOption(u8 col, u8 row, u8 mode, const char *options)
 			g_numEdit.value = g_numEdit.max;
 	}
 	if (mode == 6 || mode == 5) {
-		LCD_Printf(col, row, inv, "%s", ((const char **)options)[g_numEdit.value]);
+		LCD_Printf_inv32(col, row, inv, "%s", ((const char **)options)[g_numEdit.value]);
 	} else {
 		for (i = 0; i < strlen(((const char **)options)[g_numEdit.value]); i++)
 			inv |= 1 << (col + i);
-		LCD_Printf(col, row, inv, "%s", ((const char **)options)[g_numEdit.value]);
+		LCD_Printf_inv32(col, row, inv, "%s", ((const char **)options)[g_numEdit.value]);
 	}
 	return ret;
 }
 
-extern u32 PowU32(u32 base, u8 exp);      /* base ** exp */
 
 /* 0x26338 - number editor: digit-wise editing (g_numEdit._0d = cursor digit from the left),
  * value shown with g_numEdit.dec decimals, sign column at col - 1 when min < 0 */
@@ -118,18 +120,18 @@ int NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit)
 		if (mode != 5) {
 			if (mode != 6)
 				inv = 1 << (g_numEdit._0d + col);
-			LCD_Printf(col, row, inv, "%0*d%s", digits, val, unit);
+			LCD_Printf_inv32(col, row, inv, "%0*d%s", digits, val, unit);
 		} else {
-			LCD_Printf(col, row, inv, "%*d%s", digits, val, unit);
+			LCD_Printf_inv32(col, row, inv, "%*d%s", digits, val, unit);
 		}
 	} else {
 		p = PowU32(10, g_numEdit.dec);
 		if (mode != 5) {
 			if (mode != 6)
 				inv = 1 << (g_numEdit._0d + col + (digits - g_numEdit._0d > g_numEdit.dec ? 0 : 1));
-			LCD_Printf(col, row, inv, "%0*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
+			LCD_Printf_inv32(col, row, inv, "%0*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
 		} else {
-			LCD_Printf(col, row, inv, "%*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
+			LCD_Printf_inv32(col, row, inv, "%*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
 		}
 	}
 	return ret;
@@ -219,18 +221,18 @@ int maybe_NumEdit_StepCodes(u8 col, u8 row, u8 mode, const char *unit)
 		if (mode != 5) {
 			if (mode != 6)
 				inv = 1 << (g_numEdit._0d + col);
-			LCD_Printf(col, row, inv, "%0*d%s", digits, val, unit);
+			LCD_Printf_inv32(col, row, inv, "%0*d%s", digits, val, unit);
 		} else {
-			LCD_Printf(col, row, inv, "%*d%s", digits, val, unit);
+			LCD_Printf_inv32(col, row, inv, "%*d%s", digits, val, unit);
 		}
 	} else {
 		p = PowU32(10, g_numEdit.dec);
 		if (mode != 5) {
 			if (mode != 6)
 				inv = 1 << (g_numEdit._0d + col + (digits - g_numEdit._0d > g_numEdit.dec ? 0 : 1));
-			LCD_Printf(col, row, inv, "%0*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
+			LCD_Printf_inv32(col, row, inv, "%0*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
 		} else {
-			LCD_Printf(col, row, inv, "%*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
+			LCD_Printf_inv32(col, row, inv, "%*d.%0*d%s", digits - g_numEdit.dec, val / p, g_numEdit.dec, val % p, unit);
 		}
 	}
 	return ret;

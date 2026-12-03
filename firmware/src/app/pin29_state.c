@@ -3,6 +3,7 @@
  * channel 0 voltage has to be within 200..1000 mV for the countries 2, 27, 45, 49, 100..105,
  * else 0x66; other countries / boards always 0x55. */
 #include <stdint.h>
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u32 uint32_t

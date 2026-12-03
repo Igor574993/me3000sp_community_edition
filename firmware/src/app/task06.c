@@ -5,6 +5,14 @@
  * LCD backlight (P1.4) off. Also drives a pending firmware update (g_fwUpdatePending). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
+#include "me3k/ui.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/lcd.h"
+#include "me3k/modbus.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -54,16 +62,7 @@ typedef struct {
 	do { g_navSel.depth = 0; } while (0); \
 	do { g_navScr.depth = 0; } while (0)
 
-extern void Uart1_Setup(void), Uart2_Setup(void), MbInfoRegs_Clear(void), LCD_Reset(void), BmsCan_Init(void);
-extern void Settings_LoadAll(void);   /* 0x34674 */
-extern void Wizard_DateStep(void), Key_InjectBack(void);   /* 0x2E994 0x56EB0 */
-extern int FwUpdate_Xmodem(void);   /* 0x59264 */
 extern void WDT_Feed(void);
-#ifndef __CC_ARM
-extern int CE_MenuEdgeKey(u8 sel);
-extern void CE_Init(void);
-#endif
-extern void Timer0Irq_DisablePriv(void), Screen_Home(void), Timer0Irq_EnablePriv(void);
 
 /* NO BIN MATCH, SAME EFFECT (Task06_InternalLink): same size; registers of tmo / r swapped (original tmo r5, r r6) and one bic-r1 bit clear */
 void Task06_InternalLink(void *pdata)

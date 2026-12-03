@@ -3,6 +3,7 @@
  * The two are far apart in the image (0x3D5E8 / 0x4B358), so they were in different files. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
 
 typedef struct OS_EVENT OS_EVENT;
 

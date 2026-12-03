@@ -3,6 +3,8 @@
  * looks like the original was written with block macros. The 5 us delay (0x537C8) lives in
  * another file. */
 #include <stdint.h>
+#include "me3k/eeprom.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 
@@ -19,7 +21,6 @@ typedef struct {
 #define SDA (1 << 27)
 #define SCL (1 << 28)
 
-extern void Delay5us_b(void);     /* 0x537C8 delay 5 us */
 #define DELAY() Delay5us_b()
 
 /* 0x21F3C - ACK: SDA low, one SCL pulse */

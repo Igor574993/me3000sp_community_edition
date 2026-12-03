@@ -35,6 +35,8 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `releasetest IMAGE GROUP... [--jobs N]` | the functional tests of an image in the emulator (boot, rs485, battery, cells, display, update, timing, restart; `all`); several groups run in parallel processes |
 | `flashcheck` | static checks of the image: size, vector table, assembly port, islands, `-O0` against `-Og` per function, trap instructions |
 | `stateflags` | the members of `g_stateFlags` in all files: one name per bit (docs/state_flags.md) |
+| `samebin [--base REV]` | is `ARM.bin` byte-identical to the image of a commit (default `HEAD`)? Builds both now; for changes that must not change the code (declarations, names, comments) |
+| `externs` | the `extern` declarations left in the C files, by symbol: how many files declare each one and whether their declarations differ |
 | `uninitcheck`, `protomismatch`, `protocheck`, `gccloops`, `stackcheck` | locals read before they are written, declarations that differ between files, loops the optimiser broke, stack depth per task |
 | `iocompare IMAGE --ref OTHER`, `emucompare IMAGE --ref OTHER` | two images in the emulator: every hardware register write and DSP frame; screens, LEDs, traffic, EEPROM |
 | `equivimg ELF [FUNC] --jobs 4` | each function of the image against Sofar's code on fuzzed inputs (long; [gcc/EQUIVIMG_STATUS.md](gcc/EQUIVIMG_STATUS.md)) |
@@ -47,7 +49,8 @@ What each check proves and when to run it: [docs/verification.md](../docs/verifi
 ## Names
 
 Every function and global of the recovered source has its address in the original image in
-`config/symbols.txt` and as a comment at its `extern` declarations; the build places data at
+`config/symbols.txt` and as a comment at its definition (data: at its `extern` declarations); the
+build places data at
 those addresses. Names that are inferred, not confirmed, start with `likely_` or `maybe_`;
 `g_unk_<address>` / `k_unk_<address>` are data whose meaning is not known yet. The Community
 Edition's own code (`gcc/port/ce_*.c`, names starting with `CE_`) has no such address.

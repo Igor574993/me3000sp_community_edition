@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 #include "me3k_enums.h"
+#include "me3k/events.h"
+#include "me3k/util.h"
 #ifndef ME3K_COPY_LIT   /* copy a string literal into a buffer of sizeof(d) bytes: armcc reads past
  * the literal like the original; gcc\compat.h zero-fills the rest instead (never read) */
 #define ME3K_COPY_LIT(d, s) memcpy(d, s, sizeof(d))
@@ -18,7 +20,6 @@ extern int f_lseek(FIL_t *fp, u32 ofs);
 extern int f_read(FIL_t *fp, void *buf, u32 btr, u32 *br);
 extern int f_close(FIL_t *fp);
 extern unsigned int strlen(const char *s);
-extern int DecStrToInt(const u8 *s, u8 n);
 extern FIL_t g_logFile;             /* log file */
 extern u32 g_logBr;               /* bytes read */
 

@@ -2,6 +2,7 @@
  * and initial levels; g_lcdPanelType (LCD panel variant) = !P0.6 */
 #include "LPC17xx.h"
 #include "me3k_enums.h"
+#include "me3k/util.h"
 
 extern uint8_t g_keyPinsAlt, g_lcdPanelType;
 
@@ -104,7 +105,6 @@ void Gpio_Init(void)
 	 * contrast voltage is too high (screen almost black). Seen with the vendor's 3.x firmware and
 	 * with the first Community Edition build. Let the line settle first. */
 	{
-		extern void Delay1ms(void);
 		int i;
 		for (i = 0; i < 50; i++)
 			Delay1ms();

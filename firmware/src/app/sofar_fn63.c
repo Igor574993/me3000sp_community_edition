@@ -1,11 +1,12 @@
 /* 0x35660 - Sofar FC 0x63: registers 0xA230..0xA7CA (at most 0x30) = 6 groups of 0xF0, each
  * 5 blocks of 0x2B registers; the block goes to Sofar_Fn63_Record (rx, tx, group, block) */
 #include <stdint.h>
+#include "me3k/modbus.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 Sofar_Fn63_Record(u8 *rx, u8 *tx, u8 group, u8 block);   /* 0x35114 */
 
 u8 Sofar_Fn63_Handler(u8 *rx, u8 *tx)
 {
@@ -132,9 +133,6 @@ typedef struct {
 } Fn63Rec_t;                     /* 92 bytes; a u16 member >> 8 gives ldrh+asrs, an int16 one
                                     ldrh+ubfx (the byte store drops the sign) */
 extern Fn63Rec_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 */
-extern int Modbus_CrcMismatch(const u8 *p, u8 len);
-extern u16 Modbus_CRC16(u8 *p, u8 len);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
 
 #define R g_sofarFn63Recs[g][k]
 

@@ -1,0 +1,129 @@
+/* include/me3k/clock.h - clock chip, soft clock, dates and run time.
+ * The prototypes of the functions defined in the files named below, with the types of their
+ * definitions. Each C file includes the headers of the functions it defines, so the compiler
+ * checks prototype and definition. A new function gets its prototype here, not an extern
+ * declaration in the C files that call it. */
+#ifndef ME3K_CLOCK_H
+#define ME3K_CLOCK_H
+
+#include <stdint.h>
+
+/* ---- src/app/date_dow.c ---- */
+/* day of the week 1..7 from a BCD year, a binary month and a BCD day */
+uint8_t Bcd_DayOfWeek(uint8_t yBcd, uint8_t mon, uint8_t dBcd);
+
+/* ---- src/app/ee_misc.c ---- */
+/* save the run clock, EEPROM 0x65 / 0x4065, big-endian */
+void RunClock_Save(void);
+/* run clock, EEPROM 0x65 (mirror 0x4065), big-endian */
+void RunClock_Load(void);
+/* write n bytes to the RTC chip (I2C 0xD0) from register reg on; 0 ok */
+uint8_t Rtc_WriteRegs(uint8_t *src, uint8_t reg, uint8_t n);
+/* set the RTC time from a BCD time (sec min hour wday day month year) */
+uint8_t Rtc_SetTime(uint8_t *t);
+/* read the RTC until two reads agree (10 tries); a valid time goes to the BCD clock */
+uint8_t Rtc_ReadClock(void);
+/* read the RTC registers 0x20..0x22 twice; when they agree read the time until two reads agree (10 tries) ... */
+uint8_t Rtc_ReadClockChecked(void);
+/* read the RTC (3 tries, 10 ms apart) into the BCD clock; weekday recomputed. */
+uint8_t Rtc_LoadClock(void);
+
+/* ---- src/app/ee_u32.c ---- */
+void RunTime69_Load(void);
+
+/* ---- src/app/gen_simple.c ---- */
+void maybe_Rtc_Reset(void);
+void maybe_Rtc_Init(void);
+void Rtc_LoadClockCall(void);
+
+/* ---- src/app/gen_simple3.c ---- */
+void maybe_Rtc_InitRegs03(void);
+void maybe_Rtc_InitRegs(void);
+/* clock chip register 0 (control) = 0x20; returns Rtc_WriteReg's result (a tail call in the original; ... */
+uint8_t Rtc_ClearReg20(void);
+
+/* ---- src/app/i2c_soft2.c ---- */
+/* ACK: SDA low, one SCL pulse */
+void I2cRtc_Ack(void);
+/* read a byte, MSB first */
+int I2cRtc_ReadByte(void);
+/* NACK: SDA high, one SCL pulse */
+void I2cRtc_Nack(void);
+/* write a byte, MSB first, then clock the ACK bit (not checked: returns 0) */
+uint8_t I2cRtc_WriteByte(uint8_t b);
+/* START: SDA falls while SCL is high */
+void I2cRtc_Start(void);
+/* STOP: SDA rises while SCL is high */
+void I2cRtc_Stop(void);
+/* STOP, delay, START */
+void I2cRtc_Restart(void);
+
+/* ---- src/app/lcd.c ---- */
+/* clock chip register 0 (control) = 0; returns Rtc_WriteReg's result (a tail call; Rtc_SetTime tests it). */
+uint8_t Rtc_ClearReg0(void);
+
+/* ---- src/app/misc_small.c ---- */
+/* write the BCD clock g_clockBcd to the RTC (registers 0..6) */
+void Rtc_WriteClock(void);
+/* every third call: maybe_Rtc_WriteCtrl89, maybe_Rtc_WriteSignature and write the clock to the RTC */
+void Rtc_SyncEvery3(void);
+void Rtc_SetFromClock(void);
+/* write register reg of the RTC chip (I2C address 0xA2); 0 ok */
+uint8_t Rtc_WriteReg(uint8_t val, uint8_t reg);
+
+/* ---- src/app/rtc_clock.c ---- */
+/* save the clock to EEPROM (both copies) */
+void Clock_SaveEeprom(void);
+/* reset the clock to the default */
+void Clock_Default(void);
+/* set the clock (day of week recomputed) */
+void Clock_Set(void);
+/* read the clock chip */
+void RtcChip_Read(void);
+/* read the clock chip at start-up; fall back to the EEPROM copies, then the default */
+void Clock_LoadAtStart(void);
+
+/* ---- src/app/runtime_clock.c ---- */
+/* called once per second. */
+void RunClock_TickSecond(void);
+
+/* ---- src/app/soft_clock.c ---- */
+void SoftClock_Tick(void);
+
+/* ---- src/app/sys_1bc.c ---- */
+uint8_t Bcd_IsLeapYear(uint8_t x);
+/* days in a month (BCD); in this file because it keeps r2/r3 over the call */
+uint8_t Bcd_DaysInMonth(uint8_t year, uint8_t mon);
+
+/* ---- src/app/sys_1c0.c ---- */
+/* 1 when a BCD {sec, min, hour, wday, mday, mon, year} is invalid */
+uint8_t BcdTime_Invalid(const void *time);
+void RunTime_Clear(void);
+/* run time: seconds / minutes / counter */
+void RunTime_Tick(void);
+/* save the run time counter (EEPROM 0x6D) */
+void RunTime_Save(void);
+void RunTime69_Tick(void);
+void RunTime69_Save(void);
+
+/* ---- src/app/sys_1c4.c ---- */
+void RunTime69_Clear(void);
+
+/* ---- src/app/sys_24x.c ---- */
+/* copy the BCD date/time without the week day: {sec, min, hour, mday, mon, year} */
+void BcdTime_CopyNoWday(uint8_t *p);
+/* clear bit 7 of RTC register 0 (start the oscillator) */
+void Rtc_StartOsc(void);
+void maybe_Rtc_WriteSignature(void);
+/* set bit 7 of RTC register 0 */
+void Rtc_StopOsc(void);
+void maybe_Rtc_WriteCtrl89(void);
+
+/* ---- src/app/sys_4xx.c ---- */
+void LastDateStamp_SetNow(void);
+
+/* ---- src/app/sys_misc2.c ---- */
+/* read n bytes from the RTC chip (I2C 0xD0) from register reg on; 0 ok */
+uint8_t Rtc_ReadRegs(uint8_t *dst, uint8_t reg, uint8_t n);
+
+#endif

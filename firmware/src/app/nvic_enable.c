@@ -1,6 +1,7 @@
 /* 0x507DC / 0x50800: CMSIS 5 __NVIC_DisableIRQ / __NVIC_EnableIRQ as out-of-line functions
  * (called by the NXP I2C driver). */
 #include <stdint.h>
+#include "me3k/system.h"
 
 typedef struct { volatile uint32_t ISER[8]; uint32_t r0[24]; volatile uint32_t ICER[8]; } NVIC_T;
 #define NVIC ((NVIC_T *)(0xE000E000UL + 0x0100UL))

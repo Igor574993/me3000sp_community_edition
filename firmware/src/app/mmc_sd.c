@@ -5,6 +5,7 @@
 #define ME3K_SPIN()   /* empty delay loop body (armcc -O0 keeps the loop; gcc\compat.h makes it a barrier) */
 #endif
 #include "LPC17xx.h"
+#include "me3k/events.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -40,15 +41,9 @@
 #define SPI_SPEED_16   3
 #define SPI_SPEED_256  4
 
-extern u8 SPI_ReadWriteByte(u8 data);
-extern void SSP0_Init(void);
 
 extern u8 SD_Type;                        /* 0x2007C3CC */
 
-u8 SD_SendCommand(u8 cmd, u32 arg, u8 crc);
-u8 SD_SendCommand_NoDeassert(u8 cmd, u32 arg, u8 crc);
-void SPI_InitLegacy(void);
-void SPI_SetSpeed(u8 SpeedSet);
 
 /* 0x00049294 */
 u8 SD_GetResponse(u8 Response)
@@ -157,7 +152,6 @@ u8 SD_Init(void)
 	return r1;
 }
 
-u8 SD_ReceiveData(u8 *data, u16 len, u8 release);
 
 /* 0x000494F0 */
 u8 SD_ReadSingleBlock(u32 sector, u8 *buffer)

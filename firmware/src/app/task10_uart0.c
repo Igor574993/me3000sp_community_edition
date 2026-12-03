@@ -2,6 +2,8 @@
  * frames, otherwise count incoming bytes as link activity (g_invStatus +0x47 bit 1 after
  * 200 polls) */
 #include <stdint.h>
+#include "me3k/modbus.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -11,8 +13,6 @@ extern OS_EVENT *OSSemCreate(u16 cnt);
 extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern OS_EVENT *g_semTask10;
-extern void Uart0_Setup(void), Uart0_RxFrame(void);
-extern u8 Uart0_GetByte(u8 *p);
 extern struct { u16 w[8]; } g_taskAlive;
 extern u8 g_dspParam39, g_uart0RxTimeout, g_uart0RxState, g_uart0IdleCnt;   /* 0x2007C1FF 0x2007C1FD 0x2007C1FE 0x2007C18C */
 extern struct { u8 b[0x47]; struct { u8 f0 : 1; u8 linkAct : 1; u8 f2 : 6; } b47; } g_invStatus;   /* 0x100014D6 */

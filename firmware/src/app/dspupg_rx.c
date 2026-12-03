@@ -1,13 +1,13 @@
 /* 0x4F1D8 - DSP firmware update: receive one answer frame on UART1 (':' n ... sum),
  * 1 = acknowledged (status byte 0), 0 = refused or timeout */
 #include <stdint.h>
+#include "me3k/dsplink.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-extern u8 Uart1_GetByte(u8 *c);
-extern u8 ByteSum_Neg(u8 *p, u8 n);
 extern u8 g_dspUpgRx[];
 
 u8 DspUpg_RxAnswer(void)

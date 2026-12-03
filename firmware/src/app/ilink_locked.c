@@ -3,6 +3,10 @@
  * request up to 3 times until it succeeds (0) or the abort flag (b1 bit 5) is set.
  * Request results: 0 ok, 0xFF fatal, else retry. Returns 0 ok, 1 failed. */
 #include <stdint.h>
+#include "me3k/dsplink.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(uint8_t, ILink_SendFrame2_len16, ILink_SendFrame2, (uint8_t sub, uint8_t *data, uint16_t len));   /* defined with a uint8_t len; see me3k/as_built.h */
+ME3K_AS_BUILT(uint8_t, InternalLink_SendFrame_len16, InternalLink_SendFrame, (uint8_t sub, uint8_t *data, uint16_t len));   /* defined with a uint8_t len; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -58,16 +62,10 @@ u8 name params \
 
 #define LINK_LOCKED(name, params, call) LINK_LOCKED_D(name, params, call, 10)
 
-extern u8 ILink_Req84(u8 *x);
 
 /* 0x23A88 */
 LINK_LOCKED(ILink_Req84Locked, (u8 *x), ILink_Req84(x))
 
-extern u8 ILink_Req82(u8 *x), ILink_Req83(u8 *x), ILink_Req80(u8 *x), ILink_Req81(u8 *x);
-extern u8 ILink_Req40(void), ILink_Req50(void);
-extern u8 ILink_ReadParam(u8 id, u8 *buf), ILink_WriteParam(u8 id, u8 *buf);
-extern u8 ILink_SendFrame2(u8 a, u8 *b, u16 n);   /* 0x5055C */
-extern u8 InternalLink_SendFrame(u8 cmd, u8 *data, u16 len);
 
 /* 0x236FC */
 LINK_LOCKED(ILink_Req81Locked, (u8 *x), ILink_Req81(x))
@@ -90,6 +88,6 @@ LINK_LOCKED_D(DspParam_Write, (u8 id, u8 *buf), ILink_WriteParam(id, buf), 15)
 /* 0x24184 - write DSP parameter 0x3A */
 LINK_LOCKED_D(ILink_WriteParam3ALocked, (u8 *buf), ILink_WriteParam(0x3A, buf), 15)
 /* 0x24244 */
-LINK_LOCKED_D(ILink_SendFrameLocked, (u8 a, u8 *b, u16 n), ILink_SendFrame2(a, b, n), 15)
+LINK_LOCKED_D(ILink_SendFrameLocked, (u8 a, u8 *b, u16 n), ILink_SendFrame2_len16(a, b, n), 15)
 /* 0x2430C */
-LINK_LOCKED_D(InternalLink_SendLocked, (u8 cmd, u8 *data, u16 len), InternalLink_SendFrame(cmd, data, len), 15)
+LINK_LOCKED_D(InternalLink_SendLocked, (u8 cmd, u8 *data, u16 len), InternalLink_SendFrame_len16(cmd, data, len), 15)

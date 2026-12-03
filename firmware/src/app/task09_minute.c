@@ -4,6 +4,12 @@
 #include <stdint.h>
 #include <string.h>
 #include "me3k_enums.h"
+#include "me3k/clock.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -20,11 +26,6 @@ extern u8 g_bmsType0Hold;   /* 0x2007C15E */
 extern struct { u8 b[0x1A]; u16 x1a; } g_bms;
 extern u16 g_taskAlive[];
 extern u8 g_productSN, g_forceChargeDue, g_forceChargeActive;   /* 0x2007C17E 0x2007C18E */
-extern u8 Eeprom_CheckMarker(void);
-extern void CountryUnlock_Save(void), Clock_SaveEeprom(void), EnergyStats_StampAll(void);   /* 0x4DDCC */
-extern void RunClock_Save(void), RunTime69_Save(void), RunTime_Save(void);   /* 0x3AD58 */
-extern void EventCsv_Add(const char *text, u16 len);
-extern void EnergyMode_Run(void), ForceCharge_Request(void);
 
 void Task09_MinuteJobs(void)
 {

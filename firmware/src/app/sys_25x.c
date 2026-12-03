@@ -1,12 +1,15 @@
 /* Application functions 0x25040.., defaults and LCD reset. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/energy.h"
+#include "me3k/lcd.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
 extern u8 g_logicIf, g_countryCode, g_keyPinsAlt;
-extern void LogicIf_Save(void);
 
 /* 0x25040 - logic interface default: on (0x55) for these country codes when the alternate key
  * pins are fitted */
@@ -34,8 +37,6 @@ typedef struct {
 	volatile uint32_t FIOCLR;
 } GPIO_T;
 #define GPIO1 ((GPIO_T *)0x2009C020)
-extern void Delay1ms(void);   /* 0x53C26 delay 1 ms */
-extern void LCD_InitController(void), LCD_Clear(void);
 
 /* 0x254DC - LCD reset pulse on P1.1, controller init, clear */
 void LCD_Reset(void)
@@ -49,8 +50,6 @@ void LCD_Reset(void)
 }
 
 extern u8 g_lcdPanelType, g_lcdColOffset;
-extern void LCD_WriteCmd(u8 c), LCD_WriteData(u8 d);
-extern void DelayLoop(uint32_t n);   /* 0x1D0CE */
 
 /* 0x25548 - LCD controller init sequence */
 void LCD_InitController(void)
@@ -115,7 +114,6 @@ void LCD_InitController(void)
 	LCD_WriteCmd(0x29);
 }
 #include "menu.h"
-extern void Menu_PasswordPccUnlock(void);
 
 /* 0x2583C - open a sub screen from the main menu */
 void Menu_OpenSub(void)

@@ -1,6 +1,8 @@
 /* Energy management mode 1 (self consumption) and the charge/discharge ratio helper. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/energy.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -15,7 +17,6 @@ extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1
 extern u8 g_dspCmdMode;   /* 0x2007C1E0 */
 extern u16 g_dspChargePowerW, g_dspDischargePowerW;   /* 0x2007C1E2 0x2007C1E4 */
 extern int16_t g_dspPowerOffsetW;   /* 0x2007C1E6 */
-extern u8 EnergyMode_0(void);
 
 /* 0x4F978 */
 void EnergyMode_1(void)
@@ -100,7 +101,6 @@ extern u16 g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd, g_tmChgPower, g_t
 extern u16 g_tmNow;
 #ifndef __CC_ARM
 /* Community Edition: a window switched OFF in the Timing Mode menu counts as no window */
-extern int CE_Timing_ChgOn(void), CE_Timing_DisOn(void);
 #define CE_CHG_ON CE_Timing_ChgOn()
 #define CE_DIS_ON CE_Timing_DisOn()
 #else

@@ -3,6 +3,10 @@
  * running sums, the three EEPROM saves of the minute cycle and every 15 minutes the energy delta
  * to the SD card CSV files (daily :10, monthly :20, yearly :40). */
 #include <stdint.h>
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/settings.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -24,10 +28,6 @@ extern u16 likely_g_energyHourly[24];
 extern u16 likely_g_energyDaily[31];
 extern u32 likely_g_energyMonthly[12];
 extern u32 likely_g_energyYearly[20];
-extern u8 BcdToBin(u8 b);
-extern int Eeprom_Write(const void *src, u16 addr, u16 len);
-extern void EeRec13F_Save(u8 *b), likely_PvEnergyTotal_Save(void), Ee19B_Save(void), EnergyTotalC_Save(void);   /* 0x4FFC4 0x4FF34 */
-extern void maybe_PvEnergyTodaySaved_Save(void);   /* 0x50054 */
 extern int EnergyCsv_AddDay(Energy6_t e), EnergyCsv_AddMonth(Energy6_t e), EnergyCsv_AddYear(Energy6_t e);
 
 #define SNAP() \

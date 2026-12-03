@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include "me3k/util.h"
 
 /* NO BIN MATCH, SAME EFFECT (DelayLoop): busy delay: the original has an unused push {r4,lr} frame and other loop registers (6 bytes more); both loops execute the same instructions per iteration, so the delay time is the same */
 void DelayLoop(unsigned int n)

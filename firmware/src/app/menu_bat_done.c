@@ -2,14 +2,15 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/lcd.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
 
 #define u8 uint8_t
 
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 extern const char *g_txtSetDisable[][10];   /* 0x2007DDB8 [1] "Battery Paras set complete!" */
-extern void Menu_Settings(void);
-extern u8 BatSet_SendToDsp(void);
-extern void Msg_SetDisabled(void), Bms34_Save(void), Ee_Save33(void);
 extern struct { uint16_t type; } g_bms;
 extern u8 g_unk_10000401;
 extern u8 g_wizardDone;   /* 0x2007C0F8 */

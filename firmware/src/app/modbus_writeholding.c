@@ -4,6 +4,14 @@
  * 8 bad value. Counterpart of Modbus_ReadHoldingReg. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
+#include "me3k/as_built.h"
+ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, uint16_t v));   /* defined with an int16_t v; see me3k/as_built.h */
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -26,15 +34,6 @@ extern u8 g_energyCalib[8];
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 extern u8 g_fwUpdatePending;   /* 0x2007E15C */
-extern u8 WorkMode_Allowed(u8 mode);   /* 0x1BD48 */
-extern u8 TouEdit_SplitValue(u8 f, u16 v);   /* declared u16 here: no sxth at the calls */
-extern u8 TouEdit_WriteReg(u8 idx, u16 v);
-extern uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src);
-extern u8 BatType_Set(u16 t);
-extern u8 BatSet_SendToDsp(void);
-extern u8 ILink_Req80Locked(u8 *data);   /* 0x23F50 */
-extern void EpsMode_Save(void), LogicIf_Save(void), CtDirection_Save(void), CtCalib_Save(void);
-extern void EnergyCalib_Save(void), ForceChargeEn_Save(void), CountryValid_Save(void);
 
 u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 {
@@ -63,27 +62,27 @@ u8 Modbus_WriteHoldingReg(u16 reg, u16 val)
 		}
 		break;
 	case 0x1201:
-		if (TouEdit_SplitValue(0, val))
+		if (TouEdit_SplitValue_u16(0, val))
 			r = 3;
 		break;
 	case 0x1202:
-		if (TouEdit_SplitValue(1, val))
+		if (TouEdit_SplitValue_u16(1, val))
 			r = 3;
 		break;
 	case 0x1203:
-		if (TouEdit_SplitValue(3, val))
+		if (TouEdit_SplitValue_u16(3, val))
 			r = 3;
 		break;
 	case 0x1204:
-		if (TouEdit_SplitValue(4, val))
+		if (TouEdit_SplitValue_u16(4, val))
 			r = 3;
 		break;
 	case 0x1205:
-		if (TouEdit_SplitValue(2, val))
+		if (TouEdit_SplitValue_u16(2, val))
 			r = 3;
 		break;
 	case 0x1206:
-		if (TouEdit_SplitValue(5, val))
+		if (TouEdit_SplitValue_u16(5, val))
 			r = 3;
 		break;
 	case 0x1207:

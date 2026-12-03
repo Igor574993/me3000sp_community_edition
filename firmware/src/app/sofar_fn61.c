@@ -1,16 +1,14 @@
 /* 0x34E80 - Sofar FC 0x61 handler (own file: g_bms seen as a struct here). */
 #include <stdint.h>
+#include "me3k/modbus.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern u8 Modbus_CrcMismatch(u8 *buf, u8 len);
-extern u16 Modbus_CRC16(u8 *buf, u8 len);
-extern void MemCopy16(void *dst, const void *src, u16 n);
 extern struct { u8 b[0x30]; u16 x30; u8 b32[4]; u8 b36, b37; u16 x38, x3a, x3c, x3e; } g_bms;
 
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
-extern u8 BcdToBin(u8 b);
 extern u8 g_bmsMfrName[8];
 extern struct { u8 b[0xC]; u16 x0c; u8 b0e[2]; u16 x10; int16_t x12; u16 x14; } g_pylonCan;
 extern u16 g_mbInfoRegs[];

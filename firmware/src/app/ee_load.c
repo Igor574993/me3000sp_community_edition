@@ -3,11 +3,15 @@
 #include <stdint.h>
 #include <string.h>
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/eeprom.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/settings.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 
-extern int Eeprom_Read(void *dst, u16 addr, u16 len);
 
 #define EE_LOAD_MAX(name, var, addr, max, def, save) \
 void name(void) \
@@ -46,10 +50,6 @@ typedef struct {
 
 extern u8 g_countryCode, g_modbusAddr, g_sofarFc46Value, g_language;   /* 0x2007C0EC */
 extern BmsView_t g_bms;
-extern void CountryCode_Save(void);
-extern void ModbusAddr_Save(void);
-extern void Ee_Save2B(void);
-extern void Language_Save(void);
 
 EE_LOAD_MAX(CountryCode_Load, g_countryCode, 0x28, 129, 0, CountryCode_Save)
 EE_LOAD_MAX(ModbusAddr_Load, g_modbusAddr, 0x29, 99, 1, ModbusAddr_Save)
@@ -85,17 +85,6 @@ void name(void) \
 extern u8 g_ctDirection, g_logicIf, g_epsMode, g_sofarFc44Value, g_forceChargeEn, g_qvTime;   /* 0x2007C0EB */
 extern u8 g_wizardDone, g_dailyRestartDone, g_forceChargeDue, g_versionEe16[4];   /* 0x2007C152 0x2007C17E 0x2007C0F8 0x2007C102 */
 extern u16 g_cmd104Value;
-extern void CtDirection_Save(void);
-extern void LogicIf_Save(void);
-extern void Ee_Save2A(void);
-extern void Ee_Save33(void);
-extern void Ee_Save130A(void);
-extern void EpsMode_Default(void);   /* 0x221C4 */
-extern void ForceChargeEn_Default(void);
-extern void QvTime_Default(void);
-extern void Ee_Default13A0(void);
-extern void Ee16_Default(void);   /* 0x256A4 */
-extern void Cmd104Value_Default(void);
 
 EE_LOAD(CtDirection_Load, g_ctDirection, 0x1311, g_ctDirection > 1, (g_ctDirection = 0, CtDirection_Save()))
 EE_LOAD(LogicIf_Load, g_logicIf, 0x3A, g_logicIf != SETTING_ON && g_logicIf != SETTING_OFF, (g_logicIf = SETTING_OFF, LogicIf_Save()))
@@ -127,8 +116,6 @@ void name(void) \
 }
 
 extern u16 g_epsChangeoverTime, g_pfTime;
-extern void EpsChangeoverTime_Save(void);
-extern void PfTime_Default(void);
 
 EE_LOAD16(EpsChangeoverTime_Load, g_epsChangeoverTime, 0x38, 600, (g_epsChangeoverTime = 5, EpsChangeoverTime_Save()))
 EE_LOAD16(PfTime_Load, g_pfTime, 0x3B, 1000, PfTime_Default())
@@ -149,10 +136,6 @@ void name(void) \
 	} \
 }
 
-extern void BatType_Default6(void);
-extern void Bms34_Default(void);
-extern void BatType_Save(void);
-extern void Bms34_Save(void);
 
 EE_LOAD16_2(BatType_Load, g_bms.type, 0x31, 6, BatType_Default6(), (g_bms.type = BATTYPE_DEFAULT, BatType_Save()))
 EE_LOAD16_2(Bms34_Load, g_bms.f34, 0x49, 2, Bms34_Default(), (g_bms.f34 = 0, Bms34_Save()))
@@ -178,10 +161,6 @@ typedef struct {
 	u8 valid;                /* +0x50 0xAA */
 } PccLoad_t;
 extern PccLoad_t g_pccCfg;
-extern void Pcc_SaveAll(void), Pcc_SaveFlags(void), Pcc_SaveDeviceType(void);
-extern void Pcc_SaveExportLimit(void), Pcc_SaveImportLimit(void), Pcc_SaveLimitTime(void);
-extern void Pcc_SaveProtectTime(void), Pcc_Save49(void), Pcc_SaveState(void), Pcc_Save2C(void);
-extern void Pcc_Save0F(void), Pcc_Save01(void), Pcc_Save02(void);
 
 #define PCC_LOAD(field, addr, bad, def, save) \
 	Eeprom_Read(&g_pccCfg.field, (addr), 1); \
@@ -242,9 +221,6 @@ void Pcc_LoadAll(void)
 	}
 }
 
-extern void Pcc_SaveTime0(void), Pcc_SaveTime1(void), Pcc_SaveTime2(void), Pcc_SaveTime3(void);
-extern void Pcc_SaveTime4(void), Pcc_SaveTime5(void), Pcc_SaveTime6(void), Pcc_SaveTime7(void);
-extern void Pcc_Save13FE(void);   /* 0x24B60 */
 
 /* factory defaults for the PCC limitation scheme, all saved */
 void Pcc_SaveAll(void)

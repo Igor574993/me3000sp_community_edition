@@ -2,6 +2,7 @@
  * "---" when it does not fit in size; returns the length */
 #include <stdint.h>
 #include <stdio.h>
+#include "me3k/util.h"
 
 #define u8 uint8_t
 

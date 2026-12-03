@@ -4,13 +4,14 @@
  * the handler of the current menu level (g_menu). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/events.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
 
 typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *OSSemCreate(uint16_t cnt);
 extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
 extern uint8_t OSSemPost(OS_EVENT *pevent);
-extern void Sd_Mount(void);
-extern void Language_Save(void);
 
 extern OS_EVENT *g_semTask05;      /* 0x2007C010 */
 extern OS_EVENT *g_semTask06;      /* 0x2007C014 */

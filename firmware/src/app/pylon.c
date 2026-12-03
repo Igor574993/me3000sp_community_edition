@@ -5,6 +5,8 @@
 #include "lpc17xx_uart.h"
 #include "LPC17xx.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/util.h"
 
 typedef struct os_event OS_EVENT;
 extern void OSSemSet(OS_EVENT *pevent, uint16_t cnt, uint8_t *err);
@@ -12,10 +14,6 @@ extern void OSSemSet(OS_EVENT *pevent, uint16_t cnt, uint8_t *err);
 extern void OSSemPend(OS_EVENT *pevent, uint32_t timeout, uint8_t *err);
 #define OS_TIMEOUT 10
 
-extern uint8_t  HexNibbleToAscii(uint8_t n);
-extern uint8_t  AsciiToHexNibble(uint8_t c);
-extern uint16_t Pylon_FrameChecksum(uint8_t *buf, uint16_t len);
-extern void     Uart2_FlushRx(void);
 extern uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
 extern uint32_t Uart2_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen);
 

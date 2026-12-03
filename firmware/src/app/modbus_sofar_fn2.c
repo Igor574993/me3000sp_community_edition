@@ -1,8 +1,7 @@
 /* Sofar Modbus read handlers (0x3560C FC 0x48, 0x35E34 FC 0x45). */
 #include <stdint.h>
+#include "me3k/modbus.h"
 
-extern uint8_t Modbus_CrcMismatch(uint8_t *buf, uint8_t len);
-extern uint16_t Modbus_CRC16(uint8_t *puchMsg, uint8_t usDataLen);
 
 extern uint8_t g_modbusAddr, g_sofarFc46Value;   /* 0x2007C0EC */
 extern uint16_t g_sofarFc47Value;   /* 0x2007C0F6 */
@@ -43,7 +42,6 @@ uint8_t Sofar_Fn45_Handler(uint8_t *req, uint8_t *resp)
 	len = 6;
 	return len;
 }
-extern uint8_t Sofar_Fn62_Record(uint8_t *req, uint8_t *resp, uint8_t block);   /* 0x35A50 */
 
 /* 0x3598A - FC 0x62: read up to 44 registers from one of six 0x40-register blocks at 0xA0B0..0xA21B */
 uint8_t Sofar_Fn62_Handler(uint8_t *req, uint8_t *resp)
@@ -78,7 +76,6 @@ uint8_t Sofar_Fn62_Handler(uint8_t *req, uint8_t *resp)
 		return 0;
 	return len;
 }
-extern uint8_t Modbus_ReadHoldingReg(uint16_t *val, uint16_t reg);
 
 /* 0x34A34 - FC 0x03 for the extended register map: up to 149 registers, exception 0x83 on error */
 uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt)

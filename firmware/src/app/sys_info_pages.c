@@ -5,6 +5,12 @@
 #include <stdio.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/battery.h"
+#include "me3k/lcd.h"
+#include "me3k/settings.h"
+#include "me3k/system.h"
+#include "me3k/ui.h"
+#include "me3k/util.h"
 
 #define u8 uint8_t
 #define u16 uint16_t
@@ -23,16 +29,6 @@ extern struct {
 } g_bms;
 extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;
 extern u8 g_infoPage, g_infoPageMax;
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
-extern void MemZero(void *p, unsigned n);
-extern void Info_LabelValue(const char *label, const char *value, u8 col, u8 row);   /* 0x1D1DC */
-extern void Nop_1d1d8(void), Nop_24f80(void);   /* 0x24F80 0x1D1D8 */
-extern void ProductSN_Copy(char *dst), CountryStdVersion_Text(char *buf), Info_DrawVersion16(char *s);
-extern void ModbusAddr_ToText(char *buf), Info_AppendCountry(char *buf), Info_DrawEnabled5s(char *buf);
-extern void WorkMode_AppendText(char *s), LogicIf_AppendText(char *s), Info_DrawPfTimeLine(char *buf);
-extern void Info_DrawQvTimeLine(char *buf), Info_DrawPowerFactor(char *buf), Info_DrawCtpvScale(char *buf);
-extern void CtDir_Text(char *buf), Bat_FormatName(char *out);   /* 0x1FBEC */
-extern void Menu_BackToMain2(void), Menu_PasswordThen26b60(void), Menu_UpDownForward(void);   /* 0x31820 */
 
 #define LINE(label) Info_LabelValue(label[g_language], buf, col, row++)
 

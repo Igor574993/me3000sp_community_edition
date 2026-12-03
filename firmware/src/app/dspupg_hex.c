@@ -2,6 +2,8 @@
  * each, extended-address record on a 64 K wrap, EOF record when mode 1 was given), 4 tries per
  * record. 0 = done, 7 = no answer, 4 = finished by the EOF record */
 #include <stdint.h>
+#include "me3k/dsplink.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -13,9 +15,7 @@ extern u8 g_dspUpgExtSent;    /* 0x2007C378 */
 extern u8 g_dspUpgPacket[];   /* 0x100053BC */
 extern void WDT_Feed(void);
 extern void MemCopy(void *dst, const void *src, unsigned n);
-extern int MemAllEqual(const u8 *p, u16 n, u8 v);
 extern u32 Uart1_Send(void *uart, u8 *buf, u8 n);
-extern u8 DspUpg_RxAnswer(void);
 
 u8 DspUpg_SendHex(const u8 *data, u32 len, u8 mode)
 {
@@ -110,10 +110,7 @@ typedef struct OS_EVENT OS_EVENT;
 extern u8 g_dspUpgRx[];
 extern OS_EVENT *g_semInternalLinkRx;
 extern const u8 k_dspUpgEof[6];      /* 0x62E32: ':' 00 00 00 ... */
-extern u16 ByteSum(const u8 *p, u16 n);   /* 16-bit sum: the high byte is sent too */
-extern void DelayLoop(unsigned int n);   /* 0x1D0CE */
 extern void OSSemPend(OS_EVENT *pevent, u32 timeout, u8 *err);
-extern void MemCopy16(void *dst, const void *src, u16 n);
 
 /* 0x4F630 - start a DSP update: 55 AA 01 07 0D 90 + 5 bytes id + sum16, 3 tries; then send the
  * id record and the closing record. 0 = accepted, 2 = no answer, 4 = refused */

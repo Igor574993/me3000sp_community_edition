@@ -1,5 +1,7 @@
 /* Internal link (UART1, to the DSPs) frame transmit: 55 AA 01 len day cmd ... sum16. */
 #include <stdint.h>
+#include "me3k/dsplink.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -24,10 +26,6 @@ typedef struct {
 } LinkFlags1_t;
 extern struct { u8 b0; struct { u8 f0 : 5; u8 abort : 1; u8 f6 : 2; } b1; } g_sysFlags;
 
-extern void Uart1_FlushRx(void);   /* 0x42AB4 */
-extern u8 BcdToBin(u8 b);
-extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
-extern u16 ByteSum(const u8 *p, u16 n);
 extern int Uart1_Send(void *uart, u8 *buf, u16 n);
 extern u8 g_ilinkTx[];      /* tx frame */
 extern u8 g_clockBcd[7];     /* 0x2007C0A6 BCD clock */

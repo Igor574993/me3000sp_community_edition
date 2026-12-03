@@ -2,6 +2,7 @@
  * The firmware reaches all fields through one base address (0x2007C0C2) plus byte offsets,
  * which armcc -O0 only produces for members of one object - so this is a struct. */
 #include <stdint.h>
+#include "me3k/clock.h"
 
 typedef struct
 {

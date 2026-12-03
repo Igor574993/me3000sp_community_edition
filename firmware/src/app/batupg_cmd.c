@@ -1,6 +1,8 @@
 /* 0x50E20 - BMS firmware updater: send the 8 data bytes d with CAN id command 0x7FD */
 #include <stdint.h>
 #include <string.h>
+#include "me3k/battery.h"
+#include "me3k/util.h"
 
 #define u8  uint8_t
 #define u32 uint32_t
@@ -57,8 +59,6 @@ u8 BatUpg_SendCmd7FD(u32 *d)
 }
 
 extern u32 g_bmsFileSize;               /* 0x2007C364 file size */
-extern u8 BatUpg_WaitAnswer(u32 tmo);
-extern void SoftDelay(uint16_t n);
 
 /* 0x50D58 - set up the update: id fields, 1 KiB blocks, block count from the file size */
 u8 BatUpg_Setup(u8 a, u8 b, uint16_t c, u8 d, u8 e)
@@ -256,8 +256,6 @@ typedef struct FIL_s FIL_t;
 extern int f_lseek(FIL_t *fp, u32 ofs);
 extern int f_close(FIL_t *fp);
 extern u8 File_ReadAll(FIL_t *fp, u8 *buf, u16 n);
-extern unsigned short CRC16_CCITT(unsigned char *p, unsigned int n);
-extern unsigned short CRC16_CCITT_Seed(unsigned char *p, unsigned int n, unsigned short seed);
 
 /* 0x50C88 - BMS updater: read the current block from the file, send its header (CRC) and then
  * the data in 8-byte CAN frames; 1 = failed */
@@ -289,7 +287,6 @@ u8 likely_BatUpg_SendBlock(FIL_t *f)
 	return r;
 }
 
-extern u16 BitMask_PopLowest(u8 k, u32 *mask);
 
 /* 0x50AA8 - after the blocks were sent: ask every module (command 0x7FE) for its missing-block
  * mask and resend those blocks, up to rounds times; 0 = all modules complete */

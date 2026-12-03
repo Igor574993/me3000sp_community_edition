@@ -2,11 +2,17 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/ce.h"
+#include "me3k/dsplink.h"
+#include "me3k/energy.h"
+#include "me3k/events.h"
+#include "me3k/lcd.h"
+#include "me3k/settings.h"
+#include "me3k/ui.h"
 #define u8 uint8_t
 
 extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
 extern struct { u8 b[4]; struct { u8 f0 : 1; u8 clrEvents : 1; u8 eventPage : 1; u8 f3 : 1; u8 countryUnlock : 1; u8 f5 : 3; } b4; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; struct { u8 sysInfoPwd : 1; u8 f1 : 7; } b6; } g_stateFlags;   /* 0x100014B0 */
-extern void Menu_EventList(void), Menu_EpsModeCtrl(void);
 
 /* 0x26230 - Back from an event page */
 void EventPage_Back(void)
@@ -33,14 +39,12 @@ void FaultRecord_Back(void)
 }
 
 /* 0x31850: clone of EpsMode_Back (tools/clonegen.py) */
-extern void Menu_EventList(void), maybe_Menu_BatteryParamListFull(void);
 void ForceChargeEn_Back(void)
 {
 	NAV_POP();
 	maybe_Menu_BatteryParamListFull();
 }
 
-extern void EventPage_Reopen(void);   /* 0x272AC */
 
 /* 0x2F408 - open an event page */
 void EventPage_Open(void)
@@ -67,15 +71,12 @@ void name(void) \
 }
 
 extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
-extern void Msg_InputPassword(void), Menu_Password(void), Menu_LogicInterface(void);   /* 0x20B58 */
 
-extern void Menu_CtpvScale(void);
 
 /* 0x3146C, 0x32E1C */
 PWD_GATE_KEEP(Settings_OkLogicIf, Menu_LogicInterface)
 PWD_GATE_KEEP(Settings_OkCtpvScale, Menu_CtpvScale)
 /* 0x2F9EC: clone of EventPage_Open (tools/clonegen.py) */
-extern void EventPage_Refresh(void);   /* 0x272C0 */
 void EventPage_Open2(void)
 {
 	g_stateFlags.b4.eventPage = 1;
@@ -88,7 +89,6 @@ void EventPage_Open2(void)
 }
 
 extern const char *g_txtSuccess2[];   /* 0x2007DD68 "Success" */
-extern void LCD_DrawTextAligned(u8 align, u8 col, u8 row, const char *s, u8 inv);
 
 /* 0x260A0 - "Success" message */
 void Msg_Success(void)
@@ -100,9 +100,7 @@ void Msg_Success(void)
 }
 
 extern const char k_txtClearProd[];   /* 0x62224 "ClearProd" */
-extern void ILink_Exchange(void), Energy_ClearAll(void), RunCounters_ClearAll(void), EnergyStats_ClearAll(void);   /* 0x1C658 0x3EDFC 0x1C3AC */
 extern unsigned strlen(const char *s);
-extern void EventCsv_Add(const char *s, u8 n), EventCount_Add(void), Msg_SetOk(void);
 
 /* 0x260DC - clear production data ("ClearProd") */
 void Menu_ClearProd(void)
@@ -120,7 +118,6 @@ void Menu_ClearProd(void)
 }
 
 extern int16_t g_ctCalib;
-extern void CtCalib_Save(void);
 
 /* 0x2612C - CT calibration editor OK */
 void CtCalib_Ok(void)
@@ -133,7 +130,6 @@ void CtCalib_Ok(void)
 	Msg_SetOk();
 }
 extern u8 g_eventListView;   /* 0x100003FD */
-extern void EventList_Draw(void);
 
 /* 0x27A08 - toggle g_eventListView and redraw */
 void EventList_ToggleView(void)
@@ -146,12 +142,8 @@ void EventList_ToggleView(void)
 }
 
 extern Fn_t g_pwdCancelScreen, g_pwdOkScreen;
-extern void Menu_Password(void);
 
 /* 0x285E8 - password screen Back: leave on the first digit, else re-enter */
-#ifndef __CC_ARM
-extern int CE_Pwd_BackLeaves(void);
-#endif
 void Password_Back(void)
 {
 #ifndef __CC_ARM
@@ -168,7 +160,6 @@ void Password_Back(void)
 		Menu_Password();
 }
 
-extern void TouEdit_DrawRows(void);
 
 /* 0x29604 */
 void TimingEdit_Back(void)
@@ -177,7 +168,6 @@ void TimingEdit_Back(void)
 	TouEdit_DrawRows();
 }
 
-extern void WorkModePassive_Back(void), WorkMode_Set(u8 m);   /* 0x299CC */
 
 /* 0x299D4 - work mode 3 selected */
 void WorkMode_SelectPassive(void)
@@ -192,7 +182,6 @@ void WorkMode_SelectPassive(void)
 	Msg_SetOk();
 }
 
-extern void Msg_InputPassword(void), Menu_SystemInfoPages(void), SystemInfo_Draw(void);   /* 0x26CB0 0x20B58 */
 
 /* 0x26D30 - password, then SystemInfo_Draw */
 void Menu_PasswordThen26b60(void)
@@ -205,7 +194,6 @@ void Menu_PasswordThen26b60(void)
 	Menu_Password();
 }
 extern uint16_t g_countryUnlockMin;   /* 0x2007C0D8 */
-extern void CountryUnlock_Save(void), CountryUnlock_Back(void);   /* 0x4DDCC 0x31634 */
 
 /* 0x26FC8 */
 void Menu_CountryUnlock(void)
@@ -220,7 +208,6 @@ void Menu_CountryUnlock(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 }
-extern void Energy_DrawPage(u8 page);
 
 /* 0x27020 - Up/Down between energy statistic pages */
 void EnergyStat_UpDown(void)
@@ -242,7 +229,6 @@ void EnergyStat_UpDown(void)
 	Energy_DrawPage(g_menuSel);
 }
 
-extern void Home_Draw(void);
 
 /* 0x2898C - Up/Down with wrap-around, then redraw Home_Draw */
 void Menu_UpDownWrap(void)
@@ -268,7 +254,6 @@ void Menu_UpDownWrap(void)
 	Home_Draw();
 }
 extern struct { u8 b0; u8 count; } maybe_g_activeEvents;   /* 0x2007C358 */
-extern void ActiveEvents_Collect(void), EventList_DrawActive(void);   /* 0x20824 0x1D688 */
 
 /* 0x2627C - event list pages: 8 events per page */
 void EventList_Pages(void)
@@ -298,7 +283,6 @@ void EventList_Pages(void)
 	EventList_DrawActive();
 }
 extern u8 g_eventRecCount;   /* 0x100003FC */
-extern void Records_CountValid(void), FaultRecord_Back(void);   /* 0x27A28 */
 
 /* 0x27A74 - fault record pages: 8 per page; OK toggles the view (EventList_ToggleView) */
 void FaultRecord_Pages(void)
@@ -329,8 +313,6 @@ void FaultRecord_Pages(void)
 }
 extern uint32_t g_menuTimeout;   /* 0x2007C0FC */
 extern u8 g_accessLevel;
-extern int NumEdit_Step(u8 col, u8 row, u8 mode, const char *unit);
-extern void Screen_Home(void);
 
 /* 0x2A568 - Back from CT Direction */
 void CtDir_Back(void)
@@ -365,7 +347,6 @@ void Wizard_Finish(void)
 	Screen_Home();
 }
 
-extern void maybe_Menu_BatteryParamListFull(void), Menu_BatteryParamList(void);
 
 /* 0x2F1FC - settings list by access level */
 void Menu_SettingsList(void)
@@ -377,7 +358,6 @@ void Menu_SettingsList(void)
 		Menu_BatteryParamList();
 }
 
-extern void Menu_Update(void);
 
 /* 0x2FB50 - password, then the Update menu */
 void Menu_PasswordUpdate(void)
@@ -403,7 +383,6 @@ void EventList_Open(void)
 	EventList_DrawActive();
 }
 
-extern void Language_Back(void), Language_Save(void);   /* 0x33A0C */
 
 /* 0x2D180 - language selected (unknown index -> English) */
 void Language_Ok(void)
@@ -419,7 +398,6 @@ void Language_Ok(void)
 	Msg_SetOk();
 }
 extern u8 g_logicIf;
-extern void LogicIf_Save(void), LogicIf_Back(void), Menu_StartParams(void);   /* 0x314EC */
 
 /* 0x311C0 - Logic Interface OK: 0x55 = enabled, 0xAA = disabled */
 void LogicIf_Ok(void)
@@ -443,7 +421,6 @@ void StartParams_Open(void)
 	g_menuSel = 0;
 	Menu_StartParams();
 }
-extern void ClearEvents_Back(void), Msg_Success(void);   /* 0x31104 */
 
 /* 0x310A8 */
 void Menu_ClearEvents(void)
@@ -455,7 +432,6 @@ void Menu_ClearEvents(void)
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 }
 
-extern void Menu_Settings(void), Menu_PccLockFlagClear(void);
 
 /* 0x317E0 - Back from Work Mode */
 void WorkMode_Back(void)
@@ -492,7 +468,6 @@ void SettingsList_Back(void)
 	Menu_Settings();
 }
 extern const char *g_txtInputPassword[];   /* 0x2007DCF0 */
-extern void Menu_CtDirection(void);
 
 /* 0x31008 - message, then password for CT Direction */
 void Menu_PasswordCtDir(void)
@@ -508,8 +483,6 @@ void Menu_PasswordCtDir(void)
 
 extern u8 g_storageMode, g_epsMode;
 extern const char *g_txtSetDisable[];   /* 0x2007DDB8 "Set Disable!" */
-extern void EpsMode_Save(void), EpsMode_Back(void);   /* 0x31298 */
-extern u8 LCD_DrawText(u8 col, u8 row, const char *s, u8 inv);
 
 /* 0x31218 - EPS Mode Control OK (not in storage mode 3) */
 void EpsMode_Ok(void)
@@ -531,7 +504,6 @@ void EpsMode_Ok(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 }
-extern void maybe_SystemInfo_Page(u8 key), Menu_Main(void);
 
 /* 0x342B0 - Up/Down forwarded to maybe_SystemInfo_Page (2 = up, 1 = down) */
 void Menu_UpDownForward(void)
@@ -560,7 +532,6 @@ void Menu_BackToMain(void)
 }
 extern struct { uint32_t f0; uint32_t f4; } g_runTime69;   /* 0x2007C0C8 */
 extern const char *g_txtSetCountry[];   /* 0x2007D020 "Set Country" */
-extern void Menu_BackToSettings2(void), Menu_SetCountry(void);   /* 0x338B8 */
 
 /* 0x33718 - Set Country (only in the first 24 h of operation, or when unlocked) */
 void Menu_SetCountryLocked(void)
@@ -590,8 +561,6 @@ void Menu_SetCountryLocked(void)
 /* 0x2D460 - list screen of g_eventRecCount entries, 8 per page (Records_CountValid fills it,
  * EventList_Draw draws it) */
 extern u8 g_eventRecCount;   /* 0x100003FC */
-extern void Records_CountValid(void), EventList_Draw(void);
-extern void EventList_ToggleView(void), FaultRecord_Back(void), FaultRecord_Pages(void);   /* 0x27A28 */
 
 void EventList_Open2(void)
 {

@@ -2,6 +2,9 @@
 #include <stdint.h>
 #include "menu.h"
 #include "me3k_enums.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -14,7 +17,6 @@ extern u16 g_meterPowerW;   /* 0x2007C17A */
 extern u8 g_unk_2007c17c, g_meterType;   /* 0x2007C17D */
 extern struct { u8 b[0xC]; u16 f0c; } g_meterScale;   /* 0x100016AC */
 extern struct { u8 b[0x1A]; u16 meterTmo; } g_stateFlags;   /* 0x100014B0 */
-extern void AntiReflux_SaveAll(void), Msg_SetOk(void), Uart3_SetupDefault(void);
 
 /* 0x2C630 - Meter Control OK: 0x55 = on, 0xAA = off */
 /* NOT 1:1 (MeterCtrl_Apply): 3 bytes: the g_invStatus +0x47 bit-3 clear uses bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0]; the next two instructions overwrite r0 and r1 */

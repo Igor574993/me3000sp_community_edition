@@ -1,6 +1,10 @@
 /* 0x34AE4 - read one holding register of the extended map (0x1200.., 0x1400.., 0x1600) into *val;
  * 2 = illegal data address. Counterpart of Modbus_WriteHoldingReg. */
 #include <stdint.h>
+#include "me3k/ce.h"
+#include "me3k/energy.h"
+#include "me3k/modbus.h"
+#include "me3k/ui.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
@@ -20,9 +24,6 @@ extern u8 g_energyCalib[8];
 extern struct { u16 a; u16 pad; u16 b; } g_forceChargeTimeEe;   /* 0x2007C26E */
 extern u16 g_mbInfoRegs[];
 extern uint16_t g_bmsChgLimitActive, g_bmsDischgLimitActive;
-extern u16 maybe_TimingCfg_GetValue(u8 idx);
-extern u16 TouEdit_FieldToReg(u8 idx);
-extern u8 CE_ReadHoldingReg(u16 *val, u16 reg);   /* gcc/port/ce_menu.c */
 
 u8 Modbus_ReadHoldingReg(u16 *val, u16 reg)
 {
