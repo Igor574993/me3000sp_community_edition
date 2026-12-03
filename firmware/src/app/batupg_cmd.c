@@ -15,7 +15,6 @@
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
-extern struct { CanMsg_t txMsg; } g_bmsOps;
 typedef union { u32 w; struct { u32 b0 : 5; u32 b5 : 3; u32 b8 : 5; u32 b13 : 3; u32 cmd : 11; u32 b27 : 2; u32 b29 : 3; } f; } BatUpgId_t;
 extern struct {
 	u16 w0;              /* +0x000 */

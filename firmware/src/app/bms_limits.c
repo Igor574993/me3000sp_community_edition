@@ -7,23 +7,13 @@
 #include "me3k/battery.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/hw.h"
 
 /* Bms_SetCurrentLimits: apply BMS charge/discharge current requests (0.01 A units). Each call
  * moves the active limit at most 10 A (1000) towards the request, then caps it at the configured
  * maximum. BmsCan_RxType3 is in this file because its frame (push {r0-r3}; push {r4-r7,lr}) has
  * no alignment pad: armcc knew the callee. */
 
-typedef struct
-{
-	uint32_t id;
-	uint8_t  d0[4];          /* CAN bytes 0..3 */
-	uint8_t  unk8;
-	uint8_t  unk9;
-	uint8_t  d4[4];          /* CAN bytes 4..7 */
-	uint8_t  len;
-	uint8_t  unkF;
-	uint32_t unk10;
-} BmsCanMsg_t;
 
 
 

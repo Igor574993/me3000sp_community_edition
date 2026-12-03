@@ -31,12 +31,6 @@
 
 
 
-typedef struct
-{
-	uint8_t  unk00[0x18];
-	void   (*poll)(void);       /* +0x18 */
-	int    (*poll2)(void);      /* +0x1C */
-} BmsOps_t;                     /* 0x2007F588 */
 
 
 
@@ -61,7 +55,6 @@ typedef struct
 } PylonBatt_t;
 
 
-extern BmsOps_t      g_bmsOps;           /* 0x2007F588 */
 extern PylonBatt_t   g_pylonBatt[8];
 
 extern uint8_t  g_uart0Timeout[];

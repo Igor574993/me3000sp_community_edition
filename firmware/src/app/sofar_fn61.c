@@ -10,7 +10,6 @@
 #define u16 uint16_t
 
 
-extern struct { u8 b[0xC]; u16 x0c; u8 b0e[2]; u16 x10; int16_t x12; u16 x14; } g_pylonCan;
 
 /* 0x34E80 - Sofar FC 0x61 (registers 0xA070..0xA083): time stamp (packed binary), BMS and Pylon
  * battery data */
@@ -53,14 +52,14 @@ u8 Sofar_Fn61_Handler(u8 *rx, u8 *tx)
 	tx[n++] = g_bms.b37;
 	tx[n++] = (unsigned)g_bms.x3e >> 8;
 	tx[n++] = (u8)g_bms.x3e;
-	tx[n++] = (unsigned)g_pylonCan.x10 >> 8;
-	tx[n++] = (u8)g_pylonCan.x10;
-	tx[n++] = (unsigned)g_pylonCan.x12 >> 8;
-	tx[n++] = (u8)g_pylonCan.x12;
-	tx[n++] = (unsigned)g_pylonCan.x14 >> 8;
-	tx[n++] = (u8)g_pylonCan.x14;
-	tx[n++] = (unsigned)g_pylonCan.x0c >> 8;
-	tx[n++] = (u8)g_pylonCan.x0c;
+	tx[n++] = (unsigned)g_pylonCan.voltage >> 8;
+	tx[n++] = (u8)g_pylonCan.voltage;
+	tx[n++] = (unsigned)g_pylonCan.current >> 8;
+	tx[n++] = (u8)g_pylonCan.current;
+	tx[n++] = (unsigned)g_pylonCan.temp >> 8;
+	tx[n++] = (u8)g_pylonCan.temp;
+	tx[n++] = (unsigned)g_pylonCan.soc >> 8;
+	tx[n++] = (u8)g_pylonCan.soc;
 	tx[n++] = (unsigned)g_bms.soh >> 8;
 	tx[n++] = (u8)g_bms.soh;
 	tx[n++] = (unsigned)g_mbInfoRegs[0x3E] >> 8;

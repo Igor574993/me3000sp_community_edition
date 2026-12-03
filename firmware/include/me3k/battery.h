@@ -9,6 +9,7 @@
 #define ME3K_BATTERY_H
 
 #include <stdint.h>
+#include "me3k/hw.h"
 
 /* ---- src/app/bat_can_cmd.c ---- */
 void likely_BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id);
@@ -157,6 +158,33 @@ void Uart2_IntTransmit(void);
 /* ---- src/app/uart2_flush.c ---- */
 /* drop everything received on UART2 */
 void Uart2_FlushRx(void);
+
+/* ---- the battery CAN (CAN2): handlers and the Pylontech values ---- */
+typedef void (*BmsCanRxFn)(CanMsg_t msg);
+/* g_bmsOps: the BMS CAN operations of the battery type (BmsCan_InitOps) */
+typedef struct {
+	CanMsg_t txMsg;             /* +0x00 the frame sent to the battery */
+	uint8_t testMode;           /* +0x14 != 0: CAN self-test, only the 0x305 test frame is checked */
+	int (*poll)(void);          /* +0x18 BmsCan_Poll */
+	int (*poll2)(void);         /* +0x1C BmsCan_Poll2 */
+	BmsCanRxFn onRx;            /* +0x20 BmsCan_OnRx */
+	BmsCanRxFn rx[7];           /* +0x24 per handler index (g_bmsCanRxIndex) */
+} BmsOps_t;
+/* g_pylonCan: what the Pylontech CAN frames carry */
+typedef struct {
+	union { uint16_t w[2]; uint8_t b[4]; } alarm; /* +0x00 0x359 bytes 0..3 (protection / alarm flags) */
+	uint16_t chgVoltage;        /* +0x04 0x351, 0.1 V */
+	uint16_t chgCurrent;        /* +0x06 0x351, 0.1 A */
+	uint16_t dischgCurrent;     /* +0x08 0x351, 0.1 A */
+	uint16_t dischgVoltage;     /* +0x0A 0.1 V */
+	uint16_t soc;               /* +0x0C 0x355, % */
+	uint16_t soh;               /* +0x0E 0x355, % */
+	uint16_t voltage;           /* +0x10 0x356, 0.01 V */
+	int16_t current;            /* +0x12 0x356, 0.1 A */
+	uint16_t temp;              /* +0x14 0x356, 0.1 deg C */
+} PylonCan_t;
+extern BmsOps_t g_bmsOps;    /* 0x2007F588 */
+extern PylonCan_t g_pylonCan; /* 0x2007F570 */
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* "2.1.003" (compared with the BMS) followed by __DATE__ */

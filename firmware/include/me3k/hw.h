@@ -13,16 +13,18 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 typedef struct LPC_CANAF_TypeDef LPC_CANAF_TypeDef;
 typedef struct LPC_TIM_TypeDef LPC_TIM_TypeDef;
 
-/* a CAN message as lpc17xx_can.c of this build has it (NXP v3.1's CAN_MSG_Type has dataB at +8) */
+/* a CAN message as lpc17xx_can.c of this build has it (NXP v3.1's CAN_MSG_Type has dataB at +8).
+ * The BMS receivers name the data bytes d0 / d4 and some unused bytes unkN: both name sets. */
 typedef struct {
 	uint32_t id;
-	uint8_t dataA[4];
-	uint8_t unk8[2];
-	uint8_t dataB[4];
+	union { uint8_t dataA[4]; uint8_t d0[4]; };    /* CAN data bytes 0..3 */
+	uint8_t unk8, unk9;
+	union { uint8_t dataB[4]; uint8_t d4[4]; };    /* CAN data bytes 4..7 */
 	uint8_t len;
-	uint8_t format;
-	uint8_t type;
+	union { uint8_t format; uint8_t unkF; };
+	union { uint8_t type; uint32_t unk10; };
 } CanMsg_t;
+typedef CanMsg_t BmsCanMsg_t;
 
 /* the ring buffers of the UARTs (src/app/uart_ring.c, uart2.c, uart_getbyte.c) */
 #define UART_RING_BUFSIZE 256
@@ -42,6 +44,7 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen);
 uint32_t Uart1_Read(LPC_UART_TypeDef *UARTPort, uint8_t *rxbuf, uint8_t buflen);
 
 /* src/nxp */
+#ifndef LPC17XX_CAN_H_                  /* (lpc17xx_can.h has them with its enum types) */
 void CAN_Init(LPC_CAN_TypeDef *CANx, uint32_t baudrate);
 void CAN_SetAFMode(LPC_CANAF_TypeDef *CANAFx, uint32_t AFMode);
 void CAN_IRQCmd(LPC_CAN_TypeDef *CANx, uint32_t arg, uint32_t NewState);
@@ -49,9 +52,14 @@ uint32_t CAN_SendMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 uint32_t CAN_ReceiveMsg(LPC_CAN_TypeDef *CANx, CanMsg_t *msg);
 uint32_t CAN_IntGetStatus(LPC_CAN_TypeDef *CANx);
 uint32_t CAN_GetCTRLStatus(LPC_CAN_TypeDef *CANx, uint32_t arg);
+#endif
+#ifndef __LPC17XX_TIMER_H_
 void TIM_ClearIntPending(LPC_TIM_TypeDef *TIMx, uint32_t IntFlag);
-void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);
+#endif
+void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);   /* (not in lpc17xx_uart.h) */
+#ifndef LPC17XX_WDT_H_
 void WDT_Feed(void);
+#endif
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern UART_RING_BUFFER_T g_uart3Ring;   /* 0x10004E98 UART3 (RS485) */

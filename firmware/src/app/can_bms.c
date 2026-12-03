@@ -12,17 +12,7 @@
 
 /* CAN_MSG_Type as this (v2.x-era) driver lays it out: dataB at +0xA, 20 bytes in all. */
 
-typedef void (*BmsCanRxFn)(CanMsg_t msg);
 
-typedef struct
-{
-	CanMsg_t    txMsg;         /* +0x00 */
-	uint8_t     testMode;      /* +0x14 */
-	int       (*poll)(void);   /* +0x18 BmsCan_Poll */
-	int       (*poll2)(void);  /* +0x1C BmsCan_Poll2 */
-	BmsCanRxFn  onRx;          /* +0x20 */
-	BmsCanRxFn  rx[7];         /* +0x24 */
-} BmsOps_t;
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
@@ -86,7 +76,6 @@ void BmsCan_Reinit(void)
 	}
 }
 
-extern BmsOps_t g_bmsOps;            /* 0x2007F588 */
 extern CanMsg_t g_canRxMsg;          /* 0x2007F474 */
 
 /* 0x0001B14C */

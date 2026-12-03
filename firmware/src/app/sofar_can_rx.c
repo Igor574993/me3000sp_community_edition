@@ -5,19 +5,12 @@
 #include <stdint.h>
 #include "me3k/battery.h"
 #include "me3k/modbus.h"
+#include "me3k/hw.h"
 
 #define u8  uint8_t
 #define u16 uint16_t
 #define u32 uint32_t
 
-typedef struct {
-	uint32_t id;
-	uint8_t  d0[4];
-	uint8_t  unk8, unk9;
-	uint8_t  d4[4];
-	uint8_t  len, unkF;
-	uint32_t unk10;
-} BmsCanMsg_t;
 
 typedef struct {
 	u8 id; u8 pad1[3];

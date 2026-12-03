@@ -8,38 +8,13 @@
 #include "me3k/bms.h"
 #include "me3k/hw.h"
 
-typedef struct
-{
-	uint32_t id;
-	uint8_t  d0[4];          /* CAN bytes 0..3 */
-	uint8_t  unk8;
-	uint8_t  unk9;
-	uint8_t  d4[4];          /* CAN bytes 4..7 */
-	uint8_t  len;            /* DLC */
-	uint8_t  unkF;
-	uint32_t unk10;
-} BmsCanMsg_t;
 
-typedef struct
-{
-	union { uint16_t w[2]; uint8_t b[4]; } alarm; /* +0x00 */
-	uint16_t chgVoltage;     /* +0x04  0.1 V */
-	uint16_t chgCurrent;     /* +0x06  0.1 A */
-	uint16_t dischgCurrent;  /* +0x08  0.1 A */
-	uint16_t dischgVoltage;  /* +0x0A  0.1 V */
-	uint16_t soc;            /* +0x0C */
-	uint16_t soh;            /* +0x0E */
-	uint16_t voltage;        /* +0x10  0.01 V */
-	int16_t  current;        /* +0x12  0.1 A */
-	uint16_t temp;           /* +0x14  0.1 deg C, signed */
-} PylonCan5_t;
 
 
 
 typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
-extern PylonCan5_t   g_pylonCan;
 
 void BmsCan_RxType5(BmsCanMsg_t m)
 {

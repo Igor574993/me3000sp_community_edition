@@ -21,40 +21,12 @@
 #include "me3k/os.h"
 #include "me3k/modbus.h"
 #include "me3k/as_built.h"
+#include "me3k/hw.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
  * at +4, bytes 4..7 at +0xA, DLC at +0xE. */
-typedef struct
-{
-	uint32_t id;
-	uint8_t  d0[4];          /* CAN bytes 0..3 */
-	uint8_t  unk8;
-	uint8_t  unk9;
-	uint8_t  d4[4];          /* CAN bytes 4..7 */
-	uint8_t  len;            /* DLC */
-	uint8_t  unkF;
-	uint32_t unk10;          /* 20 bytes in all: passed in r0-r3 plus one stacked word, hence the
-	                            separate push {r0-r3} / ldr pc,[sp],#0x14 in the original */
-} BmsCanMsg_t;
 
 /* Last values received from a Pylontech-protocol battery (0x2007F570). */
-typedef struct
-{
-	union
-	{
-		uint16_t w[2];
-		uint8_t  b[4];
-	} alarm;                 /* +0x00  0x359 bytes 0..3 (protection / alarm flags) */
-	uint16_t chgVoltage;     /* +0x04  0x351, 0.1 V */
-	uint16_t chgCurrent;     /* +0x06  0x351, 0.1 A */
-	uint16_t dischgCurrent;  /* +0x08  0x351, 0.1 A */
-	uint16_t unk0A;
-	uint16_t soc;            /* +0x0C  0x355, % */
-	uint16_t soh;            /* +0x0E  0x355, % */
-	uint16_t voltage;        /* +0x10  0x356, 0.01 V */
-	int16_t  current;        /* +0x12  0x356, 0.1 A */
-	uint16_t temp;           /* +0x14  0x356, 0.1 deg C */
-} PylonCan_t;
 
 
 /* Alarm bits inside the Modbus info-register table (bytes 0x7F..0x83 of 0x1000153C). */
@@ -84,21 +56,10 @@ ME3K_AS_BUILT_DATA(MbAlarmView_t, g_mbInfoRegsAlarm, g_mbInfoRegs);   /* g_mbInf
  * as its alarm bits of registers 0x23F..0x241; see me3k/as_built.h */
 
 
-extern PylonCan_t    g_pylonCan;          /* 0x2007F570 */
 
 
-typedef void (*BmsCanRxFn)(BmsCanMsg_t msg);
 
 /* BMS CAN driver table (0x2007F588), filled by BmsCan_InitOps. */
-typedef struct
-{
-	BmsCanMsg_t txMsg;         /* +0x00  frame sent to the battery */
-	uint8_t     testMode;      /* +0x14  != 0: CAN self-test, only the 0x305 test frame is checked */
-	void      (*poll)(void);   /* +0x18 */
-	void      (*poll2)(void);  /* +0x1C */
-	BmsCanRxFn  onRx;          /* +0x20  BmsCan_OnRx */
-	BmsCanRxFn  rx[7];         /* +0x24  per handler index (g_bmsCanRxIndex) */
-} BmsOps_t;
 
 /* Self-test frame (flash 0x6333C): ID 0x305, data 00 01 .. 07. */
 typedef struct
@@ -108,7 +69,6 @@ typedef struct
 } CanTestFrame_t;
 
 
-extern BmsOps_t             g_bmsOps;            /* 0x2007F588 */
 extern const CanTestFrame_t g_canTestFrame;      /* 0x6333C */
 
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */

@@ -10,11 +10,6 @@
 
 
 
-typedef struct
-{
-	CanMsg_t txMsg;            /* +0x00 */
-	uint8_t  testMode;         /* +0x14 */
-} BmsOpsTx_t;
 
 /* one CAN frame to send (12 bytes) */
 typedef struct
@@ -37,7 +32,6 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 #define LPC_CAN2 ((LPC_CAN_TypeDef *)0x40048000)
 
 
-extern BmsOpsTx_t            g_bmsOps;            /* 0x2007F588 */
 extern const BmsCanPollCfg_t g_bmsCanPollCfg[7];  /* 0x6336C */
 extern const BmsCanFrame_t   g_canTestFrame[1];   /* 0x6333C */
 
