@@ -1286,7 +1286,7 @@
 0x2007C1BC g_task09Seconds data   # 0..30 counter
 0x10000421 g_sofarCanClusterCnt data   # cluster count seen on the Sofar CAN
 0x10000422 g_sofarCanClusterCntLast data   # g_sofarCanClusterCnt of the previous period
-0x100014B0 g_stateFlags data   # flags / counters block (+5 link / energy start-up bits, +6 / +7 auto test bits, +0x13.. counters)
+0x100014B0 g_stateFlags data   # flags, job requests and counters; member names: docs/state_flags.md (tools/stateflags.py)
 0x100008C8 g_menu data   # menu table, 20 bytes per level: +0 OK, +4 Back, +8 Up, +0xC Down handler, +0x10 ?
 0x3D5E8 BmsCan_Poll code   # g_bmsOps +0x18, called each Task09 pass for CAN battery types
 0x4B358 BmsCan_Poll2 code   # g_bmsOps +0x1C (battery type 6)

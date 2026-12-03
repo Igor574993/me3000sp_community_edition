@@ -92,6 +92,12 @@
   trips and releases.
 
 ### For developers
+- **`g_stateFlags` (0x100014B0): one name per bit in all 40 files that declare it**, and a map of
+  every known member: [firmware/docs/state_flags.md](firmware/docs/state_flags.md). Among them
+  `serviceHold` (update / service screen: no DSP exchange, restarts held, factory passwords only),
+  `countryUnlock`, `rtcSyncCnt`, `linkIdle`, `autotest`, `eventPage` (was `offGrid`, a wrong name),
+  `autotestBegin1` (was `running`, misleading). New tool `tools/stateflags.py` checks the rule.
+  Image byte-identical.
 - **Release tests: group `restart`**: the daily restart saves the energy counters first (V3.60 as
   the control loses them), is cancelled when the inverter is no longer idle, the 40 s time-out of
   the interrupt, Sofar's rules unchanged (once a day, not in 00:00..00:04, not during an update).

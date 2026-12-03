@@ -9,7 +9,7 @@ extern const u8 k_defaultClock[7];        /* 0x5A324 default clock */
 extern u16 g_clockMinSecEe;   /* 0x2007C09E */
 extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
 extern u8 g_rtcType;              /* 0x2007C187 RTC chip type: 0 or 1 */
-extern struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 5; u8 b1[7]; u8 b8; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 div0 : 1; u8 div1 : 1; u8 div2 : 1; u8 f3 : 5; u8 b1[7]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
 extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 extern void MemCopy16(uint8_t *dst, uint8_t *src, uint16_t len);
 extern u8 Bcd_DayOfWeek(u8 yy, u8 mm, u8 dd);
@@ -29,7 +29,7 @@ void Clock_SaveEeprom(void)
 void Clock_Default(void)
 {
 	MemCopy16(g_clockBcd, (uint8_t *)k_defaultClock, 7);
-	g_stateFlags.b8 = 3;
+	g_stateFlags.rtcSyncCnt = 3;
 	if (g_rtcType == 0)
 		Rtc_SyncEvery3();
 	else if (g_rtcType == 1)
@@ -48,9 +48,9 @@ void Clock_Set(void)
 		Rtc_WriteClock();
 	else if (g_rtcType == 1)
 		Rtc_SetFromClock();
-	g_stateFlags.f0 = 0;
-	g_stateFlags.f1 = 0;
-	g_stateFlags.f2 = 0;
+	g_stateFlags.div0 = 0;
+	g_stateFlags.div1 = 0;
+	g_stateFlags.div2 = 0;
 	Clock_SaveEeprom();
 }
 
@@ -94,7 +94,7 @@ void Clock_LoadAtStart(void)
 				}
 			}
 			g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
-			g_stateFlags.b8 = 3;
+			g_stateFlags.rtcSyncCnt = 3;
 			Rtc_SyncEvery3();
 		}
 	}

@@ -18,7 +18,7 @@ typedef struct {
 } GPIO_T;
 #define GPIO0 ((GPIO_T *)0x2009C000)
 
-extern struct { u8 b[5]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_msgRow;      /* 0x2007C213 message row */
 extern u8 g_bmsUpdateStarted;      /* 0x10000420 BMS update running */
@@ -37,7 +37,7 @@ void Menu_StartBmsUpdate(void)
 	u8 err = 0;
 	DIR_t dir;
 	int res;
-	g_stateFlags.b5.f3 = 1;
+	g_stateFlags.b5.serviceHold = 1;
 	LCD_Clear();
 	g_msgRow = 2;
 	while (tries++ <= 3)

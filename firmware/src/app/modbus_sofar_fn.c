@@ -100,7 +100,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 	return 7;
 }
 
-extern struct { uint8_t b0_0 : 6; uint8_t b0_6 : 1; uint8_t b0_7 : 1; uint8_t b1_3[3]; struct { uint8_t f0 : 1; uint8_t f1 : 1; uint8_t f2 : 6; } b4; } g_stateFlags;   /* 0x100014B0 */
+extern struct { uint8_t b0_0 : 6; uint8_t clrAll : 1; uint8_t clrToday : 1; uint8_t b1_3[3]; struct { uint8_t clrProd : 1; uint8_t clrEvents : 1; uint8_t f2 : 6; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern struct { uint8_t b0; struct { uint8_t f0 : 3; uint8_t f3 : 1; uint8_t f4 : 4; } b1; } g_sysFlags;
 extern uint32_t likely_g_pvEnergyTotal, likely_g_pvEnergyTotalBase, g_energyTotalB, g_energyTotalBBase, g_energyTotalC, g_energyTotalCBase;   /* 0x2007C114 0x2007C138 0x2007C11C 0x2007C13C 0x2007C124 0x2007C140 */
 extern int ILink_Req50Locked(void);   /* 0x237B8 */
@@ -112,7 +112,7 @@ uint8_t Sofar_Fn34_Handler(uint8_t *req, uint8_t *resp)
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	g_stateFlags.b4.f1 = 1;
+	g_stateFlags.b4.clrEvents = 1;
 	n = 8;
 	MemCopy16(resp, req, n);
 	return n;
@@ -125,7 +125,7 @@ uint8_t Sofar_Fn33_Handler(uint8_t *req, uint8_t *resp)
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	g_sysFlags.b1.f3 = 1;
-	g_stateFlags.b4.f0 = 1;
+	g_stateFlags.b4.clrProd = 1;
 	n = 8;
 	MemCopy16(resp, req, n);
 	return n;
@@ -141,7 +141,7 @@ uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp)
 	r = ILink_Req50Locked();
 	if (r)
 		return 0;
-	g_stateFlags.b0_7 = 1;
+	g_stateFlags.clrToday = 1;
 	g_sysFlags.b1.f3 = 1;
 	ILink_Exchange();
 	likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
@@ -161,7 +161,7 @@ uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp)
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
 	g_sysFlags.b1.f3 = 1;
-	g_stateFlags.b0_6 = 1;
+	g_stateFlags.clrAll = 1;
 	n = 8;
 	MemCopy16(resp, req, n);
 	return n;

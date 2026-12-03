@@ -34,6 +34,7 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `mkrelease [--quick]` | build, check, test and package a release (what `prepare_release.cmd` / `.sh` run; [releasing.md](../docs/releasing.md)) |
 | `releasetest IMAGE GROUP... [--jobs N]` | the functional tests of an image in the emulator (boot, rs485, battery, cells, display, update, timing, restart; `all`); several groups run in parallel processes |
 | `flashcheck` | static checks of the image: size, vector table, assembly port, islands, `-O0` against `-Og` per function, trap instructions |
+| `stateflags` | the members of `g_stateFlags` in all files: one name per bit (docs/state_flags.md) |
 | `uninitcheck`, `protomismatch`, `protocheck`, `gccloops`, `stackcheck` | locals read before they are written, declarations that differ between files, loops the optimiser broke, stack depth per task |
 | `iocompare IMAGE --ref OTHER`, `emucompare IMAGE --ref OTHER` | two images in the emulator: every hardware register write and DSP frame; screens, LEDs, traffic, EEPROM |
 | `equivimg ELF [FUNC] --jobs 4` | each function of the image against Sofar's code on fuzzed inputs (long; [gcc/EQUIVIMG_STATUS.md](gcc/EQUIVIMG_STATUS.md)) |

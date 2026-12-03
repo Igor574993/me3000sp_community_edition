@@ -11,7 +11,7 @@ extern void OSSemPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern void OSSemSet(OS_EVENT *pevent, u16 cnt, u8 *err);
 extern OS_EVENT *g_semTask07;
 
-extern struct { u8 b[6]; struct { u8 f0 : 6; u8 inhibit : 1; u8 f7 : 1; } b6; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[6]; struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6; } g_stateFlags;   /* 0x100014B0 */
 extern u8 g_storageMode;
 extern u8 g_storageModePrev;                 /* 0x2007C1B3 last storage mode */
 extern struct { u8 b0, b1; struct { u8 f0 : 5; u8 hold : 1; u8 f6 : 1; u8 f7 : 1; } b2; } g_sysFlags;
@@ -26,7 +26,7 @@ extern u8 g_ceEnergyRan;   /* gcc/port/ce_menu.c: only for the text on the home 
 void EnergyMode_Run(void)
 {
 	g_ceEnergyRan = 1;
-	if (!g_stateFlags.b6.inhibit) {
+	if (!g_stateFlags.b6.autotest) {
 		if (g_storageMode != g_storageModePrev && g_storageMode == WORKMODE_AUTO) {
 			g_sysFlags.b2.hold = 0;
 			g_sysFlags.b2.f6 = 0;

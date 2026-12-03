@@ -12,7 +12,7 @@ extern u16 g_autoTestTimer;   /* 0x2007C06E */
 extern struct {
 	u8 b[5];
 	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b5;
-	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b6;
+	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
 	struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 5; } b7;
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x1C]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
@@ -39,7 +39,7 @@ void AutoTest_Run(void)
 {
 	u8 r = 0;
 	g_menuTimeout = 0;
-	g_stateFlags.b6.f6 = 1;
+	g_stateFlags.b6.autotest = 1;
 	g_menuLast = 0;
 	g_menuSel = 0;
 	g_menu[0].back = Menu_Nop;
@@ -67,7 +67,7 @@ void AutoTest_Run(void)
 		}
 	}
 	MemCopy16(g_autoTestDspParamsSaved, g_autoTestDspParams, 32);
-	if (g_stateFlags.b6.f7 == 1) {
+	if (g_stateFlags.b6.autotestBegin1 == 1) {
 		g_autoTestDspParamsSaved[4] = 0;
 		g_autoTestDspParamsSaved[5] = 30;
 		g_autoTestDspParamsSaved[6] = 0;

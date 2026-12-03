@@ -16,7 +16,7 @@ extern u16 g_autoTestTimer;   /* 0x2007C06E */
 extern u32 g_menuTimeout;   /* 0x2007C0FC */
 extern struct {
 	u8 b[6];
-	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b6;
+	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
 	struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 6; } b7;
 } g_stateFlags;   /* 0x100014B0 */
 extern void Menu_AutoTest(void);
@@ -32,11 +32,11 @@ void AutoTest_Exit(void)
 	}
 	OS_Svc(3);
 	g_autoTestTimer = 0;
-	g_stateFlags.b6.f6 = 0;
+	g_stateFlags.b6.autotest = 0;
 	g_menuTimeout = 6000;
 	NAV_POP_SEL();
 	Menu_AutoTest();
-	g_stateFlags.b6.f7 = 0;
+	g_stateFlags.b6.autotestBegin1 = 0;
 	g_stateFlags.b7.f0 = 0;
 	g_stateFlags.b7.f1 = 0;
 }

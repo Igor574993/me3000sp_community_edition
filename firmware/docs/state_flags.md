@@ -1,0 +1,73 @@
+# g_stateFlags (0x100014B0)
+
+A block of flags, job requests and small counters of Sofar's firmware, at RAM address 0x100014B0.
+There is no common declaration: each source file declares only the bytes it uses
+(`extern struct { u8 b[5]; struct { ... } b5; } g_stateFlags;`). Bytes it does not use are
+placeholders such as `b[4]` or `f0 : 3`.
+
+**Rule:** a member that has a meaning has the same name in every file that uses it.
+`tools/stateflags.py` checks that over all declarations (`.\t stateflags`; `--map` lists the names,
+`--at 5.3` every field of every file that covers +5 bit 3). Renaming members changes no machine
+code, so only this check shows that a name sits on the bit it is meant for; the image stays
+byte-identical.
+
+Set / read: the functions that write and read the member in the C source.
+
+## Byte 0..2: clock ticks and the home screen
+
+| Place | Name | Meaning | Set by | Read by |
+|---|---|---|---|---|
+| +0 bit 0..2 | `div0` `div1` `div2` | divider of the 0.25 s tick: `div0` toggles every tick, `div1` every 0.5 s, `div2` every second | `SoftClock_Tick`; cleared by `Clock_Set` | `SoftClock_Tick` |
+| +0 bit 5 | `badBcd` | a byte read from the EEPROM was not valid BCD | `Eeprom_ReadRaw` | |
+| +0 bit 6 | `clrAll` | job: clear all counters, events and records (also the country-unlock time) | Modbus function 0x30 (`Sofar_Fn30_Handler`) | `Task08_Supervisor`, which clears it |
+| +0 bit 7 | `clrToday` | job: clear today's energy | Modbus function 0x31 | `Task08_Supervisor` |
+| +1 bit 0 | `tick` | the TIMER3 interrupt has run (every 0.25 s) | `TIMER3_IRQHandler` | `SoftClock_Tick` |
+| +1 bit 1..7 | `half` `sec` `min` `hour` `day` `month` `year` | that unit of the soft clock has rolled over; `day` .. `year` are handled by `Task09_Calendar` (date, energy periods) | `SoftClock_Tick`, `Task09_Calendar` | `Task09_Calendar`; `PassiveCtrl_Apply` skips its time window while `day` is pending (date not updated yet) |
+| +2 bit 0 | `shown` | the home screen is open; `Home_Draw` and `Screen_Home` do nothing before | `Task08_Supervisor` (at start-up and after the menu timeout) | `Home_Draw`, `Screen_Home` |
+| +2 bit 3 | `blink` | blink phase of the home screen | `Screen_Home`, `Home_Draw` | `Home_Draw` |
+| +2 bit 4 | `week` | week rollover of the soft clock | `SoftClock_Tick` | `Task09_Calendar` |
+
+## Byte 4..7: jobs, holds, auto test
+
+| Place | Name | Meaning | Set by | Read by |
+|---|---|---|---|---|
+| +4 bit 0 | `clrProd` | job: clear the production data (energy, statistics, run counters) and log it | Modbus function 0x33 | `Task08_Supervisor` |
+| +4 bit 1 | `clrEvents` | job: clear the event records | *Clear Events* (`Msg_Success`), Modbus function 0x34 | `Task08_Supervisor` |
+| +4 bit 2 | `eventPage` | an event list page is open | `EventPage_Open` / `_Open2`; cleared by `EventPage_Back`, `FaultRecord_Back` and `Task06_InternalLink` (key wake to home) | `likely_EventLog_CheckChange` (fault output, list refresh) |
+| +4 bit 3 | *(unnamed)* | an event whose code is in a list (`Code_InList`) has been raised; the purpose of the list is not identified | `Event_Raise`, `likely_Event_ScanAll` (which clears it first) | |
+| +4 bit 4 | `countryUnlock` | *Function To Set Country* is unlocked (24 h; minutes in EEPROM 0x71) | `Menu_CountryUnlock`, `CountryUnlock_Load`; cleared by `Task09_MinuteJobs` | `Menu_SetCountryLocked` |
+| +4 bit 5..7 | `pulse` `level` `last` | the external watchdog pin | `maybe_ExtWatchdog_Poll` | `maybe_ExtWatchdog_Poll` |
+| +5 bit 0 | `logOn` | the DSP link has delivered data: the energy log may run | `ILink_Exchange` | `EnergyLog_Tick` |
+| +5 bit 1 | `linkStarted` | the first good exchange with the DSPs is done (one-time loads: run clock, clock chip, energy bases) | `ILink_Exchange` | `ILink_Exchange` |
+| +5 bit 2 | *(unnamed)* | set at the first exchange when the run clock's date is today; no reader in the C source | `ILink_Exchange` | |
+| +5 bit 3 | `serviceHold` | an update or a service screen runs. While set: no exchange with the DSPs, the daily restart and the link watchdog are held, the password screen accepts only the factory passwords | the SD card update, the battery update, the serial (XMODEM) update, the PCC unlock password screen; cleared at their end and by `Menu_Main` | `ILink_Exchange`, `DailyRestart_Check`, `LinkWatchdog_Check`, `Menu_PasswordCheck` |
+| +5 bit 6 | *(unnamed)* | a result flag of the auto test steps | `AutoTest_Step` | `AutoTest_Step` |
+| +6 bit 0 | `sysInfoPwd` | the password screen is the one of *System Information*: factory passwords | `Menu_PasswordThen26b60`; cleared by `Menu_SystemInfoPages` | `Menu_PasswordCheck` |
+| +6 bit 6 | `autotest` | the auto test drives the DSPs: the energy manager pauses, remote commands are blocked | `AutoTest_Start`, `AutoTest_Run`, `AutoTest_Step`; cleared by `AutoTest_Exit`, `AutoTest_RunKeys`, `Settings_LoadAll` | `EnergyMode_Run`, `Task09_PeriodicJobs` |
+| +6 bit 7 | `autotestBegin1` | the auto test was started by `AutoTest_Begin` (not `AutoTest_Begin2`); `AutoTest_Run` then changes DSP parameters 4..7. Byte 7 bit 0 is set the other way round | `AutoTest_Begin`, `AutoTest_Begin2`; cleared by `AutoTest_Exit`, `Settings_LoadAll` | `AutoTest_Run` |
+
+## Byte 8 and up: counters
+
+| Place | Name | Meaning | Set by | Read by |
+|---|---|---|---|---|
+| +8 | `rtcSyncCnt` | calls of `Rtc_SyncEvery3` since the clock chip was last written (it writes on every third call). 0 after a good read of the chip; 3 (write at the next call) after a failed read or a new clock | `Rtc_ReadClock`, `Rtc_ReadClockChecked`, `Rtc_LoadClock`, `Clock_Default`, `Clock_LoadAtStart`, `Rtc_SyncEvery3` | `Rtc_SyncEvery3` |
+| +9 | `code` | key bits held (latched) | `Key_Process` | `Key_Process` |
+| +0x0A | `debounce` | key debounce counter | `Key_Process` | `Key_Process` |
+| +0x0B | `released` | the key release has been reported | `Key_Process` | `Key_Process` |
+| +0x10 (u16) | `cnt` | external watchdog counter | `maybe_ExtWatchdog_Poll` | `maybe_ExtWatchdog_Poll` |
+| +0x12 | `cnt12` | countdown to reopen the home screen (2 at start-up) | `Task08_Supervisor`, `Settings_LoadAll` | `Task08_Supervisor` |
+| +0x13 | `cnt13` | 10 s divider of `Task09_PeriodicJobs` | `Task09_PeriodicJobs` | |
+| +0x14 | `cnt14` | 4 s divider: `Uart0_AtPoll` | `Task09_PeriodicJobs` | |
+| +0x16 (u16) | `linkIdle` | quarter seconds since the last frame to the DSPs; 241 (60 s) restarts the controller | `Uart1_Send` (to 0), `LinkWatchdog_Check` | `LinkWatchdog_Check` |
+| +0x18 | `cnt18` | countdown; at 0, P2.9 is cleared. No setter in the C source (0 at start-up) | `Task09_PeriodicJobs`, `Settings_LoadAll` | `Task09_PeriodicJobs` |
+| +0x1A (u16) | `meterTmo` | reply timeout of the external energy meter | `Meter_PollStep`, `Meter_ReplyTimeout`, `Meter_SetProtocol`, `MeterCtrl_Apply` | `Meter_ReplyTimeout` |
+
+The Community Edition reads byte 5 directly in `gcc/port/ce_menu.c` (`g_stateFlagsBytes`), for the
+`serviceHold` bit (`CE_BatteryIdleBeforeReset`).
+
+## Seen while naming
+
+- The PCC unlock password screen (`Menu_PasswordPccUnlock`) sets `serviceHold`. While it is set,
+  `ILink_Exchange` does not talk to the DSPs; only `Menu_Main` clears it again. A user who leaves
+  that screen with Back into the settings list keeps the link to the DSPs stopped until the main
+  menu is shown again (the link watchdog is held as well). Sofar's behaviour, not changed.

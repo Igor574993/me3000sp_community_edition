@@ -92,7 +92,7 @@ void Menu_Main_OkEnergyStat(void);
 typedef struct {
 	uint8_t b[5];
 	uint8_t f5_0 : 3;
-	uint8_t f5_3 : 1;        /* +5 bit 3 */
+	uint8_t serviceHold : 1; /* +5 bit 3: update / service screen (see ee_misc.c, g_stateFlags) */
 	uint8_t f5_4 : 4;
 } Flags14b0_t;
 extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
@@ -112,7 +112,7 @@ void Menu_Main(void)
 
 	g_sysFlags.inMenu = 0;
 	g_sysFlags.inHome = 0;
-	g_stateFlags.f5_3 = 0;
+	g_stateFlags.serviceHold = 0;
 	g_menuLast = 4;
 	g_menu[0].back = Screen_Home;
 	g_menu[0].ok = Menu_Main_OkSettings;

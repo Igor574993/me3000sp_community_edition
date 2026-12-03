@@ -348,7 +348,7 @@ typedef struct OS_EVENT OS_EVENT;
 extern OS_EVENT *g_mtx3;
 extern void OSMutexPend(OS_EVENT *pevent, u16 timeout, u8 *err);
 extern u8 OSMutexPost(OS_EVENT *pevent);
-extern struct { u8 b[4]; struct { u8 f0 : 2; u8 offGrid : 1; u8 f3 : 5; } b4; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[4]; struct { u8 f0 : 2; u8 eventPage : 1; u8 f3 : 5; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 f0 : 5; u8 epsOut : 1; u8 f6 : 2; } g_dspFlagsFA;   /* 0x2007C0FA */
 extern u16 g_dspParam39Logged;   /* 0x2007C35E */
 extern union { u16 w; u8 b[2]; } g_dspParam39;   /* 0x2007C18C */
@@ -364,7 +364,7 @@ void likely_EventLog_CheckChange(void)
 {
 	u8 err;
 	OSMutexPend(g_mtx3, 0, &err);
-	if (g_stateFlags.b4.offGrid) {
+	if (g_stateFlags.b4.eventPage) {
 		LPC_GPIO2_FIOCLR |= 8;
 		FaultOut_Update(1);
 	} else if (g_dspFlagsFA.epsOut) {
@@ -399,7 +399,7 @@ void likely_EventLog_CheckChange(void)
 			g_bmsAlarmMask[3] = g_mbInfoRegs[0x40];
 			g_bmsAlarmMask[4] = g_mbInfoRegs[0x41];
 		}
-		if (g_stateFlags.b4.offGrid)
+		if (g_stateFlags.b4.eventPage)
 			g_sysFlags.b2.evt = 1;
 	}
 	OSMutexPost(g_mtx3);

@@ -174,11 +174,11 @@ typedef struct {
 	u8 b0, b1;
 	union {
 		u8 byte;
-		struct { u8 f0 : 1; u8 f1 : 2; u8 f3 : 1; u8 f4 : 4; } bit;   /* bit 3: set by Screen_Home */
+		struct { u8 shown : 1; u8 f1 : 2; u8 blink : 1; u8 f4 : 4; } bit;   /* bit 3: set by Screen_Home */
 	} b2;
 	u8 b3, b4;
-	struct { u8 f0 : 3; u8 factory : 1; u8 f4 : 4; } b5;   /* bit 3: factory passwords only */
-	struct { u8 service : 1; u8 f1 : 7; } b6;
+	struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5;   /* bit 3: update / service screen: factory passwords only */
+	struct { u8 sysInfoPwd : 1; u8 f1 : 7; } b6;
 } Flags14b0_t;
 extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 extern u8 g_homeSel;   /* 0x2007C04D */
@@ -206,7 +206,7 @@ void Screen_Home(void)
 	g_menu[2].back = Menu_Main;
 	g_menu[2].ok = Menu_Nop;
 	g_menu[2].down = g_menu[2].up = Menu_UpDownWrap;
-	g_stateFlags.b2.bit.f3 = 1;
+	g_stateFlags.b2.bit.blink = 1;
 	LCD_Clear();
 	Home_Draw();
 }
@@ -1427,7 +1427,7 @@ void Menu_PasswordCheck(void)
 		}
 	} else {
 		bad = 0;
-		if (g_stateFlags.b5.factory) {
+		if (g_stateFlags.b5.serviceHold) {
 			if (!MemCmp(g_password3, g_pwdDigits, 4)) {
 				bad = 0;
 				g_accessLevel = ACCESS_LEVEL3;
@@ -1437,7 +1437,7 @@ void Menu_PasswordCheck(void)
 			} else {
 				bad = 1;
 			}
-		} else if (g_stateFlags.b6.service) {
+		} else if (g_stateFlags.b6.sysInfoPwd) {
 			if (!MemCmp(g_password3, g_pwdDigits, 4)) {
 				bad = 0;
 				g_accessLevel = ACCESS_LEVEL3;

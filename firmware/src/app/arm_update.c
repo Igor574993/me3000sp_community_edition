@@ -18,7 +18,7 @@ typedef struct {
 } GPIO_T;
 #define GPIO0 ((GPIO_T *)0x2009C000)
 
-extern struct { u8 b[5]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x46]; struct { u8 f0 : 7; u8 sdFault : 1; } b46; } g_invStatus;   /* 0x100014D6 */
 extern u8 g_msgRow;      /* 0x2007C213 message row */
 extern u8 g_bmsUpdateStarted;      /* 0x10000420 BMS update running */
@@ -51,7 +51,7 @@ void ArmUpdate_Start(void)
 	u8 tries = 0;
 	FIL_t fil;
 	int res;
-	g_stateFlags.b5.f3 = 1;
+	g_stateFlags.b5.serviceHold = 1;
 	LCD_Clear();
 	g_msgRow = 2;
 	while (g_invStatus.b46.sdFault && tries++ <= 3)
@@ -105,12 +105,12 @@ void ArmUpdate_Start(void)
 		g_armUpdateFlag = 0xAA;
 		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
-		g_stateFlags.b5.f3 = 0;
+		g_stateFlags.b5.serviceHold = 0;
 	}
 	else
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtUpdateArmFail[g_language], 0);
-		g_stateFlags.b5.f3 = 0;
+		g_stateFlags.b5.serviceHold = 0;
 	}
 	SoftDelay(5000);
 	Key_HoldAction();

@@ -22,7 +22,7 @@ typedef struct
 
 extern UART_RING_BUFFER_T g_uart1Ring;    /* 0x2007E188 UART1 ring buffers */
 extern __IO FlagStatus g_uart0TxIntStat;       /* 0x2007C1EC UART1 TxIntStat */
-extern struct { uint8_t b[0x16]; uint16_t f16; } g_stateFlags;   /* 0x100014B0 */
+extern struct { uint8_t b[0x16]; uint16_t linkIdle; } g_stateFlags;   /* 0x100014B0 */
 extern void UART_SetupCbs(LPC_UART_TypeDef *UARTx, uint8_t CbType, void *pfnCbs);
 
 #define rb g_uart1Ring
@@ -70,7 +70,7 @@ uint32_t Uart1_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
     uint8_t *data = (uint8_t *) txbuf;
     uint32_t bytes = 0;
 
-	g_stateFlags.f16 = 0;
+	g_stateFlags.linkIdle = 0;
 	/* Temporarily lock out UART transmit interrupts during this
 	   read so the UART transmit interrupt won't cause problems
 	   with the index values */

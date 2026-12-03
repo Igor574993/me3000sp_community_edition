@@ -7,7 +7,7 @@
 extern struct { u8 mode; u8 pad[3]; u32 value; } g_fwUpdateReq;   /* 0x2007E154 */
 extern u8 g_fwUpdatePending[];   /* 0x2007E15C */
 extern u8 g_armUpdateFlag;                         /* 0x2007C0A2 0xA5 = ARM update requested (EEPROM 0x2000) */
-extern struct { u8 b[5]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[5]; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; } g_stateFlags;   /* 0x100014B0 */
 extern void Eeprom_Write(const void *src, u16 addr, u16 len);
 extern void SoftDelay(u16 n);
 extern void JumpToImage2(u32 a);
@@ -33,7 +33,7 @@ int FwUpdate_Xmodem(void)
 		g_armUpdateFlag = 0xA5;
 		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
-		g_stateFlags.b5.f3 = 0;
+		g_stateFlags.b5.serviceHold = 0;
 		SoftDelay(1000);
 		JumpToImage2(0);
 	} else if (g_fwUpdateReq.mode == 2) {

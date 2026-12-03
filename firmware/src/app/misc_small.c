@@ -146,7 +146,7 @@ void EeRec10C3_Read(u8 idx, u8 *dst)
 	Eeprom_Read(dst, a, 6);
 }
 
-extern struct { u8 b[8]; u8 b8; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[8]; u8 rtcSyncCnt; } g_stateFlags;   /* 0x100014B0 */
 extern void maybe_Rtc_WriteCtrl89(void), maybe_Rtc_WriteSignature(void);   /* 0x24EE8 0x24E88 */
 extern u8 g_productSN[], g_versionEe16[4];   /* 0x2007C102 */
 extern void MemCopy16(u8 *dst, const u8 *src, u16 len);
@@ -175,8 +175,8 @@ u8 BatType_Set(u16 t)
 /* 0x42DE8 - every third call: maybe_Rtc_WriteCtrl89, maybe_Rtc_WriteSignature and write the clock to the RTC */
 void Rtc_SyncEvery3(void)
 {
-	if (++g_stateFlags.b8 >= 3) {
-		g_stateFlags.b8 = 0;
+	if (++g_stateFlags.rtcSyncCnt >= 3) {
+		g_stateFlags.rtcSyncCnt = 0;
 		maybe_Rtc_WriteCtrl89();
 		maybe_Rtc_WriteSignature();
 		Rtc_WriteRegs(g_clockBcd, 0, 7);

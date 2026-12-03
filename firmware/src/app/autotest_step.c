@@ -16,7 +16,7 @@ extern struct { u8 b0, b1; u8 f2_0 : 1; u8 inMenu : 1; u8 f2_2 : 6; u8 b3; } g_s
 extern struct {
 	u8 b[5];
 	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b5;
-	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b6;
+	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
 	struct { u8 f0 : 2; u8 f2 : 1; u8 f3 : 5; } b7;
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u16 w0; u8 b[0x1A]; u16 w1c; u16 w1e; } g_invStatus;   /* 0x100014D6 */
@@ -60,7 +60,7 @@ void AutoTest_Step(void)
 			return;
 		}
 		g_stateFlags.b7.f2 = 0;
-		g_stateFlags.b6.f6 = 1;
+		g_stateFlags.b6.autotest = 1;
 		g_autoTestTicks = 0;
 	}
 	g_sysFlags.inMenu = 1;
@@ -289,7 +289,7 @@ void AutoTest_Step(void)
 		g_autoTestTimer = 30;
 		likely_AutoTest_StepDone();
 		g_stateFlags.b7.f2 = 1;
-		g_stateFlags.b6.f6 = 0;
+		g_stateFlags.b6.autotest = 0;
 		param = 0;
 		g_autoTestDir = 1;
 	}

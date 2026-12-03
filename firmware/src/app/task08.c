@@ -29,9 +29,9 @@ extern struct {
 	struct { u8 f0 : 1; u8 b1 : 1; u8 f2 : 1; u8 b3 : 1; u8 b4 : 1; u8 f5 : 2; u8 b7 : 1; } b2;
 } g_sysFlags;
 extern struct {
-	struct { u8 f0 : 6; u8 clrAll : 1; u8 b7 : 1; } b0;
+	struct { u8 f0 : 6; u8 clrAll : 1; u8 clrToday : 1; } b0;
 	u8 b1;
-	struct { u8 b0 : 1; u8 f1 : 7; } b2;
+	struct { u8 shown : 1; u8 f1 : 7; } b2;
 	u8 b3;
 	struct { u8 clrProd : 1; u8 clrEvents : 1; u8 f2 : 6; } b4;
 	u8 b5[0x0D];
@@ -113,9 +113,9 @@ void Task08_Supervisor(void *pdata)
 			tmo = 100;
 		}
 		DspCmdQueue_Run();
-		if (g_sysFlags.b0.b5 && !g_stateFlags.b2.b0) {
+		if (g_sysFlags.b0.b5 && !g_stateFlags.b2.shown) {
 			if (!g_sysFlags.b2.b3) {
-				g_stateFlags.b2.b0 = 1;
+				g_stateFlags.b2.shown = 1;
 				g_stateFlags.cnt12 = 0;
 				Home_Open();
 			}
@@ -124,7 +124,7 @@ void Task08_Supervisor(void *pdata)
 		if (!g_sysFlags.b2.b3 && g_stateFlags.cnt12 != 0) {
 			g_stateFlags.cnt12--;
 			if (g_stateFlags.cnt12 == 0) {
-				g_stateFlags.b2.b0 = 1;
+				g_stateFlags.b2.shown = 1;
 				Home_Open();
 				Key_InjectBack();
 			}
@@ -158,8 +158,8 @@ void Task08_Supervisor(void *pdata)
 			EeRec1695_Clear();
 			EeRec10BE_Clear();
 		}
-		if (g_stateFlags.b0.b7) {
-			g_stateFlags.b0.b7 = 0;
+		if (g_stateFlags.b0.clrToday) {
+			g_stateFlags.b0.clrToday = 0;
 			Energy_ClearToday();
 		}
 		if (g_stateFlags.b4.clrProd) {

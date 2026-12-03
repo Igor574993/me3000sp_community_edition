@@ -9,7 +9,7 @@
 
 typedef struct OS_EVENT OS_EVENT;
 extern struct {
-	struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 5; } b0;
+	struct { u8 div0 : 1; u8 div1 : 1; u8 div2 : 1; u8 f3 : 5; } b0;
 	struct { u8 tick : 1; u8 half : 1; u8 sec : 1; u8 min : 1; u8 hour : 1; u8 day : 1; u8 month : 1; u8 year : 1; } b1;
 	struct { u8 f0 : 4; u8 week : 1; u8 f5 : 3; } b2;
 } g_stateFlags;   /* 0x100014B0 */
@@ -25,13 +25,13 @@ void SoftClock_Tick(void)
 {
 	if (g_stateFlags.b1.tick) {
 		g_stateFlags.b1.tick = 0;
-		g_stateFlags.b0.f0 = !g_stateFlags.b0.f0;
-		if (g_stateFlags.b0.f0 == 0) {
+		g_stateFlags.b0.div0 = !g_stateFlags.b0.div0;
+		if (g_stateFlags.b0.div0 == 0) {
 			g_stateFlags.b1.half = 1;
-			g_stateFlags.b0.f1 = !g_stateFlags.b0.f1;
-			if (g_stateFlags.b0.f1 == 0) {
+			g_stateFlags.b0.div1 = !g_stateFlags.b0.div1;
+			if (g_stateFlags.b0.div1 == 0) {
 				g_stateFlags.b1.sec = 1;
-				g_stateFlags.b0.f2 = !g_stateFlags.b0.f2;
+				g_stateFlags.b0.div2 = !g_stateFlags.b0.div2;
 				Bcd_IncN(&g_clockBcd[0], 1);
 				OSSemPost(g_semTask09);
 				if (g_clockBcd[0] >= 0x60) {

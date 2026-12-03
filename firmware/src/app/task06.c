@@ -34,8 +34,8 @@ extern struct {
 } g_sysFlags;
 extern struct {
 	u8 b[4];
-	struct { u8 f0 : 2; u8 f2 : 1; u8 f3 : 5; } b4;
-	struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b5;
+	struct { u8 f0 : 2; u8 eventPage : 1; u8 f3 : 5; } b4;
+	struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5;
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[0x32]; u16 w32; } g_invStatus;   /* 0x100014D6 */
 extern struct { u16 w[8]; } g_taskAlive;
@@ -129,7 +129,7 @@ void Task06_InternalLink(void *pdata)
 				r = FwUpdate_Xmodem();
 				if (r <= 0) {
 					g_fwUpdatePending = 0;
-					g_stateFlags.b5.f3 = 0;
+					g_stateFlags.b5.serviceHold = 0;
 					g_sysFlags.f0_5 = 0;
 					break;
 				} else {
@@ -144,7 +144,7 @@ void Task06_InternalLink(void *pdata)
 				Screen_Home();
 				Timer0Irq_EnablePriv();
 				g_sysFlags.keyWake = 0;
-				g_stateFlags.b4.f2 = 0;
+				g_stateFlags.b4.eventPage = 0;
 				g_sysFlags.inWorkMode = 0;
 				NAV_RESET();
 				tmo = 0;

@@ -17,7 +17,7 @@ typedef union {
 extern SysFlagsU_t g_sysFlags;
 extern struct {
 	u8 b[6];
-	struct { u8 f0 : 6; u8 f6 : 1; u8 f7 : 1; } b6;
+	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
 	struct { u8 f0 : 1; u8 f1 : 7; } b7;
 	u8 b8[10];
 	u8 b12;
@@ -196,8 +196,8 @@ void Settings_LoadAll(void)
 	g_password3[3] = 0;
 	g_dspModelIdx = 0;
 	g_stateFlags.b18 = 0;
-	g_stateFlags.b6.f6 = 0;
-	g_stateFlags.b6.f7 = 0;
+	g_stateFlags.b6.autotest = 0;
+	g_stateFlags.b6.autotestBegin1 = 0;
 	g_stateFlags.b7.f0 = 0;
 	g_autoTestTimer = 0;
 	g_logicIfState = 0x55;

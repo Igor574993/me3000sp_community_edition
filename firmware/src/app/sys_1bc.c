@@ -217,7 +217,7 @@ typedef struct {
 extern Status14d6_t g_invStatus;   /* 0x100014D6 */
 typedef struct {
 	u8 b[6];
-	struct { u8 f0 : 6; u8 autotest : 1; u8 f7 : 1; } b6;
+	struct { u8 f0 : 6; u8 autotest : 1; u8 autotestBegin1 : 1; } b6;
 } Flags14b0_t;
 extern Flags14b0_t g_stateFlags;   /* 0x100014B0 */
 extern u8 g_autoTestDspParams[32];   /* 0x10000E08 */

@@ -99,29 +99,49 @@ void RunClock_Save(void)
 	Eeprom_Write(b, 0x4065, 4);
 }
 
+/* g_stateFlags (0x100014B0): the members this file uses. Each file declares only the bytes it
+ * needs; the same members have the same names in all of them (map: docs/state_flags.md).
+ *  countryUnlock  +4 bit 4  "Function To Set Country" is unlocked: set by Menu_CountryUnlock
+ *                           (24 h) and CountryUnlock_Load (minutes left in EEPROM 0x71), cleared
+ *                           by Task09_MinuteJobs when the minutes run out. Menu_SetCountryLocked
+ *                           allows setting the country while it is set (or in the first 24 h).
+ *  serviceHold    +5 bit 3  an update or a service screen runs: set by the SD card update
+ *                           (ArmUpdate_Start), the battery update, the serial (XMODEM) update and
+ *                           the PCC unlock password screen; cleared when they end and by
+ *                           Menu_Main. While set: ILink_Exchange does not talk to the DSPs, the
+ *                           daily restart and the link watchdog are held, and the password screen
+ *                           accepts only the factory passwords (levels 2 and 3).
+ *  rtcSyncCnt     +8        calls of Rtc_SyncEvery3 since the clock chip was last written; it
+ *                           writes the chip on every third call. 0 after a good read of the chip,
+ *                           3 (= write at the next call) after a failed read or a new clock.
+ *  linkIdle       +0x16     quarter seconds since the last frame to the DSPs (Uart1_Send sets it
+ *                           to 0); LinkWatchdog_Check restarts at 241 (60 s). */
 extern struct {
 	u8 b[4];
-	struct { u8 f0 : 4; u8 f4 : 1; u8 f5 : 3; } b4;
-	struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b5;
-	u8 b6[0x10];
-	u16 idle;               /* +0x16 */
+	struct { u8 f0 : 4; u8 countryUnlock : 1; u8 f5 : 3; } b4;
+	struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5;
+	u8 b6[2];
+	u8 rtcSyncCnt;          /* +0x08 */
+	u8 b9[0x0D];
+	u16 linkIdle;           /* +0x16 */
 } g_stateFlags;   /* 0x100014B0 */
 extern struct { u8 b[2]; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b2; } g_sysFlags;
 extern void JumpToImage(const u32 *vectors);
 
 /* 0x42AC4 - Sofar's link watchdog. Called by TIMER3_IRQHandler -> Timer3_Jobs every 0.25 s;
  * Uart1_Send (every frame to the DSPs, normally once a second from Task09) sets the counter
- * g_stateFlags +0x16 back to 0. After 241 calls (60 s) without a frame it jumps to the boot
- * loader, which starts the firmware again; nothing is saved. Held off while an update runs
- * (g_stateFlags +5 bit 3). It also catches a Task09 that hangs, which the daily restart of
- * the Community Edition relies on as the last net (CE_DailyRestart_Tick, gcc/port/ce_menu.c). */
+ * linkIdle back to 0. After 241 calls (60 s) without a frame it jumps to the boot loader, which
+ * starts the firmware again; nothing is saved. Held off while serviceHold is set (an update or a
+ * service screen: ILink_Exchange sends nothing then). It also catches a Task09 that hangs,
+ * which the daily restart of the Community Edition relies on as the last net
+ * (CE_DailyRestart_Tick, gcc/port/ce_menu.c). */
 void LinkWatchdog_Check(void)
 {
-	if (g_stateFlags.b5.f3)
+	if (g_stateFlags.b5.serviceHold)
 		return;
-	g_stateFlags.idle++;
-	if (g_stateFlags.idle > 240) {
-		g_stateFlags.idle = 0;
+	g_stateFlags.linkIdle++;
+	if (g_stateFlags.linkIdle > 240) {
+		g_stateFlags.linkIdle = 0;
 		g_sysFlags.b2.f3 = 0;
 		JumpToImage(0);
 	}
@@ -323,9 +343,9 @@ void CountryUnlock_Load(void)
 		return;
 	g_countryUnlockMin = (b[1] << 8) | b[0];
 	if (g_countryUnlockMin)
-		g_stateFlags.b4.f4 = 1;
+		g_stateFlags.b4.countryUnlock = 1;
 	else
-		g_stateFlags.b4.f4 = 0;
+		g_stateFlags.b4.countryUnlock = 0;
 }
 
 /* 0x4F8F8 - when ForceCharge_WindowLong allows it, save g_forceChargeStart / 23e at EEPROM 0x2020 / 0x2022;
@@ -611,7 +631,7 @@ u8 Rtc_ReadClock(void)
 			if (BcdTime_Invalid(g_rtcReadBuf) == 0) {
 				MemCopy16(g_clockBcd, g_rtcReadBuf, 7);
 				g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
-				return g_stateFlags.b6[2] = 0;
+				return g_stateFlags.rtcSyncCnt = 0;
 			}
 			break;
 		}
@@ -761,8 +781,8 @@ extern void Ee_Save130A(void), Ee_Save13A0(void);
  * (g_dailyRestartDone, EEPROM 0x130A), the first time the inverter state is 0 Wait, 6 Fault or
  * 7 Permanent fault, it saves the done flag and the force-charge state (EEPROM 0x13A0), writes
  * 0x55 to EEPROM 0x2000 (the normal value: no update) and jumps to the boot loader, which starts
- * the firmware again. Inside 00:00..00:04 the done flag is re-armed. Held off while an update
- * runs (g_stateFlags +5 bit 3). Seen on an inverter: a restart at 05:17, in Wait at the top of a
+ * the firmware again. Inside 00:00..00:04 the done flag is re-armed. Held off while serviceHold
+ * is set (an update or a service screen). Seen on an inverter: a restart at 05:17, in Wait at the top of a
  * charge.
  *
  * Community Edition (GCC build): the decision above is unchanged, the work is not done here.
@@ -785,7 +805,7 @@ void DailyRestart_Check(void)
 	if (CE_DailyRestart_Tick())   /* a request is open: served there (jump, time-out, cancel) */
 		return;
 #endif
-	if (g_stateFlags.b5.f3)
+	if (g_stateFlags.b5.serviceHold)
 		return;
 	g_dailyRestartTicks++;
 	if (g_dailyRestartTicks < 600)
@@ -828,10 +848,11 @@ int DailyRestart_StateOk(void)
 	return g_invStatus.u0.w0 == 0 || g_invStatus.u0.w0 == 6 || g_invStatus.u0.w0 == 7;
 }
 
-/* 1 while an update runs: it owns the restart then (the original returns at once) */
+/* serviceHold: an update or a service screen runs; an update restarts by itself (the original
+ * returns at once while it is set) */
 int DailyRestart_Held(void)
 {
-	return g_stateFlags.b5.f3;
+	return g_stateFlags.b5.serviceHold;
 }
 
 /* Sofar's EEPROM writes before the jump: done for today, the force-charge state, the 0x2000 mark */
@@ -1006,7 +1027,7 @@ u8 Rtc_ReadClockChecked(void)
 				if (BcdTime_Invalid(g_rtcReadBuf) == 0) {
 					MemCopy16(g_clockBcd, g_rtcReadBuf, 7);
 					g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
-					g_stateFlags.b6[2] = 0;
+					g_stateFlags.rtcSyncCnt = 0;
 					maybe_Rtc_WriteCtrl89();
 					maybe_Rtc_WriteSignature();
 					return 0;
@@ -1018,8 +1039,9 @@ u8 Rtc_ReadClockChecked(void)
 	return 1;
 }
 
-/* 0x5788C - read the RTC (3 tries, 10 ms apart) into the BCD clock; weekday recomputed;
- * g_stateFlags +8 = 0 ok / 3 failed */
+/* 0x5788C - read the RTC (3 tries, 10 ms apart) into the BCD clock; weekday recomputed.
+ * rtcSyncCnt = 0 after a good read; 3 when all tries failed, so that the next Rtc_SyncEvery3
+ * writes the clock back to the chip */
 /* NOT 1:1 (Rtc_LoadClock): 3 bytes: on the fail path the constant 3 goes to g_stateFlags +8 via movs r1,#3 / ldr r0 / strb r1,[r0] instead of movs r0,#3 / ldr r1 / strb r0,[r1]; the next instruction sets r0 = 1 and the return reads only r0 (tools/deadregs.py SAFE) */
 u8 Rtc_LoadClock(void)
 {
@@ -1032,12 +1054,12 @@ u8 Rtc_LoadClock(void)
 		if (BcdTime_Invalid(&t2) == 0) {
 			MemCopy16(g_clockBcd, (u8 *)&t2, 7);
 			g_clockBcd[3] = Bcd_DayOfWeek(g_clockBcd[6], g_clockBcd[5], g_clockBcd[4]);
-			return g_stateFlags.b6[2] = 0;
+			return g_stateFlags.rtcSyncCnt = 0;
 		}
 		maybe_Rtc_Init();
 		OSTimeDlyHMSM(0, 0, 0, 10);
 	}
-	g_stateFlags.b6[2] = 3;
+	g_stateFlags.rtcSyncCnt = 3;
 	return 1;
 }
 

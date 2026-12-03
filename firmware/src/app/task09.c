@@ -49,7 +49,7 @@ typedef struct
 {
 	uint8_t  unk00[0x06];
 	uint8_t  f6_0 : 6;
-	uint8_t  f6_6 : 1;          /* +0x06 bit 6 */
+	uint8_t  autotest : 1;      /* +0x06 bit 6: auto test drives the DSPs */
 	uint8_t  f6_7 : 1;
 	uint8_t  f7_0 : 1;
 	uint8_t  f7_1 : 1;          /* +0x07 bit 1 */
@@ -501,7 +501,7 @@ void Task09_PeriodicJobs(void)
 			}
 		}
 	}
-	if (g_stateFlags.f6_6)
+	if (g_stateFlags.autotest)
 	{
 		g_sysFlags.cmdBlocked = 1;
 		g_sysFlags.dischargeBlocked = 1;

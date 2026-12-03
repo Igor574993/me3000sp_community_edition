@@ -13,7 +13,7 @@ extern struct { u8 b[0x46]; u8 b46; struct { u8 f0 : 3; u8 meterOff : 1; u8 f4 :
 extern u16 g_meterPowerW;   /* 0x2007C17A */
 extern u8 g_unk_2007c17c, g_meterType;   /* 0x2007C17D */
 extern struct { u8 b[0xC]; u16 f0c; } g_meterScale;   /* 0x100016AC */
-extern struct { u8 b[0x1A]; u16 f1a; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[0x1A]; u16 meterTmo; } g_stateFlags;   /* 0x100014B0 */
 extern void AntiReflux_SaveAll(void), Msg_SetOk(void), Uart3_SetupDefault(void);
 
 /* 0x2C630 - Meter Control OK: 0x55 = on, 0xAA = off */
@@ -28,7 +28,7 @@ void MeterCtrl_Apply(void)
 		g_invStatus.b47.meterOff = 0;
 		g_meterPowerW = 0;
 		g_meterScale.f0c = 1;
-		g_stateFlags.f1a = 5;
+		g_stateFlags.meterTmo = 5;
 		g_meterType = 0;
 	}
 	else

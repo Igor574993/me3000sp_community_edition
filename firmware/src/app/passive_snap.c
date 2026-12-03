@@ -53,7 +53,7 @@ void PassiveCtrl_Snapshot(void)
 }
 
 extern struct { uint8_t b[0x5A]; int16_t x5a; int16_t x5c; int16_t x5e; } g_invStatus;   /* 0x100014D6 */
-extern struct { uint8_t b0; struct { uint8_t f0 : 5; uint8_t hold : 1; uint8_t f6 : 2; } b1; } g_stateFlags;   /* 0x100014B0 */
+extern struct { uint8_t b0; struct { uint8_t f0 : 5; uint8_t day : 1; uint8_t f6 : 2; } b1; } g_stateFlags;   /* 0x100014B0 */
 extern int Passive_ClampPower(int a, int b, int c, int lo, int hi);
 extern uint32_t Clock_ToTimeT(void);
 
@@ -68,7 +68,7 @@ void PassiveCtrl_Apply(void)
 	} else if (g_passive.ctrlState == 1) {
 		Passive_ClampPower(g_invStatus.x5a, g_invStatus.x5e, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
 	} else if (g_passive.ctrlState == 2) {
-		if (g_stateFlags.b1.hold)
+		if (g_stateFlags.b1.day)
 			return;
 		t = Clock_ToTimeT();
 		if (g_passive.sp118 > t) {

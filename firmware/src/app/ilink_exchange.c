@@ -27,7 +27,7 @@ extern struct {
 } g_sysFlags;
 extern struct {
 	u8 b[5];
-	struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 1; u8 f4 : 4; } b5;
+	struct { u8 logOn : 1; u8 linkStarted : 1; u8 f2 : 1; u8 serviceHold : 1; u8 f4 : 4; } b5;
 } g_stateFlags;   /* 0x100014B0 */
 extern struct {
 	u16 w0;
@@ -119,7 +119,7 @@ u8 ILink_Exchange(void)
 
 	if (!g_sysFlags.linkOn)
 		return 1;
-	if (g_stateFlags.b5.f3)
+	if (g_stateFlags.b5.serviceHold)
 		return 1;
 	OSMutexPend(g_mtxInternalLink, 0, &err);
 	tries = 0;
@@ -464,9 +464,9 @@ u8 ILink_Exchange(void)
 		else
 			g_lastReadings.idx = 0;
 	} while (0);
-	g_stateFlags.b5.f0 = 1;
-	if (!g_stateFlags.b5.f1) {
-		g_stateFlags.b5.f1 = 1;
+	g_stateFlags.b5.logOn = 1;
+	if (!g_stateFlags.b5.linkStarted) {
+		g_stateFlags.b5.linkStarted = 1;
 		RunClock_Load();
 		RtcChip_Read();
 		if (g_runClock[0] == g_clockBcd[5] && g_runClock[1] == g_clockBcd[4]) {

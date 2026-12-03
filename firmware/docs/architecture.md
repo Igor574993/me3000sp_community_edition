@@ -56,6 +56,11 @@ see `docs/passive_commands.md`.
 `Eeprom_Write(src, addr, len)`: 64-byte pages, 3 retries, verify. Settings are written twice,
 `addr` and `addr + 0x4000` (e.g. passive cmd 0x104 value at `0x1398` / `0x5398`).
 
+## g_stateFlags
+A block of flags, job requests and counters at 0x100014B0, declared byte by byte in each file
+that uses it; every member with a known meaning has one name everywhere:
+[state_flags.md](state_flags.md) (checked by `tools/stateflags.py`).
+
 ## Community Edition
 Everything the Community Edition adds is in `gcc/port/` (`ce_menu.c`, `ce_banner.c`), called
 from a few places of the recovered source: Task06 (`CE_Init`, `CE_MenuEdgeKey`), the main menu

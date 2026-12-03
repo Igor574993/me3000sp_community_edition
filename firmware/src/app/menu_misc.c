@@ -5,14 +5,14 @@
 #define u8 uint8_t
 
 extern uint32_t g_uiPeriodicFn;   /* 0x2007C050 */
-extern struct { u8 b[4]; struct { u8 f0 : 1; u8 f1 : 1; u8 f2 : 1; u8 f3 : 1; u8 f4 : 1; u8 f5 : 3; } b4; struct { u8 f0 : 3; u8 f3 : 1; u8 f4 : 4; } b5; struct { u8 f0 : 1; u8 f1 : 7; } b6; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[4]; struct { u8 f0 : 1; u8 clrEvents : 1; u8 eventPage : 1; u8 f3 : 1; u8 countryUnlock : 1; u8 f5 : 3; } b4; struct { u8 f0 : 3; u8 serviceHold : 1; u8 f4 : 4; } b5; struct { u8 sysInfoPwd : 1; u8 f1 : 7; } b6; } g_stateFlags;   /* 0x100014B0 */
 extern void Menu_EventList(void), Menu_EpsModeCtrl(void);
 
 /* 0x26230 - Back from an event page */
 void EventPage_Back(void)
 {
 	g_uiPeriodicFn = 0;
-	g_stateFlags.b4.f2 = 0;
+	g_stateFlags.b4.eventPage = 0;
 	NAV_POP_SEL();
 	Menu_EventList();
 }
@@ -27,7 +27,7 @@ void EpsMode_Back(void)
 void FaultRecord_Back(void)
 {
 	g_uiPeriodicFn = 0;
-	g_stateFlags.b4.f2 = 0;
+	g_stateFlags.b4.eventPage = 0;
 	NAV_POP_SEL();
 	Menu_EventList();
 }
@@ -45,7 +45,7 @@ extern void EventPage_Reopen(void);   /* 0x272AC */
 /* 0x2F408 - open an event page */
 void EventPage_Open(void)
 {
-	g_stateFlags.b4.f2 = 1;
+	g_stateFlags.b4.eventPage = 1;
 	g_sysFlags.inMenu = 0;
 	g_sysFlags.inHome = 0;
 	NAV_PUSH_SEL();
@@ -78,7 +78,7 @@ PWD_GATE_KEEP(Settings_OkCtpvScale, Menu_CtpvScale)
 extern void EventPage_Refresh(void);   /* 0x272C0 */
 void EventPage_Open2(void)
 {
-	g_stateFlags.b4.f2 = 1;
+	g_stateFlags.b4.eventPage = 1;
 	g_sysFlags.inMenu = 0;
 	g_sysFlags.inHome = 0;
 	NAV_PUSH_SEL();
@@ -96,7 +96,7 @@ void Msg_Success(void)
 	u8 row = 3;
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSuccess2[g_language], 0);
-	g_stateFlags.b4.f1 = 1;
+	g_stateFlags.b4.clrEvents = 1;
 }
 
 extern const char k_txtClearProd[];   /* 0x62224 "ClearProd" */
@@ -197,7 +197,7 @@ extern void Msg_InputPassword(void), Menu_SystemInfoPages(void), SystemInfo_Draw
 /* 0x26D30 - password, then SystemInfo_Draw */
 void Menu_PasswordThen26b60(void)
 {
-	g_stateFlags.b6.f0 = 1;
+	g_stateFlags.b6.sysInfoPwd = 1;
 	g_sysFlags.inMenu = 0;
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_SystemInfoPages;
@@ -211,7 +211,7 @@ extern void CountryUnlock_Save(void), CountryUnlock_Back(void);   /* 0x4DDCC 0x3
 void Menu_CountryUnlock(void)
 {
 	g_menuSel = g_menuLast = 0;
-	g_stateFlags.b4.f4 = 1;
+	g_stateFlags.b4.countryUnlock = 1;
 	g_countryUnlockMin = 1440;
 	CountryUnlock_Save();
 	Msg_SetOk();
@@ -469,7 +469,7 @@ void WorkMode_Back(void)
 void Menu_PasswordPccUnlock(void)
 {
 	g_menuSel = g_menuLast = 0;
-	g_stateFlags.b5.f3 = 1;
+	g_stateFlags.b5.serviceHold = 1;
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_Back;
 	g_pwdOkScreen = Menu_PccLockFlagClear;
@@ -569,7 +569,7 @@ void Menu_SetCountryLocked(void)
 	NAV_PUSH_SEL();
 	g_menuLast = 0;
 	LCD_Clear();
-	if (g_runTime69.f4 < 24 || g_stateFlags.b4.f4)
+	if (g_runTime69.f4 < 24 || g_stateFlags.b4.countryUnlock)
 	{
 		LCD_DrawText(0, 0, g_txtSetCountry[g_language], 0);
 		g_menu[0].back = Menu_BackToSettings2;

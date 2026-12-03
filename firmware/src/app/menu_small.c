@@ -4,7 +4,7 @@
 #define u8 uint8_t
 
 extern const char k_txtBreakEsc[];          /* 0x6363C "Break!(ESC) exit" */
-extern struct { u8 b[6]; struct { u8 f0 : 1; u8 f1 : 5; u8 f6 : 1; u8 f7 : 1; } b6; u8 b7; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[6]; struct { u8 sysInfoPwd : 1; u8 f1 : 5; u8 autotest : 1; u8 autotestBegin1 : 1; } b6; u8 b7; } g_stateFlags;   /* 0x100014B0 */
 extern u8 likely_g_autoTestVoltLimits[], likely_g_autoTestFreqLimits[], g_autoTestDspParams[];   /* 0x10000DC8 0x10000DE8 0x10000E08 */
 extern u8 DspParam_Write(u8 id, u8 *buf);
 extern void AutoTest_Exit(void);   /* 0x258AC */
@@ -21,7 +21,7 @@ void AutoTest_RunKeys(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 	g_menu[0].ok = Menu_Nop;
-	g_stateFlags.b6.f6 = 0;
+	g_stateFlags.b6.autotest = 0;
 	g_sysFlags.inMenu = 0;
 	DspParam_Write(0x31, likely_g_autoTestVoltLimits);
 	DspParam_Write(0x32, likely_g_autoTestFreqLimits);
@@ -34,7 +34,7 @@ void AutoTest_RunKeys(void)
 void Menu_SystemInfoPages(void)
 {
 	u8 i = 0;
-	g_stateFlags.b6.f0 = 0;
+	g_stateFlags.b6.sysInfoPwd = 0;
 	g_menuSel = 0;
 	g_menuLast = 3;
 	for (i = 0; i < g_menuLast; i++) {

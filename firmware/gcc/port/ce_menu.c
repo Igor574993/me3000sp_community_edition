@@ -1614,7 +1614,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 	volatile uint8_t *busy = (volatile uint8_t *)g_stateFlagsBytes + 5;
 	uint8_t wasBusy = *busy & 0x08;
 
-	/* "Start Update" sets the update flag (state byte 5, bit 3) before anything else, and
+	/* "Start Update" sets the update flag (serviceHold, state byte 5, bit 3) before anything else, and
 	 * ILink_Exchange does nothing while it is set: the first version of this function sent
 	 * its 0 A into the void. The flag is taken away for the time this function talks to the
 	 * DSPs and put back afterwards. (It also switches off the 60 s idle restart; that

@@ -9,7 +9,7 @@
 #define u16 uint16_t
 
 extern struct { u16 state; u8 b2[0x44]; struct { u8 f0 : 4; u8 eeBad : 1; u8 f5 : 3; } b46; } g_invStatus;   /* 0x100014D6 */
-extern struct { u8 b[4]; struct { u8 f0 : 4; u8 hold : 1; u8 f5 : 3; } b4; } g_stateFlags;   /* 0x100014B0 */
+extern struct { u8 b[4]; struct { u8 f0 : 4; u8 countryUnlock : 1; u8 f5 : 3; } b4; } g_stateFlags;   /* 0x100014B0 */
 extern u16 g_countryUnlockMin;   /* 0x2007C0D8 */
 extern u8 g_clockBcd[7];   /* 0x2007C0A6 */
 extern u8 g_runClock[4];
@@ -35,7 +35,7 @@ void Task09_MinuteJobs(void)
 	if (g_countryUnlockMin) {
 		g_countryUnlockMin--;
 		if (g_countryUnlockMin == 0) {
-			g_stateFlags.b4.hold = 0;
+			g_stateFlags.b4.countryUnlock = 0;
 			CountryUnlock_Save();
 		}
 	}
