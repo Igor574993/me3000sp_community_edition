@@ -1429,6 +1429,9 @@ def _rows(m, fn):
     return rows
 
 
+PASSWORD = ("up", "ok", "up", "ok", "up", "ok", "up", "up", "ok")   # 0001, the digits start blank
+
+
 def _extras(m, line):
     """home -> main menu -> Community Extras -> the line that opens `line`, OK"""
     if not m.backlight:
@@ -1451,12 +1454,13 @@ def softcharge(image):
     check("Soft charge off (default): a cell over the target changes nothing; registers: off, phase 0, no limit",
           lim(m)[0] == 50.0 and sv(m, "s_softOn") == 0 and b[8] & 0x30 == 0 and b[13:18] == [0, 0, 0, 0, 0],
           (lim(m), b[8:18]))
-    found = _extras(m, "CE_ProtMenu_FromExtras")
-    for k in ("up", "ok", "up", "ok", "up", "ok", "up", "up", "ok"):   # the password 0001
-        _key(m, k)
-    found = found and _screen(m) == _sym(m, "CE_ProtMenu") & ~1 and _go_line(m, "CE_SoftMenu_Open", 6)
-    rows = _rows(m, lambda: _key(m, "ok"))
-    check("menu: Community Extras -> Pylontech Protections (password) -> Soft charge opens its page, which says OFF",
+    rows = {}
+    found = _extras(m, "CE_PylMenu_Open") and _screen(m) == _sym(m, "CE_PylMenu") & ~1
+    found = found and _go_line(m, "CE_SoftMenu_Open", 6)
+    _key(m, "ok")
+    for k in PASSWORD:
+        rows = _rows(m, lambda: _key(m, k))
+    check("menu: Community Extras -> Pylontech Batteries -> Soft Charge settings (password) opens its page, which says OFF",
           found and _screen(m) == _sym(m, "CE_SoftMenu") & ~1 and rows.get(4) == "Soft charge is OFF"
           and rows.get(5) == "Target 3.520 V, rest -5 %", rows)
     rows = _rows(m, lambda: _key(m, "ok"))
@@ -1472,9 +1476,12 @@ def softcharge(image):
     m.battery.cell_max_mv = 3545
     run(m, 22)
     rest = soft(m)
-    _key(m, "back")                                              # a key: the list is still open, on its first line
+    _key(m, "back")                                              # wakes the screen; the list is still open
+    _key(m, "back")                                              # back to Pylontech Batteries
     _go_line(m, "CE_SoftMenu_Open", 6)
     _key(m, "ok")
+    for k in PASSWORD:
+        _key(m, k)
     rows = _rows(m, lambda: _key(m, "ok"))                       # Disable
     m.eeprom.save()
     with open(m.ee_path, "rb") as f:
@@ -1510,7 +1517,8 @@ def softcharge(image):
     run(m, 20)
     check("the cell stays at the target: the hold goes on", soft(m) == (4, 0, 1.0) and resume_text(m) == "Soft charge: hold",
           (soft(m), resume_text(m)))
-    found = _extras(m, "CE_Pyl_Show")
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
+    _key(m, "ok")
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
     check("Pylontech Details, page 4 of 4: the phase, our limit, the target, the cells",
           found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"] and rows.get(1) == "Soft charge: Hold at top"

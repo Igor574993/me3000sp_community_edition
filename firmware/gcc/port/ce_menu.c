@@ -60,6 +60,7 @@ ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touE
 static const char k_txtExtras[] = "Community Extras";
 
 static void CE_Extras(void);
+static void CE_PylMenu(void);            /* Community Extras -> Pylontech Batteries, below */
 static uint8_t s_pwdAsking;              /* "Remember Password" is open: never fill in */
 
 /* ---- list helpers (lists of up to 9 lines: one page) ---- */
@@ -1177,7 +1178,7 @@ static void CE_Pyl_Back(void)
 	g_sysFlags.b2.liveScreen = 0;
 	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
-	CE_Extras();
+	CE_PylMenu();
 }
 
 static void CE_Pyl_Show(void)
@@ -3019,12 +3020,6 @@ static void CE_SoftEdit_Open(uint8_t drop)
 static void CE_SoftEdit_Target(void) { CE_SoftEdit_Open(0); }
 static void CE_SoftEdit_Drop(void) { CE_SoftEdit_Open(1); }
 
-static void CE_SoftMenu_Back(void)
-{
-	NAV_POP_SEL();
-	CE_ProtMenu();
-}
-
 static void CE_SoftMenu(void)
 {
 	static const CeItem_t itemsOff[] = {
@@ -3041,7 +3036,7 @@ static void CE_SoftMenu(void)
 	char *p;
 	uint8_t ph = CE_Soft_Phase();
 
-	CE_List_Show(CE_SoftMenu, s_softOn ? itemsOn : itemsOff, 3, CE_SoftMenu_Back);
+	CE_List_Show(CE_SoftMenu, s_softOn ? itemsOn : itemsOff, 3, Menu_Back);
 	CE_Line(4, line, CE_Str(line, s_softOn ? "Soft charge is ON" : "Soft charge is OFF"));
 	p = CE_Str(CE_DecW(CE_Str(line, "Target "), s_softTarget, 3, 5), " V, rest -");
 	CE_Line(5, line, CE_Str(CE_Dec(p, s_softDrop, 0), " %"));
@@ -3066,31 +3061,22 @@ static void CE_SoftMenu(void)
 		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Now: hold at top, "), CE_Soft_TopMinutes(), 0), " min"));
 }
 
-static void CE_SoftMenu_Open(void)
-{
-	NAV_PUSH_SEL();
-	g_menuSel = 0;
-	CE_SoftMenu();
-}
-
 static void CE_ProtMenu(void)
 {
 	static const CeItem_t itemsOff[] = {
 		{ "Enable", CE_Prot_Toggle },
 		{ "Max cell voltage", CE_ProtEdit_Max },
 		{ "Min cell voltage", CE_ProtEdit_Min },
-		{ "Soft charge", CE_SoftMenu_Open },
 	};
 	static const CeItem_t itemsOn[] = {
 		{ "Disable", CE_Prot_Toggle },
 		{ "Max cell voltage", CE_ProtEdit_Max },
 		{ "Min cell voltage", CE_ProtEdit_Min },
-		{ "Soft charge", CE_SoftMenu_Open },
 	};
 	char line[PYL_COLS + 1];
 	char *p;
 
-	CE_List_Show(CE_ProtMenu, s_protOn ? itemsOn : itemsOff, 4, Menu_Back);
+	CE_List_Show(CE_ProtMenu, s_protOn ? itemsOn : itemsOff, 3, Menu_Back);
 	CE_Line(4, line, CE_Str(line, s_protOn ? "Protections are ON" : "Protections are OFF"));
 	p = CE_Str(CE_DecW(CE_Str(line, "Max "), s_protMax, 3, 5), " V  Min ");
 	CE_Line(5, line, CE_Str(CE_DecW(p, s_protMin, 3, 5), " V"));
@@ -3123,7 +3109,7 @@ void CE_Prot_DrawHint(void)
 		return;
 	LCD_DrawText(0, 6, s_protOn ? "Per-cell protections: ON" : "Per-cell protections: off", 0);
 	LCD_DrawText(0, 7, "Set in Community Extras,", 0);
-	LCD_DrawText(0, 8, "Pylontech Protections", 0);
+	LCD_DrawText(0, 8, "Pylontech Batteries", 0);
 }
 
 static void CE_ProtMenu_AfterPassword(void)
@@ -3132,16 +3118,56 @@ static void CE_ProtMenu_AfterPassword(void)
 	CE_ProtMenu();
 }
 
-/* from Community Extras: behind the password, like the battery settings */
-static void CE_ProtMenu_FromExtras(void)
+static void CE_SoftMenu_AfterPassword(void)
+{
+	g_menuSel = 0;
+	CE_SoftMenu();
+}
+
+/* the password first, like the battery settings; Back from the list that follows returns here */
+static void CE_PylMenu_Password(Fn_t after)
 {
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
 	g_menuSel = g_menuLast = 0;
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_Back;
-	g_pwdOkScreen = CE_ProtMenu_AfterPassword;
+	g_pwdOkScreen = after;
 	Menu_Password();
+}
+
+static void CE_ProtMenu_Open(void) { CE_PylMenu_Password(CE_ProtMenu_AfterPassword); }
+static void CE_SoftMenu_Open(void) { CE_PylMenu_Password(CE_SoftMenu_AfterPassword); }
+
+/* -- Community Extras -> Pylontech Batteries: the pages, and the two settings behind the password -- */
+
+static void CE_PylMenu_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_PylMenu(void)
+{
+	static const CeItem_t items[] = {
+		{ "Details", CE_Pyl_Show },
+		{ "Cell Volt protections", CE_ProtMenu_Open },
+		{ "Soft Charge settings", CE_SoftMenu_Open },
+	};
+	char line[PYL_COLS + 1];
+
+	CE_List_Show(CE_PylMenu, items, 3, CE_PylMenu_Back);
+	CE_Line(5, line, CE_Str(line, s_protOn ? "Cell Volt protections: ON" : "Cell Volt protections: OFF"));
+	CE_Line(6, line, CE_Str(line, s_softOn ? "Soft charge: ON" : "Soft charge: OFF"));
+	if (g_bms.type != BATTYPE_PYLON)
+		CE_Line(8, line, CE_Str(line, "Battery type is not PYLON"));
+}
+
+static void CE_PylMenu_Open(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	CE_PylMenu();
 }
 
 
@@ -4301,8 +4327,7 @@ static void CE_Extras(void)
 	static const CeItem_t items[] = {
 		{ "Pause Battery Current", CE_PauseMenu_Open },
 		{ "Easy Password Entry", CE_PwdMenu_Open },
-		{ "Pylontech Details", CE_Pyl_Show },
-		{ "Pylontech Protections", CE_ProtMenu_FromExtras },
+		{ "Pylontech Batteries", CE_PylMenu_Open },
 		{ "SD Card Event Log", CE_EvLogMenu_Open },
 #ifdef CE_CAN_MONITOR
 		{ "CAN Monitor", CE_Can_Show },

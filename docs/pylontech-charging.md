@@ -167,7 +167,7 @@ about once a second. They can only lower it. Soft charge uses the same value.
 
 ## Soft charge: the top of a charge by the highest cell
 
-*Community Extras -> Pylontech Protections -> Soft charge.* Off by default. Only for battery type
+*Community Extras -> Pylontech Batteries -> Soft Charge settings* (behind the password). Off by default. Only for battery type
 PYLON, and only while the battery sends its cell voltages.
 
 ### The idea

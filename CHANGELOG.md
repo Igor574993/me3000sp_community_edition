@@ -9,7 +9,7 @@
   firmware and the source recovered from it, the DSP files, uC/OS-II, FatFs, the NXP and ARM files.
 
 ### Added
-- **Soft charge** (Community Extras -> Pylontech Protections -> Soft charge; off by default, battery
+- **Soft charge** (Community Extras -> Pylontech Batteries -> Soft Charge settings; off by default, battery
   type PYLON with cell voltages only). The top of a charge follows the highest cell: at the target
   (3.520 V, adjustable) the charge current limit to the DSPs is lowered in steps (the battery's own,
   20, 10, 5 A, then the smallest the DSPs regulate, about 0.3 A), raised a step again when the cell
@@ -28,6 +28,11 @@
   `softend` (81 checks).
 
 ### Changed
+- **Community Extras: one entry for the Pylontech battery, "Pylontech Batteries"**, in place of
+  "Pylontech Details" and "Pylontech Protections". Under it: *Details* (the pages), *Cell Volt
+  protections* (Max / Min cell voltage) and *Soft Charge settings*, both behind the password. Below
+  the list: whether the cell protections and Soft charge are on. The hint in the battery's
+  Over(V)Protection setting points there.
 - **The release tests use every core**: `releasetest.py` and `mkrelease.py` run as many groups at
   the same time as the PC has cores (`--jobs N` for another number; it was at most 4), and start
   the longest groups first (`softcharge`, `softend`, `cells`). `mkrelease.py` now runs every group,

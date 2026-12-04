@@ -5,7 +5,7 @@ What is in the source on `main` and not yet in a release. Release 1.4: [what is 
 
 ## Soft charge: a gentle top for Pylontech batteries
 
-*Community Extras -> Pylontech Protections -> Soft charge.* Off by default.
+*Community Extras -> Pylontech Batteries -> Soft Charge settings* (behind the password). Off by default.
 
 Sofar's firmware charges a Pylontech battery with whatever current the battery allows until the
 battery or the DSPs say stop, and starts again as soon as it may. A cell that is ahead of the

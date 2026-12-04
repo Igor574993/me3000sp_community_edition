@@ -318,7 +318,8 @@ it away.
 ### What the Community Edition does about it
 
 **Community Edition 1.1: "Pylontech Protections"**, in the Community Extras menu. Off by
-default. Described for users, with screenshots, in
+default. After 1.4 it is found under *Community Extras -> Pylontech Batteries -> Cell Volt
+protections* (behind the password). Described for users, with screenshots, in
 [whats-new-1.1.md](whats-new-1.1.md#pylontech-protections). The *Over(V)Protection* screen in the
 battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
 protections are on and where to set them.
