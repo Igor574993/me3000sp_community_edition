@@ -676,9 +676,10 @@ def update(image):
     DSP = {"DSPM.bin": bytes(range(256)) * 8, "DSPS.bin": bytes(range(255, -1, -1)) * 8}
     HOOKED = ("DspUpg_SendFile", "DspUpg_RxAnswer")
 
-    def case(files, dsp="silent", versions=None, then="", secs=45):
-        """Start the update from the menu, then press the given keys. Returns what happened."""
-        m = machine(image, ee, sd_image=firmware_card(files), sd_inserted=True)
+    def case(files, dsp="silent", versions=None, then="", secs=45, card="in"):
+        """Start the update from the menu, then press the given keys. Returns what happened.
+        card: "in" from the start, "late" = put in right before the last OK, "none"."""
+        m = machine(image, ee, sd_image=firmware_card(files), sd_inserted=card == "in")
         if versions is not None:
             m.dsp.serial = versions
         r = {"marks": set(), "sent": 0, "restart": None, "early": False}
@@ -705,6 +706,10 @@ def update(image):
         keys(m, "back,down,down,down,ok")
         keys(m, "up,ok," + "up," * 8 + "ok,up,up,ok," + "up," * 6 + "ok")
         r["early"] = bool(m.reboots or r["marks"])
+        if card == "late":
+            m.sd.insert()
+            m.mem.write8(m.syms.addr("g_stateFlags") + 0x13, 0)  # the firmware's own look at the card (every 10 s) is not due
+            r["known"] = not (m.mem.read8(m.syms.addr("g_invStatus") + 0x46) & 0x80)
         m.click("ok")                                            # Update(This Inverter)
         run(m, 4)
         r["asked"] = m.reboots == 0 and not r["marks"] and r["sent"] == 0
@@ -737,6 +742,11 @@ def update(image):
         r = case({**OWN, **DSP}, dsp="good", versions=v)
         check("this package, DSPs on %s / %s: no question, the DSPs are updated, mark, restart" % (v[:4].decode(), v[4:].decode()),
               r["sent"] >= 2 and r["mark"] and r["restart"] == 1 and not r["early"], same_version(r))
+    r = case({**OWN, **DSP}, dsp="good", then="ok", card="late")
+    check("the card put in right before OK (the firmware has not seen it yet): it asks all the same; OK (skip): no DSP update, mark, restart",
+          not r["known"] and r["asked"] and r["sent"] == 0 and r["mark"] and r["restart"] == 1, {**same_version(r), "known": r["known"]})
+    r = case({**OWN, **DSP}, dsp="good", card="none", secs=30)
+    check("no card: nothing is started and nothing is marked", not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
     r = case({"README.txt": b"nothing"}, secs=45)
     check("no ARM file on the card: no update mark", not r["marks"], same_version(r))
 

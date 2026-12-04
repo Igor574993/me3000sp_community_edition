@@ -103,6 +103,12 @@
   `countryUnlock`, `rtcSyncCnt`, `linkIdle`, `autotest`, `eventPage` (was `offGrid`, a wrong name),
   `autotestBegin1` (was `running`, misleading). New tool `tools/stateflags.py` checks the rule.
   Image byte-identical.
+- **Software Update: the DSP question also right after the card is put in.** The firmware looks
+  for a card only every 10 s. With the card put in and "Update(This Inverter)" started within that
+  time, the card counted as absent, the question "skip the DSP update?" was left out, and the
+  update (which starts the card itself) programmed both DSPs although they were up to date. The
+  card is now looked for at that key press. Without a card nothing changes: the update says so,
+  as before.
 - **Source: `CE_MODIFIED` markers, no `__CC_ARM` guards.** The 80 `#ifndef __CC_ARM` blocks that
   kept the recovered source buildable with Sofar's compiler are removed together with their
   legacy branches. Every place where the source differs from Sofar's firmware in what it does

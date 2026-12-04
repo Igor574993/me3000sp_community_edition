@@ -27,6 +27,7 @@
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
 #include "me3k/events.h"
+#include "me3k/util.h"
 #include "me3k/lcd.h"
 #include "me3k/settings.h"
 #include "me3k/system.h"
@@ -2966,6 +2967,7 @@ static void CE_BuildInfo(void)
  *   - the ARM file on the card (ARM.hex, else ARM.bin: the order of the boot loader) ends with
  *     that marker,
  *   - the card also holds a DSP file (otherwise there is nothing to leave out),
+ *     and the card is there (looked for at this moment, see CE_Update_FindCard),
  *   - the DSPs answered the last exchange and both report the DSP version the marker names,
  * a screen says so and offers to skip the DSP update (the default) or to force it. A DSP
  * update takes minutes and is the part of an update that fails most often; here the DSPs
@@ -3178,12 +3180,31 @@ static int CE_Update_DspsAnswer(void)
 	return (SYS_FLAGS_NOW.b0.byte & 0x04) != 0;
 }
 
+/* The firmware looks for a card only every 10 s (Task09_PeriodicJobs). A card put in just before
+ * the key is therefore still "not there", the question below was left out, and the update, which
+ * starts the card itself, went on to program the DSPs (seen on an inverter: card in, straight to
+ * the menu). So look for the card now, the way ArmUpdate_Start does, when the flag says there is
+ * none. Two tries; if it is still not found, nothing changes: ArmUpdate_Start tries again itself
+ * and says so when there is no card. */
+static void CE_Update_FindCard(void)
+{
+	uint8_t tries;
+
+	for (tries = 0; tries < 2 && (STAT_U16(0x46) & 0x80); tries++)
+	{
+		SD_Init();
+		SoftDelay(1);
+		Sd_ReadCsd();                        /* sets or clears the flag */
+	}
+}
+
 /* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
 void CE_Update_Start(void)
 {
 	uint8_t dsp[4];
 
 	s_updSkipDsp = 0;
+	CE_Update_FindCard();
 	if (!(STAT_U16(0x46) & 0x80)       /* card present (if not, the update says so) */
 		&& CE_Update_ReadMarker(s_updNewVer, dsp)
 		&& Dsp_AnyFileOnCard()
