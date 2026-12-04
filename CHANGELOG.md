@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Licence
+- **The project's own work is now licensed: 0BSD for the code, the tools and the emulator, CC0 1.0
+  for the documentation** (`LICENSE`, `LICENSE-docs`). Both ask for nothing and give no warranty.
+  [NOTICE.md](NOTICE.md) says which parts are not the project's and are not licensed by it: Sofar's
+  firmware and the source recovered from it, the DSP files, uC/OS-II, FatFs, the NXP and ARM files.
+
 ### Changed
 - **RS485: one block of Community Edition registers, 0x1270..0x128F** (function 0x03, read only),
   read with a single request (`01 03 12 70 00 20`). Besides the uptime and the bus guard count

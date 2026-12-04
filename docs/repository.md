@@ -2,6 +2,8 @@
 
 ```
 README.md  CHANGELOG.md          front page for users (what it is, how to install it), changes
+LICENSE  LICENSE-docs  NOTICE.md 0BSD for the project's own code, CC0 for its documentation; NOTICE.md says what
+                                 is whose (Sofar's firmware and the third-party parts are not licensed by the project)
 build.cmd  build.sh              build + static checks + package into release/
 prepare_release.cmd  .sh         the same with all tests: ZIP files ready for upload (docs/releasing.md)
 docs/                            project documentation (this folder); developers.md is the entry

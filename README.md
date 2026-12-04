@@ -86,7 +86,11 @@ works inside: [docs/flashing-details.md](docs/flashing-details.md).
 ## Legal
 
 This is an independent interoperability and repair project. "Sofar" and "ME3000SP" are names of
-their owner and are used only to say what the firmware is for. The files in `reference/` and the
-third-party components inside the firmware (uC/OS-II, FatFs, NXP LPC17xx driver library) belong
-to their respective owners. No licence file has been chosen for the project's own scripts and
-documentation yet.
+their owner and are used only to say what the firmware is for.
+
+The project's own work is as open as it gets: its code, tools and emulator are under
+[0BSD](LICENSE), its documentation under [CC0](LICENSE-docs). Use it, change it, sell it, without
+conditions and without warranty. Sofar's firmware (the files in `reference/`, the source recovered
+from it, the DSP files in a release) and the third-party components inside it (uC/OS-II, FatFs, the
+NXP and ARM files) belong to their owners and are not licensed by this project:
+[NOTICE.md](NOTICE.md) says what is whose.
