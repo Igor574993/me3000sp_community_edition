@@ -28,7 +28,7 @@ is about the charge itself.
   cell ahead it is not: at 5 A that cell was seen to rise 69 mV a minute and to reach 3.556 V
   while the lowest cell was still at 3.411 V.
 - **The Community Edition can stop a charge by the highest cell** (*Max cell voltage* of
-  Pylontech Protections, since 1.1). That is a hard stop: 0 A for at least 30 minutes.
+  *Cell Volt protections*, since 1.1). That is a hard stop: 0 A for at least 30 minutes.
 - **Soft charge shapes the top of the charge by the highest cell.** It lowers the
   current in steps when that cell reaches 3.520 V (*Reduce current at*), holds the cell there with the
   smallest current the inverter can regulate (about 0.3 A) so that the battery's balancer can
@@ -158,7 +158,7 @@ DSPs stop.
 
 | Function | Since | What it does to a charge |
 |---|---|---|
-| Max cell voltage ([Pylontech Protections](pylontech-battery-protections.md#what-the-community-edition-does-about-it), optional) | 1.1 | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
+| Max cell voltage ([Cell Volt protections](pylontech-battery-protections.md#what-the-community-edition-does-about-it), optional) | 1.1 | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
 | Silent battery | 1.1 | no frames from the battery: 0 A in both directions |
 | Pause Battery Current | 1.2 | 0 A in both directions until switched off |
 
@@ -243,7 +243,7 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 | Setting | Default | Range | |
 |---|---|---|---|
 | Soft charge | off | | |
-| Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Pylontech Protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
+| Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Cell Volt protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
 | Recharge after | 5 % | 2 .. 20 | SOC points the battery has to drop before it is charged again |
 
 The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.450 V, 2 hours.
@@ -288,9 +288,10 @@ The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.45
   adapt by the cell voltage, not by capacity, but a stack of healthy modules has not been through
   it yet.
 - **The balancer's threshold** is not known for sure (reports say above 3.36 V with 30 mV between
-  cells, or from 3.45 V). In the measured hold the highest cell kept rising at 0.3 A.
-- **How long a hold is worth it** for a battery that is far out of balance. At 0.13 A the balancer
-  moves 1 % of a module in about 4 hours; a daily hold of up to 2 hours gets there in small
+  cells, or from 3.45 V). In both measured runs the highest cell kept rising during Balancing at
+  0.3 A, and the spread between the cells grew.
+- **How long Balancing is worth it** for a battery that is far out of balance. At 0.13 A the balancer
+  moves 1 % of a module in about 4 hours; a daily Balancing of up to 2 hours gets there in small
   steps. A module with a failing cell will not be repaired by it.
 - **When the DSPs call a battery full** and when they change their mind.
 - **Between 5 A and 0.3 A** there is no level. Limits of 2 A and 1 A both give 0.3 A.
@@ -307,10 +308,17 @@ once a second. Cell voltages are the battery's.
 | Battery's limit 10 -> 5 A | at 3.521 V | at 3.520 V, and the step to the smallest level in the same second |
 | Highest cell, peak | 3.556 V | 3.528 V |
 | Lowest cell at that moment | 3.411 V | 3.415 V |
-| Then | the hard limit stopped the charge | hold at 0.3 A for 32 minutes: highest cell 3.470 -> 3.540 V, lowest cell flat at 3.358 V |
+| Then | the hard limit stopped the charge | Balancing at 0.3 A for 32 minutes: highest cell 3.470 -> 3.540 V, lowest cell flat at 3.358 V |
 | End | 0 A by the hard limit | rest "cell full" |
 | Changes to standby | several | one |
 | SOC by the BMS at the end | 55 % | 55 % |
+
+A second run, with Soft charge as built (same inverter and battery, Timing-mode charge at about
+600 W, then a Timing-mode discharge): bulk at 12 A, the battery's limit 10 A from a highest cell of
+3.450 V and 5 A at 3.523 V, and in the same second the step to the smallest level. Balancing for
+27 minutes at 0.3 A by the battery's reading: highest cell 3.527 -> 3.540 V, lowest 3.441 ->
+3.360 V. Rest "cell full"; the DSPs refused charging 10 s later and went to standby. The
+discharge window that began during the rest ran normally: the rest only holds charging.
 
 Also measured: with a limit of 10 A the DSPs deliver 10.0 A; with 5 A between 3.8 and 5.0 A; the
 DSPs' own current reading is about 0.5 A off near zero, the battery's is used.

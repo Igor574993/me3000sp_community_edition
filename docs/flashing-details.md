@@ -282,7 +282,7 @@ A vendor image is never mistaken for a Community Edition image, so the question 
 the DSP update does not appear and the DSP files on the card are installed.
 
 The vendor's firmware does not know the Community Edition's own settings (Pause Battery
-Current, Pylontech Protections, the remembered password, the SD card event log) and ignores
+Current, the cell voltage protections, Soft charge, the remembered password, the SD card event log) and ignores
 them. In particular **a pause ends with the update**: the battery current comes back by
 itself (seen in the emulator: V3.60 started with the pause setting in the memory uses the
 battery's normal limits). The settings stay where they are, in a part of the settings memory

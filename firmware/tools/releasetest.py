@@ -1432,6 +1432,18 @@ def _rows(m, fn):
 PASSWORD = ("up", "ok", "up", "ok", "up", "ok", "up", "up", "ok")   # 0001, the digits start blank
 
 
+def _back_to(m, fn, n=6):
+    """Back until the screen `fn` (one that sets g_curScreen) is shown"""
+    want = _sym(m, fn) & ~1
+    if not m.backlight:
+        _key(m, "back")
+    for _ in range(n):
+        if _screen(m) == want:
+            return True
+        _key(m, "back")
+    return _screen(m) == want
+
+
 def _extras(m, line):
     """home -> main menu -> Community Extras -> the line that opens `line`, OK"""
     if not m.backlight:
@@ -1476,9 +1488,7 @@ def softcharge(image):
     m.battery.cell_max_mv = 3545
     run(m, 22)
     rest = soft(m)
-    _key(m, "back")                                              # wakes the screen; the list is still open
-    _key(m, "back")                                              # back to Pylontech Batteries
-    _go_line(m, "CE_SoftMenu_Open", 6)
+    found = _back_to(m, "CE_PylMenu") and _go_line(m, "CE_SoftMenu_Open", 6)
     _key(m, "ok")
     for k in PASSWORD:
         _key(m, k)
@@ -1488,7 +1498,7 @@ def softcharge(image):
         e = f.read()
     run(m, 12)
     check("menu: Disable ends a rest (it was: cell full), the stored rest is cleared, the battery's limit applies again",
-          rest[1:] == (3, 0.0) and sv(m, "s_softOn") == 0 and soft(m) == (0, 0, 50.0) and e[0x3E60:0x3E63] == b"CE\0"
+          found and rest[1:] == (3, 0.0) and sv(m, "s_softOn") == 0 and soft(m) == (0, 0, 50.0) and e[0x3E60:0x3E63] == b"CE\0"
           and e[0x3E52] == 0, (rest, soft(m), e[0x3E50:0x3E58].hex(), e[0x3E60:0x3E68].hex()))
     alive(m, "Soft charge menu")
 
@@ -1520,11 +1530,11 @@ def softcharge(image):
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     _key(m, "ok")
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
-    check("Pylontech Details, page 4 of 4: the phase, our limit, the target, the cells",
+    check("Pylontech Details, page 4 of 4: the phase, our limit, the reduce voltage, the cells",
           found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"] and rows.get(1) == "Soft charge: Balancing"
-          and rows.get(2, "").split() == ["Our", "limit", "1.00", "A"] and rows.get(4, "").split() == ["Cell", "target", "3.520", "V"]
+          and rows.get(2, "").split() == ["Our", "limit", "1.00", "A"] and rows.get(4, "").split() == ["Reduce", "at", "3.520", "V"]
           and rows.get(5, "").split() == ["Cell", "max", "3.520", "V"], rows)
-    _key(m, "back", 3)
+    _key(m, "back", 4)                                           # pages, Pylontech Batteries, Community Extras, main menu
     run(m, 2)
     m.battery.cell_max_mv = 3541
     run(m, 6)

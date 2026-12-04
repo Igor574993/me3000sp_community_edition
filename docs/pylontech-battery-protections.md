@@ -8,7 +8,8 @@ behaves exactly the same.** Release 1.1 changes three things, each marked "Commu
 
 - it shows what the battery sends, including the cell voltages
   ([Pylontech Details](whats-new-1.1.md#pylontech-details)),
-- optional [Pylontech Protections](#what-the-community-edition-does-about-it): charging and
+- optional [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt
+  protections*; *Pylontech Protections* up to 1.4): charging and
   discharging can be stopped by the highest and the lowest cell voltage (off by default),
 - a battery that stops answering is given 0 A where Sofar's firmware gives it the full
   configured current ([When the battery stops talking](#when-the-battery-stops-talking)).
@@ -55,7 +56,7 @@ what the data it receives is evidently for, not something read from its code.
 | 0x359 | protection and alarm flags, number of modules | logged as events and shown on the fault LED. **No effect on charging or discharging.** Module count gives the capacity |
 | 0x35C | charge enable, discharge enable, force charge request I and II, full charge request | **ignored completely** |
 | 0x35E | manufacturer name "PYLON" | battery type detection |
-| 0x373 | lowest / highest cell voltage and temperature | **ignored**. Community Edition 1.1: displayed, and used by the optional Pylontech Protections |
+| 0x373 | lowest / highest cell voltage and temperature | **ignored**. Community Edition 1.1: displayed, and used by the optional cell voltage protections (*Cell Volt protections*) |
 
 A frame 0x351 whose charge voltage is outside 30.0 .. 62.0 V is discarded as invalid.
 
@@ -117,7 +118,7 @@ no discharge at all. The inverter follows it (see [Current limits](#current-limi
 - The **lowest cell voltage**. A stack whose total voltage and SOC look fine while one cell is
   low is not noticed by the inverter. The battery protects that cell itself, first by its
   current limit and finally by disconnecting. (Community Edition 1.1: the optional *Min cell
-  voltage* of Pylontech Protections uses it.)
+  voltage* of the cell voltage protections uses it.)
 
 ## End of charge
 

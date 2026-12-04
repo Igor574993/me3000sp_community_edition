@@ -314,9 +314,9 @@ three and answers a longer read with exception 2.
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |
 | 0x1277 | seconds since the cell voltages last arrived; 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
-| 0x1278 | state bits: 1 Pylontech Protections is on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on, 0x10 Soft charge is on, 0x20 Soft charge: the battery rests (charging held at 0 A) | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
-| 0x1279 | Max cell voltage of Pylontech Protections, mV | `CE_REG_PROT_MAX_MV` |
-| 0x127A | Min cell voltage of Pylontech Protections, mV | `CE_REG_PROT_MIN_MV` |
+| 0x1278 | state bits: 1 Cell Volt protections are on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on, 0x10 Soft charge is on, 0x20 Soft charge: the battery rests (charging held at 0 A) | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
+| 0x1279 | Max cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MAX_MV` |
+| 0x127A | Min cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MIN_MV` |
 | 0x127B | seconds left of the hold time of the high-cell block | `CE_REG_CHG_BLOCK_LEFT_S` |
 | 0x127C | seconds left of the hold time of the low-cell block | `CE_REG_DIS_BLOCK_LEFT_S` |
 | 0x127D | Soft charge, phase: 0 off (or the battery is no Pylontech), 1 bulk, 2 taper, 3 balancing (the smallest current at the top), 4 rest | `CE_REG_SOFT_PHASE`, `CE_SOFTPHASE_*` |

@@ -32,7 +32,29 @@ For RS485 clients: registers 0x127D to 0x1281 and two more bits of 0x1278; a Pas
 command during a rest is answered *busy* with the new reason bit 0x80
 ([rs485-modbus.md](rs485-modbus.md#community-edition-registers)).
 
-Tested in the emulator (81 checks) and, as a prototype, on one inverter with one US2000C.
+Tested in the emulator (81 checks) and on one inverter with one US2000C: first as a prototype,
+then as built, through a whole charge, Balancing, the rest and a discharge during the rest.
+
+## Community Extras: one entry for the Pylontech battery
+
+*Pylontech Details* and *Pylontech Protections* are now one entry, **Pylontech Batteries**, with
+three lines: *Details* (the pages, now four), *Cell Volt protections* (Max / Min cell voltage, the
+former Pylontech Protections) and *Soft Charge settings*, the last two behind the password. Below
+the list the screen says whether the cell protections and Soft charge are on. Nothing about the
+protections themselves changed, and their settings are kept.
+
+## Smaller changes
+
+- **Work Mode Set is the second line of Enter Setting**, right after Battery Parameter (it was the
+  11th). The other lines keep their order.
+- **Timing Mode: a saved window takes effect at once.** With Timing Mode already the work mode, a
+  change saved in its menu (also switching a window on or off) waited up to a minute; meanwhile the
+  inverter went on by the old window.
+- **SD card: the files have the right date and time.** Sofar's firmware wrote the seconds wrongly
+  into the time stamp of a file, so the minute could be one too high, and Windows showed no time
+  at all for some files.
+- **Licence.** The project's own code is now under 0BSD and its documentation under CC0 1.0; both
+  ask for nothing. [NOTICE.md](../NOTICE.md) lists the parts that are not the project's.
 
 ## RS485: cell voltages, protection state and version in one read
 
