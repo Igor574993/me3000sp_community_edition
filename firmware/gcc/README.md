@@ -147,6 +147,7 @@ pre-flash review found, library and timing differences).
   the inverter. The value can be read over RS485: Modbus holding register 0x1264 (0 = old screen,
   v1; 1 = new screen, v2: `LCDPANEL_OLD_V1` / `LCDPANEL_NEW_V2` in `include/me3k_enums.h`).
   Community Extras -> Build Information shows it as "HW sub-revision v1 (old)" / "v2 (new)".
+  In depth: [docs/two-bugs-in-depth.md](../../docs/two-bugs-in-depth.md#the-dark-shifted-picture).
 
 ## Before flashing
 What the application and the boot loader share (the boot loader itself is not in the firmware

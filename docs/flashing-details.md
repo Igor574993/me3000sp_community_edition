@@ -304,7 +304,7 @@ reached its level. With the v1 screen it then picks the wrong panel, the v2 scre
 offset of 72 pixels and a contrast voltage that is too high. (The v2 screen is the one whose picture
 starts further right; the pin reads low there for good.) The Community Edition waits 50 ms before it reads the
 pin. Confirmed on a real inverter: the same device shows a normal picture with the fixed image.
-More in [firmware/gcc/README.md](../firmware/gcc/README.md).
+The code before and after, and why no test found it: [two bugs in depth](two-bugs-in-depth.md#the-dark-shifted-picture).
 
 ## What is not known
 

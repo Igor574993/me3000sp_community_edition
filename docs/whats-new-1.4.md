@@ -82,6 +82,8 @@ As a second line of defence the inverter now notices when it blocks the RS485 li
 sending anything and frees it within a second. For developers of clients: register 0x1272
 counts how often that was needed (see [rs485-modbus.md](rs485-modbus.md)); it should stay 0.
 
+What exactly went wrong, with the code: [two bugs in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart).
+
 ## Software Update: the DSP question also right after the card is put in
 
 When you update from one Community Edition to the next, the inverter asks whether the DSP update
@@ -158,7 +160,8 @@ The ME3000SP exists with two revisions of the screen. Sofar's menus show *Hardwa
 for both; the firmware tells them apart at start-up by one pin and drives each one differently.
 *Community Extras → Build Information* now shows which one it found: **HW sub-revision v1 (old)** or
 **v2 (new)**. It matters when you go back to Sofar's 3.x firmware: on the old (v1) screen that
-can leave an almost black picture ([details](flashing-details.md#the-dark-shifted-picture-on-the-v1-screen)).
+can leave an almost black picture ([details](flashing-details.md#the-dark-shifted-picture-on-the-v1-screen),
+[the cause in the code](two-bugs-in-depth.md#the-dark-shifted-picture)).
 
 ![Build Information with the sub-revision](img/upcoming/build_info_hw.png)
 

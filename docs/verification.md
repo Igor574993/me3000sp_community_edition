@@ -102,7 +102,7 @@ functions 0x62 / 0x63 identical; 664 hardware registers written with identical v
   functions have been used there, and updates in both directions. The emulator models the LPC1768
   peripherals, a DSP and a battery as far as the firmware uses them; it is not the device. It
   did not show the LCD panel detection bug (a pin level that depends on time), which was
-  found on that inverter.
+  found on that inverter ([two bugs in depth](two-bugs-in-depth.md#the-dark-shifted-picture)).
 - **Timing** is only compared where it was measured: the busy-wait delays (original code in the
   islands layout), the XMODEM byte wait (56 ms against 62 ms). Interrupt latency and task timing
   differ slightly because the code is different.

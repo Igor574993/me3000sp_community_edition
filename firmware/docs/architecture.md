@@ -17,7 +17,7 @@ does. Names marked *likely* are not confirmed.
   interrupt is done by PendSV from the pair `OSPrioHighRdy` / `OSTCBHighRdy`. `OSIntExit` of
   V2.52 wrote the second only when it asked for a switch, which could lose a task when a
   second interrupt came before PendSV; the Community Edition always writes both
-  (`CE_MODIFIED` in `src/ucos2/ucos_ii.c`).
+  (`CE_MODIFIED` in `src/ucos2/ucos_ii.c`; [in depth](../../docs/two-bugs-in-depth.md#rs485-silent-until-a-restart)).
 
 ## Start-up
 `Reset_Handler` -> Arm C library `__main`/`__scatterload` -> `main`:

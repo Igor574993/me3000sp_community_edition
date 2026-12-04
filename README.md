@@ -28,8 +28,9 @@ original are fixed, and it can do things the original cannot.
   cell, not only by the voltage of the whole battery
   ([why this matters](docs/pylontech-battery-protections.md)).
 - **Bug fixes:** 
-  - Dark, shifted screen on some inverters.
-  - RS485 that goes silent requiring reboot (sofar2mqtt will be more reliable).
+  - Dark, shifted screen on some inverters ([what was wrong](docs/two-bugs-in-depth.md#the-dark-shifted-picture)).
+  - RS485 that goes silent requiring reboot (sofar2mqtt will be more reliable;
+    [what was wrong](docs/two-bugs-in-depth.md#rs485-silent-until-a-restart)).
   - Silent battery that was offered the unsafe/full current.
   - And more...
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask

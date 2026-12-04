@@ -312,7 +312,7 @@ inverter restarted (power cut, update, its daily restart), and the passive mode 
 
 The bus guard count is 0 in normal operation. RS485 is half duplex: while the inverter's driver
 is on, it hears nothing. Sofar's firmware could leave the driver on after a reply (see
-[CHANGELOG.md](../CHANGELOG.md)), and then never answered again until a restart. That cause is
+[two bugs in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)), and then never answered again until a restart. That cause is
 fixed; in addition the RS485 task now switches the driver off when it is on with nothing being
 sent for about half a second, and counts it here (up to 65535). A client that logs a value
 above 0 has seen an inverter that would have gone silent; please report it.
@@ -503,7 +503,7 @@ Everything else on this port behaves as in Sofar's V3.60.
 | Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
-| The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them |
+| The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one window is switched OFF in the menu; a window that is OFF is standby in its time |
 

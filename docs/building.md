@@ -119,7 +119,7 @@ practice:
 - **Pins are set and cleared with a plain store** (`LPC_GPIO2->FIOSET = 1 << 10;`), never with
   `|=`: that reads the output state of the whole port and writes it back, and a pin an interrupt
   has cleared in between is set again. This is how Sofar's firmware lost its RS485 port
-  (`Uart3_Send`, `src/app/uart_ring.c`). Port 2 is done; the `|=` on the other ports are left as
+  (`Uart3_Send`, `src/app/uart_ring.c`; [in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)). Port 2 is done; the `|=` on the other ports are left as
   they were, because no interrupt writes those ports.
 - Places where only the wording was changed for GCC and the behaviour is Sofar's (a value the
   old compiler happened to leave in a register is now written out, for example) carry a plain

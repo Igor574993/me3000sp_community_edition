@@ -3,9 +3,9 @@
 ## 1.4 (2026-12-04)
 
 Described in [docs/whats-new-1.4.md](docs/whats-new-1.4.md). The Timing Mode menu and the daily
-restart fix have run on two inverters as test builds. Not yet on an inverter when the package was
-made: the RS485 fixes, the card detection at the update and the free-heap line (tested in the
-emulator); whether RS485 no longer goes silent can only show over months of use.
+restart fix have run on two inverters as test builds, and the image of this release has been
+installed on an inverter and works there. Whether RS485 no longer goes silent can only show over
+months of use.
 
 ### Changed
 - **Timing Mode: a new menu.** Work Mode Set -> Timing Mode opens an overview of the charge and
@@ -85,7 +85,7 @@ emulator); whether RS485 no longer goes silent can only show over months of use.
   while everything else kept working, and only a restart brought it back. Two faults of Sofar's
   firmware lead there; both are reproduced in the emulator on V3.60 by putting the interrupts
   into the order that is needed, and both are fixed. Which of them it was on an inverter
-  cannot be told afterwards.
+  cannot be told afterwards. In depth, with the code: [docs/two-bugs-in-depth.md](docs/two-bugs-in-depth.md#rs485-silent-until-a-restart).
   - *The RS485 driver was switched on again.* The firmware sets pins of port 2 with
     `FIOSET |= bit`: read the output state of the whole port, add the bit, write all of it
     back. The pin that makes the inverter drive the RS485 bus (P2.13) is switched off by the
@@ -485,7 +485,7 @@ apart from the display fix below.
   72 pixels to the right and the contrast voltage is too high (screen almost black, readable
   only from a steep angle). This happens with the vendor's 3.x firmware. The Community Edition
   waits 50 ms before reading the pin (`firmware/src/nxp/gpio_init.c`). Confirmed on a real
-  inverter.
+  inverter. In depth, with the code: [docs/two-bugs-in-depth.md](docs/two-bugs-in-depth.md#the-dark-shifted-picture).
 
 ### Added
 - Boot screen: "ME3000SP Community Edition" and, bottom right, the version and build date.

@@ -192,7 +192,7 @@ Keep in mind:
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
 | After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |
-| The picture is almost black, or shifted to the right | you are running Sofar's 3.x on a v1 screen: [install the Community Edition](#from-sofar-2x-or-3x-to-the-community-edition). The text can be read from a steep angle |
+| The picture is almost black, or shifted to the right | you are running Sofar's 3.x on a v1 screen ([why](two-bugs-in-depth.md#the-dark-shifted-picture)): [install the Community Edition](#from-sofar-2x-or-3x-to-the-community-edition). The text can be read from a steep angle |
 | A logger or Home Assistant gets no answer on RS485 | [RS485 is silent](#if-rs485-is-silent) |
 
 ### If the screen is dead after the update

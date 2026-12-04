@@ -79,7 +79,7 @@ itself. Everything else (SD card image, faults, other firmware versions, limits)
 
 The emulator is not the device. It has no notion of analogue effects such as a pin that needs
 time to reach its level: the LCD panel detection bug of the original was found on a real
-inverter, not here.
+inverter, not here ([two bugs in depth](two-bugs-in-depth.md#the-dark-shifted-picture)).
 
 ## Changing the firmware
 
@@ -113,6 +113,7 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [repository.md](repository.md) | Layout in detail and where each kind of information lives |
 | [firmware/README.md](../firmware/README.md) | The firmware folder: layout, tools, names |
 | [firmware/gcc/README.md](../firmware/gcc/README.md) | The free-toolchain build in depth |
+| [two-bugs-in-depth.md](two-bugs-in-depth.md) | The dark, shifted picture and RS485 going silent until a restart: what was wrong in Sofar's code, how it was fixed and tested |
 | [rs485-modbus.md](rs485-modbus.md) | The RS485 Modbus protocol: functions, registers, remote control (passive mode), what the Community Edition adds |
 | [pylontech-can.md](pylontech-can.md) | What Pylontech batteries send on CAN, the frame 0x307, the CAN Monitor (build option) |
 | [firmware/docs/](../firmware/docs/) | What was learned about the device: architecture, menus, settings, EEPROM map, battery types, protocols |
