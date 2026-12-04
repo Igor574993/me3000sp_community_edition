@@ -85,7 +85,7 @@ void Uart2_Setup(void)
 		g_uart2Ring.tx[i] = 0;
 	}
 
-	LPC_GPIO2->FIOSET |= 0x10;      /* P2.4 */
+	LPC_GPIO2->FIOSET = 0x10;   /* P2.4. CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	NVIC_SetPriorityEnable(UART2_IRQn, 0x16);
 	g_uart2Ready = 1;
 }
@@ -116,7 +116,7 @@ void Uart2_IntTransmit(void)
 		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART2, UART_INTCFG_THRE, DISABLE);
 		g_uart2TxIntStat = RESET;
 		SoftDelay(2);
-		LPC_GPIO2->FIOCLR |= 0x10;  /* P2.4 low: back to receive */
+		LPC_GPIO2->FIOCLR = 0x10;   /* P2.4 low: back to receive. CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	}
 	else{
 		g_uart2TxIntStat = SET;
@@ -152,7 +152,7 @@ uint32_t Uart2_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 	uint8_t *data = (uint8_t *) txbuf;
 	uint32_t bytes = 0;
 
-	LPC_GPIO2->FIOSET |= 0x10;      /* P2.4: RS485 driver enable */
+	LPC_GPIO2->FIOSET = 0x10;   /* P2.4: RS485 driver enable. CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 
 	while ((buflen > 0) && (!__BUF_IS_FULL(g_uart2Ring.tx_head, g_uart2Ring.tx_tail)))

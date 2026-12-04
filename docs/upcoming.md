@@ -53,6 +53,18 @@ right before the restart. The restart itself, and when it happens, are unchanged
 Today's values are counted by the inverter's power electronics (the DSPs), which may still lose a
 few minutes of their own at such a restart; this change does not cover that part.
 
+## RS485: no longer silent until a restart
+
+With Sofar's firmware the inverter can stop answering on its RS485 port a few times a year:
+everything else works, the logger or controller gets no reply any more, and only switching
+the inverter off and on helps. Two faults of the original firmware that lead to this were
+found and fixed. Both need two events to meet within a few millionths of a second, which is
+why it was so rare, and why only time on real inverters can show that it is gone.
+
+As a second line of defence the inverter now notices when it blocks the RS485 line without
+sending anything and frees it within a second. For developers of clients: register 0x1272
+counts how often that was needed (see [rs485-modbus.md](rs485-modbus.md)); it should stay 0.
+
 ## Software Update: the DSP question also right after the card is put in
 
 When you update from one Community Edition to the next, the inverter asks whether the DSP update

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/modbus.h"
+#include "me3k/ce.h"
 
 void Uart0_RxFrame(void)
 {
@@ -100,6 +101,9 @@ void Rs485_RxFrame(void)
 	uint16_t n;
 	uint8_t r;
 
+	/* CE_MODIFIED (added): free the bus if the driver is on and nothing is being sent
+	 * (gcc/port/ce_rs485.c) */
+	CE_Rs485_BusGuard();
 	while (1) {
 		r = Uart3_GetByte(&b);
 		if (r == 0) {

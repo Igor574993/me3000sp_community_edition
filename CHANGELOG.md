@@ -69,6 +69,36 @@
   Release test checks (group `update`).
 
 ### Fixed (bug of the original firmware)
+- **RS485 dead until a restart.** A few times a year the inverter stopped answering on RS485
+  while everything else kept working, and only a restart brought it back. Two faults of Sofar's
+  firmware lead there; both are reproduced in the emulator on V3.60 by putting the interrupts
+  into the order that is needed, and both are fixed. Which of them it was on an inverter
+  cannot be told afterwards.
+  - *The RS485 driver was switched on again.* The firmware sets pins of port 2 with
+    `FIOSET |= bit`: read the output state of the whole port, add the bit, write all of it
+    back. The pin that makes the inverter drive the RS485 bus (P2.13) is switched off by the
+    interrupt at the end of a reply. When that interrupt came between the read and the write
+    of such a statement elsewhere (the link to the DSPs has one about twice a second), the
+    write switched the driver on again. The inverter then held the bus, heard no request and
+    so never sent again, which is the only thing that switches the driver off. The same held
+    for the driver of the battery's RS485 port (P2.4). Now these pins are written with the
+    bit alone, which is what the register is made for (24 places).
+  - *The task scheduler could lose a task.* uC/OS-II V2.52 notes the next task in two
+    variables and, at the end of an interrupt, updated the second one only when a switch was
+    needed; this port does the switch later, in PendSV. A second interrupt before PendSV that
+    made the running task the highest ready one again left the pair inconsistent: another
+    task was resumed under the priority of the running one, which never ran again. For the
+    RS485 task that also starved the tasks of lower priority until a key was pressed. Now the
+    pair is always written together (`OSIntExit`, one statement moved; later versions of
+    uC/OS-II have it that way).
+  Below both there is a net, the **RS485 bus guard** (`gcc/port/ce_rs485.c`): if the driver is
+  on and nothing is being sent for about half a second, the RS485 task switches it off and
+  counts that in the new register **0x1272** (read only, 0 in normal operation). A client that
+  logs it shows whether an inverter ever was in that state.
+- **RS485 function 0x04 with 98 or more registers wrote behind its reply buffer** (the register
+  range was checked, the length of the reply was not): with 99 to 107 registers the CRC landed
+  on the ring pointers of the RS485 port. No known logger asks for that; a request for more
+  than 97 registers now gets no reply.
 - **Daily restart: the energy counters are saved first.** Sofar's firmware restarts the controller
   once a day (outside 00:00..00:04, the first time the inverter is in Wait or Fault) without
   saving the energy counters, so up to 10 minutes of the controller's copy were lost; and it wrote
@@ -142,7 +172,8 @@
   update starts or the inverter leaves Wait while the task saves, the 40 s time-out of the
   interrupt, Sofar's rules unchanged (once a day, not in 00:00..00:04, not during an update), the
   midnight write done by the task (18 checks). Group `update`: the card put in right before the
-  key press, and no card at all (13 checks).
+  key press, and no card at all (13 checks). New group `rs485dead`: the two faults above with
+  V3.60 as the control, the bus guard, function 0x04 (17 checks).
 - **Names**: `DailyRestart_Check`, `g_dailyRestartDone`, `g_dailyRestartTicks` (Sofar's daily
   restart, was `likely_NightlyBootJump`: it is not tied to the night), `LinkWatchdog_Check` (60 s
   without a frame to the DSPs -> restart, was `likely_IdleBootJump`). Image unchanged by the names.

@@ -178,10 +178,13 @@ enum {
  * - CE_REG_UPTIME_HI / _LO: seconds since the ARM started, 32 bits (OSTime / OS_TICKS_PER_SEC,
  *   wraps after 497 days). A client that sees it go down knows the inverter restarted and the
  *   passive mode is standby again. Reading _HI latches the value; _LO read next returns its low
- *   half, so both in one request never tear. */
+ *   half, so both in one request never tear.
+ * - CE_REG_RS485_GUARD: how often the RS485 bus guard (gcc/port/ce_rs485.c) had to free the bus
+ *   since the start. 0 in normal operation. */
 enum {
 	CE_REG_UPTIME_HI = 0x1270,
-	CE_REG_UPTIME_LO = 0x1271
+	CE_REG_UPTIME_LO = 0x1271,
+	CE_REG_RS485_GUARD = 0x1272
 };
 
 /* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):

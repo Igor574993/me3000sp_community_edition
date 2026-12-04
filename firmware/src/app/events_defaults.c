@@ -185,17 +185,17 @@ uint8_t Dsp_Update(uint8_t which)
 	if (which == 'M')
 	{
 		Uart1_Setup();
-		LPC_GPIO2->FIOCLR |= 1 << 10;
+		LPC_GPIO2->FIOCLR = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		r = DspUpg_Start(k_txtDspM);
 	}
 	else if (which == 'S')
 	{
 		Uart1_Setup();
-		LPC_GPIO2->FIOSET |= 1 << 10;
+		LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		r = DspUpg_Start(k_txtDspS);
 	}
 	else
-		LPC_GPIO2->FIOSET |= 1 << 10;
+		LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	return r;
 }
 
@@ -333,16 +333,16 @@ void FaultOut_Update(uint8_t reset)
 	{
 		g_faultOutTimer++;
 		if (g_faultOutTimer < 30)
-			LPC_GPIO2->FIOSET |= 1 << 3;
+			LPC_GPIO2->FIOSET = 1 << 3;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		else
 		{
-			LPC_GPIO2->FIOCLR |= 1 << 3;
+			LPC_GPIO2->FIOCLR = 1 << 3;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 			g_faultOutTimer = 30;
 		}
 	}
 	else
 	{
-		LPC_GPIO2->FIOCLR |= 1 << 3;
+		LPC_GPIO2->FIOCLR = 1 << 3;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		g_faultOutTimer = 0;
 	}
 }
@@ -388,7 +388,7 @@ void Dsp_UpdateBothFromSd(void)
 	uint8_t row = 2;   /* CE_MODIFIED: one row higher than the original (3), as in DspUpg_SendFile */
 	char buf[40];
 	Uart1_Setup();
-	LPC_GPIO2->FIOCLR |= 1 << 10;
+	LPC_GPIO2->FIOCLR = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Sd_Mount();
 	/* CE_MODIFIED: "DSP1 skipped" in place of a failure message when its file is not on the card or
 	 * the user skips the DSPs; the else branch is the original */
@@ -415,7 +415,7 @@ void Dsp_UpdateBothFromSd(void)
 	}   /* CE_MODIFIED: the end of the else above */
 	row++;
 	SoftDelay(100);
-	LPC_GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))   /* CE_MODIFIED: the same for DSP2 */
 	{
 		LCD_DrawText(0, row, "                           ", 0);

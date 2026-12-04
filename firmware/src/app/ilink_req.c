@@ -30,7 +30,7 @@ uint8_t name(uint8_t *data) \
 	uint8_t i; \
 	uint16_t tmo; \
 	g_sysFlags.b1.reqDone = 0; \
-	LPC_GPIO2->FIOSET |= 1 << 10; \
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	tmo = 100; \
 	Uart1_FlushRx(); \
 	len = (LEN); \
@@ -119,7 +119,7 @@ uint8_t name(void) \
 	uint8_t i; \
 	uint16_t tmo; \
 	g_sysFlags.b1.reqDone = 0; \
-	LPC_GPIO2->FIOSET |= 1 << 10; \
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	tmo = 100; \
 	Uart1_FlushRx(); \
 	len = 2; \
@@ -222,7 +222,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	uint8_t i;
 	uint16_t tmo;
 	g_sysFlags.b1.reqDone = 0;
-	LPC_GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	tmo = 100;
 	Uart1_FlushRx();
 	len = 3;
@@ -313,7 +313,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	uint8_t n;
 	uint16_t tmo;
 	g_sysFlags.b1.reqDone = 0;
-	LPC_GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	tmo = 50;
 	Uart1_FlushRx();
 	if (id == 0x3A || id == 0x36 || id == 0x3B || id == 0x37)
@@ -423,7 +423,7 @@ void ILink_Hello(void)
 		return;
 	tmo = 80;
 	Uart1_FlushRx();
-	LPC_GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	len = 5;
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;

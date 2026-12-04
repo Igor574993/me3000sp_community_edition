@@ -67,8 +67,19 @@ void  OSIntExit (void)
         if ((OSIntNesting == 0) && (OSLockNesting == 0)) {
             OSIntExitY    = OSUnMapTbl[OSRdyGrp];
             OSPrioHighRdy = (INT8U)((OSIntExitY << 3) + OSUnMapTbl[OSRdyTbl[OSIntExitY]]);
+            /* CE_MODIFIED: OSTCBHighRdy is set together with OSPrioHighRdy, also when no switch
+             * is asked for. V2.52 (and Sofar's firmware) set it only inside the "if" below. On
+             * this port the switch is done later, by PendSV, from the pair OSPrioHighRdy /
+             * OSTCBHighRdy. A second interrupt before PendSV runs could make the current task
+             * the highest ready one again: OSPrioHighRdy was then the current priority, but
+             * OSTCBHighRdy still pointed to the task chosen by the first interrupt. PendSV
+             * resumed that task under the priority of the current one; the current task was
+             * never resumed (it counted as running) and the tasks below it starved. Seen in
+             * the emulator for Task07 (RS485): no reply any more, until a key was pressed.
+             * Later versions of uC/OS-II have the assignment here. With it PendSV switches to
+             * the current task itself in that case, which changes nothing. */
+            OSTCBHighRdy  = OSTCBPrioTbl[OSPrioHighRdy];
             if (OSPrioHighRdy != OSPrioCur) {
-                OSTCBHighRdy  = OSTCBPrioTbl[OSPrioHighRdy];
                 OSCtxSwCtr++;
                 OSIntCtxSw();
             }

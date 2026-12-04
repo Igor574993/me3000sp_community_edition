@@ -296,7 +296,7 @@ void Task09_PeriodicJobs(void)
 		g_stateFlags.cnt18--;
 		if (g_stateFlags.cnt18 == 0)
 		{
-			LPC_GPIO2->FIOCLR |= 0x200;
+			LPC_GPIO2->FIOCLR = 0x200;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		}
 	}
 	if (g_uart0ActivityTimer > 0)

@@ -223,7 +223,7 @@ void UART3_IntReceive(void)
 		rb.rx[i] = 0; \
 		rb.tx[i] = 0; \
 	} \
-	LPC_GPIO2->FIOCLR |= 1 << 13; \
+	LPC_GPIO2->FIOCLR = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	NVIC_SetPriorityEnable(UART3_IRQn, 0x12);
 
 
@@ -271,7 +271,7 @@ void Uart3_IntTransmit(void)
 		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE);
 		TxIntStat = RESET;
 		SoftDelay(2);
-		LPC_GPIO2->FIOCLR |= 1 << 13;
+		LPC_GPIO2->FIOCLR = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	}
 	else{
 		TxIntStat = SET;
@@ -279,13 +279,23 @@ void Uart3_IntTransmit(void)
 	}
 }
 
-/* 0x4EC58 - UART3 UARTSend; raises the RS485 driver enable first */
+/* 0x4EC58 - UART3 UARTSend; raises the RS485 driver enable first
+ *
+ * CE_MODIFIED: every write to FIOSET / FIOCLR of port 2 outside the start-up is a plain store.
+ * Sofar's code has `FIOSET |= bit`, which reads the output latch of the whole port, ors the bit
+ * in and writes all of it back. P2.13 (RS485 driver enable) is cleared by the transmit interrupt
+ * at the end of a reply. When that interrupt came between the read and the write of another
+ * `FIOSET |=` on port 2 (the DSP link sets P2.10 that way about twice a second), the write set
+ * P2.13 again: the inverter kept driving the RS485 bus, heard no request any more and therefore
+ * never sent again, which is the only thing that would have cleared the pin. RS485 stayed dead
+ * until a restart, everything else kept working. The same held for P2.4, the driver enable of
+ * the battery's RS485 port (UART2). FIOSET and FIOCLR are made to be written with the mask alone. */
 uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 {
 	uint8_t *data = (uint8_t *) txbuf;
 	uint32_t bytes = 0;
 
-	LPC_GPIO2->FIOSET |= 1 << 13;
+	LPC_GPIO2->FIOSET = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 	while ((buflen > 0) && (!__BUF_IS_FULL(rb.tx_head, rb.tx_tail)))
 	{

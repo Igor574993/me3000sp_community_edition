@@ -41,6 +41,10 @@ void CE_Home_DrawCell(void);
 int CE_Home_DrawPage(void);
 /* Community Edition holding registers for Modbus_ReadHoldingReg (src/app/modbus_readholding.c): 0 and *val ... */
 uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg);
+/* RS485 bus guard (gcc/port/ce_rs485.c): called by Task07 before it reads received bytes; frees the bus when
+ * the driver enable is on and nothing is being sent. The count of the times it acted since the start. */
+void CE_Rs485_BusGuard(void);
+uint16_t CE_Rs485_GuardCount(void);
 /* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and for a BUSY ... */
 uint8_t CE_BlockReasonBits(void);
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */

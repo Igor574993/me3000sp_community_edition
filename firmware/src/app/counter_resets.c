@@ -286,7 +286,7 @@ void EventLog_CheckChange(void)
 	uint8_t err;
 	OSMutexPend(g_mtx3, 0, &err);
 	if (g_stateFlags.b4.eventPage) {
-		LPC_GPIO2->FIOCLR |= 8;
+		LPC_GPIO2->FIOCLR = 8;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		FaultOut_Update(1);
 	} else if (g_dspFlagsFA.epsOut) {
 		FaultOut_Update(0);

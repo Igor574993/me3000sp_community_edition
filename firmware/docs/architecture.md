@@ -11,6 +11,13 @@ does. Names marked *likely* are not confirmed.
   Config: lowest priority 63, idle task 63, statistics task 62, 21 TCBs (19 application tasks),
   67 events, 14 flag groups, 15 memory partitions, 12 queues. Kernel code `0x376E8`..`0x3951A`,
   port in `0x18288` (`OSStartHighRdy`), `PendSV_Handler`, `OSIntCtxSw` (`0x376D8`).
+  The port: tasks run unprivileged on the main stack; critical sections and the task-level
+  switch are SVC calls (priority 0), a critical section is BASEPRI = 8, which holds every
+  interrupt of the application (priorities 9..30) and PendSV (31); a switch asked for by an
+  interrupt is done by PendSV from the pair `OSPrioHighRdy` / `OSTCBHighRdy`. `OSIntExit` of
+  V2.52 wrote the second only when it asked for a switch, which could lose a task when a
+  second interrupt came before PendSV; the Community Edition always writes both
+  (`CE_MODIFIED` in `src/ucos2/ucos_ii.c`).
 
 ## Start-up
 `Reset_Handler` -> Arm C library `__main`/`__scatterload` -> `main`:
@@ -64,12 +71,12 @@ header and a document of the same kind: `g_sysFlags` ([sys_flags.md](sys_flags.m
 headers against their documents.
 
 ## Community Edition
-Everything the Community Edition adds is in `gcc/port/` (`ce_menu.c`, `ce_banner.c`), called
+Everything the Community Edition adds is in `gcc/port/` (`ce_menu.c`, `ce_banner.c`, `ce_rs485.c`), called
 from a few places of the recovered source: Task06 (`CE_Init`, `CE_MenuEdgeKey`), the main menu
 and the home screen (`CE_MainMenu_*`, `CE_Home_*`), the password screen (`CE_Pwd_*`), the
 Pylontech CAN handler (`CE_Pyl_Record`), the exchange with the DSPs (`CE_Prot_Clamp`,
 `CE_EpsModeForDsp`), the event log writer (`CE_EventLog_Enter` / `_Leave`), the update start
-(`CE_Update_Start`, `CE_BatteryIdleBeforeReset`), the Timing Mode menu (`CE_TimingMenu_Open`) and
-Sofar's daily restart (`CE_DailyRestart_*`). Each of these places, and every other one where the
+(`CE_Update_Start`, `CE_BatteryIdleBeforeReset`), the Timing Mode menu (`CE_TimingMenu_Open`),
+Sofar's daily restart (`CE_DailyRestart_*`) and the RS485 receiver (`CE_Rs485_BusGuard`). Each of these places, and every other one where the
 recovered source does something different from Sofar's firmware, has a comment starting with
 `CE_MODIFIED`: `grep -rn CE_MODIFIED src include` lists them.

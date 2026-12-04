@@ -19,9 +19,9 @@ import gccbuild
 
 RE = gccbuild.RE
 OBJDUMP = str(gccbuild.GCC_BIN / ("arm-none-eabi-objdump" + gccbuild.EXE))
-TASKS = [("Task05", "Task05", 1024), ("Task06", "Task06_InternalLink", 4096), ("Task07", "Task07", 1024),
-         ("Task08", "Task08_Supervisor", 2048), ("Task09", "Task09", 2048), ("Task10", "Task10_Uart0", 1024),
-         ("Task11", "Task11_Indicators", 512), ("Task12", "Task12", 1024), ("Task13", "Task_Prio13", 1024),
+TASKS = [("Task05", "Task05_Keys", 1024), ("Task06", "Task06_InternalLink", 4096), ("Task07", "Task07_Rs485", 1024),
+         ("Task08", "Task08_Supervisor", 2048), ("Task09", "Task09_Calendar", 2048), ("Task10", "Task10_Uart0", 1024),
+         ("Task11", "Task11_Indicators", 512), ("Task12", "Task12_Poll", 1024), ("Task13", "Task_Prio13", 1024),
          ("OS idle", "OS_TaskIdle", 1024), ("OS stat", "OS_TaskStat", 1024)]
 
 

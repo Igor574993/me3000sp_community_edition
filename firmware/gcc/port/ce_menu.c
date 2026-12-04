@@ -1219,6 +1219,9 @@ uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 	case CE_REG_UPTIME_LO:
 		*val = (uint16_t)(latched ? s_upLatch : OSTime / OS_TICKS_PER_SEC);
 		return 0;
+	case CE_REG_RS485_GUARD:
+		*val = CE_Rs485_GuardCount();
+		return 0;
 	default:
 		return 2;
 	}

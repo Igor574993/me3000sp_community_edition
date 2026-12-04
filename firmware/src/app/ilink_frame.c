@@ -16,7 +16,7 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 	uint32_t sum;
 	uint8_t n;
 	g_sysFlags.b1.reqDone = 0;
-	LPC_GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;
@@ -47,7 +47,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 	uint32_t sum;
 	uint8_t n;
 	g_sysFlags.b1.reqDone = 0;
-	LPC_GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;

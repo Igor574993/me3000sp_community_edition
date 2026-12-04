@@ -116,6 +116,11 @@ practice:
   firmware/include` lists them all. Add it with every such change; `gcc/port/ce_*.c` is the
   Community Edition's own code and needs none. The list wrap-around is marked once, at the
   macros `CE_WRAP_TO_LAST` / `CE_WRAP_TO_FIRST` (`include/menu.h`).
+- **Pins are set and cleared with a plain store** (`LPC_GPIO2->FIOSET = 1 << 10;`), never with
+  `|=`: that reads the output state of the whole port and writes it back, and a pin an interrupt
+  has cleared in between is set again. This is how Sofar's firmware lost its RS485 port
+  (`Uart3_Send`, `src/app/uart_ring.c`). Port 2 is done; the `|=` on the other ports are left as
+  they were, because no interrupt writes those ports.
 - Places where only the wording was changed for GCC and the behaviour is Sofar's (a value the
   old compiler happened to leave in a register is now written out, for example) carry a plain
   comment, no marker.

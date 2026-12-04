@@ -33,6 +33,11 @@ uint8_t Modbus_Fn04_Handler(uint8_t *rx, uint8_t *tx)
 	cnt |= rx[5];
 	if (cnt == 0)
 		return 0;
+	/* CE_MODIFIED: no reply to a request for more than 97 registers. The reply buffer has 200
+	 * bytes (3 + 2 * 97 + 2 = 199); the original checked only the register range, and with 99 to
+	 * 107 registers the two CRC bytes landed on the ring pointers of UART3 behind the buffer. */
+	if (cnt > 97)
+		return 0;
 	n = cnt * 2;
 	tx[0] = rx[0];
 	tx[1] = rx[1];

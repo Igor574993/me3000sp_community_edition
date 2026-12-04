@@ -1,6 +1,7 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
-usage: releasetest.py IMAGE GROUP... [--jobs N]   groups: boot rs485 battery cells display update timing restart (or: all)
+usage: releasetest.py IMAGE GROUP... [--jobs N]
+       groups: boot rs485 battery cells display update timing restart rs485dead (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the number of cores, at
 most 4); --jobs 1 runs them one after the other in this process.
@@ -24,6 +25,9 @@ test looks for, the test must see the fault there, else the test itself is worth
   restart  Sofar's daily restart: the energy counters saved first (V3.60 as the control), cancelled when
            no longer idle, never into an update that starts meanwhile, the 40 s time-out of the
            interrupt, Sofar's rules unchanged
+  rs485dead  RS485 dead until a restart: the driver enable switched on again by a read-or-write of port 2,
+           the scheduler out of step after two interrupts before one task switch (V3.60 as the control
+           for both), the bus guard, function 4 with a reply longer than its buffer
 
 Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case has a limit of
 emulated time and the whole run one of wall-clock time (WALL seconds).
@@ -216,8 +220,10 @@ def uptime(m):
     a = m.mem.read8(m.syms.addr("g_modbusAddr"))
     r = raw(m, struct.pack(">BBHHB", a, 0x10, 0x1270, 1, 2) + b"\0\0")
     check("uptime is read only: a write gets exception 0x90 / 2", r[1:3] == b"\x90\x02", r.hex())
-    r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 3))
-    check("register after the uptime: exception 0x83 / 2", r[1:3] == b"\x83\x02", r.hex())
+    r = ask(m, 3, 0x1270, 3)
+    check("uptime and the RS485 bus guard count 0x1272 in one request; the count is 0", len(r) == 11 and r[7:9] == b"\0\0", r.hex())
+    r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 4))
+    check("register after the Community Edition's: exception 0x83 / 2", r[1:3] == b"\x83\x02", r.hex())
 
 
 # ----------------------------------------------------------------------------------- rs485
@@ -1055,7 +1061,9 @@ def timing(image):
     # the energy manager: a window that is OFF is no window (standby), Sofar would discharge at its power
     m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
     now = m.mem.read8(_sym(m, "g_clockBcd") + 2) << 8 | m.mem.read8(_sym(m, "g_clockBcd") + 1)
-    for i, v in enumerate([0x0100, 0x0200, 1000, now, 0x2359, 800]):
+    # the charge window lies where the clock is not (the clock is the host's: 01:00..02:00 failed at night)
+    chg = (0x0100, 0x0200) if now >= 0x0300 else (0x0400, 0x0500)
+    for i, v in enumerate([chg[0], chg[1], 1000, 0x0000, 0x2359, 800]):
         m.mem.write16(_sym(m, "g_timingCfg") + 6 * i, v)
     m.mem.write8(_sym(m, "s_tmOn"), 3)
     run(m, 65)
@@ -1081,8 +1089,159 @@ def timing(image):
     check("Timing: no unexpected restart", m.reboots == 1, m.reboots)
 
 
+# ------------------------------------------------------------------------------- rs485dead
+def _half_duplex_answers(m):
+    """A request on the real bus: while the inverter drives it (P2.13 high) it hears nothing."""
+    if m.gpio.out[2] >> 13 & 1:
+        run(m, 1.2)
+        return False
+    return answers(m)
+
+
+def _pin_race(m, secs=3):
+    """The interrupt that ends a reply, between the read and the write of a `FIOSET |= ...` on port 2
+    in a task: the read still sees P2.13 (RS485 driver enable) high, the interrupt clears it, the write
+    sets it again. Done here for the first such read; returns how many there were."""
+    g, cpu, seen = m.gpio, m.cpu, [0]
+    rd = g.read
+
+    def read(off, size):
+        v = rd(off, size)
+        if off == 0x58 and size == 4 and not cpu.ipsr:
+            seen[0] += 1
+            if seen[0] == 1:
+                v |= 1 << 13
+        return v
+    g.read = read
+    run(m, secs)
+    g.read = rd
+    return seen[0]
+
+
+def _sched_race(m):
+    """uC/OS-II, two interrupts before one pending switch. Task07 has taken itself out of the ready list
+    and is about to call OS_Sched; UART0's interrupt (it has nothing to do) ends and asks for a switch to
+    the next task; before PendSV runs, TIMER1 makes Task07 ready again. True when both were placed."""
+    A, cpu, st = m.syms.addr, m.cpu, dict(arm=True, step=0)
+
+    def sched(c, prev=cpu.hooks.get(A("OS_Sched"))):
+        if st["arm"] and m.mem.read8(A("OSPrioCur")) == 7 and not c.active and not m.mem.read8(A("OSRdyTbl")) >> 7 & 1:
+            st["arm"], st["step"] = False, 1
+            m.scs.pend |= 1 << 5                                 # UART0
+            m.scs.enabled |= 1 << 5
+            c.irq_dirty = True
+        return prev(c) if prev else False
+
+    def ctxsw(c, prev=cpu.hooks.get(A("OSIntCtxSw"))):
+        if st["step"] == 1 and 21 in c.active:                   # in UART0's OSIntExit: the switch is asked for
+            st["step"] = 2
+            m.mem.write16(A("g_timer1Cnt1"), 15)                 # this TIMER1 interrupt wakes Task07
+            m.scs.pend |= 1 << 2
+        return prev(c) if prev else False
+    for n, f in (("OS_Sched", sched), ("OSIntCtxSw", ctxsw)):
+        cpu.hooks[A(n)] = f
+        cpu.cache.pop(A(n), None)
+    for _ in range(30):
+        run(m, 0.05)
+        if st["step"] == 2:
+            break
+    st["arm"] = False
+    return st["step"] == 2
+
+
+def _out_of_step(m, samples=5):
+    """The scheduler's two notes of who is running differ (looked at several times: for three
+    instructions inside a switch they differ legitimately)."""
+    A, n = m.syms.addr, 0
+    for _ in range(samples):
+        run(m, 0.01)
+        n += m.mem.read32(A("OSTCBPrioTbl") + 4 * m.mem.read8(A("OSPrioCur"))) != m.mem.read32(A("OSTCBCur"))
+    return n == samples
+
+
+def rs485dead(image):
+    """RS485 going dead until a restart: the two faults of Sofar's firmware that lead there, the bus guard
+    below them, and a request that wrote behind the reply buffer."""
+    ee, _, _ = base_eeprom(image)
+    ee[0x1307] = ee[0x5307] = 0xAA                               # Meter Control off: the slave runs
+
+    def slave(img):
+        m = machine(img, ee)
+        run(m, 14)
+        return m
+
+    def pin(m):
+        return m.gpio.out[2] >> 13 & 1
+
+    def ring(m):
+        return [m.mem.read32(m.syms.addr("g_uart3Ring") + 4 * i) for i in range(4)]
+
+    def fc4(m, reg, n, secs=2.5):
+        m.modbus_tx.clear()
+        q = struct.pack(">BBHH", m.mem.read8(m.syms.addr("g_modbusAddr")), 4, reg, n)
+        m.uart[3].feed(q + crc(q))
+        run(m, secs)
+        return bytes(m.modbus_tx)
+
+    # --- Sofar's V3.60 has the faults (else these tests look for nothing)
+    c = slave(V360)
+    ok0 = answers(c)
+    reads = _pin_race(c)
+    run(c, 5)
+    check("control: V3.60 sets pins of port 2 with read-or-write; the end of a reply in between leaves the RS485 "
+          "driver on for good", ok0 and reads >= 1 and pin(c) and not _half_duplex_answers(c), (ok0, reads, pin(c)))
+    c.gpio.out[2] &= ~(1 << 13)
+    fc4(c, 0x1000, 106)
+    check("control: V3.60, function 4 with 106 registers writes behind the reply buffer (ring pointers of UART3)",
+          max(ring(c)) > 255, ring(c))
+    c = slave(V360)
+    placed = _sched_race(c)
+    bad = _out_of_step(c)
+    a0 = c.mem.read16(c.syms.addr("g_taskAlive") + 8)
+    run(c, 0.35)                                                 # two periods of the RS485 task
+    check("control: V3.60, a second interrupt before the pending task switch: the scheduler is out of step and "
+          "the RS485 task no longer runs", placed and bad and _out_of_step(c, 2) and c.mem.read16(c.syms.addr("g_taskAlive") + 8) == a0,
+          (placed, bad))
+
+    # --- this image
+    m = slave(image)
+    guard = lambda: (struct.unpack(">H", ask(m, 3, 0x1272, 1)[3:5] or b"\xff\xff")[0])
+    check("RS485 answers; the bus guard has not acted (register 0x1272 is 0)", answers(m) and guard() == 0)
+    reads = _pin_race(m, 5)
+    check("no pin of port 2 is set with read-or-write: nothing can switch the RS485 driver back on",
+          reads == 0 and not pin(m) and _half_duplex_answers(m) and guard() == 0, (reads, pin(m)))
+    placed = _sched_race(m)
+    step = _out_of_step(m)
+    check("a second interrupt before the pending task switch: the scheduler stays in step", placed and not step, (placed, step))
+    alive(m, "after that order of interrupts")
+    for n in (99, 104, 106, 107, 125):
+        fc4(m, 0x1000, n, 1.5)
+    check("function 4 with 99 to 125 registers: nothing written behind the reply buffer, RS485 answers",
+          max(ring(m)) <= 255 and answers(m), ring(m))
+    r = fc4(m, 0x2000, 16)
+    check("function 4 with a reply that fits is answered as before", len(r) == 37 and crc(r[:-2]) == r[-2:], (len(r), r[:6].hex()))
+    check("... and the guard has still not acted", guard() == 0, guard())
+    # the net: the driver left on with nothing to send
+    m.gpio.out[2] |= 1 << 13
+    run(m, 1.0)
+    check("bus guard: the driver left on with nothing to send is switched off within a second; RS485 answers; "
+          "counted in register 0x1272", not pin(m) and _half_duplex_answers(m) and guard() == 1, (pin(m), guard()))
+    A = m.syms.addr
+    m.mem.write32(A("g_uart3Ring"), 5)                           # bytes in the ring, their interrupt never comes
+    m.mem.write32(A("g_uart3Ring") + 4, 2)
+    m.mem.write8(A("g_uart1TxIntStat"), 1)
+    m.gpio.out[2] |= 1 << 13
+    run(m, 1.0)
+    check("bus guard: a transmit interrupt that never comes (bytes left in the ring): the same",
+          not pin(m) and ring(m)[:2] == [0, 0] and m.mem.read8(A("g_uart1TxIntStat")) == 0 and _half_duplex_answers(m)
+          and guard() == 2, (pin(m), ring(m), guard()))
+    ok = sum(len(ask(m, 3, 0x200, n)) == 5 + 2 * n for n in (86, 1, 43, 9, 86, 2) * 3)
+    check("bus guard: 18 replies of 7 to 177 bytes afterwards, none cut, the guard quiet", ok == 18 and guard() == 2, (ok, guard()))
+    check("no restart", m.reboots == 0, m.reboots)
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update,
-          "timing": timing, "restart": restart}
+          "timing": timing, "restart": restart, "rs485dead": rs485dead}
 
 
 def parallel(image, names, jobs):

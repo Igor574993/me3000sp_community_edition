@@ -65,7 +65,7 @@ uint8_t ILink_Exchange(void)
 	OSMutexPost(g_mtxInternalLink);
 	tmo = 100;
 	Uart1_FlushRx();
-	LPC_GPIO2->FIOSET |= 1 << 10;
+	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	if (g_invStatus.armFaults.bmsCommFault) {
 		/* CE_MODIFIED. The original answers a battery communication fault
 		 * (no frame from the BMS for 60 s, 10 s for some types) by sending the configured

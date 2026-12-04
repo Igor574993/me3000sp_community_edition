@@ -286,6 +286,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1262, 0x1263 | forced charge start / end time, `hh << 8 \| mm` | |
 | 0x1264 | front panel: 0 = HW sub-revision v1 (old), 1 = v2 (new); read only | |
 | 0x1270, 0x1271 | **[CE]** uptime: seconds since the start, 32 bits, see [below](#community-edition-registers); read only | exception 2 |
+| 0x1272 | **[CE]** RS485 bus guard count, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
 | 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
@@ -301,12 +302,20 @@ exception `0x83`, code 2, so a client can tell whether the inverter runs the Com
 |---|---|---|
 | 0x1270 | uptime, high word | `CE_REG_UPTIME_HI` |
 | 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
+| 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
 
 The uptime is the number of seconds since the ARM started (`OSTime / OS_TICKS_PER_SEC`); it wraps
 after 497 days. Read both registers in one request (`01 03 12 70 00 02 CRC`): reading 0x1270 latches
 the value, so the two halves always belong together. A value lower than the last one means the
 inverter restarted (power cut, update, its daily restart), and the passive mode is
 [standby again](#after-a-restart). Writing them gives exception `0x90`, code 2.
+
+The bus guard count is 0 in normal operation. RS485 is half duplex: while the inverter's driver
+is on, it hears nothing. Sofar's firmware could leave the driver on after a reply (see
+[CHANGELOG.md](../CHANGELOG.md)), and then never answered again until a restart. That cause is
+fixed; in addition the RS485 task now switches the driver off when it is on with nothing being
+sent for about half a second, and counts it here (up to 65535). A client that logs a value
+above 0 has seen an inverter that would have gone silent; please report it.
 
 ## Remote control: functions 0x42 and 0x49
 
@@ -467,7 +476,9 @@ Short notes on the functions not meant for clients.
 
 - **0x01** (from 0x88): commands over the internal link to the DSPs.
 - **0x04**: registers 0x1000..0x10CF = DSP parameter blocks 0x30..0x3B (16 registers each),
-  0x2000..0x200F device info (above), 0x3000..0x301F block 0x3A, 0x3100 block 0x39.
+  0x2000..0x200F device info (above), 0x3000..0x301F block 0x3A, 0x3100 block 0x39. **[CE]** At
+  most 97 registers per request; more get no reply (Sofar's firmware wrote behind its reply
+  buffer from 98 registers on).
 - **0x13** / **0x07**: write those DSP blocks; 0x10B0 is the battery settings block (also stored
   by the ARM, battery type looked up, BMS links restarted).
 - **0x39**: sets the own address (no reply; the next request must use the new address).
@@ -491,6 +502,9 @@ Everything else on this port behaves as in Sofar's V3.60.
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since 1.2) |
 | Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
+| Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
+| The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them |
+| Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one window is switched OFF in the menu; a window that is OFF is standby in its time |
 
 The cell protections and the pause hold the battery current at 0 A through the battery limits;
