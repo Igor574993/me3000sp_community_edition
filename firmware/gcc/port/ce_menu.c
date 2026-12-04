@@ -965,7 +965,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		break;
 	case 3:
 		/* How the battery is charged right now (Soft charge, chapter further down):
-		 *   Soft charge: Hold at top
+		 *   Soft charge: Balancing
 		 *   Our limit      1.00 A        ("none": the battery's own limit applies)
 		 *   Battery max    25.0 A
 		 *   Cell target   3.520 V
@@ -974,7 +974,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 *   At the top       12 min     / Rest reason  cell full
 		 *                               / Resume SOC       50 % */
 		{
-			static const char *const k_phase[] = { "off", "Bulk", "Taper", "Hold at top", "Rest" };
+			static const char *const k_phase[] = { "off", "Bulk", "Taper", "Balancing", "Rest" };
 			uint8_t ph = CE_Soft_Phase();
 			uint16_t lim = CE_Soft_Limit();
 
@@ -996,7 +996,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 			}
 			else
 			{
-				CE_RowNum(7, "At the top", CE_Soft_TopMinutes() != 0 || ph == CE_SOFTPHASE_HOLD, CE_Soft_TopMinutes(), 0, "min");
+				CE_RowNum(7, "At the top", CE_Soft_TopMinutes() != 0 || ph == CE_SOFTPHASE_BALANCING, CE_Soft_TopMinutes(), 0, "min");
 				CE_Line(8, line, line);
 			}
 		}
@@ -1875,7 +1875,7 @@ static uint8_t CE_Soft_Phase(void)
 		return CE_SOFTPHASE_OFF;
 	if (s_softRest)
 		return CE_SOFTPHASE_REST;
-	return s_softLevel == 0 ? CE_SOFTPHASE_BULK : s_softLevel == SOFT_MIN ? CE_SOFTPHASE_HOLD : CE_SOFTPHASE_TAPER;
+	return s_softLevel == 0 ? CE_SOFTPHASE_BULK : s_softLevel == SOFT_MIN ? CE_SOFTPHASE_BALANCING : CE_SOFTPHASE_TAPER;
 }
 
 /* CE_SOFTREST_: why the battery rests, 0 = it does not */
@@ -1904,13 +1904,13 @@ static int CE_Soft_HomeHint(char *line)
 	uint8_t ph = CE_Soft_Phase();
 	char *p;
 
-	if ((ph != CE_SOFTPHASE_TAPER && ph != CE_SOFTPHASE_HOLD)
+	if ((ph != CE_SOFTPHASE_TAPER && ph != CE_SOFTPHASE_BALANCING)
 	    || (g_invStatus.state != INVSTATE_CHARGE && g_invStatus.state != INVSTATE_CHECK_CHARGE))
 		return 0;
 	if (line)
 	{
 		p = CE_Str(line, "Soft charge: ");
-		p = ph == CE_SOFTPHASE_HOLD ? CE_Str(p, "hold") : CE_Str(CE_Dec(p, k_softLevel[s_softLevel] / 100, 0), " A");
+		p = ph == CE_SOFTPHASE_BALANCING ? CE_Str(p, "balancing") : CE_Str(CE_Dec(p, k_softLevel[s_softLevel] / 100, 0), " A");
 		*p = 0;
 	}
 	return 1;
@@ -3058,7 +3058,7 @@ static void CE_SoftMenu(void)
 	else if (ph == CE_SOFTPHASE_TAPER)
 		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Now: taper, "), k_softLevel[s_softLevel] / 100, 0), " A"));
 	else
-		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Now: hold at top, "), CE_Soft_TopMinutes(), 0), " min"));
+		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Now: balancing, "), CE_Soft_TopMinutes(), 0), " min"));
 }
 
 static void CE_ProtMenu(void)

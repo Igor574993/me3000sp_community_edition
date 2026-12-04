@@ -1515,13 +1515,13 @@ def softcharge(image):
     check("... 5 A, then the lowest level (1 A to the DSPs); registers: phase 3 (hold), limit 1.00 A; never 0 A on the way",
           five == (3, 0, 5.0) and soft(m) == (4, 0, 1.0) and b[13:15] == [3, 100] and m.zeros == 0, (five, soft(m), b[13:18], m.zeros))
     run(m, 20)
-    check("the cell stays at the target: the hold goes on", soft(m) == (4, 0, 1.0) and resume_text(m) == "Soft charge: hold",
+    check("the cell stays at the target: the hold goes on", soft(m) == (4, 0, 1.0) and resume_text(m) == "Soft charge: balancing",
           (soft(m), resume_text(m)))
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     _key(m, "ok")
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
     check("Pylontech Details, page 4 of 4: the phase, our limit, the target, the cells",
-          found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"] and rows.get(1) == "Soft charge: Hold at top"
+          found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"] and rows.get(1) == "Soft charge: Balancing"
           and rows.get(2, "").split() == ["Our", "limit", "1.00", "A"] and rows.get(4, "").split() == ["Cell", "target", "3.520", "V"]
           and rows.get(5, "").split() == ["Cell", "max", "3.520", "V"], rows)
     _key(m, "back", 3)

@@ -181,8 +181,12 @@ at a current it can compete with, then stop and leave the cells alone.
 |---|---|---|
 | **Bulk** | the battery's own | the highest cell reaches the target, 3.520 V |
 | **Taper** | 20 A, 10 A or 5 A | the cell is at the target again: next step down |
-| **Hold at top** | the smallest: about 0.3 A flow | one of the ends below |
+| **Balancing** | the smallest: about 0.3 A flow | one of the ends below |
 | **Rest** | 0 A (discharging is not touched) | the SOC is 5 points lower |
+
+*Balancing* is the time the battery's own balancer gets at a current it can compete with. The
+inverter does not balance anything itself, and a module with a failing cell will not be fixed by
+it: such a charge usually ends with "cell full" or "2 hours", not "balanced".
 
 The rules, all on the highest cell:
 
@@ -243,10 +247,10 @@ The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.45
 
 ### What you see
 
-- **Pylontech Details, page 4**: the phase (Bulk, Taper, Hold at top, Rest), the limit of Soft
+- **Pylontech Details, page 4**: the phase (Bulk, Taper, Balancing, Rest), the limit of Soft
   charge, what the battery allows, the target, both cell voltages, minutes at the top, or the
   reason of the rest and the SOC at which charging resumes.
-- **Home screen**: "Soft charge: 10 A" or "Soft charge: hold" under the state while the current
+- **Home screen**: "Soft charge: 10 A" or "Soft charge: balancing" under the state while the current
   is held down; "Charge (full)" / "Standby (full)" with "Recharge at SOC 95%" during a rest.
 - **RS485**: registers 0x127D .. 0x1281 and two bits of 0x1278
   ([rs485-modbus.md](rs485-modbus.md#community-edition-registers)). A Passive-mode charge command

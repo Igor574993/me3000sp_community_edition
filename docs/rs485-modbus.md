@@ -319,7 +319,7 @@ three and answers a longer read with exception 2.
 | 0x127A | Min cell voltage of Pylontech Protections, mV | `CE_REG_PROT_MIN_MV` |
 | 0x127B | seconds left of the hold time of the high-cell block | `CE_REG_CHG_BLOCK_LEFT_S` |
 | 0x127C | seconds left of the hold time of the low-cell block | `CE_REG_DIS_BLOCK_LEFT_S` |
-| 0x127D | Soft charge, phase: 0 off (or the battery is no Pylontech), 1 bulk, 2 taper, 3 hold at the top, 4 rest | `CE_REG_SOFT_PHASE`, `CE_SOFTPHASE_*` |
+| 0x127D | Soft charge, phase: 0 off (or the battery is no Pylontech), 1 bulk, 2 taper, 3 balancing (the smallest current at the top), 4 rest | `CE_REG_SOFT_PHASE`, `CE_SOFTPHASE_*` |
 | 0x127E | Soft charge, its charge current limit now, 0.01 A; 0xFFFF = none (bulk: the battery's own limit applies); 0 in a rest and while the phase is 0 | `CE_REG_SOFT_LIMIT_CA` |
 | 0x127F | Soft charge, minutes since the smallest level was first reached in this charge; 0 = not yet | `CE_REG_SOFT_TOP_MIN` |
 | 0x1280 | Soft charge, why the battery rests: 0 it does not, 1 balanced, 2 two hours at the top, 3 a cell is full, 4 the battery set 0 A, 5 Max cell voltage tripped, 6 the DSPs refused to charge | `CE_REG_SOFT_REST_REASON`, `CE_SOFTREST_*` |

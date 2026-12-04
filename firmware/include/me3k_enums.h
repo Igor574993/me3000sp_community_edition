@@ -228,7 +228,7 @@ enum {
 	CE_SOFTPHASE_OFF   = 0,
 	CE_SOFTPHASE_BULK  = 1,   /* the battery's own limit */
 	CE_SOFTPHASE_TAPER = 2,   /* 20, 10 or 5 A */
-	CE_SOFTPHASE_HOLD  = 3,   /* the smallest current, the highest cell held at the target */
+	CE_SOFTPHASE_BALANCING = 3,   /* the smallest current, the highest cell held at the target: time for the battery's balancer */
 	CE_SOFTPHASE_REST  = 4    /* charging held at 0 A until the SOC has dropped */
 };
 
