@@ -50,7 +50,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Free space**: the application code, then the C library and the `.data` init image, must
   end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
   ("free below the constants", summed over all regions, and the part of it that is one block
-  at the end); about 18 KB in the 1.2 source.
+  at the end); about 15 KB in the source after 1.3.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -156,8 +156,9 @@ package, so what it checks is unknown):
   `/ES3000firmware/ARM.hex` first and `ARM.bin` second (the packages therefore ship `ARM.hex` next to `ARM.bin`; no stale `ARM.hex` of another version on the card), writes
   0xAA to EEPROM 0x2000 / 0x6000 and lets the watchdog reset the device; the boot loader does the
   rest. Before that it tries to update both DSPs from `DSPM` / `DSPS` `.hex` / `.bin` in the same
-  folder: leave those files out unless a DSP update is wanted. (From 1.1, with no DSP file on
-  the card, the battery current is set to 0 A first: `CE_BatteryIdleBeforeReset`.)
+  folder. (From 1.1 a running Community Edition offers to skip them when the ARM file is a
+  Community Edition image and both DSPs already run its DSP version, `CE_Update_Start`; when no
+  DSP update follows, the battery current is set to 0 A first, `CE_BatteryIdleBeforeReset`.)
 - A running application writes 0x55 to EEPROM 0x2000 early at start-up ("image valid").
   Presumably an image that never gets that far leaves 0xAA there and the boot loader flashes
   again from the card at the next reset - not confirmed.

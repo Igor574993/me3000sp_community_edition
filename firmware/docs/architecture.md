@@ -57,14 +57,19 @@ see `docs/passive_commands.md`.
 `addr` and `addr + 0x4000` (e.g. passive cmd 0x104 value at `0x1398` / `0x5398`).
 
 ## g_stateFlags
-A block of flags, job requests and counters at 0x100014B0, declared byte by byte in each file
-that uses it; every member with a known meaning has one name everywhere:
-[state_flags.md](state_flags.md) (checked by `tools/stateflags.py`).
+A block of flags, job requests and counters at 0x100014B0, declared once in
+`include/me3k/state_flags.h`: [state_flags.md](state_flags.md). The other field blocks have a
+header and a document of the same kind: `g_sysFlags` ([sys_flags.md](sys_flags.md)), `g_invStatus`
+([inv_status.md](inv_status.md)), `g_bms` ([bms.md](bms.md)); `tools/stateflags.py` checks the four
+headers against their documents.
 
 ## Community Edition
 Everything the Community Edition adds is in `gcc/port/` (`ce_menu.c`, `ce_banner.c`), called
 from a few places of the recovered source: Task06 (`CE_Init`, `CE_MenuEdgeKey`), the main menu
 and the home screen (`CE_MainMenu_*`, `CE_Home_*`), the password screen (`CE_Pwd_*`), the
 Pylontech CAN handler (`CE_Pyl_Record`), the exchange with the DSPs (`CE_Prot_Clamp`,
-`CE_EpsModeForDsp`), the event log writer (`CE_EventLog_Enter` / `_Leave`) and the update start
-(`CE_BatteryIdleBeforeReset`).
+`CE_EpsModeForDsp`), the event log writer (`CE_EventLog_Enter` / `_Leave`), the update start
+(`CE_Update_Start`, `CE_BatteryIdleBeforeReset`), the Timing Mode menu (`CE_TimingMenu_Open`) and
+Sofar's daily restart (`CE_DailyRestart_*`). Each of these places, and every other one where the
+recovered source does something different from Sofar's firmware, has a comment starting with
+`CE_MODIFIED`: `grep -rn CE_MODIFIED src include` lists them.

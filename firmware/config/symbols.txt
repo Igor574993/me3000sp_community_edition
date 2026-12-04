@@ -84,7 +84,7 @@
 0x1A890 Adc_Setup code   # channels 0-3,5 burst
 0x1A910 Adc_Read code   # mV into g_adcMv[5]
 0x1A9B8 DecStrToInt code   # decimal digits, skips '.' and ' '
-0x1A9E4 HexCharsToNibbles code   # in place, g_unk_100053ee
+0x1A9E4 HexCharsToNibbles code   # in place, g_hexText
 0x1AA1C AsciiToHexNibble code   # '0'..'F' -> 0..15
 0x1AA50 AutoTestCount_Save code
 0x1AA80 BatUpg_FlashApp code   # GTX5000S battery firmware update over CAN from 0:/ES3000firmware/GTX5000S_APP*.bin
@@ -169,7 +169,7 @@
 0x1C8A8 Modbus_SlaveDispatch code   # switch on frame[1] function code
 0x1CB98 Modbus_SlaveDispatch2 code   # second port dispatcher (Task09, Uart0_HandleFrame)
 0x1CD4C PassiveCtrl_Snapshot code   # copies mode/power/offset/ctrlState/sp106..10A to 0x2007C2B4..
-0x1CD84 Pin29State_Update code   # P1.29 debounce / ADC0 window -> g_unk_2007c067 0x55/0x66
+0x1CD84 Pin29State_Update code   # P1.29 debounce / ADC0 window -> g_logicIfState 0x55/0x66
 0x1CE84 LogicIf_Update code   # DRM inputs via ADC -> power limits %
 0x1D0B8 SoftDelay code   # likely: short busy-wait delay (main uses 0x32 / 0x96)
 0x1D0CE DelayLoop code   # busy wait n * 20 nops
@@ -292,7 +292,7 @@
 0x23CBC DspParam_Read code   # (id, buf): read a parameter block from the DSP over the internal link (0 = ok)
 0x23D7C maybe_BatType_FromDsp code   # maybe_BatType_FromDsp
 0x23E48 ILink_ReadParam3ALocked code   # ILink_ReadParam(0x3A) under the internal-link mutex
-0x23F08 DspParam39_Read code   # -> g_unk_2007c18c
+0x23F08 DspParam39_Read code   # -> g_dspParam39
 0x23F50 ILink_Req80Locked code   # ILink_Req80 under the internal-link mutex
 0x2400C ILink_Req40Locked code
 0x240C4 DspParam_Write code   # (id, buf): write a parameter block to the DSP over the internal link (0 = ok)
@@ -549,10 +549,10 @@
 0x37078 Sofar_Fn39_Handler code   # FC 0x39 (not analysed)
 0x370BC Sofar_Fn46_Handler code   # FC 0x46 (not analysed)
 0x370F4 Sofar_Fn43_Handler code   # FC 0x43 (not analysed)
-0x37128 Sofar_Fn36_Handler code   # FC 0x36 set g_unk_2007c0a3
+0x37128 Sofar_Fn36_Handler code   # FC 0x36 set g_sofarFc36Value
 0x3715C Sofar_Fn01_Handler code   # FC 0x01 from 0x88: DSP link commands
 0x371C8 Sofar_Fn37_Handler code   # FC 0x37 read 100-byte block
-0x37240 Sofar_Fn35_Handler code   # FC 0x35 read g_unk_2007c0a3
+0x37240 Sofar_Fn35_Handler code   # FC 0x35 read g_sofarFc36Value
 0x37298 TimingCfg_GetValue code   # BCD hh:mm of the timing records as binary
 0x3737C TouEdit_SplitValue code
 0x37564 FormatFixed code   # (buf, size, v, decimals) -> length
@@ -709,7 +709,7 @@
 0x42D30 Rtc_ReadClockChecked code
 0x42DE8 Rtc_SyncEvery3 code
 0x42E1C Rtc_ReadRegs code   # I2C 0xD0/0xD1
-0x42E74 Rtc_WriteClock code   # g_unk_2007c0a6 -> RTC regs 0..6
+0x42E74 Rtc_WriteClock code   # g_clockBcd -> RTC regs 0..6
 0x42E88 Rtc_ReadClock code
 0x42F14 Rtc_WriteRegs code   # I2C 0xD0
 0x42F58 AutotestCsv_OverFreq code
@@ -748,7 +748,7 @@
 0x497DC SPI_InitLegacy code   # legacy SPI block pins + SPCCR/SPCR (SD actually runs on SSP0)
 0x49818 SPI_SetSpeed code   # SSP0 CPSR by speed index 0..4 = 2, 4, 8, 16, 250 (also writes SPI SPCCR = 0xFE)
 0x49860 BatType_Save code   # writes g_bms type (u16) to EEPROM 0x31/0x4031 when it differs
-0x498F4 ForceChargeState_Save code   # EEPROM 0x13A0 (6 bytes, g_unk_2007c16c)
+0x498F4 ForceChargeState_Save code   # EEPROM 0x13A0 (6 bytes, maybe_g_forceChargeState)
 0x49914 CtCalib_Save code   # EEPROM 0x13B1
 0x49948 CtDirection_Save code   # EEPROM 0x1311
 0x49968 AntiReflux_SaveAll code   # saves EEPROM 0x1301..0x1307 (reflux power/enable, hard reflux, meter control)
@@ -758,7 +758,7 @@
 0x49ABC EpsChangeoverTime_Save code   # EEPROM 0x38
 0x49AEC EpsMode_Save code   # EEPROM 0x35
 0x49B0C StorageMode_SaveIfChanged code   # save g_storageMode to EEPROM 0x3E when it changed, then EnergyMode_Run
-0x49B4C SofarFc44Value_Save code   # EEPROM 0x2A (g_unk_2007c0eb)
+0x49B4C SofarFc44Value_Save code   # EEPROM 0x2A (g_sofarFc44Value)
 0x49B6C EnergyCalib_Save code   # EEPROM 0x13B3 (8 bytes)
 0x49B8C EnergyStats_StampAll code
 0x49C8C ClrEventsLog_Add code   # clone of ClrProdLog_Add
@@ -786,7 +786,7 @@
 0x4A578 Pcc_SaveProtectTime code   # g_pccCfg+6 -> EEPROM 0x13C6
 0x4A5A8 EnergyLog_Tick code
 0x4AA18 CountryValid_Save code   # g_countryValid = 0xA5, EEPROM 0x37
-0x4AA3C SofarFc47Value_Save code   # EEPROM 0x2E (g_unk_2007c0f6, u16)
+0x4AA3C SofarFc47Value_Save code   # EEPROM 0x2E (g_sofarFc47Value, u16)
 0x4AA6C ModbusAddr_Save code   # EEPROM 0x29 (+0x4029)
 0x4AA8C PfTime_Save code   # EEPROM 0x3B
 0x4AABC CtpvScale_Save code   # EEPROM 0x130B
@@ -796,13 +796,13 @@
 0x4AC24 EeRing_StepBack code
 0x4AC5C QvTime_Save code   # EEPROM 0x3D
 0x4AC7C Fc38Block_Save code
-0x4ACBC SofarFc36Value_Save code   # EEPROM 0x27 (g_unk_2007c0a3)
+0x4ACBC SofarFc36Value_Save code   # EEPROM 0x27 (g_sofarFc36Value)
 0x4ACDC Rs485Cfg_Save code   # EEPROM 0x1380 (+0x5380), 12 bytes
-0x4ACFC WizardDone_Save code   # EEPROM 0x33 (g_unk_2007c0f8)
+0x4ACFC WizardDone_Save code   # EEPROM 0x33 (g_wizardDone)
 0x4AD1C PeakShave_Save code   # EEPROM 0x130D (4 bytes)
-0x4AD3C DailyRestartDone_Save code   # EEPROM 0x130A (g_unk_2007c152)
-0x4AD5C ForceChargeDue_Save code   # EEPROM 0x13BC (g_unk_2007c17e)
-0x4AD7C SofarFc46Value_Save code   # EEPROM 0x2B (g_unk_2007c0ec)
+0x4AD3C DailyRestartDone_Save code   # EEPROM 0x130A (g_dailyRestartDone)
+0x4AD5C ForceChargeDue_Save code   # EEPROM 0x13BC (g_forceChargeDue)
+0x4AD7C SofarFc46Value_Save code   # EEPROM 0x2B (g_sofarFc46Value)
 0x4AD9C Language_Save code   # writes g_language to EEPROM 0x1A and 0x401A
 0x4ADBC ILink_Hello code
 0x4B0EC ProductSN_Default code   # default product serial number
@@ -898,7 +898,7 @@
 0x4FB0C WDT_SetTimeOut code
 0x4FBF8 WDT_Start code
 0x4FC24 WDT_UpdateTimeOut code
-0x4FC40 Port2_RxTimeoutTick code   # like Rs485_RxTimeoutTick for g_unk_2007c1fd/fe
+0x4FC40 Port2_RxTimeoutTick code   # like Rs485_RxTimeoutTick for g_uart0RxTimeout/fe
 0x4FC68 Uart0_HandleFrame code   # run the Modbus slave on the UART0 frame and answer
 0x4FCB4 Uart0_AtPoll code   # send the AT command when DSP parameter 0x39 bit 7 is set
 0x4FCD0 maybe_ExtWatchdog_Poll code   # P2.2 stuck for 720 calls -> P3.26 low pulse
@@ -1681,7 +1681,6 @@
 0x100003FD g_eventListView data   # event list view (0 / 1)
 0x2007D408 g_txtEventHeader data   # "EventID   TrigTime"
 0x2007F0E8 g_dateGlyphs data   # date glyph line of an event record
-0x1000152C g_unk_1000152c data   # = g_invStatus.battV
 0x2007DEF8 g_txtInfoBattV data   # "Batt(V):"
 0x2007DF48 g_txtInfoChargeI data   # "Batt Chrg Cur:"
 0x2007DF70 g_txtInfoDischargeI data   # "Batt DisChrg Cur:"

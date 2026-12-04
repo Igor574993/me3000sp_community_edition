@@ -27,7 +27,9 @@ From 1.1 each change is compared with the previous build.
 | `emucompare` | two images in the emulator with the same key presses: screens, LEDs, serial and CAN traffic, EEPROM content |
 | `equivimg` | each function of the image against Sofar's code on the same fuzzed inputs (`firmware/gcc/EQUIVIMG_STATUS.md`) |
 | `stackcheck` and a measured run | stack use per task |
-| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, update, Timing Mode menu, daily restart |
+| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, display, update, Timing Mode menu, daily restart |
+| `samebin` | for a change that must not alter the code (names, declarations, comments): is `ARM.bin` byte-identical to the build of a commit? |
+| `stateflags` | the declarations of the field blocks (`g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms`) against their documents in `firmware/docs/` |
 
 `uninitcheck` and the `-O0` / `-Og` comparison exist because GCC deletes code that depends on an
 uninitialised variable without any warning. Two real defects of the first GCC image were found
@@ -59,6 +61,10 @@ again before looking for a cause. `equivimg` still compares each function with S
 compare its verdicts with those of the previous build.
 
 `build.cmd` / `build.sh` run the first GCC steps (`gccbuild` twice, `flashcheck`, `uninitcheck`).
+
+A change that is not meant to alter the code at all (a rename, a moved declaration, a comment)
+is checked with `.\t samebin` alone: it builds the last commit and the working tree and compares
+the two images byte for byte. After a rename of data, run `.\t gcc_gen` first.
 
 ### Files built for size
 
@@ -92,8 +98,8 @@ functions 0x62 / 0x63 identical; 664 hardware registers written with identical v
 
 ## What is not proven
 
-- **Hardware experience is one inverter** (v1 screen). Almost all functions have been used
-  there, and updates in both directions. The emulator models the LPC1768
+- **Hardware experience is two inverters** (one of them with the v1 screen). Almost all
+  functions have been used there, and updates in both directions. The emulator models the LPC1768
   peripherals, a DSP and a battery as far as the firmware uses them; it is not the device. It
   did not show the LCD panel detection bug (a pin level that depends on time), which was
   found on that inverter.

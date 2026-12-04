@@ -11,8 +11,8 @@ and release it. Start with [docs/developers.md](../docs/developers.md); building
 | | |
 |---|---|
 | `src/` | the source: `app/` (Sofar's application), `nxp/` (LPC17xx drivers), `ucos2/` (RTOS), `fatfs/`, `startup/`, `armlib/` |
-| `include/` | headers; `me3k_enums.h` has the names for numbers used in many files |
-| `gcc/` | the build: linker script, start-up, RTOS port, the Community Edition's own code (`port/ce_*.c`), generated linker data (`gen/`), `version.h`, `compat.h`, `size_opt.txt`; see [gcc/README.md](gcc/README.md) |
+| `include/` | headers: `me3k/*.h` declare every function and global once, `me3k_enums.h` has the names for numbers used in many files, `nxp/` the vendor's CMSIS and driver headers |
+| `gcc/` | the build: linker script, start-up, RTOS port, the Community Edition's own code (`port/ce_*.c`), generated linker data (`gen/`), `version.h`, `compat.h`, `size_opt.txt` (files built for size), `link_order.txt` (renamed files keep their place in the image); see [gcc/README.md](gcc/README.md) |
 | `config/` | `symbols.txt` (every name with its address in the original image), lists of reviewed cases for the checks, files of the initial decompilation |
 | `tools/` | the tools of the ongoing work (below); `tools/initial_decompilation/` holds the tools that recovered the source |
 | `docs/` | what is known about the device: architecture, menus, settings, EEPROM, battery types, protocols |
@@ -52,8 +52,10 @@ Every function and global of the recovered source has its address in the origina
 `config/symbols.txt` and as a comment at its definition (data: at its declaration in `include/me3k/`); the
 build places data at
 those addresses. Names that are inferred, not confirmed, start with `likely_` or `maybe_`;
-`g_unk_<address>` / `k_unk_<address>` are data whose meaning is not known yet. The Community
-Edition's own code (`gcc/port/ce_*.c`, names starting with `CE_`) has no such address.
+`g_unk_<address>` are data whose meaning is not known yet. The Community
+Edition's own code (`gcc/port/ce_*.c`, names starting with `CE_`) has no such address. Where the
+recovered source differs from Sofar's firmware in what it does, a comment starting with
+`CE_MODIFIED` says so ([building.md](../docs/building.md#rules-for-source-changes)).
 
 ## Initial decompilation
 

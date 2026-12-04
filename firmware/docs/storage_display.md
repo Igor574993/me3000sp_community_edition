@@ -76,7 +76,7 @@ Matched: `src\app\lcd.c` (one source file, although its functions are spread ove
   carry **3 pixels, 2 bits each** (ST7586-style grey-scale controller), so columns are 3-pixel
   units. `LCD_Put3(v)` 0x54434 maps 3 pixels to a byte (its table: 0->0x18, 1->0x1B, 2->0x00,
   3->0x03, 4->0xD8, 5->0xDB, 6->0xC0, 7->0xC3: the middle pixel is inverted).
-  `LCD_Put8` 0x550A8 = 8 pixels -> 3 bytes; `LCD_Put3x2` 0x5432C / `LCD_Put3x2Inv` 0x54374 =
+  `LCD_Put8` 0x550A8 = 8 pixels -> 3 bytes; `LCD_Put16` 0x5432C / `LCD_Put16Inv` 0x54374 =
   16 pixels from 2 bytes (normal / inverted).
 - Text: `LCD_PutChar(col, row, ch)` 0x54A8C looks `ch` up in `g_font8x16` (0x61856, 74 entries
   of `{rows[16], code}`) and draws it at column `g_lcdColOffset + col*3`, rows `row*17..+16`.

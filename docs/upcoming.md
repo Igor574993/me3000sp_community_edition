@@ -53,6 +53,14 @@ right before the restart. The restart itself, and when it happens, are unchanged
 Today's values are counted by the inverter's power electronics (the DSPs), which may still lose a
 few minutes of their own at such a restart; this change does not cover that part.
 
+## Software Update: the DSP question also right after the card is put in
+
+When you update from one Community Edition to the next, the inverter asks whether the DSP update
+can be skipped. Up to 1.3 that question was left out, and both DSPs were written again, when the
+SD card had been put into the running inverter less than 10 seconds before the update was
+started: the inverter looks for a card only every 10 seconds and did not know about it yet. Now
+it looks for the card at the moment you start the update.
+
 ## RS485: cell protections and Pause in the reply to passive-mode commands
 
 For RS485 clients that control the inverter in Passive mode (Sofar function 0x42, for example

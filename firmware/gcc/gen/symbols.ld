@@ -244,7 +244,6 @@ PROVIDE(g_dspTripFlags = 0x100014CC);
 PROVIDE(g_invStatus = 0x100014D6);
 PROVIDE(g_battTempC = 0x1000150C);
 PROVIDE(g_stateByte_10001518 = 0x10001518);
-PROVIDE(g_unk_1000152c = 0x1000152C);
 PROVIDE(g_battSocMin = 0x1000152E);
 PROVIDE(g_battCycles = 0x10001536);
 PROVIDE(g_mbInfoRegs = 0x1000153C);

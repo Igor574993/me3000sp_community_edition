@@ -16,9 +16,9 @@
   RS485 (work mode 2 through register 0x1200). The times and powers stay at Sofar's EEPROM place
   and Modbus registers 0x1201 .. 0x1206; ON/OFF is a new record at 0x3E40 (both ON without it).
 
-- **Pylontech Protections: default Min cell voltage 3.155 V** (was 3.145 V). A battery was seen to
-  switch itself off at 3.130 V; 3.145 V left only 15 mV, and the block needs three readings
-  (about 3 s). Resume level accordingly 3.255 V. Only inverters that never saved the setting get
+- **Pylontech Protections: default Min cell voltage 3.155 V.** A battery was seen to switch
+  itself off at 3.130 V, and the block needs three readings (about 3 s): the old default left
+  too little room. Resume level accordingly 3.255 V. Only inverters that never saved the setting get
   the new default: switching the protection on saves the limits, so an inverter that has it on
   keeps its value (set it under Community Extras -> Pylontech Protections).
 
@@ -58,6 +58,15 @@
   panel the firmware detects at start-up from P0.6 (`g_lcdPanelType`; named `LCDPANEL_OLD_V1` /
   `LCDPANEL_NEW_V2` in `include/me3k_enums.h`). The new screen is the one driven with the picture
   offset of 24 columns.
+
+### Fixed
+- **Software Update: the DSP question also right after the card is put in.** The firmware looks
+  for a card only every 10 s. With the card put in and "Update(This Inverter)" started within that
+  time, the card counted as absent, the question "skip the DSP update?" was left out, and the
+  update (which starts the card itself) programmed both DSPs although they were up to date. The
+  card is now looked for at that key press. Without a card nothing changes: the update says so,
+  as before.
+  Release test checks (group `update`).
 
 ### Fixed (bug of the original firmware)
 - **Daily restart: the energy counters are saved first.** Sofar's firmware restarts the controller
@@ -103,12 +112,26 @@
   `countryUnlock`, `rtcSyncCnt`, `linkIdle`, `autotest`, `eventPage` (was `offGrid`, a wrong name),
   `autotestBegin1` (was `running`, misleading). New tool `tools/stateflags.py` checks the rule.
   Image byte-identical.
-- **Software Update: the DSP question also right after the card is put in.** The firmware looks
-  for a card only every 10 s. With the card put in and "Update(This Inverter)" started within that
-  time, the card counted as absent, the question "skip the DSP update?" was left out, and the
-  update (which starts the card itself) programmed both DSPs although they were up to date. The
-  card is now looked for at that key press. Without a card nothing changes: the update says so,
-  as before.
+- **Source clean-up, image unchanged at every step** (each commit compared byte for byte with the
+  one before, `tools/samebin.py`):
+  - Every function and global is declared once, in `firmware/include/me3k/*.h` (were about 2,800
+    `extern` statements in the C files; 9 are left, inside the NXP library and uC/OS-II). The field
+    blocks `g_sysFlags`, `g_invStatus` and `g_bms` got one declaration and a document each, like
+    `g_stateFlags` (`firmware/docs/sys_flags.md`, `inv_status.md`, `bms.md`); `tools/externs.py`
+    lists what is left.
+  - `uint8_t` / `uint16_t` / `uint32_t` instead of 317 local `#define u8 ...`; structure types and
+    members named after what they hold (`BcdClock_t`, `EnergyCsv_t`, `DspReading_t`, `TouRule_t`
+    ...); `g_clockBcd.month` instead of `g_clockBcd[5]`; Modbus info registers indexed as
+    `g_mbInfoRegs[0x20E - 0x200]`; the hardware registers from `LPC17xx.h` instead of local copies;
+    `ARMFAULT_*` masks for the faults of the ARM board.
+  - Names: the placeholders (`g_unk_...`, `FUN_...`, names made of addresses) replaced where the
+    code shows the meaning (2 `g_unk_` left), 81 `likely_` / `maybe_` names confirmed, the
+    functions of the EEPROM records named after what they store (`DailyRestartDone_Save`,
+    `ClrProdLog_Add` ...). `firmware/config/symbols.txt` follows.
+  - 21 source files named after their content instead of their address (`sys_24x.c` ->
+    `events_defaults.c` ...). The link order is pinned for them in `firmware/gcc/link_order.txt`,
+    because the code follows the file order.
+  The rules are in [docs/building.md](docs/building.md), "Rules for source changes".
 - **Source: `CE_MODIFIED` markers, no `__CC_ARM` guards.** The 80 `#ifndef __CC_ARM` blocks that
   kept the recovered source buildable with Sofar's compiler are removed together with their
   legacy branches. Every place where the source differs from Sofar's firmware in what it does
@@ -118,7 +141,8 @@
   the control loses them), is cancelled when the inverter is no longer idle, never follows when an
   update starts or the inverter leaves Wait while the task saves, the 40 s time-out of the
   interrupt, Sofar's rules unchanged (once a day, not in 00:00..00:04, not during an update), the
-  midnight write done by the task (18 checks).
+  midnight write done by the task (18 checks). Group `update`: the card put in right before the
+  key press, and no card at all (13 checks).
 - **Names**: `DailyRestart_Check`, `g_dailyRestartDone`, `g_dailyRestartTicks` (Sofar's daily
   restart, was `likely_NightlyBootJump`: it is not tied to the night), `LinkWatchdog_Check` (60 s
   without a frame to the DSPs -> restart, was `likely_IdleBootJump`). Image unchanged by the names.

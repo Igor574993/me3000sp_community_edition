@@ -44,7 +44,7 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
-> **Unofficial. Not made, tested or supported by Sofar.** It is in use on a real inverter, but
+> **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
 > there is no warranty: you install it at your own risk, and it may void the warranty of the
 > inverter. Please read the guide before you start.
 

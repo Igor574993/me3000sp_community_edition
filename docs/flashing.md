@@ -153,8 +153,10 @@ inverter restarts.
 
 - **Coming from release 1.0** there is no question yet. The DSPs are written again, which takes
   several minutes, as in an update from Sofar's firmware.
-- **The question does not appear?** Then a DSP is not on V3.60 or does not answer. The inverter
-  updates the DSPs as well, which is what it needs.
+- **The question does not appear?** Then a DSP is not on V3.60 or does not answer, and the
+  inverter updates the DSPs as well, which is what it needs. Up to 1.3 it is also left out when
+  the card was put into the running inverter less than 10 seconds before you started the
+  update; the DSPs are then written again, which takes longer and does no harm.
 - **A pause stays a pause.** If *Pause Battery Current* was on before, it is on afterwards.
 
 ## Going back to Sofar's firmware

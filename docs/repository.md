@@ -16,7 +16,8 @@ reference/
     README.md                        what each folder is for
 firmware/
     src/        app/ (Sofar application), nxp/ (LPC17xx drivers), ucos2/, fatfs/, startup/, armlib/
-    include/    headers
+    include/    headers: me3k/*.h declare every function and global once (docs/building.md),
+                me3k_enums.h the names for numbers, nxp/ the vendor's CMSIS and driver headers
     gcc/        free-toolchain build: linker script, start-up, RTOS port and the Community
                 Edition's own code (port/, ce_*.c), generated linker fragments (gen/), version.h,
                 compat.h, size_opt.txt (files built -Os), link_order.txt (renamed files), CMake files
@@ -55,7 +56,9 @@ release/                         build output: the firmware package and the emul
   `firmware/include/me3k/*.h`). The
   Community Edition's own code (`gcc/port/ce_*.c`, names starting with `CE_`) has no such address.
 - `likely_` / `maybe_` prefixes mark names that are inferred, not confirmed.
-- `g_unk_<addr>` / `k_unk_<addr>` are data whose meaning is not known yet (26 left).
+- `g_unk_<addr>` are data whose meaning is not known yet (2 left, both only ever cleared).
+- A comment starting with `CE_MODIFIED` marks every place where the recovered source differs
+  from Sofar's firmware in what it does (rules: `docs/building.md`).
 
 ## Paths between the folders
 

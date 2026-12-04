@@ -14,12 +14,12 @@ screens, LEDs, UART / CAN / DSP traffic, EEPROM - identical apart from the boot 
 
 **Inputs the device never produces** (a GCC-only defined value replaces a register / stack value of
 the original on a path that is not reachable):
-`likely_Wizard_NumUp`, `likely_Wizard_NumDown`, `likely_Wizard_NumOk` (switch default: every wizard
+`Wizard_NumUp`, `Wizard_NumDown`, `Wizard_NumOk` (switch default: every wizard
 number step has 1..4 digits), `getPClock` (timer number is always 0..3), `UART_IntConfig` (invalid
 interrupt type), `Rtc_ReadClock`, `DspUpg_Start` (timeout kept 0, see README "Known weaknesses").
 
 **Undefined in the original itself** (stack garbage either way): `Pcf8563_ReadTime` (copies the
-uninitialised time when the I2C transfer fails; the caller then validates it), `likely_Event_ScanAll`
+uninitialised time when the I2C transfer fails; the caller then validates it), `Event_ScanAll`
 (`code` unset when DSP parameter 0x39 bit 7 is clear; only sets g_stateFlags+4 bit 3, which nothing
 reads; GCC now uses 0), `BcdTime_ToTm` (struct padding).
 
@@ -38,10 +38,10 @@ the stub does and each image falls into its next function).
 images; pointer tables copied into RAM; text built from such data): the FatFs helpers
 `tchar2uni`, `get_achar`, `create_name`, `get_fileinfo`, `dir_find`, `f_sync`, `find_volume`,
 `f_mount` (FatFs matches armcc 1:1, so its source is right); `Bat_FormatName`, `CtDir_Text`,
-`Info_AppendCountry`, `Info_DrawEnabled5s`, `Info_DrawTempF36`, `Info_LabelValue`,
+`Info_AppendCountry`, `Info_DrawEnabled5s`, `Info_DrawBattTemp`, `Info_LabelValue`,
 `LogicIf_AppendText`, `WorkMode_AppendText`, `Home_DrawStatus`, `SystemInfo_Draw`,
-`maybe_SystemInfo_Page`, `Menu_*` screens, `LCD_Printf`, `LCD_PutGlyphInv`, `Event_Raise`,
-`Dsp_UpdateBothFromSd`, `Sofar_Fn63_Record`, `Task09_MinuteJobs`, `likely_Energy_SetDaily`,
+`SystemInfo_Page`, `Menu_*` screens, `LCD_Printf`, `LCD_PutGlyphInv`, `Event_Raise`,
+`Dsp_UpdateBothFromSd`, `Sofar_Fn63_Record`, `Task09_MinuteJobs`, `Energy_SetDaily`,
 `LinkWatchdog_Check` / `DailyRestart_Check` / `FwUpdate_Xmodem` (the assembly jump takes only
 r0), `Task06_InternalLink` (a task loop; covered by the emulator comparison).
 
@@ -52,8 +52,8 @@ the same verdict. The 13 that changed:
 
 - **Files that were not touched** (their object code is the same file as before, only the link
   address moved): `OSTimeTick`, `OS_EventTO`, `OS_TCBInit`, `SystemInit`, `follow_path`,
-  `likely_Energy_SetDaily` went from SAME to DIFFERENT, and `OSTimeDly`, `OS_EventTaskRdy`,
-  `Rtc_LoadClock`, `Uart3_GetByte`, `likely_Energy_LoadYearly` from DIFFERENT to SAME. All are in
+  `Energy_SetDaily` went from SAME to DIFFERENT, and `OSTimeDly`, `OS_EventTaskRdy`,
+  `Rtc_LoadClock`, `Uart3_GetByte`, `Energy_LoadYearly` from DIFFERENT to SAME. All are in
   the groups above (critical-section code, harness limits, order of stores). The verdict of
   these depends on where the code sits, so a flip in either direction is not a finding.
 - **`Energy_DrawPage`** (built -Os now): SAME -> DIFFERENT. The stub of `Ratio_Calc` does not
@@ -79,19 +79,19 @@ itself, because the source differs from Sofar's on purpose; every one was assign
 
 - **32 changed on purpose** by the Community Edition (see `CHANGELOG.md`): `ArmUpdate_Start`,
   `DspUpg_SendFile` (two row numbers), `ILink_Exchange`, `BmsCan_OnRx`, `Gpio_Init`,
-  `Home_Draw`, `LCD_Icon640CE`, `Log_ReadDayFile` / `Log_ReadMonthFile` / `Log_ReadYearFile`,
+  `Home_Draw`, `LCD_IconArrowLeft`, `Log_ReadDayFile` / `Log_ReadMonthFile` / `Log_ReadYearFile`,
   `Sofar_Fn37_Handler` / `Sofar_Fn38_Handler`, `EventCsv_Add`,
-  `maybe_EventCsv_Snapshot`, `Password_Back` / `Password_DigitUp` / `Password_DigitDown`,
+  `EventCsv_Snapshot`, `Password_Back` / `Password_DigitUp` / `Password_DigitDown`,
   `TimingEdit_Open`, `WorkMode_ApplyTiming`, and the 13 list handlers that wrap around
   (`MainMenu_UpDown`, `TextList_UpDown`, `TextList_UpDownClear`, `TextList_UpDownPage`,
   `EventListMenu_UpDown`, `WorkModeMenu_UpDown`, `TwoLineMenu_UpDown`, `AutoTestMenu_UpDown`,
   `StartParams_UpDown`, `LanguageList_UpDown`, `CommMenu_UpDown`, `Ctrl81S1_UpDown`,
-  `maybe_MenuList_UpDown`).
+  `MenuList_UpDown`).
 - **54 in the groups above** (named there, or `Menu_*` screens).
 - **14 others, looked at one by one.** Seven were SAME in a second run of the same image, so
   the first verdict came from the random inputs: `DateEdit_Ok`, `EnergyStats_RollOver`,
-  `NumEdit_StepOption`, `RunTime69_Load`, `f_open`, `pattern_matching`, `validate`.
-  `f_read` (stock FatFs through fuzzed pointers) and `likely_Wizard_NumScreen` (text from a
+  `NumEdit_StepOption`, `ChargeTime_Load`, `f_open`, `pattern_matching`, `validate`.
+  `f_read` (stock FatFs through fuzzed pointers) and `Wizard_NumScreen` (text from a
   fuzzed pointer table) belong to the harness limits above. The five `BatUpg_*` functions
   (`BatUpg_Setup`, `BatUpg_SendStart`, `BatUpg_SendBlockHdr`, `BatUpg_SendCmd7FD`,
   `BatUpg_SendCmd7FF`; source unchanged since 1.0) differ in one bit, bit 29 of the CAN
@@ -120,5 +120,5 @@ writes are plain numbers) 42 remain, all in the classes above. New names looked 
 stubbed Eeprom_Read), `LCD_PutGlyph` (glyph index outside the font table), `dir_register` /
 `f_lseek` (stock FatFs; inputs through fuzzed pointers), `memcmp` / `mktime` (library: results
 compared separately, see README "Status"). The two real findings of the review came from other
-checks (`flashcheck.py` optimiser check: LCD_Icon640CE; `protomismatch.py`: ILink_Req*, ByteSum),
+checks (`flashcheck.py` optimiser check: LCD_IconArrowLeft; `protomismatch.py`: ILink_Req*, ByteSum),
 which is why those are part of the pre-flash list now.

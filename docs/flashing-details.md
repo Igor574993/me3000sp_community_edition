@@ -52,7 +52,9 @@ from 1.1 on differs in the following places, none of them in the hand-over to th
 - **Before step 1, a question** when all of this is true: the ARM file on the card is itself
   a Community Edition image (it ends with the marker `FWR_COMM_ED_v<version>
   DSP_<version>`), the card holds at least one DSP file, and both DSPs answer and already run
-  the DSP version the marker names. The screen offers to skip the DSP update (the default) or
+  the DSP version the marker names. (The application looks for a card only every 10 s. Up to
+  1.3 a card put in less than that before the key press therefore counted as absent and the
+  question was left out; later versions look for the card at the key press.) The screen offers to skip the DSP update (the default) or
   to force it; Back returns to the menu with nothing started. A vendor image has no marker,
   so going back to the vendor's firmware is never shortened.
 - **Step 2 with "skip":** the DSP files are treated as absent; the lines read "DSP1 skipped
