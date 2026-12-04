@@ -11,6 +11,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
+#include "menu.h"   /* CE_MODIFIED: g_menu, for the keys of the "Success" message in DateEdit_Ok */
 
 
 /* 0x1BB24 - "Calictime yy-MM-dd hh:mm:ss" (26 characters, not terminated) */
@@ -161,8 +162,11 @@ void DateEdit_Ok(void)
 			EventLog_StampWrite();
 			if (g_sysFlags.b2.inWizard)
 				SetupWizard_Next();
-			else
+			else {
 				Msg_SetOk();
+				/* CE_MODIFIED: OK closes the message like Back (Sofar: OK restarted the hidden editor) */
+				g_menu[0].ok = g_menu[0].back;
+			}
 		}
 	}
 }

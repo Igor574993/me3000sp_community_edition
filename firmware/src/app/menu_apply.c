@@ -33,8 +33,8 @@ void Bat_ApplyCapacity(void)
 			Msg_SetDisabled();
 		}
 		g_menuSel = 0;
-		g_menu[0].back = Menu_Nop;
-		g_menu[0].ok = Menu_BackToSettingsList;
+		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+		g_menu[0].ok = g_menu[0].back = Menu_BackToSettingsList;
 		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
@@ -54,8 +54,8 @@ void Bat_ApplyMaxDischargeA(void)
 			Msg_SetDisabled();
 		}
 		g_menuSel = 0;
-		g_menu[0].back = Menu_Nop;
-		g_menu[0].ok = BatMaxDischargeA_Back;
+		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+		g_menu[0].ok = g_menu[0].back = BatMaxDischargeA_Back;
 		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
@@ -66,8 +66,9 @@ void ForceCharge_ApplyEnable(void)
 	g_forceChargeEn = g_numEdit.value ? SETTING_ON : SETTING_OFF;
 	ForceChargeEn_Save();
 	Msg_SetOk();
-	g_menu[0].back = ForceChargeEn_Back;
-	g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+	g_menu[0].ok = g_menu[0].back = ForceChargeEn_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
 }
 
 /* CTpv Scale Factor */
@@ -96,8 +97,8 @@ void name(void) \
 			Msg_SetDisabled(); \
 		} \
 		g_menuSel = 0; \
-		g_menu[0].back = Menu_Nop; \
-		g_menu[0].ok = next; \
+		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */ \
+		g_menu[0].ok = g_menu[0].back = next; \
 		g_menu[0].down = g_menu[0].up = Menu_Nop; \
 	} \
 }
@@ -116,8 +117,8 @@ void name(void) \
 			Msg_SetDisabled(); \
 		} \
 		g_menuSel = 0; \
-		g_menu[0].back = Menu_Nop; \
-		g_menu[0].ok = next; \
+		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */ \
+		g_menu[0].ok = g_menu[0].back = next; \
 		g_menu[0].down = g_menu[0].up = Menu_Nop; \
 	} \
 }
@@ -145,8 +146,8 @@ void Bat_ApplyMaxChargeV(void)
 				Msg_SetDisabled();
 			}
 			g_menuSel = 0;
-			g_menu[0].back = Menu_Nop;
-			g_menu[0].ok = BatMaxChargeV_Back;
+			/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+			g_menu[0].ok = g_menu[0].back = BatMaxChargeV_Back;
 			g_menu[0].down = g_menu[0].up = Menu_Nop;
 		} else {
 			if (v <= 589) {
@@ -156,8 +157,8 @@ void Bat_ApplyMaxChargeV(void)
 				Msg_SetDisabled();
 			}
 			g_menuSel = 0;
-			g_menu[0].back = Menu_Nop;
-			g_menu[0].ok = BatMaxChargeV_Back;
+			/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+			g_menu[0].ok = g_menu[0].back = BatMaxChargeV_Back;
 			g_menu[0].down = g_menu[0].up = Menu_Nop;
 		}
 	}
@@ -187,8 +188,8 @@ void Bat_ApplyMinDischargeV(void)
 			}
 		}
 		g_menuSel = 0;
-		g_menu[0].back = Menu_Nop;
-		g_menu[0].ok = BatMinDischargeV_Back;
+		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+		g_menu[0].ok = g_menu[0].back = BatMinDischargeV_Back;
 		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
@@ -216,8 +217,8 @@ void Bat_ApplyLowVProt(void)
 			Msg_SetDisabled();
 		}
 		g_menuSel = 0;
-		g_menu[0].back = Menu_Nop;
-		g_menu[0].ok = BatLowVProt_Back;
+		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+		g_menu[0].ok = g_menu[0].back = BatLowVProt_Back;
 		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
@@ -420,8 +421,9 @@ void WorkMode_ApplyTiming(void)
 		Msg_SetOk();
 	else
 		Msg_SetDisabled();
-	g_menu[0].back = WorkModeTiming_Back;
-	g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+	g_menu[0].ok = g_menu[0].back = WorkModeTiming_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
 }
 
 /* Work Mode Set -> Time-of-use Mode */
@@ -470,8 +472,9 @@ void EpsChangeover_Apply(void)
 			Msg_SetDisabled();
 		}
 		g_menuSel = 0;
-		g_menu[0].back = EpsChangeover_Back;
-		g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+		g_menu[0].ok = g_menu[0].back = EpsChangeover_Back;
+		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
 
@@ -503,8 +506,9 @@ void PfTime_Apply(void)
 			Msg_SetDisabled();
 		}
 		g_menuSel = 0;
-		g_menu[0].back = PfTime_Back;
-		g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+		g_menu[0].ok = g_menu[0].back = PfTime_Back;
+		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
 
@@ -526,8 +530,9 @@ void QvTime_Apply(void)
 			Msg_SetDisabled();
 		}
 		g_menuSel = 0;
-		g_menu[0].back = QvTime_Back;
-		g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+		g_menu[0].ok = g_menu[0].back = QvTime_Back;
+		g_menu[0].down = g_menu[0].up = Menu_Nop;
 	}
 }
 
@@ -549,8 +554,9 @@ void Control81S1_Apply(void)
 	}
 	Msg_SetOk();
 	g_menuSel = 0;
-	g_menu[0].back = Control81S1_Back;
-	g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+	g_menu[0].ok = g_menu[0].back = Control81S1_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	;
 }
 
@@ -596,8 +602,9 @@ void ForceChargeTime_Apply(void)
 			Msg_SetOk();
 		else
 			Msg_SetDisabled();
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 		g_menu[3].back = ForceChargeTime_Back2;
-		g_menu[3].ok = Menu_Nop;
+		g_menu[3].ok = ForceChargeTime_Back2;
 		g_menu[3].up = Menu_Nop;
 		g_menu[3].down = Menu_Nop;
 	}
@@ -1090,8 +1097,8 @@ void BatPctPair_Apply(void)
 			*(uint16_t *)((uint8_t *)&g_batteryTypeSetting + 0x12) = g_numEdit.value;
 			Msg_SetOk();
 			g_menuSel = 0;
-			g_menu[0].back = Menu_Nop;
-			g_menu[0].ok = BatDischargeDepth_Back;
+			/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+			g_menu[0].ok = g_menu[0].back = BatDischargeDepth_Back;
 			g_menu[0].down = g_menu[0].up = Menu_Nop;
 		}
 	}

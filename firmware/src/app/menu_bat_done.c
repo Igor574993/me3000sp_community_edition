@@ -34,6 +34,7 @@ void BatParam_Apply(void)
 	g_wizardDone = 0x55;
 	WizardDone_Save();
 	g_menuSel = 0;
-	g_menu[0].back = Menu_BackToSettings;
-	g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+	g_menu[0].ok = g_menu[0].back = Menu_BackToSettings;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
 }

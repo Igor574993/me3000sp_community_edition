@@ -361,7 +361,8 @@ void Menu_BatteryParam_Ok(void)
 	}
 	BatType_CopyName();
 	for (i = 0; i < 7; i++) {
-		g_menu[i].back = Menu_Nop;
+		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+		g_menu[i].back = Menu_SettingsList;
 		g_menu[i].down = Menu_Nop;
 		g_menu[i].ok = Menu_SettingsList;
 		g_menu[i].up = Menu_Nop;
@@ -479,6 +480,16 @@ void Menu_BatteryParamListFull(void)
 
 #define LANG2 (g_language > 1 ? 1 : g_language)
 
+/* CE_MODIFIED: Back on the Battery Type list when it was opened from Enter Setting: leave without
+ * a change, to the Battery Parameter line of Enter Setting. Undoes the selection that
+ * Menu_BatteryParam pushed, then Menu_Back takes the line and screen pushed by
+ * Menu_Settings_OkBattery. Sofar's firmware had no way out but picking a type. */
+static void BatteryType_Cancel(void)
+{
+	NAV_POP_SEL();
+	Menu_Back();
+}
+
 /* 0x29FCC - Battery Type list: the brands of the OEM variant (Trina: 4, AZZURRO: 6, others: 7),
  * cursor on the configured type (g_bms[0]); Back is locked while g_stateFlags +2 bit 1 is 0 */
 void Menu_BatteryParam(void)
@@ -539,7 +550,7 @@ void Menu_BatteryParam(void)
 		g_menuSel = g_menuLast;
 	for (i = 0; i < g_menuLast + 1; i++) {
 		if (!g_stateFlags.b2.f1)
-			g_menu[i].back = Menu_Nop;
+			g_menu[i].back = BatteryType_Cancel;   /* CE_MODIFIED: was Menu_Nop (Back locked until a type was picked) */
 		else
 			g_menu[i].back = BatteryParam_Back;
 		g_menu[i].ok = Menu_BatteryParam_Ok;

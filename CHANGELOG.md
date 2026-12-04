@@ -30,6 +30,17 @@
 ### Changed
 - **Enter Setting: "Work Mode Set" is the second line**, right after Battery Parameter (it was
   the 11th, or the 12th with Auto Test). The other lines keep their order.
+- **Every "Success" / "Fail" message of the settings closes with either OK or Back**, both going
+  where the one working key went before. Sofar's firmware closed most of them with Back only (Clear
+  Energy Data, Set Country, Function To Set Country, Set Time, Set EPS Mode, Logic interface,
+  Passive mode, Safety Param., ForceCharge, EPS Changeover / PF / QV time, Control 81.S1, Battery
+  Paras set complete) and the Battery Parameter values with OK only; on Clear Events a second OK
+  cleared the events again.
+- **Clear Events asks first: "Clear all events? OK: clear, Back: cancel".** Sofar's firmware drew
+  nothing after the first OK: the list stayed on the screen with Up and Down dead, as if frozen,
+  and the next OK cleared all events without a word.
+- **Battery Parameter: Back leaves the battery type list** and returns to Enter Setting with
+  nothing changed. Sofar's firmware locked Back there: the only way out was picking a type.
 - **Community Extras: one entry for the Pylontech battery, "Pylontech Batteries"**, in place of
   "Pylontech Details" and "Pylontech Protections". Under it: *Details* (the pages), *Cell Volt
   protections* (Max / Min cell voltage) and *Soft Charge settings*, both behind the password. Below

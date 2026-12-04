@@ -47,6 +47,11 @@ protections themselves changed, and their settings are kept.
 
 - **Work Mode Set is the second line of Enter Setting**, right after Battery Parameter (it was the
   11th). The other lines keep their order.
+- **"Success" messages close with OK or Back.** Before, most of them in the settings reacted to
+  Back only, and the battery parameter values to OK only.
+- **Clear Events asks before it clears** ("Clear all events?"). Before, the menu looked frozen after
+  the first OK, and a second OK cleared the events without warning.
+- **Battery Parameter can be left with Back** from the battery type list, without picking a type.
 - **Timing Mode: a saved window takes effect at once.** With Timing Mode already the work mode, a
   change saved in its menu (also switching a window on or off) waited up to a minute; meanwhile the
   inverter went on by the old window.

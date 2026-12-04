@@ -310,8 +310,9 @@ void Country_ApplyCode(void)
 				LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtInvalidCountry[g_language], 0);
 			}
 			g_menuSel = 0;
-			g_menu[0].back = Menu_BackToSettings2;
-			g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+			/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
+			g_menu[0].ok = g_menu[0].back = Menu_BackToSettings2;
+			g_menu[0].down = g_menu[0].up = Menu_Nop;
 		} else {
 			if (!COUNTRY_LOCKED(c)) {
 				g_countryCode = c;

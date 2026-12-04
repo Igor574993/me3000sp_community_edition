@@ -377,8 +377,9 @@ void Insulation_LoadAndSend(void)
 	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 		g_menu[i].back = Menu_StartParams;
-		g_menu[i].ok = Menu_Nop;
+		g_menu[i].ok = Menu_StartParams;
 		g_menu[i].up = g_menu[i].down = Menu_Nop;
 	}
 	MemFill(buf, 0, 0x20);
@@ -411,8 +412,9 @@ void SafetyStart_LoadAndSend(void)
 	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 		g_menu[i].back = Menu_StartParams;
-		g_menu[i].ok = Menu_Nop;
+		g_menu[i].ok = Menu_StartParams;
 		g_menu[i].up = g_menu[i].down = Menu_Nop;
 	}
 	MemFill(buf, 0, 0x20);
@@ -446,8 +448,9 @@ void SafetyFreq_LoadAndSend(void)
 	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 		g_menu[i].back = Menu_StartParams;
-		g_menu[i].ok = Menu_Nop;
+		g_menu[i].ok = Menu_StartParams;
 		g_menu[i].up = g_menu[i].down = Menu_Nop;
 	}
 	MemFill(buf, 0, 0x20);
@@ -481,8 +484,9 @@ void SafetyVolt_LoadAndSend(void)
 	uint8_t buf[0x20];
 	for (i = 0; i <= g_menuLast; i++)
 	{
+		/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 		g_menu[i].back = Menu_StartParams;
-		g_menu[i].ok = Menu_Nop;
+		g_menu[i].ok = Menu_StartParams;
 		g_menu[i].up = g_menu[i].down = Menu_Nop;
 	}
 	MemFill(buf, 0, 0x20);

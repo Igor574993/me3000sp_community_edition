@@ -90,6 +90,8 @@ void Msg_Success(void)
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSuccess2[g_language], 0);
 	g_stateFlags.b4.clrEvents = 1;
+	/* CE_MODIFIED: a second OK closes the message like Back (Sofar: it cleared again and drew "Success" again) */
+	g_menu[0].ok = ClearEvents_Back;
 }
 
 /* 0x260DC - clear production data ("ClearProd") */
@@ -105,6 +107,8 @@ void Menu_ClearProd(void)
 	EventCsv_Add(k_txtClearProd, n);
 	ClrProdLog_Add();
 	Msg_SetOk();
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK kept the password screen's Menu_Nop) */
+	g_menu[0].ok = g_menu[0].back;
 }
 
 /* 0x2612C - CT calibration editor OK */
@@ -154,8 +158,9 @@ void TimingEdit_Back(void)
 void WorkMode_SelectPassive(void)
 {
 	g_menuSel = 0;
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 	g_menu[0].back = WorkModePassive_Back;
-	g_menu[0].ok = Menu_Nop;
+	g_menu[0].ok = WorkModePassive_Back;
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 	LCD_Clear();
@@ -182,8 +187,9 @@ void Menu_CountryUnlock(void)
 	g_countryUnlockMin = 1440;
 	CountryUnlock_Save();
 	Msg_SetOk();
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 	g_menu[0].back = CountryUnlock_Back;
-	g_menu[0].ok = Menu_Nop;
+	g_menu[0].ok = CountryUnlock_Back;
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 }
@@ -378,8 +384,9 @@ void LogicIf_Ok(void)
 		g_logicIf = SETTING_OFF;
 	LogicIf_Save();
 	Msg_SetOk();
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 	g_menu[0].back = LogicIf_Back;
-	g_menu[0].ok = Menu_Nop;
+	g_menu[0].ok = LogicIf_Back;
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 }
@@ -399,6 +406,12 @@ void Menu_ClearEvents(void)
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = ClearEvents_Back;
 	g_menu[0].ok = Msg_Success;
+	/* CE_MODIFIED: say what OK does (Sofar drew nothing: the list stayed on the screen with Up and
+	 * Down dead, as if frozen, and the next OK cleared the events unannounced) */
+	LCD_Clear();
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, "Clear all events?", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "OK: clear", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "Back: cancel", 0);
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 }
 
@@ -464,8 +477,9 @@ void EpsMode_Ok(void)
 		EpsMode_Save();
 		Msg_SetOk();
 	}
+	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 	g_menu[0].back = EpsMode_Back;
-	g_menu[0].ok = Menu_Nop;
+	g_menu[0].ok = EpsMode_Back;
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 }
