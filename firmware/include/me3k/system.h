@@ -229,6 +229,8 @@ extern uint32_t __data_lma[];   /* linker script gcc/me3k.ld */
 extern uint32_t __data_start[];   /* linker script gcc/me3k.ld */
 extern char __heap_end[];   /* linker script gcc/me3k.ld */
 extern char __heap_start[];   /* linker script gcc/me3k.ld */
+/* gcc/port/syscalls.c: bytes of the heap area never handed to malloc (the least free since the start) */
+uint32_t Heap_NeverUsed(void);
 /* {lma, vma, bytes}..., {0, 0, 0} */
 extern const uint32_t __me3k_copy_table[];   /* gcc/gen/ramdata.S */
 /* {address, bytes}..., {0, 0} */

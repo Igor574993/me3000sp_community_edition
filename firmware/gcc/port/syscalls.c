@@ -23,3 +23,14 @@ void *_sbrk(ptrdiff_t incr)
 	heap_top += incr;
 	return prev;
 }
+
+/* Bytes of the heap area that malloc has never asked for. The area is handed out from the
+ * bottom and never given back (freed blocks stay with malloc and are used again), so this is
+ * the least that was free since the start: it only goes down, and 0 means a malloc has failed
+ * or was about to. One read of a pointer: safe from any task. */
+uint32_t Heap_NeverUsed(void)
+{
+	char *top = heap_top;
+
+	return (uint32_t)(__heap_end - (top ? top : __heap_start));
+}

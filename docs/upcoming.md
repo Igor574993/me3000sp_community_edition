@@ -145,6 +145,9 @@ can leave an almost black picture ([details](flashing-details.md#the-dark-shifte
 
 ![Build Information with the sub-revision](img/upcoming/build_info_hw.png)
 
+The screen also has a line for developers, **Free heap**: how many bytes of the firmware's small
+working memory for temporary data were never needed since the start. It should stay far from 0.
+
 ## Emulator: an RS485 client to try remote control
 
 The emulator (`ME3000SP_CE_v<version>_emulator.zip`) has a new tab, "RS485 client". It plays a

@@ -59,6 +59,13 @@
   `LCDPANEL_NEW_V2` in `include/me3k_enums.h`). The new screen is the one driven with the picture
   offset of 24 columns.
 
+- **Build Information shows the free heap**: "Free heap 7904 of 8032" (bytes). It is the part of
+  the heap area that `malloc` has never asked for, so the least that was free since the start;
+  it only goes down, and 0 would mean the heap ran out (`Heap_NeverUsed`,
+  `gcc/port/syscalls.c`). The only user of the heap is the read-back check after an EEPROM
+  write, which the emulator replaces: there the line always shows the full size. The edition
+  name moved up one row to make room. Release test check (group `display`).
+
 ### Fixed
 - **Software Update: the DSP question also right after the card is put in.** The firmware looks
   for a card only every 10 s. With the card put in and "Update(This Inverter)" started within that

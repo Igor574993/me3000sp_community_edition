@@ -607,6 +607,54 @@ def display(image):
 
 
 # ---------------------------------------------------------------------------------- update
+
+    # Build Information: the heap never handed to malloc, of the size of the heap area
+    m = machine(image, ee)
+    run(m, 20)
+    A = m.syms.addr
+    size = 0x20084000 - A("__heap_start")
+    r = _build_info(m)
+    first = r.get(6, "")
+    m.mem.write32(A("heap_top"), A("__heap_start") + 1000)       # as if malloc had taken 1000 bytes
+    r2 = _build_info(m)
+    m.mem.write32(A("heap_top"), 0x20084000)                     # all of it
+    r3 = _build_info(m)
+    check("Build Information: \"Free heap\" is the heap never handed to malloc, of its size; the other lines are there",
+          first == "Free heap    %d of %d" % (size, size) and r2.get(6) == "Free heap    %d of %d" % (size - 1000, size)
+          and r3.get(6) == "Free heap    0 of %d" % size and r.get(0) == "Build Information" and r.get(2, "").startswith("Version")
+          and r.get(5, "").startswith("DSP versions V3.60  V3.60") and r.get(7, "").startswith("HW sub-revision v")
+          and 8 not in r, (r, r2.get(6), r3.get(6)))
+
+
+def _build_info(m):
+    """Community Extras -> Build Information from the home screen; the text of every row as it is drawn"""
+    A, cpu, rows = m.syms.addr, m.cpu, {}
+    draw = A("LCD_DrawText") & ~1
+    prev = cpu.hooks.get(draw)
+
+    def hook(c):
+        s = bytes(m.mem.read8(c.r[2] + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace")
+        rows[c.r[1] & 0xFF] = s.rstrip()
+        return prev(c) if prev else False
+    if not m.backlight:
+        _key(m, "back")
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, "CE_BuildInfo", 12) and found
+    cpu.hooks[draw] = hook
+    cpu.cache.pop(draw, None)
+    _key(m, "ok")
+    if prev:
+        cpu.hooks[draw] = prev
+    else:
+        del cpu.hooks[draw]
+    cpu.cache.pop(draw, None)
+    _key(m, "back", 3)
+    run(m, 1)
+    return rows if found else {}
+
+
 def firmware_card(files):
     """FAT16 card with /ES3000firmware (long name) and 8.3 files in it."""
     path = new_file(".img")

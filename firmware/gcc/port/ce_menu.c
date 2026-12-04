@@ -4,7 +4,7 @@
  *   goes to the last one and the other way round). Hooked into Menu_Main and MainMenu_UpDown.
  * - "Community Extras": a list of functions the vendor's firmware does not have.
  *     Build Information: version, build date, the vendor version it is based on, the versions
- *        of the two DSPs.
+ *        of the two DSPs, the free heap, the screen revision.
  *     Reboot Device (last line): asks for confirmation, then restarts the ARM controller.
  *     2. Easy Password Entry
  *          1. Remember Password: asks for the password once and stores it. Every password
@@ -2951,13 +2951,16 @@ static void CE_BuildInfo(void)
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
 	LCD_DrawText(0, 0, "Build Information", 0);
-	LCD_DrawText(0, 2, ME3K_CE_NAME, 0);
-	CE_Line(3, line, CE_Str(CE_Str(line, "Version      "), ME3K_CE_VERSION));
+	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
+	CE_Line(2, line, CE_Str(CE_Str(line, "Version      "), ME3K_CE_VERSION));
 	CE_BuildDate(date);
-	CE_Line(4, line, CE_Str(CE_Str(line, "Built on     "), date));
-	CE_Line(5, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
+	CE_Line(3, line, CE_Str(CE_Str(line, "Built on     "), date));
+	CE_Line(4, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
 	p = CE_VerText(CE_Str(line, "DSP versions "), g_versionDigits);
-	CE_Line(6, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
+	CE_Line(5, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
+	/* the heap area never handed to malloc (the least that was free since the start) of its size, bytes */
+	p = CE_Dec(CE_Str(line, "Free heap    "), (int32_t)Heap_NeverUsed(), 0);
+	CE_Line(6, line, CE_Dec(CE_Str(p, " of "), (int32_t)(__heap_end - __heap_start), 0));
 	CE_Line(7, line, CE_Str(CE_Str(line, "HW sub-revision "),   /* 24 characters, longer than the column */
 							g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1 (old)" : "v2 (new)"));   /* the screen */
 	if (g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
