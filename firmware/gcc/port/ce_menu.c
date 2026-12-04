@@ -1199,32 +1199,103 @@ static volatile uint8_t s_pauseOn;           /* Pause Battery Current: 0 A to th
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
 static volatile uint8_t s_protChgBlock, s_protDisBlock;
 
-/* Community Edition holding registers for Modbus_ReadHoldingReg (src/app/modbus_readholding.c):
- * 0 and *val set, or 2 (illegal data address) for a register that is not one of ours. The uptime
- * is latched when its high word is read, so a request for both words gets one value. */
+static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;   /* defined below */
+static volatile uint8_t s_protCellSeen;
+
+/* "1.4" -> 0x0104 */
+static uint16_t CE_VersionWord(void)
+{
+	const char *v = ME3K_CE_VERSION;
+	uint16_t part[2] = { 0, 0 };
+	uint8_t i = 0;
+
+	for (; *v; v++)
+	{
+		if (*v == '.')
+		{
+			if (++i > 1)
+				break;
+		}
+		else if (*v >= '0' && *v <= '9')
+			part[i] = (uint16_t)(part[i] * 10 + (*v - '0'));
+	}
+	return (uint16_t)((part[0] << 8) | (part[1] & 0xFF));
+}
+
+/* seconds left of the 30 minutes a block holds at least; 0 = no block, or only the voltage is waited for */
+static uint16_t CE_Prot_HoldLeft(uint8_t blocked, uint32_t tripTick)
+{
+	uint32_t since = OSTime - tripTick;
+
+	if (!blocked || since >= PROT_HOLD_TICKS)
+		return 0;
+	return (uint16_t)((PROT_HOLD_TICKS - since + OS_TICKS_PER_SEC - 1) / OS_TICKS_PER_SEC);
+}
+
+/* The Community Edition's block of holding registers (CE_REG_FIRST..CE_REG_LAST, me3k_enums.h) for
+ * Modbus_ReadHoldingReg (src/app/modbus_readholding.c): 0 and *val set, or 2 (illegal data
+ * address) for a register outside the block. A register of the block without a meaning reads 0.
+ * The uptime is latched when its high word is read, so a request for both words gets one value. */
 uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 {
 	static uint32_t s_upLatch;
 	static uint8_t s_upLatched;
 	uint8_t latched = s_upLatched;
+	uint8_t b[8];
+	uint32_t age;
 
 	s_upLatched = 0;
+	if (reg < CE_REG_FIRST || reg > CE_REG_LAST)
+		return 2;
+	*val = 0;
 	switch (reg)
 	{
 	case CE_REG_UPTIME_HI:
 		s_upLatch = OSTime / OS_TICKS_PER_SEC;
 		s_upLatched = 1;
 		*val = (uint16_t)(s_upLatch >> 16);
-		return 0;
+		break;
 	case CE_REG_UPTIME_LO:
 		*val = (uint16_t)(latched ? s_upLatch : OSTime / OS_TICKS_PER_SEC);
-		return 0;
+		break;
 	case CE_REG_RS485_GUARD:
 		*val = CE_Rs485_GuardCount();
-		return 0;
+		break;
+	case CE_REG_VERSION:
+		*val = CE_VersionWord();
+		break;
+	case CE_REG_FREE_HEAP:
+		*val = (uint16_t)Heap_NeverUsed();   /* the heap area is smaller than 64 KB */
+		break;
+	case CE_REG_CELL_MIN_MV:
+	case CE_REG_CELL_MAX_MV:
+		if (s_protCellSeen && OSTime - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+			*val = reg == CE_REG_CELL_MIN_MV ? U16(b, 0) : U16(b, 2);
+		break;
+	case CE_REG_CELL_AGE_S:
+		age = (OSTime - s_protCellTick) / OS_TICKS_PER_SEC;
+		*val = (uint16_t)(!s_protCellSeen ? 0xFFFF : age > 0xFFFE ? 0xFFFE : age);
+		break;
+	case CE_REG_PROT_STATE:
+		*val = (uint16_t)((s_protOn ? CE_PROTSTATE_ON : 0) | (CE_ChgBlockedByCell() ? CE_PROTSTATE_CHG_BLOCKED : 0)
+			| (CE_DisBlockedByCell() ? CE_PROTSTATE_DIS_BLOCKED : 0) | (s_pauseOn ? CE_PROTSTATE_PAUSED : 0));
+		break;
+	case CE_REG_PROT_MAX_MV:
+		*val = s_protMax;
+		break;
+	case CE_REG_PROT_MIN_MV:
+		*val = s_protMin;
+		break;
+	case CE_REG_CHG_BLOCK_LEFT_S:
+		*val = CE_Prot_HoldLeft((uint8_t)CE_ChgBlockedByCell(), s_protChgTick);
+		break;
+	case CE_REG_DIS_BLOCK_LEFT_S:
+		*val = CE_Prot_HoldLeft((uint8_t)CE_DisBlockedByCell(), s_protDisTick);
+		break;
 	default:
-		return 2;
+		break;                               /* not used yet: 0 */
 	}
+	return 0;
 }
 
 /* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and

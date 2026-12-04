@@ -188,7 +188,7 @@ uint8_t Modbus_ReadHoldingReg(uint16_t *val, uint16_t reg)
 	case 0x1600:
 		break;
 	default:
-		r = CE_ReadHoldingReg(val, reg);   /* CE_MODIFIED: Community Edition registers (uptime, RS485 guard count), else 2 */
+		r = CE_ReadHoldingReg(val, reg);   /* CE_MODIFIED: the Community Edition's register block 0x1270..0x128F, else 2 */
 		break;
 	}
 	return r;

@@ -173,18 +173,51 @@ enum {
 	MODBUS_ADDR_SOFAR     = 0x88
 };
 
-/* CE_MODIFIED (added): Community Edition holding registers (read with function 0x03 from the own address; Sofar's
- * firmware answers them with exception 0x83, code 2). docs/rs485-modbus.md.
+/* CE_MODIFIED (added): the Community Edition's block of holding registers, CE_REG_FIRST..CE_REG_LAST
+ * (32 registers, read only, function 0x03 from the own address: `01 03 12 70 00 20` reads all of
+ * it). Sofar's firmware answers them with exception 0x83, code 2. A register of the block that
+ * has no meaning yet reads 0, so the block can grow without a client changing its request.
+ * docs/rs485-modbus.md.
  * - CE_REG_UPTIME_HI / _LO: seconds since the ARM started, 32 bits (OSTime / OS_TICKS_PER_SEC,
  *   wraps after 497 days). A client that sees it go down knows the inverter restarted and the
  *   passive mode is standby again. Reading _HI latches the value; _LO read next returns its low
  *   half, so both in one request never tear.
  * - CE_REG_RS485_GUARD: how often the RS485 bus guard (gcc/port/ce_rs485.c) had to free the bus
- *   since the start. 0 in normal operation. */
+ *   since the start. 0 in normal operation.
+ * - CE_REG_VERSION: the version of the Community Edition, major << 8 | minor (1.5 = 0x0105).
+ * - CE_REG_FREE_HEAP: bytes of the heap never handed to malloc (Heap_NeverUsed; Build Information).
+ * - CE_REG_CELL_MIN_MV / _MAX_MV: lowest / highest cell voltage the Pylontech battery reports, mV;
+ *   0 = no cell data (never received, or older than 10 s).
+ * - CE_REG_CELL_AGE_S: seconds since the last cell voltages arrived; 0xFFFF = never.
+ * - CE_REG_PROT_STATE: CE_PROTSTATE_ bits.
+ * - CE_REG_PROT_MAX_MV / _MIN_MV: the limits of Pylontech Protections, mV (also while it is off).
+ * - CE_REG_CHG_BLOCK_LEFT_S / _DIS_: seconds left of the hold time of the high-cell / low-cell
+ *   block (30 minutes after the last reading at the limit); 0 = no block, or the time is over
+ *   and the block only waits for the cell to be 0.100 V back inside the limit. */
 enum {
+	CE_REG_FIRST = 0x1270,
 	CE_REG_UPTIME_HI = 0x1270,
 	CE_REG_UPTIME_LO = 0x1271,
-	CE_REG_RS485_GUARD = 0x1272
+	CE_REG_RS485_GUARD = 0x1272,
+	CE_REG_VERSION = 0x1273,
+	CE_REG_FREE_HEAP = 0x1274,
+	CE_REG_CELL_MIN_MV = 0x1275,
+	CE_REG_CELL_MAX_MV = 0x1276,
+	CE_REG_CELL_AGE_S = 0x1277,
+	CE_REG_PROT_STATE = 0x1278,
+	CE_REG_PROT_MAX_MV = 0x1279,
+	CE_REG_PROT_MIN_MV = 0x127A,
+	CE_REG_CHG_BLOCK_LEFT_S = 0x127B,
+	CE_REG_DIS_BLOCK_LEFT_S = 0x127C,
+	CE_REG_LAST = 0x128F
+};
+
+/* CE_REG_PROT_STATE */
+enum {
+	CE_PROTSTATE_ON          = 0x0001,   /* Pylontech Protections is switched on */
+	CE_PROTSTATE_CHG_BLOCKED = 0x0002,   /* a high cell holds charging at 0 A */
+	CE_PROTSTATE_DIS_BLOCKED = 0x0004,   /* a low cell holds discharging at 0 A (not in EPS operation) */
+	CE_PROTSTATE_PAUSED      = 0x0008    /* Pause Battery Current is on */
 };
 
 /* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):

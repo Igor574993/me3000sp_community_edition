@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **RS485: one block of Community Edition registers, 0x1270..0x128F** (function 0x03, read only),
+  read with a single request (`01 03 12 70 00 20`). Besides the uptime and the bus guard count
+  of 1.4 it holds the version of the Community Edition (0x1273), the free heap (0x1274), the
+  lowest and highest cell voltage of the Pylontech battery in mV and their age (0x1275 ..
+  0x1277), the state of the cell protections and of the pause (0x1278), the two cell limits
+  (0x1279, 0x127A) and the time left of a block (0x127B, 0x127C). Registers without a meaning
+  read 0, so later additions do not change the request. Names `CE_REG_*` / `CE_PROTSTATE_*` in
+  `firmware/include/me3k_enums.h`; [docs/rs485-modbus.md](docs/rs485-modbus.md#community-edition-registers).
+  A read of more than 97 registers above 0x1000 is refused with exception 3 (the original
+  accepted up to 149; no run of existing registers was that long). Release test checks (groups
+  `rs485`, `cells`, `battery`).
+
 ## 1.4 (2026-12-04)
 
 Described in [docs/whats-new-1.4.md](docs/whats-new-1.4.md). The Timing Mode menu and the daily

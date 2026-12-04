@@ -205,6 +205,12 @@ def raw(m, q):
     return bytes(m.modbus_tx)
 
 
+def ce_block(m):
+    """the Community Edition's registers 0x1270..0x128F, read in one request; [] if the reply is not complete"""
+    r = ask(m, 3, 0x1270, 32)
+    return list(struct.unpack(">32H", r[3:67])) if len(r) == 69 else []
+
+
 def uptime(m):
     """Community Edition registers 0x1270 / 0x1271: seconds since the start (a client sees a restart)"""
     secs = lambda: m.cpu.cycles / CCLK                           # emulated time since the start
@@ -222,8 +228,23 @@ def uptime(m):
     check("uptime is read only: a write gets exception 0x90 / 2", r[1:3] == b"\x90\x02", r.hex())
     r = ask(m, 3, 0x1270, 3)
     check("uptime and the RS485 bus guard count 0x1272 in one request; the count is 0", len(r) == 11 and r[7:9] == b"\0\0", r.hex())
-    r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 4))
-    check("register after the Community Edition's: exception 0x83 / 2", r[1:3] == b"\x83\x02", r.hex())
+    b = ce_block(m)
+    with open(m.image_path, "rb") as f:
+        mark = f.read()[-32:].split(b"\0")[0].decode()          # FWR_COMM_ED_v1.4 DSP_V360
+    major, minor = mark.split("_v")[1].split(" ")[0].split(".")[:2]
+    heap = 0x20084000 - m.syms.addr("__heap_start")
+    check("the whole block 0x1270..0x128F in one request: version %s.%s, free heap, the unused registers 0"
+          % (major, minor), len(b) == 32 and b[3] == int(major) << 8 | int(minor) and b[4] == heap and not any(b[13:]),
+          b)
+    check("... the uptime in it is the same as read alone", abs((b[0] << 16 | b[1]) - secs()) <= 3, b[:2])
+    r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 33))
+    check("one register more than the block: exception 0x83 / 2", r[1:3] == b"\x83\x02", r.hex())
+    r = raw(m, struct.pack(">BBHH", a, 3, 0x1290, 1))
+    check("register after the block: exception 0x83 / 2", r[1:3] == b"\x83\x02", r.hex())
+    r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 98))
+    check("more registers than the reply buffer holds: exception 0x83 / 3", r[1:3] == b"\x83\x03", r.hex())
+    r = raw(m, struct.pack(">BBHHB", a, 0x10, 0x1275, 1, 2) + b"\x0c\xe4")
+    check("the block is read only: a write gets exception 0x90 / 2", r[1:3] == b"\x90\x02", r.hex())
 
 
 # ----------------------------------------------------------------------------------- rs485
@@ -351,6 +372,7 @@ def battery(image):
     check("paused: 0 A, also after a restart", lim(m) == (0.0, 0.0), lim(m))
     run(m, 30)
     check("paused: stays at 0 A", lim(m) == (0.0, 0.0), lim(m))
+    check("registers: the pause shows in the state", ce_block(m)[8] & 8 == 8, ce_block(m)[8])
     alive(m, "paused")
 
 
@@ -385,6 +407,9 @@ def cells(image):
     m.cell[:] = 2500, 3700
     run(m, 15)
     check("cell limits off (default): cells change nothing", lim(m) == (50.0, 50.0), lim(m))
+    b = ce_block(m)
+    check("registers: lowest / highest cell 2500 / 3700 mV, fresh; protections off, no block; default limits",
+          b[5:13] == [2500, 3700, b[7], 0, 3550, 3155, 0, 0] and b[7] <= 2, b[5:13])
     dflt = (m.mem.read16(m.syms.addr("s_protMax")), m.mem.read16(m.syms.addr("s_protMin")))
     check("cell limits never saved: defaults 3550 / 3155 mV", dflt == (3550, 3155), dflt)
     lim_ee = put(ee, 0x3E10, LIMITS)
@@ -394,10 +419,20 @@ def cells(image):
     m.cell[0] = 3100
     run(m, 15)
     check("low cell 3.100 V (limit 3.145): no discharge, charge stays", lim(m) == (50.0, 0.0), lim(m))
+    b = ce_block(m)
+    check("registers: protections on + discharging blocked, limits 3550 / 3145 mV, about 30 min left of the low-cell block",
+          b[5:7] == [3100, 3320] and b[8:11] == [1 | 4, 3550, 3145] and b[11] == 0 and 1700 <= b[12] <= 1800, b[5:13])
     m = start(image, lim_ee)
     m.cell[1] = 3600
     run(m, 15)
     check("high cell 3.600 V (limit 3.550): no charge, discharge stays", lim(m) == (0.0, 50.0), lim(m))
+    b = ce_block(m)
+    check("registers: protections on + charging blocked, about 30 min left of the high-cell block",
+          b[5:7] == [3300, 3600] and b[8] == 1 | 2 and 1700 <= b[11] <= 1800 and b[12] == 0, b[5:13])
+    m.can2.send_frame = lambda *a, **k: None                      # the battery falls silent
+    run(m, 15)
+    b = ce_block(m)
+    check("registers: no frame for more than 10 s: cell voltages 0, the age counts on", b[5:7] == [0, 0] and 12 <= b[7] <= 20, b[5:8])
     for what, k, trip, calm, want, tick in (("low", 0, 3100, 3300, (50.0, 0.0), "s_protDisTick"), ("high", 1, 3600, 3320, (0.0, 50.0), "s_protChgTick")):
         m = start(image, lim_ee)
         m.cell[k] = trip

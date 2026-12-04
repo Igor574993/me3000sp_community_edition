@@ -85,6 +85,14 @@ uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt)
 	uint8_t err = 0;
 	if (cnt >= 150)
 		goto fail;
+	/* CE_MODIFIED: the reply buffer has 200 bytes (3 + 2 * 97 + 2 = 199). The original only
+	 * refused 150 and more; it never wrote behind the buffer because no run of existing
+	 * registers was that long. Exception 3 (illegal data value) for a longer request. */
+	if (cnt > 97)
+	{
+		err = 3;
+		goto fail;
+	}
 	for (i = 0; i < cnt; i++)
 	{
 		err = Modbus_ReadHoldingReg(&v, reg + i);
