@@ -35,7 +35,7 @@ typedef struct {
 	uint16_t x0e;                   /* +0x0E    no battery update (BatUpg_Start) */
 	int16_t x10;                    /* +0x10 */
 	uint8_t r12[6];                 /* +0x12 */
-	int16_t gridPower;              /* +0x18 reg 0x212 feed in / out power, + = export, 0.01 kW */
+	int16_t gridPower;              /* +0x18 reg 0x212 feed in / out power, + = export; W here (the register: 0.01 kW) */
 	uint8_t r1a[2];                 /* +0x1A */
 	uint16_t gridFreq;              /* +0x1C reg 0x20C grid frequency, 0.01 Hz */
 	uint16_t gridV;                 /* +0x1E reg 0x206 grid voltage, 0.1 V */
@@ -96,9 +96,9 @@ typedef struct {
 	uint16_t todayC;                /* +0x54 the third */
 	uint16_t battV;                 /* +0x56 reg 0x20E battery voltage, 0.1 V (the register: 0.01 V) */
 	uint16_t soc;                   /* +0x58 reg 0x210 battery SOC, 1 % */
-	int16_t pvPower;                /* +0x5A reg 0x215 generation power, 0.01 kW (the register: sign removed) */
-	int16_t invPower;               /* +0x5C reg 0x214 inverter AC power, 0.01 kW */
-	int16_t loadPower;              /* +0x5E reg 0x213 load power, 0.01 kW */
+	int16_t pvPower;                /* +0x5A reg 0x215 generation power; W here (the register: 0.01 kW, sign removed) */
+	int16_t invPower;               /* +0x5C reg 0x214 inverter AC power (what goes to / comes from the battery); W here (the register: 0.01 kW) */
+	int16_t loadPower;              /* +0x5E reg 0x213 load power; W here (the register: 0.01 kW) */
 	uint16_t battCycles;            /* +0x60 reg 0x22C battery cycle count */
 	uint8_t r62[4];                 /* +0x62 */
 } InvStatus_t;
@@ -108,6 +108,18 @@ extern InvStatus_t g_invStatus;   /* 0x100014D6 */
 /* Store a register word into a signed member as it comes (ILink_Exchange, maybe_TestValues_Load):
  * the value is the same; the files were built with these members unsigned, and with a signed
  * member GCC loads the register with ldrsh instead of ldrh. */
+/* The bits of armFaults.w (Modbus register 0x242) as masks, for code that reads the whole word:
+ * g_invStatus.armFaults.w & ARMFAULT_SD. The same bits as the members of the union above. */
+enum {
+	ARMFAULT_VERSION_MISMATCH = 0x0008,     /* ID 94: the DSPs' software versions differ */
+	ARMFAULT_EEPROM           = 0x0010,     /* ID 95: EEPROM blank or not working */
+	ARMFAULT_RTC              = 0x0020,     /* ID 96: the clock chip read failed */
+	ARMFAULT_BMS_COMM         = 0x0040,     /* the BMS does not answer */
+	ARMFAULT_SD               = 0x0080,     /* ID 98: no SD card, or it does not answer */
+	ARMFAULT_UART0_ACTIVE     = 0x0200,     /* UART0 delivered bytes for 200 polls in a row */
+	ARMFAULT_METER_LOST       = 0x0800      /* the external energy meter does not answer */
+};
+
 #define INV_SET_WORD(member, value)   (*(uint16_t *)&g_invStatus.member = (value))
 
 #endif

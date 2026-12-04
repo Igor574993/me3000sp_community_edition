@@ -30,7 +30,7 @@ other instructions).
 | +0x06 (u16) | `fault3` | reg 0x203 | | |
 | +0x08 (u16) | `fault4` | reg 0x204 | | |
 | +0x0A (u16) | `fault5` | reg 0x205 | | |
-| +0x18 (u16) | `gridPower` | reg 0x212 feed in / out power, + = export, 0.01 kW (signed) | `ILink_Exchange` | `Home_Draw`, `Info_DrawGridPower` |
+| +0x18 (u16) | `gridPower` | reg 0x212 feed in / out power, + = export; W here, the DSPs' value (the register: divided by 10, 0.01 kW) (signed) | `ILink_Exchange` | `Home_Draw`, `Info_DrawGridPower` |
 | +0x1C (u16) | `gridFreq` | reg 0x20C grid frequency, 0.01 Hz | `ILink_Exchange` | the auto test, `Info_DrawGridFreq` |
 | +0x1E (u16) | `gridV` | reg 0x206 grid voltage, 0.1 V | `ILink_Exchange` | the auto test, `BatUpg_Start`, `Info_DrawGridVoltage` |
 | +0x20 (u16) | `gridI` | reg 0x207 grid current, 0.01 A | `ILink_Exchange` | `Info_DrawGridCurrent` |
@@ -50,9 +50,9 @@ other instructions).
 | +0x54 (u16) | `todayC` | the third (with `g_energyTotalC`) | `ILink_Exchange` | the energy log and totals |
 | +0x56 (u16) | `battV` | reg 0x20E battery voltage, 0.1 V (the register carries 0.01 V) | `ILink_Exchange` | `EnergyMode_0`, `ForceCharge_Request`, `Task09_PeriodicJobs` |
 | +0x58 (u16) | `soc` | reg 0x210 battery SOC, 1 % | `ILink_Exchange`, the BMS receivers | `EnergyMode_0` / `_1`, `ForceCharge_Request`, `Info_DrawLevelIcon` |
-| +0x5A (u16) | `pvPower` | reg 0x215 generation power, 0.01 kW (signed here; the register has the sign removed) | `ILink_Exchange` | `Info_DrawPvPower`, `PassiveCtrl_Apply` |
-| +0x5C (u16) | `invPower` | reg 0x214 inverter AC power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawInvPower` |
-| +0x5E (u16) | `loadPower` | reg 0x213 load power, 0.01 kW (signed) | `ILink_Exchange` | `Info_DrawLoadPower`, `PassiveCtrl_Apply` |
+| +0x5A (u16) | `pvPower` | reg 0x215 generation power; W here (signed; the register: 0.01 kW, sign removed) | `ILink_Exchange` | `Info_DrawPvPower`, `PassiveCtrl_Apply` |
+| +0x5C (u16) | `invPower` | reg 0x214 inverter AC power (what goes to / comes from the battery); W here (the register: 0.01 kW) (signed) | `ILink_Exchange` | `Info_DrawInvPower` |
+| +0x5E (u16) | `loadPower` | reg 0x213 load power; W here (the register: 0.01 kW) (signed) | `ILink_Exchange` | `Info_DrawLoadPower`, `PassiveCtrl_Apply` |
 | +0x60 (u16) | `battCycles` | reg 0x22C battery cycle count (from the BMS for BMS battery types) | `ILink_Exchange`, `BmsCan_RxType5`, `Pylon_GetAnalog` | `Info_DrawBattCycles` |
 
 `x0c`, `x0e`, `x10` (+0x0C..+0x11): only read, by `BatUpg_Start` (no battery update while

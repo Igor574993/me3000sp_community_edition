@@ -569,13 +569,15 @@ static const uint16_t k_pylIds[PF_COUNT] = {
 #define PYL_STALE   1000                     /* OS ticks (10 s) without a frame: no data */
 #define PYL_COLS    26                       /* full characters per LCD line */
 
-/* The same objects as halfwords, with no declared size: for members far behind the few that
- * the declarations here name (reading past a declared end is undefined behaviour). Both start
- * at an even address. The argument of the macros is the byte offset of the member. */
-ME3K_AS_BUILT_DATA(const volatile uint16_t, g_bmsHw[], g_bms);
-ME3K_AS_BUILT_DATA(const volatile uint16_t, g_invStatusHw[], g_invStatus);
-#define BMS_U16(o)  (g_bmsHw[(o) / 2])
-#define STAT_U16(o) (g_invStatusHw[(o) / 2])
+/* g_invStatus and g_bms under a second name that makes the compiler read them from memory at
+ * every use (this code waits for other tasks and interrupts to change them). Read whole members,
+ * with a mask for a single bit (g_invStatusNow.armFaults.w & ARMFAULT_SD): a volatile bit-field
+ * read is compiled differently. */
+ME3K_AS_BUILT_DATA(const volatile InvStatus_t, g_invStatusNowAt[], g_invStatus);   /* declared without a size, as it was built */
+ME3K_AS_BUILT_DATA(const volatile Bms_t, g_bmsNowAt[], g_bms);
+#define g_invStatusNow (g_invStatusNowAt[0])
+#define g_bmsNow       (g_bmsNowAt[0])
+
 
 static volatile uint8_t s_pylData[PF_COUNT][8];   /* written by the CAN interrupt */
 static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since power-on */
@@ -1778,16 +1780,16 @@ int CE_InEps(void)
 	return g_invStatus.state == INVSTATE_EPS;
 }
 
-/* battery power as the DSPs report it, W, + = charging (status word 0x5C) */
+/* battery power as the DSPs report it, W, + = charging (the inverter's AC power, register 0x214) */
 static int16_t CE_BatteryPowerW(void)
 {
-	return (int16_t)STAT_U16(0x5C);
+	return g_invStatusNow.invPower;
 }
 
 /* SD Card Event Log: bit 7 of the status byte 0x46 = no SD card */
 static int CE_EvLog_NoCard(void)
 {
-	return (STAT_U16(0x46) >> 7) & 1;
+	return (g_invStatusNow.armFaults.w & ARMFAULT_SD) != 0;
 }
 
 static void CE_LineCentered(uint8_t row, const char *s)
@@ -1859,7 +1861,7 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
 static uint8_t CE_Force_Find(void)
 {
 	uint8_t gridChg = (SYS_FLAGS_NOW.b2.byte >> 5) & 1;   /* b2.forcedCharge */
-	uint16_t soc = STAT_U16(0x58), volt = STAT_U16(0x56);
+	uint16_t soc = g_invStatusNow.soc, volt = g_invStatusNow.battV;
 	char *p = s_reasonLine;
 
 	if (g_bms.type != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == WORKMODE_TIME_OF_USE && g_touNoRule == 0))
@@ -1902,8 +1904,8 @@ static const char *CE_Reason_Find(uint8_t held)
 	uint8_t gridChg = (flags >> 5) & 1, noDis = (flags >> 6) & 1;
 	uint8_t mode = g_storageMode, cmd = g_dspCmdMode;
 	uint16_t chgW = g_dspChargePowerW, disW = g_dspDischargePowerW;
-	uint16_t soc = STAT_U16(0x58);           /* the SOC Sofar's rules use */
-	uint16_t depth = BMS_U16(0x14);          /* Discharge Depth (on-grid), % */
+	uint16_t soc = g_invStatusNow.soc;       /* the SOC Sofar's rules use */
+	uint16_t depth = g_bmsNow.depthOnGrid;    /* Discharge Depth (on-grid), % */
 	uint8_t chg = cmd == DSPCMD_CHARGE || (gridChg && chgW);                  /* charging is asked for */
 	uint8_t touHold = mode == WORKMODE_TIME_OF_USE && g_touNoRule == 0;           /* a time-of-use rule is active */
 	uint16_t limChg = 1, limDis = 1;
@@ -1912,7 +1914,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	const char *r = 0;
 	char *p;
 
-	if ((STAT_U16(0x46) & 0x40) && g_bms.type != BATTYPE_DEFAULT)
+	if ((g_invStatusNow.armFaults.w & ARMFAULT_BMS_COMM) && g_bms.type != BATTYPE_DEFAULT)
 		r = "No data from battery";
 	else if (!g_ceEnergyRan)                 /* Sofar's rules run once a minute */
 		r = "Starting: up to 1 minute";
@@ -1927,9 +1929,9 @@ static const char *CE_Reason_Find(uint8_t held)
 		r = "Battery: no discharging";
 	else if (lim && limChg == 0 && chg)
 		r = soc >= 99 ? "Battery full (100%)" : "Battery: no charging";
-	else if (cmd == DSPCMD_DISCHARGE && BMS_U16(0x0E) == 0)
+	else if (cmd == DSPCMD_DISCHARGE && g_bmsNow.maxDischargeA == 0)
 		r = "Max Discharge(A) is 0";
-	else if (chg && BMS_U16(0x08) == 0)
+	else if (chg && g_bmsNow.maxChargeA == 0)
 		r = "Max Charge(A) is 0";
 	else if (CE_Force_Find())
 		r = s_reasonLine;
@@ -3190,7 +3192,7 @@ static void CE_Update_FindCard(void)
 {
 	uint8_t tries;
 
-	for (tries = 0; tries < 2 && (STAT_U16(0x46) & 0x80); tries++)
+	for (tries = 0; tries < 2 && (g_invStatusNow.armFaults.w & ARMFAULT_SD); tries++)
 	{
 		SD_Init();
 		SoftDelay(1);
@@ -3205,7 +3207,7 @@ void CE_Update_Start(void)
 
 	s_updSkipDsp = 0;
 	CE_Update_FindCard();
-	if (!(STAT_U16(0x46) & 0x80)       /* card present (if not, the update says so) */
+	if (!(g_invStatusNow.armFaults.w & ARMFAULT_SD)   /* card present (if not, the update says so) */
 		&& CE_Update_ReadMarker(s_updNewVer, dsp)
 		&& Dsp_AnyFileOnCard()
 		&& !MemCmp4(dsp, g_versionDigits) && !MemCmp4(dsp, g_versionDigits + 4)
