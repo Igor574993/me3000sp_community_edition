@@ -261,14 +261,3 @@ can be chosen:
 The first three are part of the release tests (group `rs485dead` of
 `firmware/tools/releasetest.py`), with Sofar's V3.60 as the control: a test only counts if it
 finds the fault there.
-
-### What is not known
-
-- **Which of the two it was on real inverters.** It cannot be told afterwards. One report, from
-  memory, says that key presses never brought RS485 back, which fits the first fault (keys
-  change nothing there) and not the second. For the second no natural order of interrupts was found that
-  hits the RS485 task without a key press.
-- **That it is gone.** A fault that shows a few times a year needs months on real inverters
-  to be confirmed. Until then register 0x1272 is the thing to watch.
-
-The estimate above is rough; it only shows that the first fault is of the right order.
