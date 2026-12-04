@@ -49,6 +49,12 @@
   accepted up to 149; no run of existing registers was that long). Release test checks (groups
   `rs485`, `cells`, `battery`).
 
+### Fixed
+- **Timing Mode: a saved window takes effect at once.** With Timing Mode already the work mode,
+  Save in the Timing Mode menu (also switching a window ON / OFF) stored the windows but left
+  them to the energy manager's next run, up to a minute later; the inverter went on charging or
+  discharging by the old window meanwhile. Save now runs it at once, as Sofar's own menu did.
+
 ## 1.4 (2026-12-04)
 
 Described in [docs/whats-new-1.4.md](docs/whats-new-1.4.md). The Timing Mode menu and the daily

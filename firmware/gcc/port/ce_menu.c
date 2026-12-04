@@ -3655,7 +3655,13 @@ static int CE_Tm_Activate(void)
 	uint8_t i;
 
 	if (g_storageMode == WORKMODE_TIMING)
+	{
+		/* already the work mode: apply the saved windows now, as Sofar's menu does (its Save always
+		 * goes through WorkMode_Set -> StorageMode_SaveIfChanged -> EnergyMode_Run); else they waited
+		 * for the energy manager's next run, once a minute (Task09_MinuteJobs) */
+		EnergyMode_Run();
 		return 1;
+	}
 	for (i = 0; i < 6; i++)                      /* WorkMode_Set(2) takes the values from the digits */
 	{
 		uint16_t v = g_timingCfg[i].val;
