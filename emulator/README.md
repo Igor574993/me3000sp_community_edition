@@ -198,7 +198,7 @@ The logic is `emu/rs485client.py` (no GUI): `selftest.py` uses it as well.
   firmware writes 0x55 to EEPROM 0x2000/0x6000 and jumps to the bootloader. The emulator has a
   stand-in bootloader at flash 0 that restarts the board (EEPROM, RTC, battery and plant settings
   kept; "reboots" in the Live tab). `LinkWatchdog_Check` does the same if nothing is sent to the
-  DSP for 240 x 0.25 s. (This is Sofar's firmware. The Community Edition after 1.3 decides the
+  DSP for 240 x 0.25 s. (This is Sofar's firmware. The Community Edition from 1.4 on decides the
   same way, but a task saves the energy counters and these records before the jump.)
 * Watchdog: once the firmware has enabled and fed it, the board restarts in the same way when
   no valid feed arrives within the time-out (1 s) or a feed sequence is broken. The firmware

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.4 (2026-12-04)
+
+Described in [docs/whats-new-1.4.md](docs/whats-new-1.4.md). The Timing Mode menu and the daily
+restart fix have run on two inverters as test builds. Not yet on an inverter when the package was
+made: the RS485 fixes, the card detection at the update and the free-heap line (tested in the
+emulator); whether RS485 no longer goes silent can only show over months of use.
 
 ### Changed
 - **Timing Mode: a new menu.** Work Mode Set -> Timing Mode opens an overview of the charge and

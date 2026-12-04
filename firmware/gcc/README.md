@@ -50,7 +50,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Free space**: the application code, then the C library and the `.data` init image, must
   end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
   ("free below the constants", summed over all regions, and the part of it that is one block
-  at the end); about 15 KB in the source after 1.3.
+  at the end); about 15 KB in 1.4.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -98,7 +98,7 @@ behaviour with the value the original produced, and check it as described in
 
 ## Version (Community Edition)
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
-"ME3000SP Community Edition", the bottom-right corner for example "v1.3 2026-12-02" (version,
+"ME3000SP Community Edition", the bottom-right corner for example "v1.4 2026-12-04" (version,
 build date).
 - **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.3"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
