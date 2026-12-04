@@ -2,10 +2,12 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N]
-       groups: boot rs485 battery cells display update timing restart rs485dead (or: all)
+       groups: boot rs485 battery cells display update timing restart rs485dead softcharge softend
+               (or: all)
 
-With several groups, they run as separate processes, N at a time (default: the number of cores, at
-most 4); --jobs 1 runs them one after the other in this process.
+With several groups, they run as separate processes, N at a time (default: the cores this process may use);
+the longest groups (softcharge, softend, cells) are started first. --jobs 1 runs them one after the
+other in this process.
 
 IMAGE is an ARM.bin with its ARM.sym next to it; for "update" also its ARM.hex. Nothing else is
 needed: the EEPROM the tests start from is made by the image itself (first start with an empty
@@ -29,6 +31,11 @@ test looks for, the test must see the fault there, else the test itself is worth
   rs485dead  RS485 dead until a restart: the driver enable switched on again by a read-or-write of port 2,
            the scheduler out of step after two interrupts before one task switch (V3.60 as the control
            for both), the bus guard, function 4 with a reply longer than its buffer
+  softcharge  Soft charge (the top of a Pylontech charge by the highest cell): the menu, the levels down and up,
+           the hold, every end of it, the rest and what ends it, a restart during the rest, Passive commands,
+           missing and wrong cell data, other batteries
+  softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
+           in the taper and in the hold; never more than one 0 A per charge
 
 Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case has a limit of
 emulated time and the whole run one of wall-clock time (WALL seconds).
@@ -1324,12 +1331,516 @@ def rs485dead(image):
     check("no restart", m.reboots == 0, m.reboots)
 
 
+# --------------------------------------------------------------------------------- soft charge
+# record as ce_menu.c writes it (CE_Soft_Save): Soft charge on, target 3.520 V, recharge after 5 SOC points
+SOFT = bytes([0x43, 0x45, 1, 0x35, 0x20, 0x05, 0x37, 0x98])
+
+
+def soft_start(image, ee, cells=(3300, 3320), pv=3000, secs=40, nocells=False, drop=()):
+    """A Pylontech battery the test drives (m.battery: cell_min_mv, cell_max_mv, chg_limit_a, soc), charged from PV.
+    m.zeros   how often the charge limit at the DSPs went to 0 A (on an inverter each is a change to standby)
+    m.alert   True: the DSPs report that they refuse to charge (alert bit 6 of their reply)
+    m.force   True: the battery asks for a forced charge (frame 0x35C)
+    m.nocells True: the battery sends no frame 0x373
+    drop      CAN ids the battery never sends"""
+    m = machine(image, ee)
+    m.battery.cell_min_mv, m.battery.cell_max_mv = cells
+    m.dsp.model.pv_override = pv
+    m.zeros, m.alert, m.force, m.nocells = 0, False, False, nocells
+    realtime, reply, send = m.dsp.realtime, m.dsp.reply, m.can2.send_frame
+
+    def realtime_(data):
+        before = m.dsp.model.arm_chg_a
+        realtime(data)
+        if before and m.dsp.model.arm_chg_a == 0:
+            m.zeros += 1
+
+    def reply_(payload):
+        if m.alert and len(payload) == 0x88 and payload[2] == 0x20:
+            payload = bytearray(payload)
+            payload[0x42] |= 0x40
+        reply(payload)
+
+    def send_(cid, data, *a, **k):
+        if (cid == 0x373 and m.nocells) or cid in drop:
+            return None
+        return send(cid, bytes((0xE0, 0)) if cid == 0x35C and m.force else data, *a, **k)
+    m.dsp.realtime, m.dsp.reply, m.can2.send_frame = realtime_, reply_, send_
+    run(m, secs)
+    return m
+
+
+def sv(m, name, size=1):
+    a = m.syms.addr(name)
+    return m.mem.read8(a) if size == 1 else m.mem.read16(a) if size == 2 else m.mem.read32(a)
+
+
+def soft(m):
+    """(level 0..4, reason of the rest, charge limit at the DSPs in A)"""
+    return sv(m, "s_softLevel"), sv(m, "s_softRest"), lim(m)[0]
+
+
+def earlier(m, tick, secs):
+    """move a clock of the firmware into the past: the waiting time is over"""
+    a = m.syms.addr(tick)
+    m.mem.write32(a, m.mem.read32(a) - int(secs * 100) & 0xFFFFFFFF)
+
+
+def soft_to(m, level, then=3500):
+    """bring the charge to a level with the highest cell at the target (the 15 s between two steps skipped),
+    then set the cell to `then` mV"""
+    m.battery.cell_max_mv = 3525
+    for _ in range(10):
+        if sv(m, "s_softLevel") >= level:
+            break
+        earlier(m, "s_softStepTick", 15)
+        run(m, 3)
+    m.battery.cell_max_mv = then
+    run(m, 3)
+    return sv(m, "s_softLevel") == level
+
+
+def soft_wake(m, cells=(3300, 3320)):
+    """end a rest the way it ends on an inverter: the SOC drops by more than the 5 points"""
+    m.battery.cell_min_mv, m.battery.cell_max_mv = cells
+    m.battery.soc = max(10.0, sv(m, "s_softSocRef") - 6.0)
+    run(m, 16)
+    return soft(m)[:2] == (0, 0)
+
+
+def _rows(m, fn):
+    """the text of every LCD row drawn while fn runs"""
+    A, cpu, rows = m.syms.addr, m.cpu, {}
+    draw = A("LCD_DrawText") & ~1
+    prev = cpu.hooks.get(draw)
+
+    def hook(c):
+        s = bytes(m.mem.read8(c.r[2] + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace")
+        rows[c.r[1] & 0xFF] = s.rstrip()
+        return prev(c) if prev else False
+    cpu.hooks[draw] = hook
+    cpu.cache.pop(draw, None)
+    fn()
+    if prev:
+        cpu.hooks[draw] = prev
+    else:
+        del cpu.hooks[draw]
+    cpu.cache.pop(draw, None)
+    return rows
+
+
+def _extras(m, line):
+    """home -> main menu -> Community Extras -> the line that opens `line`, OK"""
+    if not m.backlight:
+        _key(m, "back")
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, line, 12) and found
+    _key(m, "ok")
+    return found
+
+
+def softcharge(image):
+    ee, _, _ = base_eeprom(image)
+    on = put(ee, 0x3E50, SOFT)
+
+    # ---- switched off, and the menu
+    m = soft_start(image, ee, (3460, 3530))
+    b = ce_block(m)
+    check("Soft charge off (default): a cell over the target changes nothing; registers: off, phase 0, no limit",
+          lim(m)[0] == 50.0 and sv(m, "s_softOn") == 0 and b[8] & 0x30 == 0 and b[13:18] == [0, 0, 0, 0, 0],
+          (lim(m), b[8:18]))
+    found = _extras(m, "CE_ProtMenu_FromExtras")
+    for k in ("up", "ok", "up", "ok", "up", "ok", "up", "up", "ok"):   # the password 0001
+        _key(m, k)
+    found = found and _screen(m) == _sym(m, "CE_ProtMenu") & ~1 and _go_line(m, "CE_SoftMenu_Open", 6)
+    rows = _rows(m, lambda: _key(m, "ok"))
+    check("menu: Community Extras -> Pylontech Protections (password) -> Soft charge opens its page, which says OFF",
+          found and _screen(m) == _sym(m, "CE_SoftMenu") & ~1 and rows.get(4) == "Soft charge is OFF"
+          and rows.get(5) == "Target 3.520 V, rest -5 %", rows)
+    rows = _rows(m, lambda: _key(m, "ok"))
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    check("menu: Enable switches it on and stores it in both copies of the EEPROM",
+          sv(m, "s_softOn") == 1 and rows.get(4) == "Soft charge is ON" and e[0x3E50:0x3E58] == SOFT == e[0x7E50:0x7E58],
+          (rows, e[0x3E50:0x3E58].hex()))
+    run(m, 10)
+    check("... and the cell that is 10 mV over the target is acted on: the taper has begun",
+          soft(m)[0] >= 1 and soft(m)[1] == 0 and lim(m)[0] <= 20.0, soft(m))
+    m.battery.cell_max_mv = 3545
+    run(m, 22)
+    rest = soft(m)
+    _key(m, "back")                                              # a key: the list is still open, on its first line
+    _go_line(m, "CE_SoftMenu_Open", 6)
+    _key(m, "ok")
+    rows = _rows(m, lambda: _key(m, "ok"))                       # Disable
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    run(m, 12)
+    check("menu: Disable ends a rest (it was: cell full), the stored rest is cleared, the battery's limit applies again",
+          rest[1:] == (3, 0.0) and sv(m, "s_softOn") == 0 and soft(m) == (0, 0, 50.0) and e[0x3E60:0x3E63] == b"CE\0"
+          and e[0x3E52] == 0, (rest, soft(m), e[0x3E50:0x3E58].hex(), e[0x3E60:0x3E68].hex()))
+    alive(m, "Soft charge menu")
+
+    # ---- the levels, the hold, the rest
+    m = soft_start(image, on)
+    b = ce_block(m)
+    check("on, cells far from the target: bulk with the battery's own limit (50 A); registers: on, phase 1, no limit",
+          soft(m) == (0, 0, 50.0) and b[8] & 0x30 == 0x10 and b[13:18] == [1, 0xFFFF, 0, 0, 0], (soft(m), b[8:18]))
+    m.battery.cell_max_mv = 3520
+    run(m, 4)
+    check("highest cell at the target (3.520 V) with 45 A flowing: 20 A", soft(m) == (1, 0, 20.0), soft(m))
+    run(m, 8)
+    check("... 12 s after the step still 20 A (15 s between two steps)", soft(m) == (1, 0, 20.0), soft(m))
+    run(m, 9)
+    check("... then 10 A", soft(m) == (2, 0, 10.0), soft(m))
+    check("home screen while the current is held down: \"Soft charge: 10 A\" under the state",
+          resume_text(m) == "Soft charge: 10 A" and state_text(m) == "", (state_text(m), resume_text(m)))
+    earlier(m, "s_softStepTick", 15)
+    run(m, 3)
+    five = soft(m)
+    earlier(m, "s_softStepTick", 15)
+    run(m, 3)
+    b = ce_block(m)
+    check("... 5 A, then the lowest level (1 A to the DSPs); registers: phase 3 (hold), limit 1.00 A; never 0 A on the way",
+          five == (3, 0, 5.0) and soft(m) == (4, 0, 1.0) and b[13:15] == [3, 100] and m.zeros == 0, (five, soft(m), b[13:18], m.zeros))
+    run(m, 20)
+    check("the cell stays at the target: the hold goes on", soft(m) == (4, 0, 1.0) and resume_text(m) == "Soft charge: hold",
+          (soft(m), resume_text(m)))
+    found = _extras(m, "CE_Pyl_Show")
+    rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
+    check("Pylontech Details, page 4 of 4: the phase, our limit, the target, the cells",
+          found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"] and rows.get(1) == "Soft charge: Hold at top"
+          and rows.get(2, "").split() == ["Our", "limit", "1.00", "A"] and rows.get(4, "").split() == ["Cell", "target", "3.520", "V"]
+          and rows.get(5, "").split() == ["Cell", "max", "3.520", "V"], rows)
+    _key(m, "back", 3)
+    run(m, 2)
+    m.battery.cell_max_mv = 3541
+    run(m, 6)
+    b = ce_block(m)
+    ref = sv(m, "s_softSocRef")
+    check("the cell 21 mV over the target at the lowest level: rest \"cell full\", 0 A; the first 0 A of this charge",
+          soft(m) == (0, 3, 0.0) and m.zeros == 1, (soft(m), m.zeros))
+    check("registers: on + resting, phase 4, limit 0, reason 3, charging again at the SOC of now less 5",
+          b[8] & 0x30 == 0x30 and b[13:18] == [4, 0, 0, 3, ref - 5] and ref in (65, 66, 67), (b[8:18], ref))
+    check("home screen: \"Charge (full)\", \"Recharge at SOC ..%\", the highest cell",
+          state_text(m) == "Charge (full)" and resume_text(m) == "Recharge at SOC %d%%" % (ref - 5) and cell_text(m) == "H3.54V",
+          (state_text(m), resume_text(m), cell_text(m)))
+    m.battery.cell_min_mv, m.battery.cell_max_mv = 3300, 3330
+    run(m, 30)
+    check("the cells relax far below the target: still at rest, no charging", soft(m) == (0, 3, 0.0) and m.zeros == 1, soft(m))
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = bytearray(f.read())
+    m = soft_start(image, e, (3300, 3330))
+    check("a restart of the controller (as every night): the rest goes on with the same SOC reference",
+          soft(m) == (0, 3, 0.0) and sv(m, "s_softSocRef") == ref, (soft(m), sv(m, "s_softSocRef"), ref))
+    m.battery.soc = 100.0
+    run(m, 5)
+    b = ce_block(m)
+    check("the BMS corrects its SOC to 100 % during the rest: charging again at 95 %", sv(m, "s_softSocRef") == 100 and b[17] == 95,
+          (sv(m, "s_softSocRef"), b[13:18]))
+    m.battery.soc = 96.0
+    run(m, 25)
+    check("SOC 96 %: at rest", soft(m) == (0, 3, 0.0), soft(m))
+    m.battery.soc = 95.0
+    run(m, 22)
+    check("SOC 95 %: the rest is over, the battery's own limit again", soft(m) == (0, 0, 50.0) and state_text(m) == "",
+          (soft(m), state_text(m)))
+    m.battery.soc = 55.0                                         # a pack with a weak cell is full at a low SOC
+    ok = soft_to(m, 4, 3500)
+    m.battery.cell_max_mv = 3545
+    run(m, 20)
+    r1 = soft(m), sv(m, "s_softSocRef")
+    m.battery.cell_max_mv = 3330
+    m.battery.soc = 51.0
+    run(m, 25)
+    r2 = soft(m)
+    m.battery.soc = 50.0
+    run(m, 22)
+    check("full at a SOC of 55 %: the rest refers to that, 51 % is rest, 50 % charges again",
+          ok and r1 == ((0, 3, 0.0), 55) and r2 == (0, 3, 0.0) and soft(m) == (0, 0, 50.0), (ok, r1, r2, soft(m)))
+    alive(m, "Soft charge rest")
+
+    # ---- which level, up again, the top left, the other ends
+    m = soft_start(image, on)
+    m.battery.chg_limit_a = 10.0
+    run(m, 8)
+    m.battery.cell_max_mv = 3520
+    run(m, 4)
+    check("the battery itself allows 10 A when the cell reaches the target: straight to 5 A (a level that changes nothing is skipped)",
+          soft(m) == (3, 0, 5.0), soft(m))
+    m.battery.cell_max_mv = 3390
+    run(m, 3)
+    kept = soft(m)
+    earlier(m, "s_softLeftTick", 300)
+    run(m, 3)
+    check("the highest cell 130 mV under the target: the level stays at first, after 5 minutes all from the start",
+          kept == (3, 0, 5.0) and soft(m)[:2] == (0, 0) and sv(m, "s_softTop") == 0, (kept, soft(m)))
+    m.battery.chg_limit_a = 50.0
+    m.dsp.model.pv_override = 950                                # 150 W over the load: about 3 A into the battery
+    run(m, 10)
+    amps = m.battery.current
+    m.battery.cell_max_mv = 3520
+    run(m, 4)
+    check("only 3 A flow (little sun) when the cell reaches the target: straight to the lowest level",
+          2.0 < amps < 4.5 and soft(m) == (4, 0, 1.0), (amps, soft(m)))
+    m.dsp.model.pv_override = 0                                  # the house takes over: the battery discharges
+    m.battery.cell_max_mv = 3380
+    run(m, 3)
+    earlier(m, "s_softLeftTick", 300)
+    run(m, 3)
+    check("a load takes over in the middle of the hold and the cells fall: all from the start, the 2-hour clock cleared",
+          soft(m)[:2] == (0, 0) and sv(m, "s_softTop") == 0 and m.zeros == 0, (soft(m), sv(m, "s_softTop"), m.zeros))
+    m.dsp.model.pv_override = 3000
+    run(m, 8)
+    m.battery.cell_max_mv = 3545
+    run(m, 4)
+    check("a cell that jumps 25 mV over the target in bulk: straight to the lowest level, not yet a rest",
+          soft(m) == (4, 0, 1.0), soft(m))
+    m.battery.cell_max_mv = 3470
+    run(m, 3)
+    earlier(m, "s_softBelowTick", 600)
+    run(m, 3)
+    check("at the lowest level the cell is 50 mV under the target for 10 minutes and not rising: one level up, 5 A",
+          soft(m) == (3, 0, 5.0) and sv(m, "s_softTop") == 1, soft(m))
+    m.battery.cell_max_mv = 3520
+    earlier(m, "s_softStepTick", 15)
+    run(m, 4)
+    down = soft(m)
+    m.battery.cell_max_mv = 3470
+    run(m, 3)
+    m.battery.cell_max_mv = 3474
+    earlier(m, "s_softBelowTick", 600)
+    run(m, 3)
+    check("back at the target: down again; then 50 mV under it for 10 minutes but 4 mV higher than at their start: no step up",
+          down == (4, 0, 1.0) and soft(m) == (4, 0, 1.0), (down, soft(m)))
+    earlier(m, "s_softBelowTick", 600)
+    run(m, 3)
+    up = soft(m)
+    m.battery.cell_max_mv = 3520
+    earlier(m, "s_softStepTick", 15)
+    run(m, 4)
+    check("the next 10 minutes without a rise: up; at the target: down. Between two levels, never 0 A (as a stack would do)",
+          up == (3, 0, 5.0) and soft(m) == (4, 0, 1.0) and m.zeros == 0, (up, soft(m), m.zeros))
+    earlier(m, "s_softTopTick", 7200)
+    run(m, 3)
+    check("2 hours after the lowest level was first reached: rest \"2 hours\", the one 0 A of this charge",
+          soft(m) == (0, 2, 0.0) and m.zeros == 1, (soft(m), m.zeros))
+    ok = soft_wake(m, (3460, 3500)) and soft_to(m, 4, 3505)
+    run(m, 5)
+    young = soft(m)
+    earlier(m, "s_softStepTick", 60)
+    run(m, 3)
+    check("lowest cell 3.460 V at the lowest level: after a minute there, rest \"balanced\"",
+          ok and young == (4, 0, 1.0) and soft(m) == (0, 1, 0.0), (ok, young, soft(m)))
+    m.battery.cell_min_mv, m.battery.cell_max_mv = 3300, 3330
+    m.force = True
+    run(m, 20)
+    check("the battery asks for a forced charge: the rest is over", soft(m) == (0, 0, 50.0), soft(m))
+    m.force = False
+    alive(m, "Soft charge levels")
+
+    # ---- passive mode, missing and wrong cell data, other batteries
+    m = soft_start(image, on)
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)                # work mode Passive
+    ok = passive(m, 0x42, 0x102, 1000)
+    m.battery.cell_max_mv = 3545
+    run(m, 22)
+    ch, dis = passive(m, 0x42, 0x102, 1000), passive(m, 0x42, 0x101, 1000)
+    passive(m, 0x42, 0x102, 1000)
+    hb = passive(m, 0x49, 0x2201, 0x2202)
+    check("Passive: a charge command during a rest is BUSY with reason 0x80 and the mode is taken over; before the rest it "
+          "was accepted without; a discharge command is accepted without; the heartbeat in charge mode carries 0x80",
+          ok is not None and ok == (ok[0] & 0x7F, 0) and soft(m)[1] == 3 and ch is not None and ch[1] == 3 and ch[0] & 0xF0 == 0x80
+          and dis is not None and dis[1] == 0 and dis[0] & 0xF0 == 0 and hb is not None and hb[0] & 0xF0 == 0x80,
+          (ok, soft(m), ch, dis, hb))
+    m.nocells = True
+    run(m, 50)
+    check("no cell data for 50 s during a rest: the rest goes on", soft(m) == (0, 3, 0.0), soft(m))
+    m.mem.write8(m.syms.addr("g_storageMode"), 0)
+    m.nocells = False
+    ok = soft_wake(m) and soft_to(m, 2, 3500)
+    m.nocells = True
+    run(m, 18)
+    kept = soft(m)
+    run(m, 30)
+    check("no cell data in the taper: the level stays for 30 s after the data counts as gone, then the function stands aside",
+          ok and kept == (2, 0, 10.0) and soft(m) == (0, 0, 50.0), (ok, kept, soft(m)))
+    m.nocells = False
+    m.battery.cell_min_mv, m.battery.cell_max_mv = 0, 65000
+    run(m, 12)
+    check("impossible cell values are not believed", soft(m) == (0, 0, 50.0), soft(m))
+    m.battery.cell_min_mv, m.battery.cell_max_mv = 3300, 3320
+    run(m, 3)
+    alive(m, "Soft charge without cell data")
+    m = soft_start(image, on, (3300, 3545), nocells=True)
+    check("a Pylontech battery that never sends cell voltages: bulk, nothing else", soft(m) == (0, 0, 50.0) and ce_block(m)[13] == 1,
+          (soft(m), ce_block(m)[13:18]))
+    # Another battery type. The emulated DSPs and battery always make the type PYLON again, so the type is set at the
+    # moment the function looks at it; without that, the same cell voltage must lead to a rest (the control).
+    step = m.syms.addr("CE_Soft_Step") & ~1
+    m.cpu.hooks[step] = lambda c: (m.mem.write16(m.syms.addr("g_bms"), 6), False)[1]
+    m.cpu.cache.pop(step, None)
+    m.nocells = False
+    run(m, 25)
+    other = soft(m)
+    del m.cpu.hooks[step]
+    m.cpu.cache.pop(step, None)
+    run(m, 25)
+    check("battery type not PYLON, with a cell 25 mV over the target on CAN: nothing happens; as PYLON the same cell ends in a rest",
+          other == (0, 0, 50.0) and soft(m) == (0, 3, 0.0), (other, soft(m)))
+
+
+def softend(image):
+    """somebody else ends the charge: the DSPs, the battery, the hard limit; in bulk, in the taper, in the hold"""
+    ee, _, _ = base_eeprom(image)
+    on = put(ee, 0x3E50, SOFT)
+    m = soft_start(image, on, (3400, 3460))                      # the highest cell within 70 mV of the target
+    alerts = m.syms.addr("g_invStatus")
+    m.alert = True
+    run(m, 6)
+    got = soft(m)
+    m.alert = False
+    run(m, 20)
+    check("the DSPs refuse to charge in bulk, cells near the top (a pack that the BMS calls 100 %): rest \"inverter\"; the DSPs "
+          "change their mind: still at rest; one 0 A", got == (0, 6, 0.0) and soft(m) == (0, 6, 0.0) and m.zeros == 1,
+          (got, soft(m), m.zeros, alerts))
+    check("home screen and registers name it: \"Charge (full)\", reason 6",
+          state_text(m) == "Charge (full)" and ce_block(m)[16] == 6, (state_text(m), ce_block(m)[13:18]))
+    ok = soft_wake(m, (3300, 3400))
+    run(m, 8)
+    m.alert = True
+    run(m, 10)
+    far = soft(m)
+    m.alert = False
+    check("the DSPs refuse with the cells 120 mV under the target (some other reason): no rest", ok and far == (0, 0, 50.0), (ok, far))
+    z = m.zeros
+    ok = soft_to(m, 2, 3500)
+    m.alert = True
+    run(m, 6)
+    got = soft(m), m.zeros - z
+    m.alert = False
+    check("the DSPs refuse during the taper (10 A): rest \"inverter\", one 0 A", ok and got == ((0, 6, 0.0), 1), (ok, got))
+    z = m.zeros
+    ok = soft_wake(m) and soft_to(m, 4, 3500)
+    m.alert = True
+    run(m, 6)
+    got = soft(m), m.zeros - z
+    m.alert = False
+    check("the DSPs refuse during the hold: rest \"inverter\", one 0 A", ok and got == ((0, 6, 0.0), 1), (ok, got))
+    ok = soft_wake(m, (3400, 3460))
+    m.mem.write8(m.syms.addr("s_pauseOn"), 1)                    # Pause Battery Current
+    run(m, 12)
+    paused = lim(m)
+    m.alert = True
+    run(m, 10)
+    got = soft(m)
+    m.alert = False
+    m.mem.write8(m.syms.addr("s_pauseOn"), 0)
+    run(m, 12)
+    check("Pause wins (0 A both ways), and DSPs that refuse while they are offered 0 A do not start a rest; charging returns",
+          ok and paused == (0.0, 0.0) and got[:2] == (0, 0) and soft(m) == (0, 0, 50.0), (ok, paused, got, soft(m)))
+    alive(m, "Soft charge and the DSPs")
+
+    # ---- the battery ends the charge
+    m = soft_start(image, on, (3400, 3460))
+    m.battery.chg_limit_a = 0.0
+    run(m, 10)
+    got = soft(m)
+    m.battery.chg_limit_a = 50.0
+    run(m, 20)
+    check("the battery sets its limit to 0 A in bulk, cells near the top: rest \"battery\"; it allows 50 A again: still at rest",
+          got == (0, 4, 0.0) and soft(m) == (0, 4, 0.0) and m.zeros == 1, (got, soft(m), m.zeros))
+    ok = soft_wake(m, (3300, 3400))
+    run(m, 8)
+    m.battery.chg_limit_a = 0.0
+    run(m, 10)
+    far = soft(m)
+    m.battery.chg_limit_a = 50.0
+    run(m, 10)
+    check("the battery forbids charging with the cells far from the top (cold, for example): 0 A as it asks, no rest, and "
+          "charging returns with its limit", ok and far == (0, 0, 0.0) and soft(m) == (0, 0, 50.0), (ok, far, soft(m)))
+    z = m.zeros
+    ok = soft_to(m, 2, 3500)
+    m.battery.chg_limit_a = 0.0
+    run(m, 8)
+    got = soft(m), m.zeros - z
+    m.battery.chg_limit_a = 50.0
+    check("the battery sets 0 A during the taper: rest \"battery\", one 0 A", ok and got == ((0, 4, 0.0), 1), (ok, got))
+    z = m.zeros
+    ok = soft_wake(m) and soft_to(m, 4, 3500)
+    m.battery.chg_limit_a = 0.0
+    run(m, 8)
+    got = soft(m), m.zeros - z
+    m.battery.chg_limit_a = 50.0
+    check("the battery sets 0 A during the hold: rest \"battery\", one 0 A", ok and got == ((0, 4, 0.0), 1), (ok, got))
+    ok = soft_wake(m)
+    run(m, 6)
+    m.battery.chg_limit_a = 25.0                                 # a US2000C steps its own limit down, as measured
+    run(m, 6)
+    a = soft(m)
+    m.battery.cell_max_mv = 3451
+    m.battery.chg_limit_a = 10.0
+    run(m, 6)
+    b = soft(m)
+    m.battery.cell_max_mv = 3521
+    m.battery.chg_limit_a = 5.0
+    run(m, 5)
+    check("the battery lowers its own limit 25 -> 10 -> 5 A as the cell rises: followed, and at the target (where it says 5 A) "
+          "straight to the lowest level", ok and a == (0, 0, 25.0) and b == (0, 0, 10.0) and soft(m) == (4, 0, 1.0), (ok, a, b, soft(m)))
+    alive(m, "Soft charge and the battery's limit")
+
+    # ---- the hard limit of Pylontech Protections
+    m = soft_start(image, put(on, 0x3E10, LIMITS))
+    m.battery.cell_max_mv = 3560
+    run(m, 8)
+    got = soft(m), sv(m, "s_protChgBlock"), state_text(m)
+    m.battery.cell_max_mv = 3400
+    earlier(m, "s_protChgTick", 0x100000)
+    run(m, 15)
+    check("Max cell voltage (3.550 V) trips before a step could act: 0 A, rest \"max cell\"; the block ends after its 30 "
+          "minutes: still at rest, no restart", got == ((0, 5, 0.0), 1, "Charge (high cell)") and sv(m, "s_protChgBlock") == 0
+          and soft(m) == (0, 5, 0.0) and m.zeros == 1 and state_text(m) == "Charge (full)",
+          (got, sv(m, "s_protChgBlock"), soft(m), m.zeros, state_text(m)))
+    ok = soft_wake(m)
+    m.mem.write16(m.syms.addr("s_protMax"), 3540)
+    m.battery.cell_max_mv = 3512
+    run(m, 5)
+    check("Max cell voltage 3.540 V: the target is held 30 mV under it, a cell at 3.512 V starts the taper",
+          ok and soft(m)[0] >= 1 and soft(m)[1] == 0 and ce_block(m)[13] == 2, (ok, soft(m), ce_block(m)[13:18]))
+    m.mem.write16(m.syms.addr("s_protMax"), 3400)
+    m.battery.cell_min_mv, m.battery.cell_max_mv = 3300, 3310
+    m.battery.chg_limit_a = 0.0
+    run(m, 25)
+    got = soft(m)
+    m.battery.chg_limit_a = 25.0
+    run(m, 5)
+    check("Max cell voltage 3.400 V: the target stays at 3.450 V (not 3.370 V), so a cold battery's 0 A at 3.310 V "
+          "starts no rest; charging returns", got[1] == 0 and soft(m)[1] == 0 and soft(m)[2] != 0.0,
+          (got, soft(m)))
+    alive(m, "Soft charge and the hard limit")
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update,
-          "timing": timing, "restart": restart, "rs485dead": rs485dead}
+          "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend}
+
+
+SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first
+
+
+def slow_first(names):
+    """The order to start the groups in: the longest first, so that they are in the first batch and the
+    short ones fill the gaps (the total time is then that of the longest group, not more)."""
+    return [n for n in SLOW if n in names] + [n for n in names if n not in SLOW]
 
 
 def parallel(image, names, jobs):
-    """Each group in its own process, jobs at a time; the output in the order of the groups."""
+    """Each group in its own process, jobs at a time, the longest first; the output in the order of the
+    groups as they were asked for."""
     import concurrent.futures as cf
     import re
     import subprocess
@@ -1339,8 +1850,10 @@ def parallel(image, names, jobs):
         r = subprocess.run([sys.executable, os.path.abspath(__file__), image, name], capture_output=True,
                            text=True, timeout=WALL + 120)
         return r.returncode, r.stdout + r.stderr, time.time() - t0
+    names = list(dict.fromkeys(names))
     with cf.ThreadPoolExecutor(jobs) as ex:
-        results = list(ex.map(one, names))
+        started = {n: ex.submit(one, n) for n in slow_first(names)}
+        results = [started[n].result() for n in names]
     n_all = bad_all = 0
     code = 0
     for name, (rc, out, secs) in zip(names, results):
@@ -1359,7 +1872,7 @@ def parallel(image, names, jobs):
 
 def main():
     av = sys.argv[1:]
-    jobs = min(4, os.cpu_count() or 1)
+    jobs = (os.process_cpu_count() if hasattr(os, "process_cpu_count") else os.cpu_count()) or 1
     if "--jobs" in av:
         i = av.index("--jobs")
         jobs = max(1, int(av[i + 1]))

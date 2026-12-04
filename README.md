@@ -74,6 +74,7 @@ That zip is not for the SD card.
 |---|---|
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
 | [CHANGELOG.md](CHANGELOG.md) | All changes from Sofar's V3.60, release by release |
+| [docs/pylontech-charging.md](docs/pylontech-charging.md) | How a Pylontech battery is charged: Sofar's firmware, the Community Edition's Soft charge, and a comparison with Victron |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | How the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, and what the Community Edition adds |
 | [reference/manuals](reference/manuals) | The vendor's user manual |
 

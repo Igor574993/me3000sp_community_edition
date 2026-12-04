@@ -13,7 +13,7 @@ usage: mkrelease.py [--quick] [--ref ARM.bin] [--accept-changes] [--allow-tagged
                      ones that are wanted. Without it they stop the release.
   --allow-tagged     the version is tagged in git already (to rebuild or to try the script)
   --allow-dirty      uncommitted changes are fine (to try the script)
-  --jobs N           test groups at the same time (default 4)
+  --jobs N           test groups at the same time (default: the cores this process may use)
 
 What it does, in this order; the first failure of a phase stops everything after that phase:
   1 state      git clean, version not used yet, changelog / what's new / front page name the version,
@@ -342,6 +342,20 @@ def packages(ver, work):
 
 
 # --------------------------------------------------------------------------------------------- 5 tests
+def test_groups():
+    """Every group of releasetest.py, the longest first (its SLOW), read from its source: a new group
+    there is run here without a second list to keep up to date."""
+    import ast
+    tree = ast.parse((RE / "tools" / "releasetest.py").read_text(encoding="utf-8"))
+    val = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and getattr(node.targets[0], "id", "") in ("GROUPS", "SLOW"):
+            val[node.targets[0].id] = node.value
+    names = [k.value for k in val["GROUPS"].keys]
+    slow = [e.value for e in val["SLOW"].elts]
+    return [n for n in slow if n in names] + [n for n in names if n not in slow]
+
+
 def tests(image, emu, jobs):
     def one(g):
         return g, run([sys.executable, RE / "tools" / "releasetest.py", image, g], 1200)
@@ -352,7 +366,7 @@ def tests(image, emu, jobs):
         ok = code == 0 and png.exists() and png.stat().st_size > 1500 and "reboots 0" in out
         return "emulator", (0 if ok else code or 1, "PASS  the emulator ZIP runs on its own\n" if ok else out + "\nFAIL  the emulator ZIP runs on its own\n")
     with cf.ThreadPoolExecutor(max(1, jobs)) as ex:
-        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in ("cells", "display", "update", "timing", "restart", "battery", "rs485", "boot")]]
+        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in test_groups()]]
     r = []
     for g, (code, out) in done:
         n, bad = len(re.findall(r"^PASS", out, re.M)), re.findall(r"^FAIL.*", out, re.M)
@@ -435,7 +449,7 @@ def main():
     if any(a not in known for i, a in enumerate(av) if i not in skip) or any(i >= len(av) for i in skip):
         print(__doc__)
         return 2
-    jobs = int(av[av.index("--jobs") + 1]) if "--jobs" in av else 4
+    jobs = int(av[av.index("--jobs") + 1]) if "--jobs" in av else ((os.process_cpu_count() if hasattr(os, "process_cpu_count") else os.cpu_count()) or 4)
     quick = "--quick" in av
     if quick and ("--ref" in av or "--accept-changes" in av):
         print("--quick leaves the comparison out: --ref and --accept-changes have no meaning with it")

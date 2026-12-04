@@ -24,10 +24,11 @@
  * Sofar's functions 0x42 / 0x49 (modbus_sofar_fn.c): only the holds of the direction the passive
  * mode asks for, after the command of this request. A hold of the other direction does not stop
  * what the inverter is told to do, so it is not a reason. Outside the work mode Passive: none.
- *   charge: high cell, pause   discharge: low cell, pause   auto, band: all   standby: none */
+ *   charge: high cell, pause, rest of Soft charge   discharge: low cell, pause   auto, band: all   standby: none */
 uint8_t CE_PassiveReasonBits(void)
 {
-	const uint8_t chg = SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED;
+	const uint8_t chg = SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED
+	                    | SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST;
 	const uint8_t dis = SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED;
 	uint8_t all = CE_BlockReasonBits();
 
@@ -105,7 +106,8 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 	case SOFAR_FN_CHARGE:     /* charge; BUSY while it is not possible, the mode is taken over anyway */
 		if (g_invStatus.alerts.chargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH
-		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* CE_MODIFIED: also BUSY while the Community Edition holds this direction */
+		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED
+		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST)))   /* CE_MODIFIED: also BUSY while the Community Edition holds this direction */
 		{
 			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
 		}

@@ -64,6 +64,7 @@ void CE_NoteDischargeZero(void);
 /* Called by ILink_Exchange for the EPS byte of the frame; mode = the user's setting */
 uint8_t CE_EpsModeForDsp(uint8_t mode);
 void CE_Prot_Clamp(void);
+void CE_Soft_Step(void);
 int CE_InEps(void);
 /* 1 = row 1 shows a text of the Community Edition (see CE_Home_DrawProt): called by Sofar's Home_DrawStatus, ... */
 int CE_Row1InUse(void);

@@ -148,7 +148,7 @@ allows.
   ahead of the others; the battery has to pull its current limit down in time. Victron's
   systems, for comparison, lower the charge voltage themselves when the highest cell gets close
   to its limit. (Community Edition 1.1: the optional *Max cell voltage* of Pylontech
-  Protections uses it.)
+  Protections uses it. After 1.4: Soft charge, see [pylontech-charging.md](pylontech-charging.md).)
 - The battery's **over-voltage alarm**: for battery type PYLON the firmware does not even
   record this flag (it does for the other battery types that share the same code).
 
@@ -350,11 +350,14 @@ protections are on and where to set them.
   the DSPs was 0 A about 2.5 seconds after the first such reading, and with the cell back at
   3.400 V charging came back when the waiting time was over.
 
+**After 1.4, in the source: Soft charge.** The charge current is reduced in steps when the highest
+cell reaches a target below the limit above, the cell is held there with a very small current,
+and after the charge the battery rests until its SOC has dropped. Max cell voltage stays as the
+hard limit behind it. Optional, off by default:
+[pylontech-charging.md](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell).
+
 **Still planned, not in the source:**
 
-- reduce the charge current, and then the charge voltage, gradually as the highest cell
-  approaches its limit, the way Victron's systems do with Pylontech batteries (today the
-  charge is switched off and, 30 minutes later, on again),
 - **react to the battery's alarms and requests** that are ignored today,
 - shorten the once-a-minute step of Sofar's own rules where it matters.
 

@@ -314,12 +314,17 @@ three and answers a longer read with exception 2.
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |
 | 0x1277 | seconds since the cell voltages last arrived; 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
-| 0x1278 | state bits: 1 Pylontech Protections is on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
+| 0x1278 | state bits: 1 Pylontech Protections is on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on, 0x10 Soft charge is on, 0x20 Soft charge: the battery rests (charging held at 0 A) | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
 | 0x1279 | Max cell voltage of Pylontech Protections, mV | `CE_REG_PROT_MAX_MV` |
 | 0x127A | Min cell voltage of Pylontech Protections, mV | `CE_REG_PROT_MIN_MV` |
 | 0x127B | seconds left of the hold time of the high-cell block | `CE_REG_CHG_BLOCK_LEFT_S` |
 | 0x127C | seconds left of the hold time of the low-cell block | `CE_REG_DIS_BLOCK_LEFT_S` |
-| 0x127D..0x128F | not used yet: 0 | |
+| 0x127D | Soft charge, phase: 0 off (or the battery is no Pylontech), 1 bulk, 2 taper, 3 hold at the top, 4 rest | `CE_REG_SOFT_PHASE`, `CE_SOFTPHASE_*` |
+| 0x127E | Soft charge, its charge current limit now, 0.01 A; 0xFFFF = none (bulk: the battery's own limit applies); 0 in a rest and while the phase is 0 | `CE_REG_SOFT_LIMIT_CA` |
+| 0x127F | Soft charge, minutes since the smallest level was first reached in this charge; 0 = not yet | `CE_REG_SOFT_TOP_MIN` |
+| 0x1280 | Soft charge, why the battery rests: 0 it does not, 1 balanced, 2 two hours at the top, 3 a cell is full, 4 the battery set 0 A, 5 Max cell voltage tripped, 6 the DSPs refused to charge | `CE_REG_SOFT_REST_REASON`, `CE_SOFTREST_*` |
+| 0x1281 | Soft charge, during a rest: the SOC (%) at which charging is allowed again; else 0 | `CE_REG_SOFT_RESUME_SOC` |
+| 0x1282..0x128F | not used yet: 0 | |
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
 read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
@@ -328,6 +333,9 @@ the discharge. A block holds at least 30 minutes after the last reading at the l
 cell is 0.100 V back inside it; the two time registers give what is left of the 30 minutes, so 0
 with the bit still set means that only the voltage is waited for. The limits are reported also
 while the protection is switched off.
+
+The Soft charge registers are described with the function in
+[pylontech-charging.md](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell).
 
 A request for more than 97 registers above 0x1000 gets exception `0x83`, code 3: the reply would
 not fit the buffer.
@@ -395,7 +403,7 @@ When does a charge / discharge command get BUSY:
 
 | Command | Sofar's firmware | Community Edition |
 |---|---|---|
-| charge | battery full (status bit 6) | also: high-cell protection, Pause Battery Current **[CE]** |
+| charge | battery full (status bit 6) | also: high-cell protection, Pause Battery Current, the rest of Soft charge **[CE]** |
 | discharge | battery empty (status bit 7), or discharging blocked | also: low-cell protection, Pause Battery Current **[CE]** |
 
 ### Reasons (high byte)
@@ -412,6 +420,7 @@ result.
 | 0x10 | `..._BAT_CELL_PROTECT_HIGH` | **[CE]** | a cell is too high: charging held at 0 A |
 | 0x20 | `..._BAT_CELL_PROTECT_LOW` | **[CE]** | a cell is too low: discharging held at 0 A (not during EPS operation) |
 | 0x40 | `..._BAT_PAUSED` | **[CE]** | *Pause Battery Current* holds both directions |
+| 0x80 | `..._BAT_SOFT_REST` | **[CE]** (after 1.4) | Soft charge: the battery rests after a full charge, charging held at 0 A until the SOC has dropped ([pylontech-charging.md](pylontech-charging.md#the-rest)) |
 
 Bits 0x01..0x08 are the status byte of the DSPs shifted right by 4 (`g_invStatus[0x42] >> 4`).
 They come in every reply, in every work mode, for both directions.

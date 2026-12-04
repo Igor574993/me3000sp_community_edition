@@ -193,7 +193,13 @@ enum {
  * - CE_REG_PROT_MAX_MV / _MIN_MV: the limits of Pylontech Protections, mV (also while it is off).
  * - CE_REG_CHG_BLOCK_LEFT_S / _DIS_: seconds left of the hold time of the high-cell / low-cell
  *   block (30 minutes after the last reading at the limit); 0 = no block, or the time is over
- *   and the block only waits for the cell to be 0.100 V back inside the limit. */
+ *   and the block only waits for the cell to be 0.100 V back inside the limit.
+ * - CE_REG_SOFT_PHASE: Soft charge, CE_SOFTPHASE_ (0 = switched off, or the battery is no Pylontech).
+ * - CE_REG_SOFT_LIMIT_CA: the charge current limit Soft charge applies now, 0.01 A; 0xFFFF = none
+ *   (bulk: the battery's own limit applies); 0 during a rest, and while the phase is 0.
+ * - CE_REG_SOFT_TOP_MIN: minutes since the lowest level was first reached in this charge; 0 = not yet.
+ * - CE_REG_SOFT_REST_REASON: CE_SOFTREST_, why the battery rests; 0 = it does not.
+ * - CE_REG_SOFT_RESUME_SOC: during a rest, the SOC (%) at which charging is allowed again; else 0. */
 enum {
 	CE_REG_FIRST = 0x1270,
 	CE_REG_UPTIME_HI = 0x1270,
@@ -209,7 +215,32 @@ enum {
 	CE_REG_PROT_MIN_MV = 0x127A,
 	CE_REG_CHG_BLOCK_LEFT_S = 0x127B,
 	CE_REG_DIS_BLOCK_LEFT_S = 0x127C,
+	CE_REG_SOFT_PHASE = 0x127D,
+	CE_REG_SOFT_LIMIT_CA = 0x127E,
+	CE_REG_SOFT_TOP_MIN = 0x127F,
+	CE_REG_SOFT_REST_REASON = 0x1280,
+	CE_REG_SOFT_RESUME_SOC = 0x1281,
 	CE_REG_LAST = 0x128F
+};
+
+/* CE_REG_SOFT_PHASE */
+enum {
+	CE_SOFTPHASE_OFF   = 0,
+	CE_SOFTPHASE_BULK  = 1,   /* the battery's own limit */
+	CE_SOFTPHASE_TAPER = 2,   /* 20, 10 or 5 A */
+	CE_SOFTPHASE_HOLD  = 3,   /* the smallest current, the highest cell held at the target */
+	CE_SOFTPHASE_REST  = 4    /* charging held at 0 A until the SOC has dropped */
+};
+
+/* CE_REG_SOFT_REST_REASON: what ended the charge */
+enum {
+	CE_SOFTREST_NONE     = 0,
+	CE_SOFTREST_BALANCED = 1,   /* the lowest cell reached 3.450 V at the smallest current */
+	CE_SOFTREST_TIME     = 2,   /* 2 hours at the top */
+	CE_SOFTREST_CELL     = 3,   /* the highest cell went 20 mV over the target at the smallest current */
+	CE_SOFTREST_BATTERY  = 4,   /* the battery set its charge limit to 0 A */
+	CE_SOFTREST_MAXCELL  = 5,   /* the high-cell block of Pylontech Protections tripped */
+	CE_SOFTREST_INVERTER = 6    /* the DSPs refused to charge (battery full) */
 };
 
 /* CE_REG_PROT_STATE */
@@ -217,7 +248,9 @@ enum {
 	CE_PROTSTATE_ON          = 0x0001,   /* Pylontech Protections is switched on */
 	CE_PROTSTATE_CHG_BLOCKED = 0x0002,   /* a high cell holds charging at 0 A */
 	CE_PROTSTATE_DIS_BLOCKED = 0x0004,   /* a low cell holds discharging at 0 A (not in EPS operation) */
-	CE_PROTSTATE_PAUSED      = 0x0008    /* Pause Battery Current is on */
+	CE_PROTSTATE_PAUSED      = 0x0008,   /* Pause Battery Current is on */
+	CE_PROTSTATE_SOFT_ON     = 0x0010,   /* Soft charge is switched on */
+	CE_PROTSTATE_SOFT_REST   = 0x0020    /* Soft charge: the battery rests, charging is held at 0 A */
 };
 
 /* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):
@@ -236,13 +269,14 @@ enum {
 
 /* Reasons (hi byte), sent with every reply. Bits 0..3 are the top half of status byte +0x42
  * that the DSPs report (g_invStatus, src/app/ilink_exchange.c); the ARM firmware only passes
- * them on. Bits 4..6 are the Community Edition's (gcc/port/ce_menu.c, CE_BlockReasonBits): its
+ * them on. Bits 4..7 are the Community Edition's (gcc/port/ce_menu.c, CE_BlockReasonBits): its
  * per-cell protections (the battery's highest / lowest cell is beyond its limit, charging /
  * discharging is blocked until it is back) and Pause Battery Current (both directions held at
- * 0 A). Charge or discharge commands in a held direction are then answered BUSY, as for a full /
- * empty battery, and the mode is still taken over. These three bits are sent only for a hold of
+ * 0 A), and the rest of Soft charge (charging held at 0 A after a full charge until the SOC has
+ * dropped). Charge or discharge commands in a held direction are then answered BUSY, as for a full /
+ * empty battery, and the mode is still taken over. These four bits are sent only for a hold of
  * the direction the passive mode asks for (after the command of the request), and only in the
- * work mode Passive: charge -> HIGH / PAUSED, discharge -> LOW / PAUSED, auto -> all, standby ->
+ * work mode Passive: charge -> HIGH / PAUSED / SOFT_REST, discharge -> LOW / PAUSED, auto -> all, standby ->
  * none (src/app/passive_ctrl.c, CE_PassiveReasonBits). */
 enum {
 	SOFAR_BUSY_HI_BYTE_REASON_CHARGE_ENABLED               = 0x01,
@@ -251,7 +285,8 @@ enum {
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_EMPTY_DISCHARGE_DISABLED = 0x08,
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH        = 0x10,   /* CE_MODIFIED (added): Community Edition */
 	SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW         = 0x20,   /* CE_MODIFIED (added): Community Edition */
-	SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED                   = 0x40    /* CE_MODIFIED (added): Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED                   = 0x40,   /* CE_MODIFIED (added): Community Edition */
+	SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST                = 0x80    /* CE_MODIFIED (added): Community Edition, Soft charge: the battery rests after a full charge */
 };
 
 /* Constants of the RTOS and of FatFs, for the files that do not include their headers (the same
