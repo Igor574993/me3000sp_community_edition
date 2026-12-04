@@ -27,12 +27,14 @@ original are fixed, and it can do things the original cannot.
 - **Protect your battery.** Optionally stop charging or discharging by the highest or lowest
   cell, not only by the voltage of the whole battery
   ([why this matters](docs/pylontech-battery-protections.md)).
-- **Pause the battery from the menu**, for example before you switch a breaker.
-- **Fewer faults.** Fixes for a dark, shifted screen on some inverters, RS485 that goes silent
-  after the update to Sofar's 3.60, a silent battery that was offered the full current, and more.
+- **Bug fixes:** 
+  - Dark, shifted screen on some inverters.
+  - RS485 that goes silent requiring reboot (sofar2mqtt will be more reliable).
+  - Silent battery that was offered the unsafe/full current.
+  - And more...
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
   for.
-- **Everyday comfort.** Remembered password, reboot from the menu, an optional event log on the
+- **Everyday comfort.** Remembered password, reboot from the menu, pause charge/discharge an optional event log on the
   SD card, lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real
   inverter).
