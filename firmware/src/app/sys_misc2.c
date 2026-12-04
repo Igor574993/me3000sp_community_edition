@@ -49,16 +49,19 @@ void Fc38Block_Default(void)
 	Eeprom_Write(g_fc38Data, 0x4B01, 100);
 }
 
-/* 0x568F4 - FatFs time stamp from the BCD clock (seconds not halved, as found) */
+/* 0x568F4 - FatFs time stamp from the BCD clock */
 uint32_t get_fattime(void)
 {
 	uint32_t t = 0;
+	/* CE_MODIFIED (bug of the original fixed): FAT keeps seconds / 2 in bits 0..4. The original put
+	 * the seconds there unhalved: from 32 s on, bit 5 set the lowest bit of the minutes, and 30 or
+	 * 31 s gave 60 or 62 s, a time Windows does not show. Original: | BcdToBin2(g_clockBcd.sec) */
 	t = ((uint32_t)(BcdToBin2(g_clockBcd.year) + 20) << 25)
 	    | (BcdToBin2(g_clockBcd.month) << 21)
 	    | (BcdToBin2(g_clockBcd.day) << 16)
 	    | (BcdToBin2(g_clockBcd.hour) << 11)
 	    | (BcdToBin2(g_clockBcd.min) << 5)
-	    | BcdToBin2(g_clockBcd.sec);
+	    | (BcdToBin2(g_clockBcd.sec) >> 1);
 	return t;
 }
 

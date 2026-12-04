@@ -52,6 +52,9 @@
   `rs485`, `cells`, `battery`).
 
 ### Fixed
+- **SD card: files and folders get the right time stamp.** Sofar's code put the seconds into the
+  FAT time stamp unhalved, so from 32 s on the minute could be one too high, and at 30 or 31 s the
+  time was invalid and Windows showed none.
 - **Timing Mode: a saved window takes effect at once.** With Timing Mode already the work mode,
   Save in the Timing Mode menu (also switching a window ON / OFF) stored the windows but left
   them to the energy manager's next run, up to a minute later; the inverter went on charging or
