@@ -28,6 +28,8 @@
   `softend` (81 checks).
 
 ### Changed
+- **Enter Setting: "Work Mode Set" is the second line**, right after Battery Parameter (it was
+  the 11th, or the 12th with Auto Test). The other lines keep their order.
 - **Community Extras: one entry for the Pylontech battery, "Pylontech Batteries"**, in place of
   "Pylontech Details" and "Pylontech Protections". Under it: *Details* (the pages), *Cell Volt
   protections* (Max / Min cell voltage) and *Soft Charge settings*, both behind the password. Below

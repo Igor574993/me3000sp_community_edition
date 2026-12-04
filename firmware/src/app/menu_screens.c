@@ -286,6 +286,7 @@ void Menu_Settings(void)
 	g_menu[i].ok = Menu_Settings_OkBattery;
 	g_menu[i].up = Menu_ListUpDown;   /* CE_MODIFIED: Up on the first line wraps to the last (original: Menu_Nop) */
 	g_menu[i++].down = Menu_ListUpDown;
+	SET_ITEM(g_txtSettings[11][g_language], Settings_OkWorkMode);     /* Work Mode Set; CE_MODIFIED: second, after the battery parameters (original: after Logic interface / Auto Test, the 11th or 12th line) */
 	SET_ITEM(g_txtSettings[1][g_language], Settings_OkClearEnergy);      /* Clear Energy Data */
 	SET_ITEM(g_txtSettings[2][g_language], Menu_ClearEvents);      /* Clear Events */
 	SET_ITEM(g_txtSettings[3][g_language], Menu_SetCountryLocked);      /* Set Country */
@@ -298,7 +299,6 @@ void Menu_Settings(void)
 	if (g_countryCode == 1 || g_countryCode == 15 || g_countryCode == 23 || g_countryCode == 32) {
 		SET_ITEM(g_txtSettings[10][g_language], Menu_Settings_OkAutoTest);   /* Auto Test (Italy) */
 	}
-	SET_ITEM(g_txtSettings[11][g_language], Settings_OkWorkMode);     /* Work Mode Set */
 	SET_ITEM(g_txtSettings[13][g_language], Settings_OkCtpvScale);     /* CTpv Scale Factor */
 	SET_ITEM(g_txtSettings[14][g_language], Menu_PasswordCtDir);     /* CT Direction */
 	SET_ITEM(g_txtSettings[12][g_language], Settings_OkSafetyParams);     /* Safety Param. Settings */

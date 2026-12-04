@@ -54,15 +54,24 @@ Screen_Home (0x2B34C)
         1 Easy Password Entry -> CE_PwdMenu
             0 Remember Password -> Menu_Password -> CE_Pwd_Store
             1 Forget Password
-        2 Pylontech Details -> CE_Pyl_Show (3 pages, live)
-        3 Pylontech Protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
-          (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
-        4 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
-        5 Build Information -> CE_BuildInfo
-        6 Reboot Device  -> confirm -> CE_Reboot_Do
+        2 Pylontech Batteries -> CE_PylMenu (below the list: whether the cell protections and
+          Soft charge are on)
+            0 Details -> CE_Pyl_Show (4 pages, live)
+            1 Cell Volt protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
+              (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
+            2 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
+              Recharge after)
+        3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
+        4 Build Information -> CE_BuildInfo
+        5 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        Menu_Settings_OkBattery [pw] -> Menu_BatteryParam (0x29FCC, brand list)
+   Work Mode Set            Settings_OkWorkMode -> Menu_WorkMode "Auto Mode"
+        (Community Edition: the second line; in the original after Logic interface / Auto Test.
+         "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),
+         then the overview CE_TmMenu; OK on a window -> CE_TmWin: Window ON/OFF, Start, End, Power
+         (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used)
    Clear Energy Data        Settings_OkClearEnergy [pw] -> (action)
    Clear Events             Menu_ClearEvents
    Set Country              Menu_SetCountryLocked
@@ -73,10 +82,6 @@ Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Set EPS Mode             Settings_OkEpsMode -> Menu_TwoLineSettings "EPS Mode Control"
    Logic interface          Settings_OkLogicIf -> Menu_LogicInterface
    Auto Test                Menu_Settings_OkAutoTest -> Menu_AutoTest   (only for g_countryCode 1, 15, 23, 32)
-   Work Mode Set            Settings_OkWorkMode -> Menu_WorkMode "Auto Mode"
-        (Community Edition: "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),
-         then the overview CE_TmMenu; OK on a window -> CE_TmWin: Window ON/OFF, Start, End, Power
-         (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used)
    CTpv Scale Factor        Settings_OkCtpvScale -> Menu_CtpvScale
    CT Direction             Menu_PasswordCtDir -> Menu_CtDirection
    Safety Param. Settings   Settings_OkSafetyParams [pw] -> (action)
