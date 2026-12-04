@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Per-function match verifier (compile only; within the MDK-Lite licence).
 
 For every src/**/*.c: compile with the calibrated settings, read each function section back

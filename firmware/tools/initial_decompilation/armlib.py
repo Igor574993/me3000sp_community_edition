@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Find ARM Compiler library code (armlib / microlib / fplib members) in the firmware.
 
 Dumps each library archive once with fromelf (cached in build/lib_<archive>.txt), splits it into

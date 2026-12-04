@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Survey wip/ functions for __not_perfect_bin_ promotion.
 usage: nearsurvey.py wip/file.c Func [Func...]
 If the WIP comment says 'from src/X.c', the wip text is appended to that src file (as a temporary

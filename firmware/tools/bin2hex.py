@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 r"""Write the Intel-hex form (ARM.hex) of an ARM application image (ARM.bin).
 
 usage: bin2hex.py ARM.bin [ARM.hex]      write the hex file (default: next to the .bin)

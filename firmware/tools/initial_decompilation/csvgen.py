@@ -1,4 +1,5 @@
-﻿"""Turn a dis listing of a char-by-char CSV writer into C statements.
+﻿# SPDX-License-Identifier: 0BSD
+"""Turn a dis listing of a char-by-char CSV writer into C statements.
 usage: csvgen.py dis.txt BUF LEN SRC
 Recognises: const char append, BCD high/low digit append of SRC[n]; prints other lines as comments."""
 import os as _os, sys as _sys

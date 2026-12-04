@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Does a broken SD card make the inverter look dead? Runs the firmware against a set of card
 faults and file-system corruptions and reports whether the board keeps working.
 

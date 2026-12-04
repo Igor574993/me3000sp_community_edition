@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """LPC1768 memory map: flash, two SRAM blocks, bit-band aliases and memory-mapped peripherals."""
 import struct
 

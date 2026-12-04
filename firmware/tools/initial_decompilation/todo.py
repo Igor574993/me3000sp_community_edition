@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """List functions not yet matched (from out/functions.csv minus MATCH lines in build/verify_report.txt).
 
 usage: python tools/initial_decompilation/todo.py [--min N] [--max N] [--sort size|addr] [--range lo-hi] [-n N] [--stats]

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """The extern declarations left in the C files (src/**, gcc/port): a measure for moving them into
 headers (include/me3k/*.h). Counts the extern statements, the symbols, the symbols declared in
 more than one file and those whose declarations differ between files.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Tests of the CAN Monitor, a build option (docs/pylontech-can.md), in the emulator.
 
 usage: canmontest.py IMAGE [PICTURE_DIR]

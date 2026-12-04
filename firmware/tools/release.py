@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 r"""Build the Community Edition image and package it for publication.
 
 usage: release.py [--check] [--layout islands|plain]

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* Community Edition: RS485 bus guard. Frees the bus when the inverter holds it without sending.
  *
  * RS485 is half duplex: while P2.13 (driver enable) is high the inverter drives the bus and

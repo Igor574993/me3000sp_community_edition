@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Simulate a switch dispatch (compare tree + tbb) from a dis listing.
 usage: swsim.py dis.txt FUNCADDR REG LO HI
 REG = register holding the switch value at entry (e.g. r5). Prints value -> body offset groups."""

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Write the symbols of a linked image as ARM.sym next to ARM.bin, in the format of
 config/symbols.txt ("0xADDR name code|data"). The emulator reads it when it lies next to the
 image it loads: names in traces and the places of its function hooks (EEPROM, RTC, LCD, delays,

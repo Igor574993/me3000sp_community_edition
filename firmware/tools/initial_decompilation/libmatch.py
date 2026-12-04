@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Find where the functions of a compiled C file (typically library source) sit in the firmware.
 
   libmatch.py <file.c> <lo-hi> [--tsv out.tsv] [--min 0.6] [-I dir ...]

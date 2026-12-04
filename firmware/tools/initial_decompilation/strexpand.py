@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Expand @S"text" lines of a C template into APPEND(c); lines (char-by-char CSV writers).
 usage: strexpand.py template.c out.c"""
 import os as _os, sys as _sys

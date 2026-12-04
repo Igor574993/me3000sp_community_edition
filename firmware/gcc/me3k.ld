@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* Linker script of the arm-none-eabi-gcc build of the ME3000SP application (LPC1768, behind a
  * bootloader at 0x0..0x17FFF). Layout:
  *   0x18000  vector table (same entries as the original)

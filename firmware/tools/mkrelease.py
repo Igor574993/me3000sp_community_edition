@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 r"""Prepare a release: compile, test, and put the two ZIP files ready for upload into
 ..\release\UPLOAD_v<version>\. Nothing is committed, tagged, pushed or published.
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Cross-file prototype check for the free-toolchain build. armcc -O0 made calls through
 mismatching declarations behave deterministically (the caller reads whatever the callee left in
 r0, or the callee reads whatever the caller left in r1..r3); another compiler leaves other

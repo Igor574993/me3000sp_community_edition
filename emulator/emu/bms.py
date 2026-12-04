@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Pylontech battery stub: CAN (CAN2, 500 kbit/s) broadcaster and RS485 (UART2) responder.
 
 CAN frames follow the Pylontech LV CAN protocol as the firmware decodes it

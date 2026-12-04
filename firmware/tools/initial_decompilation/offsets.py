@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Struct layout finder: every access to a global through its literal-pool address, firmware-wide.
 
 For each function it follows registers loaded with an address inside [sym, sym+span) through

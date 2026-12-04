@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Add every g_unk_<8 hex> / k_unk_<5 hex> name used in src/ and wip/ that symbols.txt lacks.
 
 The address comes from the name: g_unk_10000fcc -> 0x10000FCC data, k_unk_5a111 -> 0x5A111 data.

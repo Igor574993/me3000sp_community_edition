@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Static worst-case stack depth per task of the GCC image.
 
 From the disassembly of the linked ELF: frame of every function (push / sub sp / vpush in the

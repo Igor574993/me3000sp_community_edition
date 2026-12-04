@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Call graph from out/instructions.tsv (BL / B.W to function entries).
 
 usage:

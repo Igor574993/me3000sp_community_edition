@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Image bytes not covered by a verified function (MATCH / NEAR / SAME / LIB lines of
 build/verify_report.txt). For each gap: size, how many of its bytes Ghidra disassembled as
 instructions (out/instructions.tsv) and the symbols inside - to find code that never became a

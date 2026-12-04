@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* mktime for the GCC build.
  *
  * The firmware calls mktime in two places (Clock_ToTimeT, BcdTime_ToTimeT) to turn the BCD

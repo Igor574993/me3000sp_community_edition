@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* newlib hooks for the arm-none-eabi-gcc build. The firmware uses malloc / free (EEPROM
  * compare, FatFs is configured without them), sprintf / snprintf and mktime; no file I/O.
  * The heap lives in free RAM that the original did not use (see gcc\me3k.ld); the other

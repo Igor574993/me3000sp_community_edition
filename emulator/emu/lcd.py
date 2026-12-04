@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """ST7586S-style grey-scale LCD controller as driven by the firmware (lcd.c in the RE tree).
 
 Commands: 0x2A column range (4 data bytes, 3-pixel units), 0x2B row range (4 bytes), 0x2C memory

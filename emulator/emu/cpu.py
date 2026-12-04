@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """ARMv7-M (Cortex-M3) Thumb-2 interpreter.
 
 Instructions are decoded once per address into Python closures (flash code never changes) and

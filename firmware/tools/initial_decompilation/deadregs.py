@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Safety check for a not-1:1 (__not_perfect_bin_) function: are the registers that hold
 different values after each differing region dead?
 usage: deadregs.py file.c FuncName [--void] [--allow r5,r6] [--callargs 0x1D0B8=1,...]

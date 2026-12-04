@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Run the original ARM.bin and a rebuilt image in the emulator (..\\emulator\\headless.py,
 unmodified) with the same inputs and compare what they did.
 

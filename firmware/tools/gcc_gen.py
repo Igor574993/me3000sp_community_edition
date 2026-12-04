@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Generate the data side of the GCC build (gcc\\gen\\) from the original ARM.bin + symbols.txt.
 
   vectors.S    vector table: same entries as the original, by name (entry 0 = initial SP)

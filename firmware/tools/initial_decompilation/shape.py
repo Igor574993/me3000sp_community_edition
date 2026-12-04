@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Structural diff: compiled function vs original, comparing mnemonics only (registers, offsets
 and immediates ignored), aligned with difflib. Shows where instructions were added or removed,
 which a byte diff hides once the layout shifts.

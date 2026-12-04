@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Arguments of every call to a function, firmware-wide (register tracker from menumap.py).
 
 Each argument prints as a symbol/constant when it is known at the BL (pool word, immediate,

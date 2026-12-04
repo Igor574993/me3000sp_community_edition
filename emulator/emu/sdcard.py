@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """SD card for the emulated board: SPI-mode protocol model, FAT16 formatter, a small FAT reader
 for the host side, and corruption / fault injection.
 

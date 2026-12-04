@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 # CMake toolchain file: Arm GNU Toolchain (arm-none-eabi-gcc) for the LPC1768 (Cortex-M3).
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR cortex-m3)

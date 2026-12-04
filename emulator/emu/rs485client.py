@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """A client on the inverter's RS485 port (UART3, the Modbus slave), like an external controller
 such as Sofar2mqtt: it reads the information registers, sends the heartbeat and remote-controls
 the inverter in Passive mode (Sofar function 0x42).

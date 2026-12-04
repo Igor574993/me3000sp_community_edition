@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Compile a small C snippet with the calibrated flags and print its code compactly - the fastest
 way to find which source shape gives a register pattern (then plug it into the real function).
 

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* include/me3k/ce.h - Community Edition additions (gcc/port).
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler

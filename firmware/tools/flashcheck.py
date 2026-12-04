@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Pre-flash checks of the GCC image against the original ARM.bin (read-only, no emulation).
 
   1. image: size <= original, same initial SP, every vector entry is the same-named handler

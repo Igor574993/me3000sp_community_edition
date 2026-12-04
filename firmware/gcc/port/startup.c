@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* Reset handler of the arm-none-eabi-gcc build (replaces armlib's __main / __scatterload).
  * Initialises RAM the way the original image did - the same regions, the same initial values
  * (gcc\gen\ramdata.S holds the decompressed RW data of ARM.bin, pinned at the original

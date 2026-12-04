@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Shared helpers for the ME3000SP ARM.bin matching-decompilation tools.
 
 Toolchain: ARM Compiler 5.06u7 (build 960) under the local Keil MDK-Lite licence. Objects are

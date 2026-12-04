@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Find loops in the GCC-compiled objects that can no longer terminate or that lost their work
 because of optimisation (the sources were written for armcc -O0, which reloads every global):
 

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* Menu additions of the Community Edition (GCC build only).
  *
  * - Main menu: a sixth line "Community Extras", and Up/Down wrap around (Up on the first line

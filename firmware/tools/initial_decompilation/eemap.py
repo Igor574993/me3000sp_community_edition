@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """EEPROM map: every Eeprom_Read / Eeprom_Write call grouped by EEPROM address.
 
 For each address: length, the RAM buffer(s), the reading and writing functions, and the UI texts

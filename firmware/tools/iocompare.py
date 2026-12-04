@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Compare what the original ARM.bin and a rebuilt image do to the hardware registers.
 
 Both images run in the emulator (..\\emulator, used as a library, not modified) from the same

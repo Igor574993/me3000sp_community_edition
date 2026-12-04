@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Move a reviewed not-1:1 function from wip/ to src/ and mark its status in a comment.
 usage: promote_near.py wip/file.c src/app/file.c FuncName 0xADDR "what is not 1:1" [--append] [--same]
 The function keeps its name; the comment directly above its definition holds the status:

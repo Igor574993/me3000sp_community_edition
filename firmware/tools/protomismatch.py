@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Cross-file prototype check with the compiler's own type system.
 
 Compiles every source with -flto and makes a partial LTO link, so GCC reports every function

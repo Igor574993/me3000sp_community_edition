@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Find scalar locals that can be read before they are written (undefined behaviour that GCC
 uses to drop code without any warning, e.g. the table read of LCD_IconArrowLeft).
 

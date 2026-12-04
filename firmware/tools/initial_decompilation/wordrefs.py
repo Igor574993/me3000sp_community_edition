@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Functions whose literal pools (or pointer tables) hold a value or a value in a range.
 
   wordrefs.py <value|lo-hi> [...]        e.g. wordrefs.py 0x40088000-0x40088FFF 0x40030000-0x40030FFF

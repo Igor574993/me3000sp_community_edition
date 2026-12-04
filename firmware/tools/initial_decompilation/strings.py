@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Printable strings in the firmware image, with the functions that reference them.
 
   strings.py [REGEX] [-i] [--min N] [--noref]

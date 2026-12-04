@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Stores into a table of handlers (default g_menu, 20-byte records), firmware-wide.
 
 Each function is scanned linearly with a small register tracker: every register holds a linear

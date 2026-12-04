@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Pushes config/symbols.txt into the Ghidra project and re-exports out/ in one headless run:
 Me3kApplySymbols -> Me3kExport (functions.csv, decompiled.c, summary) -> Me3kInsns
 (instructions.tsv, used by dis/shape/compare/offsets/calls). Finds JDK 25 itself (Ghidra 12.2

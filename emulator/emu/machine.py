@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """The emulated ME3000SP control board: CPU + memory map + peripherals + attached devices."""
 import os
 import re

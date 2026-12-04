@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Find the functions the emulator hooks in another vendor firmware version.
 
 The emulator replaces eleven firmware functions by host code (EEPROM / clock chip bit-banging,

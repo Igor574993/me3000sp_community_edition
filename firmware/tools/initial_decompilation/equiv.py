@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Differential test: does a compiled function behave like the original ARM.bin code?
 
 For functions that cannot be made 1:1 and are not regmap-PROVEN (different size, other

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Merges a TSV of names into config/symbols.txt.
 
 TSV rows: <hex addr> <TAB> <name> <TAB> code|data [<TAB> comment]   ('#' lines ignored)

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Clone generator: find unmatched functions whose instructions equal (modulo literal-pool
 symbols and call targets) those of an already matched function, and write their C by copying
 the matched function's source with the globals / callees renamed.

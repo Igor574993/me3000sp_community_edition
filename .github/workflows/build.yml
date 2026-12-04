@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 name: build
 
 # Builds the image from a clean checkout and keeps the package as an artifact.

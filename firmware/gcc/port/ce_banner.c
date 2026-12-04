@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* Boot screen additions of the Community Edition (GCC build only, called from the
  * "System Initializing..." message): the edition name centred on text row 5 and
  * "v<version> <build date>" right-aligned on the bottom row (8). The LCD has 27 text

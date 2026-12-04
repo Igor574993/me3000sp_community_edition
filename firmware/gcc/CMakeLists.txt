@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 # Free-toolchain build of the ME3000SP application image (see README.md in this directory).
 #
 #   cmake -S gcc -B gcc/build/cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=gcc/arm-none-eabi.cmake

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Side-by-side: compiled function vs the original ARM.bin bytes at its symbols.txt address.
 
 Instruction lines marked '*' differ (BL offsets and literal-pool words are relocated, so they

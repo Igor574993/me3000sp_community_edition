@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """ME3000SP emulator - front panel GUI (tkinter).
 
   python gui.py [--image ARM.bin] [--eeprom eeprom.bin] [--sd sdcard.img] [--speed 1.0]

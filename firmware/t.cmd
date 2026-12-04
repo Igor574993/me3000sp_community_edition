@@ -1,4 +1,5 @@
 @echo off
+rem SPDX-License-Identifier: 0BSD
 rem Run a project tool: t <tool> [args]  (stderr merged, no PowerShell error records)
 rem Python: ME3K_PYTHON from local.cmd next to this file (machine-specific, not in git),
 rem else "python" from PATH.

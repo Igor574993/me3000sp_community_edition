@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Generate the Italian auto-test CSV report writers (0x42F58..0x4690C family) as strexpand
 templates and expand them. One spec per function; they differ in texts, limit-table indexes,
 result globals and the trip-time expression.

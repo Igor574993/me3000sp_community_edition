@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """t.cmd dispatcher: _run.py <tool> args... (keeps all arguments, commas included)."""
 import runpy
 import sys

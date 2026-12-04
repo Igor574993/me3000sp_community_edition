@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Is the image of the working tree byte-identical to the image of a commit? The gate for changes
 that must not change the machine code (renames, declarations moved into headers, comments).
 

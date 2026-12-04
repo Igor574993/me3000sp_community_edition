@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """LPC17xx peripheral models: system control, GPIO, UART, CAN, timers, ADC, SSP and the Cortex-M
 system control space (NVIC, SCB, SysTick).
 

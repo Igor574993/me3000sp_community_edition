@@ -13,6 +13,9 @@ project licenses, and which parts belong to somebody else and are **not** licens
 | The documentation and its pictures: `README.md`, `CHANGELOG.md`, `docs/`, `firmware/docs/`, the other `README.md` files | [CC0 1.0](LICENSE-docs) |
 | What the project added to the recovered source in `firmware/src/` and `firmware/include/`: the names, the comments, the structure, the fixes and additions marked `CE_MODIFIED` | [0BSD](LICENSE), as far as the project has rights in it (see below) |
 
+The project's own code files carry the line `SPDX-License-Identifier: 0BSD`. Files without it are the
+recovered source, third-party or generated files, data, or documentation (CC0).
+
 0BSD and CC0 ask for nothing: use it, change it, sell it, without naming anyone. Both say that
 there is **no warranty**. This is firmware for a device that handles mains voltage and a battery:
 you install and use it at your own risk.

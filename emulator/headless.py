@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Run the firmware without a GUI and print what happened.
 
   python headless.py [seconds] [--keys "ok,down,ok"] [--screen] [--trace] [--profile]

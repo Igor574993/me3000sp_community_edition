@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """End-to-end checks of the emulator against the real firmware image (takes ~1-2 minutes).
 
   python selftest.py [--shots DIR]

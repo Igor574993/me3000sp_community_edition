@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Prints every call chain from a function up to a root (a function nobody calls, e.g. a task
 entry, an interrupt handler or main). Indirect calls (function pointers, callbacks) end a chain.
 

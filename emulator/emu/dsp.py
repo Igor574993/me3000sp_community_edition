@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Stub of the inverter's DSP side of the internal link (UART1, 9600 8N1).
 
 Frames from the ARM: 55 AA 01 len day cmd <data...> sum16(LE, byte sum from the 01 byte).

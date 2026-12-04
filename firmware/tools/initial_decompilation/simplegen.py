@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Generate C for trivial unmatched functions (the common -O0 menu-handler shapes):
 
   empty            bx lr                                  -> void f(void) { }

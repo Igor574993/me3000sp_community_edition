@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Dump constant data from the firmware image as typed rows (struct arrays, pointer tables).
 
   table.py <addr|sym[+off]> "<field:fmt> ..." [-n COUNT]   typed rows; fmt = struct char

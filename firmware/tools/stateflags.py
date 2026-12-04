@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """The field blocks g_stateFlags (0x100014B0), g_sysFlags (0x2007C148), g_invStatus and g_bms: their
 declarations in include/me3k/state_flags.h, sys_flags.h, inv_status.h and bms.h against their
 documentation, docs/state_flags.md, sys_flags.md, inv_status.md and bms.md (BLOCKS below).

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Review a not-1:1 function: are the differing instructions only register renames / reordering?
 usage: nearcheck.py file.c FuncName
 Runs compare.py, takes the '*' lines, normalises both sides (registers -> R, literal loads and

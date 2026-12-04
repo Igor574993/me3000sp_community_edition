@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Renames unknown symbols (g_unk_*, k_unk_*, FUN_*) from a simple list and keeps their address.
 
 List rows (TAB separated, '#' lines ignored):   <old name> <TAB> <new name> [<TAB> comment]

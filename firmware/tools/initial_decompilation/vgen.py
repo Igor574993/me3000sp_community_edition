@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Variant generator + scorer: one template .c with choice points -> every combination scored.
 
 Template syntax (anywhere in the file, may span lines, no nesting):

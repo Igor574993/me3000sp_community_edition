@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Translation validation for __not_perfect_bin_ functions: proves that the compiled function
 computes exactly what the original does when they differ only in register allocation.
 

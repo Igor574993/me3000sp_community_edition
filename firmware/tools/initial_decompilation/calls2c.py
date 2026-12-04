@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Turn a run of constant-argument calls in an original function into C statements:
   movs r0,#K [movs r1,#K2 ...] bl F   ->   F(K, K2);
 Lines that are not part of such a run are emitted as  /* ?? <insn> */  comments.

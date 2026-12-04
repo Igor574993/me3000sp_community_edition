@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Settings map: every menu editor that uses the shared number editor (g_numEdit), firmware-wide.
 
 For each editor screen: its title texts, max/min/decimals/unit, where the initial value comes

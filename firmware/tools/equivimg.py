@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Function-by-function differential test of a rebuilt image against the original ARM.bin.
 
 For each function present in both images (same name in config/symbols.txt and in the rebuilt

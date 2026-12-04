@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: 0BSD */
 /* Forced include (-include compat.h): the recovered source was written for armcc 5 and still
  * uses a few of its keywords and intrinsics; they are mapped to GCC's here. */
 #ifndef ME3K_GCC_COMPAT_H

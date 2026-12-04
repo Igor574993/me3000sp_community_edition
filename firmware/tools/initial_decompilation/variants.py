@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Scores candidate implementations of one function against ARM.bin.
 
 Every *.c in <folder> is compiled; the score is the number of differing instructions

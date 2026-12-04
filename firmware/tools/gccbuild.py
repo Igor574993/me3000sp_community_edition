@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Compile firmware\\src with arm-none-eabi-gcc (the free-toolchain build, see gcc\\README.md).
 
 usage: gccbuild.py [--opt O0|Og|O1|Os] [--only REGEX] [--link [--layout islands|plain]] [--define NAME[=VALUE]]... [-v]

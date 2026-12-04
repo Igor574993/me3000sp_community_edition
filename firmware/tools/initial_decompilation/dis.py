@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Annotated disassembly of original functions (from out/instructions.tsv + ARM.bin).
 
 Literal-pool loads show the word and what it is (symbol, symbol+offset, function pointer,

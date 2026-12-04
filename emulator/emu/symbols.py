@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Optional symbol names for traces, read from the RE project's symbols.txt (read-only)."""
 import bisect
 import os

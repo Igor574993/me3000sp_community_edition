@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Search the original firmware for an instruction sequence.
 
 The pattern is a ';'-separated list of regexes, one per consecutive instruction, matched against

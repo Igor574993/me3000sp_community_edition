@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: 0BSD
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N]
