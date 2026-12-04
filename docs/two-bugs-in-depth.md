@@ -10,10 +10,10 @@ Both have the same root: the code is correct when you read it line by line, and 
 because of *when* something else happens. That is also why neither showed up in any
 comparison of screens, registers or frames.
 
-| | Since | Short version |
-|---|---|---|
-| [The dark, shifted picture](#the-dark-shifted-picture) | 1.0 | a pin is read a few microseconds too early, and the wrong LCD panel is assumed |
-| [RS485 silent until a restart](#rs485-silent-until-a-restart) | 1.4 | an interrupt between a read and a write switches the bus driver back on; and the task scheduler could lose a task |
+| | Short version |
+|---|---|
+| [The dark, shifted picture](#the-dark-shifted-picture) | a pin is read a few microseconds too early, and the wrong LCD panel is assumed |
+| [RS485 silent until a restart](#rs485-silent-until-a-restart) | an interrupt between a read and a write switches the bus driver back on; and the task scheduler could lose a task |
 
 ## The dark, shifted picture
 
