@@ -1462,7 +1462,7 @@ def softcharge(image):
         rows = _rows(m, lambda: _key(m, k))
     check("menu: Community Extras -> Pylontech Batteries -> Soft Charge settings (password) opens its page, which says OFF",
           found and _screen(m) == _sym(m, "CE_SoftMenu") & ~1 and rows.get(4) == "Soft charge is OFF"
-          and rows.get(5) == "Target 3.520 V, rest -5 %", rows)
+          and rows.get(5) == "Reduce 3.520 V, rest -5 %", rows)
     rows = _rows(m, lambda: _key(m, "ok"))
     m.eeprom.save()
     with open(m.ee_path, "rb") as f:

@@ -30,7 +30,7 @@ is about the charge itself.
 - **The Community Edition can stop a charge by the highest cell** (*Max cell voltage* of
   Pylontech Protections, since 1.1). That is a hard stop: 0 A for at least 30 minutes.
 - **Soft charge shapes the top of the charge by the highest cell.** It lowers the
-  current in steps when that cell reaches a target (3.520 V), holds the cell there with the
+  current in steps when that cell reaches 3.520 V (*Reduce current at*), holds the cell there with the
   smallest current the inverter can regulate (about 0.3 A) so that the battery's balancer can
   work, then ends the charge and **lets the battery rest** until its SOC has dropped by 5 points.
   The hard stop stays as the limit behind it.
@@ -177,10 +177,13 @@ at a current it can compete with, then stop and leave the cells alone.
 
 ### The charge in four phases
 
+The voltage that steers it is *Reduce current at* (3.520 V by default), called "the reduce
+voltage" below. It is not the voltage the charge ends at: that is 20 mV higher, 3.540 V.
+
 | Phase | Charge current limit | Ends when |
 |---|---|---|
-| **Bulk** | the battery's own | the highest cell reaches the target, 3.520 V |
-| **Taper** | 20 A, 10 A or 5 A | the cell is at the target again: next step down |
+| **Bulk** | the battery's own | the highest cell reaches the reduce voltage, 3.520 V |
+| **Taper** | 20 A, 10 A or 5 A | the cell is at the reduce voltage again: next step down |
 | **Balancing** | the smallest: about 0.3 A flow | one of the ends below |
 | **Rest** | 0 A (discharging is not touched) | the SOC is 5 points lower |
 
@@ -190,15 +193,15 @@ it: such a charge usually ends with "cell full" or "2 hours", not "balanced".
 
 The rules, all on the highest cell:
 
-- **Down.** At the target in two readings in a row, and at least 15 seconds after the last
+- **Down.** At the reduce voltage in two readings in a row, and at least 15 seconds after the last
   change: one level down. A level that would change nothing is skipped: the next level is the
   first one below both the limit in force and the current that is flowing. A battery that allows
   10 A goes to 5 A; a charge of 3 A on a dull day goes straight to the smallest level.
-- **Straight down.** 20 mV over the target: to the smallest level at once.
-- **Up.** At least 45 mV under the target for 10 minutes, and not higher than at the start of
+- **Straight down.** 20 mV over the reduce voltage: to the smallest level at once.
+- **Up.** At least 45 mV under the reduce voltage for 10 minutes, and not higher than at the start of
   those 10 minutes: one level up. The second half matters: after a step down a cell first sags
   and then climbs back by itself (measured: 8 minutes), and that must not bring more current.
-- **The top is left.** 120 mV or more under the target for 5 minutes (a load has taken over):
+- **The top is left.** 120 mV or more under the reduce voltage for 5 minutes (a load has taken over):
   everything starts from the beginning.
 
 Levels only change a current. The inverter stays in its charging state all the time.
@@ -210,13 +213,13 @@ The first of these starts the rest. The Pylontech Details page and register 0x12
 | Shown as | Condition | Meaning |
 |---|---|---|
 | balanced | a minute at the smallest level and the *lowest* cell is at 3.450 V or more | every cell is at the top: nothing left to do |
-| cell full | the highest cell is 20 mV over the target after 15 s at the smallest level | one cell is full and still rising at 0.3 A |
+| cell full | the highest cell is 20 mV over the reduce voltage after 15 s at the smallest level | one cell is full and still rising at 0.3 A |
 | 2 hours | 2 hours since the smallest level was first reached | enough time at the top for one day |
 | battery | the battery sets its limit to 0 A | the BMS calls it full |
 | inverter | the DSPs refuse to charge | Sofar's own "full" |
 | max cell | Max cell voltage tripped | the hard limit was faster |
 
-"battery" and "inverter" count only while the highest cell is within 70 mV of the target. A
+"battery" and "inverter" count only while the highest cell is within 70 mV of the reduce voltage. A
 battery that forbids charging because it is cold, far from full, does not start a rest; charging
 comes back with its limit.
 
@@ -240,7 +243,7 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 | Setting | Default | Range | |
 |---|---|---|---|
 | Soft charge | off | | |
-| Target cell voltage | 3.520 V | 3.450 .. 3.540 V | the voltage the highest cell is held at. While Pylontech Protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
+| Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Pylontech Protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
 | Recharge after | 5 % | 2 .. 20 | SOC points the battery has to drop before it is charged again |
 
 The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.450 V, 2 hours.
@@ -248,7 +251,7 @@ The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.45
 ### What you see
 
 - **Pylontech Details, page 4**: the phase (Bulk, Taper, Balancing, Rest), the limit of Soft
-  charge, what the battery allows, the target, both cell voltages, minutes at the top, or the
+  charge, what the battery allows, the reduce voltage, both cell voltages, minutes at the top, or the
   reason of the rest and the SOC at which charging resumes.
 - **Home screen**: "Soft charge: 10 A" or "Soft charge: balancing" under the state while the current
   is held down; "Charge (full)" / "Standby (full)" with "Recharge at SOC 95%" during a rest.
@@ -270,11 +273,11 @@ The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.45
 
 | Number | Reason |
 |---|---|
-| Target 3.520 V | the battery's own last step is at this voltage, and Victron aims at 3.52 V; above it a full cell gains voltage quickly for almost no charge |
+| Reduce current at 3.520 V | the battery's own last step is at this voltage, and Victron aims at 3.52 V; above it a full cell gains voltage quickly for almost no charge |
 | Levels 20, 10, 5 A | halving steps; with one module the battery's own steps (10 A, 5 A) do the same, with a stack the levels are per stack and act long before the battery's sum does |
 | Smallest level about 0.3 A | measured: every limit from 0.2 A to 2 A makes the DSPs deliver 0.3 A, about 15 W; below that they go to standby. The balancer of a US2000C takes about 0.13 A from a cell (two 51 ohm resistors; from a teardown, not from Pylontech), so 0.3 A is the first current at which it counts |
 | 15 s between steps | measured: a new limit takes 4 to 8 seconds to show in the current |
-| 20 mV over the target | measured peak 8 mV over the target after a step from 10 A; 20 mV leaves 10 mV to the default hard limit |
+| 20 mV over the reduce voltage | measured peak 8 mV over the reduce voltage after a step from 10 A; 20 mV leaves 10 mV to the default hard limit |
 | 3.450 V for "balanced" | at a third of an ampere a cell at 3.45 V is on the steep end of its curve: it is full |
 | 2 hours | the time Victron's own lithium batteries are held at absorption "for cell balancing" |
 | Rest by 5 SOC points | restarting at once would hold the battery at the top all day; a SOC level cannot be used because the BMS's "full" is not always 100 % |

@@ -10,16 +10,16 @@
 
 ### Added
 - **Soft charge** (Community Extras -> Pylontech Batteries -> Soft Charge settings; off by default, battery
-  type PYLON with cell voltages only). The top of a charge follows the highest cell: at the target
+  type PYLON with cell voltages only). The top of a charge follows the highest cell: at *Reduce current at*
   (3.520 V, adjustable) the charge current limit to the DSPs is lowered in steps (the battery's own,
   20, 10, 5 A, then the smallest the DSPs regulate, about 0.3 A), raised a step again when the cell
-  stays 45 mV under the target for 10 minutes without rising, and the charge is ended when the
-  lowest cell has reached 3.450 V, when the highest cell goes 20 mV over the target at the smallest
+  stays 45 mV under that voltage for 10 minutes without rising, and the charge is ended when the
+  lowest cell has reached 3.450 V, when the highest cell goes 20 mV over it (3.540 V) at the smallest
   current, after 2 hours at the top, or when the battery (0 A), the DSPs ("full") or Max cell voltage
   end it. Then the battery rests: charge limit 0 A until the SOC is 5 points (adjustable) under the
   highest SOC seen during the rest; kept in the EEPROM over a restart. It only lowers the limit;
   switched off, the frames to the DSPs are unchanged. New: page 4 of Pylontech Details (phase, limit,
-  target, cells, reason of the rest), home screen texts ("Soft charge: 10 A", "Charge (full)",
+  reduce voltage, cells, reason of the rest), home screen texts ("Soft charge: 10 A", "Charge (full)",
   "Recharge at SOC 95%"), registers 0x127D..0x1281 and bits 0x10 / 0x20 of 0x1278, reason bit 0x80
   (`SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST`) in the replies to Passive commands; a charge command
   during a rest is answered BUSY. EEPROM 0x3E50 (settings) and 0x3E60 (the rest). Described, with

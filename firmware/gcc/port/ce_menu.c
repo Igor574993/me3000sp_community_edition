@@ -968,7 +968,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 *   Soft charge: Balancing
 		 *   Our limit      1.00 A        ("none": the battery's own limit applies)
 		 *   Battery max    25.0 A
-		 *   Cell target   3.520 V
+		 *   Reduce at     3.520 V
 		 *   Cell max      3.512 V
 		 *   Cell min      3.401 V
 		 *   At the top       12 min     / Rest reason  cell full
@@ -985,7 +985,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 				CE_RowNum(2, "Our limit", 1, lim, 2, "A");
 			have = CE_Pyl_Get(PF_351, b);
 			CE_RowNum(3, "Battery max", have, S16(b, 2), 1, "A");
-			CE_RowNum(4, "Cell target", ph != CE_SOFTPHASE_OFF, CE_Soft_Target(), 3, "V");
+			CE_RowNum(4, "Reduce at", ph != CE_SOFTPHASE_OFF, CE_Soft_Target(), 3, "V");
 			have = CE_Pyl_Get(PF_373, b);
 			CE_RowNum(5, "Cell max", have, U16(b, 2), 3, "V");
 			CE_RowNum(6, "Cell min", have, U16(b, 0), 3, "V");
@@ -2956,6 +2956,8 @@ static void CE_SoftEdit_Draw(void)
 	else
 	{
 		CE_Line(3, line, CE_Str(CE_DecW(CE_Str(line, "        "), s_softEditVal, 3, 5), " V"));
+		/* the end of Balancing ("cell full"): 20 mV over this voltage */
+		CE_Line(6, line, CE_Str(CE_DecW(CE_Str(line, "Charge ends  "), (uint16_t)(s_softEditVal + SOFT_OVER_MV), 3, 5), " V"));
 		p = CE_Str(line, "Battery now  ");   /* the highest cell */
 		if (s_protCellSeen && OSTime - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
 			p = CE_Str(CE_DecW(p, U16(b, 2), 3, 5), " V");
@@ -3006,8 +3008,8 @@ static void CE_SoftEdit_Open(uint8_t drop)
 	g_menu[0].ok = CE_SoftEdit_Ok;
 	g_menu[0].down = g_menu[0].up = CE_SoftEdit_UpDown;
 	LCD_Clear();
-	LCD_DrawText(0, 0, drop ? "Recharge after" : "Target cell voltage", 0);
-	LCD_DrawText(0, 1, drop ? "SOC drop that ends a rest" : "Current is reduced here", 0);
+	LCD_DrawText(0, 0, drop ? "Recharge after" : "Reduce current at", 0);
+	LCD_DrawText(0, 1, drop ? "SOC drop that ends a rest" : "Highest cell: less current", 0);
 	LCD_DrawText(0, 4, drop ? "Up, Down: 1 %" : "Up, Down: 0.005 V", 0);
 	LCD_DrawText(0, 5, "OK: save   Back: cancel", 0);
 	if (drop)
@@ -3024,12 +3026,12 @@ static void CE_SoftMenu(void)
 {
 	static const CeItem_t itemsOff[] = {
 		{ "Enable", CE_Soft_Toggle },
-		{ "Target cell voltage", CE_SoftEdit_Target },
+		{ "Reduce current at", CE_SoftEdit_Target },
 		{ "Recharge after", CE_SoftEdit_Drop },
 	};
 	static const CeItem_t itemsOn[] = {
 		{ "Disable", CE_Soft_Toggle },
-		{ "Target cell voltage", CE_SoftEdit_Target },
+		{ "Reduce current at", CE_SoftEdit_Target },
 		{ "Recharge after", CE_SoftEdit_Drop },
 	};
 	char line[PYL_COLS + 1];
@@ -3038,7 +3040,7 @@ static void CE_SoftMenu(void)
 
 	CE_List_Show(CE_SoftMenu, s_softOn ? itemsOn : itemsOff, 3, Menu_Back);
 	CE_Line(4, line, CE_Str(line, s_softOn ? "Soft charge is ON" : "Soft charge is OFF"));
-	p = CE_Str(CE_DecW(CE_Str(line, "Target "), s_softTarget, 3, 5), " V, rest -");
+	p = CE_Str(CE_DecW(CE_Str(line, "Reduce "), s_softTarget, 3, 5), " V, rest -");
 	CE_Line(5, line, CE_Str(CE_Dec(p, s_softDrop, 0), " %"));
 	if (CE_Soft_Target() != s_softTarget)    /* held under the hard limit */
 		CE_Line(6, line, CE_Str(CE_DecW(CE_Str(line, "In use "), CE_Soft_Target(), 3, 5), " V (Max cell)"));

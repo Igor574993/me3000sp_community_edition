@@ -20,7 +20,7 @@ With Soft charge switched on, the top of the charge follows the highest cell:
 - and the battery then **rests**: it is not charged again until its SOC has dropped by 5 points.
 
 The phase is shown on a new fourth page of Pylontech Details and on the home screen ("Soft
-charge: 10 A", "Charge (full)" with "Recharge at SOC 95%"). The target voltage and the 5 points
+charge: 10 A", "Charge (full)" with "Recharge at SOC 95%"). The voltage at which the current is reduced and the 5 points
 can be changed. The battery's own limit, Max cell voltage and Pause all still apply; with Soft
 charge off nothing changes.
 
