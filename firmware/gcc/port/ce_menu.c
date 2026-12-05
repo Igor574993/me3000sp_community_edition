@@ -2906,27 +2906,29 @@ static void CE_Home_DrawProt(void)
 	uint32_t since, left;
 
 	s_resumeText[0] = 0;
-	static uint8_t linkDown;                 /* refreshes in a row without the link to the DSPs */
+	static uint32_t linkDownTick;            /* OSTime when the link to the DSPs was first seen down, 0 = it is up */
 
 	/* The row above reads "Communicate Fail" while the DSPs do not answer. Seen on an inverter:
 	 * that is how it starts after an update in which a DSP did not take its file, and running
-	 * the update once more is the cure. Say so after a few refreshes (measured in the emulator:
-	 * 2 s after "Communicate Fail"). The flag is the one the row above uses; it belongs to the
+	 * the update once more is the cure. Say so only when that has lasted 5 seconds: after every
+	 * start, and longest after an update, the handshake with the DSPs takes a moment, and the hint
+	 * showed up briefly on a healthy inverter. The flag is the one the row above uses; it belongs to the
 	 * handshake at start-up, so a DSP that falls silent later does not bring up either line.
 	 * It comes before the other texts of this row: nothing else matters in that state. */
 	if (!((SYS_FLAGS_NOW.b0.byte >> 5) & 1))   /* b0.dspReady */
 	{
-		if (linkDown < 4)
-			linkDown++;
-		if (linkDown >= 4)
+		if (linkDownTick == 0)
+			linkDownTick = OSTime | 1;
+		if (OSTime - linkDownTick >= 5UL * OS_TICKS_PER_SEC)
 		{
-			CE_LineCentered(1, "Run firmware update again");
+			*CE_Str(line, "Run firmware update again") = 0;
+			CE_LineCentered(1, line);
 			shown = 1;
 			return;
 		}
 	}
 	else
-		linkDown = 0;
+		linkDownTick = 0;
 	if (s_pauseOn)                           /* Pause Battery Current comes first */
 	{
 		CE_LineCentered(1, "PAUSED (Comm.Extras)");   /* 20 characters: the row is shared with the icons */

@@ -552,6 +552,25 @@ def display(image):
     ee, _, _ = base_eeprom(image)
     lim_ee = put(ee, 0x3E10, LIMITS)
 
+    # "Run firmware update again": never during a normal start (the handshake with the DSPs takes a
+    # moment), and with DSPs that do not answer only after 5 seconds of "Communicate Fail"
+    HINT = "Run firmware update again"
+    m = machine(image, lim_ee)
+    seen = 0
+    for _ in range(80):
+        run(m, 0.25)
+        seen += resume_text(m) == HINT
+    check("home screen: no \"%s\" during a normal start (20 s, 4 looks a second)" % HINT, seen == 0, seen)
+    m = machine(image, lim_ee)
+    m.uart[1].on_tx = lambda b: None              # the DSPs stay silent
+    first = None
+    for i in range(160):
+        run(m, 0.25)
+        if first is None and resume_text(m) == HINT:
+            first = (i + 1) * 0.25
+    check("home screen: with silent DSPs \"%s\" comes, and not in the first 5 seconds" % HINT,
+          first is not None and first >= 5.0, first)
+
     # Auto mode, no PV, the house draws from the battery, the lowest cell goes too low: the screen
     # must say so steadily (not flip to "Charge" at 0 W) and show the lowest cell next to the battery
     m = start(image, lim_ee)

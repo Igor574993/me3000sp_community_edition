@@ -93,6 +93,11 @@
   them to the energy manager's next run, up to a minute later; the inverter went on charging or
   discharging by the old window meanwhile. Save now runs it at once, as Sofar's own menu did.
 
+- **"Run firmware update again" no longer flashes up after a start.** The hint under "Communicate
+  Fail" appeared about two seconds after the home screen, which a healthy inverter can need for
+  the handshake with its DSPs, most of all right after an update. It now needs 5 seconds without
+  an answer from the DSPs.
+
 ### For developers
 - **What Sofar's DSP firmware does with the controller's values**: a new page,
   [firmware/docs/dsp.md](firmware/docs/dsp.md), read from a disassembly of the DSP firmware V3.60

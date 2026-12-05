@@ -67,6 +67,9 @@ protections themselves changed, and their settings are kept.
   restart, Reboot Device or a software update, bought, sold, generation and load of today came back
   a few minutes of energy lower (up to about 15 minutes), on RS485 and on the screen. Sofar's
   firmware does the same. They now stay where they were and count on.
+- **"Run firmware update again" no longer shows briefly after a start.** The hint on the home screen
+  now waits until the DSPs have been silent for 5 seconds; before, it could flash up after an update
+  while the DSPs were still starting.
 - **Work Mode Set is the second line of Enter Setting**, right after Battery Parameter (it was the
   11th). The other lines keep their order.
 - **"Success" messages close with OK or Back.** Before, most of them in the settings reacted to

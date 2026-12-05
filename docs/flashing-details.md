@@ -235,7 +235,8 @@ firmware.
 
 After such an update the home screen can show **"Communicate Fail"** where the state should
 be: the controller gets no answer from the DSPs. The update menu can still be reached. (A
-Community Edition from 1.2 on adds the line "Run firmware update again" below it.)
+Community Edition from 1.2 on adds the line "Run firmware update again" below it, once the DSPs
+have been silent for 5 seconds.)
 
 **Just start the update again**, with the same card, and repeat until both DSP lines report
 success. Each run also rewrites the ARM part, which does no harm. Afterwards check in the
