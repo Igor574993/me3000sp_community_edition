@@ -11,11 +11,11 @@ The DSP also gets a small power-flow model so the screens show live numbers.
 The eight "today" energy counters behave like the DSP's own (Sofar V3.60, read from its code): they
 are saved to the DSP's EEPROM only every energy_save_s seconds; the hello (0x10) reads them back from
 there, so what was counted since the last save is lost at every hello; a frame whose day byte differs
-from the stored day clears them; command 0x50 clears them. The save period (15 minutes) is an estimate.
+from the stored day clears them; command 0x50 clears them. The save period is 15 minutes (45001 passes of a 20 ms loop).
 
 "Charging refused" / "discharging refused" (alert register 0x22B bits 6 and 7) follow the master DSP's
-rule (its routine at 0x3E909D): see PowerModel.refusals. The DSP's loop time is not known: the delays
-refuse_set_s / refuse_clear_s are estimates (the bit came about 10 s after a 0 A limit on an inverter).
+rule (its routine at 0x3E909D): see PowerModel.refusals. The delays refuse_set_s / refuse_dis_set_s /
+refuse_clear_s are the DSP's counts of its 20 ms main loop (firmware/docs/dsp.md, Timing).
 The DSP uses its own battery voltage, the SOC and the limits the controller sends, never the BMS's
 voltage or current; it scales the current limits (charge x 253/256, discharge x 247/256).
 """
@@ -62,9 +62,9 @@ class PowerModel:
         self.depth_off = None        # discharge depth off-grid, %
         self.chg_refused = False     # alert bit 6
         self.dis_refused = False     # alert bit 7
-        self.refuse_set_s = 10.0     # estimates: 251 / 21 passes of a loop of unknown period
-        self.refuse_dis_set_s = 100.0  # 2501 passes for a battery with a BMS
-        self.refuse_clear_s = 1.0
+        self.refuse_set_s = 5.0      # 251 passes of the DSP's 20 ms main loop
+        self.refuse_dis_set_s = 50.0   # 2501 passes for a battery with a BMS
+        self.refuse_clear_s = 0.4    # 21 passes
         self.refused_now = False     # the direction it is asked to run is refused: standby
         self._refuse_t = [0.0, 0.0, 0.0, 0.0]
         # energy-manager command from the ARM (g_unk_2007c1e0 and set-points, every realtime poll):
@@ -89,7 +89,7 @@ class PowerModel:
         self.e = [0.0] * 8
         self.e_saved = [0] * 8       # the DSP's EEPROM copy, 0.01 kWh
         self.e_day = None            # day of the month stored with it (None: takes the first one sent)
-        self.energy_save_s = 900.0   # the DSP saves this often (estimate from its code)
+        self.energy_save_s = 900.0   # the DSP saves this often (45001 passes of 20 ms)
         self.e_since_save = 0.0
         self.clock = time.time       # the machine sets this to emulated seconds
         self._last = None

@@ -203,8 +203,10 @@ sent to the DSPs. Over- and under-temperature are recorded for both the "error" 
 - The supervision runs once a second. After 60 passes (about a minute) without a valid answer
   it raises the **BMS communication fault** and reports it to the DSPs.
 - With that fault set, the current limits sent to the DSPs are the *Max Charge (A)* /
-  *Max Discharge (A)* settings, no longer the battery's values. Whether the DSPs still run the
-  battery in that state is their decision and not known from this firmware. In the emulator: a
+  *Max Discharge (A)* settings, no longer the battery's values. The DSPs take the reported fault
+  as their own fault (ID52) and go to the state Fault, so in normal operation the battery is not
+  run (read from the DSP firmware V3.60, not tested; what their EPS state does with it was not
+  read). In the emulator: a
   battery that reported 10 A and then went silent was offered 65 A after 60 seconds.
 - **Community Edition 1.1:** with the fault set, 0 A is sent for charging and discharging
   until the battery answers again (battery types with a BMS). Together with the 0 A the DSPs

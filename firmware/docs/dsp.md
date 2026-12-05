@@ -7,8 +7,8 @@ not have to guess.
 
 **How sure is this.** Everything here was read from a disassembly made with Ghidra and a community
 processor module, not with Texas Instruments' tools, and most of it was not tested on an inverter.
-Where a measurement exists it is said so. Times given in "passes" are counts of the DSP's loop; the
-length of one pass is not known. Addresses are word addresses in the V3.60 images and are given so
+Where a measurement exists it is said so. Times given in "passes" are counts of the DSPs' main loop,
+20 ms each (see [Timing](#timing)). Addresses are word addresses in the V3.60 images and are given so
 that the next reader can find the place again.
 
 The disassembly itself is not in this repository: it is Sofar's code. The next section says how to
@@ -33,6 +33,24 @@ make it.
 
 Useful anchors: in DSPS, the frame from the controller is at RAM `0x8D40` and the reply at `0x8DC0`;
 the command dispatcher is at `0x3ED05E`. In DSPM, the frame from DSPS is at `0x8F80`.
+
+## Timing
+
+Both DSPs run a small real-time kernel (TI's DSP/BIOS by the look of its objects).
+
+- The system tick comes from CPU timer 2 with a period of 60000 clock cycles. The PLL is set to
+  x6 / 2; with a 20 MHz crystal that is a 60 MHz clock and a **1 ms tick**. The crystal is not
+  visible in the code: the 1 ms is the value the numbers fit, and it agrees with the measurement
+  below.
+- DSPM: a periodic function runs every 2 ticks and releases the main loop on every tenth run. So
+  **one pass of DSPM's main loop is 20 ms**. Each pass does one SPI exchange with DSPS and then
+  the slow logic (refusal rules, direction, state machine).
+- DSPS: its main loop waits for the end of that SPI exchange, so it also runs **every 20 ms**. A
+  second periodic function runs every 500 ms (supervision of the link to the controller).
+- The fast protections run in an interrupt at the sampling rate, which was not worked out.
+
+With that: 250 passes = 5 s, 2500 passes = 50 s, 20 passes = 0.4 s, and the 45001 passes between
+two saves of the energy counters = 15 minutes.
 
 ## Who does what
 
@@ -131,12 +149,13 @@ Alert register 0x22B, bits 6 and 7, set by DSPM at `0x3E909D`. V = battery volta
 DSP. The delays are longer or shorter for battery type codes of 0x80 and above; the figures below
 are for the BMS types.
 
-| | Set after about 250 passes (bit 7: 2500) of | Cleared after about 20 passes of |
+| | Set after 5 s (250 passes; bit 7: 50 s, 2500 passes) of | Cleared after 0.4 s (20 passes) of |
 |---|---|---|
 | Bit 6, charging refused | V at or above the over-voltage protection, **or SOC = 100**, or the charge limit is 0 A while charging is asked | V more than 1.5 V under the over-voltage protection **and SOC below 96** and charge limit above 0 A |
 | Bit 7, discharging refused | V at or below the min discharge voltage, or SOC + off-grid depth below 101, or the discharge limit is 0 A while discharging is asked, or fault ID52 | V more than 1.5 V above the min discharge voltage and SOC + off-grid depth above 102 and discharge limit above 0 A |
 
-Measured on an inverter: bit 6 came about 10 seconds after a charge limit of 0 A.
+Measured on an inverter: bit 6 came within 10 seconds after a charge limit of 0 A (the log had a
+line every 5 seconds, and the limit reaches the DSPs in every third frame).
 
 Consequences:
 
@@ -199,13 +218,46 @@ The controller's Passive-mode replies carry bits 4..7 as their status bits
   (the factor was not established: the units of the two values are not known for sure); when it
   does not, a fixed level is used (7351 in the DSP's units, taken to be 73.5 A).
 
+## Fault bits (registers 0x201..0x205)
+
+ID n is bit (n - 1) mod 16 of word (n - 1) / 16. DSPM sets its own bits and DSPS its own; both sets
+appear in the registers. Every place where V3.60 sets a bit was listed, and the bits found are
+exactly the ones Sofar's list names, plus ID6, ID7, ID34 and ID35, which have no name there.
+"Samples" are runs of the fast interrupt, "passes" the 20 ms loop where the routine is part of
+it; for routines whose caller was not followed only the count is given.
+
+| ID | Sofar's name | Set when (V3.60) |
+|---|---|---|
+| 1 | GridOVP | fast: the momentary grid voltage is beyond +-430.0 V for 3 samples, or beyond +-390.0 V for 100 samples. Slow: the stages of parameter table 0x31 ([per country](dsp_country_tables.md)) |
+| 2, 3, 4 | GridUVP, GridOFP, GridUFP | the stages of tables 0x31 and 0x32 |
+| 5 | BatOVP | battery voltage above 60.0 V for 5 samples |
+| 25 | LLCBusOVP | bus voltage above 440.0 V for 5 samples |
+| 26, 66 | SwBusOVP, unrecoverBusOVP | a second bus voltage above its limit (a variable); the fourth time gives the unrecoverable ID66 |
+| 27, 67 | BatOCP, EPS unrecoverBatOCP | battery current above its trip level for 5 counts: while the BMS talks the level follows the discharge current limit, else it is fixed (7351 in the DSP's units). Cleared after 250 counts under 480. The fifth time gives ID67 |
+| 28 | DciOCP | DC part of the grid current above the limit of a parameter table for the time given there |
+| 29, 70 | SwOCPInstant, unrecoverOCPInstant | momentary current beyond its limit for 3 samples; the fifth time gives ID70 |
+| 30 | BuckOCP | momentary current of the battery stage beyond 1450 (DSP units) for 5 samples |
+| 31 | AcRmsOCP | grid current (RMS) more than 200 units above its limit for 10 counts; cleared after 250 counts under the limit |
+| 49, 50, 51 | ConsistentFault_VGrid / FGrid / DCI | set by DSPS: its own measurement and DSPM's disagree |
+| 52 | BatCommunicationFlag | the controller reports that the battery does not talk (its fault bit in the once-a-second frame) |
+| 53 | SpiCommLose | DSPS: no SPI exchange with DSPM for 3000 counts |
+| 54 | SciCommLose | DSPS: no frame from the controller for 60 s (120 runs of the 500 ms function), once the link had worked. Cleared about 6 s after frames return |
+| 57 | OverTempFault_BAT | the temperature DSPM gets as "battery" is 45 C or more, or -15 C or less, for more than 10 counts; cleared after 600 counts inside the range |
+| 58 | OverTempFault_HeatSink | above 85 C for 25 counts; cleared after 250 counts under 77 C |
+| 59 | OverTempFault_Env | above 80 C for 25 counts; cleared after 250 counts under 73 C |
+| 75 | unrecoverEEPROM_W | DSPS: a write to its EEPROM failed (every parameter and settings write checks this) |
+| 76 | unrecoverEEPROM_R | DSPS: a read from its EEPROM failed |
+| 55, 77 | RecoverRelayFail, unrecoverRelayFail | DSPS: relay check failed; conditions not followed |
+| 9..12, 15, 17..19, 21, 22, 65 | hardware faults | set from hardware flags and AD checks; conditions not followed |
+
+Any bit puts DSPM in state Fault (above). The controller logs each new bit as an event.
+
 ## Energy counters
 
 Registers 0x218..0x21B and the handshake carry the same eight 32-bit "today" counters, kept by
 DSPS (order: battery discharge, battery charge, bought, sold, generation, load, two unused).
 
-- They are written to DSPS's EEPROM only every 45001 passes of its main loop (estimated at 15
-  minutes) and on an internal low-voltage condition.
+- They are written to DSPS's EEPROM only every 45001 passes of its main loop (15 minutes) and on an internal low-voltage condition.
 - **The hello command reloads them from the EEPROM.** A controller restart therefore takes them
   back by up to one save period. No command forces a save.
 - A frame whose day byte differs from the stored day clears them, command 0x50 too.
@@ -217,7 +269,7 @@ The controller keeps its own running values because of this: `CE_Energy_Take` in
 
 - Why a charge limit under about 0.2 A ended in Standby in the measurement. By the code only a
   limit that is 0 after the scaling (0.01 A) counts as 0 A.
-- The length of one loop pass in either DSP.
+- The rate of the fast protection interrupt, and the crystal frequency (taken as 20 MHz).
 - Command 0xB6, and the tables marked "not decoded" above.
 
 The emulator's DSP stub (`emulator/emu/dsp.py`) follows this page for the energy counters, the two

@@ -118,8 +118,8 @@ real master DSP does (read from Sofar's DSP firmware V3.60, see
   allowed.
 - The current limits are scaled as in the DSP (charge x 253/256, discharge x 247/256).
 
-The delays are estimates (`refuse_set_s` 10 s, `refuse_dis_set_s` 100 s, `refuse_clear_s` 1 s in
-`emu/dsp.py`): the DSP counts loop passes of unknown length. The voltage and depth rules apply once
+The delays are the DSP's (`refuse_set_s` 5 s, `refuse_dis_set_s` 50 s, `refuse_clear_s` 0.4 s in
+`emu/dsp.py`): it counts passes of its 20 ms main loop. The voltage and depth rules apply once
 the controller has written the battery parameters (parameter 0x3B); a real DSP has them in its
 EEPROM.
 

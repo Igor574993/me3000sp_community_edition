@@ -147,14 +147,14 @@ charge uses them for what they were made for.
   with the reason "battery full" (0x04).
 - **Their rule, read from the DSP firmware (V3.60, disassembled; not tested on an inverter; details
   for developers in [firmware/docs/dsp.md](../firmware/docs/dsp.md)):**
-  charging is refused when, for about 250 passes of their loop in a row, the battery voltage they
+  charging is refused when, for about 5 seconds, the battery voltage they
   measure is at or above the battery's *over-voltage protection* parameter (they limit it to
   50.0 .. 59.2 V), **or the SOC is 100**, or the charge current limit is 0 A while they are
   charging. The SOC is the one the controller sends them, which for a Pylontech battery is the
-  battery's own. The refusal ends when, for about 20 passes, the voltage is 1.5 V under that
+  battery's own. The refusal ends when, for about half a second, the voltage is 1.5 V under that
   parameter **and the SOC is below 96** and the charge current limit is above 0 A.
   So after 100 % the inverter does not charge again until the battery reports 95 % or less. In
-  the measurements the bit came about 10 seconds after the condition.
+  the measurements the bit came within 10 seconds after the condition.
 - They do not look at the battery's charge voltage (0x351) for this, and not at cell voltages,
   which they never get.
 

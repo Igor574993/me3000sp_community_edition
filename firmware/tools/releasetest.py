@@ -1921,7 +1921,7 @@ def softend(image):
     earlier(m, "s_protChgTick", 0x100000)
     run(m, 15)
     check("Max cell voltage (3.550 V) trips before a step could act: 0 A, rest \"max cell\"; the block ends after its 30 "
-          "minutes: still at rest, no restart", got == ((0, 5, 0.0), 1, "Charge (high cell)") and sv(m, "s_protChgBlock") == 0
+          "minutes: still at rest, no restart", got == ((0, 5, 0.0), 1, "Standby (high cell)") and sv(m, "s_protChgBlock") == 0
           and soft(m) == (0, 5, 0.0) and m.zeros == 1 and state_text(m) == "Standby (full)",
           (got, sv(m, "s_protChgBlock"), soft(m), m.zeros, state_text(m)))
     ok = soft_wake(m)

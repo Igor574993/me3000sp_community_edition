@@ -116,6 +116,15 @@
   frequency stages with times, all 130 codes): [firmware/docs/dsp_country_tables.md](firmware/docs/dsp_country_tables.md).
   The DSP page also has the link commands 0x40 and 0x70..0x84, the parameter tables, and the floor
   under the charge current set-point that explains why limits of 2 A and less all give 0.3 A.
+- **Times and faults of the DSPs**: one pass of their main loops is 20 ms (from their timer set-up),
+  so the refusal delays are 5 s / 50 s / 0.4 s and the energy counters are saved every 15 minutes;
+  the emulator uses these values. The DSP page has a table of the fault bits of registers
+  0x201..0x205 with what sets each (levels and counts) for the faults that were followed.
+- More names in the source: the link requests `ILink_SetReactiveMode`, `ILink_SetReactivePower`,
+  `likely_ILink_SetPowerFactor`, and the Sofar function handlers whose purpose the code shows
+  (`Sofar_Fn30_ClearAll`, `Sofar_Fn33_ClearProduction`, `Sofar_Fn34_ClearEvents`,
+  `Sofar_Fn21_WriteSerial`, `Sofar_Fn51_SetEnergyHistory`, `Sofar_Fn62_BatModules`, ...). The
+  Modbus page says what each of these functions does.
 - **The emulator's DSPs keep their energy counters the way the real ones do** (`emulator/emu/dsp.py`):
   eight "today" counters in the order of the controller's record, saved every `energy_save_s`
   seconds, read back at the hello, cleared when the day in the frames changes and by command 0x50.

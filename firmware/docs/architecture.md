@@ -48,7 +48,7 @@ Each task increments its own counter in `g_taskAlive` (`0x10001668`..`0x10001674
 | UART | Use | Evidence |
 |---|---|---|
 | UART0 | second Modbus port (PC link, *likely* the logger stick), 9600 8N1 | `Task10_Uart0` |
-| UART1 | internal link to the DSPs, 9600 8N1, `55 AA` frames | `InternalLink_SendFrame`, `ILink_Exchange` |
+| UART1 | internal link to the DSPs, 9600 8N1, `55 AA` frames; what the DSPs do with each command and value: [dsp.md](dsp.md) | `InternalLink_SendFrame`, `ILink_Exchange` |
 | UART2 | battery RS485: 115200 for battery type 1 (Pylontech), otherwise 9600; drives P2.4 | `Uart2_Setup`, set up by Task06, used by Task09 |
 | UART3 | **RS485 Modbus slave**, or the external meter; settings from EEPROM, drives P2.13 | `Task07_Rs485` -> `Rs485_RxFrame` -> `Rs485_HandleFrame` -> `Modbus_SlaveDispatch` |
 
