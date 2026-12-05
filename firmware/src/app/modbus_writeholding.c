@@ -35,7 +35,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 	case 0x1042:
 		if (val == 0x55 || val == 0x66) {
 			t = (uint8_t)val;
-			ILink_Req80Locked((uint8_t *)&t);
+			ILink_SetRemoteSwitchLocked((uint8_t *)&t);
 		} else {
 			r = 3;
 		}

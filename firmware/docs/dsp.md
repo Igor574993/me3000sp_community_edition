@@ -54,9 +54,15 @@ every frame is the day of the month; see the energy counters below.
 |---|---|
 | 0x10 hello | reloads the energy counters from its EEPROM, answers with versions and those counters |
 | 0x20 exchange | takes the controller's values (table below), answers with the 0x200.. register block |
+| 0x40 | copies the default parameter tables of the set country from its flash into tables 0x30..0x38 ([values](dsp_country_tables.md)) |
 | 0x50 | clears the eight "today" energy counters |
-| 0x06 / 0x60 + id 0x30..0x3B | writes / reads a parameter table (0x3B: the battery parameters) |
-| 0x70, 0x80..0x84, 0xB2, 0xB6 | single settings and service values (not followed in detail) |
+| 0x06 / 0x60 + id 0x30..0x3B | writes / reads a parameter table (below) |
+| 0x70 | answers with four version bytes and the text `V360` |
+| 0x80 | sets word 2 of table 0x34, the remote switch: 0x55 run, 0x66 stop |
+| 0x81 | sets word 1 of table 0x34, the active power limit in percent |
+| 0x82, 0x83, 0x84 | set words 1, 2 and 0 of table 0x36 (taken to be the reactive power settings; their use was not traced). As read, 0x84 saves its word to the EEPROM place of word 2, so it would not survive a DSP restart |
+| 0xB2 + sub-command | writes values straight into DSPS's variables: 0 the power commands, offset and flags of the exchange, 3 two words, 4 a calibration block, 6 two battery parameters (service and test use) |
+| 0xB6 | not followed |
 | 0x90 | software update of a DSP |
 
 ## What happens to each value of the once-a-second frame
@@ -77,11 +83,32 @@ sets.
 | Flags: forced charge, discharge blocked, command mode | decide the direction (alert bits 4 and 5 below) |
 | Controller fault "battery does not talk" | becomes fault ID52 in DSPS's fault words; any fault puts DSPM in state Fault |
 | "BMS talks" flag | DSPM waits for it before its first start (BMS battery types); selects the over-current rule |
+| Two percentages from the logic interface (`g_logicIfImportPct`, `g_logicIfExportPct`) | power caps in percent of the rated power, approached in steps. The first caps the charge power (traced); the second is the same kind of cap, taken to be for discharging |
 | EPS mode, EPS changeover time, CT calibration, meter power, logic interface state | passed on (not followed in detail) |
 | Day of the month (frame byte 4) | a day other than the stored one clears the energy counters |
 
 The DSPs never get cell voltages. Of what a battery reports, they use the SOC, the two current
 limits and the two voltage limits; for voltage and current they use their own measurements.
+
+## Parameter tables
+
+Read and written with commands 0x60 / 0x06 and an id; Modbus registers 0x1000.. map to them
+(`src/app/modbus_fn04.c`). DSPS keeps them in its EEPROM and passes them on to DSPM.
+
+| Id | Words | Content |
+|---|---|---|
+| 0x30 | 12 | connection: waiting times, voltage and frequency window |
+| 0x31 | 10 | voltage protection: four stages with times, and the 10-minute level |
+| 0x32 | 9 | frequency protection: four stages with times |
+| 0x33 | 6 | not decoded |
+| 0x34 | 12 | word 0 enable bits (bit 0 power limit, bit 1 remote switch), word 1 active power limit in percent, word 2 remote switch (0x55 / 0x66); the rest not decoded |
+| 0x35 | 16 | over-frequency derating (word 1 start frequency, word 2 slope); the rest not decoded |
+| 0x36, 0x37 | 25, 27 | not decoded (reactive power and ride-through settings by the look of the values) |
+| 0x38 | 4 | not decoded |
+| 0x39, 0x3A | | no country defaults; 0x39's first word is the controller's `g_dspParam39` |
+| 0x3B | 19 | battery parameters (next section) |
+
+The defaults of 0x30..0x32 for all 130 country codes: [dsp_country_tables.md](dsp_country_tables.md).
 
 ## Battery parameter table (parameter 0x3B)
 
@@ -116,6 +143,26 @@ Consequences:
   Charge or Discharge for Standby. That is why a limit of 0 A ends in Standby with a relay click
   and not in "Charge at 0 W".
 
+## The smallest charge current
+
+The charge current set-point is built at `0x3E8D7A` and used at `0x3E8B37`:
+
+1. the smaller of the (scaled) charge current limit and the charge power cap divided by the battery
+   voltage;
+2. in the Charge state, **not less than a floor**. The floor has a fixed part and a part that grows
+   with 6.5 times the battery voltage minus a second voltage (taken to be the DC bus) minus 10 V,
+   limited to ten times the fixed part. In the units of the set-point the fixed part is what a
+   current limit of 0.65 A gives, the largest floor what 6.5 A gives.
+
+This is why small limits are not followed. Measured on an inverter: every limit from 0.2 A to 2 A
+gave the same 0.3 A at the battery, and 5 A gave 5 A. Where the floor sits in normal operation,
+and how the set-point relates to the current at the battery at such small values, was not
+established; the measurement says the floor acts on limits of 2 A and below.
+
+In Auto mode the direction comes from the same place (`0x3E8E4C`): the DSP adds up the difference
+between the grid power and the power offset and changes between Charge, Standby and Discharge when
+the sum passes a threshold; differences under 50 W are ignored in Standby.
+
 ## The other bits of register 0x22B
 
 The register is the low byte of DSPM's alert word, plus bit 8 from DSPS.
@@ -125,7 +172,7 @@ The register is the low byte of DSPM's alert word, plus bit 8 from DSPS.
 | 0 | ID81 OverTempAlarmLoadShedding | a temperature is above its derating threshold; the power limit is lowered in proportion, not below a quarter of the rated power |
 | 1 | ID82 OverFreqAlarmLoadShedding | the grid frequency is above the country's derating start; the power is lowered in proportion |
 | 2 | ID83 derated by remote control | not set anywhere in DSPM V3.60 |
-| 3 | ID84 shut down by remote control | a stop value in one of the parameter tables while its enable bit is set (taken to be the logic interface; not followed further) |
+| 3 | ID84 shut down by remote control | the remote switch (table 0x34 word 2, link command 0x80, Modbus register 0x1042) is 0x66 while bit 1 of word 0 is set |
 | 4 | | charging is asked and allowed |
 | 5 | | discharging is asked and allowed |
 | 6 | | charging refused (above) |
@@ -165,11 +212,10 @@ The controller keeps its own running values because of this: `CE_Energy_Take` in
 
 ## Not found
 
-- The smallest charge current (0.3 A was measured) and why a limit under about 0.2 A ends in
-  Standby. The set-point is built at `0x3E8D7A` (charge) and `0x3E8DD8` (discharge); no floor was
-  seen there.
+- Why a charge limit under about 0.2 A ended in Standby in the measurement. By the code only a
+  limit that is 0 after the scaling (0.01 A) counts as 0 A.
 - The length of one loop pass in either DSP.
-- The meaning of commands 0x70, 0x80..0x84, 0xB2 and 0xB6 on the DSP side.
+- Command 0xB6, and the tables marked "not decoded" above.
 
 The emulator's DSP stub (`emulator/emu/dsp.py`) follows this page for the energy counters, the two
 refusal rules, the direction bits and the scaling of the current limits.

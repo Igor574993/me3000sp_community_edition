@@ -196,21 +196,25 @@ uint8_t name(void) \
 	return cnt; \
 }
 
-/* 0x1A650 - command 0x81, 2 data bytes */
-ILINK_REQ(ILink_Req81, 0x81, 0x81, 2, g_ilinkReq81Errs)
-/* 0x3CB34 - command 0x84, but the answer is checked for 0x83 (as found) */
+/* 0x1A650 - command 0x81, 2 data bytes: word 1 of DSP parameter table 0x34, the active power limit in
+ * percent of the rated power (used by the DSPs when bit 0 of word 0 is set; docs/dsp.md) */
+ILINK_REQ(ILink_SetPowerLimitPct, 0x81, 0x81, 2, g_ilinkReq81Errs)
+/* 0x3CB34 - command 0x84, but the answer is checked for 0x83 (as found): word 0 of DSP parameter table
+ * 0x36 (docs/dsp.md) */
 ILINK_REQ(ILink_Req84, 0x84, 0x83, 2, g_ilinkReq84Errs)
-/* 0x3CD74 - command 0x82 */
+/* 0x3CD74 - command 0x82: word 1 of DSP parameter table 0x36 */
 ILINK_REQ(ILink_Req82, 0x82, 0x82, 2, g_ilinkReq82Errs)
-/* 0x3CFB4 - command 0x83 */
+/* 0x3CFB4 - command 0x83: word 2 of DSP parameter table 0x36 */
 ILINK_REQ(ILink_Req83, 0x83, 0x83, 2, g_ilinkReq83Errs)
-/* 0x42864 - command 0x80, 1 data byte */
-ILINK_REQ(ILink_Req80, 0x80, 0x80, 1, g_ilinkReq80Errs)
+/* 0x42864 - command 0x80, 1 data byte: word 2 of DSP parameter table 0x34, the remote switch: 0x55 run,
+ * 0x66 stop (acted on when bit 1 of word 0 is set; alert bit 3 of register 0x22B) */
+ILINK_REQ(ILink_SetRemoteSwitch, 0x80, 0x80, 1, g_ilinkReq80Errs)
 
 /* 0x1C680 - command 0x50, no data: the DSPs clear their eight "today" energy counters (docs/dsp.md) */
 ILINK_REQ0(ILink_ClearEnergy, 0x50, 0x50, g_ilinkReq50Errs)
-/* 0x42B08 - command 0x40, no data */
-ILINK_REQ0(ILink_Req40, 0x40, 0x40, g_ilinkReq40Errs)
+/* 0x42B08 - command 0x40, no data: the DSPs copy the default parameter tables of the set country from
+ * their flash (docs/dsp_country_tables.md) */
+ILINK_REQ0(ILink_CountryDefaults, 0x40, 0x40, g_ilinkReq40Errs)
 
 /* 0x40F9C - read DSP parameter id (command 0x60): 64 data bytes for 0x36/0x37/0x3A/0x3B, else
  * 32 (0x39: 2 bytes, also kept in g_dspParam39) into dst; error counting as above */

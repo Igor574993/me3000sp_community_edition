@@ -148,9 +148,9 @@ uint8_t Sofar_Fn01_Handler(uint8_t *req)
 	if (req[3] == 0x42) {
 		if (req[4] != 0)
 			return 0;
-		ILink_Req80Locked(req + 5);
+		ILink_SetRemoteSwitchLocked(req + 5);
 	} else if (req[3] == 0x41) {
-		ILink_Req81Locked(req + 4);
+		ILink_SetPowerLimitPctLocked(req + 4);
 	} else if (req[3] == 0x61) {
 		ILink_Req82Locked(req + 4);
 	} else if (req[3] == 0x62) {

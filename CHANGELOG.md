@@ -108,8 +108,14 @@
   parameters the controller writes. Four release checks expected the old behaviour and now expect
   "Standby (full)" / "Standby (high cell)".
 - Names settled by the DSP code: `g_dspEnergyAtHello` (was `maybe_g_energyPending`),
-  `BatParams_FromDsp` (was `maybe_BatType_FromDsp`), `ILink_ClearEnergy` (was `ILink_Req50`). The
-  image is unchanged by this.
+  `BatParams_FromDsp` (was `maybe_BatType_FromDsp`), `ILink_ClearEnergy` (was `ILink_Req50`),
+  `ILink_CountryDefaults` (`ILink_Req40`), `ILink_SetRemoteSwitch` (`ILink_Req80`),
+  `ILink_SetPowerLimitPct` (`ILink_Req81`), `g_logicIfImportPct` / `g_logicIfExportPct` (were
+  `likely_...`). The image is unchanged by this.
+- **Grid limits per country code** as the DSP firmware holds them (connection window, voltage and
+  frequency stages with times, all 130 codes): [firmware/docs/dsp_country_tables.md](firmware/docs/dsp_country_tables.md).
+  The DSP page also has the link commands 0x40 and 0x70..0x84, the parameter tables, and the floor
+  under the charge current set-point that explains why limits of 2 A and less all give 0.3 A.
 - **The emulator's DSPs keep their energy counters the way the real ones do** (`emulator/emu/dsp.py`):
   eight "today" counters in the order of the controller's record, saved every `energy_save_s`
   seconds, read back at the hello, cleared when the day in the frames changes and by command 0x50.

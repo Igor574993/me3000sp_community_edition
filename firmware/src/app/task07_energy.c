@@ -64,8 +64,8 @@ void Task07_Rs485(void *pdata)
 				LogicIf_Update();
 		} else {
 			g_logicIfState = 0x55;
-			likely_g_logicIfExportPct = 100;
-			likely_g_logicIfImportPct = 100;
+			g_logicIfExportPct = 100;
+			g_logicIfImportPct = 100;
 		}
 	}
 }

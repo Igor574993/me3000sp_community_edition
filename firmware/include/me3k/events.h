@@ -295,9 +295,9 @@ extern uint8_t g_logicIfState;   /* 0x2007C067 */
 /* uint8_t Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */
 extern uint8_t g_logicIf;   /* 0x2007C068 */
 /* logic interface (DRM) power limit 1 in % (100 = none), sent to the DSP */
-extern uint8_t likely_g_logicIfExportPct;   /* 0x2007C069 */
+extern uint8_t g_logicIfExportPct;   /* 0x2007C069 */
 /* logic interface (DRM) power limit 2 in % (100 = none), sent to the DSP */
-extern uint8_t likely_g_logicIfImportPct;   /* 0x2007C06A */
+extern uint8_t g_logicIfImportPct;   /* 0x2007C06A */
 extern uint16_t g_alertsLogged;   /* 0x2007C168 g_invStatus.alerts at the last event scan (EventLog_CheckChange) */
 extern uint16_t g_armFaultsLogged;   /* 0x2007C16A g_invStatus.armFaults at the last event scan */
 /* auto test CSV line length (g_csvLine) */

@@ -335,7 +335,10 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
 - **How long Balancing is worth it** for a battery that is far out of balance. At 0.13 A the balancer
   moves 1 % of a module in about 4 hours; a daily Balancing of up to 2 hours gets there in small
   steps. A module with a failing cell will not be repaired by it.
-- **Between 5 A and 0.3 A** there is no level. Limits of 2 A and 1 A both give 0.3 A.
+- **Between 5 A and 0.3 A** there is no level. Limits of 2 A and 1 A both give 0.3 A. The cause is in
+  the DSP firmware: it does not let its charge current set-point fall below a floor
+  ([firmware/docs/dsp.md](../firmware/docs/dsp.md)). Whether a limit of 3 A or 4 A is followed has
+  not been measured.
 
 ## What was measured
 

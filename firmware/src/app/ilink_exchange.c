@@ -129,8 +129,8 @@ uint8_t ILink_Exchange(void)
 	g_ilinkTx[5] = 0x20;
 	n = 6;
 	g_ilinkTx[n++] = 100;
-	g_ilinkTx[n++] = likely_g_logicIfImportPct;
-	g_ilinkTx[n++] = likely_g_logicIfExportPct;
+	g_ilinkTx[n++] = g_logicIfImportPct;
+	g_ilinkTx[n++] = g_logicIfExportPct;
 	g_ilinkTx[n++] = g_bms.voltage >> 8;
 	g_ilinkTx[n++] = g_bms.voltage;
 	g_ilinkTx[n++] = g_bms.current >> 8;

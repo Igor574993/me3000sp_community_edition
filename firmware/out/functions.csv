@@ -156,7 +156,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0001a4b8,ADC_Init,80,0x0001a4b8,0x0001a507,true
 0x0001a528,ADC_IntConfig,92,0x0001a528,0x0001a583,true
 0x0001a5a0,likely_BatCan_SendBurst,168,0x0001a5a0,0x0001a647,true
-0x0001a650,ILink_Req81,542,0x0001a650,0x0001a86d,true
+0x0001a650,ILink_SetPowerLimitPct,542,0x0001a650,0x0001a86d,true
 0x0001a890,Adc_Setup,120,0x0001a890,0x0001a907,true
 0x0001a910,Adc_Read,160,0x0001a910,0x0001a9af,true
 0x0001a9b8,DecStrToInt,44,0x0001a9b8,0x0001a9e3,true
@@ -978,11 +978,11 @@ entry,name,size,body_min,body_max,decompiled
 0x000427d4,likely_Energy_ShiftYears,32,0x000427d4,0x000427f3,true
 0x000427f8,Fc38Block_Default,80,0x000427f8,0x00042847,true
 0x00042850,FUN_00042850,14,0x00042850,0x0004285d,true
-0x00042864,ILink_Req80,542,0x00042864,0x00042a81,true
+0x00042864,ILink_SetRemoteSwitch,542,0x00042864,0x00042a81,true
 0x00042aa4,Uart2_FlushRx,10,0x00042aa4,0x00042aad,true
 0x00042ab4,FUN_00042ab4,10,0x00042ab4,0x00042abd,true
 0x00042ac4,LinkWatchdog_Check,58,0x00042ac4,0x00042afd,true
-0x00042b08,ILink_Req40,520,0x00042b08,0x00042d0f,true
+0x00042b08,ILink_CountryDefaults,520,0x00042b08,0x00042d0f,true
 0x00042d30,__not_perfect_bin_Rtc_ReadClockChecked,172,0x00042d30,0x00042ddb,true
 0x00042de8,Rtc_SyncEvery3,42,0x00042de8,0x00042e11,true
 0x00042e1c,Rtc_ReadRegs,88,0x00042e1c,0x00042e73,true

@@ -80,7 +80,7 @@
 0x1A4B8 ADC_Init code
 0x1A528 ADC_IntConfig code
 0x1A5A0 BatCan_SendBurst code   # CAN2 frames id {a,i,b,FF..} i=0..16, retries for 0x705
-0x1A650 ILink_Req81 code   # DSP link request cmd 0x81 (2 data bytes), ack 0x55
+0x1A650 ILink_SetPowerLimitPct code   # DSP link request cmd 0x81 (2 data bytes), ack 0x55
 0x1A890 Adc_Setup code   # channels 0-3,5 burst
 0x1A910 Adc_Read code   # mV into g_adcMv[5]
 0x1A9B8 DecStrToInt code   # decimal digits, skips '.' and ' '
@@ -282,7 +282,7 @@
 0x232A8 Event_Log code
 0x23324 EventLog_CheckChange code
 0x234FC Uart0_RxFrame code
-0x236FC ILink_Req81Locked code
+0x236FC ILink_SetPowerLimitPctLocked code
 0x237B8 ILink_ClearEnergyLocked code
 0x23870 Energy_SaveAll code
 0x23A60 MbInfoRegs_Clear code   # keeps regs 0x218..0x21B
@@ -293,8 +293,8 @@
 0x23D7C BatParams_FromDsp code   # BatParams_FromDsp
 0x23E48 ILink_ReadParam3ALocked code   # ILink_ReadParam(0x3A) under the internal-link mutex
 0x23F08 DspParam39_Read code   # -> g_dspParam39
-0x23F50 ILink_Req80Locked code   # ILink_Req80 under the internal-link mutex
-0x2400C ILink_Req40Locked code
+0x23F50 ILink_SetRemoteSwitchLocked code   # ILink_SetRemoteSwitch under the internal-link mutex
+0x2400C ILink_CountryDefaultsLocked code
 0x240C4 DspParam_Write code   # (id, buf): write a parameter block to the DSP over the internal link (0 = ok)
 0x24184 ILink_WriteParam3ALocked code
 0x24244 ILink_SendFrameLocked code
@@ -701,11 +701,11 @@
 0x427D4 Energy_ShiftYears code
 0x427F8 Fc38Block_Default code
 0x42850 SofarFc36Value_Default code   # EEPROM 0x27 = 2
-0x42864 ILink_Req80 code   # 1 data byte
+0x42864 ILink_SetRemoteSwitch code   # 1 data byte
 0x42AA4 Uart2_FlushRx code   # zeroes g_uart2Ring.rxHead/rxTail (was Pylon_ResetRx)
 0x42AB4 Uart1_FlushRx code   # drop everything received on UART1 (clone of Uart2_FlushRx)
 0x42AC4 LinkWatchdog_Check code   # Sofar's link watchdog: 60 s without a frame to the DSPs (Uart1_Send resets it) -> jump to the boot loader
-0x42B08 ILink_Req40 code   # no data
+0x42B08 ILink_CountryDefaults code   # no data
 0x42D30 Rtc_ReadClockChecked code
 0x42DE8 Rtc_SyncEvery3 code
 0x42E1C Rtc_ReadRegs code   # I2C 0xD0/0xD1
@@ -1951,8 +1951,8 @@
 0x2007C067 g_logicIfState data   # logic interface input state 0x55 / 0x66 (sent to the DSP)
 0x2007C1B6 g_pin29HighCnt data
 0x2007C1B7 g_pin29LowCnt data
-0x2007C069 likely_g_logicIfExportPct data   # logic interface (DRM) power limit 1 in % (100 = none), sent to the DSP
-0x2007C06A likely_g_logicIfImportPct data   # logic interface (DRM) power limit 2 in % (100 = none), sent to the DSP
+0x2007C069 g_logicIfExportPct data   # logic interface (DRM) power limit 1 in % (100 = none), sent to the DSP
+0x2007C06A g_logicIfImportPct data   # logic interface (DRM) power limit 2 in % (100 = none), sent to the DSP
 0x10005474 g_batUpgState data   # BMS firmware updater state block
 0x10005CD8 g_bmsFileInfo data   # FILINFO of the BMS update file
 0x2007C364 g_bmsFileSize data   # BMS update file size

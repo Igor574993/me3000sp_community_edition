@@ -118,7 +118,7 @@ uint8_t Sofar_Fn33_Handler(uint8_t *req, uint8_t *resp);
 uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp);
 /* command: set g_sysFlags.b1 bit 3 and g_stateFlags bit 6, echo */
 uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp);
-/* command ILink_Req40Locked, echo on success */
+/* command ILink_CountryDefaultsLocked, echo on success */
 uint8_t Sofar_Fn32_Handler(uint8_t *req, uint8_t *resp);
 
 /* ---- src/app/modbus_sofar_fn2.c ---- */

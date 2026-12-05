@@ -165,14 +165,14 @@ uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp)
 }
 
 
-/* 0x35EC8 - command ILink_Req40Locked, echo on success */
+/* 0x35EC8 - command ILink_CountryDefaultsLocked, echo on success */
 uint8_t Sofar_Fn32_Handler(uint8_t *req, uint8_t *resp)
 {
 	int r;
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	r = ILink_Req40Locked();
+	r = ILink_CountryDefaultsLocked();
 	if (r)
 		return 0;
 	n = 8;

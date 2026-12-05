@@ -50,7 +50,7 @@ uint8_t name params \
 LINK_LOCKED(ILink_Req84Locked, (uint8_t *x), ILink_Req84(x))
 
 /* 0x236FC */
-LINK_LOCKED(ILink_Req81Locked, (uint8_t *x), ILink_Req81(x))
+LINK_LOCKED(ILink_SetPowerLimitPctLocked, (uint8_t *x), ILink_SetPowerLimitPct(x))
 /* 0x237B8 */
 LINK_LOCKED(ILink_ClearEnergyLocked, (void), ILink_ClearEnergy())
 /* 0x23B44 */
@@ -62,9 +62,9 @@ LINK_LOCKED_D(DspParam_Read, (uint8_t id, uint8_t *buf), ILink_ReadParam(id, buf
 /* 0x23E48 - read DSP parameter 0x3A */
 LINK_LOCKED_D(ILink_ReadParam3ALocked, (uint8_t *buf), ILink_ReadParam(0x3A, buf), 15)
 /* 0x23F50 */
-LINK_LOCKED_D(ILink_Req80Locked, (uint8_t *x), ILink_Req80(x), 15)
+LINK_LOCKED_D(ILink_SetRemoteSwitchLocked, (uint8_t *x), ILink_SetRemoteSwitch(x), 15)
 /* 0x2400C */
-LINK_LOCKED(ILink_Req40Locked, (void), ILink_Req40())
+LINK_LOCKED(ILink_CountryDefaultsLocked, (void), ILink_CountryDefaults())
 /* 0x240C4 - write DSP parameter block id from buf */
 LINK_LOCKED_D(DspParam_Write, (uint8_t id, uint8_t *buf), ILink_WriteParam(id, buf), 15)
 /* 0x24184 - write DSP parameter 0x3A */
