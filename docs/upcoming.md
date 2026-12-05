@@ -96,6 +96,11 @@ protections themselves changed, and their settings are kept.
 
 ## Smaller changes
 
+- **No short force charge after a restart** (Pylontech). Right after a start Sofar's firmware could
+  take the battery for empty because it had not reported yet, charge it from the grid and block
+  discharging for up to a minute, and answer every Passive-mode command with BUSY meanwhile. It now
+  waits for the battery's values (at most 2 minutes). A battery that is really low is still
+  charged as before.
 - **The "today" energy figures no longer drop when the controller restarts.** After the nightly
   restart, Reboot Device or a software update, bought, sold, generation and load of today came back
   a few minutes of energy lower (up to about 15 minutes), on RS485 and on the screen. Sofar's

@@ -90,6 +90,19 @@
   `rs485`, `cells`, `battery`).
 
 ### Fixed
+- **No force charge right after a start (battery type PYLON).** Sofar's rule "charge with 500 W and
+  block discharging when the battery is under 46.6 V or at SOC 15 % or less" (`EnergyMode_0`) ran in
+  the first seconds after a start with SOC 0 and 0 V, before the battery and the DSPs had reported,
+  and held force charge until its next pass, up to a minute later. Seen on inverters as a short force
+  charge after a restart, and in Passive mode as BUSY (0x0103) to every command meanwhile. The same
+  pass applied the on-grid Discharge Depth to that SOC of 0 and blocked discharging (Passive
+  discharge commands BUSY). Both rules now wait until the DSPs have reported a battery voltage and
+  the battery its SOC (an SOC other than 0, or a CAN frame 0x355; without an SOC a voltage under
+  46.6 V still counts), for at most the first 2 minutes after a start; after that they run as in
+  the original: `CE_PylValuesIn`. Other battery types unchanged. Release test group `restart`: a
+  start in Passive with the battery silent for 30 s (fails on 1.4: BUSY from 10 to 40 s), a battery
+  that stays silent (force charge after 2 minutes, as before), and a battery at 10 % that still
+  gets force charge.
 - **The "today" energy counters no longer go back when the controller restarts** (registers
   0x218..0x21B and the other "today" values, the Energy Statistic page, the sums made at midnight).
   The counters are the DSPs' own. The DSP saves them to its EEPROM only now and then (about every

@@ -103,6 +103,14 @@ Independent of the Discharge Depth, with fixed numbers in the code:
 Between the two lines the state stays as it was (hysteresis). For the 15 cells of a US2000 /
 US3000 / US5000, 46.6 V is 3.11 V per cell and 49.6 V is 3.31 V per cell.
 
+The rule runs in the energy manager, about once a minute. In Sofar's firmware it also ran in the
+first seconds after a start, before the battery and the DSPs had reported: with SOC 0 and 0 V it
+started this charge for up to a minute, and in Passive mode every command was answered BUSY
+meanwhile. The Discharge Depth was applied to that SOC of 0 in the same way and blocked
+discharging. **After 1.4, in the source:** for battery type PYLON both rules wait until the DSPs
+have reported a battery voltage and the battery its SOC (a voltage under 46.6 V alone still
+counts), at most for the first 2 minutes after a start. Other battery types are unchanged.
+
 This floor is what matters when the Discharge Depth is set above 85 %, which the menu does not
 allow for Pylontech (maximum 80 %), or when the SOC drops while the battery is idle.
 

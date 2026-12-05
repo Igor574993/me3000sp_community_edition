@@ -659,6 +659,29 @@ static char *CE_Str(char *p, const char *s)
 	return p;
 }
 
+/* Sofar's energy manager (EnergyMode_0, also the first step of Passive, Timing and the other modes)
+ * charges a PYLON battery from the grid ("force charge") and blocks discharging when its voltage
+ * is under 46.6 V or its SOC 15 % or less. After a start both values read 0 until the DSPs and the
+ * battery have reported, and the rule switched force charge on for up to a minute (its next pass):
+ * seen on inverters after a restart, and every Passive command was answered BUSY meanwhile.
+ * 1 = the values are in and the rule may run: the DSPs have reported a battery voltage, and the
+ * battery its SOC (an SOC other than 0 seen since the start, or a CAN frame 0x355, whose 0 is a
+ * real 0). Without an SOC a voltage under the rule's 46.6 V still counts: an empty battery that
+ * does not report its SOC is still charged. After CE_PYL_VALUES_WAIT the rules run in any case, as
+ * in the original: this only covers the start. Only for battery type PYLON (the callers' branches). */
+#define CE_PYL_VALUES_WAIT (120UL * OS_TICKS_PER_SEC)
+int CE_PylValuesIn(void)
+{
+	static uint8_t socSeen;
+	uint8_t b[8];
+
+	if (g_invStatus.soc != 0 || CE_Pyl_Get(PF_355, b))
+		socSeen = 1;
+	if (OSTime >= CE_PYL_VALUES_WAIT)
+		return 1;
+	return g_invStatus.battV != 0 && (socSeen || g_invStatus.battV < 466);
+}
+
 /* signed decimal with dec digits after the point (v is in units of 10^-dec) */
 static char *CE_Dec(char *p, int32_t v, uint8_t dec)
 {

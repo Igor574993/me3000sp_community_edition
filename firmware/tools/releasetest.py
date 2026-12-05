@@ -1028,6 +1028,45 @@ def restart(image):
     check("daily restart: none when the inverter leaves Wait after the records were saved",
           ok and took is None and drs(m) == 0 and done(m) == 0, (ok, took, drs(m), done(m)))
 
+    # A start before the battery has reported: Sofar's rule "force charge at SOC <= 15 % or under 46.6 V" read SOC 0
+    # and 0 V, switched force charge on until its next pass (up to a minute), and every Passive command was BUSY.
+    def fc(m):
+        return (m.mem.read8(m.syms.addr("g_sysFlags") + 2) >> 5) & 1        # g_sysFlags.b2.forcedCharge
+    ee0, m0, _ = base_eeprom(image)
+    pas = put(ee0, 0x3E, bytes([3]))                                       # work mode Passive, stored
+    table = m0.dsp.params[0x3B]     # the DSPs' battery table as the set-up wrote it (PYLON): the stub starts with an
+                                    # empty one, which would make the battery type 0 until the battery talks
+    m = machine(image, pas)
+    m.dsp.params[0x3B] = table
+    m.battery.online = False                                               # the battery has not checked in yet
+    busy, flag = [], 0
+    for s in range(5, 91, 5):
+        if s == 30:
+            m.battery.online = True
+        run(m, 5)
+        r = passive(m, 0x42, 0x103 if s % 10 else 0x101, 0)                # AUTO and discharge 0 W in turn
+        flag |= m.mem.read8(m.syms.addr("g_sysFlags") + 2) & 0x60          # forcedCharge, dischargeBlocked
+        if r is None or r[1] != 0:
+            busy.append((s, r))
+    check("start in Passive, the battery silent for 30 s: no force charge, discharging not blocked, every AUTO and "
+          "discharge command accepted", not busy and not flag, (busy, flag))
+    m = machine(image, pas)
+    m.dsp.params[0x3B] = table
+    m.battery.online = False
+    run(m, 100)
+    early = fc(m)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)                     # keep Sofar's daily restart out of it
+    run(m, 150)
+    check("... a battery that stays silent: after 2 minutes Sofar's rule runs as before (force charge)",
+          early == 0 and fc(m) == 1, (early, fc(m)))
+    m = machine(image, pas)
+    m.dsp.params[0x3B] = table
+    m.battery.soc = 10.0                                                   # really low
+    run(m, 90)
+    r = passive(m, 0x42, 0x103, 0)
+    check("... a battery that reports SOC 10 %: force charge as before (Passive commands BUSY)",
+          fc(m) == 1 and r is not None and r[1] == 3, (fc(m), r))
+
 
 # ---------------------------------------------------------------------------------- timing
 DSPCMD_STANDBY, DSPCMD_DISCHARGE = 1, 2                          # include/me3k_enums.h

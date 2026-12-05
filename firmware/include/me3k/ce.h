@@ -74,6 +74,7 @@ void CE_Prot_Clamp(void);
 uint16_t CE_SocForDsp(uint16_t soc);
 void CE_SocEcho(void);
 int CE_RestartHeld(void);
+int CE_PylValuesIn(void);
 void CE_Soft_Step(void);
 void CE_Energy_Take(const void *dsp);
 int CE_InEps(void);

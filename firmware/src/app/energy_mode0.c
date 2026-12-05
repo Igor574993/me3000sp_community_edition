@@ -11,6 +11,7 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
+#include "me3k/ce.h"
 
 #define STOP_BOTH() \
 	g_sysFlags.b2.forcedCharge = 1; \
@@ -60,6 +61,11 @@ uint8_t EnergyMode_0(void)
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
+			g_dspCmdMode = DSPCMD_AUTO;
+		} else if (!CE_PylValuesIn()) {
+			/* CE_MODIFIED: nothing is decided before the battery's values are in (original: the rule
+			 * below ran with SOC 0 and 0 V after every start, switched force charge on and made every
+			 * Passive command BUSY until the next pass, up to a minute later; gcc/port/ce_menu.c) */
 			g_dspCmdMode = DSPCMD_AUTO;
 		} else {
 			if (g_invStatus.battV < 466 || g_invStatus.soc <= 15) {
@@ -127,6 +133,10 @@ uint8_t EnergyMode_0(void)
 	if (!g_sysFlags.b2.forcedCharge) {
 		if (g_dspFlagsFA.epsOut) {
 			g_sysFlags.b2.dischargeBlocked = 0;
+		} else if (g_bms.type == BATTYPE_PYLON && !CE_PylValuesIn()) {
+			/* CE_MODIFIED: nor is the discharge depth applied to an SOC that has not arrived (original:
+			 * SOC 0 after a start blocked discharging until the next pass, and a Passive discharge
+			 * command was BUSY meanwhile) */
 		} else if (g_invStatus.soc < 100 - g_bms.depthOnGrid) {
 			g_sysFlags.b2.dischargeBlocked = 1;
 			g_dspPowerOffsetW = 0;
