@@ -32,7 +32,7 @@ int code;
 	char buf[40];
 
 	/* `code` is only set when DSP parameter 0x39 bit 7 is set; otherwise the original passes the
-	 * stale stack word [sp,#0x48] to Code_InList. That only sets g_stateFlags+4 bit 3, which no
+	 * stale stack word [sp,#0x48] to Event_IsWatched. That only sets g_stateFlags+4 bit 3, which no
 	 * code reads, so any value has the same effect: a defined one for GCC. */
 	code = 0;
 	cnt = 0;
@@ -50,7 +50,7 @@ int code;
 			if (g_activeEvents.count < 49)
 				g_activeEvents.count++;
 		}
-		if (Code_InList(code))
+		if (Event_IsWatched(code))
 			g_stateFlags.b4.f3 = 1;
 	}
 	for (w = 2; w < 10; w++)

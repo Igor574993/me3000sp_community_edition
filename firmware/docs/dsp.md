@@ -60,7 +60,9 @@ every frame is the day of the month; see the energy counters below.
 | 0x70 | answers with four version bytes and the text `V360` |
 | 0x80 | sets word 2 of table 0x34, the remote switch: 0x55 run, 0x66 stop |
 | 0x81 | sets word 1 of table 0x34, the active power limit in percent |
-| 0x82, 0x83, 0x84 | set words 1, 2 and 0 of table 0x36 (taken to be the reactive power settings; their use was not traced). As read, 0x84 saves its word to the EEPROM place of word 2, so it would not survive a DSP restart |
+| 0x84 | sets word 0 of table 0x36, the reactive power mode bits (`ILink_SetReactiveMode`). As read, it saves the word to the EEPROM place of word 2, so it would not survive a DSP restart |
+| 0x83 | sets word 2 of table 0x36, the reactive power set-point (`ILink_SetReactivePower`) |
+| 0x82 | sets word 1 of table 0x36, default 100; likely the power factor, not traced |
 | 0xB2 + sub-command | writes values straight into DSPS's variables: 0 the power commands, offset and flags of the exchange, 3 two words, 4 a calibration block, 6 two battery parameters (service and test use) |
 | 0xB6 | not followed |
 | 0x90 | software update of a DSP |
@@ -103,7 +105,8 @@ Read and written with commands 0x60 / 0x06 and an id; Modbus registers 0x1000.. 
 | 0x33 | 6 | not decoded |
 | 0x34 | 12 | word 0 enable bits (bit 0 power limit, bit 1 remote switch), word 1 active power limit in percent, word 2 remote switch (0x55 / 0x66); the rest not decoded |
 | 0x35 | 16 | over-frequency derating (word 1 start frequency, word 2 slope); the rest not decoded |
-| 0x36, 0x37 | 25, 27 | not decoded (reactive power and ride-through settings by the look of the values) |
+| 0x36 | 25 | reactive power: word 0 mode bits, word 2 set-point, word 1 likely the power factor; the rest not decoded |
+| 0x37 | 27 | not decoded |
 | 0x38 | 4 | not decoded |
 | 0x39, 0x3A | | no country defaults; 0x39's first word is the controller's `g_dspParam39` |
 | 0x3B | 19 | battery parameters (next section) |

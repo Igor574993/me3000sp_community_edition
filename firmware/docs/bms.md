@@ -9,7 +9,7 @@ the image byte-identical.
 `g_batteryTypeSetting`, and `Bat_ApplySettings` copies it back (0x44 bytes). For the battery
 types with a BMS, the BMS receivers (`BmsCan_Rx*`, `Pylon_GetAnalog`) overwrite several of them
 with what the BMS reports. `.h[]` is the whole block as words: Modbus function 0x13
-(`Sofar_Fn13_Handler`) and the setup wizard index it. Words of unknown use are `xNN`, bytes
+(`Sofar_Fn13_WriteDspParams`) and the setup wizard index it. Words of unknown use are `xNN`, bytes
 `bNN`.
 
 **Rule:** the names in the tables below are the names in the header; `tools/stateflags.py` checks
@@ -52,12 +52,12 @@ unsigned view of it, and the signed member makes GCC load it with a sign (same b
 | +0x2B bit 7 | `newVer` | type 0 battery: a new version was reported | `BmsCan_RxType0` | `BmsCan_RxType0` |
 | +0x2C (u16) | `current` | battery current, signed | the BMS receivers | `ILink_Exchange` |
 | +0x2E (u16) | `voltage` | battery voltage | the BMS receivers | `ILink_Exchange`, `BmsCan_RxType3` |
-| +0x30 (u16) | `soh` | state of health | the BMS receivers | `Modbus_Fn03_ReadRegs`, `Sofar_Fn61_Handler` |
+| +0x30 (u16) | `soh` | state of health | the BMS receivers | `Modbus_Fn03_ReadRegs`, `Sofar_Fn61_BatteryData` |
 | +0x32 (u16) | `tempC` | temperature, 1 C (signed) | the BMS receivers | `ILink_Exchange`, `Pylon_GetAnalog` |
 | +0x34 (u16) | `ahChoice` | the PYLON-AH choice, module capacity 0 = 50, 1 = 74, 2 = 100 Ah (EEPROM 0x49); the battery brand menu keeps its selected line in the low byte | `AhChoice_Load` / `_Default` | `BmsCan_RxPylon`, `Menu_BatBrand` |
-| +0x36 | `modules` | number of battery modules | the BMS receivers, `BatCan_PollStep` | `BatUpg_Start`, `Sofar_Fn61_Handler` |
-| +0x38 (u16) | `ver` | BMS software version | `BmsCan_RxType0` | `Sofar_Fn61_Handler` |
+| +0x36 | `modules` | number of battery modules | the BMS receivers, `BatCan_PollStep` | `BatUpg_Start`, `Sofar_Fn61_BatteryData` |
+| +0x38 (u16) | `ver` | BMS software version | `BmsCan_RxType0` | `Sofar_Fn61_BatteryData` |
 
 `x24` (Modbus function 0x13, `BatParams_FromDsp`), `b26` (EEPROM 0x30, `Bms26_Load`), `b37`,
 `x3a`..`x3e` and `b40`..`b43` (type 0 battery: name characters, `Bat_FormatName`,
-`Sofar_Fn61_Handler`) are set and read as listed in the source; their meaning is not known.
+`Sofar_Fn61_BatteryData`) are set and read as listed in the source; their meaning is not known.

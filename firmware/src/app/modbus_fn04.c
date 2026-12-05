@@ -85,7 +85,7 @@ uint8_t Modbus_Fn04_Handler(uint8_t *rx, uint8_t *tx)
 /* 0x36A24 - FC 0x13 write registers: 0x1000.. DSP parameter blocks 0x30..0x3B (0x10B0 = the
  * battery settings: also into g_bms, battery type looked up, saved, BMS links restarted),
  * 0x3100 DSP parameter 0x39; the reply echoes the first 8 + 2 n bytes */
-uint8_t Sofar_Fn13_Handler(uint8_t *rx, uint8_t *tx)
+uint8_t Sofar_Fn13_WriteDspParams(uint8_t *rx, uint8_t *tx)
 {
 	uint8_t t[2];
 	uint8_t i;
@@ -255,8 +255,8 @@ uint8_t Modbus_Fn03_ReadRegs(uint8_t *rx, uint8_t *tx)
 
 /* 0x41208 - Sofar FC 0x50: energy history (0x6000 hours, 0x6001 days, 0x6002 months, 0x6003
  * total, 0x6004 years (n or 0xFF = all), 0x6005 event records, 0x6006..0x6008 record n) */
-/* NOT 1:1 (Sofar_Fn50_Handler): 4 bytes: in the 0x6004 all-years loop the first store tx[4*i+3] = y[i] >> 24 has value / index in r1 / r0 instead of r0 / r1 (same operations; the registers are rewritten before use - tools/deadregs.py SAFE) */
-uint8_t Sofar_Fn50_Handler(uint8_t *rx, uint8_t *tx)
+/* NOT 1:1 (Sofar_Fn50_EnergyHistory): 4 bytes: in the 0x6004 all-years loop the first store tx[4*i+3] = y[i] >> 24 has value / index in r1 / r0 instead of r0 / r1 (same operations; the registers are rewritten before use - tools/deadregs.py SAFE) */
+uint8_t Sofar_Fn50_EnergyHistory(uint8_t *rx, uint8_t *tx)
 {
 	uint16_t i;
 	uint8_t *p;

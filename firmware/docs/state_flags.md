@@ -21,7 +21,7 @@ Set / read: the functions that write and read the member in the C source.
 |---|---|---|---|---|
 | +0 bit 0..2 | `div0` `div1` `div2` | divider of the 0.25 s tick: `div0` toggles every tick, `div1` every 0.5 s, `div2` every second | `SoftClock_Tick`; cleared by `Clock_Set` | `SoftClock_Tick` |
 | +0 bit 5 | `badBcd` | a byte read from the EEPROM was not valid BCD | `Eeprom_ReadRaw` | |
-| +0 bit 6 | `clrAll` | job: clear all counters, events and records (also the country-unlock time) | Modbus function 0x30 (`Sofar_Fn30_Handler`) | `Task08_Supervisor`, which clears it |
+| +0 bit 6 | `clrAll` | job: clear all counters, events and records (also the country-unlock time) | Modbus function 0x30 (`Sofar_Fn30_ClearAll`) | `Task08_Supervisor`, which clears it |
 | +0 bit 7 | `clrToday` | job: clear today's energy | Modbus function 0x31 | `Task08_Supervisor` |
 | +1 bit 0 | `tick` | the TIMER3 interrupt has run (every 0.25 s) | `TIMER3_IRQHandler` | `SoftClock_Tick` |
 | +1 bit 1..7 | `half` `sec` `min` `hour` `day` `month` `year` | that unit of the soft clock has rolled over; `day` .. `year` are handled by `Task09_Calendar` (date, energy periods) | `SoftClock_Tick`, `Task09_Calendar` | `Task09_Calendar`; `PassiveCtrl_Apply` skips its time window while `day` is pending (date not updated yet) |
@@ -36,7 +36,7 @@ Set / read: the functions that write and read the member in the C source.
 | +4 bit 0 | `clrProd` | job: clear the production data (energy, statistics, run counters) and log it | Modbus function 0x33 | `Task08_Supervisor` |
 | +4 bit 1 | `clrEvents` | job: clear the event records | *Clear Events* (`Msg_Success`), Modbus function 0x34 | `Task08_Supervisor` |
 | +4 bit 2 | `eventPage` | an event list page is open | `EventPage_Open` / `_Open2`; cleared by `EventPage_Back`, `FaultRecord_Back` and `Task06_InternalLink` (key wake to home) | `EventLog_CheckChange` (fault output, list refresh) |
-| +4 bit 3 | *(unnamed)* | an event whose code is in a list (`Code_InList`) has been raised; the purpose of the list is not identified | `Event_Raise`, `Event_ScanAll` (which clears it first) | |
+| +4 bit 3 | *(unnamed)* | an event whose code is in a list (`Event_IsWatched`) has been raised; the purpose of the list is not identified | `Event_Raise`, `Event_ScanAll` (which clears it first) | |
 | +4 bit 4 | `countryUnlock` | *Function To Set Country* is unlocked (24 h; minutes in EEPROM 0x71) | `Menu_CountryUnlock`, `CountryUnlock_Load`; cleared by `Task09_MinuteJobs` | `Menu_SetCountryLocked` |
 | +4 bit 5..7 | `pulse` `level` `last` | the external watchdog pin | `maybe_ExtWatchdog_Poll` | `maybe_ExtWatchdog_Poll` |
 | +5 bit 0 | `logOn` | the DSP link has delivered data: the energy log may run | `ILink_Exchange` | `EnergyLog_Tick` |

@@ -83,9 +83,9 @@
   "key": "9610c83ae538d1dbdf7b617171682dfdc026d2ff15c10eec62592df0e4abf023",
   "result": "SAME-EFFECT Settings_LoadAll: 4486 runs, 0 differences; coverage 219/219 compiled instructions (100%), 220 original instruction addresses; sizes 680 / slot 680; 0 timeouts, 0 faults (both sides); last new path at run 485"
  },
- "Sofar_Fn61_Handler": {
+ "Sofar_Fn61_BatteryData": {
   "key": "3cdd3c455ee371664902362439faf420094d149c591d94e580326d8fe052c7a2",
-  "result": "SAME-EFFECT Sofar_Fn61_Handler: 4129 runs, 0 differences; coverage 277/277 compiled instructions (100%), 277 original instruction addresses; sizes 660 / slot 660; 0 timeouts, 0 faults (both sides); last new path at run 128"
+  "result": "SAME-EFFECT Sofar_Fn61_BatteryData: 4129 runs, 0 differences; coverage 277/277 compiled instructions (100%), 277 original instruction addresses; sizes 660 / slot 660; 0 timeouts, 0 faults (both sides); last new path at run 128"
  },
  "Task06_InternalLink": {
   "key": "8b8d848f8f2b3aa6002e84b2cd988c81173f6bd59f986c27d1382b55f53f3d6b",

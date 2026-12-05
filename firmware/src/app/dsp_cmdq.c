@@ -24,7 +24,7 @@ void DspCmdQueue_Run(void)
 		case 0x1600:
 			*(uint32_t *)b = 0;
 			b[1] = e.val ? 3 : 0;
-			ILink_Req84Locked(b);
+			ILink_SetReactiveModeLocked(b);
 			break;
 		case 0x1601: {
 			int16_t v = e.val;
@@ -33,7 +33,7 @@ void DspCmdQueue_Run(void)
 			x = v * 10 / 3;
 			b[0] = x >> 8;
 			b[1] = x;
-			ILink_Req83Locked(b);
+			ILink_SetReactivePowerLocked(b);
 		}
 		default:
 			break;

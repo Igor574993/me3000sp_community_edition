@@ -112,36 +112,36 @@ the handler waits for the DSPs; the inverter skips its own exchange with the DSP
 
 | Fn | Purpose | Reply | Handler |
 |---|---|---|---|
-| 0x01 | DSP link commands 0x41 / 0x42 / 0x61 / 0x62, only from address 0x88 | none (deferred) | `Sofar_Fn01_Handler` |
+| 0x01 | DSP link commands 0x41 / 0x42 / 0x61 / 0x62, only from address 0x88 | none (deferred) | `Sofar_Fn01_DspSetting` |
 | 0x02 | set the clock, only from 0x88 | none | `Modbus_Fn02_Handler` |
 | 0x03 | read registers: 0x200..0x255 (live data), 0x1200.. (settings) | yes | `Modbus_Fn03_ReadRegs` |
 | 0x04 | read DSP parameter blocks and the device info | deferred | `Modbus_Fn04_Handler` |
-| 0x07 | write DSP parameter block 0x3A (registers 0x3000..0x301F) | deferred | `Sofar_Fn07_Handler` |
+| 0x07 | write DSP parameter block 0x3A (registers 0x3000..0x301F) | deferred | `Sofar_Fn07_WriteParam3A` |
 | 0x08 | (none) | none | |
 | 0x10 | write registers 0x1200.. (settings, remote control); special: clock read | yes | `Modbus_Fn10_Handler` |
-| 0x13 | write DSP parameter blocks (0x1000..; 0x10B0 = battery settings) | deferred | `Sofar_Fn13_Handler` |
-| 0x21 | write registers 0x2000..0x200F | yes | `Sofar_Fn21_Handler` |
-| 0x30 | command (sets an internal flag), echo | yes | `Sofar_Fn30_Handler` |
-| 0x31 | reset the energy counters | deferred | `Sofar_Fn31_Handler` |
-| 0x32 | DSP link request 0x40 | deferred | `Sofar_Fn32_Handler` |
-| 0x33, 0x34 | commands (internal flags), echo | yes | `Sofar_Fn33_Handler`, `Sofar_Fn34_Handler` |
+| 0x13 | write DSP parameter blocks (0x1000..; 0x10B0 = battery settings) | deferred | `Sofar_Fn13_WriteDspParams` |
+| 0x21 | write the serial number and four version bytes (registers 0x2000..0x200F) | yes | `Sofar_Fn21_WriteSerial` |
+| 0x30 | clear all counters, events and records, echo | yes | `Sofar_Fn30_ClearAll` |
+| 0x31 | reset the energy counters | deferred | `Sofar_Fn31_ClearEnergy` |
+| 0x32 | the DSPs restore the set country's default parameter tables | deferred | `Sofar_Fn32_CountryDefaults` |
+| 0x33, 0x34 | clear the production data (energy, statistics, run counters) / clear the event records, echo | yes | `Sofar_Fn33_ClearProduction`, `Sofar_Fn34_ClearEvents` |
 | 0x35 / 0x36 | read / write a one-byte setting (EEPROM 0x27) | yes | `Sofar_Fn35_Handler`, `Sofar_Fn36_Handler` |
-| 0x37 / 0x38 | read back / store a 100-byte block **[CE]** | yes | `Sofar_Fn37_Handler`, `Sofar_Fn38_Handler` |
-| 0x39 | set the own Modbus address (byte 5, ≤ 99) | none | `Sofar_Fn39_Handler` |
-| 0x40 | set the country code | yes (8 bytes) | `Sofar_Fn40_Handler` |
-| 0x41 | EPS mode: `0x0055` on, anything else off | yes (10 bytes) | `Sofar_Fn41_Handler` |
+| 0x37 / 0x38 | read back / store a list of up to 100 event codes; an event on the list sets an internal flag **[CE]** | yes | `Sofar_Fn37_GetWatchedEvents`, `Sofar_Fn38_SetWatchedEvents` |
+| 0x39 | set the own Modbus address (byte 5, ≤ 99) | none | `Sofar_Fn39_SetAddress` |
+| 0x40 | set the country code | yes (8 bytes) | `Sofar_Fn40_SetCountry` |
+| 0x41 | EPS mode: `0x0055` on, anything else off | yes (10 bytes) | `Sofar_Fn41_SetEpsMode` |
 | **0x42** | **remote control ("passive mode" commands)** **[CE]** | yes, not for 0x88 | `Sofar_Fn42_PassiveCmd` |
-| 0x43 | language (< 10) | yes | `Sofar_Fn43_Handler` |
+| 0x43 | language (< 10) | yes | `Sofar_Fn43_SetLanguage` |
 | 0x44 | one-byte setting 10..15 (EEPROM 0x2A) | yes | `Sofar_Fn44_Handler` |
 | 0x45 / 0x46 | read / write a one-byte setting ≤ 7 (EEPROM 0x2B) | yes | `Sofar_Fn45_Handler`, `Sofar_Fn46_Handler` |
 | 0x47 / 0x48 | write / read a 16-bit setting ≤ 500 or 0xAAAA (EEPROM 0x2E) | yes | `Sofar_Fn47_Handler`, `Sofar_Fn48_Handler` |
 | **0x49** | **heartbeat** **[CE]** | yes, not for 0x88 | `Sofar_Fn49_Heartbeat` |
-| 0x50 | energy history (registers 0x6000..0x6008) | yes | `Sofar_Fn50_Handler` |
-| 0x51 | write a settings block 0x6000..0x6004 | yes | `Sofar_Fn51_Handler` |
-| 0x60 | read a record of the SD card logs | yes | `Sofar_Fn60_Handler` |
-| 0x61 | registers 0xA070..0xA083: time stamp, BMS and battery data | yes | `Sofar_Fn61_Handler` |
-| 0x62 | registers 0xA0B0..0xA21B (six blocks of 0x40) | yes | `Sofar_Fn62_Handler` |
-| 0x63 | registers 0xA230..0xA7CA (≤ 0x30 at a time) | yes | `Sofar_Fn63_Handler` |
+| 0x50 | energy history (registers 0x6000..0x6008) | yes | `Sofar_Fn50_EnergyHistory` |
+| 0x51 | write the energy history (hourly, daily, monthly, total, yearly: 0x6000..0x6004) | yes | `Sofar_Fn51_SetEnergyHistory` |
+| 0x60 | read a record of the SD card logs | yes | `Sofar_Fn60_ReadSdRecord` |
+| 0x61 | registers 0xA070..0xA083: time stamp, BMS and battery data | yes | `Sofar_Fn61_BatteryData` |
+| 0x62 | what up to six battery modules report (registers 0xA0B0..0xA21B, six blocks of 0x40) | yes | `Sofar_Fn62_BatModules` |
+| 0x63 | the same per cluster and module, 6 x 5 records (registers 0xA230..0xA7CA, ≤ 0x30 at a time) | yes | `Sofar_Fn63_BatClusters` |
 
 Any other function code is ignored. Every accepted frame (any function, any of the three
 addresses) counts as "remote alive" for the [remote timeout](#remote-timeout).

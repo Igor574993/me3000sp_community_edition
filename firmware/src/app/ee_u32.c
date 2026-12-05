@@ -196,11 +196,11 @@ void EeRing_StepBack(void)
 	Eeprom_Write(&g_yearRecIdx, 0x413E, 1);
 }
 
-/* 0x4AC7C - save the count g_fc38Len and its g_fc38Data bytes at 0xB00 */
+/* 0x4AC7C - save the count g_watchedEventCount and its g_watchedEventCodes bytes at 0xB00 */
 void Fc38Block_Save(void)
 {
-	Eeprom_Write(&g_fc38Len, 0xB00, 1);
-	Eeprom_Write(&g_fc38Len, 0x4B00, 1);
-	Eeprom_Write(g_fc38Data, 0xB01, g_fc38Len);
-	Eeprom_Write(g_fc38Data, 0x4B01, g_fc38Len);
+	Eeprom_Write(&g_watchedEventCount, 0xB00, 1);
+	Eeprom_Write(&g_watchedEventCount, 0x4B00, 1);
+	Eeprom_Write(g_watchedEventCodes, 0xB01, g_watchedEventCount);
+	Eeprom_Write(g_watchedEventCodes, 0x4B01, g_watchedEventCount);
 }

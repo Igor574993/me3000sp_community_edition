@@ -10,7 +10,7 @@ ILink_ClearEnergyLocked	returns 0 / 1 (u8 vs int)
 InternalLink_SendLocked	length u8 vs u16: DSP parameter blocks are at most 0x40 bytes
 TIM_ClearIntPending	NXP driver: enum vs uint32_t argument
 BatUpg_ResendMissing	returns 0 / 1 / small codes; the caller narrows the arguments itself
-Code_InList	event code 0x62 only (fits u8)
+Event_IsWatched	event code 0x62 only (fits u8)
 Eeprom_Read	EEPROM addresses are below 0x10000; returns 0 / 1
 Eeprom_VerifyWrite	returns 0 / 1
 EventRec_Offset	at most 99 * 8 = 792

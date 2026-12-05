@@ -10,8 +10,8 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 
-/* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_fc38Data, save, echo */
-uint8_t Sofar_Fn38_Handler(uint8_t *req, uint8_t *resp)
+/* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_watchedEventCodes, save, echo */
+uint8_t Sofar_Fn38_SetWatchedEvents(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, req[4] + 5))
@@ -20,8 +20,8 @@ uint8_t Sofar_Fn38_Handler(uint8_t *req, uint8_t *resp)
 	 * can carry up to 119. A longer block is refused (no reply), like a frame with a bad CRC. */
 	if (req[4] > 100)
 		return 0;
-	g_fc38Len = req[4];
-	MemCopy16(g_fc38Data, req + 5, g_fc38Len);
+	g_watchedEventCount = req[4];
+	MemCopy16(g_watchedEventCodes, req + 5, g_watchedEventCount);
 	Fc38Block_Save();
 	n = req[4] + 7;
 	MemCopy16(resp, req, n);
@@ -29,7 +29,7 @@ uint8_t Sofar_Fn38_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x37078 - FC 0x39: set the Modbus address (1 byte at [5], <= 99), no reply */
-uint8_t Sofar_Fn39_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn39_SetAddress(uint8_t *req, uint8_t *resp)
 {
 	uint8_t v;
 	uint8_t r = 0;
@@ -60,7 +60,7 @@ uint8_t Sofar_Fn44_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x36914 - FC 0x41: EPS mode, [6..7] = 0x0055 enables, anything else disables (0xAA); echo 10 */
-uint8_t Sofar_Fn41_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn41_SetEpsMode(uint8_t *req, uint8_t *resp)
 {
 	uint8_t v;
 	uint8_t n = 0;
@@ -78,7 +78,7 @@ uint8_t Sofar_Fn41_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x370F4 - FC 0x43: language [5] < 10, echo */
-uint8_t Sofar_Fn43_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn43_SetLanguage(uint8_t *req, uint8_t *resp)
 {
 	uint8_t v;
 	if (Modbus_CrcMismatch(req, 6))
@@ -136,7 +136,7 @@ uint8_t Sofar_Fn36_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x3715C - FC 0x01 from the service address 0x88: DSP link commands 0x42 / 0x41 / 0x61 / 0x62 */
-uint8_t Sofar_Fn01_Handler(uint8_t *req)
+uint8_t Sofar_Fn01_DspSetting(uint8_t *req)
 {
 	uint8_t r;
 	if (Modbus_CrcMismatch(req, 6))
@@ -152,16 +152,16 @@ uint8_t Sofar_Fn01_Handler(uint8_t *req)
 	} else if (req[3] == 0x41) {
 		ILink_SetPowerLimitPctLocked(req + 4);
 	} else if (req[3] == 0x61) {
-		ILink_Req82Locked(req + 4);
+		likely_ILink_SetPowerFactorLocked(req + 4);
 	} else if (req[3] == 0x62) {
-		ILink_Req83Locked(req + 4);
+		ILink_SetReactivePowerLocked(req + 4);
 	}
 	r = 0;
 	return r;
 }
 
 /* 0x371C8 - FC 0x37: read back the 100-byte block of FC 0x38 (unused bytes 0xFF) */
-uint8_t Sofar_Fn37_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn37_GetWatchedEvents(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	uint16_t crc;
@@ -175,10 +175,10 @@ uint8_t Sofar_Fn37_Handler(uint8_t *req, uint8_t *resp)
 	 * before testing it, so a length of 0 (block of exactly 100 bytes) fills 65536 bytes, and a
 	 * stored length above 100 gives a negative count. Both wrote 0xFF over the RAM behind the
 	 * reply buffer; Modbus stopped answering afterwards. Original:
-	 *   MemCopy16(resp + 3, g_fc38Data, g_fc38Len); MemFill(resp + 3 + g_fc38Len, 0xFF, 100 - g_fc38Len); */
+	 *   MemCopy16(resp + 3, g_watchedEventCodes, g_watchedEventCount); MemFill(resp + 3 + g_watchedEventCount, 0xFF, 100 - g_watchedEventCount); */
 	{
-		uint8_t len = g_fc38Len > 100 ? 100 : g_fc38Len;
-		MemCopy16(resp + 3, g_fc38Data, len);
+		uint8_t len = g_watchedEventCount > 100 ? 100 : g_watchedEventCount;
+		MemCopy16(resp + 3, g_watchedEventCodes, len);
 		if (len < 100)
 			MemFill(resp + 3 + len, 0xFF, 100 - len);
 	}
@@ -208,8 +208,8 @@ uint8_t Sofar_Fn35_Handler(uint8_t *req, uint8_t *resp)
 	return n;
 }
 
-/* 0x504E0 - FC 0x21: write registers 0x2000..0x200F (data handed to Sofar_Fn21_Data), echo */
-uint8_t Sofar_Fn21_Handler(uint8_t *req, uint8_t *resp)
+/* 0x504E0 - FC 0x21: write registers 0x2000..0x200F (data handed to Sofar_Fn21_StoreSerial), echo */
+uint8_t Sofar_Fn21_WriteSerial(uint8_t *req, uint8_t *resp)
 {
 	uint16_t n;
 	uint16_t reg;
@@ -227,7 +227,7 @@ uint8_t Sofar_Fn21_Handler(uint8_t *req, uint8_t *resp)
 	if (reg >= 0x2000 && reg <= 0x200F) {
 		if (reg + n > 0x2010)
 			return 0;
-		Sofar_Fn21_Data(req + 6);
+		Sofar_Fn21_StoreSerial(req + 6);
 	} else {
 		return 0;
 	}
@@ -237,7 +237,7 @@ uint8_t Sofar_Fn21_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x5038C - FC 0x07: write registers 0x3000..0x301F = DSP parameter block 0x3A, echo */
-uint8_t Sofar_Fn07_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn07_WriteParam3A(uint8_t *req, uint8_t *resp)
 {
 	uint16_t n;
 	uint16_t reg;
@@ -268,7 +268,7 @@ uint8_t Sofar_Fn07_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x50412 - FC 0x51: write one of the settings blocks 0x6000..0x6004, echo */
-uint8_t Sofar_Fn51_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn51_SetEnergyHistory(uint8_t *req, uint8_t *resp)
 {
 	uint8_t len;
 	uint16_t reg;
@@ -296,7 +296,7 @@ uint8_t Sofar_Fn51_Handler(uint8_t *req, uint8_t *resp)
 
 /* 0x3684C - FC 0x40: set the country code [5] (some codes are refused; codes 1/15/23/32 and
  * 50..99 become 0x83 unless the serial number starts with 'Z'); echo 8 */
-uint8_t Sofar_Fn40_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn40_SetCountry(uint8_t *req, uint8_t *resp)
 {
 	uint8_t cc;
 	uint8_t n = 0;
@@ -329,8 +329,8 @@ uint8_t Sofar_Fn40_Handler(uint8_t *req, uint8_t *resp)
 
 /* 0x419EC - FC 0x60: read a record from the SD card logs: register 0x7000 / 0x7002 (48 bytes)
  * or 0x7001 (62 bytes); 1 from the reader = not found, no reply */
-/* NOT 1:1 (Sofar_Fn60_Handler): the result r and crc are in r8 / r9 swapped (original: r in r9, crc in r8). Both are callee-saved, pushed and popped by the same push / pop, and every instruction is the original with r8 and r9 exchanged (tools/deadregs.py --rename r8:r9 SAFE) */
-uint8_t Sofar_Fn60_Handler(uint8_t *req, uint8_t *resp)
+/* NOT 1:1 (Sofar_Fn60_ReadSdRecord): the result r and crc are in r8 / r9 swapped (original: r in r9, crc in r8). Both are callee-saved, pushed and popped by the same push / pop, and every instruction is the original with r8 and r9 exchanged (tools/deadregs.py --rename r8:r9 SAFE) */
+uint8_t Sofar_Fn60_ReadSdRecord(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	uint16_t reg;

@@ -157,7 +157,7 @@ void Rtc_SyncEvery3(void)
 }
 
 /* 0x504AC - Sofar FC 0x21 data: product serial number (14) and 4 bytes to g_versionEe16 */
-void Sofar_Fn21_Data(uint8_t *d)
+void Sofar_Fn21_StoreSerial(uint8_t *d)
 {
 	MemCopy16(g_productSN, d + 2, 14);
 	g_versionEe16[0] = d[0x14];

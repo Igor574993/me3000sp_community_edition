@@ -56,7 +56,7 @@ typedef struct {
 			uint8_t clrProd : 1;    /* job: clear the production data (Modbus 0x33) */
 			uint8_t clrEvents : 1;  /* job: clear the event records */
 			uint8_t eventPage : 1;  /* an event list page is open */
-			uint8_t f3 : 1;         /* an event whose code is in the Code_InList list was raised */
+			uint8_t f3 : 1;         /* an event whose code is in the Event_IsWatched list was raised */
 			uint8_t countryUnlock : 1; /* "Function To Set Country" is unlocked (24 h) */
 			uint8_t pulse : 1;      /* pulse, level, last: the external watchdog pin */
 			uint8_t level : 1;

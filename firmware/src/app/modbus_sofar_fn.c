@@ -104,7 +104,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 
 
 /* 0x3491C - command: set g_stateFlags.b4 bit 1, echo the request */
-uint8_t Sofar_Fn34_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn34_ClearEvents(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
@@ -116,7 +116,7 @@ uint8_t Sofar_Fn34_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x34954 - command: set g_sysFlags.b1.dspNewDay and g_stateFlags.b4.clrProd, echo the request */
-uint8_t Sofar_Fn33_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn33_ClearProduction(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
@@ -129,7 +129,7 @@ uint8_t Sofar_Fn33_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x3499C - command: reset the energy counters (copies the totals into the saved bases), echo */
-uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn31_ClearEnergy(uint8_t *req, uint8_t *resp)
 {
 	int r;
 	uint8_t n;
@@ -152,7 +152,7 @@ uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp)
 	return n;
 }
 /* 0x35E80 - command: set g_sysFlags.b1.dspNewDay and g_stateFlags.b0.clrAll, echo */
-uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn30_ClearAll(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
@@ -166,7 +166,7 @@ uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp)
 
 
 /* 0x35EC8 - command ILink_CountryDefaultsLocked, echo on success */
-uint8_t Sofar_Fn32_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn32_CountryDefaults(uint8_t *req, uint8_t *resp)
 {
 	int r;
 	uint8_t n;

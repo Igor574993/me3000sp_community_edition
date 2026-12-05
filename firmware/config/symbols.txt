@@ -286,9 +286,9 @@
 0x237B8 ILink_ClearEnergyLocked code
 0x23870 Energy_SaveAll code
 0x23A60 MbInfoRegs_Clear code   # keeps regs 0x218..0x21B
-0x23A88 ILink_Req84Locked code
-0x23B44 ILink_Req82Locked code
-0x23C00 ILink_Req83Locked code   # ILink_Req83 under the internal-link mutex
+0x23A88 ILink_SetReactiveModeLocked code
+0x23B44 likely_ILink_SetPowerFactorLocked code
+0x23C00 ILink_SetReactivePowerLocked code   # ILink_SetReactivePower under the internal-link mutex
 0x23CBC DspParam_Read code   # (id, buf): read a parameter block from the DSP over the internal link (0 = ok)
 0x23D7C BatParams_FromDsp code   # BatParams_FromDsp
 0x23E48 ILink_ReadParam3ALocked code   # ILink_ReadParam(0x3A) under the internal-link mutex
@@ -301,7 +301,7 @@
 0x2430C InternalLink_SendLocked code   # (id, data, len): g_mtxInternalLink with 4 tries, then up to 3 sends
 0x243D4 Event_Raise code
 0x244A0 FaultOut_Update code
-0x24558 Code_InList code
+0x24558 Event_IsWatched code
 0x2458C Dsp_UpdateBothFromSd code
 0x246E8 Dsp_Update code
 0x24748 ForceCharge_Request code
@@ -516,29 +516,29 @@
 0x344BC PassiveCtrl_Apply code
 0x345E8 Bms_SetCurrentLimits code   # likely: (sum charge limits * 10, sum discharge limits * 10)
 0x34674 Settings_LoadAll code   # start-up: load every setting from the EEPROM, RAM defaults
-0x3491C Sofar_Fn34_Handler code   # FC 0x34
-0x34954 Sofar_Fn33_Handler code   # FC 0x33
-0x3499C Sofar_Fn31_Handler code   # FC 0x31 (second port only)
+0x3491C Sofar_Fn34_ClearEvents code   # FC 0x34
+0x34954 Sofar_Fn33_ClearProduction code   # FC 0x33
+0x3499C Sofar_Fn31_ClearEnergy code   # FC 0x31 (second port only)
 0x34A34 Modbus_Fn03_ReadRegsExt code   # FC 0x03 for register addresses above 0x1000
 0x34AE4 Modbus_ReadHoldingReg code
-0x34E80 Sofar_Fn61_Handler code
+0x34E80 Sofar_Fn61_BatteryData code
 0x35114 Sofar_Fn63_Record code   # Sofar FC 0x63 reply: record [g][k] as big-endian registers
 0x3560C Sofar_Fn48_Handler code   # FC 0x48 (not analysed)
-0x35660 Sofar_Fn63_Handler code   # FC 0x63 (not analysed)
-0x3598A Sofar_Fn62_Handler code   # FC 0x62 (not analysed)
+0x35660 Sofar_Fn63_BatClusters code   # FC 0x63 (not analysed)
+0x3598A Sofar_Fn62_BatModules code   # FC 0x62 (not analysed)
 0x35A50 Sofar_Fn62_Record code   # Sofar FC 0x62 reply: record b as big-endian registers
 0x35E34 Sofar_Fn45_Handler code   # FC 0x45 (not analysed)
-0x35E80 Sofar_Fn30_Handler code   # FC 0x30 (both ports)
-0x35EC8 Sofar_Fn32_Handler code   # FC 0x32 (second port only)
+0x35E80 Sofar_Fn30_ClearAll code   # FC 0x30 (both ports)
+0x35EC8 Sofar_Fn32_CountryDefaults code   # FC 0x32 (second port only)
 0x35EFC Modbus_WriteRegs code   # likely: FC 0x10 register loop -> Modbus_WriteHoldingReg
 0x35FE8 Modbus_WriteHoldingReg code   # (reg, value, ...) registers 0x1200+; e.g. 0x1223 -> Sofar_ExecPassiveCmd(0x10F, v, src=1)
 0x36750 DspCmdQueue_Run code
-0x36800 Sofar_Fn38_Handler code   # FC 0x38 (not analysed)
-0x3684C Sofar_Fn40_Handler code   # FC 0x40 (not analysed)
-0x36914 Sofar_Fn41_Handler code   # FC 0x41 (not analysed)
+0x36800 Sofar_Fn38_SetWatchedEvents code   # FC 0x38 (not analysed)
+0x3684C Sofar_Fn40_SetCountry code   # FC 0x40 (not analysed)
+0x36914 Sofar_Fn41_SetEpsMode code   # FC 0x41 (not analysed)
 0x3695C Sofar_Fn44_Handler code   # FC 0x44 (not analysed)
 0x36998 Sofar_Fn49_Heartbeat code   # FC 0x49 heartbeat 22 01 22 02 -> Sofar_ExecPassiveCmd(0x2201,...)
-0x36A24 Sofar_Fn13_Handler code   # FC 0x13 (second port only)
+0x36A24 Sofar_Fn13_WriteDspParams code   # FC 0x13 (second port only)
 0x36C08 Sofar_Fn47_Handler code   # FC 0x47 (not analysed)
 0x36C50 Sofar_Fn42_PassiveCmd code   # FC 0x42 passive mode: cmd=frame[2..3], param=frame[4..5]; reply 2 data bytes
 0x36CF4 Energy_SetDaily code   # FC51 block 0x6001: 31 daily u16, EEPROM 0xD0
@@ -546,12 +546,12 @@
 0x36E44 Energy_SetMonthly code   # FC51 block 0x6002: 12 monthly u32, EEPROM 0x10E
 0x36F20 Energy_SetHourly code   # FC51 block 0x6000: 24 hourly u16
 0x36F8C Energy_SetYearly code   # FC51 block 0x6004: 20 yearly u32
-0x37078 Sofar_Fn39_Handler code   # FC 0x39 (not analysed)
+0x37078 Sofar_Fn39_SetAddress code   # FC 0x39 (not analysed)
 0x370BC Sofar_Fn46_Handler code   # FC 0x46 (not analysed)
-0x370F4 Sofar_Fn43_Handler code   # FC 0x43 (not analysed)
+0x370F4 Sofar_Fn43_SetLanguage code   # FC 0x43 (not analysed)
 0x37128 Sofar_Fn36_Handler code   # FC 0x36 set g_sofarFc36Value
-0x3715C Sofar_Fn01_Handler code   # FC 0x01 from 0x88: DSP link commands
-0x371C8 Sofar_Fn37_Handler code   # FC 0x37 read 100-byte block
+0x3715C Sofar_Fn01_DspSetting code   # FC 0x01 from 0x88: DSP link commands
+0x371C8 Sofar_Fn37_GetWatchedEvents code   # FC 0x37 read 100-byte block
 0x37240 Sofar_Fn35_Handler code   # FC 0x35 read g_sofarFc36Value
 0x37298 TimingCfg_GetValue code   # BCD hh:mm of the timing records as binary
 0x3737C TouEdit_SplitValue code
@@ -623,9 +623,9 @@
 0x3CA8C Rs485_RxTimeoutTick code   # decrements g_rs485RxTimeout; resets the receive state machine at 0
 0x3CAB4 Rs485_HandleFrame code   # clear 200-byte reply, Modbus_SlaveDispatch, send on UART3, g_remoteAlive = 1
 0x3CB0C Rs485_CollectRx code
-0x3CB34 ILink_Req84 code   # cmd 0x84, answer checked for 0x83
-0x3CD74 ILink_Req82 code
-0x3CFB4 ILink_Req83 code
+0x3CB34 ILink_SetReactiveMode code   # cmd 0x84, answer checked for 0x83
+0x3CD74 likely_ILink_SetPowerFactor code
+0x3CFB4 ILink_SetReactivePower code
 0x3D1F4 BatCan_Send606 code
 0x3D254 Bms26_Load code   # EEPROM 0x30 -> g_bms+0x26, <= 31 else 1 (saved with ModbusAddr_Save: firmware slip)
 0x3D298 BatType_Load code   # EEPROM 0x31 -> g_bms.type (u16, <= 6 else 6); read error -> BatType_Default
@@ -689,11 +689,11 @@
 0x40EE4 CountryUnlock_Load code   # load g_countryUnlockMin (EEPROM 0x71); nonzero sets g_stateFlags +4 bit 4
 0x40F40 Uart0_GetByte code
 0x40F9C ILink_ReadParam code
-0x41208 Sofar_Fn50_Handler code
+0x41208 Sofar_Fn50_EnergyHistory code
 0x41488 Modbus_Fn03_ReadRegs code   # FC 0x03; regs 0x200..0x256 from g_mbInfoRegs; >=0x1001 -> Modbus_Fn03_ReadRegsExt
 0x417AC DeviceInfo_Fill code   # 32-byte info block
 0x41840 Modbus_Fn04_Handler code   # FC 0x04 (second port only)
-0x419EC Sofar_Fn60_Handler code
+0x419EC Sofar_Fn60_ReadSdRecord code
 0x41AB0 DailyRestartDone_Load code   # EEPROM 0x130A, <= 1 else 1
 0x41AEC ForceChargeDue_Load code   # EEPROM 0x13BC, 0/1 else ForceChargeDue_Default
 0x41B2C SofarFc46Value_Load code   # EEPROM 0x2B, <= 7 else 0
@@ -914,10 +914,10 @@
 0x5009C Energy_SaveHourly code   # EEPROM 0xA0+2*h
 0x500E8 DspParam30_Write code
 0x50110 ILink_WriteParam code
-0x5038C Sofar_Fn07_Handler code   # FC 0x07 (second port only)
-0x50412 Sofar_Fn51_Handler code   # FC 0x51 (not analysed)
-0x504AC Sofar_Fn21_Data code
-0x504E0 Sofar_Fn21_Handler code   # FC 0x21 (not analysed)
+0x5038C Sofar_Fn07_WriteParam3A code   # FC 0x07 (second port only)
+0x50412 Sofar_Fn51_SetEnergyHistory code   # FC 0x51 (not analysed)
+0x504AC Sofar_Fn21_StoreSerial code
+0x504E0 Sofar_Fn21_WriteSerial code   # FC 0x21 (not analysed)
 0x5055C ILink_SendFrame2 code   # clone of InternalLink_SendFrame
 0x5062C InternalLink_SendFrame code   # UART1 frame 55 AA 01 len addr B2 id data CRC; sets P2.10
 0x506FC LCD_WriteCmd code   # LCD write cycle, A0 (P0.7) low = command
@@ -1715,8 +1715,8 @@
 0x2007C17D g_meterType data   # meter type 0x55 / 0x5A
 0x20080748 g_meterProto data   # meter protocol settings (addr, registers...)
 0x5A0FE k_bcdDaysInMonth data
-0x10000E48 g_fc38Data data   # data block stored by Sofar FC 0x38, EEPROM 0xB01
-0x2007C0A4 g_fc38Len data   # length of the FC 0x38 data block, EEPROM 0xB00
+0x10000E48 g_watchedEventCodes data   # data block stored by Sofar FC 0x38, EEPROM 0xB01
+0x2007C0A4 g_watchedEventCount data   # length of the FC 0x38 data block, EEPROM 0xB00
 0x100014CC g_dspTripFlags data   # trip flags from the DSP (events: second flag of Event_Raise)
 0x100015EC g_bmsAlarmMask data   # second flag set for the BMS events (Event_Raise)
 0x2007C168 g_alertsLogged data   # g_invStatus.alerts at the last event scan
@@ -1938,14 +1938,14 @@
 0x10007A00 Stack_Mem data   # startup STACK area (0x400; initial SP 0x10007E00)
 0x100053EE g_hexText data   # hex text being converted (DSP upgrade file)
 0x2007C098 g_autoTestCount data   # auto test counter, EEPROM 0x2C
-0x2007C1F4 g_ilinkReq81Errs data
+0x2007C1F4 g_ilinkSetPowerLimitPctErrs data
 0x2007E398 g_ilinkRx data   # internal link rx frame
-0x2007C1F3 g_ilinkReq80Errs data
-0x2007C1F5 g_ilinkReq82Errs data
-0x2007C1F6 g_ilinkReq83Errs data
-0x2007C1F7 g_ilinkReq84Errs data
-0x2007C1F1 g_ilinkReq50Errs data
-0x2007C1F2 g_ilinkReq40Errs data
+0x2007C1F3 g_ilinkSetRemoteSwitchErrs data
+0x2007C1F5 likely_g_ilinkSetPowerFactorErrs data
+0x2007C1F6 g_ilinkSetReactivePowerErrs data
+0x2007C1F7 g_ilinkSetReactiveModeErrs data
+0x2007C1F1 g_ilinkClearEnergyErrs data
+0x2007C1F2 g_ilinkCountryDefaultsErrs data
 0x10005F68 g_adcMv data   # ADC channels 0,1,2,3,5 in mV
 0x2007C2B4 g_passiveSnap data   # PassiveSnap_t (PassiveCtrl_Snapshot)
 0x2007C067 g_logicIfState data   # logic interface input state 0x55 / 0x66 (sent to the DSP)

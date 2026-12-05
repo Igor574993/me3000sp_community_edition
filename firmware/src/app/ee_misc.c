@@ -287,14 +287,14 @@ void SofarFc47Value_Load(void)
 /* 0x40C10 - the FC 0x38 block: length at EEPROM 0xB00 (<= 100), data at 0xB01 */
 void Fc38Block_Load(void)
 {
-	Eeprom_Read(&g_fc38Len, 0xB00, 1);
-	if (g_fc38Len > 100) {
-		Eeprom_Read(&g_fc38Len, 0x4B00, 1);
-		if (g_fc38Len > 100)
+	Eeprom_Read(&g_watchedEventCount, 0xB00, 1);
+	if (g_watchedEventCount > 100) {
+		Eeprom_Read(&g_watchedEventCount, 0x4B00, 1);
+		if (g_watchedEventCount > 100)
 			Fc38Block_Default();
 	}
-	if (Eeprom_Read(g_fc38Data, 0xB01, g_fc38Len)) {
-		if (Eeprom_Read(g_fc38Data, 0x4B01, g_fc38Len))
+	if (Eeprom_Read(g_watchedEventCodes, 0xB01, g_watchedEventCount)) {
+		if (Eeprom_Read(g_watchedEventCodes, 0x4B01, g_watchedEventCount))
 			Fc38Block_Default();
 	}
 }

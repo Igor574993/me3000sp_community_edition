@@ -462,7 +462,7 @@ extern uint16_t g_tmDisEnd;   /* 0x10000866 */
 extern uint16_t g_tmChgPower;   /* 0x10000868 */
 extern uint16_t g_tmDisPower;   /* 0x1000086A */
 /* data block stored by Sofar FC 0x38, EEPROM 0xB01 */
-extern uint8_t g_fc38Data[100];   /* 0x10000E48 */
+extern uint8_t g_watchedEventCodes[100];   /* 0x10000E48 */
 /* uint16_t[24] */
 extern uint16_t g_energyHourly[24];   /* 0x10000EC6 */
 /* uint16_t[31]; daily energy of this month */
@@ -488,7 +488,7 @@ extern uint16_t g_pfTime;   /* 0x2007C064 */
 /* uint8_t QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D */
 extern uint8_t g_qvTime;   /* 0x2007C066 */
 /* length of the FC 0x38 data block, EEPROM 0xB00 */
-extern uint8_t g_fc38Len;   /* 0x2007C0A4 */
+extern uint8_t g_watchedEventCount;   /* 0x2007C0A4 */
 /* uint16_t Set EPS Changeover Time 1..600, EEPROM 0x38 */
 extern uint16_t g_epsChangeoverTime;   /* 0x2007C0E8 */
 /* uint8_t[8] per-field scale factors in % applied to g_energyStats for display / Modbus; EEPROM 0x13B3

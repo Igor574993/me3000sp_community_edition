@@ -41,8 +41,8 @@
 | 0x01A3 | 4 | sp sp->g_energyTotalC | m | EnergyTotalC_Load | EnergyTotalC_Save |  |
 | 0x01A7 | 4 | sp sp->g_energyTotalCBase | m | EnergyTotalCBase_Load | EnergyTotalCBase_Save |  |
 | 0x0650 | 1 | &g_eventRingHead | m | EventRec_Load | EventLog_Add,EventRec_Clear | GridOVP / GridUVP / GridOFP / GridUFP / BatOVP |
-| 0x0B00 | 1 | &g_fc38Len | m | Fc38Block_Load | Fc38Block_Save,Fc38Block_Default |  |
-| 0x0B01 | 0x64/[g_fc38Len] | &g_fc38Data | m | Fc38Block_Load | Fc38Block_Save,Fc38Block_Default |  |
+| 0x0B00 | 1 | &g_watchedEventCount | m | Fc38Block_Load | Fc38Block_Save,Fc38Block_Default |  |
+| 0x0B01 | 0x64/[g_watchedEventCount] | &g_watchedEventCodes | m | Fc38Block_Load | Fc38Block_Save,Fc38Block_Default |  |
 | 0x1000 | 1/5 | &g_eventLogState |  | EventLog_LoadHeader | EventLogState_Save | Set Time / ClearProd / ClearEvents |
 | 0x1001 | 4 | &g_eventLogState+0x1 @10001685 |  |  | EventLog_NewRecord | Set Time |
 | 0x107D | 1/5 | &g_clrProdLog |  | ClrProdLog_Load | ClrProdLog_Save | ClearProd / ClearEvents |

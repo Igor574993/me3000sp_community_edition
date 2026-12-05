@@ -5,7 +5,7 @@
 #include "me3k/util.h"
 #include "me3k/battery.h"
 
-uint8_t Sofar_Fn63_Handler(uint8_t *rx, uint8_t *tx)
+uint8_t Sofar_Fn63_BatClusters(uint8_t *rx, uint8_t *tx)
 {
 	int reg;
 	uint8_t k;

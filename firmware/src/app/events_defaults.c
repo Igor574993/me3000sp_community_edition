@@ -101,15 +101,15 @@ void BcdTime_CopyNoWday(uint8_t *p)
 	*p = g_clockBcd.year;
 }
 
-/* 0x24558 - 1 when v is one of the g_fc38Len listed codes */
-uint8_t Code_InList(uint8_t v)
+/* 0x24558 - 1 when v is one of the g_watchedEventCount listed codes */
+uint8_t Event_IsWatched(uint8_t v)
 {
 	uint8_t i;
-	if (g_fc38Len == 0)
+	if (g_watchedEventCount == 0)
 		return 0;
-	for (i = 0; i < g_fc38Len; i++)
+	for (i = 0; i < g_watchedEventCount; i++)
 	{
-		if (g_fc38Data[i] == v)
+		if (g_watchedEventCodes[i] == v)
 			return 1;
 	}
 	return 0;
@@ -307,7 +307,7 @@ uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
 		g_activeEventCodes[g_activeEvents.count] = code;
 		if (g_activeEvents.count < 49)
 			g_activeEvents.count++;
-		if (Code_InList(code))
+		if (Event_IsWatched(code))
 			g_stateFlags.b4.f3 = 1;
 	}
 	else

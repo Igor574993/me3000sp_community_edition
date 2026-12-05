@@ -42,7 +42,7 @@ uint8_t Sofar_Fn45_Handler(uint8_t *req, uint8_t *resp)
 }
 
 /* 0x3598A - FC 0x62: read up to 44 registers from one of six 0x40-register blocks at 0xA0B0..0xA21B */
-uint8_t Sofar_Fn62_Handler(uint8_t *req, uint8_t *resp)
+uint8_t Sofar_Fn62_BatModules(uint8_t *req, uint8_t *resp)
 {
 	uint16_t reg;
 	uint8_t block;

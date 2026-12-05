@@ -8,8 +8,8 @@
 
 /* 0x34E80 - Sofar FC 0x61 (registers 0xA070..0xA083): time stamp (packed binary), BMS and Pylon
  * battery data */
-/* NO BIN MATCH, SAME EFFECT (Sofar_Fn61_Handler): same size; r0/r1 phase of the tx[n++] index temporaries, and asr vs lsr before a strb (only the low byte is stored) */
-uint8_t Sofar_Fn61_Handler(uint8_t *rx, uint8_t *tx)
+/* NO BIN MATCH, SAME EFFECT (Sofar_Fn61_BatteryData): same size; r0/r1 phase of the tx[n++] index temporaries, and asr vs lsr before a strb (only the low byte is stored) */
+uint8_t Sofar_Fn61_BatteryData(uint8_t *rx, uint8_t *tx)
 {
 	uint8_t n;
 	uint32_t t;

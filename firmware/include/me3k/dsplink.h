@@ -41,11 +41,11 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len);
 uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len);
 
 /* ---- src/app/ilink_locked.c ---- */
-uint8_t ILink_Req84Locked(uint8_t *x);
+uint8_t ILink_SetReactiveModeLocked(uint8_t *x);
 uint8_t ILink_SetPowerLimitPctLocked(uint8_t *x);
 uint8_t ILink_ClearEnergyLocked(void);
-uint8_t ILink_Req82Locked(uint8_t *x);
-uint8_t ILink_Req83Locked(uint8_t *x);
+uint8_t likely_ILink_SetPowerFactorLocked(uint8_t *x);
+uint8_t ILink_SetReactivePowerLocked(uint8_t *x);
 /* read DSP parameter block id into buf */
 uint8_t DspParam_Read(uint8_t id, uint8_t *buf);
 /* read DSP parameter 0x3A */
@@ -63,11 +63,11 @@ uint8_t InternalLink_SendLocked(uint8_t cmd, uint8_t *data, uint16_t len);
 /* command 0x81, 2 data bytes */
 uint8_t ILink_SetPowerLimitPct(uint8_t *data);
 /* command 0x84, but the answer is checked for 0x83 (as found) */
-uint8_t ILink_Req84(uint8_t *data);
+uint8_t ILink_SetReactiveMode(uint8_t *data);
 /* command 0x82 */
-uint8_t ILink_Req82(uint8_t *data);
+uint8_t likely_ILink_SetPowerFactor(uint8_t *data);
 /* command 0x83 */
-uint8_t ILink_Req83(uint8_t *data);
+uint8_t ILink_SetReactivePower(uint8_t *data);
 /* command 0x80, 1 data byte */
 uint8_t ILink_SetRemoteSwitch(uint8_t *data);
 /* command 0x50, no data */
@@ -159,8 +159,8 @@ typedef union {
 typedef struct { DspReading_t r[4]; uint8_t idx; } LastReadings_t;
 
 /* error counters of the ILINK_REQ requests (src/app/ilink_req.c) */
-extern uint8_t g_ilinkReq40Errs, g_ilinkReq50Errs, g_ilinkReq80Errs, g_ilinkReq81Errs, g_ilinkReq82Errs,
-	g_ilinkReq83Errs, g_ilinkReq84Errs;
+extern uint8_t g_ilinkCountryDefaultsErrs, g_ilinkClearEnergyErrs, g_ilinkSetRemoteSwitchErrs, g_ilinkSetPowerLimitPctErrs, likely_g_ilinkSetPowerFactorErrs,
+	g_ilinkSetReactivePowerErrs, g_ilinkSetReactiveModeErrs;
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 extern const uint8_t k_dspUpgEof[6];   /* 0x62E32 end-of-file record of a DSP update: ':' 00 00 00 ... */

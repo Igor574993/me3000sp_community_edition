@@ -77,7 +77,7 @@ void EnergyTotalB_Load(void);
 void RunTime_Load(void);
 /* save 4 bytes at the record address for 0x13F (both copies) */
 void YearRec_Save(const uint8_t *p);
-/* save the count g_fc38Len and its g_fc38Data bytes at 0xB00 */
+/* save the count g_watchedEventCount and its g_watchedEventCodes bytes at 0xB00 */
 void Fc38Block_Save(void);
 
 /* ---- src/app/misc_small.c ---- */

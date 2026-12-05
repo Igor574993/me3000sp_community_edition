@@ -39,14 +39,14 @@ void LogPending_Flush(void)
 /* 0x427F8 - default for the FC 0x38 block: length 2, data 0C 38, rest 0; saved at 0xB00 */
 void Fc38Block_Default(void)
 {
-	g_fc38Len = 2;
-	g_fc38Data[0] = 0x0C;
-	g_fc38Data[1] = 0x38;
-	MemFill(&g_fc38Data[2], 0, 98);
-	Eeprom_Write(&g_fc38Len, 0xB00, 1);
-	Eeprom_Write(&g_fc38Len, 0x4B00, 1);
-	Eeprom_Write(g_fc38Data, 0xB01, 100);
-	Eeprom_Write(g_fc38Data, 0x4B01, 100);
+	g_watchedEventCount = 2;
+	g_watchedEventCodes[0] = 0x0C;
+	g_watchedEventCodes[1] = 0x38;
+	MemFill(&g_watchedEventCodes[2], 0, 98);
+	Eeprom_Write(&g_watchedEventCount, 0xB00, 1);
+	Eeprom_Write(&g_watchedEventCount, 0x4B00, 1);
+	Eeprom_Write(g_watchedEventCodes, 0xB01, 100);
+	Eeprom_Write(g_watchedEventCodes, 0x4B01, 100);
 }
 
 /* 0x568F4 - FatFs time stamp from the BCD clock */

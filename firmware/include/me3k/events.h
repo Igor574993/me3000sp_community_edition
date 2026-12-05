@@ -87,8 +87,8 @@ void ClrProdLog_Read(uint8_t idx, uint8_t *buf);
 void EventLogRec_Read(uint8_t idx, uint8_t *buf);
 
 /* ---- src/app/events_defaults.c ---- */
-/* 1 when v is one of the g_fc38Len listed codes */
-uint8_t Code_InList(uint8_t v);
+/* 1 when v is one of the g_watchedEventCount listed codes */
+uint8_t Event_IsWatched(uint8_t v);
 /* log an event: {code, year, mon, mday, wday, hour, min, sec, 0x55, 0xAA} */
 uint8_t Event_Log(uint8_t code);
 /* event code raised (on) or cleared: event list, active list and SD log line */

@@ -67,7 +67,7 @@ void MeterCtrl_Apply(void);
 /* collect bytes from Uart3_GetByte until it reports none; returns the count */
 uint8_t Rs485_CollectRx(uint8_t *dst);
 /* Sofar FC 0x21 data: product serial number (14) and 4 bytes to g_versionEe16 */
-void Sofar_Fn21_Data(uint8_t *d);
+void Sofar_Fn21_StoreSerial(uint8_t *d);
 /* one byte to UART0 */
 void Uart0_PutByte(uint8_t c);
 
@@ -90,11 +90,11 @@ uint8_t Rs485_HandleFrame(void);
 /* FC 0x04 read input registers: 0x1000.. DSP parameter blocks 0x30..0x3B (16 registers each), 0x2000.. ... */
 uint8_t Modbus_Fn04_Handler(uint8_t *rx, uint8_t *tx);
 /* FC 0x13 write registers: 0x1000.. DSP parameter blocks 0x30..0x3B (0x10B0 = the battery settings: also ... */
-uint8_t Sofar_Fn13_Handler(uint8_t *rx, uint8_t *tx);
+uint8_t Sofar_Fn13_WriteDspParams(uint8_t *rx, uint8_t *tx);
 /* FC 0x03 read holding registers 0x200..0x255 (g_mbInfoRegs, with the energy and status values refreshed ... */
 uint8_t Modbus_Fn03_ReadRegs(uint8_t *rx, uint8_t *tx);
 /* Sofar FC 0x50: energy history (0x6000 hours, 0x6001 days, 0x6002 months, 0x6003 total, 0x6004 years (n or ... */
-uint8_t Sofar_Fn50_Handler(uint8_t *rx, uint8_t *tx);
+uint8_t Sofar_Fn50_EnergyHistory(uint8_t *rx, uint8_t *tx);
 
 /* ---- src/app/modbus_fn10.c ---- */
 uint8_t Modbus_Fn10_Handler(uint8_t *req, uint8_t *resp);
@@ -111,15 +111,15 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp);
 /* FC 0x49 heartbeat: frame = addr 49 22 01 22 02 CRC CRC (Sofar2mqtt sends this every 9 s). */
 uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp);
 /* command: set g_stateFlags.b4 bit 1, echo the request */
-uint8_t Sofar_Fn34_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn34_ClearEvents(uint8_t *req, uint8_t *resp);
 /* command: set g_sysFlags.b1 bit 3 and g_stateFlags.b4 bit 0, echo the request */
-uint8_t Sofar_Fn33_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn33_ClearProduction(uint8_t *req, uint8_t *resp);
 /* command: reset the energy counters (copies the totals into the saved bases), echo */
-uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn31_ClearEnergy(uint8_t *req, uint8_t *resp);
 /* command: set g_sysFlags.b1 bit 3 and g_stateFlags bit 6, echo */
-uint8_t Sofar_Fn30_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn30_ClearAll(uint8_t *req, uint8_t *resp);
 /* command ILink_CountryDefaultsLocked, echo on success */
-uint8_t Sofar_Fn32_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn32_CountryDefaults(uint8_t *req, uint8_t *resp);
 
 /* ---- src/app/modbus_sofar_fn2.c ---- */
 /* FC 0x48: read the 16-bit value g_sofarFc47Value */
@@ -127,21 +127,21 @@ uint8_t Sofar_Fn48_Handler(uint8_t *req, uint8_t *resp);
 /* FC 0x45: read the byte g_sofarFc46Value */
 uint8_t Sofar_Fn45_Handler(uint8_t *req, uint8_t *resp);
 /* FC 0x62: read up to 44 registers from one of six 0x40-register blocks at 0xA0B0..0xA21B */
-uint8_t Sofar_Fn62_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn62_BatModules(uint8_t *req, uint8_t *resp);
 /* FC 0x03 for the extended register map: up to 149 registers, exception 0x83 on error */
 uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt);
 
 /* ---- src/app/modbus_sofar_fn3.c ---- */
-/* FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_fc38Data, save, echo */
-uint8_t Sofar_Fn38_Handler(uint8_t *req, uint8_t *resp);
+/* FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_watchedEventCodes, save, echo */
+uint8_t Sofar_Fn38_SetWatchedEvents(uint8_t *req, uint8_t *resp);
 /* FC 0x39: set the Modbus address (1 byte at [5], <= 99), no reply */
-uint8_t Sofar_Fn39_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn39_SetAddress(uint8_t *req, uint8_t *resp);
 /* FC 0x44: set g_sofarFc44Value (EEPROM 0x2A) to [5] = 10..15, echo */
 uint8_t Sofar_Fn44_Handler(uint8_t *req, uint8_t *resp);
 /* FC 0x41: EPS mode, [6..7] = 0x0055 enables, anything else disables (0xAA); echo 10 */
-uint8_t Sofar_Fn41_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn41_SetEpsMode(uint8_t *req, uint8_t *resp);
 /* FC 0x43: language [5] < 10, echo */
-uint8_t Sofar_Fn43_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn43_SetLanguage(uint8_t *req, uint8_t *resp);
 /* FC 0x46: g_sofarFc46Value (EEPROM 0x2B) = [5] <= 7, echo */
 uint8_t Sofar_Fn46_Handler(uint8_t *req, uint8_t *resp);
 /* FC 0x47: g_sofarFc47Value (EEPROM 0x2E) = [4..5] <= 500 or 0xAAAA, echo */
@@ -149,21 +149,21 @@ uint8_t Sofar_Fn47_Handler(uint8_t *req, uint8_t *resp);
 /* FC 0x36: g_sofarFc36Value (EEPROM 0x27) = [5], echo */
 uint8_t Sofar_Fn36_Handler(uint8_t *req, uint8_t *resp);
 /* FC 0x01 from the service address 0x88: DSP link commands 0x42 / 0x41 / 0x61 / 0x62 */
-uint8_t Sofar_Fn01_Handler(uint8_t *req);
+uint8_t Sofar_Fn01_DspSetting(uint8_t *req);
 /* FC 0x37: read back the 100-byte block of FC 0x38 (unused bytes 0xFF) */
-uint8_t Sofar_Fn37_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn37_GetWatchedEvents(uint8_t *req, uint8_t *resp);
 /* FC 0x35: read g_sofarFc36Value */
 uint8_t Sofar_Fn35_Handler(uint8_t *req, uint8_t *resp);
-/* FC 0x21: write registers 0x2000..0x200F (data handed to Sofar_Fn21_Data), echo */
-uint8_t Sofar_Fn21_Handler(uint8_t *req, uint8_t *resp);
+/* FC 0x21: write registers 0x2000..0x200F (data handed to Sofar_Fn21_StoreSerial), echo */
+uint8_t Sofar_Fn21_WriteSerial(uint8_t *req, uint8_t *resp);
 /* FC 0x07: write registers 0x3000..0x301F = DSP parameter block 0x3A, echo */
-uint8_t Sofar_Fn07_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn07_WriteParam3A(uint8_t *req, uint8_t *resp);
 /* FC 0x51: write one of the settings blocks 0x6000..0x6004, echo */
-uint8_t Sofar_Fn51_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn51_SetEnergyHistory(uint8_t *req, uint8_t *resp);
 /* FC 0x40: set the country code [5] (some codes are refused; codes 1/15/23/32 and 50..99 become 0x83 unless ... */
-uint8_t Sofar_Fn40_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn40_SetCountry(uint8_t *req, uint8_t *resp);
 /* FC 0x60: read a record from the SD card logs: register 0x7000 / 0x7002 (48 bytes) or 0x7001 (62 bytes); 1 ... */
-uint8_t Sofar_Fn60_Handler(uint8_t *req, uint8_t *resp);
+uint8_t Sofar_Fn60_ReadSdRecord(uint8_t *req, uint8_t *resp);
 
 /* ---- src/app/modbus_writeholding.c ---- */
 uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val);
@@ -176,10 +176,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src);
 
 /* ---- src/app/sofar_fn61.c ---- */
 /* Sofar FC 0x61 (registers 0xA070..0xA083): time stamp (packed binary), BMS and Pylon battery data */
-uint8_t Sofar_Fn61_Handler(uint8_t *rx, uint8_t *tx);
+uint8_t Sofar_Fn61_BatteryData(uint8_t *rx, uint8_t *tx);
 
 /* ---- src/app/sofar_fn63.c ---- */
-uint8_t Sofar_Fn63_Handler(uint8_t *rx, uint8_t *tx);
+uint8_t Sofar_Fn63_BatClusters(uint8_t *rx, uint8_t *tx);
 /* Sofar FC 0x63 reply: record [g][k] as big-endian registers */
 uint8_t Sofar_Fn63_Record(uint8_t *rx, uint8_t *tx, uint8_t g, uint8_t k);
 /* Sofar FC 0x62 reply: record b as big-endian registers */

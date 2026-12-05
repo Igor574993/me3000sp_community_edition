@@ -47,16 +47,16 @@ uint8_t name params \
 #define LINK_LOCKED(name, params, call) LINK_LOCKED_D(name, params, call, 10)
 
 /* 0x23A88 */
-LINK_LOCKED(ILink_Req84Locked, (uint8_t *x), ILink_Req84(x))
+LINK_LOCKED(ILink_SetReactiveModeLocked, (uint8_t *x), ILink_SetReactiveMode(x))
 
 /* 0x236FC */
 LINK_LOCKED(ILink_SetPowerLimitPctLocked, (uint8_t *x), ILink_SetPowerLimitPct(x))
 /* 0x237B8 */
 LINK_LOCKED(ILink_ClearEnergyLocked, (void), ILink_ClearEnergy())
 /* 0x23B44 */
-LINK_LOCKED(ILink_Req82Locked, (uint8_t *x), ILink_Req82(x))
+LINK_LOCKED(likely_ILink_SetPowerFactorLocked, (uint8_t *x), likely_ILink_SetPowerFactor(x))
 /* 0x23C00 */
-LINK_LOCKED(ILink_Req83Locked, (uint8_t *x), ILink_Req83(x))
+LINK_LOCKED(ILink_SetReactivePowerLocked, (uint8_t *x), ILink_SetReactivePower(x))
 /* 0x23CBC - read DSP parameter block id into buf */
 LINK_LOCKED_D(DspParam_Read, (uint8_t id, uint8_t *buf), ILink_ReadParam(id, buf), 15)
 /* 0x23E48 - read DSP parameter 0x3A */
