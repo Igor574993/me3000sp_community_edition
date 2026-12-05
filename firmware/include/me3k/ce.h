@@ -52,6 +52,12 @@ uint8_t CE_BlockReasonBits(void);
 int CE_EventLog_Enter(void);
 void CE_EventLog_Leave(void);
 /* Called once by Task06 after the settings are loaded */
+/* A build with a developer option (gccbuild --define ...) is a debug build: the home screen says
+ * "DBG" between the date and the time (src/app/date_line.c). Add every new option here. */
+#if defined(CE_SOFT_LOG) || defined(CE_CAN_MONITOR)
+#define CE_DEBUG_BUILD 1
+#endif
+
 void CE_Init(void);
 /* ---- Software Update screen: two hints, text only ---- * Rows of that screen: 0 "Start Update"; after a ... */
 /* Software Update screen: two hints, text only */

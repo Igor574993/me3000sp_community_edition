@@ -3,6 +3,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/clock.h"
+#include "me3k/ce.h"   /* CE_MODIFIED: CE_DEBUG_BUILD */
 
 void Home_DrawDateLine(void)
 {
@@ -36,5 +37,16 @@ void Home_DrawDateLine(void)
 	g[25] = g_clockBcd.sec & 0xF;
 	g[26] = 0x0D;
 	for (i = 0; i < 27; i++)
+	{
+#ifdef CE_DEBUG_BUILD
+		/* CE_MODIFIED: a build with a developer option (CE_DEBUG_BUILD, me3k/ce.h) says "DBG" between
+		 * the date and the time, so that nobody takes it for a release. A normal build is unchanged. */
+		if (i >= 12 && i <= 14)
+			continue;
+#endif
 		LCD_PutGlyph(i, 8, g[i]);
+	}
+#ifdef CE_DEBUG_BUILD
+	LCD_DrawText(12, 8, "DBG", 0);
+#endif
 }

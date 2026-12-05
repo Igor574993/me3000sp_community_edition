@@ -95,7 +95,8 @@ t.cmd gccbuild --opt Og --link --define CE_CAN_MONITOR
 ```
 
 The image goes to the same place as a normal build (`gcc/build/Og/islands/ARM.bin`, `.hex`);
-build again without `--define` afterwards. `prepare_release` never uses the option. It adds about
+build again without `--define` afterwards. `prepare_release` never uses the option. A build with it
+says **DBG** between the date and the time on the home screen. It adds about
 1.6 KB of code and 500 bytes of RAM (24 IDs of 20 bytes, one entry per ID).
 
 Use: Community Extras -> CAN Monitor (after SD Card Event Log).

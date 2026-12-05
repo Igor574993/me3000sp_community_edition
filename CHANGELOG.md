@@ -90,6 +90,9 @@
   and lists the changes and what to look at; `softlogtest.py` tests the option.
   [docs/pylontech-charging.md](docs/pylontech-charging.md#logging-a-charge-build-option) has the
   columns, and the night on a stack of 7 modules that changed the rule "up".
+- **A build with a developer option says "DBG"** on the home screen, between the date and the time
+  (`CE_SOFT_LOG`, `CE_CAN_MONITOR`; `CE_DEBUG_BUILD` in `firmware/include/me3k/ce.h`). A normal build
+  is unchanged.
 
 ## 1.4 (2026-12-04)
 

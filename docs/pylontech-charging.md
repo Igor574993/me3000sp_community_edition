@@ -404,6 +404,8 @@ again without `--define` afterwards. It adds about 1 KB of code and 180 bytes of
   the setting *SD Card Event Log* says. Nothing in the first minute after a start.
 - About 3 MB a day. Nothing stops it when the card is full.
 - It only reads: what goes to the DSPs is the same as without it.
+- The home screen says **DBG** between the date and the time, as with every build option, so the
+  image is not taken for a release.
 
 A line is `hh:mm:ss,SC2,` and 27 values, then the 14 values the event log adds to every line:
 

@@ -56,6 +56,9 @@ Run tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool> args`.
 .\t gccbuild --opt Og --link --define CE_SOFT_LOG      # with the Soft charge log, see pylontech-charging.md
 ```
 
+A build with one of these options shows `DBG` between the date and the time on the home screen
+(`CE_DEBUG_BUILD` in `include/me3k/ce.h`; a new option is added to its list there).
+
 CMake builds the same sources (the image differs in link order, so it is not byte-identical to
 the one above; releases are made with `gccbuild`):
 
