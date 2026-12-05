@@ -5,9 +5,7 @@
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
-#include "me3k/as_built.h"
 #include "me3k/os.h"
-ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 /* 0x30B58 - start the auto test (fails at once if AutoTest_Start reports an error) */
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Begin): same size; bic-r1 bit-clear shape of g_stateFlags in the original */
@@ -27,8 +25,8 @@ void AutoTest_Begin(void)
 	{
 		g_menuSel = 0;
 		g_autoTestStep = 0;
-		g_stateFlagsAlign1.b6.autotestBegin1 = 1;
-		g_stateFlagsAlign1.b7.f0 = 0;
+		g_stateFlags.b6.autotestBegin1 = 1;
+		g_stateFlags.b7.f0 = 0;
 		OSTimeDlyHMSM(0, 0, 2, 0);
 		AutoTest_Run();
 	}
@@ -52,8 +50,8 @@ void AutoTest_Begin2(void)
 	{
 		g_menuSel = 0;
 		g_autoTestStep = 0;
-		g_stateFlagsAlign1.b6.autotestBegin1 = 0;
-		g_stateFlagsAlign1.b7.f0 = 1;
+		g_stateFlags.b6.autotestBegin1 = 0;
+		g_stateFlags.b7.f0 = 1;
 		OSTimeDlyHMSM(0, 0, 2, 0);
 		AutoTest_Run();
 	}

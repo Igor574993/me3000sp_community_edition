@@ -121,10 +121,4 @@ typedef struct {
 
 extern StateFlags_t g_stateFlags;   /* 0x100014B0 */
 
-/* The same layout with byte alignment: the auto test files were built with a view of only the
- * flag bytes (alignment 1). With the 2-byte alignment of StateFlags_t GCC writes the bits of
- * bytes 6 and 7 that are cleared together in one halfword (ldrh / bic / strh) instead of one
- * byte each; they use g_stateFlags through an ME3K_AS_BUILT_DATA alias of this type. */
-typedef StateFlags_t StateFlagsAlign1_t __attribute__((aligned(1)));
-
 #endif

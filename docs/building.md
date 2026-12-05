@@ -187,10 +187,10 @@ object is a block of fields.
   compiler checks the prototype against the definition). A new function or global gets its
   declaration in the header of its subsystem; do not declare it `extern` in a C file.
   `tools/externs.py` lists the `extern` statements left: only inside the NXP library and uC/OS-II.
-- A few files call a function, or read an object, through a second name declared with
-  `ME3K_AS_BUILT` / `ME3K_AS_BUILT_DATA` (`include/me3k/as_built.h`): their code was built with a
+- A few files call a function through a second name declared with
+  `ME3K_AS_BUILT` (`include/me3k/as_built.h`): their code was built with a
   view of the types that differs from the definition (a result taken as `uint8_t` from a function
-  that returns `int`, a struct read as halfwords, a byte-aligned copy of a bit-field block), and
+  that returns `int`, a length passed as `uint16_t` to a `uint8_t` parameter), and
   the header's declaration would change a few instructions of theirs. Replace such a name by the
   real one only together with a check of the image.
 - `tools/samebin.py` checks that a change that only moves declarations (or renames, or edits

@@ -11,9 +11,8 @@
 #include "me3k/util.h"
 #include "me3k/bms.h"
 #include "me3k/clock.h"
-#include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
- * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
+#define g_touEditDigitsU8 ((uint8_t *)g_touEditDigits)   /* g_touEditDigits as unsigned digits (me3k/ui.h
+                                                            * declares them int8_t, the digit editor's view) */
 
 /* Battery Capacity 1..999 Ah */
 void Bat_ApplyCapacity(void)

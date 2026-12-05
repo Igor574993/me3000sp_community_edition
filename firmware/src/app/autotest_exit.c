@@ -5,9 +5,7 @@
 #include "me3k/autotest.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
-#include "me3k/as_built.h"
 #include "me3k/os.h"
-ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 typedef void (*Fn_t)(void);
 
@@ -22,11 +20,11 @@ void AutoTest_Exit(void)
 	}
 	OS_Svc(3);
 	g_autoTestTimer = 0;
-	g_stateFlagsAlign1.b6.autotest = 0;
+	g_stateFlags.b6.autotest = 0;
 	g_menuTimeout = 6000;
 	NAV_POP_SEL();
 	Menu_AutoTest();
-	g_stateFlagsAlign1.b6.autotestBegin1 = 0;
-	g_stateFlagsAlign1.b7.f0 = 0;
-	g_stateFlagsAlign1.b7.f1 = 0;
+	g_stateFlags.b6.autotestBegin1 = 0;
+	g_stateFlags.b7.f0 = 0;
+	g_stateFlags.b7.f1 = 0;
 }

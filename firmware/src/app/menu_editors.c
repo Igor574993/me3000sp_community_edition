@@ -5,8 +5,7 @@
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
 #include "me3k/events.h"
-#include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(const char *, g_txtMiscPairs[][2], g_txtMisc);   /* the table as [n][2] pairs */
+#define g_txtMiscPairs ((const char *(*)[2])g_txtMisc)   /* the table (me3k/ui.h: [n][10]) as [n][2] pairs */
 
 MENU_OPTION_SCREEN(Menu_AntiRefluxCtrl, AntiReflux_ApplyEnable, g_optLimitBit, g_antiRefluxEn ? 1 : 0, g_txtAntiRefluxCtrl)
 MENU_EDIT_SCREEN(Menu_RefluxPower, AntiReflux_ApplyPower, "W", 0, 3100, g_antiRefluxPower, g_txtRefluxPower)

@@ -81,6 +81,37 @@ def read(paths):
     return rows
 
 
+ENRX = re.compile(r"(\d\d:\d\d:\d\d),(EN0?),([-0-9,]*)")
+ENNAME = ("discharge", "charge", "bought", "sold", "generation", "load")
+
+
+def energy(paths):
+    """The counter lines (EN0 after every start, EN every minute): what the DSPs came back with and
+    whether a shown value ever went down within a day."""
+    out, starts, down, n = [], 0, 0, 0
+    for path in paths:
+        with open(path, "rb") as f:
+            text = f.read().decode("latin1")
+        prev = None
+        for m in dict.fromkeys(ENRX.findall(text)):
+            v = [int(x) for x in m[2].split(",")[:13] if x.lstrip("-").isdigit()]
+            if m[1] == "EN0" and len(v) >= 13:
+                starts += 1
+                lost = ["%s %.2f" % (ENNAME[i], (v[1 + i] - v[7 + i]) / 100.0) for i in range(6) if v[1 + i] > v[7 + i]]
+                out.append("%s  start: saved block %s; the DSPs came back lower by (kWh): %s"
+                           % (m[0], "of today" if v[0] else "not of today (nothing added)", ", ".join(lost) or "nothing"))
+            elif m[1] == "EN" and len(v) >= 12:
+                n += 1
+                shown = v[6:12]
+                if prev and any(a < b for a, b in zip(shown, prev)):
+                    down += 1
+                    out.append("%s  SHOWN VALUE WENT DOWN: %s -> %s" % (m[0], prev, shown))
+                prev = shown
+    if starts or n:
+        out.insert(0, "%d counter lines, %d starts, shown values went down %d times (a new day counts)" % (n, starts, down))
+    return out
+
+
 def hms(t):
     t %= 86400
     return "%02d:%02d:%02d" % (t // 3600, t // 60 % 60, t % 60)
@@ -130,8 +161,16 @@ def main():
     if not av:
         raise SystemExit(__doc__)
     rows = read(files(av))
-    if not rows:
+    en = energy(files(av))
+    if not rows and not en:
         raise SystemExit("no SC lines found")
+    if en:
+        print("Energy counters (0x218..)")
+        for line in en:
+            print("  " + line)
+        print()
+    if not rows:
+        return
     print("%d lines, %s .. %s" % (len(rows), hms(rows[0]["t"]), hms(rows[-1]["t"])))
     if out:
         with open(out, "w", newline="") as f:

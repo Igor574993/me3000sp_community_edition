@@ -131,6 +131,14 @@
   `Rtc1_Reset`, `Rtc1_Init`, ...), `InfoRegs_LoadStartValues`, `CtDirPage_Refresh`,
   `ExtHeartbeat_Watch`. Left with a prefix: two fields of Sofar's undocumented battery records
   (`likely_cellV`, `likely_temp`) and `likely_ILink_SetPowerFactor`.
+- Less compiler trickery left over from the byte-identical rebuild: the data aliases
+  (`ME3K_AS_BUILT_DATA`) are gone, each replaced by a cast or the real name, and
+  `InfoRegs_LoadStartValues` clears its two tables by name instead of running past the end of an
+  array as the original did. Twelve functions compile to slightly different code; behaviour is
+  the same.
+- The logging build (`CE_SOFT_LOG`) also logs the "today" energy counters: what the DSPs come
+  back with after a start, and every minute their values next to the ones shown. `softlog.py`
+  lists the starts and every time a shown value went down.
 - **The emulator's DSPs keep their energy counters the way the real ones do** (`emulator/emu/dsp.py`):
   eight "today" counters in the order of the controller's record, saved every `energy_save_s`
   seconds, read back at the hello, cleared when the day in the frames changes and by command 0x50.

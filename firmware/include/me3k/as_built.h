@@ -21,8 +21,4 @@
 
 #define ME3K_AS_BUILT(ret, alias, function, params)   extern ret alias params __asm__(#function)
 
-/* The same for data: another name for the object 'object', declared with the type (or alignment)
- * a file was built with, e.g. ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags). */
-#define ME3K_AS_BUILT_DATA(type, alias, object)   extern type alias __asm__(#object)
-
 #endif

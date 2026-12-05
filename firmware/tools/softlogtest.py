@@ -30,6 +30,11 @@ m.sd.f.flush()
 raw = open(m.sd.path, "rb").read()
 lines = [x.decode("latin1") for x in re.findall(rb"\d\d:\d\d:\d\d,SC2,[-0-9A-Za-z,;._]*", raw)]
 lines = [x for x in lines if x.count(",") >= 2 + 27 + 14 - 1]     # the raw card also holds lines cut by a sector
+lines = list(dict.fromkeys(lines))       # and can hold a sector twice (an old copy outside the file)
+en = [x.decode("latin1").split(",") for x in re.findall(rb"\d\d:\d\d:\d\d,EN0?,[-0-9,]*", raw)]
+rt.check("the counter lines: EN0 once after the start (flag, 6 saved, 6 from the DSPs), then EN with 12 values",
+         any(x[1] == "EN0" and len(x) >= 2 + 13 for x in en) and sum(x[1] == "EN0" for x in set(map(tuple, en))) == 1
+         and all(len(x) >= 2 + 12 for x in en), en[:2])
 for x in lines[:2] + lines[-4:]:
     print(x)
 f = [x.split(",") for x in lines]

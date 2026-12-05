@@ -11,27 +11,21 @@
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/energy.h"
-#include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(uint16_t, g_energyStatsU16[5][20], g_energyStats);   /* g_energyStats as halfwords, the clearing below counts in them; see me3k/as_built.h */
 
-/* NO BIN MATCH, SAME EFFECT (InfoRegs_LoadStartValues): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
 void InfoRegs_LoadStartValues(void)
 {
 	uint16_t i;
-	uint16_t k;
 
-	{
-		/* the original clears 360 bytes from g_energyStats on: each row k gets sizeof(whole array)
-		 * / 2 halfwords, past the end of the array into the next globals (g_dspEnergyAtHello ...).
-		 * Same stores, through a pointer the compiler cannot bound (indexing past an array is UB) */
-		uint16_t *p = &g_energyStatsU16[0][0];
-		__asm__ ("" : "+r" (p));
-		for (k = 0; k < 5; k++)
-			for (i = 0; i < sizeof(g_energyStatsU16) / 2; i++)
-				p[k * 20 + i] = 0;
-	}
-	for (i = 0; i < 20; i++)
-		((uint16_t *)g_dspEnergyAtHello)[i] = 0;
+	/* CE_MODIFIED: clears what was meant. The original's loop was wrong in its bound (5 rows, each
+	 * sizeof(whole array) / 2 halfwords long instead of one row), so it ran 160 bytes past g_energyStats:
+	 * over g_dspEnergyAtHello, 8 bytes nothing uses, and the first three of the five records of
+	 * g_energyBlkCopy. A second loop then cleared 40 bytes of the 32-byte g_dspEnergyAtHello.
+	 * g_energyBlkCopy needs no clearing: EnergyStats_StampAll fills a record completely (values, date,
+	 * checksum) each time before it writes it to the EEPROM, and nothing else reads it. This routine
+	 * runs once, from main() before the tasks start, when the start-up code has just zeroed all of this
+	 * memory anyway: the two clears below only say what the routine relies on. */
+	MemFill(g_energyStats, 0, sizeof(g_energyStats));
+	MemFill(g_dspEnergyAtHello, 0, sizeof(g_dspEnergyAtHello));
 	for (i = 0; i < 88; i++)
 		g_mbInfoRegs[i] = k_mbTestRegs[i];
 	g_invStatus.gridV = g_mbInfoRegs[0x206 - 0x200];

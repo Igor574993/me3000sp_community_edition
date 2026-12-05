@@ -10,7 +10,7 @@ parses it (u8 / u16 fields, bit-fields, arrays, nested and anonymous structs and
 little-endian layout: bit-fields from bit 0 of their byte) and checks:
   - every member named in the tables of docs/state_flags.md is at the place given there;
   - every named member of the declaration (not fN / bN / byte) is in the tables;
-  - no C file (or include/*.h) declares the block itself (an ME3K_AS_BUILT_DATA alias is allowed).
+  - no C file (or include/*.h) declares the block itself.
 
 usage: stateflags.py                          check both; exit code 1 on a problem
        stateflags.py --map [--block g_sysFlags]    the named members, by place
@@ -160,7 +160,7 @@ def documented(sym):
 
 
 def local_declarations(sym):
-    """C files that declare the block themselves (other than through ME3K_AS_BUILT_DATA)"""
+    """C files that declare the block themselves"""
     out = []
     for f in sorted(RE.glob("src/**/*.c")) + sorted(RE.glob("gcc/port/*.c")) + sorted(RE.glob("include/*.h")):
         t = strip_comments(f.read_text(encoding="utf-8", errors="replace"))

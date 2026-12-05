@@ -4,10 +4,7 @@ A block of flags, job requests and small counters of Sofar's firmware, at RAM ad
 Declared once, as `StateFlags_t` in `include/me3k/state_flags.h`: a flag byte is a union of
 `.byte` and its bits (`g_stateFlags.b5.serviceHold`, `g_stateFlags.b5.byte`); a bit without a
 known meaning is `fN` (bit N of its byte). Until 1.3 every file declared only the bytes it used;
-those views were merged into this one declaration with the image byte-identical. The auto test
-files use a byte-aligned view of the same layout (`StateFlagsAlign1_t`, see the header): with
-the 2-byte alignment of the whole block GCC would clear bits of bytes 6 and 7 in one halfword
-write.
+those views were merged into this one declaration with the image byte-identical.
 
 **Rule:** the names in the tables below are the names in the header. `tools/stateflags.py`
 checks both ways (`.\t stateflags`; `--map` lists the names, `--at 5.3` the members that cover

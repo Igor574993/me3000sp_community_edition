@@ -8,7 +8,7 @@
 #include "me3k/energy.h"
 #include "me3k/settings.h"
 #include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(int, g_energyStatsInt[5][10], g_energyStats);   /* g_energyStats (me3k/energy.h) as signed words: the page computes with int; see me3k/as_built.h */
+#define g_energyStatsInt ((int (*)[10])g_energyStats)   /* g_energyStats (me3k/energy.h) as signed words: the page computes with int */
 
 typedef struct { int v[10]; } PeriodEnergy_t;   /* a period's counters, calibrated (EnergyRec_t order) */
 ME3K_AS_BUILT(void, Ratio_Calc_period, Ratio_Calc, (Ratio_t *r, PeriodEnergy_t q));   /* defined with a RatioArgs_t q (the same 40 bytes' first six words); see me3k/as_built.h */

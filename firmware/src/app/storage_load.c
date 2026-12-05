@@ -7,11 +7,10 @@
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
 #include "me3k/settings.h"
-#include "me3k/as_built.h"
 /* g_forceChargeTimeEe (me3k/energy.h) as two 4-byte entries: [0] start, [1] end, each loaded and
  * checked the same way */
 typedef struct { union { uint16_t val; uint8_t lo; }; uint16_t pad; } FcTimeEntry_t;
-ME3K_AS_BUILT_DATA(FcTimeEntry_t, g_forceChargeTimeEntry[2], g_forceChargeTimeEe);   /* see me3k/as_built.h */
+#define g_forceChargeTimeEntry ((FcTimeEntry_t *)&g_forceChargeTimeEe)   /* only val / lo are used: the pad of [1] lies behind the object */
 
 #define TCFG_SAVE(i) \
 	Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2); \

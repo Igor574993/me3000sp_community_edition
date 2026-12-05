@@ -10,9 +10,6 @@
 #include "me3k/bms.h"
 #include "me3k/settings.h"
 #include "me3k/util.h"
-#include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(const char *, g_txtBatVoltLimitsFlat[], g_txtBatVoltLimits);   /* the table as a flat
- * array: Menu_BatteryParamList was built indexing it through a cast; see me3k/as_built.h */
 
 #define BAT_KEYS(i, back_, ok_) BAT_KEYS2(i, back_, ok_, BatAmps_Up, BatAmps_Down)
 #define BAT_KEYS2(i, back_, ok_, up_, down_) \
@@ -390,7 +387,7 @@ void Menu_BatteryParamList(void)
 	g_menu[i++].text = g_txtBatParam[2][g_language];
 	if (g_batteryTypeSetting.type == BATTYPE_PYLON) {
 		g_menu[i].ok = Menu_BatBrand;
-		g_menu[i++].text = ((const char *(*)[10])g_txtBatVoltLimitsFlat)[1][g_language];
+		g_menu[i++].text = g_txtBatVoltLimits[1][g_language];
 	}
 	g_menu[i].ok = BatParam_Apply;
 	g_menu[i].text = g_txtSysInit[1][g_language];

@@ -6,8 +6,7 @@
 #include "me3k/energy.h"
 #include "me3k/settings.h"
 #include "me3k/inv_status.h"
-#include "me3k/as_built.h"
-ME3K_AS_BUILT_DATA(const char *, g_txtMiscPairs[][2], g_txtMisc);   /* the table as [n][2] pairs */
+#define g_txtMiscPairs ((const char *(*)[2])g_txtMisc)   /* the table (me3k/ui.h: [n][10]) as [n][2] pairs */
 
 /* 0x1F964 - level icon (5 steps of 20) at (1, 0x5A) */
 void Info_DrawLevelIcon(void)

@@ -12,13 +12,11 @@
 #include "me3k/battery.h"
 #include "me3k/ui.h"
 #include "me3k/state_flags.h"
-#include "me3k/as_built.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/events.h"
 #include "me3k/os.h"
 #include "menu.h"
-ME3K_AS_BUILT_DATA(StateFlagsAlign1_t, g_stateFlagsAlign1, g_stateFlags);   /* byte-aligned view; see me3k/state_flags.h */
 
 typedef void (*Fn_t)(void);
 
@@ -28,7 +26,7 @@ void AutoTest_Step(void)
 	uint8_t r = 0;
 	uint8_t param = 0;
 
-	if (g_stateFlagsAlign1.b7.f2) {
+	if (g_stateFlags.b7.f2) {
 		r = Inv_NotRunning();
 		if (r == 1) {
 			g_autoTestTicks++;
@@ -36,12 +34,12 @@ void AutoTest_Step(void)
 			if (g_autoTestTicks > 800) {
 				g_autoTestTicks = 0;
 				AutoTest_RunKeys();
-				g_stateFlagsAlign1.b7.f2 = 0;
+				g_stateFlags.b7.f2 = 0;
 			}
 			return;
 		}
-		g_stateFlagsAlign1.b7.f2 = 0;
-		g_stateFlagsAlign1.b6.autotest = 1;
+		g_stateFlags.b7.f2 = 0;
+		g_stateFlags.b6.autotest = 1;
 		g_autoTestTicks = 0;
 	}
 	g_sysFlags.b2.liveScreen = 1;
@@ -51,7 +49,7 @@ void AutoTest_Step(void)
 	if (g_autoTestStep == 0) {
 		g_autoTestStep = 1;
 		LCD_DrawText(0, 0, k_txtTesting59S1, 0);
-		g_stateFlagsAlign1.b5.f6 = 0;
+		g_stateFlags.b5.f6 = 0;
 		param = 0;
 		g_autoTestDir = 1;
 	} else if (g_autoTestStep == 1) {
@@ -61,7 +59,7 @@ void AutoTest_Step(void)
 			g_at59S1Value -= 8;
 		} else {
 			g_at59S1Value = g_invStatus.gridV - 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 1;
@@ -82,7 +80,7 @@ void AutoTest_Step(void)
 			g_at59S2Value -= 8;
 		} else {
 			g_at59S2Value = g_invStatus.gridV - 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 2;
@@ -103,7 +101,7 @@ void AutoTest_Step(void)
 			g_at27S1Value += 8;
 		} else {
 			g_at27S1Value = g_invStatus.gridV + 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 4;
@@ -124,7 +122,7 @@ void AutoTest_Step(void)
 			g_at27S2Value += 8;
 		} else {
 			g_at27S2Value = g_invStatus.gridV + 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 8;
@@ -145,7 +143,7 @@ void AutoTest_Step(void)
 			g_at81oS1Value -= 2;
 		} else {
 			g_at81oS1Value = g_invStatus.gridFreq - 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 1;
@@ -166,7 +164,7 @@ void AutoTest_Step(void)
 			g_at81oS2Value -= 2;
 		} else {
 			g_at81oS2Value = g_invStatus.gridFreq - 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 2;
@@ -187,7 +185,7 @@ void AutoTest_Step(void)
 			g_at81oS2bValue -= 2;
 		} else {
 			g_at81oS2bValue = g_invStatus.gridFreq - 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 2;
@@ -208,7 +206,7 @@ void AutoTest_Step(void)
 			g_at81uS1Value += 2;
 		} else {
 			g_at81uS1Value = g_invStatus.gridFreq + 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 4;
@@ -229,7 +227,7 @@ void AutoTest_Step(void)
 			g_at81uS2Value += 2;
 		} else {
 			g_at81uS2Value = g_invStatus.gridFreq + 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 8;
@@ -250,7 +248,7 @@ void AutoTest_Step(void)
 			g_at81uS2bValue += 2;
 		} else {
 			g_at81uS2bValue = g_invStatus.gridFreq + 5;
-			g_stateFlagsAlign1.b5.f6 = 1;
+			g_stateFlags.b5.f6 = 1;
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 8;
@@ -269,8 +267,8 @@ void AutoTest_Step(void)
 		|| g_autoTestStep == 14 || g_autoTestStep == 20) {
 		g_autoTestTimer = 30;
 		AutoTest_StepDone();
-		g_stateFlagsAlign1.b7.f2 = 1;
-		g_stateFlagsAlign1.b6.autotest = 0;
+		g_stateFlags.b7.f2 = 1;
+		g_stateFlags.b6.autotest = 0;
 		param = 0;
 		g_autoTestDir = 1;
 	}
@@ -285,8 +283,8 @@ void AutoTest_Step(void)
 				g_canErrCount++;
 		}
 	}
-	if (g_stateFlagsAlign1.b5.f6) {
-		g_stateFlagsAlign1.b5.f6 = 0;
+	if (g_stateFlags.b5.f6) {
+		g_stateFlags.b5.f6 = 0;
 		ILink_Exchange();
 		if (g_invStatus.state == INVSTATE_FAULT) {
 			if (g_autoTestStep == 1) {

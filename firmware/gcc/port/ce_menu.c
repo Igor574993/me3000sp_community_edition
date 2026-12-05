@@ -38,11 +38,10 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/clock.h"
-#include "me3k/as_built.h"
 #include "me3k/os.h"
 #include "me3k/fs.h"
-ME3K_AS_BUILT_DATA(uint8_t, g_touEditDigitsU8[24], g_touEditDigits);   /* g_touEditDigits as unsigned
- * digits (me3k/ui.h declares them int8_t, the digit editor's view); see me3k/as_built.h */
+#define g_touEditDigitsU8 ((uint8_t *)g_touEditDigits)   /* g_touEditDigits as unsigned digits (me3k/ui.h
+                                                            * declares them int8_t, the digit editor's view) */
 
 #define MAIN_LINES_ORIG 5
 
@@ -571,14 +570,12 @@ static const uint16_t k_pylIds[PF_COUNT] = {
 #define PYL_STALE   1000                     /* OS ticks (10 s) without a frame: no data */
 #define PYL_COLS    26                       /* full characters per LCD line */
 
-/* g_invStatus and g_bms under a second name that makes the compiler read them from memory at
+/* g_invStatus and g_bms seen as volatile: the compiler reads them from memory at
  * every use (this code waits for other tasks and interrupts to change them). Read whole members,
  * with a mask for a single bit (g_invStatusNow.armFaults.w & ARMFAULT_SD): a volatile bit-field
  * read is compiled differently. */
-ME3K_AS_BUILT_DATA(const volatile InvStatus_t, g_invStatusNowAt[], g_invStatus);   /* declared without a size, as it was built */
-ME3K_AS_BUILT_DATA(const volatile Bms_t, g_bmsNowAt[], g_bms);
-#define g_invStatusNow (g_invStatusNowAt[0])
-#define g_bmsNow       (g_bmsNowAt[0])
+#define g_invStatusNow (*(const volatile InvStatus_t *)&g_invStatus)
+#define g_bmsNow       (*(const volatile Bms_t *)&g_bms)
 
 
 static volatile uint8_t s_pylData[PF_COUNT][8];   /* written by the CAN interrupt */
@@ -2402,6 +2399,10 @@ static uint32_t s_enOff[8];                  /* added to what the DSPs report */
 static uint32_t s_enRaw[8];                  /* what they reported last */
 static uint8_t s_enDay;                      /* the day byte sent with it */
 static uint8_t s_enHave;                     /* 0 until the first exchange after the start */
+#ifdef CE_SOFT_LOG
+static uint32_t s_enLogSaved[8], s_enLogFirst[8];   /* block 0 as loaded and the DSPs' first values after the start */
+static uint8_t s_enLogSame;                  /* the loaded block was of today and intact */
+#endif
 
 /* ILink_Exchange: takes the DSPs' eight counters (32 bytes) into block 0 */
 void CE_Energy_Take(const void *dsp)
@@ -2416,6 +2417,14 @@ void CE_Energy_Take(const void *dsp)
 	{
 		same = (g_energyStats[0].date & 0xFFFF00FFu) == today && day == BcdToBin(g_clockBcd.day)
 			&& SumWords(&g_energyStats[0], 9) == g_energyStats[0].sum;
+#ifdef CE_SOFT_LOG
+		for (i = 0; i < 8; i++)
+		{
+			s_enLogSaved[i] = g_energyStats[0].v[i];
+			s_enLogFirst[i] = raw[i];
+		}
+		s_enLogSame = same;
+#endif
 		for (i = 0; i < 8; i++)
 			s_enOff[i] = (same && g_energyStats[0].v[i] > raw[i]) ? g_energyStats[0].v[i] - raw[i] : 0;
 		s_enHave = 1;
@@ -2439,12 +2448,56 @@ void CE_Energy_Take(const void *dsp)
 	}
 }
 
+#ifdef CE_SOFT_LOG
+/* The counters in the log (build option CE_SOFT_LOG): once after a start
+ *   hh:mm:ss,EN0,same,saved0..5,dsp0..5   block 0 as loaded from the EEPROM and what the DSPs came back with
+ * and then every minute
+ *   hh:mm:ss,EN,dsp0..5,shown0..5         the DSPs' values and what the registers 0x218.. show
+ * (0.01 kWh; 0 discharge, 1 charge, 2 bought, 3 sold, 4 generation, 5 load) */
+static void CE_Energy_Log(void)
+{
+	static char line[176];
+	static uint8_t first = 1;
+	static uint32_t lastTick;
+	uint32_t now = OSTime;
+	char *p;
+	uint8_t i;
+
+	if (!s_enHave || now < 60UL * OS_TICKS_PER_SEC || CE_EvLog_NoCard())
+		return;
+	if (!first && now - lastTick < 60UL * OS_TICKS_PER_SEC)
+		return;
+	lastTick = now;
+	if (first)
+	{
+		p = CE_Dec(CE_Str(line, "EN0,"), s_enLogSame, 0);
+		for (i = 0; i < 6; i++)
+			p = CE_Dec(CE_Str(p, ","), (int32_t)s_enLogSaved[i], 0);
+		for (i = 0; i < 6; i++)
+			p = CE_Dec(CE_Str(p, ","), (int32_t)s_enLogFirst[i], 0);
+		first = 0;
+	}
+	else
+	{
+		p = CE_Str(line, "EN");
+		for (i = 0; i < 6; i++)
+			p = CE_Dec(CE_Str(p, ","), (int32_t)s_enRaw[i], 0);
+		for (i = 0; i < 6; i++)
+			p = CE_Dec(CE_Str(p, ","), (int32_t)g_energyStats[0].v[i], 0);
+	}
+	s_softLogWriting = 1;
+	EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
+	s_softLogWriting = 0;
+}
+#endif
+
 /* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
 void CE_Soft_Step(void)
 {
 	CE_Soft_Run();
 #ifdef CE_SOFT_LOG
 	CE_Soft_Log();
+	CE_Energy_Log();
 #endif
 }
 

@@ -413,6 +413,12 @@ again without `--define` afterwards. It adds about 1 KB of code and 180 bytes of
 - The home screen says **DBG** between the date and the time, as with every build option, so the
   image is not taken for a release.
 
+The same build logs the "today" energy counters, to see what a restart of the controller does to
+them: once after every start `hh:mm:ss,EN0,` with a flag (the saved values were of today), the six
+saved values and the six the DSPs came back with; then every minute `hh:mm:ss,EN,` with the DSPs' six
+values and the six shown in registers 0x218 and on (0.01 kWh: discharge, charge, bought, sold,
+generation, load). `softlog.py` lists the starts and every time a shown value went down.
+
 A line is `hh:mm:ss,SC2,` and 27 values, then the 14 values the event log adds to every line:
 
 | Values | |

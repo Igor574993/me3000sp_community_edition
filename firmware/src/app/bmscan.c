@@ -20,7 +20,6 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/modbus.h"
-#include "me3k/as_built.h"
 #include "me3k/hw.h"
 
 /* Received message as Sofar's CAN driver lays it out (not NXP's CAN_MSG_Type): CAN data bytes 0..3
@@ -49,8 +48,8 @@ typedef struct
 	uint8_t  r83_2 : 1;
 	uint8_t  r83_3 : 5;
 } MbAlarmView_t;
-ME3K_AS_BUILT_DATA(MbAlarmView_t, g_mbInfoRegsAlarm, g_mbInfoRegs);   /* g_mbInfoRegs (me3k/modbus.h) seen
- * as its alarm bits of registers 0x23F..0x241; see me3k/as_built.h */
+#define g_mbInfoRegsAlarm (*(MbAlarmView_t *)g_mbInfoRegs)   /* g_mbInfoRegs (me3k/modbus.h) seen as its
+                                                              * alarm bits of registers 0x23F..0x241 */
 
 /* BMS CAN driver table (0x2007F588), filled by BmsCan_InitOps. */
 
