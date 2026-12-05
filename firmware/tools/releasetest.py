@@ -124,7 +124,17 @@ def base_eeprom(image):
     link = m.status()["linkOk"]
     m.eeprom.save()
     with open(m.ee_path, "rb") as f:
-        return bytearray(f.read()), m, link
+        ee = bytearray(f.read())
+    # Cell Volt protections and Soft charge are ON without a stored choice. The tests start from an inverter where
+    # both were switched off (the records the menu writes), and switch on what they test; FRESH has the EEPROM as
+    # the first start left it.
+    FRESH[image] = bytes(ee)
+    return put(put(ee, 0x3E10, PROT_OFF), 0x3E50, SOFT_OFF), m, link
+
+
+FRESH = {}
+PROT_OFF = bytes([0x43, 0x45, 0, 0x35, 0x50, 0x31, 0x55, 0x71])   # off, 3.550 V, 3.155 V
+SOFT_OFF = bytes([0x43, 0x45, 0, 0x35, 0x20, 0x05, 0x37, 0x97])   # off, 3.520 V, 5 points
 
 
 def put(ee, addr, data):
@@ -1460,10 +1470,45 @@ def softcharge(image):
     ee, _, _ = base_eeprom(image)
     on = put(ee, 0x3E50, SOFT)
 
+    # ---- no stored choice (a first installation): both are on
+    fresh = FRESH[image]
+    m = soft_start(image, fresh)
+    b = ce_block(m)
+    check("an inverter without a stored choice (EEPROM as the first start left it, no record at 0x3E10 / 0x3E50): Cell Volt "
+          "protections and Soft charge are both ON, with 3.550 / 3.155 V and 3.520 V / 5 points; registers say so",
+          fresh[0x3E10:0x3E12] != b"CE" and fresh[0x3E50:0x3E52] != b"CE" and sv(m, "s_protOn") == 1 and sv(m, "s_softOn") == 1
+          and b[8] & 0x11 == 0x11 and b[9:11] == [3550, 3155] and b[13] == 1 and soft(m) == (0, 0, 50.0), (b[8:18], soft(m)))
+    m.battery.cell_max_mv = 3525
+    run(m, 8)
+    taper = soft(m)
+    m.battery.cell_max_mv = 3560
+    run(m, 8)
+    check("... and both act: the highest cell at 3.525 V starts the taper, at 3.560 V Max cell voltage holds charging at 0 A",
+          taper[0] >= 1 and taper[1] == 0 and taper[2] <= 20.0 and lim(m)[0] == 0.0 and ce_block(m)[8] & 0x02, (taper, soft(m), lim(m)))
+    m.battery.cell_max_mv = 3320
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_SoftMenu_Open", 6)
+    _key(m, "ok")
+    for k in PASSWORD:
+        rows = _rows(m, lambda: _key(m, k))
+    first = rows.get(4)
+    rows = _rows(m, lambda: _key(m, "ok"))                       # the first line is now "Disable"
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = bytearray(f.read())
+    m2 = soft_start(image, e)
+    check("the menu says ON; Disable stores OFF, and after a restart Soft charge is off while Cell Volt protections, never "
+          "touched, are still on",
+          found and first == "Soft charge is ON" and rows.get(4) == "Soft charge is OFF" and e[0x3E50:0x3E58] == SOFT_OFF
+          and sv(m2, "s_softOn") == 0 and sv(m2, "s_protOn") == 1, (first, rows.get(4), e[0x3E50:0x3E58].hex()))
+    m2 = soft_start(image, put(fresh, 0x3E10, PROT_OFF))
+    check("a stored OFF of Cell Volt protections stays OFF; Soft charge without a record is on",
+          sv(m2, "s_protOn") == 0 and sv(m2, "s_softOn") == 1, (sv(m2, "s_protOn"), sv(m2, "s_softOn")))
+    alive(m, "both on by default")
+
     # ---- switched off, and the menu
     m = soft_start(image, ee, (3460, 3530))
     b = ce_block(m)
-    check("Soft charge off (default): a cell over the target changes nothing; registers: off, phase 0, no limit",
+    check("Soft charge switched off: a cell over the target changes nothing; registers: off, phase 0, no limit",
           lim(m)[0] == 50.0 and sv(m, "s_softOn") == 0 and b[8] & 0x30 == 0 and b[13:18] == [0, 0, 0, 0, 0],
           (lim(m), b[8:18]))
     rows = {}

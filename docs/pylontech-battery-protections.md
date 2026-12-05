@@ -10,7 +10,8 @@ behaves exactly the same.** Release 1.1 changes three things, each marked "Commu
   ([Pylontech Details](whats-new-1.1.md#pylontech-details)),
 - optional [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt
   protections*; *Pylontech Protections* up to 1.4): charging and
-  discharging can be stopped by the highest and the lowest cell voltage (off by default),
+  discharging can be stopped by the highest and the lowest cell voltage (on by default after 1.4;
+  off by default up to 1.4),
 - a battery that stops answering is given 0 A where Sofar's firmware gives it the full
   configured current ([When the battery stops talking](#when-the-battery-stops-talking)).
 
@@ -319,17 +320,22 @@ it away.
 ### What the Community Edition does about it
 
 **Community Edition 1.1: "Pylontech Protections"**, in the Community Extras menu. Off by
-default. After 1.4 it is found under *Community Extras -> Pylontech Batteries -> Cell Volt
-protections* (behind the password). Described for users, with screenshots, in
+default up to 1.4. After 1.4 it is on by default and found under *Community Extras -> Pylontech
+Batteries -> Cell Volt protections* (behind the password). Described for users, with screenshots, in
 [whats-new-1.1.md](whats-new-1.1.md#pylontech-protections). The *Over(V)Protection* screen in the
 battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
 protections are on and where to set them.
 
 | Setting | Default | Effect |
 |---|---|---|
+| Cell Volt protections | **on** after 1.4 (off up to 1.4) | the switch for both limits |
 | Max cell voltage | 3.550 V (3.400 .. 3.650) | when the highest cell reaches it, charging is blocked |
 | Min cell voltage | 3.155 V (2.900 .. 3.300) | when the lowest cell reaches it, discharging is blocked |
 
+- **The default after 1.4 is ON**, for every inverter that has no stored choice: a first
+  installation of the Community Edition, and an inverter on which the switch was never used.
+  The choice is stored the first time the switch or one of the two voltages is changed; a stored
+  OFF stays OFF through every update. Up to 1.4 the default was OFF.
 - It acts when the battery's cell frame arrives (about once a second), not in the
   once-a-minute energy manager. A block starts after three readings in a row at or beyond the
   limit; readings that cannot be a cell voltage (below 2.0 V, above 4.5 V) are ignored.
@@ -355,7 +361,7 @@ protections are on and where to set them.
 **After 1.4, in the source: Soft charge.** The charge current is reduced in steps when the highest
 cell reaches a target below the limit above, the cell is held there with a very small current,
 and after the charge the battery rests until its SOC has dropped. Max cell voltage stays as the
-hard limit behind it. Optional, off by default:
+hard limit behind it. On by default, as the cell limits are:
 [pylontech-charging.md](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell).
 
 **Still planned, not in the source:**

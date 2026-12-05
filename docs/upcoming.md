@@ -5,7 +5,8 @@ What is in the source on `main` and not yet in a release. Release 1.4: [what is 
 
 ## Soft charge: a gentle top for Pylontech batteries
 
-*Community Extras -> Pylontech Batteries -> Soft Charge settings* (behind the password). Off by default.
+*Community Extras -> Pylontech Batteries -> Soft Charge settings* (behind the password). On by default
+([see below](#cell-volt-protections-and-soft-charge-are-on-by-default)).
 
 Sofar's firmware charges a Pylontech battery with whatever current the battery allows until the
 battery or the DSPs say stop, and starts again as soon as it may. A cell that is ahead of the
@@ -32,8 +33,25 @@ For RS485 clients: registers 0x127D to 0x1281 and two more bits of 0x1278; a Pas
 command during a rest is answered *busy* with the new reason bit 0x80
 ([rs485-modbus.md](rs485-modbus.md#community-edition-registers)).
 
-Tested in the emulator (81 checks) and on one inverter with one US2000C: first as a prototype,
-then as built, through a whole charge, Balancing, the rest and a discharge during the rest.
+Tested in the emulator (94 checks) and on two inverters: one US2000C with a weak cell (first as a
+prototype, then as built, through a whole charge, Balancing, the rest and a discharge during the
+rest), and one night on a stack of 7 modules.
+
+## Cell Volt protections and Soft charge are on by default
+
+Both switches under *Community Extras -> Pylontech Batteries* are now **ON unless you have chosen
+otherwise**:
+
+- *Cell Volt protections*: charging stops when the highest cell reaches 3.550 V, discharging when
+  the lowest cell reaches 3.155 V (both adjustable). Up to 1.4 this was off by default.
+- *Soft charge*: see above.
+
+This applies to a first installation and to an update on an inverter where the switch was never
+used. If you have switched one of them on or off before, or changed one of its values, your
+choice is stored and kept. To switch one off: its menu, first line, *Disable*.
+
+They only act with battery type PYLON and a battery that sends cell voltages. With another battery
+nothing changes.
 
 ## Community Extras: one entry for the Pylontech battery
 

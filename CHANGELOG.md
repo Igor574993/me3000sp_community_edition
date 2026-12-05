@@ -9,7 +9,7 @@
   firmware and the source recovered from it, the DSP files, uC/OS-II, FatFs, the NXP and ARM files.
 
 ### Added
-- **Soft charge** (Community Extras -> Pylontech Batteries -> Soft Charge settings; off by default, battery
+- **Soft charge** (Community Extras -> Pylontech Batteries -> Soft Charge settings; on by default, battery
   type PYLON with cell voltages only). The top of a charge follows the highest cell: at *Reduce current at*
   (3.520 V, adjustable) the charge current limit to the DSPs is lowered in steps (the battery's own,
   20, 10, 5 A, then the smallest the DSPs regulate, about 0.3 A), raised a step again (never from
@@ -28,9 +28,15 @@
   during a rest is answered BUSY. EEPROM 0x3E50 (settings) and 0x3E60 (the rest). Described, with
   the measurements behind the numbers and a comparison with Sofar's firmware and with Victron, in
   [docs/pylontech-charging.md](docs/pylontech-charging.md). Release test groups `softcharge` and
-  `softend` (86 checks).
+  `softend` (94 checks).
 
 ### Changed
+- **Cell Volt protections (the former Pylontech Protections) and Soft charge are ON by default.**
+  An inverter without a stored choice has both: a first installation, and an update on an
+  inverter where the switch (or one of its values) was never changed. A stored choice, ON or OFF,
+  is kept. Up to 1.4 Cell Volt protections were off by default. Both act only with battery type
+  PYLON and cell voltages on CAN. The release tests start from stored OFF records and switch on
+  what they test; new checks for an inverter without records (group `softcharge`).
 - **Enter Setting: "Work Mode Set" is the second line**, right after Battery Parameter (it was
   the 11th, or the 12th with Auto Test). The other lines keep their order.
 - **Every "Success" / "Fail" message of the settings closes with either OK or Back**, both going

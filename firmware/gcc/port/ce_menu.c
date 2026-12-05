@@ -12,8 +12,8 @@
  *             screen then opens with it filled in: OK accepts, Back leaves, Up/Down start a
  *             new entry.
  *          2. Forget Password: removes the stored password.
- *     4. Pylontech Protections: optional limits on the highest and the lowest cell voltage
- *        (see the section further down).
+ *     4. Pylontech Protections: limits on the highest and the lowest cell voltage, with a
+ *        switch that is on until the user stores another choice (see the section further down).
  *     3. Pylontech Details: what a Pylontech battery reports on CAN, on three pages that
  *        refresh by themselves. Includes the lowest / highest cell voltage and temperature
  *        (frame 0x373), which the original firmware receives and ignores.
@@ -1268,7 +1268,10 @@ static void CE_Pyl_Show(void)
 #define PROT_PLAUSIBLE_HI 4500
 
 
-static volatile uint8_t s_protOn;
+/* ON until the EEPROM says otherwise: an inverter without a stored choice (a first installation,
+ * or one where the switch was never used) has the protections; a stored OFF stays OFF. They act
+ * only with battery type PYLON and cell voltages on CAN. */
+static volatile uint8_t s_protOn = 1;
 static volatile uint8_t s_idleForReset;      /* a restart is coming: 0 A to the DSPs */
 static volatile uint8_t s_pauseOn;           /* Pause Battery Current: 0 A to the DSPs */
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
@@ -1765,7 +1768,8 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 
 /* ---- Soft charge: the top of a charge by the highest cell, then a rest ----
  *
- * Optional, off by default, for battery type PYLON with cell data (frame 0x373) only. Described
+ * A switch, on until the user stores another choice (s_softOn), for battery type PYLON with cell
+ * data (frame 0x373) only. Described
  * for users, with what was measured and why, in docs/pylontech-charging.md.
  *
  * Sofar's firmware leaves the top of a charge to the battery's own current limit, which a US2000C
@@ -1849,7 +1853,7 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 
 static const uint16_t k_softLevel[SOFT_LEVELS] = { SOFT_NONE, 2000, 1000, 500, 100 };   /* 0.01 A */
 
-static volatile uint8_t s_softOn;
+static volatile uint8_t s_softOn = 1;       /* ON without a stored choice, as s_protOn */
 static volatile uint16_t s_softTarget = SOFT_TARGET_DEFAULT;
 static volatile uint8_t s_softDrop = SOFT_DROP_DEFAULT;
 static volatile uint8_t s_softLevel;         /* index into k_softLevel */

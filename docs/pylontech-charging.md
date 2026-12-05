@@ -7,7 +7,7 @@ compares with the way Victron's systems charge the same battery.
 The page has two layers. Everything up to [Soft charge](#soft-charge-the-top-of-a-charge-by-the-highest-cell)
 describes **Sofar's V3.60 behaviour, which every Community Edition release shares** unless a
 paragraph says otherwise. *Soft charge* itself is **new, in the source on `main`, not yet in a
-release**, and off by default.
+release**. It is on by default; switched off, everything is as before.
 
 For the limits that stop a charge or a discharge (Discharge Depth, the cell limits, a battery that
 falls silent) see [pylontech-battery-protections.md](pylontech-battery-protections.md); this page
@@ -167,7 +167,7 @@ about once a second. They can only lower it. Soft charge uses the same value.
 
 ## Soft charge: the top of a charge by the highest cell
 
-*Community Extras -> Pylontech Batteries -> Soft Charge settings* (behind the password). Off by default. Only for battery type
+*Community Extras -> Pylontech Batteries -> Soft Charge settings* (behind the password). On by default. Only for battery type
 PYLON, and only while the battery sends its cell voltages.
 
 ### The idea
@@ -247,7 +247,7 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 
 | Setting | Default | Range | |
 |---|---|---|---|
-| Soft charge | off | | |
+| Soft charge | on | | on for every inverter without a stored choice (a first installation, or the switch was never used); a stored OFF stays OFF |
 | Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Cell Volt protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
 | Recharge after | 5 % | 2 .. 20 | SOC points the battery has to drop before it is charged again |
 
