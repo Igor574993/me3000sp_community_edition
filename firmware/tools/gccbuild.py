@@ -41,11 +41,34 @@ EXE = ".exe" if os.name == "nt" else ""
 GCC = str(GCC_BIN / ("arm-none-eabi-gcc" + EXE))
 SIZE = str(GCC_BIN / ("arm-none-eabi-size" + EXE))
 
+# Warnings: the ones that find real mistakes, without the noise that decompiled code makes (unused
+# parameters, signed / unsigned compares, char signedness). Only the diagnostics change, never the code.
+# The build should report 0 warnings; known cases in Sofar's code are switched off per file (WARN_OFF).
+WARN = ["-Wall", "-Wextra", "-Wshadow", "-Wformat=2", "-Wduplicated-cond", "-Wlogical-op",
+        "-Wno-unused-parameter", "-Wno-sign-compare", "-Wno-pointer-sign"]
+
+# Known, checked warnings in Sofar's (decompiled) code and NXP's library: switched off for that file
+# only, by kind, so everything else in the file stays checked. Each one was compared with the original.
+WARN_OFF = {
+    "bat_can_cmd.c":     ["-Wno-unused-variable"],       # k, unused in the original too
+    "bat_name.c":        ["-Wno-format-zero-length"],    # sprintf(ver, ""): an empty string, as meant
+    "info_settings.c":   ["-Wno-format"],                # "%0.2d": the precision gives the 2 digits
+    "info_misc.c":       ["-Wno-format-security",        # menu texts as the format, without '%'
+                          "-Wno-format-nonliteral"],
+    "sys_info_pages.c":  ["-Wno-format-security",        # the same
+                          "-Wno-format-nonliteral",
+                          "-Wno-format-truncation"],     # the CE snprintf that cuts off on purpose
+    "menu_apply.c":      ["-Wno-implicit-fallthrough"],  # TOU editor: case 0 continues into case 1
+    "passive_ctrl.c":    ["-Wno-type-limits"],           # value == 0xFFFF on an int16_t: dead in the
+                                                         # original as well (signed compare at 0x3A874)
+    "lpc17xx_i2c.c":     ["-Wno-implicit-fallthrough"],  # NXP: arbitration lost continues into retry
+}
+
 COMMON = ["-mcpu=cortex-m3", "-mthumb", "-std=gnu99", "-ffunction-sections", "-fdata-sections",
           "-fno-common", "-fno-strict-aliasing", "-fno-delete-null-pointer-checks", "-fwrapv",
           "-fpermissive", "-fno-merge-constants", "-fno-aggressive-loop-optimizations", "-ftrivial-auto-var-init=zero", "-D__MICROLIB", "-include", str(RE / "gcc" / "compat.h"),
           "-I" + str(RE / "include"), "-I" + str(RE / "include" / "nxp"),
-          "-Wno-unknown-pragmas", "-Wno-builtin-declaration-mismatch", "-g"]
+          "-Wno-unknown-pragmas", "-Wno-builtin-declaration-mismatch", "-g"] + WARN
 
 
 def link_order():
@@ -129,6 +152,7 @@ def compile_one(src, objdir, flags):
 def flags_for(src, flags, opt):
     """The Community Edition's own files (gcc/port/ce_*.c) are new code, not decompiled: they
     are built for size. The last -O option wins. The -O0 build stays -O0 everywhere."""
+    flags = flags + WARN_OFF.get(src.name, [])
     if opt != "O0" and src.parent.name == "port" and src.name.startswith("ce_"):
         return flags + ["-Os"]
     if opt != "O0" and src.parent.name == "app" and src.name in size_opt_files():

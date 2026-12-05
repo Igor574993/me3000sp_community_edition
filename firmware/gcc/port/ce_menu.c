@@ -1035,10 +1035,10 @@ static void CE_Pyl_DrawPage(uint8_t page)
 				CE_RowNum(6, "Reduce current at", ph != CE_SOFTPHASE_OFF, CE_Soft_Target(), 3, "V");
 				if (top != 0 || ph == CE_SOFTPHASE_BALANCING)
 				{
-					char val[16];
+					char held[16];
 
-					*CE_Dec(CE_Str(CE_Dec(val, top, 0), " of "), SOFT_HOLD_MIN, 0) = 0;
-					CE_Row(8, "Balancing", val, "min");
+					*CE_Dec(CE_Str(CE_Dec(held, top, 0), " of "), SOFT_HOLD_MIN, 0) = 0;
+					CE_Row(8, "Balancing", held, "min");
 				}
 				else
 					CE_Row(8, "Balancing", "--", "");
