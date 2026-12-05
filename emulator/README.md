@@ -81,7 +81,13 @@ Frame layout from the matched code in `firmware\src\app\ilink_*.c` and `ILink_Ex
 | 0x10 hello | 0x2F bytes, `[0x2C] = 0x55` (link up); DSP versions = "V360" twice (the ARM compares them with its own version; a mismatch lights the fault LED) |
 | 0x20 realtime poll | 0x8A bytes: state, 5 fault words, grid V/A/Hz, battery W/V/A/SOC/temp, grid/load/PV power, temperatures, 8 energy counters. They become Modbus registers 0x200.. and the home screen. |
 | 0x60 read param / 0x06 write param | stored per parameter id (0x39 bit 7 is the "*" flag on the home screen) |
-| 0x40, 0x50, 0x80..0x84 | ack (0x84 is answered as 0x83, as the firmware expects) |
+| 0x40, 0x80..0x84 | ack (0x84 is answered as 0x83, as the firmware expects) |
+| 0x50 | clears the energy counters, ack |
+
+The eight "today" energy counters (0.01 kWh; battery discharge, battery charge, bought, sold, generation,
+load, two unused) behave like the real DSP's: saved every `model.energy_save_s` seconds (900, an
+estimate), read back from that copy at every hello (what was counted since is lost), cleared when
+the day byte of a frame differs from the stored day. The hello reply carries the reloaded values.
 | 0xB2 | passive/remote commands, logged, no answer |
 
 The power model follows the **energy-manager command** the ARM sends in every realtime poll

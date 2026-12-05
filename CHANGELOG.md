@@ -75,6 +75,16 @@
   `rs485`, `cells`, `battery`).
 
 ### Fixed
+- **The "today" energy counters no longer go back when the controller restarts** (registers
+  0x218..0x21B and the other "today" values, the Energy Statistic page, the sums made at midnight).
+  The counters are the DSPs' own. The DSP saves them to its EEPROM only now and then (about every
+  15 minutes, an estimate) and reads them back from there at every hello of the controller, so after
+  the daily restart, Reboot Device or a software update they came back up to that much lower; in
+  Sofar's firmware too. The controller now keeps the lost part as an offset per counter and adds it
+  until the DSPs start a new day (`CE_Energy_Take` in `gcc/port/ce_menu.c`, called from
+  `ILink_Exchange`). After a start it compares with its own saved counters when their date is today.
+  Not covered: a start after a crash or a power cut, where the controller's own copy is up to 10
+  minutes old. Release test group `energy`.
 - **SD card: files and folders get the right time stamp.** Sofar's code put the seconds into the
   FAT time stamp unhalved, so from 32 s on the minute could be one too high, and at 30 or 31 s the
   time was invalid and Windows showed none.
@@ -84,6 +94,10 @@
   discharging by the old window meanwhile. Save now runs it at once, as Sofar's own menu did.
 
 ### For developers
+- **The emulator's DSPs keep their energy counters the way the real ones do** (`emulator/emu/dsp.py`):
+  eight "today" counters in the order of the controller's record, saved every `energy_save_s`
+  seconds, read back at the hello, cleared when the day in the frames changes and by command 0x50.
+  Before, the stub sent four "today" and four invented total values and never lost anything.
 - **Soft charge log**, a build option (`gccbuild ... --define CE_SOFT_LOG`, not in releases): a line
   with the state of Soft charge, the battery's values and what the DSPs say goes to the event log
   on the SD card every 5 seconds and at every change. `firmware/tools/softlog.py` reads the card

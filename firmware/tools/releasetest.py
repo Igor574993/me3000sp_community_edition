@@ -36,6 +36,8 @@ test looks for, the test must see the fault there, else the test itself is worth
            missing and wrong cell data, other batteries
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
+  energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
+           back from their EEPROM at every hello; V3.60 as the control), they follow the DSPs into a new day
 
 Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case has a limit of
 emulated time and the whole run one of wall-clock time (WALL seconds).
@@ -1940,8 +1942,82 @@ def softend(image):
     alive(m, "Soft charge and the hard limit")
 
 
+def energy(image):
+    """The "today" energy counters do not go back when the controller restarts. The emulator's DSPs do what the
+    real ones do (emulator/emu/dsp.py): save their counters now and then, and read them back at every hello."""
+    ee, _, _ = base_eeprom(image)
+    blk = lambda m: [m.mem.read32(m.syms.addr("g_energyStats") + 4 * i) for i in range(8)]   # noqa: E731
+    shown = [0, 0, 3005, 0, 1200, 1768, 0, 0]                    # 0.01 kWh: bought 30.05, generation 12.00, load 17.68
+    saved = [0, 0, 2967, 0, 1150, 1736, 0, 0]                    # what the DSPs saved some minutes earlier
+
+    def start(img, ee):
+        m = _dr_setup(img, ee)
+        m.dsp.model.load_w = 0                                   # nothing counts on its own: exact figures
+        m.dsp.model.e = [x / 100.0 + 0.001 for x in shown]
+        m.dsp.model.e_saved = list(saved)
+        run(m, 3)
+        return m
+
+    def restart_now(m):
+        _dr_trigger(m)
+        took = _dr_wait(m, 45)
+        run(m, 25)
+        return took
+
+    for name, img in (("image", image), ("control V3.60", V360)):
+        m = start(img, ee)
+        check("energy (%s): the controller shows the DSPs' counters" % name, blk(m) == shown, blk(m))
+        took = restart_now(m)
+        raw = m.dsp.model.energy_counts()
+        check("energy (%s): after the restart the DSPs are back at their saved values" % name, took is not None and raw == saved, (took, raw))
+        if img != image:
+            check("control: V3.60 shows them, lower than before the restart", blk(m) == saved, blk(m))
+            continue
+        check("after a daily restart no counter went back", blk(m) == shown, blk(m))
+        m.dsp.model.e[2] += 0.25                                 # 0.25 kWh more bought
+        m.dsp.model.e[5] += 0.10
+        run(m, 3)
+        want = [0, 0, 3030, 0, 1200, 1778, 0, 0]
+        check("... and they count on from there", blk(m) == want, blk(m))
+        m.dsp.model.e_saved = [0, 0, 2980, 0, 1150, 1740, 0, 0]  # the DSPs saved; then a second restart
+        m.mem.write8(m.syms.addr("g_storageMode"), 3)            # Passive again: standby, as the daily restart wants
+        run(m, 15)
+        took = restart_now(m)
+        check("a second restart the same day: nothing goes back", took is not None and blk(m) == want, (took, blk(m)))
+        day = m.mem.read8(m.syms.addr("g_clockBcd") + 4)
+        m.eeprom.save()
+        with open(m.ee_path, "rb") as f:
+            ee2 = bytearray(f.read())
+        # the DSPs start a new day (they clear when the day in the frames changes): the offsets end
+        m.mem.write8(m.syms.addr("g_clockBcd") + 4, 0x28 if day != 0x28 else 0x27)
+        run(m, 3)
+        cleared = m.dsp.model.energy_counts()
+        m.dsp.model.e[5] = 0.031
+        run(m, 3)
+        check("another day in the controller's clock: the DSPs clear their counters, the controller follows, no old offset",
+              cleared == [0] * 8 and blk(m) == [0, 0, 0, 0, 0, 3, 0, 0], (cleared, blk(m)))
+        # a start the next day: the saved counters are yesterday's and are not added
+        a = 0x2200 + 32
+        stamp = int.from_bytes(ee2[a:a + 4], "little")
+        check("the saved block carries today's date", stamp & 0xFF == day and ee2[0x2200 + 8:0x2200 + 12] == (3030).to_bytes(4, "little"),
+              (hex(stamp), day))
+        other = stamp ^ 0x00010000                               # another month
+        words = [int.from_bytes(ee2[0x2200 + 4 * i:0x2204 + 4 * i], "little") for i in range(8)] + [other]
+        rec = b"".join(w.to_bytes(4, "little") for w in words + [sum(words) & 0xFFFFFFFF])
+        for base in (0x2200, 0x6200):
+            ee2[base:base + 40] = rec
+        m = machine(image, bytes(ee2))
+        m.dsp.model.load_w = 0
+        m.dsp.model.e = [x / 100.0 + 0.001 for x in (0, 0, 12, 0, 0, 7, 0, 0)]
+        m.dsp.model.e_saved = [0, 0, 12, 0, 0, 7, 0, 0]
+        run(m, 30)
+        check("a start with saved counters of another date: the DSPs' values are shown as they are",
+              blk(m) == [0, 0, 12, 0, 0, 7, 0, 0], blk(m))
+        alive(m, "energy")
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update,
-          "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend}
+          "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy}
 
 
 SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first

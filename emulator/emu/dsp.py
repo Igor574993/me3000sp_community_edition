@@ -7,6 +7,11 @@ Answers: 01 n cmd ... sum16(LE). Layouts come from the matched code in firmware/
 (realtime poll 0x20: 0x8A-byte answer whose words become Modbus registers 0x200..).
 
 The DSP also gets a small power-flow model so the screens show live numbers.
+
+The eight "today" energy counters behave like the DSP's own (Sofar V3.60, read from its code): they
+are saved to the DSP's EEPROM only every energy_save_s seconds; the hello (0x10) reads them back from
+there, so what was counted since the last save is lost at every hello; a frame whose day byte differs
+from the stored day clears them; command 0x50 clears them. The save period (15 minutes) is an estimate.
 """
 import math
 import struct
@@ -60,8 +65,13 @@ class PowerModel:
         self.reconnect_s = 60.0
         self.grid_trip = 0           # current protection bits
         self.reconnect_left = 0.0
-        self.e = {'pv_today': 0.0, 'pv_total': 1234.0, 'load_today': 0.0, 'load_total': 2345.0,
-                  'imp_today': 0.0, 'imp_total': 345.0, 'exp_today': 0.0, 'exp_total': 456.0}
+        # "today" counters in kWh, in the order of the controller's record: battery discharge,
+        # battery charge, bought, sold, generation, load, two unused. Sent as 0.01 kWh.
+        self.e = [0.0] * 8
+        self.e_saved = [0] * 8       # the DSP's EEPROM copy, 0.01 kWh
+        self.e_day = None            # day of the month stored with it (None: takes the first one sent)
+        self.energy_save_s = 900.0   # the DSP saves this often (estimate from its code)
+        self.e_since_save = 0.0
         self.clock = time.time       # the machine sets this to emulated seconds
         self._last = None
 
@@ -143,16 +153,46 @@ class PowerModel:
         self.grid_w = int(pv - self.load_w - bw)     # + export, - import
         battery.apply_power(self.batt_w, dt)
         h = dt / 3600.0 / 1000.0
-        self.e['pv_today'] += pv * h
-        self.e['pv_total'] += pv * h
-        self.e['load_today'] += self.load_w * h
-        self.e['load_total'] += self.load_w * h
-        if self.grid_w > 0:
-            self.e['exp_today'] += self.grid_w * h
-            self.e['exp_total'] += self.grid_w * h
-        else:
-            self.e['imp_today'] -= self.grid_w * h
-            self.e['imp_total'] -= self.grid_w * h
+        e = self.e
+        e[0 if bw < 0 else 1] += abs(bw) * h
+        e[3 if self.grid_w > 0 else 2] += abs(self.grid_w) * h
+        e[4] += pv * h
+        e[5] += self.load_w * h
+        self.e_since_save += dt
+        if self.e_since_save >= self.energy_save_s:
+            self.energy_save()
+
+    def energy_counts(self):
+        return [int(x * 100) for x in self.e]
+
+    def energy_save(self):
+        self.e_saved = self.energy_counts()
+        self.e_since_save = 0.0
+
+    def energy_clear(self, day=None):
+        """new day or command 0x50: zero the counters and the EEPROM copy"""
+        self.e = [0.0] * 8
+        self.e_saved = [0] * 8
+        if day is not None:
+            self.e_day = day
+
+    def energy_hello(self, day):
+        """The hello reads the counters back from the EEPROM. Returns what the reply carries: these
+        values; on another day than the stored one they are cleared after the reply was built."""
+        self.e = [x / 100.0 for x in self.e_saved]
+        out = self.energy_counts()
+        if self.e_day is None:
+            self.e_day = day
+        elif day != self.e_day:
+            self.energy_clear(day)
+        return out
+
+    def energy_day(self, day):
+        """every exchange: another day than the stored one clears the counters"""
+        if self.e_day is None:
+            self.e_day = day
+        elif day != self.e_day:
+            self.energy_clear(day)
 
     def run_state(self, battery=None):
         if self.state is not None:
@@ -191,7 +231,6 @@ class Dsp:
         # master + slave DSP firmware versions: the ARM compares both with its own "V360"
         # (k_unk_59de0) and raises status +0x46 bit 3 (fault LED) on a mismatch
         self.serial = b'V360V360'
-        self.versions = [0] * 8     # 8 BE32 words -> g_unk_100052cc (nonzero starts extra jobs)
         self.online = True
         self.rx_frames = 0
         self.cmd_counts = {}
@@ -236,9 +275,13 @@ class Dsp:
     def handle(self, cmd, data, frame):
         self.cmd_counts[cmd] = self.cmd_counts.get(cmd, 0) + 1
         if cmd == 0x10:
-            self.hello(data)
+            self.hello(data, frame[4])
         elif cmd == 0x20:
+            self.model.energy_day(frame[4])
             self.realtime(data)
+        elif cmd == 0x50:
+            self.model.energy_clear()
+            self.reply(bytes((1, 2, cmd, 0x55)))
         elif cmd == 0x60:
             pid = data[0] if data else 0
             big = pid in BIG_PARAMS
@@ -251,7 +294,7 @@ class Dsp:
             self.params[pid] = bytes(data[1:])
             self.log('DSP: write param 0x%02X (%d bytes)' % (pid, len(data) - 1))
             self.reply(bytes((1, 3, 6, pid, 0x55)))
-        elif cmd in (0x80, 0x81, 0x82, 0x83, 0x40, 0x50):
+        elif cmd in (0x80, 0x81, 0x82, 0x83, 0x40):
             self.reply(bytes((1, 2, cmd, 0x55)))
         elif cmd == 0x84:
             self.reply(bytes((1, 2, 0x83, 0x55)))      # firmware checks 0x83 (sic)
@@ -267,14 +310,14 @@ class Dsp:
             pass
         self.log('DSP: cmd B2 sub 0x%02X %s' % (sub, data.hex()))
 
-    def hello(self, data):
+    def hello(self, data, day=0):
         p = bytearray(0x2D)
         p[0] = 1
         p[1] = 0x2B
         p[2] = 0x10
         p[3] = 1
         p[4:12] = self.serial
-        for i, v in enumerate(self.versions):
+        for i, v in enumerate(self.model.energy_hello(day)):   # -> maybe_g_energyPending
             p[12 + 4 * i:16 + 4 * i] = struct.pack('>I', v)
         p[0x2C] = 0x55
         if data:
@@ -354,13 +397,6 @@ class Dsp:
         w16(0x57, (m.pv_w / 360.0 * 100) if m.pv_w else 0)      # 0x236 PV A
         w16(0x5B, m.inv_temp)                                   # 0x238 inverter temp
         w16(0x5D, m.hs_temp)                                    # 0x239 heat sink temp
-        e = m.e
-        w32(0x65, e['pv_today'] * 100)
-        w32(0x69, e['pv_total'])
-        w32(0x6D, e['load_today'] * 100)
-        w32(0x71, e['load_total'])
-        w32(0x75, e['imp_today'] * 100)
-        w32(0x79, e['imp_total'])
-        w32(0x7D, e['exp_today'] * 100)
-        w32(0x81, e['exp_total'])
+        for i, v in enumerate(m.energy_counts()):               # -> g_energyStats[0]
+            w32(0x65 + 4 * i, v)
         self.reply(p)

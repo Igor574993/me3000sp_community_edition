@@ -2389,6 +2389,56 @@ static void CE_Soft_Log(void)
 }
 #endif /* CE_SOFT_LOG */
 
+/* ---- The "today" energy counters do not go back ----
+ * The eight counters of block 0 (g_energyStats[0]: Modbus 0x218..0x21B, the Energy Statistic page, the
+ * sums at midnight) are the DSPs' own, copied at every exchange. The DSP saves them to its EEPROM
+ * only now and then (about every 15 minutes) and reads them back from there at every hello of the
+ * controller: after each restart of the controller (daily restart, Reboot Device, software update)
+ * they came back lower. Here the lost part is kept as an offset per counter and added until the DSPs
+ * start a new day, which they do when the day byte of the frames changes.
+ * The first exchange after a start compares with block 0 as loaded from the EEPROM (saved before
+ * every planned restart and every 10 minutes), if its date is today. */
+static uint32_t s_enOff[8];                  /* added to what the DSPs report */
+static uint32_t s_enRaw[8];                  /* what they reported last */
+static uint8_t s_enDay;                      /* the day byte sent with it */
+static uint8_t s_enHave;                     /* 0 until the first exchange after the start */
+
+/* ILink_Exchange: takes the DSPs' eight counters (32 bytes) into block 0 */
+void CE_Energy_Take(const void *dsp)
+{
+	uint32_t raw[8];
+	uint32_t today = (uint32_t)g_clockBcd.year << 24 | (uint32_t)g_clockBcd.month << 16 | g_clockBcd.day;
+	uint8_t day = g_ilinkTx[4];              /* as sent: the DSPs clear their counters when it changes */
+	uint8_t i, same;
+
+	MemCopy16(raw, dsp, 32);
+	if (!s_enHave)
+	{
+		same = (g_energyStats[0].date & 0xFFFF00FFu) == today && day == BcdToBin(g_clockBcd.day)
+			&& SumWords(&g_energyStats[0], 9) == g_energyStats[0].sum;
+		for (i = 0; i < 8; i++)
+			s_enOff[i] = (same && g_energyStats[0].v[i] > raw[i]) ? g_energyStats[0].v[i] - raw[i] : 0;
+		s_enHave = 1;
+	}
+	else if (day != s_enDay)
+	{
+		for (i = 0; i < 8; i++)
+			s_enOff[i] = 0;
+	}
+	else
+	{
+		for (i = 0; i < 8; i++)
+			if (raw[i] < s_enRaw[i])            /* a hello in between: the DSPs went back */
+				s_enOff[i] += s_enRaw[i] - raw[i];
+	}
+	s_enDay = day;
+	for (i = 0; i < 8; i++)
+	{
+		s_enRaw[i] = raw[i];
+		g_energyStats[0].v[i] = raw[i] + s_enOff[i];
+	}
+}
+
 /* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
 void CE_Soft_Step(void)
 {

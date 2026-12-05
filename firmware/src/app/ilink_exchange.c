@@ -347,7 +347,9 @@ uint8_t ILink_Exchange(void)
 	n++;
 	MemCopy16(&g_invStatus, g_mbInfoRegs, 12);
 	MemCopy16((uint8_t *)&g_invStatus + 0x42, (uint8_t *)g_mbInfoRegs + 0x56, 2);
-	MemCopy16(g_energyStats, (uint8_t *)g_mbInfoRegs + 0x8C, 32);
+	/* CE_MODIFIED: was MemCopy16(g_energyStats, (uint8_t *)g_mbInfoRegs + 0x8C, 32). The "today" counters no
+	 * longer go back when the DSPs reload theirs at a hello (gcc/port/ce_menu.c). */
+	CE_Energy_Take((uint8_t *)g_mbInfoRegs + 0x8C);
 	if (g_bms.type != BATTYPE_AMASS && g_bms.type != BATTYPE_PYLON && g_bms.type != BATTYPE_ALPHA && g_bms.type != BATTYPE_LG && g_bms.type != BATTYPE_GENERAL && g_bms.type != BATTYPE_DOWELL) {
 		g_invStatus.soc = g_mbInfoRegs[0x210 - 0x200];
 		g_mbInfoRegs[0x211 - 0x200] = w22;
