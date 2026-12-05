@@ -127,6 +127,14 @@
   an answer from the DSPs.
 
 ### For developers
+- **About 2 KB more flash free:** the SysTick setup at start (`src/ucos2/os_cpu_c.c`) computed
+  0.96 x (CALIB + 1) in double precision, the only use of double arithmetic in the image, which
+  linked the library's double routines. It is now integer arithmetic with the same result for
+  every possible register value (checked exhaustively); the C library shrinks from 6544 to 4532 bytes.
+- **The build compiles with warnings** (`-Wall -Wextra -Wshadow -Wformat=2 -Wduplicated-cond
+  -Wlogical-op`, without the kinds that are only noise in decompiled code) and reports 0. Known,
+  checked cases in Sofar's code and NXP's library are switched off per file and per kind
+  (`WARN_OFF` in `tools/gccbuild.py`).
 - **Emulator: a grid outage with EPS.** `PowerModel.outage` in `emulator/emu/dsp.py`: grid voltage 0,
   state 5 (EPS) while the EPS byte is 0x55, the battery answers and the DSPs' refusal rule allows
   it, else Standby. Not modelled: the changeover time, the grid faults and the state Fault of a real

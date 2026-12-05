@@ -90,7 +90,15 @@ void OS_CPU_StartWithSysTick(void)
 	NVIC_SetPriorityEnable(-2, 0x1F);
 	NVIC_SetPriorityEnable(-1, 0x1E);
 	OS_Svc(4);
-	SYSTICK->LOAD = (INT32U)((double)(SYSTICK->CALIB + 1) * 96000000.0 / 100000000.0) - 1;
+	/* CE_MODIFIED: integer arithmetic (original: (INT32U)((double)(CALIB + 1) * 96000000.0 /
+	 * 100000000.0) - 1). The same value for every 32-bit CALIB, compared exhaustively (only where
+	 * 0.96 x is whole could the two differ: all multiples of 25 up to 2^32 checked); no overflow.
+	 * Without it the double-precision library routines (about 2 KB of flash) are not linked. */
+	{
+		INT32U x = SYSTICK->CALIB + 1;
+
+		SYSTICK->LOAD = x / 25 * 24 + x % 25 * 24 / 25 - 1;
+	}
 	SYSTICK->VAL = 0;
 	SYSTICK->CTRL = 7;
 	OSStartHighRdy();
