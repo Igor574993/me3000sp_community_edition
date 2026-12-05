@@ -145,13 +145,13 @@ uint8_t BatType_Set(uint16_t t)
 	return 0;
 }
 
-/* 0x42DE8 - every third call: maybe_Rtc_WriteCtrl89, maybe_Rtc_WriteSignature and write the clock to the RTC */
+/* 0x42DE8 - every third call: Rtc0_WriteRam89, Rtc0_WriteMarker and write the clock to the RTC */
 void Rtc_SyncEvery3(void)
 {
 	if (++g_stateFlags.rtcSyncCnt >= 3) {
 		g_stateFlags.rtcSyncCnt = 0;
-		maybe_Rtc_WriteCtrl89();
-		maybe_Rtc_WriteSignature();
+		Rtc0_WriteRam89();
+		Rtc0_WriteMarker();
 		Rtc_WriteRegs(g_clockBcd.b, 0, 7);
 	}
 }

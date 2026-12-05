@@ -51,7 +51,7 @@ void name(void) \
 	Eeprom_Write((uint8_t *)&g_pccCfg + (off), (addr) + 0x4000, 1); \
 }
 
-EE_SAVE(ForceChargeState_Save, maybe_g_forceChargeState, 0x13A0, 6)
+EE_SAVE(ForceChargeState_Save, g_forceChargeTimers, 0x13A0, 6)
 EE_SAVE16U(CtCalib_Save, *(const uint16_t *)&g_ctCalib, 0x13B1)   /* the word as it is saved */
 EE_SAVE(CtDirection_Save, g_ctDirection, 0x1311, 1)
 EE_SAVE(CountryCode_Save, g_countryCode, 0x28, 1)

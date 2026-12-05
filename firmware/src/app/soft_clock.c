@@ -36,8 +36,8 @@ void SoftClock_Tick(void)
 							g_clockBcd.hour = 0;
 							Bcd_IncN(&g_clockBcd.wday, 1);
 							g_invStatus.pvToday = 0;
-							likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
-							likely_PvEnergyTotalBase_Save();
+							g_pvEnergyTotalBase = g_pvEnergyTotal;
+							PvEnergyTotalBase_Save();
 							g_energyTotalBBase = g_energyTotalB;
 							EnergyTotalBBase_Save();
 							g_energyTotalCBase = g_energyTotalC;

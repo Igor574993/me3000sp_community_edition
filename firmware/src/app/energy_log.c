@@ -39,10 +39,10 @@ void EnergyLog_Tick(void)
 	min = BcdToBin(g_clockBcd.min);
 	hour = BcdToBin(g_clockBcd.hour);
 	if (min % 2 == 1 && g_clockBcd.sec == 0x58) {
-		if (g_invStatus.pvToday > likely_g_pvEnergyHoursSum) {
-			v = g_invStatus.pvToday - likely_g_pvEnergyHoursSum;
+		if (g_invStatus.pvToday > g_pvEnergyHoursSum) {
+			v = g_invStatus.pvToday - g_pvEnergyHoursSum;
 			if (g_clockBcd.min == 0x59)
-				likely_g_pvEnergyHoursSum = g_invStatus.pvToday;
+				g_pvEnergyHoursSum = g_invStatus.pvToday;
 		} else {
 			v = 0;
 		}
@@ -56,7 +56,7 @@ void EnergyLog_Tick(void)
 		}
 	}
 	if (g_clockBcd.min == 0x59 && g_clockBcd.sec >= 0x58)
-		likely_g_pvEnergyHoursSum = g_invStatus.pvToday;
+		g_pvEnergyHoursSum = g_invStatus.pvToday;
 	if (min % 5 == 4 && g_clockBcd.sec == 0x50) {
 		v = g_invStatus.pvToday;
 		day = BcdToBin(g_clockBcd.day);
@@ -69,7 +69,7 @@ void EnergyLog_Tick(void)
 		}
 	}
 	if (min % 5 == 4 && g_clockBcd.sec == 0x47) {
-		sum = g_invStatus.pvToday + likely_g_pvEnergyMonthBase;
+		sum = g_invStatus.pvToday + g_pvEnergyMonthBase;
 		mon = BcdToBin(g_clockBcd.month);
 		if (mon > 0 && mon <= 12) {
 			g_energyMonthly[mon - 1] = sum;
@@ -82,7 +82,7 @@ void EnergyLog_Tick(void)
 		}
 	}
 	if (min % 5 == 4 && g_clockBcd.sec == 0x45) {
-		sum = g_invStatus.pvToday + likely_g_pvEnergyYearBase;
+		sum = g_invStatus.pvToday + g_pvEnergyYearBase;
 		g_energyYearly[0] = sum;
 		b[0] = sum;
 		b[1] = sum >> 8;
@@ -90,10 +90,10 @@ void EnergyLog_Tick(void)
 		b[3] = sum >> 24;
 		YearRec_Save(b);
 	}
-	sum = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
-	likely_g_pvEnergyTotal = sum;
+	sum = g_invStatus.pvToday + g_pvEnergyTotalBase;
+	g_pvEnergyTotal = sum;
 	if (min % 12 == 11 && g_clockBcd.sec == 0x38)
-		likely_PvEnergyTotal_Save();
+		PvEnergyTotal_Save();
 	sum = g_invStatus.todayB + g_energyTotalBBase;
 	g_energyTotalB = sum;
 	if (min % 12 == 9 && g_clockBcd.sec == 0x28)
@@ -111,8 +111,8 @@ void EnergyLog_Tick(void)
 		DELTA(5, 0);
 		SNAP();
 		EnergyCsv_AddDay(g_energyDelta);
-		maybe_g_pvEnergyTodaySaved = g_invStatus.pvToday;
-		maybe_PvEnergyTodaySaved_Save();
+		g_pvEnergyTodaySaved = g_invStatus.pvToday;
+		PvEnergyTodaySaved_Save();
 	}
 	if (min % 15 == 10 && g_clockBcd.sec == 0x20)
 		EnergyCsv_AddMonth(g_energyDelta);

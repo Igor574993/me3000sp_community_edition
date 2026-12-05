@@ -418,13 +418,13 @@ void Energy_LoadMonthly(void)
 }
 
 /* 0x40410 - load the hourly values of today up to this hour (EEPROM 0xA0 + 2 * h);
- * likely_g_pvEnergyHoursSum = sum of the hours already passed */
+ * g_pvEnergyHoursSum = sum of the hours already passed */
 void Energy_LoadHourly(void)
 {
 	uint8_t b[2];
 	uint32_t i;
 	uint8_t hour;
-	likely_g_pvEnergyHoursSum = 0;
+	g_pvEnergyHoursSum = 0;
 	hour = BcdToBin(g_clockBcd.hour);
 	if (hour < 24) {
 		for (i = 0; i <= hour; i++) {
@@ -432,7 +432,7 @@ void Energy_LoadHourly(void)
 				break;
 			g_energyHourly[i] = (b[1] << 8) | b[0];
 			if (i < hour)
-				likely_g_pvEnergyHoursSum += g_energyHourly[i];
+				g_pvEnergyHoursSum += g_energyHourly[i];
 		}
 	}
 }
@@ -895,8 +895,8 @@ uint8_t Rtc_ReadClockChecked(void)
 					MemCopy16(g_clockBcd.b, g_rtcReadBuf, 7);
 					g_clockBcd.wday = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 					g_stateFlags.rtcSyncCnt = 0;
-					maybe_Rtc_WriteCtrl89();
-					maybe_Rtc_WriteSignature();
+					Rtc0_WriteRam89();
+					Rtc0_WriteMarker();
 					return 0;
 				}
 				break;
@@ -923,7 +923,7 @@ uint8_t Rtc_LoadClock(void)
 			g_clockBcd.wday = Bcd_DayOfWeek(g_clockBcd.year, g_clockBcd.month, g_clockBcd.day);
 			return g_stateFlags.rtcSyncCnt = 0;
 		}
-		maybe_Rtc_Init();
+		Rtc1_Init();
 		OSTimeDlyHMSM(0, 0, 0, 10);
 	}
 	g_stateFlags.rtcSyncCnt = 3;

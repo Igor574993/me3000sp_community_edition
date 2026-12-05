@@ -85,8 +85,8 @@ uint8_t Modbus_Fn02_Handler(const uint8_t *rx)
 	if (g_runClock.b[0] != g_clockBcd.month || g_runClock.b[1] != g_clockBcd.day) {
 		if (g_runClock.b[1] == g_clockBcd.day)
 			g_sysFlags.b1.dspNewDay = 1;
-		likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
-		likely_PvEnergyTotalBase_Save();
+		g_pvEnergyTotalBase = g_pvEnergyTotal;
+		PvEnergyTotalBase_Save();
 		g_energyTotalBBase = g_energyTotalB;
 		EnergyTotalBBase_Save();
 		g_energyTotalCBase = g_energyTotalC;
@@ -144,8 +144,8 @@ void DateEdit_Ok(void)
 			if (g_runClock.b[0] != g_clockBcd.month || g_runClock.b[1] != g_clockBcd.day) {
 				if (g_runClock.b[1] == g_clockBcd.day)
 					g_sysFlags.b1.dspNewDay = 1;
-				likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
-				likely_PvEnergyTotalBase_Save();
+				g_pvEnergyTotalBase = g_pvEnergyTotal;
+				PvEnergyTotalBase_Save();
 				g_energyTotalBBase = g_energyTotalB;
 				EnergyTotalBBase_Save();
 				g_energyTotalCBase = g_energyTotalC;

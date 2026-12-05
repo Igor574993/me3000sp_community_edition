@@ -4,14 +4,14 @@
 
 
 /* 0x57A4A */
-void maybe_Rtc_InitRegs03(void)
+void Rtc1_ResetRegs(void)
 {
 	Rtc_WriteReg(0x0, 0x1);
 	Rtc_WriteReg(0x3, 0xe);
 }
 
 /* 0x57A5E */
-void maybe_Rtc_InitRegs(void)
+void Rtc1_InitRegs(void)
 {
 	Rtc_WriteReg(0x11, 0x1);
 	Rtc_WriteReg(0x81, 0xe);

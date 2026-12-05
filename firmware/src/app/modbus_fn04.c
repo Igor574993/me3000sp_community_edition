@@ -298,10 +298,10 @@ uint8_t Sofar_Fn50_EnergyHistory(uint8_t *rx, uint8_t *tx)
 		n = 0x30;
 		break;
 	case 0x6003:
-		tx[3] = likely_g_pvEnergyTotal >> 24;
-		tx[4] = likely_g_pvEnergyTotal >> 16;
-		tx[5] = (uint16_t)likely_g_pvEnergyTotal >> 8;
-		tx[6] = (uint8_t)likely_g_pvEnergyTotal;
+		tx[3] = g_pvEnergyTotal >> 24;
+		tx[4] = g_pvEnergyTotal >> 16;
+		tx[5] = (uint16_t)g_pvEnergyTotal >> 8;
+		tx[6] = (uint8_t)g_pvEnergyTotal;
 		n = 4;
 		break;
 	case 0x6004:

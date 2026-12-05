@@ -192,7 +192,7 @@ void Menu_CtDirection(void)
 	LCD_DrawText(3, 5, "CTC", 0);
 	LCD_DrawText(3, 6, " PF", 0);
 	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
-	*(uint32_t *)&g_uiPeriodicFn = (uint32_t)maybe_PowerPage_DrawStandby;   /* stored as the integer it was built with */
+	*(uint32_t *)&g_uiPeriodicFn = (uint32_t)CtDirPage_Refresh;   /* stored as the integer it was built with */
 	g_sysFlags.b2.liveScreen = 1;
 	g_menuTimeout = 0;
 }

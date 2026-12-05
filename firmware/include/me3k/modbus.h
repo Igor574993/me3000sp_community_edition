@@ -270,7 +270,7 @@ void Meter_PollStep(MeterCfg_t *cfg);
 typedef struct { uint16_t a[4]; uint16_t alarm[8]; } MbReg0239_t;
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
-/* uint16_t[88] test values for the Modbus info registers (maybe_TestValues_Load) */
+/* uint16_t[88] test values for the Modbus info registers (InfoRegs_LoadStartValues) */
 extern const uint16_t k_mbTestRegs[88];   /* 0x59E04 */
 /* Modbus CRC high-byte table (const, flash) */
 extern const uint8_t auchCRCHi[256];   /* 0x5A124 */

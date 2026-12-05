@@ -30,11 +30,11 @@ int main(void)
 	Uart0Timeout_Init();
 	if (LPC_GPIO0->FIOPIN & (1 << 21)) {
 		g_rtcType = 1;
-		maybe_Rtc_Init();
+		Rtc1_Init();
 	} else {
 		g_rtcType = 0;
 	}
-	maybe_TestValues_Load();
+	InfoRegs_LoadStartValues();
 	g_sysFlags.b2.inWizard = 1;
 	Timer3_Setup();
 	Eint2_Setup();

@@ -29,13 +29,13 @@
 | 0x0069 | 4 | sp sp->g_chargeTime+0x4/g_chargeTime+0x1 | m | ChargeTime_Load | ChargeTime_Save |  |
 | 0x006D | 4 | sp sp->g_runTime+0x4/g_runTime+0x1 | m | RunTime_Load | RunTime_Save | ClearProd / ClearEvents |
 | 0x0071 | 2 | sp sp->g_countryUnlockMin/g_stateFlags+0x4 | m | CountryUnlock_Load | CountryUnlock_Save |  |
-| 0x00A0 | 0x30 | sp->g_invStatus+0x32/likely_g_pvEnergyHoursSum | m |  | Energy_ClearToday |  |
-| 0x00D0 | 0x3E | sp->likely_g_pvEnergyMonthBase | m |  | Energy_ClearMonth |  |
-| 0x010E | 0x30 | sp->likely_g_pvEnergyMonthBase/likely_g_pvEnergyYearBase | m |  | Energy_ClearYear |  |
+| 0x00A0 | 0x30 | sp->g_invStatus+0x32/g_pvEnergyHoursSum | m |  | Energy_ClearToday |  |
+| 0x00D0 | 0x3E | sp->g_pvEnergyMonthBase | m |  | Energy_ClearMonth |  |
+| 0x010E | 0x30 | sp->g_pvEnergyMonthBase/g_pvEnergyYearBase | m |  | Energy_ClearYear |  |
 | 0x013E | 0x51/1 | &g_yearRecIdx 4 + sp->g_yearRecIdx | m | Energy_LoadYearly | EeRing_StepBack,Energy_ClearYears | Set Time / Testing 59.S1... / Testing 59.S2... / Testing 27.S1... / Testing 27.S2... |
-| 0x018F | 4 | sp sp->likely_g_pvEnergyTotal | m | likely_PvEnergyTotal_Load | likely_PvEnergyTotal_Save |  |
-| 0x0193 | 4 | sp sp->likely_g_pvEnergyTotalBase | m | likely_PvEnergyTotalBase_Load | likely_PvEnergyTotalBase_Save |  |
-| 0x0197 | 4 | sp sp->maybe_g_pvEnergyTodaySaved | m | maybe_PvEnergyTodaySaved_Load | maybe_PvEnergyTodaySaved_Save |  |
+| 0x018F | 4 | sp sp->g_pvEnergyTotal | m | PvEnergyTotal_Load | PvEnergyTotal_Save |  |
+| 0x0193 | 4 | sp sp->g_pvEnergyTotalBase | m | PvEnergyTotalBase_Load | PvEnergyTotalBase_Save |  |
+| 0x0197 | 4 | sp sp->g_pvEnergyTodaySaved | m | PvEnergyTodaySaved_Load | PvEnergyTodaySaved_Save |  |
 | 0x019B | 4 | sp sp->g_energyTotalB | m | EnergyTotalB_Load | EnergyTotalB_Save | ClearProd / ClearEvents / Set Time / Testing 59.S1... / Testing 59.S2... |
 | 0x019F | 4 | sp sp->g_energyTotalBBase | m | EnergyTotalBBase_Load | EnergyTotalBBase_Save |  |
 | 0x01A3 | 4 | sp sp->g_energyTotalC | m | EnergyTotalC_Load | EnergyTotalC_Save |  |
@@ -60,7 +60,7 @@
 | 0x1311 | 1 | &g_ctDirection | m | CtDirection_Load | CtDirection_Save |  |
 | 0x1380 | 0xC | &g_rs485Cfg | m | Rs485Cfg_Load | Rs485Cfg_Save | Baudrate / Stopbits / Parity / Databits |
 | 0x1398 | 2 | &g_cmd104Value | m | Cmd104Value_Load | PassiveCmd104_Save |  |
-| 0x13A0 | 6 | &maybe_g_forceChargeState | m | ForceChargeState_Load | ForceChargeState_Save |  |
+| 0x13A0 | 6 | &g_forceChargeTimers | m | ForceChargeState_Load | ForceChargeState_Save |  |
 | 0x13B1 | 2 | sp sp->g_ctCalib | m | CtCalib_Load | CtCalib_Save |  |
 | 0x13B3 | 8 | &g_energyCalib | m | EnergyCalib_Load | EnergyCalib_Save |  |
 | 0x13BB | 1 | &g_forceChargeEn | m | ForceChargeEn_Load | ForceChargeEn_Save |  |
@@ -136,24 +136,24 @@
 | 0x3FF8 | 8 | &k_fwSignature |  |  | Eeprom_WriteFwStamp | P01651951.1301.1325 |
 | 0x3FFC |  |  | m |  |  |  |
 | 0x7FFE | 2 | sp |  | Eeprom_CheckMarker | Eeprom_CheckMarker |  |
-| (160 + 2*?r0) | 2 | sp->likely_g_pvEnergyTotal/g_energyTotalB |  |  | Energy_SaveAll | ClearProd / ClearEvents |
-| (160 + 2*r4) | 2 | sp sp->likely_g_pvEnergyHoursSum |  | Energy_LoadHourly | Energy_SaveHourly |  |
+| (160 + 2*?r0) | 2 | sp->g_pvEnergyTotal/g_energyTotalB |  |  | Energy_SaveAll | ClearProd / ClearEvents |
+| (160 + 2*r4) | 2 | sp sp->g_pvEnergyHoursSum |  | Energy_LoadHourly | Energy_SaveHourly |  |
 | (160 + 2*r7) | 2 | 8 + sp->g_energySnapValid/g_energyStatsAtStart |  |  | EnergyLog_Tick | ClearProd / ClearEvents |
-| (16544 + 2*?r0) | 2 | sp->likely_g_pvEnergyTotal/g_energyTotalB |  |  | Energy_SaveAll | ClearProd / ClearEvents |
-| (16544 + 2*r4) | 2 | sp sp->likely_g_pvEnergyHoursSum |  | Energy_LoadHourly | Energy_SaveHourly |  |
+| (16544 + 2*?r0) | 2 | sp->g_pvEnergyTotal/g_energyTotalB |  |  | Energy_SaveAll | ClearProd / ClearEvents |
+| (16544 + 2*r4) | 2 | sp sp->g_pvEnergyHoursSum |  | Energy_LoadHourly | Energy_SaveHourly |  |
 | (16544 + 2*r7) | 2 | 8 + sp->g_energySnapValid/g_energyStatsAtStart |  |  | EnergyLog_Tick | ClearProd / ClearEvents |
-| (16590 + 2*?r0) | 2 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->likely_g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
-| (16592 + 2*r4) | 2 | sp sp->likely_g_pvEnergyMonthBase/likely_g_pvEnergyYearBase |  | Energy_LoadDaily | Energy_SetDaily |  |
-| (16650 + 4*?r0) | 4 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->likely_g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
-| (16654 + 4*r4) | 4 | sp sp->likely_g_pvEnergyYearBase |  | Energy_LoadMonthly | Energy_SetMonthly |  |
-| (206 + 2*?r0) | 2 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->likely_g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
-| (208 + 2*r4) | 2 | sp sp->likely_g_pvEnergyMonthBase/likely_g_pvEnergyYearBase |  | Energy_LoadDaily | Energy_SetDaily |  |
+| (16590 + 2*?r0) | 2 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
+| (16592 + 2*r4) | 2 | sp sp->g_pvEnergyMonthBase/g_pvEnergyYearBase |  | Energy_LoadDaily | Energy_SetDaily |  |
+| (16650 + 4*?r0) | 4 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
+| (16654 + 4*r4) | 4 | sp sp->g_pvEnergyYearBase |  | Energy_LoadMonthly | Energy_SetMonthly |  |
+| (206 + 2*?r0) | 2 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
+| (208 + 2*r4) | 2 | sp sp->g_pvEnergyMonthBase/g_pvEnergyYearBase |  | Energy_LoadDaily | Energy_SetDaily |  |
 | (20992 + 36*r4) | 0x24 | 268459664 + 36*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 268459664 + 36*r4->g_timingCfg/g_timingCfg+0x6 4 + sp->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 |  | StorageCfg_Load | WorkMode_Set,StorageCfg_Load |  |
 | (24592 + 2*r4) | 2 | 537379402 + 6*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 537379402 + 6*r4->g_timingCfg/g_timingCfg+0x6 |  | StorageCfg_Load | WorkMode_Set,StorageCfg_Load |  |
 | (24608 + 2*r4) | 2 | 537379438 + 4*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 |  | StorageCfg_Load |  |  |
 | (25088 + 40*r4) | 0x28 | 268456452 + 40*r4 268456452 + 40*r4->g_energyStatsDate 268456692 + 40*r4->g_energySaveBusy |  | Energy_Load | EnergyStats_ClearAll,EnergyStats_StampAll,Energy_Load | ClearProd / ClearEvents / SD Card Fault! / Start Update / /ES3000firmware/ARM.hex |
-| (266 + 4*?r0) | 4 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->likely_g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
-| (270 + 4*r4) | 4 | sp sp->likely_g_pvEnergyYearBase |  | Energy_LoadMonthly | Energy_SetMonthly |  |
+| (266 + 4*?r0) | 4 | 8 + sp->g_energySnapValid/g_energyStatsAtStart sp->g_pvEnergyTotal/g_energyTotalB |  |  | EnergyLog_Tick,Energy_SaveAll | ClearProd / ClearEvents |
+| (270 + 4*r4) | 4 | sp sp->g_pvEnergyYearBase |  | Energy_LoadMonthly | Energy_SetMonthly |  |
 | (4608 + 36*r4) | 0x24 | 268459664 + 36*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 268459664 + 36*r4->g_timingCfg/g_timingCfg+0x6 4 + sp->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 |  | StorageCfg_Load | WorkMode_Set,StorageCfg_Load |  |
 | (8208 + 2*r4) | 2 | 537379402 + 6*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 537379402 + 6*r4->g_timingCfg/g_timingCfg+0x6 |  | StorageCfg_Load | WorkMode_Set,StorageCfg_Load |  |
 | (8224 + 2*r4) | 2 | 537379438 + 4*r4->g_forceChargeTimeEe/g_forceChargeTimeEe+0x4 |  | StorageCfg_Load |  |  |

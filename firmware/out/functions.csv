@@ -515,7 +515,7 @@ entry,name,size,body_min,body_max,decompiled
 0x00028868,QvTime_DigitUp,280,0x00028868,0x0002897f,true
 0x0002898c,Menu_UpDownWrap,92,0x0002898c,0x000289e7,true
 0x000289f4,TouEdit_DrawPage,564,0x000289f4,0x00028c27,true
-0x00028c58,maybe_PowerPage_DrawStandby,14,0x00028c58,0x00028c65,true
+0x00028c58,CtDirPage_Refresh,14,0x00028c58,0x00028c65,true
 0x00028c6c,FUN_00028c6c,136,0x00028c6c,0x00028cf3,true
 0x00028d08,FUN_00028d08,136,0x00028d08,0x00028d8f,true
 0x00028da4,FUN_00028da4,136,0x00028da4,0x00028e2b,true
@@ -1189,7 +1189,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0004fc40,Port2_RxTimeoutTick,30,0x0004fc40,0x0004fc5d,true
 0x0004fc68,FUN_0004fc68,58,0x0004fc68,0x0004fca1,true
 0x0004fcb4,FUN_0004fcb4,24,0x0004fcb4,0x0004fccb,true
-0x0004fcd0,maybe_ExtWatchdog_Poll,228,0x0004fcd0,0x0004fdb3,true
+0x0004fcd0,ExtHeartbeat_Watch,228,0x0004fcd0,0x0004fdb3,true
 0x0004fdbc,FUN_0004fdbc,44,0x0004fdbc,0x0004fde7,true
 0x0004fdf4,EnergyMode_Run,142,0x0004fdf4,0x0004fe81,true
 0x0004fea4,Ee19B_Save,66,0x0004fea4,0x0004fee5,true

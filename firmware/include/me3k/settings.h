@@ -132,7 +132,7 @@ void ProductSN_Default(void);
 void ForceChargeState_Load(void);
 
 /* ---- src/app/test_values.c ---- */
-void maybe_TestValues_Load(void);
+void InfoRegs_LoadStartValues(void);
 
 /* ---- src/app/text_parts.c ---- */
 /* the 14-character product serial number */

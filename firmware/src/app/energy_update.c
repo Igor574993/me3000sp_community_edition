@@ -21,8 +21,8 @@ void Energy_Update(void)
 	Energy_ClearToday();
 	d = BcdToBin(g_clockBcd.day);
 	if (d > 1 && d <= 31) {
-		likely_g_pvEnergyMonthBase += g_energyDaily[d - 2];
-		likely_g_pvEnergyYearBase += g_energyDaily[d - 2];
+		g_pvEnergyMonthBase += g_energyDaily[d - 2];
+		g_pvEnergyYearBase += g_energyDaily[d - 2];
 	}
 	d = g_clockBcd.day;
 	Bcd_IncN(&d, 1);

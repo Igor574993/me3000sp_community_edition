@@ -95,6 +95,6 @@ void AutoTest_Run(void)
 	g_stateFlags.b5.f6 = 0;
 	g_stateFlags.b7.f1 = 0;
 	OS_Svc(2);
-	maybe_g_uiPeriodicFnPrev = g_uiPeriodicFn = AutoTest_Step;
+	g_uiPeriodicFnShadow = g_uiPeriodicFn = AutoTest_Step;
 	OS_Svc(3);
 }

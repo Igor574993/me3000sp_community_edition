@@ -46,7 +46,7 @@ void AutoTest_Step(void)
 	}
 	g_sysFlags.b2.liveScreen = 1;
 	OS_Svc(2);
-	maybe_g_uiPeriodicFnPrev = g_uiPeriodicFn;
+	g_uiPeriodicFnShadow = g_uiPeriodicFn;
 	OS_Svc(3);
 	if (g_autoTestStep == 0) {
 		g_autoTestStep = 1;

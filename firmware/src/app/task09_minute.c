@@ -46,19 +46,19 @@ void Task09_MinuteJobs(void)
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
-		if (maybe_g_forceChargeState[1])
-			maybe_g_forceChargeState[1]--;
-		if (maybe_g_forceChargeState[1] == 0)
-			maybe_g_forceChargeState[0] = 0;
+		if (g_forceChargeTimers[1])
+			g_forceChargeTimers[1]--;
+		if (g_forceChargeTimers[1] == 0)
+			g_forceChargeTimers[0] = 0;
 	} else {
 		if (g_clockBcd.min % 0x30 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
-		if (maybe_g_forceChargeState[0] < 1440)
-			maybe_g_forceChargeState[0]++;
+		if (g_forceChargeTimers[0] < 1440)
+			g_forceChargeTimers[0]++;
 		else
-			maybe_g_forceChargeState[1] = 5;
+			g_forceChargeTimers[1] = 5;
 	}
 	if (g_invStatus.state != g_lastState) {
 		n = strlen(g_txtState[g_invStatus.state]);
@@ -78,6 +78,6 @@ void Task09_MinuteJobs(void)
 	if (g_productSN[0] == 0x5A) {
 		ForceCharge_Request();
 	} else {
-		g_forceChargeActive = g_forceChargeDue = maybe_g_forceChargeState[2] = 0;
+		g_forceChargeActive = g_forceChargeDue = g_forceChargeTimers[2] = 0;
 	}
 }

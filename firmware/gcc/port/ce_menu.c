@@ -2730,7 +2730,7 @@ static uint8_t CE_Force_Find(void)
 
 	if (g_bms.type != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == WORKMODE_TIME_OF_USE && g_touNoRule == 0))
 		return 0;
-	if (*(volatile uint16_t *)&maybe_g_forceChargeState[1])
+	if (*(volatile uint16_t *)&g_forceChargeTimers[1])
 	{
 		if (gridChg)
 		{

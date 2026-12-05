@@ -125,6 +125,12 @@
   (`Sofar_Fn30_ClearAll`, `Sofar_Fn33_ClearProduction`, `Sofar_Fn34_ClearEvents`,
   `Sofar_Fn21_WriteSerial`, `Sofar_Fn51_SetEnergyHistory`, `Sofar_Fn62_BatModules`, ...). The
   Modbus page says what each of these functions does.
+- The `maybe_` / `likely_` names are settled where the code shows what the thing does: the PV energy
+  totals (`g_pvEnergyTotal`, `g_pvEnergyTotalBase`, ...), `g_forceChargeTimers` (three minute
+  counters, described at the declaration), the clock chip routines (`Rtc0_WriteMarker`,
+  `Rtc1_Reset`, `Rtc1_Init`, ...), `InfoRegs_LoadStartValues`, `CtDirPage_Refresh`,
+  `ExtHeartbeat_Watch`. Left with a prefix: two fields of Sofar's undocumented battery records
+  (`likely_cellV`, `likely_temp`) and `likely_ILink_SetPowerFactor`.
 - **The emulator's DSPs keep their energy counters the way the real ones do** (`emulator/emu/dsp.py`):
   eight "today" counters in the order of the controller's record, saved every `energy_save_s`
   seconds, read back at the hello, cleared when the day in the frames changes and by command 0x50.

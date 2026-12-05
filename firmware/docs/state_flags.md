@@ -38,7 +38,7 @@ Set / read: the functions that write and read the member in the C source.
 | +4 bit 2 | `eventPage` | an event list page is open | `EventPage_Open` / `_Open2`; cleared by `EventPage_Back`, `FaultRecord_Back` and `Task06_InternalLink` (key wake to home) | `EventLog_CheckChange` (fault output, list refresh) |
 | +4 bit 3 | *(unnamed)* | an event whose code is in a list (`Event_IsWatched`) has been raised; the purpose of the list is not identified | `Event_Raise`, `Event_ScanAll` (which clears it first) | |
 | +4 bit 4 | `countryUnlock` | *Function To Set Country* is unlocked (24 h; minutes in EEPROM 0x71) | `Menu_CountryUnlock`, `CountryUnlock_Load`; cleared by `Task09_MinuteJobs` | `Menu_SetCountryLocked` |
-| +4 bit 5..7 | `pulse` `level` `last` | the external watchdog pin | `maybe_ExtWatchdog_Poll` | `maybe_ExtWatchdog_Poll` |
+| +4 bit 5..7 | `pulse` `level` `last` | the external watchdog pin | `ExtHeartbeat_Watch` | `ExtHeartbeat_Watch` |
 | +5 bit 0 | `logOn` | the DSP link has delivered data: the energy log may run | `ILink_Exchange` | `EnergyLog_Tick` |
 | +5 bit 1 | `linkStarted` | the first good exchange with the DSPs is done (one-time loads: run clock, clock chip, energy bases) | `ILink_Exchange` | `ILink_Exchange` |
 | +5 bit 2 | *(unnamed)* | set at the first exchange when the run clock's date is today; no reader in the C source | `ILink_Exchange` | |
@@ -56,7 +56,7 @@ Set / read: the functions that write and read the member in the C source.
 | +9 | `code` | key bits held (latched) | `Key_Process` | `Key_Process` |
 | +0x0A | `debounce` | key debounce counter | `Key_Process` | `Key_Process` |
 | +0x0B | `released` | the key release has been reported | `Key_Process` | `Key_Process` |
-| +0x10 (u16) | `cnt` | external watchdog counter | `maybe_ExtWatchdog_Poll` | `maybe_ExtWatchdog_Poll` |
+| +0x10 (u16) | `cnt` | external watchdog counter | `ExtHeartbeat_Watch` | `ExtHeartbeat_Watch` |
 | +0x12 | `cnt12` | countdown to reopen the home screen (2 at start-up) | `Task08_Supervisor`, `Settings_LoadAll` | `Task08_Supervisor` |
 | +0x13 | `cnt13` | 10 s divider of `Task09_PeriodicJobs` | `Task09_PeriodicJobs` | |
 | +0x14 | `cnt14` | 4 s divider: `Uart0_AtPoll` | `Task09_PeriodicJobs` | |

@@ -16,7 +16,7 @@ its low byte.
 checks both ways and that no C file declares `g_invStatus` itself.
 
 The signed words (`gridPower`, `battI`, `pvPower`, `invPower`) are written with `INV_SET_WORD`
-in `ILink_Exchange` and `maybe_TestValues_Load`: these two were built with the words unsigned, and
+in `ILink_Exchange` and `InfoRegs_LoadStartValues`: these two were built with the words unsigned, and
 storing into a signed member would make GCC load the register value with a sign (same values,
 other instructions).
 

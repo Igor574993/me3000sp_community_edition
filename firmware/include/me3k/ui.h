@@ -541,7 +541,7 @@ int NumEdit_StepCodes(uint8_t col, uint8_t row, uint8_t mode, const char *unit);
 void Energy_FormatKwh(uint32_t v, char *out);
 
 /* ---- src/app/power_page_standby.c ---- */
-void maybe_PowerPage_DrawStandby(void);
+void CtDirPage_Refresh(void);
 
 /* ---- src/app/status_line.c ---- */
 void Home_DrawStatus(void);

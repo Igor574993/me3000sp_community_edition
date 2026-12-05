@@ -34,13 +34,13 @@ uint8_t Rtc_LoadClock(void);
 void ChargeTime_Load(void);
 
 /* ---- src/app/gen_simple.c ---- */
-void maybe_Rtc_Reset(void);
-void maybe_Rtc_Init(void);
+void Rtc1_Reset(void);
+void Rtc1_Init(void);
 void Rtc_LoadClockCall(void);
 
 /* ---- src/app/gen_simple3.c ---- */
-void maybe_Rtc_InitRegs03(void);
-void maybe_Rtc_InitRegs(void);
+void Rtc1_ResetRegs(void);
+void Rtc1_InitRegs(void);
 /* clock chip register 0 (control) = 0x20; returns Rtc_WriteReg's result (a tail call in the original; ... */
 uint8_t Rtc_ClearReg20(void);
 
@@ -67,7 +67,7 @@ uint8_t Rtc_ClearReg0(void);
 /* ---- src/app/misc_small.c ---- */
 /* write the BCD clock g_clockBcd to the RTC (registers 0..6) */
 void Rtc_WriteClock(void);
-/* every third call: maybe_Rtc_WriteCtrl89, maybe_Rtc_WriteSignature and write the clock to the RTC */
+/* every third call: Rtc0_WriteRam89, Rtc0_WriteMarker and write the clock to the RTC */
 void Rtc_SyncEvery3(void);
 void Rtc_SetFromClock(void);
 /* write register reg of the RTC chip (I2C address 0xA2); 0 ok */
@@ -116,10 +116,10 @@ void ChargeTime_Clear(void);
 void BcdTime_CopyNoWday(uint8_t *p);
 /* clear bit 7 of RTC register 0 (start the oscillator) */
 void Rtc_StartOsc(void);
-void maybe_Rtc_WriteSignature(void);
+void Rtc0_WriteMarker(void);
 /* set bit 7 of RTC register 0 */
 void Rtc_StopOsc(void);
-void maybe_Rtc_WriteCtrl89(void);
+void Rtc0_WriteRam89(void);
 
 /* ---- src/app/sys_helpers.c ---- */
 void LastDateStamp_SetNow(void);

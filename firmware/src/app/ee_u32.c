@@ -56,30 +56,30 @@ void EnergyTotalCBase_Load(void)
 }
 
 /* 0x40234: clone of EnergyTotalB_Load (tools/clonegen.py) */
-void likely_PvEnergyTotal_Load(void)
+void PvEnergyTotal_Load(void)
 {
 	uint8_t b[4];
 	if (Eeprom_Read(b, 0x18f, 4) != 0 && Eeprom_Read(b, 0x18f + 0x4000, 4) != 0)
 		return;
-	likely_g_pvEnergyTotal = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
+	g_pvEnergyTotal = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
 
 /* 0x4027C: clone of EnergyTotalB_Load (tools/clonegen.py) */
-void likely_PvEnergyTotalBase_Load(void)
+void PvEnergyTotalBase_Load(void)
 {
 	uint8_t b[4];
 	if (Eeprom_Read(b, 0x193, 4) != 0 && Eeprom_Read(b, 0x193 + 0x4000, 4) != 0)
 		return;
-	likely_g_pvEnergyTotalBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
+	g_pvEnergyTotalBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
 
 /* 0x402C4: clone of EnergyTotalB_Load (tools/clonegen.py) */
-void maybe_PvEnergyTodaySaved_Load(void)
+void PvEnergyTodaySaved_Load(void)
 {
 	uint8_t b[4];
 	if (Eeprom_Read(b, 0x197, 4) != 0 && Eeprom_Read(b, 0x197 + 0x4000, 4) != 0)
 		return;
-	maybe_g_pvEnergyTodaySaved = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
+	g_pvEnergyTodaySaved = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
 
 /* 0x4FEEC: clone of EnergyTotalB_Save (tools/clonegen.py) */
@@ -119,37 +119,37 @@ void EnergyTotalCBase_Save(void)
 }
 
 /* 0x4FFC4: clone of EnergyTotalB_Save (tools/clonegen.py) */
-void likely_PvEnergyTotal_Save(void)
+void PvEnergyTotal_Save(void)
 {
 	uint8_t b[4];
-	b[0] = likely_g_pvEnergyTotal;
-	b[1] = likely_g_pvEnergyTotal >> 8;
-	b[2] = likely_g_pvEnergyTotal >> 16;
-	b[3] = likely_g_pvEnergyTotal >> 24;
+	b[0] = g_pvEnergyTotal;
+	b[1] = g_pvEnergyTotal >> 8;
+	b[2] = g_pvEnergyTotal >> 16;
+	b[3] = g_pvEnergyTotal >> 24;
 	Eeprom_Write(b, 0x18f, 4);
 	Eeprom_Write(b, 0x18f + 0x4000, 4);
 }
 
 /* 0x5000C: clone of EnergyTotalB_Save (tools/clonegen.py) */
-void likely_PvEnergyTotalBase_Save(void)
+void PvEnergyTotalBase_Save(void)
 {
 	uint8_t b[4];
-	b[0] = likely_g_pvEnergyTotalBase;
-	b[1] = likely_g_pvEnergyTotalBase >> 8;
-	b[2] = likely_g_pvEnergyTotalBase >> 16;
-	b[3] = likely_g_pvEnergyTotalBase >> 24;
+	b[0] = g_pvEnergyTotalBase;
+	b[1] = g_pvEnergyTotalBase >> 8;
+	b[2] = g_pvEnergyTotalBase >> 16;
+	b[3] = g_pvEnergyTotalBase >> 24;
 	Eeprom_Write(b, 0x193, 4);
 	Eeprom_Write(b, 0x193 + 0x4000, 4);
 }
 
 /* 0x50054: clone of EnergyTotalB_Save (tools/clonegen.py) */
-void maybe_PvEnergyTodaySaved_Save(void)
+void PvEnergyTodaySaved_Save(void)
 {
 	uint8_t b[4];
-	b[0] = maybe_g_pvEnergyTodaySaved;
-	b[1] = maybe_g_pvEnergyTodaySaved >> 8;
-	b[2] = maybe_g_pvEnergyTodaySaved >> 16;
-	b[3] = maybe_g_pvEnergyTodaySaved >> 24;
+	b[0] = g_pvEnergyTodaySaved;
+	b[1] = g_pvEnergyTodaySaved >> 8;
+	b[2] = g_pvEnergyTodaySaved >> 16;
+	b[3] = g_pvEnergyTodaySaved >> 24;
 	Eeprom_Write(b, 0x197, 4);
 	Eeprom_Write(b, 0x197 + 0x4000, 4);
 }

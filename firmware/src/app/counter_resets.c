@@ -33,26 +33,26 @@ void Energy_ClearMonth(void)
 	uint8_t i;
 	for (i = 0; i < 31; i++)
 		g_energyDaily[i] = 0;
-	likely_g_pvEnergyMonthBase = 0;
+	g_pvEnergyMonthBase = 0;
 	Eeprom_Write(buf, 0xD0, 0x3E);
 	Eeprom_Write(buf, 0xD0 + 0x4000, 0x3E);
 }
 
-void likely_PvEnergyTotal_Clear(void)
+void PvEnergyTotal_Clear(void)
 {
-	likely_g_pvEnergyTotal = 0;
-	likely_PvEnergyTotal_Save();
+	g_pvEnergyTotal = 0;
+	PvEnergyTotal_Save();
 }
 
-void likely_PvEnergyTotalBase_Clear(void)
+void PvEnergyTotalBase_Clear(void)
 {
-	likely_g_pvEnergyTotalBase = 0;
-	likely_PvEnergyTotalBase_Save();
+	g_pvEnergyTotalBase = 0;
+	PvEnergyTotalBase_Save();
 }
 
-void maybe_PvEnergyTodaySaved_Clear(void)
+void PvEnergyTodaySaved_Clear(void)
 {
-	maybe_g_pvEnergyTodaySaved = 0;
+	g_pvEnergyTodaySaved = 0;
 	Eeprom_Fill(0x197, 4, 0);
 	Eeprom_Fill(0x197 + 0x4000, 4, 0);
 }
@@ -77,8 +77,8 @@ void Energy_ClearYear(void)
 	unsigned int i;
 	for (i = 0; i < 12; i++)
 		g_energyMonthly[i] = 0;
-	likely_g_pvEnergyMonthBase = 0;
-	likely_g_pvEnergyYearBase = 0;
+	g_pvEnergyMonthBase = 0;
+	g_pvEnergyYearBase = 0;
 	Eeprom_Write(buf, 0x10E, 0x30);
 	Eeprom_Write(buf, 0x10E + 0x4000, 0x30);
 }
@@ -111,8 +111,8 @@ void Energy_ClearToday(void)
 	for (i = 0; i < 24; i++)
 		g_energyHourly[i] = 0;
 	g_invStatus.pvToday = 0;
-	likely_g_pvEnergyHoursSum = 0;
-	maybe_PvEnergyTodaySaved_Clear();
+	g_pvEnergyHoursSum = 0;
+	PvEnergyTodaySaved_Clear();
 	Eeprom_Write(buf, 0xA0, 0x30);
 	Eeprom_Write(buf, 0xA0 + 0x4000, 0x30);
 }

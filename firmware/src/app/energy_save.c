@@ -24,8 +24,8 @@ void Energy_SaveAll(void)
 	CountryUnlock_Save();
 	OSTimeDly(20);
 	EnergyStats_StampAll();
-	if (g_invStatus.pvToday > likely_g_pvEnergyHoursSum) {
-		v = g_invStatus.pvToday - likely_g_pvEnergyHoursSum;
+	if (g_invStatus.pvToday > g_pvEnergyHoursSum) {
+		v = g_invStatus.pvToday - g_pvEnergyHoursSum;
 		h = BcdToBin(g_clockBcd.hour);
 		if (h < 24) {
 			g_energyHourly[h] = v;
@@ -36,8 +36,8 @@ void Energy_SaveAll(void)
 		}
 	}
 	OSTimeDly(20);
-	likely_g_pvEnergyTotal = g_invStatus.pvToday + likely_g_pvEnergyTotalBase;
-	likely_PvEnergyTotal_Save();
+	g_pvEnergyTotal = g_invStatus.pvToday + g_pvEnergyTotalBase;
+	PvEnergyTotal_Save();
 	g_energyTotalB = g_invStatus.todayB + g_energyTotalBBase;
 	EnergyTotalB_Save();
 	g_energyTotalC = g_invStatus.todayC + g_energyTotalCBase;
@@ -51,7 +51,7 @@ void Energy_SaveAll(void)
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2, 2);
 		Eeprom_Write(b, 0xD0 + (d - 1) * 2 + 0x4000, 2);
 	}
-	t = g_invStatus.pvToday + *(const uint16_t *)&likely_g_pvEnergyMonthBase;   /* its low half, as built */
+	t = g_invStatus.pvToday + *(const uint16_t *)&g_pvEnergyMonthBase;   /* its low half, as built */
 	m = BcdToBin(g_clockBcd.month);
 	if (m > 0 && m <= 12) {
 		g_energyMonthly[m - 1] = t;
@@ -62,7 +62,7 @@ void Energy_SaveAll(void)
 		Eeprom_Write(b, 0x10E + (m - 1) * 4, 4);
 		Eeprom_Write(b, 0x10E + (m - 1) * 4 + 0x4000, 4);
 	}
-	t = g_invStatus.pvToday + *(const uint16_t *)&likely_g_pvEnergyYearBase;   /* its low half, as built */
+	t = g_invStatus.pvToday + *(const uint16_t *)&g_pvEnergyYearBase;   /* its low half, as built */
 	g_energyYearly[0] = t;
 	b[0] = t;
 	b[1] = (unsigned)t >> 8;

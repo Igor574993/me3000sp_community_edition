@@ -172,10 +172,10 @@ void Energy_LoadDaily(void)
 /* 0x3D370 - EEPROM 0x13A0 (mirror 0x53A0): three uint16_t limits 2880 / 30 / 43200 */
 void ForceChargeState_Load(void)
 {
-	Eeprom_Read(maybe_g_forceChargeState, 0x13A0, 6);
-	if (maybe_g_forceChargeState[0] > 2880 || maybe_g_forceChargeState[1] > 30 || maybe_g_forceChargeState[2] > 43200) {
-		Eeprom_Read(maybe_g_forceChargeState, 0x53A0, 6);
-		if (maybe_g_forceChargeState[0] > 2880 || maybe_g_forceChargeState[1] > 30 || maybe_g_forceChargeState[2] > 43200)
+	Eeprom_Read(g_forceChargeTimers, 0x13A0, 6);
+	if (g_forceChargeTimers[0] > 2880 || g_forceChargeTimers[1] > 30 || g_forceChargeTimers[2] > 43200) {
+		Eeprom_Read(g_forceChargeTimers, 0x53A0, 6);
+		if (g_forceChargeTimers[0] > 2880 || g_forceChargeTimers[1] > 30 || g_forceChargeTimers[2] > 43200)
 			ForceChargeState_Clear();
 	}
 }

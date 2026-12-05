@@ -14,8 +14,8 @@
 #include "me3k/as_built.h"
 ME3K_AS_BUILT_DATA(uint16_t, g_energyStatsU16[5][20], g_energyStats);   /* g_energyStats as halfwords, the clearing below counts in them; see me3k/as_built.h */
 
-/* NO BIN MATCH, SAME EFFECT (maybe_TestValues_Load): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
-void maybe_TestValues_Load(void)
+/* NO BIN MATCH, SAME EFFECT (InfoRegs_LoadStartValues): same size; r0/r1 swapped in the four g_mbInfoRegs[62..65] = 0 stores */
+void InfoRegs_LoadStartValues(void)
 {
 	uint16_t i;
 	uint16_t k;

@@ -171,8 +171,8 @@
   "key": "6b0995037894b198b877875c7ad7b6cbba1b3ab6f0b7986f49503ac29db4ecb5",
   "result": "SAME-EFFECT maybe_SystemInfo_Page: 4100 runs, 0 differences; coverage 677/682 compiled instructions (99%), 679 original instruction addresses; sizes 1856 / slot 1844; 0 timeouts, 0 faults (both sides); last new path at run 99"
  },
- "maybe_TestValues_Load": {
+ "InfoRegs_LoadStartValues": {
   "key": "42b2d3236f090fa14a8429fded190c2f04d3a1e7fae325638945fd99a79d1014",
-  "result": "SAME-EFFECT maybe_TestValues_Load: 4001 runs, 0 differences; coverage 250/250 compiled instructions (100%), 251 original instruction addresses; sizes 700 / slot 700; 0 timeouts, 0 faults (both sides); last new path at run 0"
+  "result": "SAME-EFFECT InfoRegs_LoadStartValues: 4001 runs, 0 differences; coverage 250/250 compiled instructions (100%), 251 original instruction addresses; sizes 700 / slot 700; 0 timeouts, 0 faults (both sides); last new path at run 0"
  }
 }

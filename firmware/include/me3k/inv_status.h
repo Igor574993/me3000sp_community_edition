@@ -105,7 +105,7 @@ typedef struct {
 
 extern InvStatus_t g_invStatus;   /* 0x100014D6 */
 
-/* Store a register word into a signed member as it comes (ILink_Exchange, maybe_TestValues_Load):
+/* Store a register word into a signed member as it comes (ILink_Exchange, InfoRegs_LoadStartValues):
  * the value is the same; the files were built with these members unsigned, and with a signed
  * member GCC loads the register with ldrsh instead of ldrh. */
 /* The bits of armFaults.w (Modbus register 0x242) as masks, for code that reads the whole word:

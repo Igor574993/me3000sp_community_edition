@@ -37,7 +37,7 @@ made by macros: `ILINK_REQ` (src/app/ilink_req.c), `LINK_LOCKED` (src/app/ilink_
 | +1 bit 3 | `dspNewDay` | the next `ILink_Exchange` sends the next day of the month instead of today's, then clears the flag | *ClearProd* (`Menu_ClearProd`), Modbus functions 0x30 / 0x31 / 0x33, setting the clock (`DateEdit_Ok`, Modbus function 0x02) | `ILink_Exchange` |
 | +1 bit 4 | `addrChanged` | the Modbus address was changed | `Comm_ApplyAddr`, Modbus function 0x39 | |
 | +1 bit 5 | `reqDone` | the running DSP request has ended: answered, given up after 3 errors, or (a frame without an answer) sent. The `LINK_LOCKED` wrappers stop retrying | the `ILINK_REQ` requests, `InternalLink_SendFrame`, `ILink_SendFrame2`, `Task06_InternalLink` (at start) | the `LINK_LOCKED` wrappers |
-| +1 bit 6 | `bmsCommOk` | the BMS talks; sent to the DSPs in every exchange ([pylontech.md](pylontech.md)) | `Task09_PeriodicJobs`, `maybe_TestValues_Load` | `ILink_Exchange` |
+| +1 bit 6 | `bmsCommOk` | the BMS talks; sent to the DSPs in every exchange ([pylontech.md](pylontech.md)) | `Task09_PeriodicJobs`, `InfoRegs_LoadStartValues` | `ILink_Exchange` |
 
 ## Byte 2: screens, setup wizard, energy manager
 

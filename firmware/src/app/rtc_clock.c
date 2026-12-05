@@ -25,7 +25,7 @@ void Clock_Default(void)
 		Rtc_SyncEvery3();
 	else if (g_rtcType == 1)
 	{
-		maybe_Rtc_Init();
+		Rtc1_Init();
 		Rtc_SetFromClock();
 	}
 	Clock_SaveEeprom();

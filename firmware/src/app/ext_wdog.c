@@ -1,4 +1,4 @@
-/* 0x4FCD0 - poll P2.2: while its level keeps changing P3.26 stays a high output; when it has not
+/* 0x4FCD0 - watch a heartbeat input (what drives it is not known). Poll P2.2: while its level keeps changing P3.26 stays a high output; when it has not
  * changed for 720 calls P3.26 is pulled low for 4 calls (a reset pulse to whatever drives P2.2). */
 #include <stdint.h>
 #include "me3k/system.h"
@@ -6,7 +6,7 @@
 #include "LPC17xx.h"
 
 
-void maybe_ExtWatchdog_Poll(void)
+void ExtHeartbeat_Watch(void)
 {
 	if (LPC_GPIO2->FIOPIN & 4)
 		g_stateFlags.b4.level = 1;

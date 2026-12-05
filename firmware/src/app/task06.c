@@ -41,7 +41,7 @@ void Task06_InternalLink(void *pdata)
 	g_semUart2Rx = OSSemCreate(0);
 	g_sysFlags.b1.reqDone = 1;
 	g_uiPeriodicFn = 0;
-	maybe_g_uiPeriodicFnPrev = 0;
+	g_uiPeriodicFnShadow = 0;
 	g_invStatus.pvToday = 0;
 	MbInfoRegs_Clear();
 	LCD_Reset();

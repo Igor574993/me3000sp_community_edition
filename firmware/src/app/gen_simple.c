@@ -67,7 +67,7 @@ void SoftClock_HourHook(void)
 void Timer3_Jobs(void)
 {
 	WDT_Feed();
-	maybe_ExtWatchdog_Poll();
+	ExtHeartbeat_Watch();
 	LinkWatchdog_Check();
 	DailyRestart_Check();
 }
@@ -91,18 +91,19 @@ void Key_InjectBack(void)
 	Timer0_Setup();
 }
 
-/* 0x578F8 */
-void maybe_Rtc_Reset(void)
+/* 0x578F8 - clock chip type 1: first half of the restart used when the clock stands still (Task08), and
+ * before the clock is set */
+void Rtc1_Reset(void)
 {
 	Rtc_ClearReg20();
-	maybe_Rtc_InitRegs03();
+	Rtc1_ResetRegs();
 }
 
-/* 0x579AE */
-void maybe_Rtc_Init(void)
+/* 0x579AE - clock chip type 1: second half, the control registers for running */
+void Rtc1_Init(void)
 {
 	Rtc_ClearReg0();
-	maybe_Rtc_InitRegs();
+	Rtc1_InitRegs();
 }
 
 /* 0x57A7A */

@@ -43,12 +43,12 @@ void Task08_Supervisor(void *pdata)
 				Rtc_StopOsc();
 				SoftDelay(100);
 				Rtc_StartOsc();
-				maybe_Rtc_WriteCtrl89();
-				maybe_Rtc_WriteSignature();
+				Rtc0_WriteRam89();
+				Rtc0_WriteMarker();
 			} else if (g_rtcType == 1) {
-				maybe_Rtc_Reset();
+				Rtc1_Reset();
 				SoftDelay(100);
-				maybe_Rtc_Init();
+				Rtc1_Init();
 			}
 		}
 		if (g_invStatus.armFaults.rtcFault) {
@@ -65,12 +65,12 @@ void Task08_Supervisor(void *pdata)
 				Rtc_StopOsc();
 				SoftDelay(100);
 				Rtc_StartOsc();
-				maybe_Rtc_WriteCtrl89();
-				maybe_Rtc_WriteSignature();
+				Rtc0_WriteRam89();
+				Rtc0_WriteMarker();
 			} else if (g_rtcType == 1) {
-				maybe_Rtc_Reset();
+				Rtc1_Reset();
 				SoftDelay(100);
-				maybe_Rtc_Init();
+				Rtc1_Init();
 			}
 			g_invStatus.armFaults.rtcFault = 1;
 			tmo = 100;

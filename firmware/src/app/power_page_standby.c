@@ -1,11 +1,11 @@
-/* 0x28C58 - phase power page draw, then g_dspCmdMode = 1 */
+/* 0x28C58 - the refresh of the CT Direction screen: draws the phase powers and commands standby */
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/ui.h"
 #include "me3k/dsplink.h"
 
 
-void maybe_PowerPage_DrawStandby(void)
+void CtDirPage_Refresh(void)
 {
 	PowerPage_DrawPhases();
 	g_dspCmdMode = DSPCMD_STANDBY;

@@ -163,14 +163,14 @@ void Energy_ClearAll(void)
 	Energy_ClearMonth();
 	Energy_ClearYear();
 	Energy_ClearYears();
-	likely_PvEnergyTotal_Clear();
-	likely_PvEnergyTotalBase_Clear();
-	maybe_PvEnergyTodaySaved_Clear();
+	PvEnergyTotal_Clear();
+	PvEnergyTotalBase_Clear();
+	PvEnergyTodaySaved_Clear();
 	EnergyTotalB_Clear();
 	EnergyTotalBBase_Clear();
 	EnergyTotalC_Clear();
 	EnergyTotalCBase_Clear();
-	likely_g_pvEnergyTotalPrev = 0;
+	g_pvEnergyTotalPrev = 0;
 	g_energyTotalBPrev = 0;
 	g_energyTotalCPrev = 0;
 	g_energyStatsAtStart[0] = 0;

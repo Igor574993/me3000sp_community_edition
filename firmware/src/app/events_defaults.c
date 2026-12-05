@@ -52,9 +52,9 @@ void Bms26_Default(void)
 /* 0x24FAC */
 void ForceChargeState_Clear(void)
 {
-	maybe_g_forceChargeState[0] = 0;
-	maybe_g_forceChargeState[1] = 0;
-	maybe_g_forceChargeState[2] = 0;
+	g_forceChargeTimers[0] = 0;
+	g_forceChargeTimers[1] = 0;
+	g_forceChargeTimers[2] = 0;
 	ForceChargeState_Save();
 }
 
@@ -124,8 +124,10 @@ void Rtc_StartOsc(void)
 	Rtc_WriteRegs(&v, 0, 1);
 }
 
-/* 0x24E88 */
-void maybe_Rtc_WriteSignature(void)
+/* 0x24E88 - clock chip type 0 (DS1307 style): 5E C7 01 into its RAM at 0x20..0x22 and 0x63 into the
+ * control register 7. The three RAM bytes are only read back to see that two reads agree
+ * (Rtc_ReadClockChecked) */
+void Rtc0_WriteMarker(void)
 {
 	uint8_t v;
 	v = 0x5E;
@@ -147,8 +149,8 @@ void Rtc_StopOsc(void)
 	Rtc_WriteRegs(&v, 0, 1);
 }
 
-/* 0x24EE8 */
-void maybe_Rtc_WriteCtrl89(void)
+/* 0x24EE8 - clock chip type 0: 0x20 and 0x45 into registers 8 and 9 (RAM in a DS1307; never read) */
+void Rtc0_WriteRam89(void)
 {
 	uint8_t v;
 	v = 0x20;
@@ -236,15 +238,15 @@ void ForceCharge_Request(void)
 		if (g_invStatus.soc < 95)
 		{
 			if (g_invStatus.battV > 400)
-				maybe_g_forceChargeState[2]++;
-			if (maybe_g_forceChargeState[2] >= 43200)
+				g_forceChargeTimers[2]++;
+			if (g_forceChargeTimers[2] >= 43200)
 			{
-				maybe_g_forceChargeState[2] = 43200;
+				g_forceChargeTimers[2] = 43200;
 				g_forceChargeDue = 1;
 			}
 		}
 		else
-			maybe_g_forceChargeState[2] = 0;
+			g_forceChargeTimers[2] = 0;
 		if (((g_forceChargeEnd > g_forceChargeStart && now <= g_forceChargeEnd && now >= g_forceChargeStart)
 			|| (g_forceChargeEnd <= g_forceChargeStart && (now <= g_forceChargeEnd || now >= g_forceChargeStart)))
 			&& g_forceChargeEn == SETTING_ON && g_forceChargeDue)
@@ -254,7 +256,7 @@ void ForceCharge_Request(void)
 	}
 	else
 	{
-		maybe_g_forceChargeState[2] = 0;
+		g_forceChargeTimers[2] = 0;
 		g_forceChargeDue = 0;
 		g_forceChargeActive = 0;
 	}

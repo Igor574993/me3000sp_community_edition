@@ -40,7 +40,7 @@ uint8_t EnergyMode_0(void)
 		p = 1500;
 	g_dspPowerOffsetW = 0;
 	if (g_bms.type == BATTYPE_PYLON) {
-		if (maybe_g_forceChargeState[1] != 0) {
+		if (g_forceChargeTimers[1] != 0) {
 			if (g_invStatus.soc > 94) {
 				ALLOW_BOTH();
 				g_dspCmdMode = DSPCMD_DISCHARGE;

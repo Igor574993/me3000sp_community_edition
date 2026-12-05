@@ -51,7 +51,7 @@ void UsageFault_Handler(void);
 void DebugMon_Handler(void);
 
 /* ---- src/app/ext_wdog.c ---- */
-void maybe_ExtWatchdog_Poll(void);
+void ExtHeartbeat_Watch(void);
 
 /* ---- src/app/fw_update.c ---- */
 /* firmware update by XMODEM on UART0: mode 1 = ARM (mark EEPROM, jump to the bootloader), 2 / 3 = DSP 'M' / ... */

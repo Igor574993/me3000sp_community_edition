@@ -141,8 +141,8 @@ uint8_t Sofar_Fn31_ClearEnergy(uint8_t *req, uint8_t *resp)
 	g_stateFlags.b0.clrToday = 1;
 	g_sysFlags.b1.dspNewDay = 1;
 	ILink_Exchange();
-	likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal;
-	likely_PvEnergyTotalBase_Save();
+	g_pvEnergyTotalBase = g_pvEnergyTotal;
+	PvEnergyTotalBase_Save();
 	g_energyTotalBBase = g_energyTotalB;
 	EnergyTotalBBase_Save();
 	g_energyTotalCBase = g_energyTotalC;

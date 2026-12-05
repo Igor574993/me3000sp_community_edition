@@ -7,7 +7,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
 
-/* 0x36F20 - block 0x6000: 24 hourly values (big-endian); likely_g_pvEnergyHoursSum = sum of the hours
+/* 0x36F20 - block 0x6000: 24 hourly values (big-endian); g_pvEnergyHoursSum = sum of the hours
  * already passed today */
 uint8_t Energy_SetHourly(uint8_t *d)
 {
@@ -16,35 +16,35 @@ uint8_t Energy_SetHourly(uint8_t *d)
 	if (d[0] != 0x30)
 		return 1;
 	hour = BcdToBin(g_clockBcd.hour);
-	likely_g_pvEnergyHoursSum = 0;
+	g_pvEnergyHoursSum = 0;
 	for (i = 0; i < 24; i++) {
 		g_energyHourly[i] = (d[1 + i * 2] << 8) | d[2 + i * 2];
 		if (i < hour)
-			likely_g_pvEnergyHoursSum += g_energyHourly[i];
+			g_pvEnergyHoursSum += g_energyHourly[i];
 	}
 	Energy_SaveHourly();
 	return 0;
 }
 
-/* 0x36DD8 - block 0x6003: 32-bit total (big-endian) into likely_g_pvEnergyTotal; likely_g_pvEnergyTotalBase = what
+/* 0x36DD8 - block 0x6003: 32-bit total (big-endian) into g_pvEnergyTotal; g_pvEnergyTotalBase = what
  * is left after the status value at +0x32 */
 uint8_t Energy_SetTotal(uint8_t *d)
 {
 	if (d[0] != 4)
 		return 1;
-	likely_g_pvEnergyTotal = (d[1] << 24) | (d[2] << 16) | (d[3] << 8) | d[4];
-	likely_PvEnergyTotal_Save();
-	if (g_invStatus.pvToday < likely_g_pvEnergyTotal)
-		likely_g_pvEnergyTotalBase = likely_g_pvEnergyTotal - g_invStatus.pvToday;
+	g_pvEnergyTotal = (d[1] << 24) | (d[2] << 16) | (d[3] << 8) | d[4];
+	PvEnergyTotal_Save();
+	if (g_invStatus.pvToday < g_pvEnergyTotal)
+		g_pvEnergyTotalBase = g_pvEnergyTotal - g_invStatus.pvToday;
 	else
-		likely_g_pvEnergyTotalBase = 0;
-	likely_PvEnergyTotalBase_Save();
-	likely_g_pvEnergyTotalPrev = 0;
+		g_pvEnergyTotalBase = 0;
+	PvEnergyTotalBase_Save();
+	g_pvEnergyTotalPrev = 0;
 	return 0;
 }
 
-/* 0x36CF4 - block 0x6001: 31 daily values (EEPROM 0xD0 + 2 * day); likely_g_pvEnergyMonthBase = this month
- * up to yesterday, likely_g_pvEnergyYearBase = that plus the months already passed */
+/* 0x36CF4 - block 0x6001: 31 daily values (EEPROM 0xD0 + 2 * day); g_pvEnergyMonthBase = this month
+ * up to yesterday, g_pvEnergyYearBase = that plus the months already passed */
 uint8_t Energy_SetDaily(uint8_t *d)
 {
 	uint8_t b[2];
@@ -54,7 +54,7 @@ uint8_t Energy_SetDaily(uint8_t *d)
 	if (d[0] != 0x3E)
 		return 1;
 	day = BcdToBin(g_clockBcd.day);
-	likely_g_pvEnergyMonthBase = 0;
+	g_pvEnergyMonthBase = 0;
 	for (i = 0; i < 31; i++) {
 		g_energyDaily[i] = (d[1 + i * 2] << 8) | d[2 + i * 2];
 		b[0] = d[2 + i * 2];
@@ -62,13 +62,13 @@ uint8_t Energy_SetDaily(uint8_t *d)
 		Eeprom_Write(b, 0xD0 + i * 2, 2);
 		Eeprom_Write(b, 0xD0 + i * 2 + 0x4000, 2);
 		if (i < day - 1)
-			likely_g_pvEnergyMonthBase += g_energyDaily[i];
+			g_pvEnergyMonthBase += g_energyDaily[i];
 	}
-	likely_g_pvEnergyYearBase = likely_g_pvEnergyMonthBase;
+	g_pvEnergyYearBase = g_pvEnergyMonthBase;
 	month = BcdToBin(g_clockBcd.month);
 	if (month > 0 && month <= 12) {
 		for (i = 0; i < month - 1; i++)
-			likely_g_pvEnergyYearBase += g_energyMonthly[i];
+			g_pvEnergyYearBase += g_energyMonthly[i];
 	}
 	return 0;
 }
@@ -82,7 +82,7 @@ uint8_t Energy_SetMonthly(uint8_t *d)
 	if (d[0] != 0x30)
 		return 1;
 	month = BcdToBin(g_clockBcd.month);
-	likely_g_pvEnergyYearBase = likely_g_pvEnergyMonthBase;
+	g_pvEnergyYearBase = g_pvEnergyMonthBase;
 	for (i = 0; i < 12; i++) {
 		g_energyMonthly[i] = (d[1 + i * 4] << 24) | (d[2 + i * 4] << 16) | (d[3 + i * 4] << 8) | d[4 + i * 4];
 		b[0] = d[4 + i * 4];
@@ -92,7 +92,7 @@ uint8_t Energy_SetMonthly(uint8_t *d)
 		Eeprom_Write(b, 0x10E + i * 4, 4);
 		Eeprom_Write(b, 0x10E + i * 4 + 0x4000, 4);
 		if (i < month - 1)
-			likely_g_pvEnergyYearBase += g_energyMonthly[i];
+			g_pvEnergyYearBase += g_energyMonthly[i];
 	}
 	return 0;
 }

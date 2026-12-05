@@ -52,7 +52,7 @@ void EnergyStats_ResetBlk2(void);
 void CtpvScale_Load(void);
 /* load the monthly values of this year up to this month (EEPROM 0x10E + 4 m) */
 void Energy_LoadMonthly(void);
-/* load the hourly values of today up to this hour (EEPROM 0xA0 + 2 h); likely_g_pvEnergyHoursSum = sum of ... */
+/* load the hourly values of today up to this hour (EEPROM 0xA0 + 2 h); g_pvEnergyHoursSum = sum of ... */
 void Energy_LoadHourly(void);
 /* CT calibration, EEPROM 0x13B1 (mirror 0x53B1), -500..500, default 0 */
 void CtCalib_Load(void);
@@ -107,15 +107,15 @@ void PccCfg_Save(void);
 void EnergyTotalBBase_Load(void);
 void EnergyTotalC_Load(void);
 void EnergyTotalCBase_Load(void);
-void likely_PvEnergyTotal_Load(void);
-void likely_PvEnergyTotalBase_Load(void);
-void maybe_PvEnergyTodaySaved_Load(void);
+void PvEnergyTotal_Load(void);
+void PvEnergyTotalBase_Load(void);
+void PvEnergyTodaySaved_Load(void);
 void EnergyTotalBBase_Save(void);
 void EnergyTotalC_Save(void);
 void EnergyTotalCBase_Save(void);
-void likely_PvEnergyTotal_Save(void);
-void likely_PvEnergyTotalBase_Save(void);
-void maybe_PvEnergyTodaySaved_Save(void);
+void PvEnergyTotal_Save(void);
+void PvEnergyTotalBase_Save(void);
+void PvEnergyTodaySaved_Save(void);
 
 /* ---- src/app/energy_load.c ---- */
 void Energy_Load(void);
@@ -159,11 +159,11 @@ void Pcc_ApplyProtectTime(void);
 void LogicIf_Update(void);
 
 /* ---- src/app/mb_blocks6000.c ---- */
-/* block 0x6000: 24 hourly values (big-endian); likely_g_pvEnergyHoursSum = sum of the hours already passed today */
+/* block 0x6000: 24 hourly values (big-endian); g_pvEnergyHoursSum = sum of the hours already passed today */
 uint8_t Energy_SetHourly(uint8_t *d);
-/* block 0x6003: 32-bit total (big-endian) into likely_g_pvEnergyTotal; likely_g_pvEnergyTotalBase = what is ... */
+/* block 0x6003: 32-bit total (big-endian) into g_pvEnergyTotal; g_pvEnergyTotalBase = what is ... */
 uint8_t Energy_SetTotal(uint8_t *d);
-/* block 0x6001: 31 daily values (EEPROM 0xD0 + 2 day); likely_g_pvEnergyMonthBase = this month up to ... */
+/* block 0x6001: 31 daily values (EEPROM 0xD0 + 2 day); g_pvEnergyMonthBase = this month up to ... */
 uint8_t Energy_SetDaily(uint8_t *d);
 /* block 0x6002: 12 monthly values (EEPROM 0x10E + 4 month) */
 uint8_t Energy_SetMonthly(uint8_t *d);
@@ -248,9 +248,9 @@ void Energy_ClearAll(void);
 
 /* ---- src/app/counter_resets.c ---- */
 void Energy_ClearMonth(void);
-void likely_PvEnergyTotal_Clear(void);
-void likely_PvEnergyTotalBase_Clear(void);
-void maybe_PvEnergyTodaySaved_Clear(void);
+void PvEnergyTotal_Clear(void);
+void PvEnergyTotalBase_Clear(void);
+void PvEnergyTodaySaved_Clear(void);
 void Energy_ClearYear(void);
 void EnergyDate_SetToday(void);
 void Energy_ClearToday(void);
@@ -504,9 +504,9 @@ extern uint8_t g_versionDigits[8];   /* 0x2007C108 */
 /* yearly record ring index 0..19, EEPROM 0x13E; number of years stored */
 extern uint8_t g_yearRecIdx;   /* 0x2007C110 */
 /* total PV energy (Modbus block 0x6003), EEPROM 0x18F; = today + g_pvEnergyTotalBase */
-extern uint32_t likely_g_pvEnergyTotal;   /* 0x2007C114 */
+extern uint32_t g_pvEnergyTotal;   /* 0x2007C114 */
 /* previous total, used for the 50-unit jump check at start-up */
-extern uint32_t likely_g_pvEnergyTotalPrev;   /* 0x2007C118 */
+extern uint32_t g_pvEnergyTotalPrev;   /* 0x2007C118 */
 /* 32-bit total of the daily counter at status +0x52, EEPROM 0x19B */
 extern uint32_t g_energyTotalB;   /* 0x2007C11C */
 /* previous g_energyTotalB (start-up jump check) */
@@ -516,17 +516,17 @@ extern uint32_t g_energyTotalC;   /* 0x2007C124 */
 /* previous g_energyTotalC (start-up jump check) */
 extern uint32_t g_energyTotalCPrev;   /* 0x2007C128 */
 /* sum of today's hourly PV values */
-extern uint16_t likely_g_pvEnergyHoursSum;   /* 0x2007C12C */
-extern uint32_t likely_g_pvEnergyMonthBase;   /* 0x2007C130 PV energy of this month up to yesterday */
-extern uint32_t likely_g_pvEnergyYearBase;   /* 0x2007C134 PV energy of this year up to yesterday */
+extern uint16_t g_pvEnergyHoursSum;   /* 0x2007C12C */
+extern uint32_t g_pvEnergyMonthBase;   /* 0x2007C130 PV energy of this month up to yesterday */
+extern uint32_t g_pvEnergyYearBase;   /* 0x2007C134 PV energy of this year up to yesterday */
 /* total PV energy before today, EEPROM 0x193 */
-extern uint32_t likely_g_pvEnergyTotalBase;   /* 0x2007C138 */
+extern uint32_t g_pvEnergyTotalBase;   /* 0x2007C138 */
 /* g_energyTotalB before today, EEPROM 0x19F */
 extern uint32_t g_energyTotalBBase;   /* 0x2007C13C */
 /* g_energyTotalC before today, EEPROM 0x1A7 */
 extern uint32_t g_energyTotalCBase;   /* 0x2007C140 */
 /* today's PV energy at the last save, EEPROM 0x197 */
-extern uint32_t maybe_g_pvEnergyTodaySaved;   /* 0x2007C144 */
+extern uint32_t g_pvEnergyTodaySaved;   /* 0x2007C144 */
 /* date stamp of g_energyStats (today record) */
 extern uint32_t g_energyStatsDate;   /* 0x2007C14C */
 /* uint8_t CT Direction (0/1), EEPROM 0x1311 */
@@ -534,7 +534,10 @@ extern uint8_t g_ctDirection;   /* 0x2007C156 */
 extern int16_t g_ctCalib;   /* 0x2007C160 CT calibration, max 300, EEPROM 0x13B1 */
 /* uint8_t Set ForceCharge Enable: 0xAA on, EEPROM 0x13BB */
 extern uint8_t g_forceChargeEn;   /* 0x2007C165 */
-extern uint16_t maybe_g_forceChargeState[3];   /* 0x2007C16C force charge state, EEPROM 0x13A0 (6 bytes) */
+extern uint16_t g_forceChargeTimers[3];   /* 0x2007C16C three minute counters, EEPROM 0x13A0 (6 bytes): [0] minutes in Standby / Fault, up to 1440;
+ * at 1440 [1] = 5; [1] minutes left of the short battery run that follows a day of standing still (PYLON, Auto
+ * mode: EnergyMode0); [2] minutes below SOC 95 with the battery above 40 V, up to 43200 (30 days): then a
+ * force charge is due (ForceCharge_Request) */
 /* uint16_t Reflux Power (export limit, W), 0..3100, EEPROM 0x1301 */
 extern uint16_t g_antiRefluxPower;   /* 0x2007C172 */
 /* uint8_t Anti Reflux Control on/off, EEPROM 0x1303 */
