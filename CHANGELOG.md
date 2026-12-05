@@ -94,6 +94,22 @@
   discharging by the old window meanwhile. Save now runs it at once, as Sofar's own menu did.
 
 ### For developers
+- **What Sofar's DSP firmware does with the controller's values**: a new page,
+  [firmware/docs/dsp.md](firmware/docs/dsp.md), read from a disassembly of the DSP firmware V3.60
+  (which is not in the repository; the page says how to make it). It has the rule by which the
+  DSPs refuse to charge (SOC 100, charging again below 96) and to discharge (min discharge voltage,
+  *off-grid* discharge depth), all bits of the alert register 0x22B, what happens to every value of
+  the once-a-second frame, and the energy counters. The user pages that said "not known" about the
+  DSPs now give the rule ([pylontech-charging.md](docs/pylontech-charging.md),
+  [pylontech-battery-protections.md](docs/pylontech-battery-protections.md),
+  [rs485-modbus.md](docs/rs485-modbus.md)).
+- **The emulator's DSPs follow those rules** (`emulator/emu/dsp.py`): alert bits 4..7, Standby after
+  a refusal (before: "Charge" at 0 W for ever), the scaling of the current limits, the battery
+  parameters the controller writes. Four release checks expected the old behaviour and now expect
+  "Standby (full)" / "Standby (high cell)".
+- Names settled by the DSP code: `g_dspEnergyAtHello` (was `maybe_g_energyPending`),
+  `BatParams_FromDsp` (was `maybe_BatType_FromDsp`), `ILink_ClearEnergy` (was `ILink_Req50`). The
+  image is unchanged by this.
 - **The emulator's DSPs keep their energy counters the way the real ones do** (`emulator/emu/dsp.py`):
   eight "today" counters in the order of the controller's record, saved every `energy_save_s`
   seconds, read back at the hello, cleared when the day in the frames changes and by command 0x50.

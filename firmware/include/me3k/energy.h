@@ -477,7 +477,7 @@ extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t abov
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
 extern EnergyCsv_t g_energyDelta;   /* 0x100050A8 the energy since the last log */
 extern EnergyRec_t g_energyStats[5];   /* 0x10005204 energy statistics: [0] today, [1] week, [2] month, [3] year, [4] lifetime */
-extern uint32_t maybe_g_energyPending[8];   /* 0x100052CC energy values not yet saved */
+extern uint32_t g_dspEnergyAtHello[8];   /* 0x100052CC the DSPs' eight "today" counters as their hello reply gave them (reloaded from the DSP's EEPROM, docs/dsp.md) */
 extern EnergyRec_t g_energyBlkCopy[5];   /* 0x100052F4 a copy of g_energyStats */
 extern TouSchedule_t g_touSchedule[4];   /* 0x10005E90 time-of-use records */
 extern TouSchedule_t g_touEditRec;   /* 0x10005F20 the time-of-use record being edited */

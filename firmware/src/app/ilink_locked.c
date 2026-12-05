@@ -52,7 +52,7 @@ LINK_LOCKED(ILink_Req84Locked, (uint8_t *x), ILink_Req84(x))
 /* 0x236FC */
 LINK_LOCKED(ILink_Req81Locked, (uint8_t *x), ILink_Req81(x))
 /* 0x237B8 */
-LINK_LOCKED(ILink_Req50Locked, (void), ILink_Req50())
+LINK_LOCKED(ILink_ClearEnergyLocked, (void), ILink_ClearEnergy())
 /* 0x23B44 */
 LINK_LOCKED(ILink_Req82Locked, (uint8_t *x), ILink_Req82(x))
 /* 0x23C00 */

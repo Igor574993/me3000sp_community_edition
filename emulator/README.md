@@ -102,8 +102,26 @@ whatever work mode produced it (Auto, Time of use, Timing, Passive, Peak shaving
 | 3 charge | battery charges at the commanded W (from the grid if PV is short), state 2 |
 | 0 auto | battery takes PV - load - offset (offset sign is an assumption), state 2/4 |
 
-At 0 W (a limit of 0 A from the battery, a cell protection or Pause) the state stays that of the
-direction it is told to run: 4 while it should discharge, else 2.
+At 0 W (a limit of 0 A from the battery, a cell protection or Pause) the state at first stays that
+of the direction it is told to run: 4 while it should discharge, else 2. Then the stub does what the
+real master DSP does (read from Sofar's DSP firmware V3.60, see
+[firmware/docs/dsp.md](../firmware/docs/dsp.md)):
+
+- **Charging refused** (alert bit 6 of register 0x22B): when the SOC the controller sends is 100,
+  or the battery voltage is at or above the over-voltage protection of the battery parameters, or
+  the charge limit is 0 A while it should charge. Cleared below SOC 96, 1.5 V under that voltage
+  and with a limit above 0 A.
+- **Discharging refused** (bit 7): below the min discharge voltage the controller sends, at an SOC
+  of 100 minus the off-grid discharge depth or less, or with a discharge limit of 0 A while it
+  should discharge.
+- A refused direction gives state 0 (Standby). Bits 4 and 5 report the direction that is asked and
+  allowed.
+- The current limits are scaled as in the DSP (charge x 253/256, discharge x 247/256).
+
+The delays are estimates (`refuse_set_s` 10 s, `refuse_dis_set_s` 100 s, `refuse_clear_s` 1 s in
+`emu/dsp.py`): the DSP counts loop passes of unknown length. The voltage and depth rules apply once
+the controller has written the battery parameters (parameter 0x3B); a real DSP has them in its
+EEPROM.
 
 PV is the value of the slider on the DSP/plant tab (without the GUI, `headless.py` and the tests: a
 curve over the day unless fixed), the grid takes the rest. In Auto mode the battery takes PV
@@ -197,8 +215,9 @@ The logic is `emu/rs485client.py` (no GUI): `selftest.py` uses it as well.
 * Untick "Battery connected" (or both CAN and RS485): the firmware counts failed BMS polling
   passes (~1 s each, toggling CAN <-> RS485 on the way). After 60 failures (~62 s) it sets status
   +0x46 bit 6, logs event 0x34 "LiBat_Com_Err" and lights the red LED. It also passes that status
-  byte to the DSP. The stub then stops battery power and reports state 6 (Fault); what the real
-  DSP reports there is an assumption.
+  byte to the DSP. The stub then stops battery power and reports state 6 (Fault). The real DSPs
+  do the same: the status bit becomes their fault ID52, and any fault bit puts the master DSP in
+  state Fault (read from their firmware, [firmware/docs/dsp.md](../firmware/docs/dsp.md)).
 * `DailyRestart_Check` (TIMER3, every 600 x 0.25 s = 150 s): once per day (flag in EEPROM
   0x130A, re-armed 00:00-00:04), if the state is 0 Wait, 6 Fault or 7 Permanent fault, the
   firmware writes 0x55 to EEPROM 0x2000/0x6000 and jumps to the bootloader. The emulator has a

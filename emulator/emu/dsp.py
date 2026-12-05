@@ -12,6 +12,12 @@ The eight "today" energy counters behave like the DSP's own (Sofar V3.60, read f
 are saved to the DSP's EEPROM only every energy_save_s seconds; the hello (0x10) reads them back from
 there, so what was counted since the last save is lost at every hello; a frame whose day byte differs
 from the stored day clears them; command 0x50 clears them. The save period (15 minutes) is an estimate.
+
+"Charging refused" / "discharging refused" (alert register 0x22B bits 6 and 7) follow the master DSP's
+rule (its routine at 0x3E909D): see PowerModel.refusals. The DSP's loop time is not known: the delays
+refuse_set_s / refuse_clear_s are estimates (the bit came about 10 s after a 0 A limit on an inverter).
+The DSP uses its own battery voltage, the SOC and the limits the controller sends, never the BMS's
+voltage or current; it scales the current limits (charge x 253/256, discharge x 247/256).
 """
 import math
 import struct
@@ -48,6 +54,19 @@ class PowerModel:
         self.arm_chg_a = None        # current limits the ARM passes on (from the BMS)
         self.arm_dis_a = None
         self.arm_soc = None          # SOC the ARM got from the BMS; the DSP has no SOC of its own
+        self.arm_min_v = None        # min discharge voltage from the ARM (V); the DSP clamps it to 42.0 .. 52.0
+        self.arm_max_v = None        # max charge voltage from the ARM (V); clamped 48.0 .. 58.9
+        # battery parameter block (parameter 0x3B) as the DSP holds it; None until the ARM writes it.
+        # A real DSP always has values (its EEPROM); without them the stub applies no voltage / depth rule.
+        self.over_v = None           # over-voltage protection, V (clamped 50.0 .. 59.2)
+        self.depth_off = None        # discharge depth off-grid, %
+        self.chg_refused = False     # alert bit 6
+        self.dis_refused = False     # alert bit 7
+        self.refuse_set_s = 10.0     # estimates: 251 / 21 passes of a loop of unknown period
+        self.refuse_dis_set_s = 100.0  # 2501 passes for a battery with a BMS
+        self.refuse_clear_s = 1.0
+        self.refused_now = False     # the direction it is asked to run is refused: standby
+        self._refuse_t = [0.0, 0.0, 0.0, 0.0]
         # energy-manager command from the ARM (g_unk_2007c1e0 and set-points, every realtime poll):
         # 0 auto (self consumption, grid offset), 1 standby, 2 discharge at dis_w, 3 charge at chg_w
         self.cmd = None
@@ -141,10 +160,14 @@ class PowerModel:
             chg_a = dis_a = 0          # no battery power without a BMS
         chg_lim_w = chg_a * v
         dis_lim_w = dis_a * v
-        if battery.soc >= 100 and want > 0:
+        chg_a *= 253.0 / 256.0
+        dis_a *= 247.0 / 256.0
+        self.refusals(battery, dt, want, chg_a, dis_a)
+        self.refused_now = (self.chg_refused and want > 0) or (self.dis_refused and want < 0)
+        if self.refused_now:
             want = 0
         if battery.soc <= 5 and want < 0:
-            want = 0
+            want = 0                                   # the stub's battery is empty
         self.want_w = want                             # the direction it is told to run, before the limits
         bw = max(-dis_lim_w, min(chg_lim_w, want))
         bw = max(-3000, min(3000, bw))
@@ -161,6 +184,44 @@ class PowerModel:
         self.e_since_save += dt
         if self.e_since_save >= self.energy_save_s:
             self.energy_save()
+
+    def refusals(self, battery, dt, want, chg_a, dis_a):
+        """The master DSP's rule for the alert bits 6 (charging refused) and 7 (discharging refused)."""
+        v = battery.voltage if battery.online else 0.0
+        soc = self.arm_soc
+        t = self._refuse_t
+
+        def timed(i, cond, limit):
+            t[i] = t[i] + dt if cond else 0.0
+            return t[i] >= limit
+
+        over = None if self.over_v is None else max(50.0, min(59.2, self.over_v))
+        if not self.chg_refused:
+            cond = (over is not None and v >= over) or soc == 100 or (want > 0 and chg_a == 0)
+            if timed(0, cond, self.refuse_set_s):
+                self.chg_refused, t[1] = True, 0.0
+        else:
+            cond = (over is None or v < over - 1.5) and (soc is None or soc < 96) and chg_a > 0
+            if timed(1, cond, self.refuse_clear_s):
+                self.chg_refused, t[0] = False, 0.0
+        min_v = None if self.arm_min_v is None else max(42.0, min(52.0, self.arm_min_v))
+        depth = self.depth_off
+        if not self.dis_refused:
+            ok = ((min_v is None or v > min_v) and (depth is None or soc is None or soc + depth >= 101)
+                  and not (want < 0 and dis_a == 0))
+            if timed(2, not ok, self.refuse_dis_set_s):
+                self.dis_refused, t[3] = True, 0.0
+        else:
+            cond = ((min_v is None or v > min_v + 1.5) and (depth is None or soc is None or soc + depth > 102)
+                    and dis_a > 0)
+            if timed(3, cond, self.refuse_clear_s):
+                self.dis_refused, t[2] = False, 0.0
+
+    def alert_bits(self):
+        # bits 4 / 5: the direction the DSP is asked to run and allows (it leaves standby on them)
+        want = getattr(self, "want_w", 0)
+        return ((0x10 if want > 20 else 0) | (0x20 if want < -20 else 0)
+                | (0x40 if self.chg_refused else 0) | (0x80 if self.dis_refused else 0))
 
     def energy_counts(self):
         return [int(x * 100) for x in self.e]
@@ -207,13 +268,13 @@ class PowerModel:
             return 0       # no battery voltage: wait (assumption)
         if self.cmd == 1:
             return 0       # standby commanded (e.g. Passive mode without a remote command)
+        if self.refused_now:
+            return 0       # the real DSP leaves Charge / Discharge when its alert bit 6 / 7 is set
         if self.batt_w > 20:
             return 2       # charging
         if self.batt_w < -20:
             return 4       # discharging
-        # 0 W: the state of the direction it is told to run. A limit of 0 A (battery, cell protection,
-        # Pause) does not change it: seen on an inverter, a passive charge command with the high cell
-        # blocked stays "Charge". Before, any 0 W was "Charge", also with discharging blocked.
+        # 0 W: the state of the direction it is told to run, until a refusal (above) ends it.
         if self.want_w < -20:
             return 4
         return 2
@@ -292,6 +353,10 @@ class Dsp:
         elif cmd == 0x06:
             pid = data[0] if data else 0
             self.params[pid] = bytes(data[1:])
+            if pid == 0x3B and len(data) >= 21:                 # battery parameters: words 5 and 9
+                w = [(data[1 + 2 * i] << 8) | data[2 + 2 * i] for i in range(10)]
+                self.model.over_v = w[5] / 10.0
+                self.model.depth_off = w[9]
             self.log('DSP: write param 0x%02X (%d bytes)' % (pid, len(data) - 1))
             self.reply(bytes((1, 3, 6, pid, 0x55)))
         elif cmd in (0x80, 0x81, 0x82, 0x83, 0x40):
@@ -317,7 +382,7 @@ class Dsp:
         p[2] = 0x10
         p[3] = 1
         p[4:12] = self.serial
-        for i, v in enumerate(self.model.energy_hello(day)):   # -> maybe_g_energyPending
+        for i, v in enumerate(self.model.energy_hello(day)):   # -> g_dspEnergyAtHello
             p[12 + 4 * i:16 + 4 * i] = struct.pack('>I', v)
         p[0x2C] = 0x55
         if data:
@@ -338,6 +403,10 @@ class Dsp:
                 m.arm_chg_a = ((data[13] << 8) | data[14]) / 100.0
             elif data[12] == 2:
                 m.arm_soc = (data[13] << 8) | data[14]     # g_battSocMin (from the BMS)
+                if len(data) >= 23:
+                    m.arm_min_v = ((data[21] << 8) | data[22]) / 10.0
+            elif data[12] == 1 and len(data) >= 23:
+                m.arm_max_v = ((data[21] << 8) | data[22]) / 10.0
             m.arm_dis_a = ((data[15] << 8) | data[16]) / 100.0
             # data[8] bits 3:2 = energy-manager command; index 0 and 2 blocks carry the charge
             # (data[17..18]) and discharge (data[19..20]) powers, index 0 the auto offset [21..22]
@@ -391,7 +460,7 @@ class Dsp:
         w16(49, 0)
         p[51] = 0
         w16(0x3F, 0)                                            # wait countdown (state 0)
-        w16(0x41, 0)
+        w16(0x41, m.alert_bits())                               # 0x22B alert word
         w16(0x43, b.cycles)                                     # 0x22C cycles
         w16(0x45, 3600 if m.pv_w else 0)                        # PV voltage, 0.1 V (guess)
         w16(0x57, (m.pv_w / 360.0 * 100) if m.pv_w else 0)      # 0x236 PV A

@@ -1,6 +1,6 @@
 /* 0x52EC4 - energy statistics rollover. last = BCD date of the previous update
  * (year << 24 | month << 16 | x << 8 | day). When the date changed, the running counters
- * maybe_g_energyPending[0..7] are added to the total block and, as far as still in the same period, to
+ * g_dspEnergyAtHello[0..7] are added to the total block and, as far as still in the same period, to
  * the year / month / week blocks of g_energyStats (10 words each: 8 counters, date stamp,
  * checksum); a block whose period ended is cleared instead. Every block is saved to the EEPROM
  * (0x2228.., mirror 0x6228..). Then the running counters are cleared. */
@@ -17,14 +17,14 @@ ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* 
 #define STAMP (g_clockBcd.year << 24 | g_clockBcd.month << 16 | g_clockBcd.wday << 8 | g_clockBcd.day)
 #define BIN(x) (((x) & 0x0F) + ((x) >> 4) * 10)
 #define ADD8(r) \
-	g_energyStats[r].w[0] += maybe_g_energyPending[0]; \
-	g_energyStats[r].w[1] += maybe_g_energyPending[1]; \
-	g_energyStats[r].w[2] += maybe_g_energyPending[2]; \
-	g_energyStats[r].w[3] += maybe_g_energyPending[3]; \
-	g_energyStats[r].w[4] += maybe_g_energyPending[4]; \
-	g_energyStats[r].w[5] += maybe_g_energyPending[5]; \
-	g_energyStats[r].w[6] += maybe_g_energyPending[6]; \
-	g_energyStats[r].w[7] += maybe_g_energyPending[7]
+	g_energyStats[r].w[0] += g_dspEnergyAtHello[0]; \
+	g_energyStats[r].w[1] += g_dspEnergyAtHello[1]; \
+	g_energyStats[r].w[2] += g_dspEnergyAtHello[2]; \
+	g_energyStats[r].w[3] += g_dspEnergyAtHello[3]; \
+	g_energyStats[r].w[4] += g_dspEnergyAtHello[4]; \
+	g_energyStats[r].w[5] += g_dspEnergyAtHello[5]; \
+	g_energyStats[r].w[6] += g_dspEnergyAtHello[6]; \
+	g_energyStats[r].w[7] += g_dspEnergyAtHello[7]
 #define SAVE(r, ee) \
 	g_energyStats[r].w[8] = STAMP; \
 	g_energyStats[r].w[9] = SumWords(g_energyStats[r].w, 9); \
@@ -82,6 +82,6 @@ void EnergyStats_RollOver(uint32_t last)
 			ADD8(1);
 			SAVE(1, 0x2228);
 		}
-		MemFill(maybe_g_energyPending, 0, 32);
+		MemFill(g_dspEnergyAtHello, 0, 32);
 	}
 }

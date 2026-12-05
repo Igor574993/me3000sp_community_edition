@@ -6,7 +6,7 @@ CAN_ReceiveMsg	NXP driver: enum (Status) vs uint32_t return, values 0 / 1
 CAN_SendMsg	NXP driver: enum (Status) vs uint32_t return, values 0 / 1
 CAN_SetAFMode	NXP driver: enum vs uint32_t argument
 ILink_Req40Locked	returns 0 / 1 (u8 vs int)
-ILink_Req50Locked	returns 0 / 1 (u8 vs int)
+ILink_ClearEnergyLocked	returns 0 / 1 (u8 vs int)
 InternalLink_SendLocked	length u8 vs u16: DSP parameter blocks are at most 0x40 bytes
 TIM_ClearIntPending	NXP driver: enum vs uint32_t argument
 BatUpg_ResendMissing	returns 0 / 1 / small codes; the caller narrows the arguments itself

@@ -207,8 +207,8 @@ ILINK_REQ(ILink_Req83, 0x83, 0x83, 2, g_ilinkReq83Errs)
 /* 0x42864 - command 0x80, 1 data byte */
 ILINK_REQ(ILink_Req80, 0x80, 0x80, 1, g_ilinkReq80Errs)
 
-/* 0x1C680 - command 0x50, no data */
-ILINK_REQ0(ILink_Req50, 0x50, 0x50, g_ilinkReq50Errs)
+/* 0x1C680 - command 0x50, no data: the DSPs clear their eight "today" energy counters (docs/dsp.md) */
+ILINK_REQ0(ILink_ClearEnergy, 0x50, 0x50, g_ilinkReq50Errs)
 /* 0x42B08 - command 0x40, no data */
 ILINK_REQ0(ILink_Req40, 0x40, 0x40, g_ilinkReq40Errs)
 
@@ -468,27 +468,27 @@ void ILink_Hello(void)
 	if (g_dspModelIdx > 4)
 		g_dspModelIdx = 4;
 	i = 12;
-	maybe_g_energyPending[0] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[0] = BE32(g_ilinkRx, i);
 	i += 4;
-	maybe_g_energyPending[1] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[1] = BE32(g_ilinkRx, i);
 	i += 4;
-	maybe_g_energyPending[2] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[2] = BE32(g_ilinkRx, i);
 	i += 4;
-	maybe_g_energyPending[3] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[3] = BE32(g_ilinkRx, i);
 	i += 4;
-	maybe_g_energyPending[4] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[4] = BE32(g_ilinkRx, i);
 	i += 4;
-	maybe_g_energyPending[5] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[5] = BE32(g_ilinkRx, i);
 	i += 4;
-	maybe_g_energyPending[6] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[6] = BE32(g_ilinkRx, i);
 	i += 4;
-	maybe_g_energyPending[7] = BE32(g_ilinkRx, i);
+	g_dspEnergyAtHello[7] = BE32(g_ilinkRx, i);
 	i += 4;
 	MemCopy16(g_versionDigits, &g_ilinkRx[4], 8);
 	if (MemCmp(k_fwVersion, &g_ilinkRx[4], 4) == 0 && MemCmp(k_fwVersion, &g_ilinkRx[8], 4) == 0)
 		g_invStatus.armFaults.versionMismatch = 0;
 	else if (g_sysFlags.b0.dspReady)
 		g_invStatus.armFaults.versionMismatch = 1;
-	maybe_BatType_FromDsp(1);
+	BatParams_FromDsp(1);
 	DspParam39_Read();
 }

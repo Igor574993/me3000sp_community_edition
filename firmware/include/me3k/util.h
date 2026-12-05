@@ -136,7 +136,7 @@ void Timeout_Enable(Timeout_t *t);
 /* "0123456789ABCDEF"; "0123456789ABCDEF" at 0x0005A0EE */
 extern const char g_hexDigits[];   /* 0x5A0EE */
 extern uint8_t g_bcdScratch[4];   /* 0x10000E38 BCD digits scratch (BinToBcd16 output) */
-/* hex text being converted (DSP upgrade file); maybe_g_energyPending + 0x122: hex text being
+/* hex text being converted (DSP upgrade file); g_dspEnergyAtHello + 0x122: hex text being
  * converted; hex text buffer */
 extern uint8_t g_hexText[];   /* 0x100053EE */
 extern Timeout_t g_uart0Timeout;   /* 0x2007E868 UART0 transmit time-out */

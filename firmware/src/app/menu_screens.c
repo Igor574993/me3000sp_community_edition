@@ -52,7 +52,7 @@ void Menu_SystemInfo(void)
 	g_menu[2].ok = Menu_Nop;
 	g_menu[2].up = Menu_UpDownForward;
 	g_menu[2].down = Menu_Nop;
-	maybe_BatType_FromDsp(0);
+	BatParams_FromDsp(0);
 	SystemInfo_Page(3);
 	g_uiPeriodicFn = SystemInfo_Refresh;
 	g_sysFlags.b2.liveScreen = 1;

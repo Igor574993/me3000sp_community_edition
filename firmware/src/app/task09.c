@@ -47,7 +47,7 @@ void Task09_PeriodicJobs(void)
 	fails = 0;
 	thr = 60;
 	ILink_Hello();
-	if (SumWords(maybe_g_energyPending, 8))
+	if (SumWords(g_dspEnergyAtHello, 8))
 	{
 		x = g_energyStatsDate;
 		EnergyStats_RollOver(x);

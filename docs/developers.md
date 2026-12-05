@@ -11,6 +11,7 @@ inverter, the [front page](../README.md) and the [step-by-step guide](flashing.m
 | understand how the source was recovered | [initial_decompilation/](initial_decompilation/README.md) (history up to 1.0, not needed for the ongoing work) |
 | change the source safely | [Changing the firmware](#changing-the-firmware) below, then [verification.md](verification.md) |
 | learn how the device works | [firmware/docs/](../firmware/docs/): architecture, menus, settings, EEPROM map, battery types, protocols |
+| know what Sofar's DSP firmware does with the controller's values | [firmware/docs/dsp.md](../firmware/docs/dsp.md): the refusal rules, alert bits, energy counters, and how to disassemble the DSP images yourself |
 | know how an update works inside, and how to recover a board | [flashing-details.md](flashing-details.md) |
 | publish a version | [releasing.md](releasing.md) |
 | find my way around the folders | [repository.md](repository.md) |

@@ -165,7 +165,7 @@
 0x1C610 Energy_ClearYears code   # clear the yearly values (EEPROM 0x13E..)
 0x1C658 RunCounters_ClearAll code   # "ClearProd": run clocks and the date stamp
 0x1C66C CountryUnlock_Clear code
-0x1C680 ILink_Req50 code   # no data
+0x1C680 ILink_ClearEnergy code   # no data
 0x1C8A8 Modbus_SlaveDispatch code   # switch on frame[1] function code
 0x1CB98 Modbus_SlaveDispatch2 code   # second port dispatcher (Task09, Uart0_HandleFrame)
 0x1CD4C PassiveCtrl_Snapshot code   # copies mode/power/offset/ctrlState/sp106..10A to 0x2007C2B4..
@@ -283,14 +283,14 @@
 0x23324 EventLog_CheckChange code
 0x234FC Uart0_RxFrame code
 0x236FC ILink_Req81Locked code
-0x237B8 ILink_Req50Locked code
+0x237B8 ILink_ClearEnergyLocked code
 0x23870 Energy_SaveAll code
 0x23A60 MbInfoRegs_Clear code   # keeps regs 0x218..0x21B
 0x23A88 ILink_Req84Locked code
 0x23B44 ILink_Req82Locked code
 0x23C00 ILink_Req83Locked code   # ILink_Req83 under the internal-link mutex
 0x23CBC DspParam_Read code   # (id, buf): read a parameter block from the DSP over the internal link (0 = ok)
-0x23D7C maybe_BatType_FromDsp code   # maybe_BatType_FromDsp
+0x23D7C BatParams_FromDsp code   # BatParams_FromDsp
 0x23E48 ILink_ReadParam3ALocked code   # ILink_ReadParam(0x3A) under the internal-link mutex
 0x23F08 DspParam39_Read code   # -> g_dspParam39
 0x23F50 ILink_Req80Locked code   # ILink_Req80 under the internal-link mutex
@@ -1266,7 +1266,7 @@
 0x10000406 g_bmsCapChangePending data   # capacity change pending on the internal link
 0x10000407 g_batTypeChangeReq data   # battery type change request
 0x10000408 g_batTypeRequested data   # requested battery type (u16)
-0x100052CC maybe_g_energyPending data   # energy amounts (8 x u32) not yet added to g_energyStats
+0x100052CC g_dspEnergyAtHello data   # energy amounts (8 x u32) not yet added to g_energyStats
 0x2007C14C g_energyStatsDate data   # date stamp of g_energyStats (today record)
 0x2007C0A6 g_clockBcd data   # BCD clock {sec, min, hour, wday, mday, month, year}
 0x2007C18C g_dspParam39 data   # DSP parameter 0x39 (first word); bit 7 tested by the event scan

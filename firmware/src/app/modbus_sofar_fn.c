@@ -135,7 +135,7 @@ uint8_t Sofar_Fn31_Handler(uint8_t *req, uint8_t *resp)
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	r = ILink_Req50Locked();
+	r = ILink_ClearEnergyLocked();
 	if (r)
 		return 0;
 	g_stateFlags.b0.clrToday = 1;

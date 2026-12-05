@@ -22,7 +22,7 @@ void maybe_TestValues_Load(void)
 
 	{
 		/* the original clears 360 bytes from g_energyStats on: each row k gets sizeof(whole array)
-		 * / 2 halfwords, past the end of the array into the next globals (maybe_g_energyPending ...).
+		 * / 2 halfwords, past the end of the array into the next globals (g_dspEnergyAtHello ...).
 		 * Same stores, through a pointer the compiler cannot bound (indexing past an array is UB) */
 		uint16_t *p = &g_energyStatsU16[0][0];
 		__asm__ ("" : "+r" (p));
@@ -31,7 +31,7 @@ void maybe_TestValues_Load(void)
 				p[k * 20 + i] = 0;
 	}
 	for (i = 0; i < 20; i++)
-		((uint16_t *)maybe_g_energyPending)[i] = 0;
+		((uint16_t *)g_dspEnergyAtHello)[i] = 0;
 	for (i = 0; i < 88; i++)
 		g_mbInfoRegs[i] = k_mbTestRegs[i];
 	g_invStatus.gridV = g_mbInfoRegs[0x206 - 0x200];

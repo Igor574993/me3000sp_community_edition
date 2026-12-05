@@ -64,7 +64,7 @@ void Energy_DrawPage(uint8_t page)
 	Pct_Format(r.inv2, s[7]);
 	Energy_FormatKwh(r.part2, s[8]);
 	Pct_Format(r.pct2, s[9]);
-	Energy_FormatKwh(maybe_g_energyPending[5], s[10]);
+	Energy_FormatKwh(g_dspEnergyAtHello[5], s[10]);
 	Hex8_ToText(g_energyStatsDate, s[11]);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_energyPeriodNames[page].text[g_language], 0);
 	for (i = 0; i < 10; i++) {

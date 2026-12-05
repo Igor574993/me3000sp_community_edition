@@ -7,7 +7,7 @@
 #include "me3k/util.h"
 #include "me3k/bms.h"
 
-uint8_t maybe_BatType_FromDsp(uint8_t keep)
+uint8_t BatParams_FromDsp(uint8_t keep)
 {
 	uint8_t i, j;
 	uint8_t r;

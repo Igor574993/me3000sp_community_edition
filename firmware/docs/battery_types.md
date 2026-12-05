@@ -118,7 +118,7 @@ matching type. CAN messages from the expected battery clear `g_bmsCommLost` (no 
 the storage card: `0:/ES3000firmware/GTX5000S_APP*.bin` and `GTX5000S_CORE*.bin` respectively, with a
 `"%s(%d%%)"` progress display. The CAN senders behind them (`BatUpg_ResendMissing`, `BatUpg_SendCmd7FD`,
 `BatUpg_SendBlockHdr`, `BatUpg_SendStart`, `BatUpg_SendCmd7FF`) use 29-bit IDs built from bit fields of
-`maybe_g_energyPending+0x1A8+0x85C`: an 11-bit field at bits 16..26 (0x7FE, 0x7FD, ...) and a 5-bit node
+`g_dspEnergyAtHello+0x1A8+0x85C`: an 11-bit field at bits 16..26 (0x7FE, 0x7FD, ...) and a 5-bit node
 number at bits 8..12. This is the only other user of `g_bmsOps.txMsg`.
 
 ## Pylontech on CAN (handler `BmsCan_RxPylon`, `0x51F40`, types 1 and 2)

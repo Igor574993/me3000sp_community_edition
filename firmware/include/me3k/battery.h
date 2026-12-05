@@ -20,7 +20,7 @@ void BatCan_Send606(uint8_t a);
 void BatCan_PollStep(void);
 
 /* ---- src/app/bat_dsp.c ---- */
-uint8_t maybe_BatType_FromDsp(uint8_t keep);
+uint8_t BatParams_FromDsp(uint8_t keep);
 
 /* ---- src/app/bat_name.c ---- */
 void Bat_FormatName(char *out);

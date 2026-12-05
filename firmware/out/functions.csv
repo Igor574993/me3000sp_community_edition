@@ -241,7 +241,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0001c610,FUN_0001c610,64,0x0001c610,0x0001c64f,true
 0x0001c658,FUN_0001c658,20,0x0001c658,0x0001c66b,true
 0x0001c66c,FUN_0001c66c,14,0x0001c66c,0x0001c679,true
-0x0001c680,ILink_Req50,520,0x0001c680,0x0001c887,true
+0x0001c680,ILink_ClearEnergy,520,0x0001c680,0x0001c887,true
 0x0001c8a8,Modbus_SlaveDispatch,714,0x0001c8a8,0x0001cb8d,true
 0x0001cb98,Modbus_SlaveDispatch2,422,0x0001cb98,0x0001cd4b,true
 0x0001cd4c,PassiveCtrl_Snapshot,46,0x0001cd4c,0x0001cd79,true

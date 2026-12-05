@@ -43,7 +43,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len);
 /* ---- src/app/ilink_locked.c ---- */
 uint8_t ILink_Req84Locked(uint8_t *x);
 uint8_t ILink_Req81Locked(uint8_t *x);
-uint8_t ILink_Req50Locked(void);
+uint8_t ILink_ClearEnergyLocked(void);
 uint8_t ILink_Req82Locked(uint8_t *x);
 uint8_t ILink_Req83Locked(uint8_t *x);
 /* read DSP parameter block id into buf */
@@ -71,7 +71,7 @@ uint8_t ILink_Req83(uint8_t *data);
 /* command 0x80, 1 data byte */
 uint8_t ILink_Req80(uint8_t *data);
 /* command 0x50, no data */
-uint8_t ILink_Req50(void);
+uint8_t ILink_ClearEnergy(void);
 /* command 0x40, no data */
 uint8_t ILink_Req40(void);
 /* read DSP parameter id (command 0x60): 64 data bytes for 0x36/0x37/0x3A/0x3B, else 32 (0x39: 2 bytes, also ... */

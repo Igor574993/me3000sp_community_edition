@@ -527,8 +527,9 @@ def cells(image):
     client(20)
     check("high cell: the protection stops charging", batt_w() == 0 and m.mem.read8(m.syms.addr("s_protChgBlock")) == 1,
           (batt_w(), lim(m)))
-    check("... the home screen says \"Charge (high cell)\", next to the battery the highest cell",
-          state_text(m) == "Charge (high cell)" and cell_text(m) == "H3.60V", (state_text(m), cell_text(m)))
+    # the DSPs refuse to charge at a limit of 0 A and leave Charge for Standby (as the real ones do)
+    check("... the home screen says \"Standby (high cell)\", next to the battery the highest cell",
+          state_text(m) == "Standby (high cell)" and cell_text(m) == "H3.60V", (state_text(m), cell_text(m)))
     c.command(rc.CMD_CHARGE, 1000)
     client(3)
     res = c.last_cmd[2] if c.last_cmd else None
@@ -1617,8 +1618,8 @@ def softcharge(image):
           and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
     _key(m, "back", 4)
     run(m, 2)
-    check("home screen: \"Charge (full)\", \"Recharge at SOC ..%\", the highest cell",
-          state_text(m) == "Charge (full)" and resume_text(m) == "Recharge at SOC %d%%" % (ref - 5) and cell_text(m) == "H3.54V",
+    check("home screen: \"Standby (full)\" (the DSPs left Charge at 0 A), \"Recharge at SOC ..%\", the highest cell",
+          state_text(m) == "Standby (full)" and resume_text(m) == "Recharge at SOC %d%%" % (ref - 5) and cell_text(m) == "H3.54V",
           (state_text(m), resume_text(m), cell_text(m)))
     m.battery.cell_min_mv, m.battery.cell_max_mv = 3300, 3330
     run(m, 30)
@@ -1826,8 +1827,8 @@ def softend(image):
     check("the DSPs refuse to charge in bulk, cells near the top (a pack that the BMS calls 100 %): rest \"inverter\"; the DSPs "
           "change their mind: still at rest; one 0 A", got == (0, 6, 0.0) and soft(m) == (0, 6, 0.0) and m.zeros == 1,
           (got, soft(m), m.zeros, alerts))
-    check("home screen and registers name it: \"Charge (full)\", reason 6",
-          state_text(m) == "Charge (full)" and ce_block(m)[16] == 6, (state_text(m), ce_block(m)[13:18]))
+    check("home screen and registers name it: \"Standby (full)\", reason 6",
+          state_text(m) == "Standby (full)" and ce_block(m)[16] == 6, (state_text(m), ce_block(m)[13:18]))
     ok = soft_wake(m, (3300, 3400))
     run(m, 8)
     m.alert = True
@@ -1921,7 +1922,7 @@ def softend(image):
     run(m, 15)
     check("Max cell voltage (3.550 V) trips before a step could act: 0 A, rest \"max cell\"; the block ends after its 30 "
           "minutes: still at rest, no restart", got == ((0, 5, 0.0), 1, "Charge (high cell)") and sv(m, "s_protChgBlock") == 0
-          and soft(m) == (0, 5, 0.0) and m.zeros == 1 and state_text(m) == "Charge (full)",
+          and soft(m) == (0, 5, 0.0) and m.zeros == 1 and state_text(m) == "Standby (full)",
           (got, sv(m, "s_protChgBlock"), soft(m), m.zeros, state_text(m)))
     ok = soft_wake(m)
     m.mem.write16(m.syms.addr("s_protMax"), 3540)
@@ -1989,8 +1990,12 @@ def energy(image):
         with open(m.ee_path, "rb") as f:
             ee2 = bytearray(f.read())
         # the DSPs start a new day (they clear when the day in the frames changes): the offsets end
-        m.mem.write8(m.syms.addr("g_clockBcd") + 4, 0x28 if day != 0x28 else 0x27)
-        run(m, 3)
+        for i in range(6):                                       # the clock task may write the old day once more
+            m.mem.write8(m.syms.addr("g_clockBcd") + 4, 0x28 if day != 0x28 else 0x27)
+            run(m, 1)
+            if not any(m.dsp.model.energy_counts()):
+                break
+        run(m, 2)
         cleared = m.dsp.model.energy_counts()
         m.dsp.model.e[5] = 0.031
         run(m, 3)

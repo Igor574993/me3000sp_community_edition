@@ -145,14 +145,18 @@ charge uses them for what they were made for.
 - **The DSPs decide.** They report "charging refused" as a bit of their status (bit 6 of register
   0x22B). The controller only passes it on: a Passive-mode charge command is then answered *busy*
   with the reason "battery full" (0x04).
-- **When they set that bit, and when they clear it, is not known.** They have the SOC, the battery
-  voltage, the charge voltage and the current limits to go on. Users report that after 100 % the
-  inverter does not charge for a while; the rule behind it is in the DSPs.
-- After 24 hours of standby without a break the controller itself starts a 5-minute exercise:
-  200 W of charge, or 200 W of discharge when the SOC is above 94 %.
-
-For a healthy, balanced battery this works: all cells arrive together, the BMS reports 100 %, the
-DSPs stop.
+- **Their rule, read from the DSP firmware (V3.60, disassembled; not tested on an inverter; details
+  for developers in [firmware/docs/dsp.md](../firmware/docs/dsp.md)):**
+  charging is refused when, for about 250 passes of their loop in a row, the battery voltage they
+  measure is at or above the battery's *over-voltage protection* parameter (they limit it to
+  50.0 .. 59.2 V), **or the SOC is 100**, or the charge current limit is 0 A while they are
+  charging. The SOC is the one the controller sends them, which for a Pylontech battery is the
+  battery's own. The refusal ends when, for about 20 passes, the voltage is 1.5 V under that
+  parameter **and the SOC is below 96** and the charge current limit is above 0 A.
+  So after 100 % the inverter does not charge again until the battery reports 95 % or less. In
+  the measurements the bit came about 10 seconds after the condition.
+- They do not look at the battery's charge voltage (0x351) for this, and not at cell voltages,
+  which they never get.
 
 ## What the Community Edition already does
 
@@ -249,7 +253,7 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 |---|---|---|---|
 | Soft charge | on | | on for every inverter without a stored choice (a first installation, or the switch was never used); a stored OFF stays OFF |
 | Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Cell Volt protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
-| Recharge after | 5 % | 2 .. 20 | SOC points the battery has to drop before it is charged again |
+| Recharge after | 5 % | 2 .. 20 | SOC points the battery has to drop before it is charged again. After a charge that reached 100 % the DSPs do not charge above 95 % anyway (see [When Sofar's firmware calls the battery full](#when-sofars-firmware-calls-the-battery-full)), so less than 5 only has an effect when the charge ended below 100 % |
 
 The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 mV, 3.450 V, 2 hours.
 
@@ -331,7 +335,6 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
 - **How long Balancing is worth it** for a battery that is far out of balance. At 0.13 A the balancer
   moves 1 % of a module in about 4 hours; a daily Balancing of up to 2 hours gets there in small
   steps. A module with a failing cell will not be repaired by it.
-- **When the DSPs call a battery full** and when they change their mind.
 - **Between 5 A and 0.3 A** there is no level. Limits of 2 A and 1 A both give 0.3 A.
 
 ## What was measured
@@ -484,7 +487,7 @@ is that a battery which sits unused is recharged a few points later than it coul
 | The battery's steps, the DSPs' smallest current, the reaction times, the relay | measured on one inverter with one US2000C |
 | The run with the prototype | measured once, same hardware |
 | The balancer's current | a teardown reported in a forum |
-| What the DSPs do at 100 % | not known |
+| What the DSPs do at 100 % | the DSP firmware V3.60, disassembled and read; not tested |
 | Victron's method | Victron's published source |
 
 ## Where it is in the source
