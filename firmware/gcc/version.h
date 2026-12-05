@@ -4,7 +4,7 @@
  * automatically (compile date of gcc/port/ce_banner.c). See gcc/README.md "Version". */
 #ifndef ME3K_VERSION_H
 #define ME3K_VERSION_H
-#define ME3K_CE_VERSION "1.4"
+#define ME3K_CE_VERSION "1.5"
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 
 /* The version the two DSPs must report for this image: the vendor version it is built from

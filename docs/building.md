@@ -139,7 +139,7 @@ practice:
 ### Size
 
 The code must end below the constant data that is pinned at its original address, so flash
-space is limited (about 15 KB free in 1.4; `gccbuild --link` prints the figure).
+space is limited (about 9 KB free in 1.5, 5 KB of it in one block; `gccbuild --link` prints the figure).
 
 - The linker drops functions nothing refers to (`--gc-sections`).
 - The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are

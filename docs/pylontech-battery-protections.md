@@ -10,7 +10,7 @@ behaves exactly the same.** Release 1.1 changes three things, each marked "Commu
   ([Pylontech Details](whats-new-1.1.md#pylontech-details)),
 - optional [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt
   protections*; *Pylontech Protections* up to 1.4): charging and
-  discharging can be stopped by the highest and the lowest cell voltage (on by default after 1.4;
+  discharging can be stopped by the highest and the lowest cell voltage (on by default from 1.5;
   off by default up to 1.4),
 - a battery that stops answering is given 0 A where Sofar's firmware gives it the full
   configured current ([When the battery stops talking](#when-the-battery-stops-talking)).
@@ -107,7 +107,7 @@ The rule runs in the energy manager, about once a minute. In Sofar's firmware it
 first seconds after a start, before the battery and the DSPs had reported: with SOC 0 and 0 V it
 started this charge for up to a minute, and in Passive mode every command was answered BUSY
 meanwhile. The Discharge Depth was applied to that SOC of 0 in the same way and blocked
-discharging. **After 1.4, in the source:** for battery type PYLON both rules wait until the DSPs
+discharging. **From 1.5:** for battery type PYLON both rules wait until the DSPs
 have reported a battery voltage and the battery its SOC (a voltage under 46.6 V alone still
 counts), at most for the first 2 minutes after a start. Other battery types are unchanged.
 
@@ -158,7 +158,7 @@ allows.
   ahead of the others; the battery has to pull its current limit down in time. Victron's
   systems, for comparison, lower the charge voltage themselves when the highest cell gets close
   to its limit. (Community Edition 1.1: the optional *Max cell voltage* of Pylontech
-  Protections uses it. After 1.4: Soft charge, see [pylontech-charging.md](pylontech-charging.md).)
+  Protections uses it. From 1.5: Soft charge, see [pylontech-charging.md](pylontech-charging.md).)
 - The battery's **over-voltage alarm**: for battery type PYLON the firmware does not even
   record this flag (it does for the other battery types that share the same code).
 
@@ -330,7 +330,7 @@ it away.
 ### What the Community Edition does about it
 
 **Community Edition 1.1: "Pylontech Protections"**, in the Community Extras menu. Off by
-default up to 1.4. After 1.4 it is on by default and found under *Community Extras -> Pylontech
+default up to 1.4. From 1.5 it is on by default and found under *Community Extras -> Pylontech
 Batteries -> Cell Volt protections* (behind the password). Described for users, with screenshots, in
 [whats-new-1.1.md](whats-new-1.1.md#pylontech-protections). The *Over(V)Protection* screen in the
 battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
@@ -338,11 +338,11 @@ protections are on and where to set them.
 
 | Setting | Default | Effect |
 |---|---|---|
-| Cell Volt protections | **on** after 1.4 (off up to 1.4) | the switch for both limits |
+| Cell Volt protections | **on** from 1.5 (off up to 1.4) | the switch for both limits |
 | Max cell voltage | 3.550 V (3.400 .. 3.650) | when the highest cell reaches it, charging is blocked |
 | Min cell voltage | 3.155 V (2.900 .. 3.300) | when the lowest cell reaches it, discharging is blocked |
 
-- **The default after 1.4 is ON**, for every inverter that has no stored choice: a first
+- **The default from 1.5 is ON**, for every inverter that has no stored choice: a first
   installation of the Community Edition, and an inverter on which the switch was never used.
   The choice is stored the first time the switch or one of the two voltages is changed; a stored
   OFF stays OFF through every update. Up to 1.4 the default was OFF.
@@ -360,7 +360,7 @@ protections are on and where to set them.
   operation that is already running, up to 1.4 a low cell does **not** stop the discharge. What
   is left there is the battery's own discharge current limit and its BMS, which disconnects as
   a last resort.
-- **After 1.4, in the source: a low cell stops running EPS.** The discharge limit is still left
+- **From 1.5: a low cell stops running EPS.** The discharge limit is still left
   alone in EPS (0 A there ended in a permanent fault). Instead the DSPs are sent an SOC of 0 while
   the block is on, and their own depth rule (next lines) stops EPS: Standby after about 50
   seconds, no fault; Sofar's event list shows "BatLowVoltage". Home screen "Low cell: EPS stops".
@@ -384,7 +384,7 @@ protections are on and where to set them.
   the DSPs was 0 A about 2.5 seconds after the first such reading, and with the cell back at
   3.400 V charging came back when the waiting time was over.
 
-**After 1.4, in the source: Soft charge.** The charge current is reduced in steps when the highest
+**From 1.5: Soft charge.** The charge current is reduced in steps when the highest
 cell reaches a target below the limit above, the cell is held there with a very small current,
 and after the charge the battery rests until its SOC has dropped. Max cell voltage stays as the
 hard limit behind it. On by default, as the cell limits are:
