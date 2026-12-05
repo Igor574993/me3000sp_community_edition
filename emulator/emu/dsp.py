@@ -66,6 +66,9 @@ class PowerModel:
         self.refuse_dis_set_s = 50.0   # 2501 passes for a battery with a BMS
         self.refuse_clear_s = 0.4    # 21 passes
         self.refused_now = False     # the direction it is asked to run is refused: standby
+        self.outage = False          # no grid (set by a test or the GUI): EPS operation if it is enabled
+        self.eps_run = False         # state 5
+        self.eps_byte = 0xAA         # the controller's EPS setting, 0x55 = enabled
         self._refuse_t = [0.0, 0.0, 0.0, 0.0]
         # energy-manager command from the ARM (g_unk_2007c1e0 and set-points, every realtime poll):
         # 0 auto (self consumption, grid offset), 1 standby, 2 discharge at dis_w, 3 charge at chg_w
@@ -124,7 +127,7 @@ class PowerModel:
         return f
 
     def grid_down(self):
-        return bool(self.grid_trip) or self.reconnect_left > 0
+        return bool(self.grid_trip) or self.reconnect_left > 0 or self.outage
 
     def step(self, battery):
         now = self.clock()
@@ -139,7 +142,18 @@ class PowerModel:
             self.reconnect_left = max(0.0, self.reconnect_left - dt)
         self.grid_trip = bits
         pv = self.pv_now()
-        if self.grid_down():
+        if self.outage:
+            # no grid. EPS (state 5) runs from the battery when the controller's EPS byte is 0x55 and
+            # discharging is not refused (DSPM 3EBE95, 3E8E4C, 3EBABF); the load decides the power.
+            # A refusal, or EPS switched off, ends it in Standby. Not modelled: the changeover time,
+            # and the fault a real inverter ended in when EPS started against a 0 A limit.
+            pv = 0
+            if self.eps_byte != 0x55 or self.dis_refused or not battery.online:
+                self.eps_run = False
+            else:
+                self.eps_run = True
+            want = -self.load_w if self.eps_run else 0
+        elif self.grid_down():
             pv = 0                                     # disconnected from the grid: nothing runs
             want = 0
         elif self.passive_w is not None:
@@ -170,6 +184,10 @@ class PowerModel:
             want = 0                                   # the stub's battery is empty
         self.want_w = want                             # the direction it is told to run, before the limits
         bw = max(-dis_lim_w, min(chg_lim_w, want))
+        if self.outage:
+            if self.dis_refused:
+                self.eps_run = False
+            bw = want if self.eps_run else 0          # EPS: the load is not limited
         bw = max(-3000, min(3000, bw))
         self.pv_w = pv
         self.batt_w = int(bw)
@@ -260,6 +278,8 @@ class PowerModel:
             return self.state
         if any(self.faults()):
             return 6
+        if self.outage:
+            return 5 if self.eps_run else 0
         if self.reconnect_left > 0:
             return 1       # grid back in range, reconnect countdown
         if self.bms_fault:
@@ -399,6 +419,7 @@ class Dsp:
             # data[15..16] = active discharge limit (0.01 A, big-endian)
             self.last_tx_fields['raw'] = data.hex()
             m.bms_fault = bool(data[9] & 0x40)
+            m.eps_byte = data[7]                           # 0x55 EPS enabled, 0xAA disabled
             if data[12] == 0:
                 m.arm_chg_a = ((data[13] << 8) | data[14]) / 100.0
             elif data[12] == 2:
@@ -433,7 +454,7 @@ class Dsp:
         w16(3, m.run_state(b))
         for i, f in enumerate(m.faults()):
             w16(5 + 2 * i, f)
-        w16(15, m.grid_v * 10)                                  # 0x206 grid V, 0.1 V
+        w16(15, 0 if m.outage else m.grid_v * 10)               # 0x206 grid V, 0.1 V
         w16(17, abs(m.grid_w) / max(1.0, m.grid_v) * 100)       # 0x207 grid A, 0.01 A
         w16(19, m.grid_v * 10)                                  # 0x208.. (EPS / phase values)
         w16(21, 0)

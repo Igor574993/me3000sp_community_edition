@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: 0BSD
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
-usage: releasetest.py IMAGE GROUP... [--jobs N]
+usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest]
        groups: boot rs485 battery cells display update timing restart rs485dead softcharge softend
                (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
 the longest groups (softcharge, softend, cells) are started first. --jobs 1 runs them one after the
-other in this process.
+other in this process. --selftest adds the emulator's own self-test (emulator/selftest.py, which runs
+Sofar's V3.60, not IMAGE) as one more process in the same batch.
 
 IMAGE is an ARM.bin with its ARM.sym next to it; for "update" also its ARM.hex. Nothing else is
 needed: the EEPROM the tests start from is made by the image itself (first start with an empty
@@ -21,6 +22,7 @@ test looks for, the test must see the fault there, else the test itself is worth
   cells    cell voltage protections: start, hold, end of a block; the Modbus replies; an RS485 client
            charging through a block
   display  the home screen while a cell protection or the pause holds; the pause in the Modbus replies
+  eps      a low cell while EPS runs: SOC 0 to the DSPs, their stop, the block afterwards, the log lines
   update   the way to the boot loader: the update mark and the restart come in every case, without
            a key; the question "skip DSP update" only when it belongs there
   timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
@@ -2040,8 +2042,120 @@ def energy(image):
         alive(m, "energy")
 
 
+def eps(image):
+    """a low cell while EPS (backup) runs: the DSPs are sent SOC 0 and stop by their own rule"""
+    ee, _, _ = base_eeprom(image)
+    e = put(put(ee, 0x3E10, LIMITS), 0x35, b"U")           # cell limits on (3.145 V), EPS Mode on
+    m = machine(image, e, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True)
+    m.cell = [3300, 3320]
+    send = m.can2.send_frame
+    m.can2.send_frame = lambda cid, data, *a, **k: send(
+        cid, struct.pack("<HHHH", *m.cell, 297, 299) if cid == 0x373 else data, *a, **k)
+    md = m.dsp.model
+    md.depth_off = 80                             # a real DSP holds it in its EEPROM
+    md.load_w = 600
+    run(m, 70)
+    soc = lambda: int(m.battery.soc)
+    md.outage = True
+    run(m, 15)
+    check("grid gone: EPS runs (state 5), the DSPs have the battery's SOC and a discharge limit",
+          md.run_state(m.battery) == 5 and abs(md.arm_soc - soc()) <= 1 and md.arm_dis_a > 10, (md.run_state(m.battery), md.arm_soc, md.arm_dis_a))
+    m.cell[0] = 3100
+    run(m, 12)
+    reg = lambda: struct.unpack(">H", ask(m, 3, 0x210, 1)[3:5])[0]
+    check("low cell in EPS: SOC 0 to the DSPs, the discharge limit untouched, EPS still on, register 0x210 the real SOC, "
+          "home screen \"Low cell: EPS stops\"",
+          md.arm_soc == 0 and md.arm_dis_a > 10 and md.run_state(m.battery) == 5 and md.eps_byte == 0x55 and abs(reg() - soc()) <= 1
+          and resume_text(m) == "Low cell: EPS stops", (md.arm_soc, md.arm_dis_a, md.run_state(m.battery), reg(), resume_text(m)))
+    run(m, 30)
+    check("... EPS still runs 40 s later (the DSPs take 50 s)", md.run_state(m.battery) == 5, md.run_state(m.battery))
+    run(m, 30)
+    check("... then the DSPs are in Standby, the limit is 0 A, EPS reported disabled, the battery's SOC is sent again",
+          md.run_state(m.battery) == 0 and md.arm_dis_a == 0 and md.eps_byte == 0xAA and abs(md.arm_soc - soc()) <= 1 and abs(reg() - soc()) <= 1,
+          (md.run_state(m.battery), md.arm_dis_a, md.eps_byte, md.arm_soc, reg()))
+    m.cell[0] = 3300                              # the cell recovers without the load
+    run(m, 120)
+    blk = ce_block(m)
+    up = (blk[0] << 16 | blk[1]) if blk else -1
+    check("... and stay there while the block holds (the cell is back at 3.300 V); Sofar's daily restart, due at the first "
+          "Standby of the day, does not come",
+          md.run_state(m.battery) == 0 and md.arm_dis_a == 0 and md.dis_refused and up > 200, (md.run_state(m.battery), md.arm_dis_a))
+    check("... home screen: \"Low cell: no EPS\"", resume_text(m) == "Low cell: no EPS", resume_text(m))
+    m.mem.write8(m.syms.addr("s_protDisBlock"), 0)    # the block ends (in fact 30 minutes after the last low reading)
+    run(m, 60)
+    check("the block is over, still no grid: the discharge limit is back, but EPS stays disabled and does not start again",
+          md.arm_dis_a > 10 and md.eps_byte == 0xAA and md.run_state(m.battery) == 0 and resume_text(m) == "Low cell: no EPS",
+          (md.arm_dis_a, md.eps_byte, md.run_state(m.battery), resume_text(m)))
+    md.outage = False
+    run(m, 6)
+    check("grid back for 6 s: EPS still disabled", md.eps_byte == 0xAA, md.eps_byte)
+    run(m, 14)
+    check("grid back for 20 s: EPS enabled again, the home screen line is gone", md.eps_byte == 0x55 and resume_text(m) != "Low cell: no EPS",
+          (md.eps_byte, resume_text(m)))
+    m.sd.f.flush()
+    raw = open(m.sd.path, "rb").read()
+    check("event log on the card: the lines \"CE EPS low cell ..\", \"CE EPS stopped by DSPs ..\" and \"CE EPS allowed again ..\"",
+          b"CE EPS low cell 3.100V: SOC 0 to DSPs, is " in raw and b"CE EPS stopped by DSPs after" in raw and b"CE EPS allowed again: grid back" in raw,
+          [x for x in raw.split(bytes([10])) if b"CE EPS" in x][:4])
+    alive(m, "eps")
+
+    # the block ends while EPS still runs (the cell recovered): the battery's SOC again, no stop
+    m = machine(image, e, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True)
+    m.cell = [3300, 3320]
+    send2 = m.can2.send_frame
+    m.can2.send_frame = lambda cid, data, *a, **k: send2(
+        cid, struct.pack("<HHHH", *m.cell, 297, 299) if cid == 0x373 else data, *a, **k)
+    md = m.dsp.model
+    md.depth_off = 80
+    run(m, 70)
+    md.outage = True
+    run(m, 10)
+    m.cell[0] = 3100
+    run(m, 12)
+    a = md.arm_soc
+    m.mem.write8(m.syms.addr("s_protOn"), 0)      # the user switches the protections off
+    run(m, 8)
+    check("the protection switched off in EPS: SOC 0, then the battery's SOC again; EPS runs on",
+          a == 0 and abs(md.arm_soc - m.battery.soc) <= 1 and md.run_state(m.battery) == 5, (a, md.arm_soc, md.run_state(m.battery)))
+
+    # control: without EPS (on the grid) nothing changes: the SOC is the battery's, the limit goes to 0 A
+    m = start(image, put(ee, 0x3E10, LIMITS))
+    m.cell[0] = 3100
+    run(m, 12)
+    check("control, on the grid: a low cell gives 0 A and the battery's SOC",
+          m.dsp.model.arm_dis_a == 0 and abs(m.dsp.model.arm_soc - m.battery.soc) <= 1, (m.dsp.model.arm_dis_a, m.dsp.model.arm_soc))
+
+    # the grid goes away while the block holds (seen on an inverter): EPS does not start, and the screen says why
+    m = machine(image, e, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True)
+    m.cell = [3300, 3320]
+    send3 = m.can2.send_frame
+    m.can2.send_frame = lambda cid, data, *a, **k: send3(
+        cid, struct.pack("<HHHH", *m.cell, 297, 299) if cid == 0x373 else data, *a, **k)
+    md = m.dsp.model
+    md.depth_off = 80
+    run(m, 70)
+    m.cell[0] = 3100
+    run(m, 12)
+    m.cell[0] = 3300
+    check("on the grid with the block on: no line about EPS", md.arm_dis_a == 0 and resume_text(m) != "Low cell: no EPS", (md.arm_dis_a, resume_text(m)))
+    md.outage = True
+    run(m, 25)
+    check("the grid goes away while the block holds: EPS does not start, home screen \"Low cell: no EPS\"",
+          md.eps_byte == 0xAA and md.run_state(m.battery) != 5 and resume_text(m) == "Low cell: no EPS", (md.eps_byte, md.run_state(m.battery), resume_text(m)))
+    m.mem.write8(m.syms.addr("s_protDisBlock"), 0)
+    run(m, 30)
+    check("... nor when the block ends without the grid", md.eps_byte == 0xAA and md.run_state(m.battery) != 5, (md.eps_byte, md.run_state(m.battery)))
+    md.outage = False
+    run(m, 20)
+    m.sd.f.flush()
+    raw = open(m.sd.path, "rb").read()
+    check("... grid back: EPS enabled again; event log: \"CE EPS not started ..\" and \"CE EPS allowed again ..\"",
+          md.eps_byte == 0x55 and b"CE EPS not started: low cell block" in raw and b"CE EPS allowed again" in raw,
+          (md.eps_byte, [x for x in raw.split(bytes([10])) if b"CE EPS" in x][:4]))
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update,
-          "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy}
+          "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps}
 
 
 SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first
@@ -2053,21 +2167,34 @@ def slow_first(names):
     return [n for n in SLOW if n in names] + [n for n in names if n not in SLOW]
 
 
-def parallel(image, names, jobs):
+SELFTEST = "emulator self-test"
+
+
+def parallel(image, names, jobs, selftest=False):
     """Each group in its own process, jobs at a time, the longest first; the output in the order of the
-    groups as they were asked for."""
+    groups as they were asked for. selftest: emulator/selftest.py as one more process, started first
+    with the long groups."""
     import concurrent.futures as cf
     import re
     import subprocess
 
     def one(name):
         t0 = time.time()
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), image, name], capture_output=True,
-                           text=True, timeout=WALL + 120)
-        return r.returncode, r.stdout + r.stderr, time.time() - t0
+        cmd = [sys.executable, os.path.abspath(__file__), image, name]
+        if name == SELFTEST:
+            cmd = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "emulator", "selftest.py")]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=WALL + 120)
+        out = r.stdout + r.stderr
+        if name == SELFTEST:                     # its own summary line -> the one of the groups
+            out += "\n%d checks, %d failed\n" % (len(re.findall(r"^(?:PASS|FAIL)", out, re.M)), len(re.findall(r"^FAIL", out, re.M)))
+        return r.returncode, out, time.time() - t0
     names = list(dict.fromkeys(names))
+    order = slow_first(names)
+    if selftest:
+        names.append(SELFTEST)
+        order.insert(0, SELFTEST)
     with cf.ThreadPoolExecutor(jobs) as ex:
-        started = {n: ex.submit(one, n) for n in slow_first(names)}
+        started = {n: ex.submit(one, n) for n in order}
         results = [started[n].result() for n in names]
     n_all = bad_all = 0
     code = 0
@@ -2092,6 +2219,8 @@ def main():
         i = av.index("--jobs")
         jobs = max(1, int(av[i + 1]))
         del av[i:i + 2]
+    selftest = "--selftest" in av
+    av = [a for a in av if a != "--selftest"]
     if len(av) < 2 or not os.path.exists(av[0]):
         raise SystemExit(__doc__)
     image = os.path.abspath(av[0])
@@ -2099,8 +2228,8 @@ def main():
     unknown = [n for n in names if n not in GROUPS]
     if unknown:
         raise SystemExit("unknown group: %s (groups: %s)" % (" ".join(unknown), " ".join(GROUPS)))
-    if jobs > 1 and len(names) > 1:
-        return parallel(image, names, jobs)
+    if (jobs > 1 and len(names) > 1) or selftest:
+        return parallel(image, names, jobs, selftest)
     try:
         for n in names:
             print("--- %s" % n, flush=True)

@@ -37,6 +37,39 @@ Tested in the emulator (94 checks) and on two inverters: one US2000C with a weak
 prototype, then as built, through a whole charge, Balancing, the rest and a discharge during the
 rest), and one night on a stack of 7 modules.
 
+## A low cell now stops backup (EPS) operation
+
+Up to 1.4 the low-cell protection stood aside while the inverter supplied the backup output: there
+was no way known to stop EPS without a fault. A long outage could so run a weak cell down to the
+point where the battery's own BMS disconnects.
+
+Now, with *Cell Volt protections* on and the lowest cell at or under *Min cell voltage* while EPS runs:
+
+- the home screen says **"Low cell: EPS stops"**,
+- about 50 seconds later the inverter goes to Standby and the backup output is off. No fault: it
+  is the same stop Sofar's firmware makes when the *EPS (off-grid)* discharge depth is reached,
+- EPS then **stays off until the grid has been back** for 10 seconds (home screen: "Low cell: no
+  EPS"). A cell recovers within minutes once its load is gone; without this rule the inverter
+  would start EPS again, pull the cell down again, and so on through the outage,
+- the battery may be charged all the time; discharging on the grid follows the usual rule (cell
+  0.100 V back over the limit and 30 minutes).
+
+If the grid goes away while a low-cell block already holds, EPS is not started, as before. The
+inverter then shows "Fault" (it has no grid and may not use the battery); new is the line "Low
+cell: no EPS" under it, and that EPS waits for the grid in this case too.
+
+How it is done: for those 50 seconds the DSPs are told that the SOC is 0, which makes their own
+depth-of-discharge rule stop EPS. The screen, RS485 (also register 0x210) and everything else keep
+the battery's real SOC. Each of these events writes a line to the event log on the SD card ("CE
+EPS ..."), whatever *SD Card Event Log* is set to.
+
+Limits: a restart of the controller during the outage (Reboot Device, an update) forgets that EPS
+is held off. The 50 seconds are the DSPs' own delay and cannot be shortened this way.
+
+Tested in the emulator (release test group `eps`, 20 checks) and on one inverter with a US2000C:
+the stop after 51 seconds without a fault, EPS available again after the grid came back, and no
+EPS start during a block.
+
 ## Cell Volt protections and Soft charge are on by default
 
 Both switches under *Community Extras -> Pylontech Batteries* are now **ON unless you have chosen

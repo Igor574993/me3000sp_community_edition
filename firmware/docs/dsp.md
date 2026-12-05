@@ -218,6 +218,26 @@ The controller's Passive-mode replies carry bits 4..7 as their status bits
   (the factor was not established: the units of the two values are not known for sure); when it
   does not, a fixed level is used (7351 in the DSP's units, taken to be 73.5 A).
 
+### The EPS state (DSPM, state 5)
+
+Read from the disassembly; the stop by the refusal was then seen on an inverter (51 s, Standby, no fault).
+
+- "EPS wanted" is a flag of DSPM: set when the grid voltage is under 150.0 V for 50 passes and the
+  EPS byte from the controller is 0x55; cleared when the grid voltage is back for 250 passes, and
+  at once when the EPS byte is 0xAA.
+- The state Check discharge enters EPS. The EPS state leaves to Standby, without a fault, when
+  "EPS wanted" is clear or when alert bit 7 ("discharging refused") is set.
+- Alert bit 7 is set after 2501 passes of 20 ms (50 s) unless the battery voltage is over the min
+  discharge voltage and SOC + off-grid depth is 101 or more; it is cleared after 21 passes with
+  the voltage 1.5 V higher, SOC + depth over 102 and a discharge limit above 0.
+- The SOC the controller sends is used for this rule (and for "SOC is 100" / "under 96" in the
+  same function) and nothing else; DSPS only stores it and gives it back as register 0x210.
+  There is no forced charge and no fault that depends on the SOC in the DSPs.
+- The Community Edition uses this to stop EPS for a low cell: SOC 0 to the DSPs while the block
+  is on (`CE_SocForDsp`), see [pylontech-battery-protections.md](../../docs/pylontech-battery-protections.md).
+- Without grid and with EPS disabled an inverter shows Fault with GridUVP / GridUFP until the
+  grid is back (seen, not read).
+
 ## Fault bits (registers 0x201..0x205)
 
 ID n is bit (n - 1) mod 16 of word (n - 1) / 16. DSPM sets its own bits and DSPS its own; both sets

@@ -727,7 +727,7 @@ int DailyRestart_StateOk(void)
  * returns at once while it is set) */
 int DailyRestart_Held(void)
 {
-	return g_stateFlags.b5.serviceHold;
+	return g_stateFlags.b5.serviceHold || CE_RestartHeld();   /* CE_MODIFIED: nor after a low cell has stopped EPS, while its block holds (original: serviceHold only) */
 }
 
 /* Sofar's EEPROM writes before the jump: done for today, the force-charge state, the 0x2000 mark */

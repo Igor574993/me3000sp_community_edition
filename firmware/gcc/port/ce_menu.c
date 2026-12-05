@@ -24,6 +24,7 @@
 #include "me3k_enums.h"
 #include "me3k/autotest.h"
 #include "me3k/ce.h"
+#include "me3k/modbus.h"
 #include "me3k/dsplink.h"
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
@@ -1065,11 +1066,14 @@ static void CE_Pyl_DrawPage(uint8_t page)
 static void CE_Home_DrawProt(void);
 static int CE_Soft_HomeHint(char *line);
 static volatile uint8_t s_protChgBlock, s_protDisBlock;   /* cell protections, defined below */
+static volatile uint8_t s_epsCut;            /* a low cell in running EPS: SOC 0 goes to the DSPs, see CE_SocForDsp */
+static volatile uint8_t s_epsCutHold;        /* the DSPs stopped EPS for it: no EPS until the grid has been back */
 static volatile uint8_t s_pauseOn;                         /* Pause Battery Current, defined below */
 
 /* ---- what is blocked, and why: the one rule for the home screen and the Modbus replies ----
  * A cell protection blocks charging (highest cell too high) or discharging (lowest cell too low);
- * in EPS operation the low-cell block is not applied (it would cut the backup supply). Pause
+ * in EPS operation the low-cell block is not applied to the limit (0 A there ends in a fault): the
+ * DSPs are made to stop EPS instead, see CE_SocForDsp, and then this rule applies again. Pause
  * Battery Current holds both directions at 0 A. */
 static int CE_ChgBlockedByCell(void)
 {
@@ -1527,10 +1531,12 @@ static int CE_Soft_Writing(void);          /* Soft charge log, below */
 #define CE_Soft_Writing() 0
 #endif
 
+static uint8_t s_ceForceLog;               /* a line that is written whatever the setting says (CE_EpsCut_Log) */
+
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
 int CE_EventLog_Enter(void)
 {
-	if ((!s_evLogOn && !CE_Can_Writing() && !CE_Soft_Writing()) || OSIntNesting || CE_EvLog_NoCard())
+	if ((!s_evLogOn && !CE_Can_Writing() && !CE_Soft_Writing() && !s_ceForceLog) || OSIntNesting || CE_EvLog_NoCard())
 		return 0;
 	if (OSPrioCur >= 5 && OSPrioCur < 8)
 		return 0;
@@ -2287,7 +2293,6 @@ static void CE_Soft_Run(void)
  *   topmin   minutes since the lowest level was first reached, 0 = it was not
  *   maxid    the name of the highest cell (frame 0x375), empty when the battery sends none
  * Fields of a frame the battery has not sent are 0. */
-#include "me3k/modbus.h"
 
 static uint8_t s_softLogWriting;
 
@@ -2491,10 +2496,13 @@ static void CE_Energy_Log(void)
 }
 #endif
 
+static void CE_EpsCut_Log(void);
+
 /* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
 void CE_Soft_Step(void)
 {
 	CE_Soft_Run();
+	CE_EpsCut_Log();
 #ifdef CE_SOFT_LOG
 	CE_Soft_Log();
 	CE_Energy_Log();
@@ -2635,7 +2643,7 @@ void CE_NoteDischargeZero(void)
 /* Called by ILink_Exchange for the EPS byte of the frame; mode = the user's setting */
 uint8_t CE_EpsModeForDsp(uint8_t mode)
 {
-	if (s_disZeroNow)
+	if (s_disZeroNow || s_epsCutHold)            /* s_epsCutHold: a low cell has stopped EPS, see CE_SocForDsp */
 		return SETTING_OFF;                             /* disabled */
 	if (s_disZeroSeen)
 	{
@@ -2646,6 +2654,123 @@ uint8_t CE_EpsModeForDsp(uint8_t mode)
 		s_disZeroSeen = 0;
 	}
 	return mode;
+}
+
+/* ---- a low cell while EPS (backup) runs: the DSPs stop the backup supply themselves ----
+ *
+ * In running EPS nothing is forced to 0 A (see CE_InEps): the discharge limit is the DSPs' current
+ * limit, and a load they cannot limit ends in a fault. So a low cell did not stop the discharge
+ * there. The DSPs have their own clean stop for EPS, though: Sofar's "discharge depth" for EPS.
+ * Their rule (DSPM, firmware/docs/dsp.md): discharging is refused once SOC + off-grid depth < 101
+ * has held for 2500 passes of 20 ms (50 s); a refusal takes the "discharge" request away, and
+ * the EPS state then goes to Standby, the same way it does when the depth is reached. The SOC is
+ * the one this controller sends, and the DSPs use it for nothing else but the two refusals.
+ * So while the low-cell block holds and the DSPs report EPS, the SOC in the frame is 0. The
+ * discharge limit is not touched. About 50 s later the DSPs are in Standby; from then on this is
+ * the case that existed before: CE_InEps() is false, the block holds the limit at 0 A and EPS is
+ * reported as disabled (CE_EpsModeForDsp).
+ * EPS stays disabled until the grid has been back (s_epsCutHold), not only until the block ends:
+ * without its load a cell recovers within minutes, and EPS would start again, pull the cell down
+ * again, stop again, on and on. The block itself ends by its own rule (30 minutes after the last
+ * low reading and the cell 100 mV over the limit); the battery may be charged all the time.
+ * A restart of the controller (Reboot Device, an update) forgets the hold.
+ * What the user and an RS485 client see stays true: only the value in the frame changes, and the
+ * DSPs' echo of it, which is Modbus register 0x210, is put right (CE_SocEcho).
+ * Sofar's daily restart waits while the hold is on (CE_RestartHeld).
+ * Four lines go to the event log of the SD card, whatever the setting "SD Card Event Log"
+ * says: when it begins, when the DSPs have stopped, when it is over without a stop, when the grid
+ * is back and EPS is allowed again, when EPS was not started at all. */
+#define EPSCUT_ECHO_TICKS (10UL * OS_TICKS_PER_SEC)
+#define EPSCUT_GRID_V     1500               /* 0.1 V */
+#define EPSCUT_GRID_N     10
+
+static volatile uint8_t s_epsCutSeen;        /* there has been one: the DSPs' echo may still be 0 */
+static volatile uint32_t s_epsCutTick;       /* OSTime when SOC 0 was first sent */
+static volatile uint32_t s_epsCutEndTick;    /* ... and when the real one went out again */
+static volatile uint8_t s_epsCutEv;          /* lines to write: bit 0 begun, 1 the DSPs stopped, 2 over without a stop, 3 grid back, 4 not started */
+static volatile uint16_t s_epsCutSecs;       /* how long SOC 0 was sent */
+static uint8_t s_epsGridOk;                  /* exchanges in a row with grid voltage, while that hold is on */
+static uint8_t s_epsGridLow;                 /* exchanges in a row without grid voltage, EPS wanted, the low-cell block on */
+
+/* CE_Prot_Clamp, every exchange: eps = the DSPs report EPS operation */
+static void CE_EpsCut_Update(uint8_t eps)
+{
+	uint8_t cut = (uint8_t)(eps && s_protDisBlock);
+
+	if (cut && !s_epsCut)
+	{
+		s_epsCutTick = OSTime;
+		s_epsCutEv |= 1;
+		g_ilinkSetIdx = 2;                       /* this frame carries the SOC */
+	}
+	else if (!cut && s_epsCut)
+	{
+		s_epsCutSecs = (uint16_t)((OSTime - s_epsCutTick) / OS_TICKS_PER_SEC);
+		s_epsCutEv |= (!eps && s_protDisBlock) ? 2 : 4;
+		s_epsCutEndTick = OSTime;
+		s_epsCutSeen = 1;
+		g_ilinkSetIdx = 2;                       /* the battery's SOC again, in this frame */
+	}
+	s_epsCut = cut;
+	if (s_epsCutEv & 2)
+	{
+		s_epsCutHold = 1;
+		s_epsGridOk = 0;
+	}
+	/* The grid goes away while the low-cell block holds (seen on an inverter: charged a little after a
+	 * stop, then the breaker opened again): EPS is disabled by the block, the DSPs go to Fault with
+	 * the grid faults and the screen said nothing more. The same hold, so that the home screen names
+	 * the reason, the event log has a line and EPS does not start when the block ends without the grid. */
+	if (!eps && s_protDisBlock && !s_epsCutHold && g_epsMode == SETTING_ON && ((SYS_FLAGS_NOW.b0.byte >> 5) & 1)
+		&& g_invStatus.gridV < EPSCUT_GRID_V)
+	{
+		if (++s_epsGridLow >= EPSCUT_GRID_N)
+		{
+			s_epsCutHold = 1;
+			s_epsGridOk = 0;
+			s_epsCutEv |= 16;
+		}
+	}
+	else
+		s_epsGridLow = 0;
+	if (s_epsCutHold && !eps)
+	{
+		/* the grid is back: 150.0 V or more (the DSPs' own threshold for "no grid") in 10 exchanges in a row */
+		if (g_invStatus.gridV >= EPSCUT_GRID_V)
+		{
+			if (++s_epsGridOk >= EPSCUT_GRID_N)
+			{
+				s_epsCutHold = 0;
+				s_epsCutEv |= 8;
+			}
+		}
+		else
+			s_epsGridOk = 0;
+	}
+}
+
+/* DailyRestart_Held: Sofar restarts the controller once a day, the first time the inverter is in
+ * Standby. After a stop of EPS for a low cell that would be right now, and the restart forgets
+ * the hold: with the cell recovered (no load) EPS would start again at once. Not while the
+ * hold is on. */
+int CE_RestartHeld(void)
+{
+	return s_epsCutHold;
+}
+
+/* ILink_Exchange: the SOC for the DSPs; soc = the battery's */
+uint16_t CE_SocForDsp(uint16_t soc)
+{
+	return s_epsCut ? 0 : soc;
+}
+
+/* ILink_Exchange, after the reply: register 0x210 is the DSPs' echo of the SOC they were sent */
+void CE_SocEcho(void)
+{
+	if (s_epsCut || (s_epsCutSeen && OSTime - s_epsCutEndTick < EPSCUT_ECHO_TICKS))
+		g_mbInfoRegs[0x210 - 0x200] = g_invStatus.soc;
+	else
+		s_epsCutSeen = 0;
 }
 
 void CE_Prot_Clamp(void)
@@ -2687,6 +2812,7 @@ void CE_Prot_Clamp(void)
 	}
 	s_disZeroNow = forced;
 	s_softNonZero = CE_Soft_Count(s_softNonZero, g_bmsChgLimitActive != 0);
+	CE_EpsCut_Update(eps);
 }
 
 /* -- on the home screen (power flow page): see "the home screen while the battery is held" below -- */
@@ -2707,6 +2833,53 @@ static int16_t CE_BatteryPowerW(void)
 static int CE_EvLog_NoCard(void)
 {
 	return (g_invStatusNow.armFaults.w & ARMFAULT_SD) != 0;
+}
+
+/* Task09: the event log lines of "a low cell while EPS runs", one a round */
+static void CE_EpsCut_Log(void)
+{
+	static char line[64];                    /* static: not on the stack of the calendar task */
+	uint8_t ev = s_epsCutEv, bit;
+	uint8_t b[8];
+	uint16_t cmin = 0;
+	char *p;
+
+	if (!ev || OSTime < 60UL * OS_TICKS_PER_SEC)   /* not in the first minute, see CE_Soft_Log */
+		return;
+	bit = (ev & 1) ? 1 : (ev & 2) ? 2 : (ev & 4) ? 4 : (ev & 16) ? 16 : 8;
+	OS_Svc(2);
+	s_epsCutEv &= (uint8_t)~bit;
+	OS_Svc(3);
+	if (CE_EvLog_NoCard())
+		return;
+	if (CE_Pyl_Get(PF_373, b))
+		cmin = U16(b, 0);
+	if (bit == 1)
+	{
+		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS low cell "), cmin, 3), "V: SOC 0 to DSPs, is ");
+		p = CE_Dec(p, g_invStatus.soc, 0);
+	}
+	else if (bit == 2)
+	{
+		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS stopped by DSPs after "), s_epsCutSecs, 0), "s, cell ");
+		p = CE_Str(CE_Dec(p, cmin, 3), "V");
+	}
+	else if (bit == 4)
+	{
+		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS low cell over after "), s_epsCutSecs, 0), "s, no stop, cell ");
+		p = CE_Str(CE_Dec(p, cmin, 3), "V");
+	}
+	else if (bit == 16)
+	{
+		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS not started: low cell block, cell "), cmin, 3), "V");
+	}
+	else
+	{
+		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS allowed again: grid back, cell "), cmin, 3), "V");
+	}
+	s_ceForceLog = 1;
+	EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
+	s_ceForceLog = 0;
 }
 
 static void CE_LineCentered(uint8_t row, const char *s)
@@ -2929,6 +3102,13 @@ static void CE_Home_DrawProt(void)
 	}
 	else
 		linkDownTick = 0;
+	if (s_epsCut || s_epsCutHold)            /* a low cell while EPS runs: the DSPs are about to stop; then: no EPS until the grid is back */
+	{
+		*CE_Str(line, s_epsCut ? "Low cell: EPS stops" : "Low cell: no EPS") = 0;
+		CE_LineCentered(1, line);
+		shown = 1;
+		return;
+	}
 	if (s_pauseOn)                           /* Pause Battery Current comes first */
 	{
 		CE_LineCentered(1, "PAUSED (Comm.Extras)");   /* 20 characters: the row is shared with the icons */

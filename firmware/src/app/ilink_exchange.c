@@ -117,7 +117,7 @@ uint8_t ILink_Exchange(void)
 		PUT16(8, g_bms.maxChargeV);
 		break;
 	case 2:
-		PUT16(0, g_invStatus.soc);
+		PUT16(0, CE_SocForDsp(g_invStatus.soc));   /* CE_MODIFIED: 0 while a low cell must end EPS operation (original: g_invStatus.soc) */
 		PUT16(2, g_bmsDischgLimitActive);
 		PUT16(4, g_dspChargePowerW);
 		PUT16(6, g_dspDischargePowerW);
@@ -357,6 +357,7 @@ uint8_t ILink_Exchange(void)
 	} else {
 		g_mbInfoRegs[0x211 - 0x200] = g_invStatus.battTempC;
 	}
+	CE_SocEcho();   /* CE_MODIFIED: register 0x210 keeps the battery's SOC while the DSPs are sent 0 (gcc/port/ce_menu.c) */
 	if (g_bms.type == BATTYPE_AMASS) {
 		g_mbInfoRegs[0x22C - 0x200] = g_bms.cycles;
 		g_invStatus.battCycles = g_mbInfoRegs[0x22C - 0x200];

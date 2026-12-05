@@ -328,8 +328,8 @@ three and answers a longer read with exception 2.
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
 read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
-the rule of the protection itself: it is not set in EPS operation, where a low cell does not stop
-the discharge. A block holds at least 30 minutes after the last reading at the limit and until the
+the rule of the protection itself: it is not set while EPS runs (up to 1.4 a low cell does not stop
+EPS; after 1.4 it does, about 50 seconds later, and the bit is set once the inverter is in Standby). A block holds at least 30 minutes after the last reading at the limit and until the
 cell is 0.100 V back inside it; the two time registers give what is left of the 30 minutes, so 0
 with the bit still set means that only the voltage is waited for. The limits are reported also
 while the protection is switched off.

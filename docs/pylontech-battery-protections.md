@@ -349,9 +349,22 @@ protections are on and where to set them.
 - It stands aside completely when it is switched off, when the battery type is not PYLON, and
   when the battery sends no cell data (older battery firmware, or RS485 instead of CAN).
 - While discharging is blocked, the DSPs are also told that EPS is disabled. In backup (EPS)
-  operation that is already running, a low cell does **not** stop the discharge. What is left
-  there is the battery's own discharge current limit and its BMS, which disconnects as a last
-  resort. Sofar's *EPS (off-grid)* Discharge Depth is stored in the DSPs; the ARM firmware does
+  operation that is already running, up to 1.4 a low cell does **not** stop the discharge. What
+  is left there is the battery's own discharge current limit and its BMS, which disconnects as
+  a last resort.
+- **After 1.4, in the source: a low cell stops running EPS.** The discharge limit is still left
+  alone in EPS (0 A there ended in a permanent fault). Instead the DSPs are sent an SOC of 0 while
+  the block is on, and their own depth rule (next lines) stops EPS: Standby after about 50
+  seconds, no fault; Sofar's event list shows "BatLowVoltage". Home screen "Low cell: EPS stops".
+  From then on EPS is reported as disabled **until the grid has been back for 10 seconds**
+  (150 V or more), also when the block has ended before: a cell recovers quickly without load
+  and EPS would otherwise start and stop again and again. Home screen "Low cell: no EPS". The
+  same applies when the grid goes away while a block already holds (the inverter then shows
+  "Fault", having neither grid nor battery to use). Only the DSPs see the 0; the screen and
+  RS485, also register 0x210, keep the battery's SOC. Lines "CE EPS ..." in the event log on the
+  SD card. A controller restart during the outage forgets the hold. Tested on one inverter
+  (51 seconds to the stop).
+- Sofar's *EPS (off-grid)* Discharge Depth is stored in the DSPs; the ARM firmware does
   not use it for a Pylontech battery. The DSPs do (read from their firmware V3.60, disassembled;
   not tested): they refuse to discharge, in every mode, when the SOC is at or below 100 minus that
   depth, and allow it again 3 points higher. They also refuse below the *min discharge voltage*

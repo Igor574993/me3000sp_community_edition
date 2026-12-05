@@ -29,6 +29,21 @@
   the measurements behind the numbers and a comparison with Sofar's firmware and with Victron, in
   [docs/pylontech-charging.md](docs/pylontech-charging.md). Release test groups `softcharge` and
   `softend` (94 checks).
+- **A low cell stops backup (EPS) operation** (Cell Volt protections on, battery type PYLON). Up to 1.4
+  the low-cell block was not applied in running EPS. Now, while EPS runs and the block is on, the SOC
+  sent to the DSPs is 0 (`CE_SocForDsp` in `ILink_Exchange`); their refusal rule (SOC + off-grid depth
+  under 101, held for 2500 passes of 20 ms) then sets the "discharge refused" alert and their EPS state
+  goes to Standby, without a fault. The discharge current limit is not touched in EPS (EPS against 0 A
+  ended in a permanent fault). Register 0x210, the DSPs' echo of the SOC, is put right by the
+  controller (`CE_SocEcho`). After such a stop, and when the grid goes away while a block already
+  holds, EPS is reported as disabled until the grid voltage has been 150 V or more in 10 exchanges
+  in a row, also when the block ends first (no cycling on a cell that recovers without load);
+  Sofar's daily restart waits meanwhile (`CE_RestartHeld` in `DailyRestart_Held`), because a restart
+  forgets the hold. Home screen: "Low cell: EPS stops", then "Low cell: no EPS". Event log lines,
+  written whatever "SD Card Event Log" says: "CE EPS low cell ..: SOC 0 to DSPs", "CE EPS stopped by
+  DSPs after ..s", "CE EPS low cell over after ..s, no stop", "CE EPS not started: low cell block",
+  "CE EPS allowed again: grid back". Seen on one inverter: stop after 51 s (Sofar's event
+  "BatLowVoltage"), Standby, no fault. Release test group `eps` (20 checks).
 
 ### Changed
 - **Cell Volt protections (the former Pylontech Protections) and Soft charge are ON by default.**
@@ -99,6 +114,11 @@
   an answer from the DSPs.
 
 ### For developers
+- **Emulator: a grid outage with EPS.** `PowerModel.outage` in `emulator/emu/dsp.py`: grid voltage 0,
+  state 5 (EPS) while the EPS byte is 0x55, the battery answers and the DSPs' refusal rule allows
+  it, else Standby. Not modelled: the changeover time, the grid faults and the state Fault of a real
+  inverter without grid and EPS, the fault of an EPS start against 0 A.
+- **`releasetest.py --selftest`** runs `emulator/selftest.py` as one more process of the parallel batch.
 - **What Sofar's DSP firmware does with the controller's values**: a new page,
   [firmware/docs/dsp.md](firmware/docs/dsp.md), read from a disassembly of the DSP firmware V3.60
   (which is not in the repository; the page says how to make it). It has the rule by which the
