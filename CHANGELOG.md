@@ -12,20 +12,23 @@
 - **Soft charge** (Community Extras -> Pylontech Batteries -> Soft Charge settings; off by default, battery
   type PYLON with cell voltages only). The top of a charge follows the highest cell: at *Reduce current at*
   (3.520 V, adjustable) the charge current limit to the DSPs is lowered in steps (the battery's own,
-  20, 10, 5 A, then the smallest the DSPs regulate, about 0.3 A), raised a step again when the cell
+  20, 10, 5 A, then the smallest the DSPs regulate, about 0.3 A), raised a step again (never from
+  20 A to the battery's own) when the cell
   stays 45 mV under that voltage for 10 minutes without rising, and the charge is ended when the
   lowest cell has reached 3.450 V, when the highest cell goes 20 mV over it (3.540 V) at the smallest
   current, after 2 hours at the top, or when the battery (0 A), the DSPs ("full") or Max cell voltage
   end it. Then the battery rests: charge limit 0 A until the SOC is 5 points (adjustable) under the
   highest SOC seen during the rest; kept in the EEPROM over a restart. It only lowers the limit;
-  switched off, the frames to the DSPs are unchanged. New: page 4 of Pylontech Details (phase, limit,
-  reduce voltage, cells, reason of the rest), home screen texts ("Soft charge: 10 A", "Charge (full)",
+  switched off, the frames to the DSPs are unchanged. New: page 4 of Pylontech Details ("Soft charge: top
+  balancing": charge mode, the limit of Soft charge, what the battery allows, highest and lowest cell, the reduce
+  voltage, minutes of balancing, or what ended the charge and the SOC at which it is charged again; "Discharging" as the
+  mode while the battery gives more than 0.5 A, the phase itself goes on), home screen texts ("Soft charge: 10 A", "Charge (full)",
   "Recharge at SOC 95%"), registers 0x127D..0x1281 and bits 0x10 / 0x20 of 0x1278, reason bit 0x80
   (`SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST`) in the replies to Passive commands; a charge command
   during a rest is answered BUSY. EEPROM 0x3E50 (settings) and 0x3E60 (the rest). Described, with
   the measurements behind the numbers and a comparison with Sofar's firmware and with Victron, in
   [docs/pylontech-charging.md](docs/pylontech-charging.md). Release test groups `softcharge` and
-  `softend` (81 checks).
+  `softend` (86 checks).
 
 ### Changed
 - **Enter Setting: "Work Mode Set" is the second line**, right after Battery Parameter (it was
@@ -39,6 +42,9 @@
 - **Clear Events asks first: "Clear all events? OK: clear, Back: cancel".** Sofar's firmware drew
   nothing after the first OK: the list stayed on the screen with Up and Down dead, as if frozen,
   and the next OK cleared all events without a word.
+- **Pylontech Details, pages 2 to 4: every value with its unit ends at the right edge of the
+  line** (they stood in a column of their own, with the units and the texts sticking out by
+  different lengths).
 - **Battery Parameter: Back leaves the battery type list** and returns to Enter Setting with
   nothing changed. Sofar's firmware locked Back there: the only way out was picking a type.
 - **Community Extras: one entry for the Pylontech battery, "Pylontech Batteries"**, in place of
@@ -70,6 +76,14 @@
   Save in the Timing Mode menu (also switching a window ON / OFF) stored the windows but left
   them to the energy manager's next run, up to a minute later; the inverter went on charging or
   discharging by the old window meanwhile. Save now runs it at once, as Sofar's own menu did.
+
+### For developers
+- **Soft charge log**, a build option (`gccbuild ... --define CE_SOFT_LOG`, not in releases): a line
+  with the state of Soft charge, the battery's values and what the DSPs say goes to the event log
+  on the SD card every 5 seconds and at every change. `firmware/tools/softlog.py` reads the card
+  and lists the changes and what to look at; `softlogtest.py` tests the option.
+  [docs/pylontech-charging.md](docs/pylontech-charging.md#logging-a-charge-build-option) has the
+  columns, and the night on a stack of 7 modules that changed the rule "up".
 
 ## 1.4 (2026-12-04)
 

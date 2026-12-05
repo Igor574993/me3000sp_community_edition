@@ -593,6 +593,7 @@ static volatile uint8_t s_pylAny;
 static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv);
 
 /* Soft charge (its chapter is further down): what the pages, the home screen and the registers use */
+#define SOFT_HOLD_MIN 120                    /* Soft charge: minutes at the lowest level, at most */
 static int CE_Soft_Resting(void);
 static uint8_t CE_Soft_Phase(void);
 static uint16_t CE_Soft_Limit(void);
@@ -701,26 +702,31 @@ static char *CE_DecW(char *p, int32_t v, uint8_t dec, uint8_t width)
 	return p;
 }
 
-/* The label / value pages use one grid: label from column 0, the value right-aligned in
- * columns 12..18, its unit from column 20. A text longer than the value field starts at
- * column 12. */
-#define ROW_VAL_COL   12
-#define ROW_VAL_WIDTH 7
-
+/* The label / value pages (Pylontech Details 2..4): the label from column 0, the value with its
+ * unit right-aligned at the end of the line. Blanks at the end of the value do not count. A
+ * label that would touch the value is cut, so one blank always separates the two. */
 static void CE_Row(uint8_t row, const char *label, const char *val, const char *unit)
 {
 	char line[PYL_COLS + 1];
-	uint8_t i = 0, n = 0;
+	uint8_t i = 0, n = 0, u = 0, k, start;
 
 	while (val[n])
 		n++;
-	while (*label && i < ROW_VAL_COL)
+	while (n && val[n - 1] == ' ')
+		n--;
+	while (unit[u])
+		u++;
+	k = (uint8_t)(n + (u ? u + 1 : 0));
+	if (k > PYL_COLS - 2)
+		k = PYL_COLS - 2;                    /* too long: the end is cut, the label keeps a letter */
+	start = (uint8_t)(PYL_COLS - k);
+	while (*label && i + 1 < start)
 		line[i++] = *label++;
-	while (i < ROW_VAL_COL + (n < ROW_VAL_WIDTH ? ROW_VAL_WIDTH - n : 0))
+	while (i < start)
 		line[i++] = ' ';
-	while (*val && i < PYL_COLS)
+	while (n-- && i < PYL_COLS)
 		line[i++] = *val++;
-	if (*unit && i < PYL_COLS)
+	if (u && i < PYL_COLS)
 		line[i++] = ' ';
 	while (*unit && i < PYL_COLS)
 		line[i++] = *unit++;
@@ -964,40 +970,57 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		CE_RowNum(8, "Modules", have, b[4], 0, "");
 		break;
 	case 3:
-		/* How the battery is charged right now (Soft charge, chapter further down):
-		 *   Soft charge: Balancing
-		 *   Our limit      1.00 A        ("none": the battery's own limit applies)
-		 *   Battery max    25.0 A
-		 *   Reduce at     3.520 V
-		 *   Cell max      3.512 V
-		 *   Cell min      3.401 V
-		 *   At the top       12 min     / Rest reason  cell full
-		 *                               / Resume SOC       50 % */
+		/* How the battery is charged right now (Soft charge, chapter further down), in words for
+		 * somebody who has not read the documents:
+		 *   Soft charge: top balancing    / Soft charge is OFF
+		 *   Charge mode       Reducing    off, Full current (bulk), Reducing (taper), Balancing,
+		 *   Soft charge limit  10.00 A    Full, resting (rest); "Discharging" in place of the first
+		 *   Battery allows      35.0 A    three while the battery reports more than 0.5 A out: the
+		 *   Highest cell       3.512 V    phase is what the next charge continues with, not what
+		 *   Reduce current at  3.520 V    happens now. Limit "none": the battery's own applies.
+		 *   Lowest cell        3.401 V
+		 *   Balancing    12 of 120 min    (the 120: SOFT_HOLD_MIN)
+		 * and during a rest, where the reduce voltage plays no part:
+		 *   Highest cell       3.422 V
+		 *   Lowest cell        3.391 V
+		 *   Ended by     one cell full
+		 *   Recharge at SOC       95 % */
 		{
-			static const char *const k_phase[] = { "off", "Bulk", "Taper", "Balancing", "Rest" };
+			static const char *const k_phase[] = { "off", "Full current", "Reducing", "Balancing", "Full, resting" };
 			uint8_t ph = CE_Soft_Phase();
 			uint16_t lim = CE_Soft_Limit();
+			uint16_t top = CE_Soft_TopMinutes();
+			int out = ph != CE_SOFTPHASE_OFF && ph != CE_SOFTPHASE_REST && CE_Pyl_Get(PF_356, b) && S16(b, 2) <= -5;
 
-			CE_Line(1, line, CE_Str(CE_Str(line, "Soft charge: "), k_phase[ph]));
+			CE_Line(1, line, CE_Str(line, ph == CE_SOFTPHASE_OFF ? "Soft charge is OFF" : "Soft charge: top balancing"));
+			CE_Row(2, "Charge mode", out ? "Discharging" : k_phase[ph], "");
 			if (ph == CE_SOFTPHASE_OFF || lim == 0xFFFF)
-				CE_Row(2, "Our limit", ph == CE_SOFTPHASE_OFF ? "--" : "none", "");
+				CE_Row(3, "Soft charge limit", ph == CE_SOFTPHASE_OFF ? "--" : "none", "");
 			else
-				CE_RowNum(2, "Our limit", 1, lim, 2, "A");
+				CE_RowNum(3, "Soft charge limit", 1, lim, 2, "A");
 			have = CE_Pyl_Get(PF_351, b);
-			CE_RowNum(3, "Battery max", have, S16(b, 2), 1, "A");
-			CE_RowNum(4, "Reduce at", ph != CE_SOFTPHASE_OFF, CE_Soft_Target(), 3, "V");
+			CE_RowNum(4, "Battery allows", have, S16(b, 2), 1, "A");
 			have = CE_Pyl_Get(PF_373, b);
-			CE_RowNum(5, "Cell max", have, U16(b, 2), 3, "V");
-			CE_RowNum(6, "Cell min", have, U16(b, 0), 3, "V");
+			CE_RowNum(5, "Highest cell", have, U16(b, 2), 3, "V");
 			if (ph == CE_SOFTPHASE_REST)
 			{
-				CE_Row(7, "Rest reason", CE_Soft_ReasonText(CE_Soft_Reason()), "");
-				CE_RowNum(8, "Resume SOC", 1, CE_Soft_ResumeSoc(), 0, "%");
+				CE_RowNum(6, "Lowest cell", have, U16(b, 0), 3, "V");
+				CE_Row(7, "Ended by", CE_Soft_ReasonText(CE_Soft_Reason()), "");
+				CE_RowNum(8, "Recharge at SOC", 1, CE_Soft_ResumeSoc(), 0, "%");
 			}
 			else
 			{
-				CE_RowNum(7, "At the top", CE_Soft_TopMinutes() != 0 || ph == CE_SOFTPHASE_BALANCING, CE_Soft_TopMinutes(), 0, "min");
-				CE_Line(8, line, line);
+				CE_RowNum(7, "Lowest cell", have, U16(b, 0), 3, "V");
+				CE_RowNum(6, "Reduce current at", ph != CE_SOFTPHASE_OFF, CE_Soft_Target(), 3, "V");
+				if (top != 0 || ph == CE_SOFTPHASE_BALANCING)
+				{
+					char val[16];
+
+					*CE_Dec(CE_Str(CE_Dec(val, top, 0), " of "), SOFT_HOLD_MIN, 0) = 0;
+					CE_Row(8, "Balancing", val, "min");
+				}
+				else
+					CE_Row(8, "Balancing", "--", "");
 			}
 		}
 		break;
@@ -1498,11 +1521,16 @@ static int CE_Can_Writing(void);           /* CAN Monitor, below */
 #else
 #define CE_Can_Writing() 0
 #endif
+#ifdef CE_SOFT_LOG
+static int CE_Soft_Writing(void);          /* Soft charge log, below */
+#else
+#define CE_Soft_Writing() 0
+#endif
 
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
 int CE_EventLog_Enter(void)
 {
-	if ((!s_evLogOn && !CE_Can_Writing()) || OSIntNesting || CE_EvLog_NoCard())
+	if ((!s_evLogOn && !CE_Can_Writing() && !CE_Soft_Writing()) || OSIntNesting || CE_EvLog_NoCard())
 		return 0;
 	if (OSPrioCur >= 5 && OSPrioCur < 8)
 		return 0;
@@ -1758,9 +1786,16 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
  *   down   the highest cell at the target in two readings, 15 s after the last change: to the
  *          next level that is below the limit in force and below the current that flows;
  *          the cell 20 mV over the target: straight to the lowest level
- *   up     the highest cell 45 mV or more under the target for 10 minutes and not higher than at
- *          their start: one level up (after a step down a cell first relaxes and then rises again
- *          by itself, measured: about 8 minutes; that is no reason for more current)
+ *   up     the highest cell 45 mV or more under the target for 10 minutes and at their end not
+ *          more than 2 mV over its lowest value in them: one level up, but never from 20 A to the
+ *          battery's own limit. After a step down a cell first relaxes and then rises again by
+ *          itself (measured: 6 to 8 minutes); that is no reason for more current. A cell that
+ *          rose: the 10 minutes start again.
+ *          Seen on a stack of 7 modules, one of them older, with the first version of this rule
+ *          (reference = the first reading of the 10 minutes, taken while the cell still relaxed,
+ *          and a step up from 20 A as well): at 92 % SOC the cell fell from 3.520 to 3.438 V in
+ *          6 minutes at 18 A and then stayed; the step up put 49 A into the stack, and the cell
+ *          was back at 3.527 V in 75 seconds.
  *   left   the highest cell 120 mV or more under the target for 5 minutes (a load took over): all
  *          from the start
  * The charge ends, and the rest begins, with the first of (CE_SOFTREST_, me3k_enums.h):
@@ -1798,12 +1833,13 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 #define SOFT_BALANCED_MV    3450
 #define SOFT_NEAR_MV        70
 #define SOFT_UP_MV          45
+#define SOFT_FLAT_MV        2                /* a cell this far over its lowest value has not risen */
 #define SOFT_LEFT_MV        120
 #define SOFT_SETTLE_TICKS   (15UL * OS_TICKS_PER_SEC)
 #define SOFT_BAL_TICKS      (60UL * OS_TICKS_PER_SEC)
 #define SOFT_UP_TICKS       (10UL * 60 * OS_TICKS_PER_SEC)
 #define SOFT_LEFT_TICKS     (5UL * 60 * OS_TICKS_PER_SEC)
-#define SOFT_HOLD_TICKS     (2UL * 3600 * OS_TICKS_PER_SEC)
+#define SOFT_HOLD_TICKS     (SOFT_HOLD_MIN * 60UL * OS_TICKS_PER_SEC)
 #define SOFT_STALE_TICKS    (30UL * OS_TICKS_PER_SEC)
 #define SOFT_CONFIRM        3                /* rounds in a row for what the battery or the DSPs say */
 #define SOFT_END_CONFIRM    10               /* rounds in a row that end a rest */
@@ -1863,7 +1899,7 @@ static uint16_t CE_Soft_Limit(void)
 /* the name of a rest reason (CE_SOFTREST_) for the display */
 static const char *CE_Soft_ReasonText(uint8_t why)
 {
-	static const char *const k_why[CE_SOFTREST_INVERTER + 1] = { "", "balanced", "2 hours", "cell full", "battery", "max cell", "inverter" };
+	static const char *const k_why[CE_SOFTREST_INVERTER + 1] = { "", "all cells full", "2 hour limit", "one cell full", "battery (BMS)", "Max cell volt.", "inverter" };
 
 	return why <= CE_SOFTREST_INVERTER ? k_why[why] : "";
 }
@@ -2189,8 +2225,9 @@ static void CE_Soft_Run(void)
 		return;
 	}
 
-	/* more current again */
-	if (!s_softLevel || cmax + SOFT_UP_MV > target)
+	/* more current again, up to the first level: the battery's own limit comes back only when
+	 * the top was left (above) */
+	if (s_softLevel <= 1 || cmax + SOFT_UP_MV > target)
 		s_softBelow = 0;
 	else if (!s_softBelow)
 	{
@@ -2198,22 +2235,163 @@ static void CE_Soft_Run(void)
 		s_softBelowTick = now;
 		s_softBelowMv = cmax;
 	}
-	else if (now - s_softBelowTick >= SOFT_UP_TICKS)
+	else
 	{
-		if (cmax <= s_softBelowMv)
-			CE_Soft_SetLevel((uint8_t)(s_softLevel - 1));
-		else
+		if (cmax < s_softBelowMv)
+			s_softBelowMv = cmax;            /* the lowest value of these 10 minutes */
+		if (now - s_softBelowTick >= SOFT_UP_TICKS)
 		{
-			s_softBelowTick = now;           /* it rises by itself: look again in 10 minutes */
-			s_softBelowMv = cmax;
+			if (cmax <= s_softBelowMv + SOFT_FLAT_MV)
+				CE_Soft_SetLevel((uint8_t)(s_softLevel - 1));
+			else
+			{
+				s_softBelowTick = now;       /* it rises by itself: look again in 10 minutes */
+				s_softBelowMv = cmax;
+			}
 		}
 	}
 }
+
+#ifdef CE_SOFT_LOG
+/* ---- Soft charge log (developer build option CE_SOFT_LOG, see docs/pylontech-charging.md) ----
+ *
+ * Not in a normal build: `t.cmd gccbuild --opt Og --link --define CE_SOFT_LOG` adds it, and
+ * prepare_release never does. For a charge that is to be looked at afterwards (a night on an
+ * inverter): with battery type PYLON and a card in the inverter, a line goes to the event log
+ * of the day (/20yy/Event/Ev_yy-mm-dd.csv) every 5 seconds, and at once when the phase, the
+ * level or the reason of the rest change, also while Soft charge is off and whatever the
+ * setting "SD Card Event Log" says. About 3 MB a day. tools/softlog.py reads the files.
+ *
+ * hh:mm:ss,SC2,phase,level,limit,reason,ccl,ibms,vbms,cmin,cmax,flags,idsp,state,alerts,socref,
+ *          soc,active,cvl,tbms,tcmin,tcmax,prot,chgw,upsec,upmv,leftsec,topmin,maxid,<the event
+ *          log's own columns: Vg,Fg,Io,Vbus,Vmid,Ibb,Vbat,Ibat,Tinv,Tbat,SOC,DCI,Ibcl,Ibdl>
+ *   phase    CE_SOFTPHASE_: 0 off, 1 bulk, 2 taper, 3 balancing, 4 rest
+ *   level    index into k_softLevel, 0..4       limit    of Soft charge, 0.01 A, -1 = none
+ *   reason   of the rest, CE_SOFTREST_          ccl      the battery's charge limit, 0.1 A
+ *   ibms     battery current by the BMS, 0.1 A  vbms     battery voltage by the BMS, 0.01 V
+ *   cmin, cmax  cell voltages, mV               flags    byte 0 of frame 0x35C, hex
+ *   idsp     battery current by the DSPs, 0.01 A         state    inverter state
+ *   alerts   the DSPs' alert word (register 0x22B), hex; bit 6 = charging refused
+ *   socref   the SOC reference of the rest      soc      SOC by the BMS
+ *   active   g_bmsChgLimitActive at this moment, 0.01 A: between two exchanges it holds the
+ *            battery's value or a step of the vendor's ramp; what the DSPs were given is the
+ *            column Ibcl at the end of the line
+ *   cvl      the battery's charge voltage, 0.1 V         tbms     battery temperature, 0.1 C
+ *   tcmin, tcmax  cell temperatures, C          prot     bytes 0..3 of frame 0x359, hex
+ *                                                        (protections 1, 2, alarms 1, 2)
+ *   chgw     the charge power asked of the DSPs, W (g_dspChargePowerW)
+ *   upsec, upmv   the rule "up": seconds its 10 minutes have run (-1 = not running) and the
+ *                 lowest cell value in them, mV
+ *   leftsec  the rule "the top was left": seconds its 5 minutes have run, -1 = not running
+ *   topmin   minutes since the lowest level was first reached, 0 = it was not
+ *   maxid    the name of the highest cell (frame 0x375), empty when the battery sends none
+ * Fields of a frame the battery has not sent are 0. */
+#include "me3k/modbus.h"
+
+static uint8_t s_softLogWriting;
+
+static int CE_Soft_Writing(void)
+{
+	return s_softLogWriting;
+}
+
+static char *CE_Soft_Hex(char *p, uint8_t v)
+{
+	*p++ = "0123456789ABCDEF"[v >> 4];
+	*p++ = "0123456789ABCDEF"[v & 15];
+	return p;
+}
+
+static void CE_Soft_Log(void)
+{
+	static uint8_t rounds, last = 0xFF;
+	static char line[176];                   /* static: not on the stack of the calendar task */
+	uint8_t b[8];
+	char *p;
+	uint8_t sig = (uint8_t)(CE_Soft_Phase() * 40 + s_softLevel * 8 + s_softRest);
+	uint16_t lim = CE_Soft_Limit(), alerts = g_invStatusNow.alerts.w;
+	uint32_t now = OSTime;
+	int16_t ccl = 0, ibms = 0, tbms = 0, tcmin = 0, tcmax = 0;
+	uint16_t vbms = 0, cmin = 0, cmax = 0, soc = 0, cvl = 0;
+	uint8_t flags = 0, i;
+
+	/* Not in the first minute after the start: whether a card is there is not known at once, and a
+	 * write without a card holds the scheduler for seconds (seen in the emulator: the keys of the
+	 * set-up wizard of a first start were lost). */
+	if (g_bms.type != BATTYPE_PYLON || now < 60UL * OS_TICKS_PER_SEC || CE_EvLog_NoCard())
+		return;
+	if (sig == last && ++rounds < 5)
+		return;
+	rounds = 0;
+	last = sig;
+	if (CE_Pyl_Get(PF_351, b))
+	{
+		cvl = U16(b, 0);
+		ccl = S16(b, 2);
+	}
+	if (CE_Pyl_Get(PF_356, b))
+	{
+		vbms = U16(b, 0);
+		ibms = S16(b, 2);
+		tbms = S16(b, 4);
+	}
+	if (CE_Pyl_Get(PF_373, b))
+	{
+		cmin = U16(b, 0);
+		cmax = U16(b, 2);
+		tcmin = (int16_t)(U16(b, 4) - 273);
+		tcmax = (int16_t)(U16(b, 6) - 273);
+	}
+	if (CE_Pyl_Get(PF_355, b))
+		soc = U16(b, 0);
+	if (CE_Pyl_Get(PF_35C, b))
+		flags = b[0];
+	p = CE_Str(line, "SC2,");
+	p = CE_Str(CE_Dec(p, CE_Soft_Phase(), 0), ",");
+	p = CE_Str(CE_Dec(p, s_softLevel, 0), ",");
+	p = CE_Str(CE_Dec(p, lim == SOFT_NONE ? -1 : (int32_t)lim, 0), ",");
+	p = CE_Str(CE_Dec(p, s_softRest, 0), ",");
+	p = CE_Str(CE_Dec(p, ccl, 0), ",");
+	p = CE_Str(CE_Dec(p, ibms, 0), ",");
+	p = CE_Str(CE_Dec(p, vbms, 0), ",");
+	p = CE_Str(CE_Dec(p, cmin, 0), ",");
+	p = CE_Str(CE_Dec(p, cmax, 0), ",");
+	p = CE_Soft_Hex(p, flags);
+	p = CE_Str(CE_Dec(CE_Str(p, ","), (int16_t)g_mbInfoRegs[0x20F - 0x200], 0), ",");
+	p = CE_Str(CE_Dec(p, g_invStatus.state, 0), ",");
+	p = CE_Soft_Hex(CE_Soft_Hex(p, (uint8_t)(alerts >> 8)), (uint8_t)alerts);
+	p = CE_Str(CE_Dec(CE_Str(p, ","), s_softSocRef, 0), ",");
+	p = CE_Str(CE_Dec(p, soc, 0), ",");
+	p = CE_Str(CE_Dec(p, g_bmsChgLimitActive, 0), ",");
+	p = CE_Str(CE_Dec(p, cvl, 0), ",");
+	p = CE_Str(CE_Dec(p, tbms, 0), ",");
+	p = CE_Str(CE_Dec(p, tcmin, 0), ",");
+	p = CE_Str(CE_Dec(p, tcmax, 0), ",");
+	b[0] = b[1] = b[2] = b[3] = 0;
+	(void)CE_Pyl_Get(PF_359, b);
+	for (i = 0; i < 4; i++)
+		p = CE_Soft_Hex(p, b[i]);
+	p = CE_Str(CE_Dec(CE_Str(p, ","), g_dspChargePowerW, 0), ",");
+	p = CE_Str(CE_Dec(p, s_softBelow ? (int32_t)((now - s_softBelowTick) / OS_TICKS_PER_SEC) : -1, 0), ",");
+	p = CE_Str(CE_Dec(p, s_softBelow ? s_softBelowMv : 0, 0), ",");
+	p = CE_Str(CE_Dec(p, s_softLeft ? (int32_t)((now - s_softLeftTick) / OS_TICKS_PER_SEC) : -1, 0), ",");
+	p = CE_Str(CE_Dec(p, CE_Soft_TopMinutes(), 0), ",");
+	if (CE_Pyl_Get(PF_375, b))
+		for (i = 0; i < 8 && b[i] > ' ' && b[i] < 0x7F; i++)
+			*p++ = b[i] == ',' ? ';' : (char)b[i];
+	s_softLogWriting = 1;
+	EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
+	s_softLogWriting = 0;
+}
+#endif /* CE_SOFT_LOG */
 
 /* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
 void CE_Soft_Step(void)
 {
 	CE_Soft_Run();
+#ifdef CE_SOFT_LOG
+	CE_Soft_Log();
+#endif
 }
 
 /* ---- battery to 0 A before the controller restarts ----
@@ -3050,15 +3228,15 @@ static void CE_SoftMenu(void)
 		;
 	else if (ph == CE_SOFTPHASE_REST)
 	{
-		CE_Line(7, line, CE_Str(CE_Str(line, "Now: rest, "), CE_Soft_ReasonText(s_softRest)));
+		CE_Line(7, line, CE_Str(CE_Str(line, "Now: ended, "), CE_Soft_ReasonText(s_softRest)));
 		CE_Line(8, line, CE_Str(CE_Dec(CE_Str(line, "Recharge at SOC "), CE_Soft_ResumeSoc(), 0), " %"));
 	}
 	else if (!s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
 		CE_Line(7, line, CE_Str(line, "No cell data: not active"));
 	else if (ph == CE_SOFTPHASE_BULK)
-		CE_Line(7, line, CE_Str(line, "Now: bulk"));
+		CE_Line(7, line, CE_Str(line, "Now: full current"));
 	else if (ph == CE_SOFTPHASE_TAPER)
-		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Now: taper, "), k_softLevel[s_softLevel] / 100, 0), " A"));
+		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Now: reducing, "), k_softLevel[s_softLevel] / 100, 0), " A"));
 	else
 		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Now: balancing, "), CE_Soft_TopMinutes(), 0), " min"));
 }

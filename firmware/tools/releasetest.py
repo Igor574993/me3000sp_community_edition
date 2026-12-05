@@ -1530,10 +1530,23 @@ def softcharge(image):
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     _key(m, "ok")
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
-    check("Pylontech Details, page 4 of 4: the phase, our limit, the reduce voltage, the cells",
-          found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"] and rows.get(1) == "Soft charge: Balancing"
-          and rows.get(2, "").split() == ["Our", "limit", "1.00", "A"] and rows.get(4, "").split() == ["Reduce", "at", "3.520", "V"]
-          and rows.get(5, "").split() == ["Cell", "max", "3.520", "V"], rows)
+    check("Pylontech Details, page 4 of 4: what the page is about, the charge mode, the limit of Soft charge, the cells, the reduce voltage, minutes of balancing",
+          found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"]
+          and rows.get(1, "") == "Soft charge: top balancing" and rows.get(2, "").split() == ["Charge", "mode", "Balancing"]
+          and rows.get(3, "").split() == ["Soft", "charge", "limit", "1.00", "A"]
+          and rows.get(5, "").split() == ["Highest", "cell", "3.520", "V"]
+          and rows.get(6, "").split() == ["Reduce", "current", "at", "3.520", "V"]
+          and rows.get(8, "").split()[:1] + rows.get(8, "").split()[2:] == ["Balancing", "of", "120", "min"]
+          and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)   # every value ends at the right edge
+    power = m.battery.apply_power                                # the battery discharges 10 A (this test's battery only)
+    m.battery.apply_power = lambda watts, dt: setattr(m.battery, "current", -10.0)
+    rows = _rows(m, lambda: (_key(m, "down"), _key(m, "up"), run(m, 3)))
+    check("... the battery discharges during the balancing: \"Charge mode  Discharging\", the phase itself goes on (1 A kept)",
+          rows.get(2, "").split() == ["Charge", "mode", "Discharging"] and rows.get(3, "").split() == ["Soft", "charge", "limit", "1.00", "A"]
+          and soft(m) == (4, 0, 1.0), (rows, soft(m)))
+    m.battery.apply_power = power
+    rows = _rows(m, lambda: (_key(m, "down"), _key(m, "up"), run(m, 3)))
+    check("... charging again: \"Charge mode  Balancing\"", rows.get(2, "").split() == ["Charge", "mode", "Balancing"], rows)
     _key(m, "back", 4)                                           # pages, Pylontech Batteries, Community Extras, main menu
     run(m, 2)
     m.battery.cell_max_mv = 3541
@@ -1544,6 +1557,19 @@ def softcharge(image):
           soft(m) == (0, 3, 0.0) and m.zeros == 1, (soft(m), m.zeros))
     check("registers: on + resting, phase 4, limit 0, reason 3, charging again at the SOC of now less 5",
           b[8] & 0x30 == 0x30 and b[13:18] == [4, 0, 0, 3, ref - 5] and ref in (65, 66, 67), (b[8:18], ref))
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
+    _key(m, "ok")
+    rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
+    check("Pylontech Details, page 4 during the rest: \"Full, resting\", limit 0 A, both cells, what ended the charge, the SOC "
+          "at which it is charged again; no reduce voltage",
+          found and rows.get(1, "") == "Soft charge: top balancing" and rows.get(2, "").split() == ["Charge", "mode", "Full,", "resting"]
+          and rows.get(3, "").split() == ["Soft", "charge", "limit", "0.00", "A"]
+          and rows.get(5, "").split() == ["Highest", "cell", "3.541", "V"] and rows.get(6, "").split()[:2] == ["Lowest", "cell"]
+          and rows.get(7, "").split() == ["Ended", "by", "one", "cell", "full"]
+          and rows.get(8, "").split() == ["Recharge", "at", "SOC", str(ref - 5), "%"]
+          and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
+    _key(m, "back", 4)
+    run(m, 2)
     check("home screen: \"Charge (full)\", \"Recharge at SOC ..%\", the highest cell",
           state_text(m) == "Charge (full)" and resume_text(m) == "Recharge at SOC %d%%" % (ref - 5) and cell_text(m) == "H3.54V",
           (state_text(m), resume_text(m), cell_text(m)))
@@ -1644,6 +1670,17 @@ def softcharge(image):
     run(m, 4)
     check("the next 10 minutes without a rise: up; at the target: down. Between two levels, never 0 A (as a stack would do)",
           up == (3, 0, 5.0) and soft(m) == (4, 0, 1.0) and m.zeros == 0, (up, soft(m), m.zeros))
+    m.battery.cell_max_mv = 3470
+    run(m, 3)
+    m.battery.cell_max_mv = 3440                                 # the cell relaxes after the step down ...
+    run(m, 3)
+    m.battery.cell_max_mv = 3446                                 # ... and then rises by itself
+    earlier(m, "s_softBelowTick", 600)
+    run(m, 3)
+    low = sv(m, "s_softBelowMv", 2)
+    check("the cell falls 30 mV in the 10 minutes and is 6 mV over its lowest value at their end (lower than at their start): "
+          "it rose, no step up, the 10 minutes start again",
+          soft(m) == (4, 0, 1.0) and low == 3446, (soft(m), low))
     earlier(m, "s_softTopTick", 7200)
     run(m, 3)
     check("2 hours after the lowest level was first reached: rest \"2 hours\", the one 0 A of this charge",
@@ -1660,6 +1697,21 @@ def softcharge(image):
     run(m, 20)
     check("the battery asks for a forced charge: the rest is over", soft(m) == (0, 0, 50.0), soft(m))
     m.force = False
+    run(m, 8)
+    ok = soft_to(m, 1, 3470)
+    run(m, 3)
+    clock = sv(m, "s_softBelow")
+    earlier(m, "s_softBelowTick", 600)
+    run(m, 3)
+    kept = soft(m)
+    m.battery.cell_max_mv = 3390
+    run(m, 3)
+    earlier(m, "s_softLeftTick", 300)
+    run(m, 3)
+    check("at 20 A the cell is 50 mV under the target for 10 minutes: no step up to the battery's own limit (seen on a stack: "
+          "49 A at 92 % SOC); 130 mV under it for 5 minutes: all from the start",
+          ok and clock == 0 and kept == (1, 0, 20.0) and soft(m)[:2] == (0, 0), (ok, clock, kept, soft(m)))
+    m.battery.cell_max_mv = 3330
     alive(m, "Soft charge levels")
 
     # ---- passive mode, missing and wrong cell data, other batteries

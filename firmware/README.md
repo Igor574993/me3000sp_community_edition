@@ -41,6 +41,8 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `iocompare IMAGE --ref OTHER`, `emucompare IMAGE --ref OTHER` | two images in the emulator: every hardware register write and DSP frame; screens, LEDs, traffic, EEPROM |
 | `equivimg ELF [FUNC] --jobs 4` | each function of the image against Sofar's code on fuzzed inputs (long; [gcc/EQUIVIMG_STATUS.md](gcc/EQUIVIMG_STATUS.md)) |
 | `canmontest IMAGE` | the tests of the CAN Monitor build option ([pylontech-can.md](../docs/pylontech-can.md)) |
+| `softlog FILE_OR_FOLDER...` | reads the Soft charge log from the SD card (build option, [pylontech-charging.md](../docs/pylontech-charging.md#logging-a-charge-build-option)) |
+| `softlogtest IMAGE` | the test of that build option |
 | `set_symbols TSV [--fix]`, `rename_unk LIST [--dry]` | give a function or a global a better name: `symbols.txt` and every source line that uses the old name; then `gcc_gen` and the build |
 | `me3k.py` | shared helpers (paths, symbols, the original image), not a tool |
 

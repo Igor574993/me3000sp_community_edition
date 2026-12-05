@@ -53,6 +53,7 @@ Run tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool> args`.
 .\t gccbuild --opt O0                        # compile only; needed by flashcheck
 .\t gcc_gen                                  # regenerate gcc\gen after config\symbols.txt changed
 .\t gccbuild --opt Og --link --define CE_CAN_MONITOR   # with the CAN Monitor, see pylontech-can.md (same output folder)
+.\t gccbuild --opt Og --link --define CE_SOFT_LOG      # with the Soft charge log, see pylontech-charging.md
 ```
 
 CMake builds the same sources (the image differs in link order, so it is not byte-identical to

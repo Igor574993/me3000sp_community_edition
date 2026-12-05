@@ -198,9 +198,13 @@ The rules, all on the highest cell:
   first one below both the limit in force and the current that is flowing. A battery that allows
   10 A goes to 5 A; a charge of 3 A on a dull day goes straight to the smallest level.
 - **Straight down.** 20 mV over the reduce voltage: to the smallest level at once.
-- **Up.** At least 45 mV under the reduce voltage for 10 minutes, and not higher than at the start of
-  those 10 minutes: one level up. The second half matters: after a step down a cell first sags
-  and then climbs back by itself (measured: 8 minutes), and that must not bring more current.
+- **Up.** At least 45 mV under the reduce voltage for 10 minutes, and at their end not more than
+  2 mV above the lowest value of those 10 minutes: one level up. The second half matters: after a
+  step down a cell first sags and then climbs back by itself (measured: 6 to 8 minutes), and that
+  must not bring more current. A cell that rose gets another 10 minutes.
+- **Never up from 20 A.** The step from 20 A to the battery's own limit is not taken: on a stack
+  that is the full current of the inverter, and it was measured what it does near the top (see
+  [the third run](#what-was-measured)). The battery's own limit comes back only by the next rule.
 - **The top is left.** 120 mV or more under the reduce voltage for 5 minutes (a load has taken over):
   everything starts from the beginning.
 
@@ -208,16 +212,17 @@ Levels only change a current. The inverter stays in its charging state all the t
 
 ### What ends the charge
 
-The first of these starts the rest. The Pylontech Details page and register 0x1280 say which.
+The first of these starts the rest. The Pylontech Details page ("Ended by") and register 0x1280
+say which. The first column is the name used in this document and in the Soft charge log.
 
-| Shown as | Condition | Meaning |
-|---|---|---|
-| balanced | a minute at the smallest level and the *lowest* cell is at 3.450 V or more | every cell is at the top: nothing left to do |
-| cell full | the highest cell is 20 mV over the reduce voltage after 15 s at the smallest level | one cell is full and still rising at 0.3 A |
-| 2 hours | 2 hours since the smallest level was first reached | enough time at the top for one day |
-| battery | the battery sets its limit to 0 A | the BMS calls it full |
-| inverter | the DSPs refuse to charge | Sofar's own "full" |
-| max cell | Max cell voltage tripped | the hard limit was faster |
+| Name | On the screen | Condition | Meaning |
+|---|---|---|---|
+| balanced | all cells full | a minute at the smallest level and the *lowest* cell is at 3.450 V or more | every cell is at the top: nothing left to do |
+| cell full | one cell full | the highest cell is 20 mV over the reduce voltage after 15 s at the smallest level | one cell is full and still rising at 0.3 A |
+| 2 hours | 2 hour limit | 2 hours since the smallest level was first reached | enough time at the top for one day |
+| battery | battery (BMS) | the battery sets its limit to 0 A | the BMS calls it full |
+| inverter | inverter | the DSPs refuse to charge | Sofar's own "full" |
+| max cell | Max cell volt. | Max cell voltage tripped | the hard limit was faster |
 
 "battery" and "inverter" count only while the highest cell is within 70 mV of the reduce voltage. A
 battery that forbids charging because it is cold, far from full, does not start a rest; charging
@@ -246,13 +251,39 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 | Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Cell Volt protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
 | Recharge after | 5 % | 2 .. 20 | SOC points the battery has to drop before it is charged again |
 
-The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.450 V, 2 hours.
+The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 mV, 3.450 V, 2 hours.
 
 ### What you see
 
-- **Pylontech Details, page 4**: the phase (Bulk, Taper, Balancing, Rest), the limit of Soft
-  charge, what the battery allows, the reduce voltage, both cell voltages, minutes at the top, or the
-  reason of the rest and the SOC at which charging resumes.
+- **Pylontech Details, page 4**, written for somebody who has not read this document:
+
+  ```
+  Pylontech Details   4 of 4        Pylontech Details   4 of 4
+  Soft charge: top balancing        Soft charge: top balancing
+  Charge mode       Reducing        Charge mode  Full, resting
+  Soft charge limit  10.00 A        Soft charge limit   0.00 A
+  Battery allows      35.0 A        Battery allows      40.0 A
+  Highest cell       3.512 V        Highest cell       3.422 V
+  Reduce current at  3.520 V        Lowest cell        3.391 V
+  Lowest cell        3.401 V        Ended by     one cell full
+  Balancing    12 of 120 min        Recharge at SOC       95 %
+  ```
+
+  | Charge mode | Phase |
+  |---|---|
+  | off | Soft charge is switched off (the second line says so too) |
+  | Full current | Bulk; *Soft charge limit* is "none" |
+  | Reducing | Taper |
+  | Balancing | Balancing; the last line counts its minutes, of the 120 it may last |
+  | Full, resting | Rest; the last two lines say what ended the charge and at which SOC it is charged again |
+  | Discharging | the battery gives more than 0.5 A, in any phase but the rest |
+
+  "Discharging" replaces the phase only on the screen: the phase is where the next charge goes
+  on, so a short discharge (a cloud, a Timing window) does not send the current back to full near
+  the top. Balancing still ends by its own rules: back to Bulk when the highest cell has been
+  120 mV under *Reduce current at* for 5 minutes, or a rest after 2 hours.
+- **Soft Charge settings**, last lines: "Now: full current", "Now: reducing, 10 A", "Now: balancing,
+  12 min", "Now: ended, one cell full" with "Recharge at SOC 95 %".
 - **Home screen**: "Soft charge: 10 A" or "Soft charge: balancing" under the state while the current
   is held down; "Charge (full)" / "Standby (full)" with "Recharge at SOC 95%" during a rest.
 - **RS485**: registers 0x127D .. 0x1281 and two bits of 0x1278
@@ -276,6 +307,7 @@ The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.45
 | Reduce current at 3.520 V | the battery's own last step is at this voltage, and Victron aims at 3.52 V; above it a full cell gains voltage quickly for almost no charge |
 | Levels 20, 10, 5 A | halving steps; with one module the battery's own steps (10 A, 5 A) do the same, with a stack the levels are per stack and act long before the battery's sum does |
 | Smallest level about 0.3 A | measured: every limit from 0.2 A to 2 A makes the DSPs deliver 0.3 A, about 15 W; below that they go to standby. The balancer of a US2000C takes about 0.13 A from a cell (two 51 ohm resistors; from a teardown, not from Pylontech), so 0.3 A is the first current at which it counts |
+| No step up from 20 A | measured on 7 modules: 49 A in place of 18 A lifted the highest cell by 85 mV in 75 seconds, at 92 % SOC |
 | 15 s between steps | measured: a new limit takes 4 to 8 seconds to show in the current |
 | 20 mV over the reduce voltage | measured peak 8 mV over the reduce voltage after a step from 10 A; 20 mV leaves 10 mV to the default hard limit |
 | 3.450 V for "balanced" | at a third of an ampere a cell at 3.45 V is on the steep end of its curve: it is full |
@@ -284,9 +316,15 @@ The other numbers are fixed: 45 mV / 10 minutes, 120 mV / 5 minutes, 20 mV, 3.45
 
 ### What is not settled
 
-- **Stacks.** Measured so far: one inverter with one US2000C that has a weak cell. The rules
-  adapt by the cell voltage, not by capacity, but a stack of healthy modules has not been through
-  it yet.
+- **Stacks.** Measured: one US2000C with a weak cell, and one night on a stack of 7 modules with
+  one older module. The rules adapt by the cell voltage, not by capacity, but the levels are
+  amperes for the whole stack: 20 A is a quarter of a module's rating for one module and a
+  fiftieth for seven. With 7 modules the last 8 % of the charge took 47 minutes; a stack on a
+  short charging window may want a level between 20 A and the battery's own.
+- **A charge that the BMS ends at 100 %.** On the stack the SOC reached 100 % at the 5 A level and
+  Sofar's firmware stopped the charge there (rest "inverter"). The smallest level was not
+  reached; the lowest cell was at 3.474 V by then, so nothing was missed. Whether that holds for
+  a stack that is further out of balance is open.
 - **The balancer's threshold** is not known for sure (reports say above 3.36 V with 30 mV between
   cells, or from 3.45 V). In both measured runs the highest cell kept rising during Balancing at
   0.3 A, and the spread between the cells grew.
@@ -320,8 +358,84 @@ A second run, with Soft charge as built (same inverter and battery, Timing-mode 
 3.360 V. Rest "cell full"; the DSPs refused charging 10 s later and went to standby. The
 discharge window that began during the rest ran normally: the rest only holds charging.
 
+A third run, one night on another ME3000SP with a stack of 7 modules, one of them older (Timing-mode
+charge from the grid, 49 A, logged every 5 seconds with the [Soft charge log](#logging-a-charge-build-option)):
+
+| Time | | Highest / lowest cell |
+|---|---|---|
+| 23:00 | bulk, 49 A; the battery allowed 175 A, and 70 A from a highest cell of 3.449 V | |
+| 04:18 | SOC 92 %: the cell at the reduce voltage, the battery's limit 35 A, Soft charge 20 A | 3.521 / 3.396 V, 125 mV apart |
+| 04:25 | at 18 A the cell had sagged and stayed there | 3.438 / 3.378 V |
+| 04:29 | the rule "up" of that version: back to the battery's own limit, 49 A for 75 seconds | 3.442 -> 3.527 V |
+| 04:30 | 20 A again | |
+| 04:42 | 10 A | 3.520 / 3.423 V |
+| 05:04 | 5 A | 3.522 / 3.479 V |
+| 05:06 | SOC 100 %: the DSPs stop charging, rest "inverter" | 3.512 / 3.474 V, 38 mV apart |
+| 05:08 | the controller's nightly restart; the rest goes on | |
+| 06:00 | a Timing-mode discharge, under the rest | |
+| 07:38 | SOC 95 %: the rest is over | 3.324 / 3.315 V, 9 mV apart |
+
+The 47 minutes of taper brought the cells from 125 mV apart to 38 mV. The step at 04:29 was a
+fault of the rule, and the reason for its two changes: its reference was the first reading of the
+10 minutes, taken while the cell was still sagging, so "not higher than at the start" was always
+true; and one level up from 20 A is the full current. Every level held its current: 18.5 A, 8.7 A
+and 3.8 A by the battery's reading for 20, 10 and 5 A.
+
 Also measured: with a limit of 10 A the DSPs deliver 10.0 A; with 5 A between 3.8 and 5.0 A; the
 DSPs' own current reading is about 0.5 A off near zero, the battery's is used.
+
+## Logging a charge (build option)
+
+For looking at a charge afterwards, the firmware can be built with a log of Soft charge. It is a
+developer's option: not in a normal build, not in the released firmware, and `prepare_release`
+never uses it.
+
+```
+cd firmware
+t.cmd gccbuild --opt Og --link --define CE_SOFT_LOG
+```
+
+The image goes to the same place as a normal build (`gcc/build/Og/islands/ARM.bin`, `.hex`); build
+again without `--define` afterwards. It adds about 1 KB of code and 180 bytes of RAM.
+
+- With battery type PYLON and an SD card in the inverter, one line goes to the event log of the
+  day (`/20yy/Event/Ev_yy-mm-dd.csv`) every 5 seconds, and at once when the phase, the level or
+  the reason of a rest changes. Also while Soft charge is switched off (to compare), and whatever
+  the setting *SD Card Event Log* says. Nothing in the first minute after a start.
+- About 3 MB a day. Nothing stops it when the card is full.
+- It only reads: what goes to the DSPs is the same as without it.
+
+A line is `hh:mm:ss,SC2,` and 27 values, then the 14 values the event log adds to every line:
+
+| Values | |
+|---|---|
+| phase, level, limit, reason | of Soft charge: phase 0 off, 1 bulk, 2 taper, 3 balancing, 4 rest; level 0..4; limit in 0.01 A, -1 = none; reason of the rest 0..6 |
+| ccl, ibms, vbms | the battery's charge limit (0.1 A), current (0.1 A) and voltage (0.01 V) |
+| cmin, cmax | lowest and highest cell, mV |
+| flags | byte 0 of the battery's frame 0x35C, hex (charge / discharge enable, forced charge) |
+| idsp, state, alerts | battery current by the DSPs (0.01 A), inverter state, the DSPs' alert word in hex (bit 6: they refuse to charge) |
+| socref, soc | the SOC reference of the rest, the SOC |
+| active | the firmware's charge limit variable at that moment, 0.01 A. Between two exchanges it holds the battery's value or a step of Sofar's ramp. What the DSPs were given is *Ibcl*, the 13th of the event log's values |
+| cvl, tbms, tcmin, tcmax | the battery's charge voltage (0.1 V), its temperature (0.1 C), lowest and highest cell temperature (C) |
+| prot | bytes 0..3 of frame 0x359, hex: the battery's protections and alarms |
+| chgw | the charge power the firmware asks of the DSPs, W |
+| upsec, upmv | the rule "up": seconds its 10 minutes have run (-1: not running), and the lowest cell value in them |
+| leftsec | the rule "the top is left": seconds its 5 minutes have run (-1: not running) |
+| topmin | minutes since the smallest level was first reached |
+| maxid | the name of the highest cell (frame 0x375), empty when the battery does not send it |
+
+Reading the card on the PC:
+
+```
+t.cmd softlog E:\2026                  # or single files; --csv out.csv writes all lines as a table
+```
+
+It prints every change (phase, level, the battery's limit, the DSPs' refusal, the inverter state,
+the battery's alarms), a summary of every stretch of a phase with the cell spread at its start and
+end, the highest cell of the log, and a list "To look at": a return to bulk from a taper, every
+step up, more current than a level allows, gaps in the log, a cell 20 mV over 3.520 V.
+
+`firmware/tools/softlogtest.py <ARM.bin of such a build>` tests the option in the emulator.
 
 ## Compared with Victron
 
@@ -381,3 +495,4 @@ is that a battery which sits unused is recharged a few points later than it coul
 | The battery's limits, 10 A a second | `firmware/src/app/bms_limits.c` |
 | Phases, reasons, registers | `firmware/include/me3k_enums.h` (`CE_SOFTPHASE_`, `CE_SOFTREST_`, `CE_REG_SOFT_`) |
 | Tests | `firmware/tools/releasetest.py`, groups `softcharge` and `softend` |
+| The log (build option `CE_SOFT_LOG`) | `CE_Soft_Log` in the same chapter; `firmware/tools/softlog.py` reads it, `softlogtest.py` tests it |
