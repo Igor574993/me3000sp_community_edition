@@ -1,9 +1,10 @@
 # Changelog
 
-## 1.5 (2026-12-05)
+## 1.5 (2026-12-06)
 
 Described in [docs/whats-new-1.5.md](docs/whats-new-1.5.md). Soft charge has run on two inverters
-(a US2000C with a weak cell, and a stack of 7 modules overnight), the low-cell stop of EPS on one
+(a US2000C with a weak cell, and a stack of 7 modules on two nights, the second with the source of
+this release: [the log and a picture](docs/pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules)), the low-cell stop of EPS on one
 inverter. The fix of the force charge after a restart has run in the emulator only.
 
 ### Licence
