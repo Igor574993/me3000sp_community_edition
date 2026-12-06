@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(1, str(Path(__file__).parent / "initial_decompilation"))   # equiv.py, regmap.py
 import equiv                       # noqa: E402  (limits, Mem, mix, small, solve, guardrails)
+import gcc_gen                     # noqa: E402  (the pinned constant pieces)
 import gccbuild                    # noqa: E402
 import me3k                        # noqa: E402
 import regmap                      # noqa: E402
@@ -44,6 +45,17 @@ SP0, STK_LO = equiv.SP0, equiv.STK_LO
 TAG = 0xE8000000                    # function-pointer tags: TAG + 4 * index | 1
 HEAP = 0x2F000000                   # malloc results of the harness
 CODE_LO, CODE_HI = 0x18000, 0x80000
+
+
+def in_code_area(v):
+    """Flash that holds code in one of the two images, i.e. everything but the pinned constants
+    (the same bytes at the same address in both): V3.60 has its code below 0x59DCA, the GCC build
+    also in the holes between the constant pieces and behind them (gcc/me3k.ld)."""
+    if not 0x18000 <= v < 0x80000:
+        return False
+    if v < gcc_gen.CONST_LO or v >= gcc_gen.CONST_HI:
+        return True
+    return gcc_gen.in_hole(v)
 LIB = {"memcpy": "cpy", "MemCopy": "cpy", "__aeabi_memcpy": "cpy", "__aeabi_memcpy4": "cpy",
        "__aeabi_memcpy8": "cpy", "memmove": "cpy", "__aeabi_memmove": "cpy", "__aeabi_memmove4": "cpy",
        "memset": "set", "__aeabi_memset": "aset", "__aeabi_memset4": "aset", "__aeabi_memset8": "aset",
@@ -127,7 +139,7 @@ class PMem(equiv.Mem):
         rb = self._rb
         v = rb(a) | (rb(a + 1) << 8) | (rb(a + 2) << 16) | (rb(a + 3) << 24)
         w = self.w
-        if 0x18000 <= v < 0x59DCA and not (STK_LO <= a < SP0) and a not in w and a + 1 not in w                 and a + 2 not in w and a + 3 not in w:
+        if in_code_area(v) and not (STK_LO <= a < SP0) and a not in w and a + 1 not in w                 and a + 2 not in w and a + 3 not in w:
             v |= 0x20000000                 # fuzzed input word: no pointer into the code area
         self._note(a, 4, v)
         return v
@@ -209,7 +221,7 @@ STRTAG = 0xEC000000                 # string-literal tags: STRTAG | 24-bit hash 
 def no_code_ptr(v):
     """A fuzzed value inside the code area would be a pointer to bytes that differ between the two
     images (and may equal a function address in one of them): move it to plain memory."""
-    return v | 0x20000000 if 0x18000 <= v < 0x59DCA else v
+    return v | 0x20000000 if in_code_area(v) else v
 
 
 def install_translation(side, tags, taken):
@@ -227,9 +239,9 @@ def install_translation(side, tags, taken):
     # addresses the image itself refers to (aligned literal words): only those can be pointers to
     # string literals; a fuzzed value that happens to point at printable bytes is just a number
     lits = set()
-    for a in range(0x18000, min(len(flash), 0x6D238) - 3, 4):
+    for a in range(0x18000, len(flash) - 3, 4):
         w = flash[a] | flash[a + 1] << 8 | flash[a + 2] << 16 | flash[a + 3] << 24
-        if 0x18000 <= w < 0x59DCA:
+        if in_code_area(w):
             lits.add(w)
 
     def str_tag(v):
@@ -411,7 +423,7 @@ class Runner:
             return ("fn", t, v)
         if v & 1 and CODE_LO <= v < CODE_HI and (v - 1) in self.side.taken:
             return ("fn", self.side.taken[v - 1], v)
-        if 0x18000 <= v < 0x80000 and not (0x59DCA <= v < 0x6D238):
+        if in_code_area(v):
             f = mem.flash
             e = f.find(b"\0", v, v + 256)
             s = bytes(f[v:e if e >= 0 else v + 256])
