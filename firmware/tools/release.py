@@ -64,6 +64,7 @@ READ FIRST: SAFETY.txt in this package
             (https://github.com/Igor574993/me3000sp_community_edition/blob/main/SAFETY.md)
 Step-by-step guide:  https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/flashing.md
 What is new:         https://github.com/Igor574993/me3000sp_community_edition/blob/main/CHANGELOG.md
+What it cannot do:   https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/limits.md
 """
 
 PACKAGE = """

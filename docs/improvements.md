@@ -105,3 +105,5 @@ CE 1.5).
 The releases page has an emulator with the firmware in it: the front panel with a simulated power
 stage and battery, to walk through the menus before you install anything.
 [README](../README.md#try-it-without-an-inverter).
+
+And what it cannot do, with the reasons: [limits](limits.md).
