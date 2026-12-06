@@ -65,7 +65,8 @@ A frame 0x351 whose charge voltage is outside 30.0 .. 62.0 V is discarded as inv
 ## End of discharge
 
 Checked by the energy manager in every work mode (see [Work modes](#work-modes) for the one
-exception). Voltage is the battery voltage in 0.1 V steps; SOC is the battery's own value.
+exception). Voltage is the battery voltage in 0.1 V steps; with a Pylontech battery that talks it is the
+battery's own value (frame 0x356, given back by the DSPs), not a measurement of the inverter. SOC is the battery's own value.
 
 **The energy manager runs once a minute.** A limit is therefore acted on up to a minute after
 it is crossed. A single 50 Ah module at its full 50 A changes by 1 to 2 % SOC in that time.

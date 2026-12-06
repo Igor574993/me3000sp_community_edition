@@ -177,7 +177,7 @@ complement). 32-bit values: high word in the lower register.
 | 0x208..0x20B | grid B / C voltage and current | | three-phase models; DSP |
 | 0x20C | grid frequency | uint, 0.01 Hz | DSP |
 | 0x20D | battery charge / discharge power, + = charge | int, 0.01 kW | DSP |
-| 0x20E | battery voltage | uint, **0.01 V** | DSP. Sofar's document says 0.1 V, but V3.60 multiplies the DSPs' 0.1 V value by 10 |
+| 0x20E | battery voltage | uint, **0.01 V** | DSP. With a BMS battery (Pylontech and others) this is **the battery's own value** (CAN 0x356) while the battery talks: the controller sends it to the DSPs, cut to 0.1 V, and they give it back. Not a measurement of the inverter. Sofar's document says 0.1 V, but V3.60 multiplies the DSPs' 0.1 V value by 10 |
 | 0x20F | battery charge / discharge current, + = charge | int, 0.01 A | DSP |
 | 0x210 | battery SOC | uint, 1 % | DSP |
 | 0x211 | battery temperature | int, 1 °C | BMS battery types: the BMS value; other types: the DSPs' |
