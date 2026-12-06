@@ -1,0 +1,107 @@
+# What the Community Edition improves
+
+Everything the Community Edition does better than Sofar's firmware V3.60, from the most important
+to the least, up to release CE 1.5. Each line links to the full description. Release by release:
+[all changes](../CHANGELOG.md); not released yet: [coming next](upcoming.md).
+
+## Battery care (Pylontech)
+
+### Soft charge: a gentle top of the charge
+
+Sofar's firmware charges at the full current the battery allows right up to the end: at 3.52 V a
+stack was still taking 48 A, and the last 30 mV to a cell's limit go in under a minute. Soft charge
+watches the highest cell and lowers the current in steps (20, 10, 5 A, then about 0.3 A), so the
+battery's balancer can bring the other cells up. Then the battery rests until its SOC has dropped
+5 points. On by default (CE 1.5).
+
+| Soft charge at work | Pylontech Details, Soft charge |
+|---|---|
+| ![Home screen: Soft charge has lowered the current to 10 A](img/protections/home_soft_charge.png) | ![Pylontech Details, page 4](img/protections/details_soft_charge.png) |
+
+[How it works, with a real night on 7 modules](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell)
+
+### Cell Volt protections: stops by the highest and the lowest cell
+
+Sofar's firmware never looks at the cell voltages the battery sends. The Community Edition stops
+charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, also in backup
+(EPS) operation, and the home screen says why. On by default (from CE 1.1 as an option, on since
+CE 1.5).
+
+| Charging stopped by a high cell | Discharging stopped by a low cell |
+|---|---|
+| ![Home screen: Standby (high cell)](img/protections/home_high_cell.png) | ![Home screen: Disch. (low cell)](img/protections/home_low_cell.png) |
+
+[In plain words](pylontech-battery-protections.md) · [in detail](pylontech-battery-protections-details.md)
+
+### More for the battery
+
+- **A silent battery gets 0 A**, not the full configured current (Sofar's firmware offers 65 A to a
+  battery that asked for 10 A the moment it stops answering). CE 1.1,
+  [details](whats-new-1.1.md#fixed).
+- **A low cell stops backup (EPS) operation**, where Sofar's firmware discharges on. CE 1.5,
+  [details](whats-new-1.5.md#a-low-cell-now-stops-backup-eps-operation).
+- **Cell voltages from newer Pylontech batteries** (US5000 and others send them only to an inverter
+  that identifies itself). CE 1.3, [details](whats-new-1.3.md#cell-voltages-from-newer-pylontech-batteries).
+- **Battery type Pylontech no longer switches itself to General Lithium** for a moment. CE 1.3,
+  [details](whats-new-1.3.md#battery-type-stays-pylontech).
+- **No short force charge after a restart** while the battery has not reported yet. CE 1.5,
+  [details](whats-new-1.5.md#smaller-changes).
+
+## Fixes of Sofar's firmware
+
+- **Dark, shifted screen** on inverters with the older (v1) display: almost black, readable only
+  from an angle, the picture moved to the right. Sofar's 3.x firmware reads the panel type too
+  early. CE 1.0, [what was wrong](two-bugs-in-depth.md#the-dark-shifted-picture).
+- **RS485 (Modbus) going silent until a restart**, a few times a year: sofar2mqtt and other
+  controllers lose the inverter until it is switched off and on. Two causes fixed, and a guard
+  frees the bus if it ever happens again. CE 1.4,
+  [what was wrong](two-bugs-in-depth.md#rs485-silent-until-a-restart).
+- **RS485 silent after an update from Sofar 3.40 or older** (a setting read from the wrong place).
+  CE 1.2, [details](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older).
+- **Timing mode: the charge start jumped to minute 55** after every firmware update. CE 1.1,
+  [details](whats-new-1.1.md#fixed).
+- **The "today" energy figures dropped** after the daily restart, Reboot Device or an update. CE 1.4
+  and 1.5, [details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).
+- **Two Modbus frames could stop RS485**, and reading a log file over RS485 emptied it. CE 1.1,
+  [details](whats-new-1.1.md#fixed).
+- **A cut-off update file hung the update.** CE 1.1, [details](whats-new-1.1.md#fixed).
+- **SD card files with a wrong time stamp.** CE 1.5, [details](whats-new-1.5.md#smaller-changes).
+
+## The inverter says why
+
+![Home screen: Standby with its reason](img/upcoming/standby_reason.png)
+
+- **The reason for a standby** on the home screen: battery silent, start-up, a cell protection, a
+  Timing window that is off, and more. CE 1.2, [details](whats-new-1.2.md#why-it-is-in-standby).
+- **Pylontech Details**: lowest and highest cell, temperatures, limits, alarms and Soft charge,
+  on the inverter's own screen. CE 1.1, [details](whats-new-1.1.md#pylontech-details).
+- **RS485 registers of the Community Edition**: cell voltages, protection state, Soft charge,
+  uptime, version, in one read. CE 1.4 and 1.5,
+  [details](rs485-modbus.md#community-edition-registers).
+- **Passive-mode commands say why they are refused** (a cell protection, Pause). CE 1.4,
+  [details](whats-new-1.4.md#rs485-cell-protections-and-pause-in-the-reply-to-passive-mode-commands).
+
+## Everyday use
+
+- **Timing Mode: a new menu**, with windows you can switch off. CE 1.4,
+  [details](whats-new-1.4.md#timing-mode-a-new-menu-windows-you-can-switch-off).
+- **Pause Battery Current**: 0 A in both directions, before you switch a breaker. CE 1.1,
+  [details](whats-new-1.1.md#pause-battery-current).
+- **Updates**: one package for every inverter, from Sofar 2.x or 3.x; between Community Editions
+  the DSP update can be skipped. CE 1.1, [details](whats-new-1.1.md#software-update).
+- **Easy Password Entry**: the inverter remembers the password. CE 1.1,
+  [details](whats-new-1.1.md#easy-password-entry).
+- **Reboot Device** from the menu. CE 1.1, [details](whats-new-1.1.md#reboot-device).
+- **SD Card Event Log**: events and state changes on the card, one file per day. CE 1.1,
+  [details](whats-new-1.1.md#sd-card-event-log).
+- **Smaller things**: lists wrap around, Clear Events asks first, Work Mode Set is the second line
+  of Enter Setting, every message closes with OK or Back. CE 1.1 and 1.5,
+  [details](whats-new-1.5.md#smaller-changes).
+- **Build Information**: version, DSP versions, which screen the inverter has. CE 1.1 and 1.4,
+  [details](whats-new-1.1.md#build-information).
+
+## Try it on a PC
+
+The releases page has an emulator with the firmware in it: the front panel with a simulated power
+stage and battery, to walk through the menus before you install anything.
+[README](../README.md#try-it-without-an-inverter).

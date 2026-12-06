@@ -32,7 +32,7 @@ original are fixed, and it can do things the original cannot.
   - RS485 that goes silent requiring reboot (sofar2mqtt will be more reliable;
     [what was wrong](docs/two-bugs-in-depth.md#rs485-silent-until-a-restart)).
   - Silent battery that was offered the unsafe/full current.
-  - And more...
+  - [And more: everything the Community Edition improves](docs/improvements.md).
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
   for.
 - **Everyday comfort.** Remembered password, reboot from the menu, pause charge/discharge, an optional event log on
@@ -74,6 +74,7 @@ That zip is not for the SD card.
 
 | | |
 |---|---|
+| [docs/improvements.md](docs/improvements.md) | Everything the Community Edition improves over Sofar's firmware, most important first, with links |
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
 | [CHANGELOG.md](CHANGELOG.md) | All changes from Sofar's V3.60, release by release |
 | [docs/pylontech-charging.md](docs/pylontech-charging.md) | How a Pylontech battery is charged: Sofar's firmware, the Community Edition's Soft charge, and a comparison with Victron |
