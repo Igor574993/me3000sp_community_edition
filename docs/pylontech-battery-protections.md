@@ -71,8 +71,17 @@ minutes, and the charge ended at 100 % without any alarm.
 
 ![Cell voltages and battery current during the last 10 % of the charge](img/soft-charge/overnight-7-modules.svg)
 
-Without Soft charge the only brake is the battery's own limit, which at that moment still allowed
-35 A, nearly twice as much. [The whole night, with the log](pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules).
+> [!WARNING]
+> **Without Soft charge this is a risky moment.** When the highest cell reached 3.52 V the stack was
+> still taking 48 A, and the Pylontech BMS still allowed it: 70 A up to that second, then 35 A.
+> Sofar's firmware follows the BMS and nothing else, so it would have kept charging at 35 A. A full
+> cell rises fast at that point: on the same stack a night earlier, 49 A lifted the highest cell by
+> 85 mV in 75 seconds. At that pace the 30 mV left to the 3.55 V limit are gone in under a minute.
+>
+> Soft charge takes the current down before that happens, and keeps it low long enough for the
+> balancer in each module to bring the other cells up.
+
+[The whole night, with the log](pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules).
 
 ## Settings
 
