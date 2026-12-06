@@ -21,7 +21,7 @@ publish   creates the GitHub release "test-v<version>-<NAME>" on the commit that
           commit of the build may then be a local one; the tag is put on origin/main as it is, and
           the release text says that the source is not published yet.
 cleanup   deletes every GitHub release whose tag starts with "test-", and the tag. Part of every full
-          release (docs/releasing.md, step 6).
+          release (docs/releasing.md, step 8).
 
 NAME: lower-case letters, digits and "-" (for example can305). The GitHub token is taken from
 git's credential helper (git credential fill) and never printed. Standard library only.

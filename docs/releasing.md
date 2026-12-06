@@ -6,9 +6,19 @@
    becomes `docs/whats-new-<version>.md`, and a new, empty `docs/upcoming.md` is started.
    Update the links under "What is new" on the front page; a link to `docs/upcoming.md` comes
    back when there is something to show.
-3. **Commit** all of it. The package must belong to a commit, so the next step refuses
+3. **Improvements**: every non-trivial improvement and fix of the release goes into
+   `docs/improvements.md`, in its place by importance to the user (the most important at the top,
+   not the newest), with a link to its full description. Update "up to release CE <version>" in its
+   first lines.
+4. **Docs pass**: read **all** documents in the repository once (README.md, SAFETY.md, CHANGELOG.md,
+   everything in `docs/` and `firmware/docs/`, the READMEs of `firmware/gcc/`, `emulator/` and
+   `reference/`, the README.txt of the packages) and fix statements that are out of date or
+   contradict each other: version numbers, defaults, "from CE x.y", sizes and addresses, screen
+   texts and screenshots, links. The decompilation history (`docs/initial_decompilation/`)
+   describes its own time and stays as it is.
+5. **Commit** all of it. The package must belong to a commit, so the next step refuses
    uncommitted changes.
-4. **Prepare the packages**, in about six minutes:
+6. **Prepare the packages**, in about six minutes:
    ```
    prepare_release.cmd        or        ./prepare_release.sh
    ```
@@ -34,11 +44,11 @@
 
    There is one firmware package for every inverter: see "The package" in
    [flashing-details.md](flashing-details.md#the-package).
-5. **What the script does not do**: `equivimg` (long, see [verification.md](verification.md)), the
+7. **What the script does not do**: `equivimg` (long, see [verification.md](verification.md)), the
    emulated screens looked at by a person, and a real inverter. Update the numbers in
    `docs/developers.md` ("Status"), `docs/verification.md` and `firmware/gcc/EQUIVIMG_STATUS.md` if
    they changed.
-6. **Tag and publish** the files of `release/UPLOAD_v<version>/` (with the GitHub command line tool,
+8. **Tag and publish** the files of `release/UPLOAD_v<version>/` (with the GitHub command line tool,
    or on the releases page of the repository), without building again:
    ```
    git tag v<version>
@@ -55,7 +65,7 @@
    of the build workflow on GitHub.
    Then **delete the test builds**: `python firmware/tools/testrelease.py cleanup` (see below). The
    release replaces them.
-7. **Keep the published files**: rename `release/UPLOAD_v<version>` to `release/PUBLISHED_v<version>`.
+9. **Keep the published files**: rename `release/UPLOAD_v<version>` to `release/PUBLISHED_v<version>`.
    The next release is compared with them.
 
 ## Test builds
@@ -72,7 +82,7 @@ python firmware/tools/testrelease.py publish <name> --source-local
                                                            the same, for a change whose source waits for
                                                            the confirmation (the commit stays local)
 python firmware/tools/testrelease.py list
-python firmware/tools/testrelease.py cleanup               at every full release (step 6)
+python firmware/tools/testrelease.py cleanup               at every full release (step 8)
 ```
 
 The zips are named `ME3000SP_CE_v<version>-test-<name>.zip` and their README.txt begins with a
