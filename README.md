@@ -13,8 +13,8 @@ original are fixed, and it can do things the original cannot.
 > it in a real deployment. **Read [SAFETY.md](SAFETY.md) before you install it.**
 >
 > **No responsibility is taken in any form.** It is provided as it is, without any warranty. The
-> authors are not liable for any damage, injury, fire, loss or other consequence of using it,
-> whatever the cause.
+> authors are not liable for any damage, injury, fire, a bricked inverter, loss or other
+> consequence of using it, whatever the cause.
 
 | A high cell has stopped the charge | Cell voltages of the battery |
 |---|---|

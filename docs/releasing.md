@@ -45,8 +45,12 @@
    git push origin main v<version>
    gh release create v<version> release/UPLOAD_v<version>/*.zip --title "ME3000SP Community Edition CE <version> (based on Sofar V3.60)" --notes-file <notes>
    ```
-   Start the release notes with the safety warning and the link to `SAFETY.md` (as in the earlier
-   releases) and the line "CE version numbers are not Sofar version numbers: CE <version> is built
+   Start the release notes with this safety warning:
+   ```
+   > [!CAUTION]
+   > **For research, evaluation and education only. Read [SAFETY.md](https://github.com/Igor574993/me3000sp_community_edition/blob/main/SAFETY.md) before you install it.** Changing the firmware of a power inverter is dangerous: it can lead to failure and possibly fire, it can brick the inverter, and it may break local rules. Do not use it in a real deployment, and never on an inverter in a place where people live. No warranty, no liability.
+   ```
+   and the line "CE version numbers are not Sofar version numbers: CE <version> is built
    from Sofar's V3.60 and installs over any Sofar 2.x or 3.x", then say what is new and whether the image has run on hardware. Look at the result
    of the build workflow on GitHub.
    Then **delete the test builds**: `python firmware/tools/testrelease.py cleanup` (see below). The

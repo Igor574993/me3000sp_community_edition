@@ -57,8 +57,9 @@ Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at y
 may void the warranty.
 
 For research, evaluation and education only. Modifying the firmware of a power inverter is
-dangerous: it can lead to failure and possibly fire, and may break local rules. Do not use it in a
-real deployment, and never on an inverter in a place where people live. No warranty, no liability.
+dangerous: it can lead to failure and possibly fire, it can brick the inverter, and it may break
+local rules. Do not use it in a real deployment, and never on an inverter in a place where people
+live. No warranty, no liability.
 
 READ FIRST: SAFETY.txt in this package
             (https://github.com/Igor574993/me3000sp_community_edition/blob/main/SAFETY.md)

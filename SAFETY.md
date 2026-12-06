@@ -22,6 +22,7 @@
   battery that is charged or discharged outside its limits can be damaged, and a damaged cell can
   overheat. The battery's own protection (its BMS) is the last line of defence, and it is not
   meant to be relied on every day.
+- **It can brick the inverter** ([recovery](docs/flashing-details.md#recovery-without-the-application)).
 - **It may break local rules.** Grid-connected inverters are certified with the firmware of their
   maker. An inverter with other firmware may no longer meet the grid code, the electrical
   regulations or the conditions of your insurance where you live, and it may void the warranty.
@@ -49,6 +50,6 @@ a recommendation for yours.
 
 The software is provided as it is, without any warranty of any kind, express or implied. If you
 install it, in particular if you ignore the warnings on this page, you alone carry the risk. The
-authors and contributors are not liable for any damage, injury, fire, loss of data, loss of
+authors and contributors are not liable for any damage, injury, fire, a bricked inverter, loss of data, loss of
 income, or any other consequence, whatever the cause and whatever the legal ground. See also
 [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
