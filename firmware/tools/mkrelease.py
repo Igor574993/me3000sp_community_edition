@@ -316,7 +316,7 @@ def packages(ver, work):
                    and reset & 1 and 0x18000 < reset < 0x18000 + len(arm), (len(arm), hex(sp), hex(reset))))
     sums = dict(reversed(l.split(None, 1)) for l in fw["SHA256SUMS.txt"].decode().splitlines())
     r.append(check("SHA256SUMS.txt fits the files", sums == {n: sha(fw[n]) for n in FW_FILES if n != "SHA256SUMS.txt"}))
-    r.append(check("README.txt names the version and is filled in", "v" + ver in fw["README.txt"].decode()
+    r.append(check("README.txt names the version and is filled in", "CE " + ver in fw["README.txt"].decode()
                    and not re.search(r"\{(ver|name)\}", fw["README.txt"].decode())))
     r.append(check("SAFETY.txt is SAFETY.md as text, in both ZIPs", fw.get("SAFETY.txt") == release.safety_text().encode()
                    and emu.get(top + "SAFETY.txt") == fw.get("SAFETY.txt") and b"garage" in fw.get("SAFETY.txt", b"")))

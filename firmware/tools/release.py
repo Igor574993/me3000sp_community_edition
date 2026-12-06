@@ -45,7 +45,11 @@ ORIG_SIZE = 354508
 DSP_SHA256 = {"DSPM.bin": "d36281618bda6ce07fd3f2451e679fceee29f82934b5a0adaab0231604f9c6c1",
               "DSPS.bin": "94c4ab9483944cc9e7ac16c9a78369ef6669397bd8f0382505537fcae3c75321"}
 
-HEAD = """ME3000SP Community Edition v{ver} - firmware for the Sofar ME3000SP control board (ARM / LPC1768)
+HEAD = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.60) - firmware for the Sofar ME3000SP
+control board (ARM / LPC1768)
+
+CE version numbers are the Community Edition's own, not Sofar version numbers: CE {ver} is
+built from Sofar's V3.60 and installs over any Sofar 2.x or 3.x.
 
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
 may void the warranty.
@@ -79,7 +83,8 @@ Install
      - A Community Edition 1.1 or later may say that no DSP update is needed: leave "Skip DSP
        update" selected and press OK.
   3. Do not switch off. Without "skip" it takes several minutes.
-  4. After the restart the boot screen shows "{name}" and "v{ver} <build date>".
+  4. After the restart the boot screen shows "{name}", "based on Sofar V3.60" and
+     "CE {ver}  <build date>" (up to CE 1.5: "v<version> <build date>").
 
 If something goes wrong
   - A DSP reports a failure, or the home screen shows "Communicate Fail": start the same update
@@ -93,7 +98,7 @@ Go back
 """
 
 
-EMU_README = """ME3000SP Community Edition v{ver} - emulator
+EMU_README = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.60) - emulator
 
 Runs the Community Edition firmware on a PC, without an inverter: the front panel (display,
 the four keys, the three LEDs), with a simulated power stage and a simulated Pylontech battery.

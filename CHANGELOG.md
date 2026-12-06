@@ -5,6 +5,14 @@
 Described in [docs/upcoming.md](docs/upcoming.md).
 
 ### Changed
+- **"CE" in front of the version, and the Sofar version it is built from.** The numbers 1.1 .. 1.5
+  were taken for Sofar version numbers. The boot screen now shows "based on Sofar V3.60" under the
+  edition name and the version as "CE 1.6  <build date>" (was "v1.5 <build date>"); *Build
+  Information* shows "Version CE 1.6". The package's README.txt, the emulator's README.txt, the
+  release title (docs/releasing.md), README.md and docs/flashing.md say that CE numbers are not
+  Sofar numbers. The marker at the end of the image and the version register `0x1273` are
+  unchanged. `gcc/port/ce_banner.c`, `gcc/port/ce_menu.c` (CE_BuildInfo), `tools/release.py`,
+  `tools/mkrelease.py`.
 - **Home screen: no arrows on the battery line when nothing flows.** When less than 1 A flows (by
   the DSPs) and the inverter is in Standby (or a check or a fault), or a cell protection, Pause
   Battery Current or the rest of Soft charge holds the battery, the line between the battery and

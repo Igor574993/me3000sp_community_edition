@@ -9,6 +9,10 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | go **back to Sofar's firmware** | [Going back](#going-back-to-sofars-firmware) |
 | solve a problem | [Troubleshooting](#troubleshooting) |
 
+> **CE numbers are not Sofar numbers.** The Community Edition counts its own releases: CE 1.1,
+> 1.2 … 1.5. Every one of them is built from Sofar's V3.60 and installs over any Sofar firmware,
+> 2.x or 3.x. CE 1.5 is Sofar's 3.60 with fixes and additions, so it is newer than Sofar 3.20, not older.
+
 > **You can always go back.** Returning from the Community Edition to Sofar's official firmware
 > works the same way as installing it, and has been tested on a real inverter.
 
@@ -31,7 +35,7 @@ On the inverter, press **Back** for the main menu and choose **3. System Informa
 - **Sofar 3.60:** the first page shows no software version. (*Safety Cert. Version* is
   something else.) Press **Down** to page 2, "Service Code: Press Enter to view!", press **OK**
   and enter the password **0715**.
-- **Community Edition:** the boot screen shows it. From 1.1 on, *Community Extras → Build
+- **Community Edition:** the boot screen shows it ("CE 1.6" from CE 1.6 on, "v1.5" before). From 1.1 on, *Community Extras → Build
   Information* does too.
 
 | Sofar 2.90 | Sofar 3.60, page 2 | Sofar 3.60, after the password |

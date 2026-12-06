@@ -43,10 +43,11 @@
    ```
    git tag v<version>
    git push origin main v<version>
-   gh release create v<version> release/UPLOAD_v<version>/*.zip --title "ME3000SP Community Edition <version>" --notes-file <notes>
+   gh release create v<version> release/UPLOAD_v<version>/*.zip --title "ME3000SP Community Edition CE <version> (based on Sofar V3.60)" --notes-file <notes>
    ```
    Start the release notes with the safety warning and the link to `SAFETY.md` (as in the earlier
-   releases), then say what is new and whether the image has run on hardware. Look at the result
+   releases) and the line "CE version numbers are not Sofar version numbers: CE <version> is built
+   from Sofar's V3.60 and installs over any Sofar 2.x or 3.x", then say what is new and whether the image has run on hardware. Look at the result
    of the build workflow on GitHub.
 7. **Keep the published files**: rename `release/UPLOAD_v<version>` to `release/PUBLISHED_v<version>`.
    The next release is compared with them.

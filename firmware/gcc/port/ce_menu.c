@@ -4295,7 +4295,7 @@ static void CE_BuildInfo(void)
 	LCD_Clear();
 	LCD_DrawText(0, 0, "Build Information", 0);
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
-	CE_Line(2, line, CE_Str(CE_Str(line, "Version      "), ME3K_CE_VERSION));
+	CE_Line(2, line, CE_Str(CE_Str(line, "Version      CE "), ME3K_CE_VERSION));
 	CE_BuildDate(date);
 	CE_Line(3, line, CE_Str(CE_Str(line, "Built on     "), date));
 	CE_Line(4, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
