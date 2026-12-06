@@ -10,6 +10,7 @@ inverter, the [front page](../README.md) and the [step-by-step guide](flashing.m
 | run the firmware without hardware | [The emulator](#the-emulator) below, then [emulator/README.md](../emulator/README.md) |
 | understand how the source was recovered | [initial_decompilation/](initial_decompilation/README.md) (history up to CE 1.0, not needed for the ongoing work) |
 | change the source safely | [Changing the firmware](#changing-the-firmware) below, then [verification.md](verification.md) |
+| know what hardware is inside: processors, memory, what is connected to what | [hardware.md](hardware.md), with a diagram |
 | learn how the device works | [firmware/docs/](../firmware/docs/): architecture, menus, settings, EEPROM map, battery types, protocols |
 | know what Sofar's DSP firmware does with the controller's values | [firmware/docs/dsp.md](../firmware/docs/dsp.md): the refusal rules, alert bits, energy counters, link commands, parameter tables, and how to disassemble the DSP images yourself; grid limits per country code in [dsp_country_tables.md](../firmware/docs/dsp_country_tables.md) |
 | know how an update works inside, and how to recover a board | [flashing-details.md](flashing-details.md) |
