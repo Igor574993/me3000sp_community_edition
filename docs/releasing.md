@@ -49,8 +49,31 @@
    releases) and the line "CE version numbers are not Sofar version numbers: CE <version> is built
    from Sofar's V3.60 and installs over any Sofar 2.x or 3.x", then say what is new and whether the image has run on hardware. Look at the result
    of the build workflow on GitHub.
+   Then **delete the test builds**: `python firmware/tools/testrelease.py cleanup` (see below). The
+   release replaces them.
 7. **Keep the published files**: rename `release/UPLOAD_v<version>` to `release/PUBLISHED_v<version>`.
    The next release is compared with them.
+
+## Test builds
+
+A change that people should try before it is released goes out as a test build: a GitHub
+pre-release with the tag `test-v<version>-<name>`, linked from nothing in the repository, only
+from the issue or message that asks for testing.
+
+```
+python firmware/tools/releasetest.py <image> <groups>      the functional tests first
+python firmware/tools/testrelease.py build <name>          packages: release/TEST_v<version>-<name>_<date>/
+python firmware/tools/testrelease.py publish <name>        after commit and push: the pre-release
+python firmware/tools/testrelease.py publish <name> --source-local
+                                                           the same, for a change whose source waits for
+                                                           the confirmation (the commit stays local)
+python firmware/tools/testrelease.py list
+python firmware/tools/testrelease.py cleanup               at every full release (step 6)
+```
+
+The zips are named `ME3000SP_CE_v<version>-test-<name>.zip` and their README.txt begins with a
+"TEST BUILD - NOT A RELEASE" notice. A pre-release is never marked as the latest release, but the
+releases page does list it, marked "Pre-release".
 
 Notes:
 - `release/` is not in git; the two zips are attached to the GitHub release.

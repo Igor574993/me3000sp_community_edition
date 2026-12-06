@@ -4,6 +4,10 @@
 
 Described in [docs/upcoming.md](docs/upcoming.md).
 
+### Added
+- `firmware/tools/testrelease.py`: test builds as GitHub pre-releases (`test-v<version>-<name>`),
+  deleted at every full release (docs/releasing.md).
+
 ### Changed
 - **"CE" in front of the version, and the Sofar version it is built from.** The numbers 1.1 .. 1.5
   were taken for Sofar version numbers. The boot screen now shows "based on Sofar V3.60" under the
