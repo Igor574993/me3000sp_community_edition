@@ -1654,12 +1654,12 @@ def softcharge(image):
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
     check("Pylontech Details, page 4 of 4: what the page is about, the charge mode, the limit of Soft charge, the cells, the reduce voltage, minutes of balancing",
           found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"]
-          and rows.get(1, "") == "Soft charge: top balancing" and rows.get(2, "").split() == ["Charge", "mode", "Balancing"]
+          and rows.get(1, "").strip() == "Soft charge is ON" and rows.get(2, "").split() == ["Charge", "mode", "Balancing"]
           and rows.get(3, "").split() == ["Soft", "charge", "limit", "1.00", "A"]
           and rows.get(5, "").split() == ["Highest", "cell", "3.520", "V"]
           and rows.get(6, "").split() == ["Reduce", "current", "at", "3.520", "V"]
           and rows.get(8, "").split()[:1] + rows.get(8, "").split()[2:] == ["Balancing", "of", "120", "min"]
-          and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)   # every value ends at the right edge
+          and all(len(rows.get(r, "")) == 26 for r in range(2, 9)), rows)   # every value ends at the right edge
     power = m.battery.apply_power                                # the battery discharges 10 A (this test's battery only)
     m.battery.apply_power = lambda watts, dt: setattr(m.battery, "current", -10.0)
     rows = _rows(m, lambda: (_key(m, "down"), _key(m, "up"), run(m, 3)))
@@ -1684,12 +1684,12 @@ def softcharge(image):
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
     check("Pylontech Details, page 4 during the rest: \"Full, resting\", limit 0 A, both cells, what ended the charge, the SOC "
           "at which it is charged again; no reduce voltage",
-          found and rows.get(1, "") == "Soft charge: top balancing" and rows.get(2, "").split() == ["Charge", "mode", "Full,", "resting"]
+          found and rows.get(1, "").strip() == "Soft charge is ON" and rows.get(2, "").split() == ["Charge", "mode", "Full,", "resting"]
           and rows.get(3, "").split() == ["Soft", "charge", "limit", "0.00", "A"]
           and rows.get(5, "").split() == ["Highest", "cell", "3.541", "V"] and rows.get(6, "").split()[:2] == ["Lowest", "cell"]
           and rows.get(7, "").split() == ["Ended", "by", "one", "cell", "full"]
           and rows.get(8, "").split() == ["Recharge", "at", "SOC", str(ref - 5), "%"]
-          and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
+          and all(len(rows.get(r, "")) == 26 for r in range(2, 9)), rows)
     _key(m, "back", 4)
     run(m, 2)
     check("home screen: \"Standby (full)\" (the DSPs left Charge at 0 A), \"Recharge at SOC ..%\", the highest cell",
@@ -1886,6 +1886,22 @@ def softcharge(image):
     check("battery type not PYLON, with a cell 25 mV over the target on CAN: nothing happens; as PYLON the same cell ends in a rest",
           other == (0, 0, 50.0) and soft(m) == (0, 3, 0.0), (other, soft(m)))
 
+
+    # Pylontech Details, page 4 while the inverter does not charge (on an inverter: the minute of Waiting after a start;
+    # here: Standby by a Passive command): "Not charging", not the phase the next charge would continue with
+    m = soft_start(image, on, secs=20)
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    passive(m, 0x42, 0x100, 0x5555)                              # Passive: standby command
+    run(m, 15)
+    m.dsp.model.state = 0
+    run(m, 3)
+    st = m.mem.read16(m.syms.addr("g_invStatus"))
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
+    _key(m, "ok")
+    rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
+    check("Pylontech Details, page 4 while the inverter is not charging: \"Soft charge is ON\", \"Charge mode  Not charging\"",
+          found and st != 2 and rows.get(1, "").strip() == "Soft charge is ON"
+          and rows.get(2, "").split() == ["Charge", "mode", "Not", "charging"] and len(rows.get(2, "")) == 26, (st, rows))
 
 def softend(image):
     """somebody else ends the charge: the DSPs, the battery, the hard limit; in bulk, in the taper, in the hold"""

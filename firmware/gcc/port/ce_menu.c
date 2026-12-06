@@ -993,12 +993,14 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	case 3:
 		/* How the battery is charged right now (Soft charge, chapter further down), in words for
 		 * somebody who has not read the documents:
-		 *   Soft charge: top balancing    / Soft charge is OFF
+		 *   Soft charge is ON             / Soft charge is OFF
 		 *   Charge mode       Reducing    off, Full current (bulk), Reducing (taper), Balancing,
-		 *   Soft charge limit  10.00 A    Full, resting (rest); "Discharging" in place of the first
-		 *   Battery allows      35.0 A    three while the battery reports more than 0.5 A out: the
-		 *   Highest cell       3.512 V    phase is what the next charge continues with, not what
-		 *   Reduce current at  3.520 V    happens now. Limit "none": the battery's own applies.
+		 *   Soft charge limit  10.00 A    Full, resting (rest); in place of the first three
+		 *   Battery allows      35.0 A    "Discharging" while the battery reports more than 0.5 A
+		 *   Highest cell       3.512 V    out, else "Not charging" while the inverter is not in
+		 *   Reduce current at  3.520 V    Charge (Waiting after a start, Standby, a check): the
+		 *                                 phase is what the next charge continues with, not what
+		 *                                 happens now. Limit "none": the battery's own applies.
 		 *   Lowest cell        3.401 V
 		 *   Balancing    12 of 120 min    (the 120: SOFT_HOLD_MIN)
 		 * and during a rest, where the reduce voltage plays no part:
@@ -1012,9 +1014,10 @@ static void CE_Pyl_DrawPage(uint8_t page)
 			uint16_t lim = CE_Soft_Limit();
 			uint16_t top = CE_Soft_TopMinutes();
 			int out = ph != CE_SOFTPHASE_OFF && ph != CE_SOFTPHASE_REST && CE_Pyl_Get(PF_356, b) && S16(b, 2) <= -5;
+			int idle = ph != CE_SOFTPHASE_OFF && ph != CE_SOFTPHASE_REST && g_invStatus.state != INVSTATE_CHARGE;
 
-			CE_Line(1, line, CE_Str(line, ph == CE_SOFTPHASE_OFF ? "Soft charge is OFF" : "Soft charge: top balancing"));
-			CE_Row(2, "Charge mode", out ? "Discharging" : k_phase[ph], "");
+			CE_Line(1, line, CE_Str(line, ph == CE_SOFTPHASE_OFF ? "Soft charge is OFF" : "Soft charge is ON"));
+			CE_Row(2, "Charge mode", out ? "Discharging" : idle ? "Not charging" : k_phase[ph], "");
 			if (ph == CE_SOFTPHASE_OFF || lim == 0xFFFF)
 				CE_Row(3, "Soft charge limit", ph == CE_SOFTPHASE_OFF ? "--" : "none", "");
 			else

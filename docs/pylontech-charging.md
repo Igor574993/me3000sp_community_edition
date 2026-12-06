@@ -305,7 +305,7 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
 
   ```
   Pylontech Details   4 of 4        Pylontech Details   4 of 4
-  Soft charge: top balancing        Soft charge: top balancing
+  Soft charge is ON                 Soft charge is ON
   Charge mode       Reducing        Charge mode  Full, resting
   Soft charge limit  10.00 A        Soft charge limit   0.00 A
   Battery allows      35.0 A        Battery allows      40.0 A
@@ -323,8 +323,9 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
   | Balancing | Balancing; the last line counts its minutes, of the 120 it may last |
   | Full, resting | Rest; the last two lines say what ended the charge and at which SOC it is charged again |
   | Discharging | the battery gives more than 0.5 A, in any phase but the rest |
+  | Not charging | the inverter is not charging (Waiting after a start, Standby, a check), in any phase but the rest |
 
-  "Discharging" replaces the phase only on the screen: the phase is where the next charge goes
+  "Discharging" and "Not charging" replace the phase only on the screen: the phase is where the next charge goes
   on, so a short discharge (a cloud, a Timing window) does not send the current back to full near
   the top. Balancing still ends by its own rules: back to Bulk when the highest cell has been
   120 mV under *Reduce current at* for 5 minutes, or a rest after 2 hours.
