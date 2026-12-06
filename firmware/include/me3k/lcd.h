@@ -46,6 +46,7 @@ void LCD_IconPv(uint8_t x, uint8_t y);
 /* 8x7 icon, blank when on != 1. */
 void LCD_IconArrowLeft(uint8_t x, uint8_t y, uint8_t on);
 void LCD_IconArrowRight(uint8_t x, uint8_t y, uint8_t on);
+void LCD_Icon8x7(uint8_t x, uint8_t y, const uint8_t *g);   /* CE: added */
 void LCD_Put8Inv(uint8_t b);
 /* whole screen: rows alternate data bytes a and b (80 bytes = 240 pixels per row) */
 void LCD_Fill(uint8_t a, uint8_t b);

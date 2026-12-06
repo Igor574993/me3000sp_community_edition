@@ -25,7 +25,11 @@ void Home_Draw(void)
 	if (g_menuSel == 0) {
 		Info_DrawLevelIcon();
 		if (g_stateFlags.b2.blink) {
-			if (g_invStatus.battI >= 0) {
+			/* CE_MODIFIED: a still "--||--" in place of the battery arrows while the Community
+			 * Edition holds the battery and no current flows (original: the charge arrows at 0 A;
+			 * gcc/port/ce_menu.c) */
+			if (CE_Home_BattHeld()) {
+			} else if (g_invStatus.battI >= 0) {
 				LCD_IconArrowLeft(0x0E, 0x6B, 1);
 				LCD_IconArrowLeft(0x19, 0x6B, 0);
 			} else {
@@ -45,7 +49,8 @@ void Home_Draw(void)
 			LCD_IconArrowRight(0x42, 0x6B, 1);
 			g_stateFlags.b2.blink = 0;
 		} else {
-			if (g_invStatus.battI >= 0) {
+			if (CE_Home_BattHeld()) {     /* CE_MODIFIED: see above */
+			} else if (g_invStatus.battI >= 0) {
 				LCD_IconArrowLeft(0x0E, 0x6B, 0);
 				LCD_IconArrowLeft(0x19, 0x6B, 1);
 			} else {

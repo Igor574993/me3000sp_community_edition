@@ -450,6 +450,19 @@ void LCD_IconArrowRight(uint8_t x, uint8_t y, uint8_t on)
 	}
 }
 
+/* CE_MODIFIED: an 8x7 icon from a table, like the two arrows above (added for the battery line of
+ * the home screen, gcc/port/ce_menu.c CE_Home_BattHeld) */
+void LCD_Icon8x7(uint8_t x, uint8_t y, const uint8_t *g)
+{
+	uint8_t i;
+
+	for (i = 0; i < 7; i++) {
+		LCD_WINDOW(x, 0x4F, y, 0x9F);
+		LCD_Put8(g[i]);
+		y++;
+	}
+}
+
 void LCD_Put8Inv(uint8_t b)
 {
 	LCD_Put3(~(b >> 5) & 7);

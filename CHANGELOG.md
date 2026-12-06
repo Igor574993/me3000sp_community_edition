@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Described in [docs/upcoming.md](docs/upcoming.md).
+
+### Changed
+- **Home screen: a held battery shows "--||--" in place of the arrows.** While a cell protection,
+  Pause Battery Current or the rest of Soft charge holds the battery and no current flows (under
+  1 A by the DSPs), the line between the battery and the inverter shows two still bars. Sofar's
+  firmware draws the blinking charge arrows whenever the current is not negative, also at 0 A.
+  `CE_Home_BattHeld` in `gcc/port/ce_menu.c`, called from `Home_Draw`; `LCD_Icon8x7` added in
+  `src/app/lcd.c`. 284 bytes of flash. Two checks in the release test group `cells`.
+
 ## 1.5 (2026-12-06)
 
 Described in [docs/whats-new-1.5.md](docs/whats-new-1.5.md). Soft charge has run on two inverters

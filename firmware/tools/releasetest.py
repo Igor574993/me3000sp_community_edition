@@ -404,6 +404,13 @@ def state_text(m):
     return bytes(m.mem.read8(a + i) for i in range(20)).split(b"\0")[0].decode("ascii", "replace").rstrip()
 
 
+def held_bars(m):
+    """the home screen shows "--||--" between the battery and the inverter (CE_Home_BattHeld): the two
+    bars stand at text column 0x14 (pixels 60..68), from row 0x6B"""
+    px = m.lcd.pixels(m.mem.read8(m.syms.addr("g_lcdColOffset")))
+    return all(px[0x6B + i][61] and px[0x6B + i][65] and not px[0x6B + i][63] for i in (0, 1, 5, 6))
+
+
 def cell_text(m):
     """the cell voltage drawn next to the battery: "H3.60V" / "L3.10V" ("" = none)"""
     a = m.syms.addr("s_cellText")
@@ -532,6 +539,7 @@ def cells(image):
     # the DSPs refuse to charge at a limit of 0 A and leave Charge for Standby (as the real ones do)
     check("... the home screen says \"Standby (high cell)\", next to the battery the highest cell",
           state_text(m) == "Standby (high cell)" and cell_text(m) == "H3.60V", (state_text(m), cell_text(m)))
+    check("... and \"--||--\" in place of the battery arrows (no current flows)", held_bars(m))
     c.command(rc.CMD_CHARGE, 1000)
     client(3)
     res = c.last_cmd[2] if c.last_cmd else None
@@ -544,6 +552,7 @@ def cells(image):
     check("the cell recovers: the inverter charges again by itself, without a new command",
           batt_w() == 1000 and c.failed == 0, (batt_w(), c.failed, c.last_error))
     check("... and the home screen shows the plain state again", state_text(m) == "", state_text(m))
+    check("... and the battery arrows, without the bars", not held_bars(m))
     alive(m, "RS485 client and cell protection")
 
 

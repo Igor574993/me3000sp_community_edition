@@ -1165,6 +1165,31 @@ void CE_Home_DrawCell(void)
 	CE_Home_DrawProt();
 }
 
+/* Hook in Home_Draw (power flow page): while a cell protection, Pause Battery Current or the rest
+ * of Soft charge holds the battery and no current flows (under 1 A by the DSPs, whose reading is
+ * about 0.5 A off near zero), the two blinking arrows between the battery and the inverter become
+ * a still "--||--". The original shows the charge arrows whenever the current is not negative,
+ * also at 0 A. Returns 1 when it has drawn. */
+int CE_Home_BattHeld(void)
+{
+	static const uint8_t line[7] = { 0, 0, 0, 0xFF, 0, 0, 0 };
+	static const uint8_t bars[7] = { 0x66, 0x66, 0x66, 0xE7, 0x66, 0x66, 0x66 };
+	static uint8_t shown;
+	int16_t a = g_invStatus.battI;
+
+	if (!CE_AnyBlock() || a >= 100 || a <= -100) {
+		if (shown)                           /* the bars stood on the line between the arrows */
+			LCD_Icon8x7(0x14, 0x6B, line);
+		shown = 0;
+		return 0;
+	}
+	LCD_Icon8x7(0x0E, 0x6B, line);
+	LCD_Icon8x7(0x19, 0x6B, line);
+	LCD_Icon8x7(0x14, 0x6B, bars);           /* in the middle of the line */
+	shown = 1;
+	return 1;
+}
+
 static void CE_Pyl_Draw(void)
 {
 	CE_Pyl_DrawPage(g_menuSel);
