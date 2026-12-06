@@ -114,4 +114,9 @@ extern uint8_t OSPrioCur;   /* 0x2007C398 */
 /* gcc/port/ce_menu.c: only for the text on the home screen */
 extern uint8_t g_ceEnergyRan;   /* defined in gcc/port/ce_menu.c */
 
+/* gcc/port/ce_menu.c, Community Extras -> Wi-Fi Module: Task10 hook (1 = the turn is taken, UART0
+ * is not read as Modbus), and a Modbus request of the module answered (Uart0_RxFrame) */
+int CE_Wifi_Task10(void);
+void CE_Wifi_PollSeen(void);
+
 #endif

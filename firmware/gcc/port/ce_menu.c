@@ -4839,6 +4839,443 @@ static int CE_Can_Writing(void)
 }
 #endif /* CE_CAN_MONITOR */
 
+/* ---- Wi-Fi Module (Community Extras) ----
+ * What the built-in Wi-Fi module says about itself: its connection, router, IP address, mode, own
+ * access point, versions; its passwords behind the installer password. See docs/wifi-interface.md.
+ *
+ * The module is a Hi-Flying style serial-to-Wi-Fi module on UART0 that takes AT commands in its
+ * command mode. A read: "+++", "a" (command mode; if no "a" comes the module may already be in
+ * command mode, then "AT+" must be answered), the read-only queries of k_wfCmd, and always
+ * "AT+ENTM" at the end, which puts the module back into its normal (pass-through) mode, also when
+ * it was found in command mode. Nothing is written to the module.
+ * The read runs in Task10 (CE_Wifi_Task10, every 160 ms), which then does not read UART0 as
+ * Modbus; about 4 s. It runs to its end also when the screen closes meanwhile. The screen is
+ * drawn by the refresh (Task08). Nothing goes to the SD card. */
+#define WF_VAL      33                       /* a value, with its 0 */
+#define WF_KEY      81                       /* a password field ("WPA2PSK,AES," and 63 characters), with its 0 */
+#define WF_RX       112
+#define WF_POLLS    12                       /* polls of 160 ms to wait for an answer: an answer that came
+											  * later would be taken for the next one */
+#define WF_REST     0x80                     /* CE_Wifi_Part: the rest of the value, commas included */
+
+enum { WF_WSLK, WF_WANN, WF_WMODE, WF_WAP, WF_MID, WF_VER, WF_WAKEY, WF_WSKEY, WF_WEBU, WF_N };
+static const char *const k_wfCmd[WF_N] = {
+	"WSLK", "WANN", "WMODE", "WAP", "MID", "VER", "WAKEY", "WSKEY", "WEBU" };
+
+enum { WFS_IDLE, WFS_PLUS, WFS_A, WFS_PROBE, WFS_QUERY, WFS_ENTM };
+enum { WFR_NONE, WFR_OK, WFR_NOANSWER };
+
+static char s_wfVal[WF_WAKEY][WF_VAL];
+static char s_wfKey[WF_N - WF_WAKEY][WF_KEY];
+static char s_wfRx[WF_RX + 1];
+static uint8_t s_wfRxLen, s_wfStep, s_wfQ, s_wfSent, s_wfWait, s_wfResult, s_wfWasCmd, s_wfRetry, s_wfFail;
+static volatile uint8_t s_wfReq;
+static uint32_t s_wfLastPoll, s_wfPolls, s_wfDoneAt;
+
+static void CE_Wifi_Draw(void);
+
+/* Uart0_RxFrame: a Modbus request of the module was answered */
+void CE_Wifi_PollSeen(void)
+{
+	s_wfLastPoll = OSTime;
+	s_wfPolls++;
+}
+
+/* "AT+" s CR LF, or s alone */
+static void CE_Wifi_Send(const char *s, uint8_t at)
+{
+	const char *q;
+
+	for (q = at ? "AT+" : ""; *q; q++)
+		Uart0_PutByte((uint8_t)*q);
+	for (; *s; s++)
+		Uart0_PutByte((uint8_t)*s);
+	for (q = at ? "\r\n" : ""; *q; q++)
+		Uart0_PutByte((uint8_t)*q);
+}
+
+static void CE_Wifi_RxClear(void)
+{
+	uint8_t c;
+
+	while (Uart0_GetByte(&c) == 0)
+		;
+	s_wfRxLen = 0;
+	s_wfRx[0] = 0;
+	s_wfWait = 0;
+}
+
+static void CE_Wifi_RxRead(void)
+{
+	uint8_t c;
+
+	while (Uart0_GetByte(&c) == 0)
+		if (s_wfRxLen < WF_RX)
+			s_wfRx[s_wfRxLen++] = (char)(c ? c : '.');
+	s_wfRx[s_wfRxLen] = 0;
+}
+
+static const char *CE_Wifi_Find(const char *s, const char *what)
+{
+	const char *a, *b;
+
+	for (; *s; s++)
+	{
+		for (a = s, b = what; *b && *a == *b; a++, b++)
+			;
+		if (!*b)
+			return s;
+	}
+	return 0;
+}
+
+/* the answer so far: 0 = not complete, 1 = "+ok...", 2 = "+ERR..." (both ended by an empty line) */
+static uint8_t CE_Wifi_Answer(void)
+{
+	const char *p = CE_Wifi_Find(s_wfRx, "+ok");
+	uint8_t r = 1;
+
+	if (!p)
+	{
+		p = CE_Wifi_Find(s_wfRx, "+ERR");
+		r = 2;
+	}
+	if (!p || !CE_Wifi_Find(p, "\r\n\r\n"))
+		return 0;
+	return r;
+}
+
+/* the value of "+ok=value", "ERR" for an error, "" for no answer */
+static void CE_Wifi_Store(uint8_t q)
+{
+	char *dst = q < WF_WAKEY ? s_wfVal[q] : s_wfKey[q - WF_WAKEY];
+	uint8_t max = q < WF_WAKEY ? WF_VAL - 1 : WF_KEY - 1;
+	const char *p = CE_Wifi_Find(s_wfRx, "+ok=");
+	uint8_t n = 0;
+
+	if (p)
+		for (p += 4; *p && *p != '\r' && *p != '\n' && n < max; p++)
+		{
+			if (*p == '(' && q == WF_WSLK)   /* "name(MAC)": the name */
+				break;
+			dst[n++] = *p;
+		}
+	else if (CE_Wifi_Find(s_wfRx, "+ERR"))
+	{
+		dst[n++] = 'E';
+		dst[n++] = 'R';
+		dst[n++] = 'R';
+	}
+	dst[n] = 0;
+}
+
+/* Task10, every 160 ms, before it reads UART0 as Modbus: 1 = this turn belongs to the read */
+int CE_Wifi_Task10(void)
+{
+	uint8_t i, a;
+
+	if (s_wfStep == WFS_IDLE)
+	{
+		if (!s_wfReq)
+			return 0;
+		s_wfStep = WFS_PLUS;                 /* first: the screen never sees "not busy" in between */
+		s_wfReq = 0;
+		for (i = 0; i < WF_WAKEY; i++)
+			s_wfVal[i][0] = 0;
+		for (i = 0; i < WF_N - WF_WAKEY; i++)
+			s_wfKey[i][0] = 0;
+		s_wfWasCmd = s_wfRetry = s_wfFail = 0;
+		CE_Wifi_RxClear();
+		CE_Wifi_Send("+++", 0);
+		return 1;
+	}
+	CE_Wifi_RxRead();
+	s_wfWait++;
+	switch (s_wfStep)
+	{
+	case WFS_PLUS:                           /* "+++" sent: "a" comes back in pass-through mode */
+		/* the last byte: a Modbus request of the module may hold this byte too */
+		if (s_wfRxLen && s_wfRx[s_wfRxLen - 1] == 'a')
+		{
+			CE_Wifi_RxClear();
+			CE_Wifi_Send("a", 0);
+			s_wfStep = WFS_A;
+		}
+		else if (s_wfWait > WF_POLLS)
+		{
+			CE_Wifi_RxClear();               /* perhaps in command mode already */
+			CE_Wifi_Send("", 1);
+			s_wfStep = WFS_PROBE;
+		}
+		break;
+	case WFS_A:
+	case WFS_PROBE:
+		a = CE_Wifi_Answer();
+		if (a || CE_Wifi_Find(s_wfRx, "+ok"))
+		{
+			s_wfWasCmd = s_wfStep == WFS_PROBE;
+			s_wfQ = 0;
+			s_wfSent = 0;
+			s_wfStep = WFS_QUERY;
+		}
+		else if (s_wfWait > WF_POLLS && s_wfStep == WFS_A)
+		{
+			/* "a" came, "+ok" not: the module may be in command mode now. Send it back. */
+			s_wfFail = 1;
+			CE_Wifi_RxClear();
+			CE_Wifi_Send("ENTM", 1);
+			s_wfStep = WFS_ENTM;
+		}
+		else if (s_wfWait > WF_POLLS)
+		{
+			s_wfResult = WFR_NOANSWER;       /* "AT+" unanswered: not in command mode */
+			s_wfStep = WFS_IDLE;
+		}
+		break;
+	case WFS_QUERY:
+		if (!s_wfSent)
+		{
+			CE_Wifi_RxClear();
+			CE_Wifi_Send(k_wfCmd[s_wfQ], 1);
+			s_wfSent = 1;
+			break;
+		}
+		if (!CE_Wifi_Answer() && s_wfWait <= WF_POLLS)
+			break;
+		CE_Wifi_Store(s_wfQ);
+		s_wfSent = 0;
+		if (++s_wfQ == WF_N)
+		{
+			CE_Wifi_RxClear();
+			CE_Wifi_Send("ENTM", 1);         /* always: back to the normal mode */
+			s_wfStep = WFS_ENTM;
+		}
+		break;
+	default:                                 /* WFS_ENTM */
+		a = CE_Wifi_Answer();
+		if (!a && s_wfWait <= WF_POLLS)
+			break;
+		CE_Wifi_RxClear();
+		if (!a && !s_wfRetry)                /* not confirmed: once more */
+		{
+			s_wfRetry = 1;
+			CE_Wifi_Send("ENTM", 1);
+			break;
+		}
+		s_wfResult = s_wfFail ? WFR_NOANSWER : WFR_OK;
+		s_wfDoneAt = OSTime;
+		s_wfStep = WFS_IDLE;
+		break;
+	}
+	return 1;
+}
+
+/* a character the display can draw (the font of LCD_DrawText) */
+static int CE_Wifi_Drawable(char c)
+{
+	return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == ' '
+	       || c == '!' || c == '"' || c == '%' || c == '\'' || c == '(' || c == ')' || c == '*'
+	       || c == ',' || c == '-' || c == '.' || c == ':' || c == '?';
+}
+
+/* part k (0..) of a comma-separated value, with WF_REST everything from part k on (a password
+ * may hold commas); characters the display has not as <hex>; at most max characters out,
+ * 1 = there was more */
+static int CE_Wifi_Part(char **pp, const char *v, uint8_t k, uint8_t max)
+{
+	char *p = *pp, *end = *pp + max;
+	char stop = k & WF_REST ? 0 : ',';
+
+	for (k &= 0x7F; *v && k; v++)
+		if (*v == ',')
+			k--;
+	for (; *v && *v != stop; v++)
+	{
+		uint8_t c = (uint8_t)*v;
+
+		if (CE_Wifi_Drawable(*v))
+		{
+			if (p + 1 > end)
+				break;
+			*p++ = *v;
+		}
+		else
+		{
+			if (p + 4 > end)
+				break;
+			*p++ = '<';
+			*p++ = "0123456789ABCDEF"[c >> 4];
+			*p++ = "0123456789ABCDEF"[c & 15];
+			*p++ = '>';
+		}
+	}
+	*pp = p;
+	return *v && *v != stop;
+}
+
+/* label, part k of a value ("--" when there is none) */
+static void CE_Wifi_Row(uint8_t row, const char *label, uint8_t q, uint8_t part)
+{
+	char line[48];
+	char *p = CE_Pad(line, CE_Str(line, label), 10);
+
+	if (CE_Wifi_Find(s_wfVal[q], "ERR") != s_wfVal[q])
+		CE_Wifi_Part(&p, s_wfVal[q], part, PYL_COLS - 10);
+	if (p == line + 10)                      /* no answer, an error, or not the expected form */
+		p = CE_Str(p, "--");
+	CE_Line(row, line, p);
+}
+
+/* the rows, in the order of the screen: label, value, part of it */
+static const struct { char label[10]; uint8_t q, part; } k_wfRows[] = {
+	{ "Router", WF_WSLK, 0 },                /* "Disconnected" or the name (CE_Wifi_Store) */
+	{ "IP", WF_WANN, 1 },                    /* "DHCP,ip,mask,gateway" */
+	{ "Mode", WF_WMODE, 0 },                 /* STA, AP, APSTA */
+	{ "Own AP", WF_WAP, 1 },                 /* "11BGN,name,channel" */
+	{ "Module ID", WF_MID, 0 },
+	{ "Firmware", WF_VER, 0 },
+};
+
+static void CE_Wifi_Draw(void)
+{
+	char line[48];
+	char val[24];
+	char *p;
+	uint8_t r;
+	uint8_t busy = s_wfStep != WFS_IDLE || s_wfReq;
+
+	/* "Wi-Fi        seen 5 s ago", right-aligned: the last Modbus request of the module that was
+	 * answered; for 10 s after a read that found the module in command mode, that it was fixed */
+	if (s_wfWasCmd && !busy && OSTime - s_wfDoneAt < 1000)
+		p = CE_Str(val, "command mode fixed");
+	else if (s_wfPolls == 0)
+		p = CE_Str(val, "not seen");
+	else
+		p = CE_Str(CE_Dec(CE_Str(val, "seen "), (int32_t)((OSTime - s_wfLastPoll) / 100), 0), " s ago");
+	*p = 0;
+	p = CE_Str(CE_Pad(line, CE_Str(line, "Wi-Fi"), (uint8_t)(PYL_COLS - (p - val))), val);
+	CE_Line(0, line, p);
+	for (r = 0; r < 6; r++)
+		if (busy || s_wfResult != WFR_OK)
+			CE_Line(r + 1, line, CE_Str(line, r != 2 ? "" : (g_dspParam39.b[0] & 0x80) ? "Not in the test mode"
+			                                     : busy ? "Reading the module ..."
+			                                     : s_wfResult == WFR_NOANSWER ? "The module does not answer" : ""));
+		else
+			CE_Wifi_Row(r + 1, k_wfRows[r].label, k_wfRows[r].q, k_wfRows[r].part);
+	CE_Line(8, line, CE_Str(line, busy ? "" : "OK: read  Down: passwords"));
+}
+
+static void CE_Wifi_Back(void)
+{
+	g_sysFlags.b2.liveScreen = 0;
+	g_uiPeriodicFn = 0;                      /* a read that runs goes on to its end */
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_Wifi_Keys(void);
+static void CE_Wifi_Page(void);
+
+/* ask for a read; not in the factory test mode (DSP parameter 0x39 bit 7), where Task10 uses
+ * UART0 for its own test and would never run it */
+static void CE_Wifi_Ask(void)
+{
+	if (s_wfStep == WFS_IDLE && !(g_dspParam39.b[0] & 0x80))
+		s_wfReq = 1;
+}
+
+static void CE_Wifi_Ok(void)
+{
+	CE_Wifi_Ask();
+	g_sysFlags.b2.redraw = 1;
+}
+
+/* Down / Up: the passwords, behind the installer password */
+static void CE_Wifi_Pwd(void)
+{
+	if (s_wfStep != WFS_IDLE || s_wfReq || s_wfResult != WFR_OK)
+		return;
+	g_sysFlags.b2.liveScreen = 0;
+	g_uiPeriodicFn = 0;
+	NAV_PUSH_SEL();
+	NAV_PUSH_SCR(CE_Wifi_Page);
+	g_menuSel = g_menuLast = 0;
+	Msg_InputPassword();
+	g_pwdCancelScreen = Menu_Back;
+	g_pwdOkScreen = CE_Wifi_Keys;
+	Menu_Password();
+}
+
+/* the screen, without a new entry on the selection stack (also Menu_Back from the passwords) */
+static void CE_Wifi_Page(void)
+{
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = CE_Wifi_Back;
+	g_menu[0].ok = CE_Wifi_Ok;
+	g_menu[0].down = g_menu[0].up = CE_Wifi_Pwd;
+	LCD_Clear();
+	g_uiPeriodicFn = CE_Wifi_Draw;
+	g_sysFlags.b2.liveScreen = 1;
+	g_sysFlags.b2.redraw = 1;
+}
+
+static void CE_Wifi_Show(void)
+{
+	NAV_PUSH_SEL();
+	CE_Wifi_Ask();                           /* read when the screen opens */
+	CE_Wifi_Page();
+}
+
+/* a password from part k on over `lines` lines from row on ("--": none, ".." at the end: longer) */
+static void CE_Wifi_KeyRows(uint8_t row, const char *v, uint8_t part, uint8_t lines)
+{
+	char buf[3 * (PYL_COLS - 2) + 4];
+	char line[48];
+	char *p = buf;
+	uint8_t n, i, k;
+
+	if (CE_Wifi_Find(v, "ERR") != v && CE_Wifi_Part(&p, v, part | WF_REST, lines * (PYL_COLS - 2) - 2))
+		p = CE_Str(p, "..");
+	if (p == buf)
+		p = CE_Str(p, "--");
+	n = (uint8_t)(p - buf);
+	for (i = 0; i < lines; i++)
+	{
+		p = CE_Str(line, "  ");
+		for (k = i * (PYL_COLS - 2); k < n && k < (i + 1) * (PYL_COLS - 2); k++)
+			*p++ = buf[k];
+		CE_Line(row + i, line, p);
+	}
+}
+
+/* "WPA2PSK,AES,key"; "OPEN,NONE" has no key */
+static uint8_t CE_Wifi_KeyPart(const char *v)
+{
+	return CE_Wifi_Find(v, "OPEN") == v ? 0 : 2;
+}
+
+static void CE_Wifi_Keys(void)
+{
+	char line[48];
+	char *p;
+	const char *ap = s_wfKey[WF_WAKEY - WF_WAKEY];
+	const char *st = s_wfKey[WF_WSKEY - WF_WAKEY];
+	const char *web = s_wfKey[WF_WEBU - WF_WAKEY];
+
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = g_menu[0].ok = Menu_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	CE_Line(0, line, CE_Str(line, "Wi-Fi: own AP password"));
+	CE_Wifi_KeyRows(1, ap, CE_Wifi_KeyPart(ap), 2);
+	CE_Line(3, line, CE_Str(line, "Router password"));
+	CE_Wifi_KeyRows(4, st, CE_Wifi_KeyPart(st), 3);   /* 63 characters fit */
+	p = CE_Str(line, "Web page login: ");    /* "user,password" */
+	CE_Wifi_Part(&p, web, 0, PYL_COLS - 16);
+	CE_Line(7, line, p);
+	CE_Wifi_KeyRows(8, web, 1, 1);
+}
+
 /* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)
@@ -4857,6 +5294,7 @@ static void CE_Extras(void)
 #ifdef CE_CAN_MONITOR
 		{ "CAN Monitor", CE_Can_Show },
 #endif
+		{ "Wi-Fi Module", CE_Wifi_Show },
 		{ "Build Information", CE_BuildInfo },
 		{ "Reboot Device", CE_Reboot_Ask },
 	};

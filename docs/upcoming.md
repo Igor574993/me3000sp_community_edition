@@ -27,3 +27,47 @@ titles, the README.txt in the package and the guide say it too.
 
 Nothing else changes: the marker at the end of the image and the version register on RS485
 (`0x1273`) stay as they were, and an update from any earlier Community Edition works as before.
+
+## Community Extras → Wi-Fi Module
+
+A new screen that asks the inverter's built-in Wi-Fi module about itself. The reading takes about
+4 seconds and starts when the screen opens; OK reads again.
+
+![Community Extras with the new line Wi-Fi Module](img/upcoming/wifi_extras.png)
+
+![Wi-Fi Module: router, IP, mode, own access point, module ID, firmware](img/upcoming/wifi_module.png)
+
+| Row | What it shows |
+|---|---|
+| Wi-Fi … seen | when the module last read the inverter ("seen 5 s ago"; "not seen" since the start) |
+| Router | `Disconnected`, or the name of the router the module is connected to |
+| IP | the address the router gave the module |
+| Mode | `STA` (joins your router), `AP` (only its own network), `APSTA` (both) |
+| Own AP | the name of the module's own network; you can see it only in `AP` or `APSTA` mode |
+| Module ID | the module's ID number (probably the logger serial number the portal uses) |
+| Firmware | the module's firmware version |
+
+**Down** shows the passwords, after the installer password (the one of *Advanced Settings*): the
+password of the module's own network, of your router, and the login of the module's set-up page.
+They are only shown, never saved. (In the picture they are replaced by stars.)
+
+![Wi-Fi passwords: own access point, router, web page login (here replaced by stars)](img/upcoming/wifi_passwords.png)
+
+The set-up page is at http://10.10.100.254 when you are connected to the module's own network.
+
+The reading only asks; it changes nothing in the module. It does one thing more: if the module
+was stuck in its command mode, where it does not read the inverter, the reading puts it back into
+normal operation. The top line then says "command mode fixed" for 10 seconds. On the inverter
+this was tried on, the module was in command mode after every restart of the inverter, until this
+screen was opened; why is not known yet.
+
+![Wi-Fi Module after it found the module in its command mode](img/upcoming/wifi_command_mode_fixed.png)
+
+The display cannot show some characters (`+ / = @ # _ $ & ; [ ]` and a few more). In names and
+passwords they appear as their code in angle brackets: `my_net` is shown as `my<5F>net`, `@` as
+`<40>`. A password that does not fit ends with `..`; the router password has room for the longest
+one (63 characters).
+
+"Not in the test mode" is shown while the inverter is in its factory test mode.
+
+Details for developers: [wifi-interface.md](wifi-interface.md#community-extras--wi-fi-module).

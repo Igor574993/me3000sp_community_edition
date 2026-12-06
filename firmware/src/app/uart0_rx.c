@@ -81,6 +81,7 @@ void Uart0_RxFrame(void)
 				Uart0_HandleFrame();
 				g_uart0RxTimeout = g_uart0RxState = 0;
 				g_uart0ActivityTimer = 30;
+				CE_Wifi_PollSeen();   /* CE_MODIFIED: "Polls" on the Wi-Fi Module screen (gcc/port/ce_menu.c) */
 			}
 			break;
 		default:

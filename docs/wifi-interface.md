@@ -150,18 +150,74 @@ The Community Edition keeps this path, adds only setting the battery current to 
 jump to the boot loader, and has never tested it. **Use the SD card.** An update started from RS485
 still waits for the file on UART0.
 
-## What the controller never does on this link
+## What Sofar's firmware never does on this link
 
 - It never configures the module: no `+++`, no `AT+WSSID`, no `AT+RELD`. The module's Wi-Fi
   settings live in the module and are set through its own web page.
 - It sends nothing on its own except the replies and, in the test mode, `AT+`.
 - It does not check the module's firmware version or status.
 
+## The module's AT commands
+
+Tried on one inverter with a throw-away console (December 2026). The module answers the AT command
+set of Hi-Flying serial-to-Wi-Fi modules (HF-LPx, also sold as USR-WIFI232):
+
+| Item | Seen |
+|---|---|
+| Command mode | `+++`, the module answers `a`, then `a`, the module answers `+ok`. `AT+ENTM` goes back to the normal (pass-through) mode. In pass-through mode every other byte, `AT+...` included, goes to the network, not to the module |
+| Answers | `+ok=value` or `+ERR=code`, then an empty line (CR LF CR LF). `AT+` alone gives `+ERR=-2` |
+| `AT+VER`, `AT+LVER` | `4.01.51`, `YZKJ-1.0` (the vendor's layer) |
+| `AT+MID` | a number: the module ID (probably the logger serial number of the portal) |
+| `AT+WMODE` | `STA`, `AP` or `APSTA`: only `AP` and `APSTA` open the module's own access point |
+| `AT+WAP`, `AT+WAKEY` | the own access point: `11BGN,name,Auto`; `WPA2PSK,AES,password` |
+| `AT+WSSID`, `AT+WSKEY` | the router: name (`+ERR=-2` on the module tried), `WPA2PSK,AES,password` |
+| `AT+WSLK` | `Disconnected`, or the router name and its MAC address |
+| `AT+WANN`, `AT+LANN` | `DHCP,ip,mask,gateway`; `10.10.100.254,255.255.255.0` (the set-up page) |
+| `AT+UART`, `AT+NETP` | `9600,8,1,None,NFC`; `TCP,Server,8899,...` (Solarman V5 port) |
+| `AT+WEBU` | the login of the set-up page: `user,password` |
+| `AT+H` | the list of commands |
+
+The module was found in command mode: it answered `AT+VER` without `+++`. In command mode it does
+not poll the inverter, so the Wi-Fi logo stayed away. `AT+ENTM` put it back. Later, with the
+Wi-Fi Module screen below, the first read after every restart of the controller found the module
+in command mode again; a second read found it in normal mode.
+
+## Community Extras → Wi-Fi Module
+
+From CE 1.6 the Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wifi_*`):
+
+- The read runs in Task10 (`CE_Wifi_Task10`, a `CE_MODIFIED` hook before `Uart0_RxFrame`), one
+  step per 160 ms pass, about 4 s in all; meanwhile UART0 is not read as Modbus.
+- Steps: `+++`; on `a` send `a` and wait for `+ok`; without `a` send `AT+`: an answer means the
+  module is already in command mode. Then `AT+WSLK`, `WANN`, `WMODE`, `WAP`, `MID`, `VER`,
+  `WAKEY`, `WSKEY`, `WEBU`, each waited for up to 1.9 s (the answers carry no command name: one
+  that came later would be taken for the next). Always `AT+ENTM` at the end, also when the
+  module was found in command mode, and when `a` came but `+ok` did not (the module may be in
+  command mode then); sent a second time when the module does not confirm it.
+- It reads only. A read that has started runs to its end also when the screen closes.
+- `a` after `+++` counts only as the last byte received: a Modbus request of the module can
+  contain that byte.
+- Not in the factory test mode (DSP parameter 0x39 bit 7): Task10 then uses UART0 for its own
+  test, and the screen says so.
+- A password is everything after the leading fields (`WPA2PSK,AES,`), commas included.
+- The passwords (`WAKEY`, `WSKEY`, `WEBU`) are shown only after the installer password and are
+  not written anywhere.
+- "seen 5 s ago" in the top line: the last Modbus request of the module that was answered
+  (`CE_Wifi_PollSeen`, a hook in `Uart0_RxFrame`). "command mode fixed" there instead, for 10 s,
+  when the read found the module in command mode.
+- The router name comes from `AT+WSLK` (`name(MAC)`, cut before the bracket); `AT+WSSID` failed on
+  the module tried.
+- Characters the display font does not have are shown as their code in angle brackets:
+  `my_net` is shown as `my<5F>net` (font: [storage_display.md](../firmware/docs/storage_display.md)).
+
 ## What is not known
 
-- The module type. The AT test and the module's set-up page at 10.10.100.254 suggest the
-  Hi-Flying family (also used under Solarman / IGEN brands), but no part number is seen.
-- Whether the module answers `AT+` in normal operation, or only in a test firmware.
+- The module's part number. The AT commands are those of Hi-Flying modules (see above); the vendor
+  layer is `YZKJ`.
+- What puts the module into command mode at a restart. The Community Edition sends nothing on
+  UART0 at start-up, and Sofar's factory test (`AT+`) does not send `+++`. Suspects: Sofar's boot
+  loader, which runs first and has its own update path on UART0, or the UART0 lines while the
+  controller is in reset.
 - Which pins of the module carry UART0, and whether the controller can reset or power-cycle it
   (no GPIO for that has been found).
 - What the boot loader does with the 0xA5 mark.

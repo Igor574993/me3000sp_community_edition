@@ -8,6 +8,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/dsplink.h"
 #include "me3k/os.h"
+#include "me3k/ce.h"
 
 /* NOT 1:1 (Task10_Uart0): 3 bytes: the linkAct = 0 bit clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (registers swapped, same value stored to the same byte; the next instruction branches to the loop head, which overwrites r0 and r1 first) */
 void Task10_Uart0(void *pdata)
@@ -27,7 +28,10 @@ void Task10_Uart0(void *pdata)
 		g_taskAlive[5]++;
 		if (!(g_dspParam39.b[0] & 0x80)) {
 			g_uart0SilentPolls = 0;
-			Uart0_RxFrame();
+			/* CE_MODIFIED: a read of Community Extras -> Wi-Fi Module has UART0 for its AT commands
+			 * (gcc/port/ce_menu.c) */
+			if (!CE_Wifi_Task10())
+				Uart0_RxFrame();
 		} else {
 			n = Uart0_GetByte(&c);
 			if (n == 0) {

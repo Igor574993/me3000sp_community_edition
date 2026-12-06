@@ -92,6 +92,12 @@ Matched: `src\app\lcd.c` (one source file, although its functions are spread ove
   g_lcdColOffset + 0x4F` (80 x 3 = 240 pixels), rows `y .. 0x9F` (160 rows).
 - Ends at 0x551B7; 0x551B8 is an I2C EEPROM read (device 0xA0/0xA1), a different file.
 - Text routine `LCD_DrawText` (0x2B410) and the menu line drawer are in docs\menu.md.
+- **Characters of the text font.** `LCD_DrawText` maps a character to a glyph through the table
+  at 0x5DFEC (128 bytes, index = ASCII code). It has: `0`-`9`, `A`-`Z`, `a`-`z`, space and
+  `! " % ' ( ) * , - . : < > ?`. It has **no** `+ / = @ # _ $ & ; [ ] \ ^ { } | ~` and no
+  back-quote: they come out as the glyph of `0` (table entry 0). Text of the Community Edition is
+  written without them (for example "Wi-Fi" but "1 of 2" instead of "1/2"); the Wi-Fi Module
+  screen shows such characters of the module's answers as `<5F>` (the code in hex).
 - `LCD_DrawText` (51 callers) draws text: font tables at `0x5DFEC` / `0x5E06C` / `0x61856`, calls
   the command/data writers and `LCD_Put16` / `LCD_Put16Inv`.
 - `LCD_DrawTextAligned` (20 callers) is a wrapper of it (used for `"%s(%d%%)"` progress lines).
