@@ -158,6 +158,18 @@ inverter restarts.
 
 **5.** The boot screen shows the new version. Your settings are kept.
 
+**6. Check that the new version is really installed.** Rarely the update ends without installing
+the new firmware, and nothing says so: the old version simply starts again. Press **Back** for the
+main menu, open **Community Extras → Build Information** and compare:
+
+- **Version** with the version you downloaded (up to CE 1.5 it reads "1.5", from CE 1.6 "CE 1.6");
+- **Built on** with the date of the release.
+
+![Build Information: version and build date](img/flashing/build_info_version.png)
+
+If it still shows the old version, run the update again (steps 1 to 5); see also
+[If the old version is still there](#if-the-old-version-is-still-there).
+
 **Good to know**
 
 - **Coming from release 1.0** there is no question yet. The DSPs are written again, which takes
@@ -233,6 +245,9 @@ If the same DSP keeps failing after several tries, update them
 [one per run](flashing-details.md#if-a-dsp-update-fails).
 
 ### If the old version is still there
+
+Check with *Community Extras → Build Information* (*Version* and *Built on*), see
+[step 6](#from-one-community-edition-to-the-next) of the update. Then:
 
 - Is the folder called exactly `ES3000firmware`, directly on the card and not inside another
   folder?
