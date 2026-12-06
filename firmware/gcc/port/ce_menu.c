@@ -1725,6 +1725,123 @@ static void CE_PauseMenu_Open(void)
 
 static void CE_TmOn_Load(void);             /* Timing Mode windows ON/OFF, further down */
 
+/* ---- CAN 0x305 Values: the battery's values in the inverter's CAN frame 0x305 ----
+ *
+ * Every second the inverter sends 0x305 to a CAN battery (battery types 0, 1, 2, 4, 5, 6; the
+ * table of BmsCan_Poll, src/app/bmscan_poll.c), 8 zero bytes: the keep-alive of the Pylontech
+ * protocol. SMA's Sunny Island fills the same frame with process values "for eventual monitoring
+ * purposes" (SMA, Connecting Batteries with external BMS to SUNNY ISLAND 6.0H-11,
+ * FSS-ConnectingBat-TI-en-10, section 6), and devices that listen on the bus read them there:
+ *   bytes 0-1  battery voltage      U16  0.1 V
+ *   bytes 2-3  battery current      S16  0.1 A, negative while charging
+ *   bytes 4-5  battery temperature  S16  0.1 degC
+ *   bytes 6-7  SOC                  S16  0.1 %
+ * little-endian like the battery's own frames. With this setting on, the poll sends them; the
+ * values are those of the Modbus registers 0x20E..0x211 (the same moment, the same sources), the
+ * temperature with the battery's own tenths where it has them (CE_Can305_Temp).
+ * Off by default, kept in the EEPROM:
+ *   'C' 'E'  on  0x39  0 0 0  0x39 + on        (every byte valid BCD)
+ * The CAN link test of battery type 6 (BmsCan_Poll2, 0x305 with 00..07, echoed back) is not
+ * touched. A battery is not expected to care: a Pylontech is sold for SMA Sunny Island, which
+ * sends these values. github.com/Igor574993/me3000sp_community_edition/issues/1 */
+#define CE_CAN305_ADDR 0x3E70
+
+static volatile uint8_t s_can305On;
+static volatile uint32_t s_can305Sent;       /* frames with values since the start (read by firmware/tools/releasetest.py) */
+
+static void CE_Can305_Load(void)
+{
+	uint8_t r[8];
+	uint8_t k;
+
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_CAN305_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+			&& r[2] <= 1 && r[3] == 0x39 && r[7] == 0x39 + r[2])
+		{
+			s_can305On = r[2];
+			return;
+		}
+}
+
+static void CE_Put16(uint8_t *p, int16_t v)
+{
+	p[0] = (uint8_t)v;
+	p[1] = (uint8_t)((uint16_t)v >> 8);
+}
+
+/* The temperature for 0x305 in 0.1 degC. Register 0x211 has whole degrees: a CAN battery sends
+ * 0.1 degC in its 0x356 (g_pylonCan.temp), and the firmware cuts that toward zero (10.8 -> 10).
+ * When the register is that value, the battery's own 0.1 degC go out (10.8, as on the Community
+ * Extras battery screen); otherwise (the temperature comes from somewhere else: the DSPs, a
+ * Pylontech on RS485) the register's whole degrees. Below 0 degC the handler of battery types 1
+ * and 2 divides the value unsigned (BmsCan_RxPylon: -0.5 degC -> 6553): that is matched too, and
+ * the battery's signed value goes out. */
+static int16_t CE_Can305_Temp(void)
+{
+	uint16_t reg = g_mbInfoRegs[0x211 - 0x200];
+	uint16_t bat = g_pylonCan.temp;
+
+	if ((int16_t)bat / 10 == (int16_t)reg || bat / 10 == reg)
+		return (int16_t)bat;
+	return (int16_t)((int16_t)reg * 10);
+}
+
+/* For BmsCan_Poll: fill the data of a 0x305 frame. 0 = the setting is off, the frame stays as
+ * the table has it (8 zero bytes). */
+int CE_Can305_Fill(uint8_t *d0, uint8_t *d4)
+{
+	if (!s_can305On)
+		return 0;
+	CE_Put16(d0, (int16_t)(g_mbInfoRegs[0x20E - 0x200] / 10));                       /* 0.01 V -> 0.1 V */
+	CE_Put16(d0 + 2, (int16_t)-((int16_t)g_mbInfoRegs[0x20F - 0x200] / 10));        /* 0.01 A, + = charge -> 0.1 A, - = charge */
+	CE_Put16(d4, CE_Can305_Temp());
+	CE_Put16(d4 + 2, (int16_t)(g_mbInfoRegs[0x210 - 0x200] * 10));                   /* 1 % -> 0.1 % */
+	s_can305Sent++;
+	return 1;
+}
+
+static void CE_Can305Menu(void);
+
+static void CE_Can305_Toggle(void)
+{
+	uint8_t r[8] = { 'C', 'E', 0, 0x39, 0, 0, 0, 0 };
+
+	s_can305On = !s_can305On;
+	r[2] = s_can305On;
+	r[7] = 0x39 + s_can305On;
+	Eeprom_Write(r, CE_CAN305_ADDR, 8);
+	Eeprom_Write(r, CE_CAN305_ADDR + 0x4000, 8);
+	CE_Can305Menu();
+}
+
+static void CE_Can305Menu_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_Can305Menu(void)
+{
+	static const CeItem_t itemsOff[] = { { "Enable", CE_Can305_Toggle } };
+	static const CeItem_t itemsOn[] = { { "Disable", CE_Can305_Toggle } };
+	char line[PYL_COLS + 1];
+
+	CE_List_Show(CE_Can305Menu, s_can305On ? itemsOn : itemsOff, 1, CE_Can305Menu_Back);
+	CE_Line(2, line, CE_Str(line, s_can305On ? "CAN 0x305 values: ON" : "CAN 0x305 values: OFF"));
+	CE_Line(4, line, CE_Str(line, "Battery V, A, temperature"));
+	CE_Line(5, line, CE_Str(line, "and SOC in CAN frame 0x305"));
+	CE_Line(6, line, CE_Str(line, "(SMA Sunny Island layout),"));
+	CE_Line(7, line, CE_Str(line, "for monitors on the bus."));
+	CE_Line(8, line, CE_Str(line, s_can305On ? "" : "Off: 8 zero bytes"));
+}
+
+static void CE_Can305Menu_Open(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	CE_Can305Menu();
+}
+
 /* Called once by Task06 after the settings are loaded */
 void CE_Init(void)
 {
@@ -1737,6 +1854,7 @@ void CE_Init(void)
 	CE_Pause_Load();
 	CE_TmOn_Load();
 	CE_Soft_Load();
+	CE_Can305_Load();
 	for (k = 0; k < 2; k++)
 	{
 		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
@@ -5291,6 +5409,7 @@ static void CE_Extras(void)
 		{ "Easy Password Entry", CE_PwdMenu_Open },
 		{ "Pylontech Batteries", CE_PylMenu_Open },
 		{ "SD Card Event Log", CE_EvLogMenu_Open },
+		{ "CAN 0x305 Values", CE_Can305Menu_Open },
 #ifdef CE_CAN_MONITOR
 		{ "CAN Monitor", CE_Can_Show },
 #endif

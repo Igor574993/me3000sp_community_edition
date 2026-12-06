@@ -2,7 +2,7 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest]
-       groups: boot rs485 meter battery cells display update timing restart rs485dead softcharge softend
+       groups: boot rs485 meter battery cells display update timing restart rs485dead softcharge softend can305
                (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
@@ -40,6 +40,9 @@ test looks for, the test must see the fault there, else the test itself is worth
   softcharge  Soft charge (the top of a Pylontech charge by the highest cell): the menu, the levels down and up,
            the hold, every end of it, the rest and what ends it, a restart during the rest, Passive commands,
            missing and wrong cell data, other batteries
+  can305   Community Extras -> CAN 0x305 Values: off by default (8 zero bytes), the menu, the SMA Sunny Island
+           layout (voltage, current negative while charging, temperature, SOC) against the Modbus registers,
+           kept over a restart, off again
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
@@ -2301,8 +2304,114 @@ def meter(image):
     check("control: in V3.60 Down stays on the Anti Reflux line", found and not pcc, (found, pcc))
 
 
+
+
+# --------------------------------------------------------------------------------- can305
+CAN305_ON = bytes([0x43, 0x45, 1, 0x39, 0, 0, 0, 0x3A])          # as CE_Can305_Toggle writes it
+
+
+def _frames305(m, secs=6):
+    sent = []
+    m.can2.on_tx = lambda cid, data, ext: sent.append((cid, bytes(data), ext))
+    run(m, secs)
+    m.can2.on_tx = None
+    return [d for c, d, x in sent if c == 0x305 and not x]
+
+
+def _regs305(m):
+    """Modbus registers 0x20E..0x211 as the firmware holds them: V 0.01 V, I 0.01 A (+ = charge), SOC %, T degC"""
+    a = _sym(m, "g_mbInfoRegs")
+    v, i, soc, t = (m.mem.read16(a + 2 * r) for r in (0x0E, 0x0F, 0x10, 0x11))
+    s16 = lambda x: x - 0x10000 if x & 0x8000 else x
+    return v, s16(i), soc, s16(t)
+
+
+def _sma305(regs, bat_t):
+    """the frame CE_Can305_Fill makes of them (C division: towards zero); the temperature is the
+    battery's own 0.1 degC (bat_t, frame 0x356) when register 0x211 holds its whole degrees"""
+    v, i, soc, t = regs
+    tt = bat_t if int(bat_t / 10) == t or (bat_t & 0xFFFF) // 10 == t & 0xFFFF else t * 10
+    return struct.pack("<HhhH", v // 10, -int(i / 10), tt, soc * 10)
+
+
+def can305(image):
+    ee, _, _ = base_eeprom(image)
+    m = soft_start(image, ee, secs=40)                            # charging from PV, Soft charge off
+    m.battery.temp = 10.8                                         # the inverter's screens: 10 degC
+    have = m.syms.addr("s_can305On") is not None                 # images before this setting: the checks fail
+    f = _frames305(m)
+    check("default (no record at 0x3E70): 0x305 is 8 zero bytes, once a second", 4 <= len(f) <= 8 and set(f) == {bytes(8)},
+          (len(f), set(x.hex() for x in f)))
+    # the menu: Community Extras -> CAN 0x305 Values -> Enable
+    found = have and _extras(m, "CE_Can305Menu_Open")
+    if found:
+        _key(m, "ok")
+    run(m, 3)
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as fh:
+        e = fh.read()
+    check("menu: CAN 0x305 Values -> Enable switches it on and writes the record in both copies",
+          bool(found) and sv(m, "s_can305On") == 1 and e[0x3E70:0x3E78] == e[0x7E70:0x7E78] == CAN305_ON,
+          (found, have and sv(m, "s_can305On"), e[0x3E70:0x3E78].hex()))
+    ok, why = [], []
+    for _ in range(4):
+        f = _frames305(m, 1.2)
+        regs = _regs305(m)
+        if f:
+            want = _sma305(regs, 108)
+            got = struct.unpack("<HhhH", f[-1])
+            w = struct.unpack("<HhhH", want)
+            ok.append(abs(got[0] - w[0]) <= 2 and abs(got[1] - w[1]) <= 5 and got[2:] == w[2:])
+            why.append((f[-1].hex(), want.hex(), regs))
+    v, i, t, soc = struct.unpack("<HhhH", f[-1]) if f else (0, 0, 0, 0)
+    check("on: 0x305 = voltage 0.1 V, current 0.1 A, temperature 0.1 degC, SOC 0.1 %, little-endian, the values of "
+          "the Modbus registers 0x20E..0x211", ok and all(ok) and 400 < v < 600 and 0 < soc <= 1000, why[-2:])
+    check("on: the temperature with the battery's tenths: 10.8 degC -> 108 (register 0x211: 10)",
+          f and t == 108 and _regs305(m)[3] == 10, (t, _regs305(m)))
+    m.battery.temp = -0.5                                         # Pylontech handler: register 0x211 = 6553 (unsigned)
+    f5 = _frames305(m, 3)
+    t5 = struct.unpack("<HhhH", f5[-1])[2] if f5 else None
+    check("on, below 0 degC: -0.5 degC -> -5 (register 0x211 holds %d)" % _regs305(m)[3], t5 == -5, (t5, _regs305(m)))
+    m.battery.temp = 10.8
+    run(m, 3)
+    check("on, while charging from PV: the current is negative (SMA: negative while charging), register 0x20F positive",
+          f and i < 0 and _regs305(m)[1] > 0, (i, _regs305(m)))
+    check("on: the other frames are unchanged (0x71F 8 zero bytes, 0x307 'VIC')", _poll_rest(m), "")
+    # a restart: the setting stays
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as fh:
+        e2 = fh.read()
+    m2 = soft_start(image, e2, secs=30)
+    f2 = _frames305(m2)
+    check("after a restart: still on, 0x305 carries values", have and sv(m2, "s_can305On") == 1 and f2 and f2[-1] != bytes(8),
+          [x.hex() for x in f2[-2:]])
+    # Disable
+    found = have and _extras(m2, "CE_Can305Menu_Open")
+    if found:
+        _key(m2, "ok")
+    run(m2, 3)
+    f3 = _frames305(m2)
+    check("Disable: 8 zero bytes again", bool(found) and sv(m2, "s_can305On") == 0 and f3 and set(f3) == {bytes(8)},
+          (found, [x.hex() for x in f3[-2:]]))
+    # an older image (control): the record does nothing there
+    m3 = soft_start(V360, put(ee, 0x3E70, CAN305_ON), secs=30)
+    f4 = _frames305(m3)
+    check("control: V3.60 with the record still sends 8 zero bytes", f4 and set(f4) == {bytes(8)}, [x.hex() for x in f4[-2:]])
+    alive(m2, "after CAN 0x305 Values")
+
+
+def _poll_rest(m):
+    sent = []
+    m.can2.on_tx = lambda cid, data, ext: sent.append((cid, bytes(data), ext))
+    run(m, 3)
+    m.can2.on_tx = None
+    return (0x71F, bytes(8), False) in sent and (0x307, bytes.fromhex("1234567856494300"), False) in sent \
+        and not [c for c, d, x in sent if c not in (0x305, 0x307, 0x71F)]
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update,
-          "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps}
+          "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
+          "can305": can305}
 
 
 SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first

@@ -98,3 +98,32 @@ one (63 characters).
 "Not in the test mode" is shown while the inverter is in its factory test mode.
 
 Details for developers: [wifi-interface.md](wifi-interface.md#community-extras--wi-fi-module).
+
+## CAN 0x305 Values: the battery's values on the CAN bus
+
+*Community Extras -> CAN 0x305 Values*, off by default. Every second the inverter sends the frame
+0x305 to a CAN battery; it has always been 8 zero bytes, the keep-alive of the Pylontech protocol.
+With the setting on it carries the battery's voltage, current, temperature and SOC in the layout
+of SMA's Sunny Island, for devices that listen on the bus (a logger, a display, another
+controller). Asked for in [issue #1](https://github.com/Igor574993/me3000sp_community_edition/issues/1).
+
+![Community Extras, CAN 0x305 Values](img/upcoming/can305_menu.png)
+
+| Bytes | Value | Unit |
+|---|---|---|
+| 0-1 | battery voltage | 0.1 V, unsigned |
+| 2-3 | battery current, **negative while charging** | 0.1 A, signed |
+| 4-5 | battery temperature | 0.1 °C, signed |
+| 6-7 | SOC | 0.1 %, unsigned |
+
+Little-endian, like the battery's own frames. The values are the ones the RS485 registers
+0x20E..0x211 give at the same moment, except that the temperature keeps the tenths the battery
+sends: 10.8 °C goes out as 10.8, as on the *Community Extras* battery screen. The inverter's own
+screens show whole degrees (10). The layout is SMA's ("Connecting Batteries with external
+Battery Management System to SUNNY ISLAND 6.0H-11", section 6). The other frames the inverter sends
+do not change.
+
+A battery is not expected to mind: a Pylontech is sold for SMA's Sunny Island, which sends these
+values. Tried on two inverters, one with Pylontech and one with Growatt batteries: the values are
+read correctly and nothing else changes. Still, it is off unless you switch it on; if your battery
+behaves differently with it, switch it off and tell us.

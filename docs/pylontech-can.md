@@ -18,6 +18,9 @@ values in [pylontech-battery-protections-details.md](pylontech-battery-protectio
 - Since CE 1.3 the Community Edition sends `0x307` `12 34 56 78 56 49 43 00` ("VIC") once a second
   with battery type Pylontech (`src/app/bmscan_poll.c`, `BmsCan_Poll`).
 - Since CE 1.3 a `0x35A` never switches battery type Pylontech to General Lithium (see below).
+- From CE 1.6 `0x305` can carry the battery's voltage, current, temperature and SOC in SMA's
+  Sunny Island layout (*Community Extras -> CAN 0x305 Values*, off by default; see
+  [upcoming.md](upcoming.md#can-0x305-values-the-batterys-values-on-the-can-bus)).
 
 ## The frames
 

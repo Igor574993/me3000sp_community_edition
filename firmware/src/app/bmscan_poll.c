@@ -7,6 +7,7 @@
 #include "me3k/bms.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "me3k/ce.h"
 #include "LPC17xx.h"
 
 
@@ -42,6 +43,11 @@ int BmsCan_Poll(void)
 		g_bmsOps.txMsg.dataB[1] = cfg.frames[i].data[5];
 		g_bmsOps.txMsg.dataB[2] = cfg.frames[i].data[6];
 		g_bmsOps.txMsg.dataB[3] = cfg.frames[i].data[7];
+		/* CE_MODIFIED: with Community Extras -> CAN 0x305 Values on, 0x305 carries the battery's
+		 * voltage, current, temperature and SOC in the layout of SMA's Sunny Island (original: 8 zero
+		 * bytes always; gcc/port/ce_menu.c, CE_Can305_Fill) */
+		if (cfg.frames[i].id == 0x305 && cfg.format == 0)
+			CE_Can305_Fill(g_bmsOps.txMsg.dataA, g_bmsOps.txMsg.dataB);
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
 		if ((err == OS_TIMEOUT) && (cfg.timeout > 30))            /* OS_TIMEOUT */

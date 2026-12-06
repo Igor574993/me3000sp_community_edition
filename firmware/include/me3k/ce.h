@@ -39,6 +39,7 @@ void CE_Pwd_EditKey(void);
 void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t len);
 void CE_Home_DrawCell(void);
 int CE_Home_BattHeld(void);
+int CE_Can305_Fill(uint8_t *d0, uint8_t *d4);
 /* Hook in Home_Draw: 1 = the selected page is one of the Pylontech pages and has been drawn. */
 int CE_Home_DrawPage(void);
 /* Community Edition holding registers for Modbus_ReadHoldingReg (src/app/modbus_readholding.c): 0 and *val ... */

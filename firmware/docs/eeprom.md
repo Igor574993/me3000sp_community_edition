@@ -56,6 +56,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x3E40 (copy 0x7E40) | 8 | Timing Mode windows ON/OFF: 'C' 'E', on (bit 0 charge, bit 1 discharge), 0x36, 0, 0, 0, 0x36 + on. Anything else = both ON (as in the vendor's firmware). Written by the Timing Mode menu (`gcc/port/ce_menu.c`) |
 | 0x3E30 (copy 0x7E30) | 8 | Pause Battery Current: 'C' 'E', paused (0/1), 0x35, 0, 0, 0, 0x35 + paused. Anything else = not paused. Written by Community Extras, Pause Battery Current |
 | 0x3E50 (copy 0x7E50) | 8 | Soft charge, settings: 'C' 'E', on (0/1), *Reduce current at* in cell mV as 4 BCD digits, SOC points in BCD, 0x37, check = sum of bytes 2..6 (as two-digit numbers) % 100 in BCD. Anything else = off with the defaults. Written by Community Extras, Pylontech Protections, Soft charge |
+| 0x3E70 (copy 0x7E70) | 8 | CAN 0x305 Values: 'C' 'E', on (0/1), 0x39, 0, 0, 0, 0x39 + on. Anything else = off (8 zero bytes in 0x305). Written by Community Extras, CAN 0x305 Values |
 | 0x3E60 (copy 0x7E60) | 8 | Soft charge, the rest: 'C' 'E', reason (0 = no rest, 1..6 = `CE_SOFTREST_*`), SOC reference as 4 BCD digits, 0, 0x38, check as above. Written when a rest begins, ends, or its SOC reference rises (`CE_Soft_SaveState`) |
 
 ## Open

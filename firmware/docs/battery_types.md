@@ -99,7 +99,9 @@ matching type. CAN messages from the expected battery clear `g_bmsCommLost` (no 
 | 1 (Pylontech), Community Edition only | then also `0x307` `12 34 56 78 'V' 'I' 'C' 00` (11-bit), see `docs/pylontech-can.md` | 10 ticks |
   | 3 | `0x0CF200A0` `FF 05 02 00 01 03 01 04` (29-bit; CAN at 250 kbit/s) | 10 ticks |
 
-  `0x305` with zeros is the Pylontech-style inverter heartbeat. The 29-bit ID of type 3 reads as
+  `0x305` with zeros is the Pylontech-style inverter heartbeat. Community Edition: with
+  *CAN 0x305 Values* on, 0x305 (11-bit, from this table) carries voltage, current, temperature and SOC
+  in SMA's Sunny Island layout (`CE_Can305_Fill`); the test frame of `BmsCan_Poll2` stays as it is. The 29-bit ID of type 3 reads as
   J1939 style: priority 3, PGN 0xF200, source address 0xA0. The function returns 0 on a timeout
   only when `timeout > 30`, and every entry has 10, so in practice it always returns 1 (Task09
   ignores the return anyway). The semaphore is only posted in test mode or by UART2 RX, so the wait
