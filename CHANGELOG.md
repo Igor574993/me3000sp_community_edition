@@ -17,6 +17,19 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   Sofar numbers. The marker at the end of the image and the version register `0x1273` are
   unchanged. `gcc/port/ce_banner.c`, `gcc/port/ce_menu.c` (CE_BuildInfo), `tools/release.py`,
   `tools/mkrelease.py`.
+- **Image as long as Sofar's V3.64: about 7.5 KB more room for code.** The image now always ends
+  at 0x6EB28 (355,112 bytes), where Sofar's V3.64 image ends, instead of right after the pinned
+  constants (348,768). It stays in the flash sector V3.60 already uses, and Sofar's own V2.90 and
+  V3.00 images were longer still. The C library and the `.data` image moved behind the constants
+  (`FLASH_T`); the marker is the last 32 bytes, at 0x6EB08. Four blocks of the pinned constants
+  that nothing uses any more (1,274 bytes) are holes the linker fills with code
+  (`CONST_HOLES` in `tools/gcc_gen.py`). Free by the linker's count: 13,233 bytes (was 5,613);
+  measured with filler functions, 8,608 bytes of new code fit (was 1,056), because the linker
+  leaves about 4.6 KB between the islands unused, as before. The emulator
+  islands and all other pinned addresses are unchanged; the hardware I/O in the emulator is
+  identical to the build before (`iocompare --ref`). `gcc/me3k.ld`, `tools/gcc_gen.py`,
+  `tools/gccbuild.py` (free space from ld's memory usage), `tools/flashcheck.py` and
+  `tools/release.py` (limit: the V3.64 length).
 - **Home screen: no arrows on the battery line when nothing flows.** When less than 1 A flows (by
   the DSPs) and the inverter is in Standby (or a check or a fault), or a cell protection, Pause
   Battery Current or the rest of Soft charge holds the battery, the line between the battery and

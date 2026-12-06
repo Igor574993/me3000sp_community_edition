@@ -312,7 +312,7 @@ def packages(ver, work):
     mark = b"FWR_COMM_ED_v%s DSP_V360" % ver.encode()
     r.append(check("marker at the end of the image: %s" % mark.decode(), arm[-32:] == mark.ljust(32, b"\0"), arm[-32:]))
     sp, reset = struct.unpack_from("<II", arm)
-    r.append(check("size and vector table are plausible", 0x10000 < len(arm) <= release.ORIG_SIZE and sp == 0x10008000
+    r.append(check("size and vector table are plausible", 0x10000 < len(arm) <= release.MAX_SIZE and sp == 0x10008000
                    and reset & 1 and 0x18000 < reset < 0x18000 + len(arm), (len(arm), hex(sp), hex(reset))))
     sums = dict(reversed(l.split(None, 1)) for l in fw["SHA256SUMS.txt"].decode().splitlines())
     r.append(check("SHA256SUMS.txt fits the files", sums == {n: sha(fw[n]) for n in FW_FILES if n != "SHA256SUMS.txt"}))

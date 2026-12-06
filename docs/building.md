@@ -202,5 +202,6 @@ object is a block of fields.
 
 - GCC removes code that depends on an uninitialised variable **without a warning**. After every
   source change run the checks in [verification.md](verification.md).
-- The code must fit below the constants: the link fails otherwise. The image must not be
-  larger than the original (354,508 bytes): `flashcheck` reports that.
+- The code must fit the code regions (below the constants, the holes in them, the end behind
+  them): the link fails otherwise. The image is always 355,112 bytes, the length of Sofar's V3.64
+  image; it must not be larger: `flashcheck` and the release script report that.

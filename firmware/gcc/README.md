@@ -33,11 +33,17 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Flash**: vector table at 0x18000 (same entries, by name); GCC code below 0x59DCA; the
   original constant data 0x59DCA..0x6D238 byte for byte at its original address (fonts, menu
   texts, tables - pointers between them stay valid; the 13 code pointers in it, the battery
-  wizard table, are relocated symbols). The C library and the RAM init images sit in the free end
-  of the code area, so the image ends right after the constants, with the 32-byte Community
-  Edition marker at 0x6D240 (`gcc/version.h`; 8 bytes of 0xFF before it): 348,768 bytes
-  (348,728 at release CE 1.0, which has no marker), shorter than the
-  original (354,508), and the boot loader programs no flash sector the original did not use.
+  wizard table, are relocated symbols). Four blocks of it that nothing uses any more (1,274
+  bytes: FatFs tables the source has its own copies of, the old timing labels, two path
+  initialisers) are holes that take code (`CONST_HOLES` in `tools/gcc_gen.py`; their names get no
+  `PROVIDE`, so a new use fails to link). The RAM init images sit in the free end of the code
+  area. Behind the constants, from 0x6D238: the C library, the `.data` image and whatever code is
+  left; the 32-byte Community Edition marker (`gcc/version.h`) is always at 0x6EB08, so the image
+  always ends at 0x6EB28 (355,112 bytes, gaps 0xFF). That is where Sofar's V3.64 image ends:
+  longer than V3.60 (354,508, ends 0x6E8CC), in the same 32 KB flash sector, and Sofar's own
+  V2.90 / V3.00 hex files went on to 0x758F8, so the boot loader programs no sector that Sofar's
+  images did not use. Up to CE 1.5 the image ended right after the constants (348,768 bytes;
+  348,728 at CE 1.0, which has no marker).
 - **RAM**: every data symbol of `symbols.txt` keeps its original address (`gen\symbols.ld`), and
   the startup code recreates the original initial RAM contents (decompressed scatter-load data
   of ARM.bin) and zero regions exactly. The runtime's own variables (newlib, FatFs statics) and
@@ -47,10 +53,16 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   `mktime` is our own (`gcc/port/mktime.c`): the library's version reads the TZ variable and
   pulls a time-zone parser (sscanf, strtoul, getenv, about 8 KB) into the image, which can
   never run without an environment. Same seconds for the same date.
-- **Free space**: the application code, then the C library and the `.data` init image, must
-  end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
-  ("free below the constants", summed over all regions, and the part of it that is one block
-  at the end); about 15 KB in CE 1.4.
+- **Free space**: the code regions are the gaps between the islands, the holes in the
+  constants and `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over
+  all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
+  end, before the marker); 13,233 bytes on 2026-12-06 (5,613 before the image went to the V3.64
+  length). **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  empty (about 4.6 KB in five of them) even when it runs out of room. Measured by linking filler
+  functions of 32 bytes until the link fails: 8,608 bytes of new code fit (1,056 before). The
+  linker fills the regions below the constants first, then the holes, then `FLASH_T`. When
+  nothing fits, ld 2.43 fails with "assertion fail ... elflink.c" in place of a message;
+  `gccbuild` adds "most likely OUT OF FLASH".
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -123,8 +135,8 @@ build date).
   original); a finite timeout would make the update fail with error 4 instead.
 
 ## Status of the CE 1.1 source (2026-11-30)
-- Image 348,768 bytes (the pinned constants and the marker are its end, so the size does not
-  change with the code). App
+- Image 348,768 bytes (then the pinned constants and the marker were its end, so the size did
+  not change with the code; from 2026-12-06 it is 355,112, see Flash above). App
   code 230,713 bytes with the Community Edition's functions, library 6.5 KB (own `mktime`),
   20,385 bytes free below the constants.
 - `flashcheck.py` clean, `uninitcheck.py` 0 open. Compared with the build before each change,

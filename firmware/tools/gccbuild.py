@@ -230,6 +230,7 @@ def link(objs, outdir, layout):
     cmd = [GCC, "-mcpu=cortex-m3", "-mthumb", "-nostartfiles", "-specs=nano.specs", "-specs=nosys.specs",
            "-L" + str(RE / "gcc" / "gen" / layout), "-L" + str(RE / "gcc"), "-T", str(RE / "gcc" / "me3k.ld")] + extra + [
            "-Wl,-Map=" + str(mp), "-Wl,--no-warn-rwx-segments", "-Wl,--cref", "-Wl,--gc-sections",
+           "-Wl,--print-memory-usage",
            "-o", str(elf)] + [str(o) for o in objs] + ["-Wl,--start-group", "-lc", "-lm", "-lgcc", "-lnosys",
                                                       "-Wl,--end-group"]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, cwd=str(RE / "gcc"))
@@ -238,7 +239,19 @@ def link(objs, outdir, layout):
         print("LINK FAILED (%d lines):" % len(lines))
         for l in lines[:400]:
             print(l)
+        if any("assertion fail" in l and "elflink" in l for l in lines) or any("overflowed" in l for l in lines):
+            # with --enable-non-contiguous-regions ld 2.43 answers a section that fits no region
+            # with "assertion fail ... elflink.c" in place of a message
+            print("gccbuild: most likely OUT OF FLASH: a function fits none of the code regions "
+                  "(gcc/README.md, Free space)")
         return 1
+    # ld's memory usage table: "  FLASH_A0:  20460 B  20460 B  100.00%" (sizes in B, KB, MB)
+    unit = {"B": 1, "KB": 1024, "MB": 1024 * 1024}
+    usage = {}
+    for line in r.stdout.splitlines():
+        m = re.match(r"\s*(\w+):\s+(\d+) (B|KB|MB)\s+(\d+) (B|KB|MB)\s", line)
+        if m:
+            usage[m.group(1)] = (int(m.group(2)) * unit[m.group(3)], int(m.group(4)) * unit[m.group(5)])
     objcopy = str(GCC_BIN / ("arm-none-eabi-objcopy" + EXE))
     subprocess.run([objcopy, "-O", "binary", "--gap-fill", "0xFF", str(elf), str(binf)], check=True)
     import elfsym                    # ARM.sym: lets the emulator place its hooks in this image
@@ -254,21 +267,20 @@ def link(objs, outdir, layout):
         f = line.split()
         if len(f) == 3 and f[1].isdigit():
             sec[f[0]] = (int(f[1]), int(f[2]))
-    texts = [v for k, v in sec.items() if re.match(r"\.text\d+$", k)]
+    texts = [v for k, v in sec.items() if re.match(r"\.text(\d+|_h[0-9a-f]+|_tail)$", k)]
     isl_b = sum(v[0] for k, v in sec.items() if k.startswith(".me3k_island_"))
     code = sum(v[0] for v in texts)
-    text_end = max(v[1] + v[0] for v in texts if v[0])
-    # free = the space below the pinned constants minus everything that lives there: vector
-    # table, application code, islands, C library, and the load images of .data and of the
-    # RAM init sections. It is the sum over all regions (the linker fills the regions between
-    # the islands function by function); "at the end" is the one block after the last byte.
-    in_flash = sum(v[0] for v in sec.values() if 0x18000 <= v[1] < 0x59DCA)
-    images = sec[".data"][0] + sum(v[0] for k, v in sec.items() if k.startswith(".me3k_init_"))
-    flash_end = max(v[1] + v[0] for v in sec.values() if v[0] and 0x18000 <= v[1] < 0x59DCA)
-    print("linked %s/%s: app code %d bytes in %d regions (last ends 0x%05X, %d free below the constants, "
-          "%d of them at the end), islands %d, lib %d, .data %d, .bss %d, image %d bytes"
-          % (layout, elf.name, code, sum(1 for v in texts if v[0]), text_end,
-             0x59DCA - 0x18000 - in_flash - images, max(0, 0x59DCA - flash_end - sec[".data"][0]), isl_b,
+    # free = what is left in the regions that take code: those between the islands, the holes
+    # in the constants and FLASH_T behind them (the linker fills them function by function);
+    # FLASH_T's rest is the one block at the end, before the marker
+    code_regions = [k for k in usage if re.match(r"FLASH_(A\d+|H_[0-9A-F]+|T)$", k)]
+    if "FLASH_T" not in usage:
+        raise SystemExit("gccbuild: no memory usage from ld (--print-memory-usage): %r" % r.stdout[:300])
+    free = sum(usage[k][1] - usage[k][0] for k in code_regions)
+    print("linked %s/%s: app code %d bytes in %d regions, %d free (%d of them at the end), islands %d, "
+          "lib %d, .data %d, .bss %d, image %d bytes"
+          % (layout, elf.name, code, sum(1 for v in texts if v[0]), free,
+             usage["FLASH_T"][1] - usage["FLASH_T"][0], isl_b,
              sec[".text_lib"][0], sec[".data"][0], sec[".bss"][0], binf.stat().st_size))
     for l in r.stderr.splitlines():
         print(l)

@@ -315,7 +315,12 @@ def rs485(image):
                                       ("discharge 500 W", 0x101, 500, 2, 0, 500), ("auto", 0x103, 0, 0, 0, 0), ("charge 250 W", 0x102, 250, 3, 250, 0)):
         for rep in ("", ", repeated"):
             r = ask(m, 0x42, c, v)
-            run(m, 2)
+            # the command and its power can reach the DSPs in different exchanges: wait up to 6 s
+            # for both (a fixed 2 s failed once with the command there and the power not yet)
+            for _ in range(12):
+                run(m, 0.5)
+                if (n.cmd, n.cmd_chg_w, n.cmd_dis_w) == (cmd, chg, dis):
+                    break
             check("Passive: %s%s reaches the DSPs" % (name, rep), r[4:5] == b"\0" and (n.cmd, n.cmd_chg_w, n.cmd_dis_w) == (cmd, chg, dis),
                   (r.hex(), n.cmd, n.cmd_chg_w, n.cmd_dis_w))
     check("no restart", m.reboots == 0)

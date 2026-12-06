@@ -237,10 +237,12 @@ def main():
     out, bad = [], 0
 
     # 1. image
-    print("1. image: %d bytes (original %d)" % (len(new), len(fw)))
-    if len(new) > len(fw):
+    import release
+    print("1. image: %d bytes (original %d, limit %d = Sofar V3.64)" % (len(new), len(fw), release.MAX_SIZE))
+    if len(new) > release.MAX_SIZE:
         bad += 1
-        print("   LONGER than the original: the boot loader would program flash the original never used")
+        print("   LONGER than Sofar's V3.64 image: the boot loader would program flash no Sofar image of"
+              " this generation used")
     vo, vn = struct.unpack_from("<51I", fw, 0), struct.unpack_from("<51I", new, 0)
     oname = {s.addr: n for n, s in syms.items() if s.is_code}
     vbad = 0
@@ -311,10 +313,12 @@ def main():
         print("3. islands: %d blocks, %d byte-identical, %d differ only in relocated calls, %d DIFFERENT"
               % (len(gcc_gen.ISLANDS), len(gcc_gen.ISLANDS) - ibad, ibad - ibad2, ibad2))
         bad += ibad2
-    c0 = 0x59DCA - me3k.FLASH_BASE
-    c1 = 0x6D238 - me3k.FLASH_BASE
-    cd = sum(1 for i in range(c0, c1) if fw[i] != new[i])
-    print("   constant data 0x59DCA..0x6D238: %d of %d bytes differ (code pointers relocated)" % (cd, c1 - c0))
+    import gcc_gen
+    pieces = gcc_gen.const_pieces()          # the holes between them hold code now
+    cn = sum(hi - lo for lo, hi in pieces)
+    cd = sum(1 for lo, hi in pieces for i in range(lo - me3k.FLASH_BASE, hi - me3k.FLASH_BASE) if fw[i] != new[i])
+    print("   constant data 0x59DCA..0x6D238 (without the %d holes): %d of %d bytes differ (code pointers relocated)"
+          % (len(gcc_gen.CONST_HOLES), cd, cn))
 
     # 4. optimiser
     n, flagged = optimiser_check(opt, out)

@@ -43,7 +43,9 @@ from pathlib import Path
 
 RE = Path(__file__).resolve().parent.parent
 ROOT = RE.parent
-ORIG_SIZE = 354508
+# The image always ends where Sofar's V3.64 image ends (0x6EB28, gcc/me3k.ld): longer than V3.60
+# (354,508 bytes), same flash sector; Sofar's V2.90 / V3.00 images were longer still.
+MAX_SIZE = 355112
 DSP_SHA256 = {"DSPM.bin": "d36281618bda6ce07fd3f2451e679fceee29f82934b5a0adaab0231604f9c6c1",
               "DSPS.bin": "94c4ab9483944cc9e7ac16c9a78369ef6669397bd8f0382505537fcae3c75321"}
 
@@ -212,8 +214,8 @@ def main():
         step("uninitcheck")
     built = RE / "gcc" / "build" / "Og" / layout
     image = (built / "ARM.bin").read_bytes()
-    if len(image) > ORIG_SIZE:
-        raise SystemExit("release: image is larger than the original (%d > %d)" % (len(image), ORIG_SIZE))
+    if len(image) > MAX_SIZE:
+        raise SystemExit("release: image is larger than Sofar's V3.64 image (%d > %d)" % (len(image), MAX_SIZE))
     sha = hashlib.sha256(image).hexdigest()
     rel = ROOT / "release"
     rel.mkdir(exist_ok=True)
