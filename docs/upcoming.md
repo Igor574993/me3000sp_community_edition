@@ -49,6 +49,12 @@ Not taken over from V3.64: it switches *Meter Control* off once at its first sta
 changed without asking), and its two RS485 safety nets (the Community Edition has its own fix for
 an RS485 port that goes silent).
 
+## More room for new features
+
+The firmware file `ARM.bin` is now 355,112 bytes, as long as Sofar's V3.64 (CE 1.5: 348,768).
+That gives about 7.5 KB more room for code. Nothing changes in how the inverter works, and the
+update installs as before, also over an older Community Edition or a Sofar firmware.
+
 ## Community Extras → Wi-Fi Module
 
 A new screen that asks the inverter's built-in Wi-Fi module about itself. The reading takes about

@@ -29,7 +29,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   islands and all other pinned addresses are unchanged; the hardware I/O in the emulator is
   identical to the build before (`iocompare --ref`). `gcc/me3k.ld`, `tools/gcc_gen.py`,
   `tools/gccbuild.py` (free space from ld's memory usage), `tools/flashcheck.py` and
-  `tools/release.py` (limit: the V3.64 length).
+  `tools/release.py` (limit: the V3.64 length), `tools/equivimg.py` (code area: everything but
+  the pinned constant pieces). Tried on an inverter: the update installs and it runs as before.
 - **Home screen: no arrows on the battery line when nothing flows.** When less than 1 A flows (by
   the DSPs) and the inverter is in Standby (or a check or a fault), or a cell protection, Pause
   Battery Current or the rest of Soft charge holds the battery, the line between the battery and

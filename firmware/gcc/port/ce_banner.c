@@ -12,7 +12,7 @@
 
 
 /* The marker at the end of the image (see version.h; placed by the linker script, section
- * .ce_marker at 0x6D240). Nothing in this image reads it: it is for the firmware that will be
+ * .ce_marker at 0x6EB08, the last 32 bytes of the image). Nothing in this image reads it: it is for the firmware that will be
  * asked to install this file, and for people. */
 _Static_assert(sizeof(ME3K_CE_MARK_TEXT) <= ME3K_CE_MARK_LEN, "marker text too long for its 32 bytes");
 const char k_ceMarker[ME3K_CE_MARK_LEN] __attribute__((section(".ce_marker"), used)) = ME3K_CE_MARK_TEXT;
