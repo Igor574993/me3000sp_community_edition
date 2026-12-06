@@ -287,7 +287,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1264 | front panel: 0 = HW sub-revision v1 (old), 1 = v2 (new); read only | |
 | 0x1270, 0x1271 | **[CE]** uptime: seconds since the start, 32 bits, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1272 | **[CE]** RS485 bus guard count, see [below](#community-edition-registers); read only | exception 2 |
-| 0x1273..0x128F | **[CE]** (from 1.5) the rest of the Community Edition's block: version, free heap, cell voltages, protection state, see [below](#community-edition-registers); read only | exception 2 |
+| 0x1273..0x128F | **[CE]** (from CE 1.5) the rest of the Community Edition's block: version, free heap, cell voltages, protection state, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
 | 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
@@ -299,9 +299,9 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 **[CE]** Read with function 0x03 from the own address. Sofar's firmware answers them with
 exception `0x83`, code 2, so a client can tell whether the inverter runs the Community Edition.
 
-From 1.5 they are one block of 32 registers, 0x1270..0x128F, that a client reads
+From CE 1.5 they are one block of 32 registers, 0x1270..0x128F, that a client reads
 with a single request: `01 03 12 70 00 20 CRC`. A register of the block that has no meaning yet
-reads 0, so the block can grow without the request changing. Release 1.4 has only the first
+reads 0, so the block can grow without the request changing. Release CE 1.4 has only the first
 three and answers a longer read with exception 2.
 
 | Reg | Content | Name in the source |
@@ -309,7 +309,7 @@ three and answers a longer read with exception 2.
 | 0x1270 | uptime, high word | `CE_REG_UPTIME_HI` |
 | 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
 | 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
-| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (1.5 = 0x0105) | `CE_REG_VERSION` |
+| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.5 = 0x0105) | `CE_REG_VERSION` |
 | 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of Build Information) | `CE_REG_FREE_HEAP` |
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |
@@ -328,8 +328,8 @@ three and answers a longer read with exception 2.
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
 read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
-the rule of the protection itself: it is not set while EPS runs (up to 1.4 a low cell does not stop
-EPS; from 1.5 it does, about 50 seconds later, and the bit is set once the inverter is in Standby). A block holds at least 30 minutes after the last reading at the limit and until the
+the rule of the protection itself: it is not set while EPS runs (up to CE 1.4 a low cell does not stop
+EPS; from CE 1.5 it does, about 50 seconds later, and the bit is set once the inverter is in Standby). A block holds at least 30 minutes after the last reading at the limit and until the
 cell is 0.100 V back inside it; the two time registers give what is left of the 30 minutes, so 0
 with the bit still set means that only the voltage is waited for. The limits are reported also
 while the protection is switched off.
@@ -420,7 +420,7 @@ result.
 | 0x10 | `..._BAT_CELL_PROTECT_HIGH` | **[CE]** | a cell is too high: charging held at 0 A |
 | 0x20 | `..._BAT_CELL_PROTECT_LOW` | **[CE]** | a cell is too low: discharging held at 0 A (not during EPS operation) |
 | 0x40 | `..._BAT_PAUSED` | **[CE]** | *Pause Battery Current* holds both directions |
-| 0x80 | `..._BAT_SOFT_REST` | **[CE]** (from 1.5) | Soft charge: the battery rests after a full charge, charging held at 0 A until the SOC has dropped ([pylontech-charging.md](pylontech-charging.md#the-rest)) |
+| 0x80 | `..._BAT_SOFT_REST` | **[CE]** (from CE 1.5) | Soft charge: the battery rests after a full charge, charging held at 0 A until the SOC has dropped ([pylontech-charging.md](pylontech-charging.md#the-rest)) |
 
 Bits 0x01..0x08 are the status byte of the DSPs shifted right by 4 (`g_invStatus[0x42] >> 4`).
 They come in every reply, in every work mode, for both directions.
@@ -536,11 +536,11 @@ Everything else on this port behaves as in Sofar's V3.60.
 | The same via registers 0x1213 / 0x1214 | no such holds | exception 7, mode still taken over |
 | Function 0x38 with more than 100 bytes | stored past the end of the block | refused, no reply |
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
-| Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since 1.2) |
+| Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since CE 1.2) |
 | Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
-| Registers 0x1273..0x128F | exception 0x83 / 2 | from 1.5: version, free heap, cell voltages, protection state; unused ones 0 |
+| Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; unused ones 0 |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one window is switched OFF in the menu; a window that is OFF is standby in its time |

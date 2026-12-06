@@ -45,7 +45,7 @@ images; pointer tables copied into RAM; text built from such data): the FatFs he
 `LinkWatchdog_Check` / `DailyRestart_Check` / `FwUpdate_Xmodem` (the assembly jump takes only
 r0), `Task06_InternalLink` (a task loop; covered by the emulator comparison).
 
-## Run for 1.1 (2026-11-30): unused code left out, 30 files built -Os
+## Run for CE 1.1 (2026-11-30): unused code left out, 30 files built -Os
 
 Full run before and after the change, compared verdict by verdict: 1,247 functions, 1,234 with
 the same verdict. The 13 that changed:
@@ -72,9 +72,9 @@ Harness change for this run: a pointer to an odd flash address is compared as te
 starts there (files built -Os keep their string literals unaligned); before, five functions
 that only pass such a literal to a callee were reported.
 
-## Run for release 1.1 (2026-11-30, the released image)
+## Run for release CE 1.1 (2026-11-30, the released image)
 
-1,247 functions: 1,147 SAME, 100 DIFFERENT. From 1.1 a DIFFERENT is no longer a finding by
+1,247 functions: 1,147 SAME, 100 DIFFERENT. From CE 1.1 a DIFFERENT is no longer a finding by
 itself, because the source differs from Sofar's on purpose; every one was assigned:
 
 - **32 changed on purpose** by the Community Edition (see `CHANGELOG.md`): `ArmUpdate_Start`,
@@ -94,7 +94,7 @@ itself, because the source differs from Sofar's on purpose; every one was assign
   `f_read` (stock FatFs through fuzzed pointers) and `Wizard_NumScreen` (text from a
   fuzzed pointer table) belong to the harness limits above. The five `BatUpg_*` functions
   (`BatUpg_Setup`, `BatUpg_SendStart`, `BatUpg_SendBlockHdr`, `BatUpg_SendCmd7FD`,
-  `BatUpg_SendCmd7FF`; source unchanged since 1.0) differ in one bit, bit 29 of the CAN
+  `BatUpg_SendCmd7FF`; source unchanged since CE 1.0) differ in one bit, bit 29 of the CAN
   identifier word, which the code only carries along (the unused top bits of a bit-field
   word). The harness itself sets that bit: a fuzzed input word that looks like a code address
   gets `0x20000000` added when it is read as a word (the rule "fuzzed values do not point into

@@ -108,7 +108,7 @@ python -c "print(open('ARM.bin','rb').read()[-32:])"
 ## Rules for source changes
 
 **The GCC image is the only product, and the source is free to move away from Sofar's
-image.** (Up to release 1.0 the source also reproduced Sofar's image with the vendor's compiler;
+image.** (Up to release CE 1.0 the source also reproduced Sofar's image with the vendor's compiler;
 that state is the tag `v1.0`, see [initial_decompilation/](initial_decompilation/README.md).) In
 practice:
 
@@ -139,7 +139,7 @@ practice:
 ### Size
 
 The code must end below the constant data that is pinned at its original address, so flash
-space is limited (about 9 KB free in 1.5, 5 KB of it in one block; `gccbuild --link` prints the figure).
+space is limited (about 9 KB free in CE 1.5, 5 KB of it in one block; `gccbuild --link` prints the figure).
 
 - The linker drops functions nothing refers to (`--gc-sections`).
 - The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are

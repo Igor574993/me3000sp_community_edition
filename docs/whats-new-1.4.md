@@ -1,8 +1,8 @@
-# New in release 1.4
+# New in CE 1.4
 
-What release 1.4 adds to [release 1.3](whats-new-1.3.md). How to install it:
+What release CE 1.4 adds to [release CE 1.3](whats-new-1.3.md). How to install it:
 [step-by-step guide](flashing.md). The firmware calls itself **1.4** on the boot screen and under
-Build Information. An inverter on 1.1, 1.2 or 1.3 recognises it as a Community Edition image and
+Build Information. An inverter on CE 1.1, CE 1.2 or CE 1.3 recognises it as a Community Edition image and
 offers to skip the DSP update.
 
 | | |
@@ -87,7 +87,7 @@ What exactly went wrong, with the code: [two bugs in depth](two-bugs-in-depth.md
 ## Software Update: the DSP question also right after the card is put in
 
 When you update from one Community Edition to the next, the inverter asks whether the DSP update
-can be skipped. Up to 1.3 that question was left out, and both DSPs were written again, when the
+can be skipped. Up to CE 1.3 that question was left out, and both DSPs were written again, when the
 SD card had been put into the running inverter less than 10 seconds before the update was
 started: the inverter looks for a card only every 10 seconds and did not know about it yet. Now
 it looks for the card at the moment you start the update.

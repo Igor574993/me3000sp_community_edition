@@ -1,8 +1,8 @@
-# New in release 1.5
+# New in CE 1.5
 
-What release 1.5 adds to [release 1.4](whats-new-1.4.md). How to install it:
+What release CE 1.5 adds to [release CE 1.4](whats-new-1.4.md). How to install it:
 [step-by-step guide](flashing.md). The firmware calls itself **1.5** on the boot screen and under
-Build Information. An inverter on 1.1 to 1.4 recognises it as a Community Edition image and offers
+Build Information. An inverter on CE 1.1 to CE 1.4 recognises it as a Community Edition image and offers
 to skip the DSP update.
 
 | | |
@@ -53,7 +53,7 @@ rest), and two nights on a stack of 7 modules, the second with this release's ru
 
 ## A low cell now stops backup (EPS) operation
 
-Up to 1.4 the low-cell protection stood aside while the inverter supplied the backup output: there
+Up to CE 1.4 the low-cell protection stood aside while the inverter supplied the backup output: there
 was no way known to stop EPS without a fault. A long outage could therefore run a weak cell down to the
 point where the battery's own BMS disconnects.
 
@@ -90,7 +90,7 @@ Both switches under *Community Extras -> Pylontech Batteries* are now **ON unles
 otherwise**:
 
 - *Cell Volt protections*: charging stops when the highest cell reaches 3.550 V, discharging when
-  the lowest cell reaches 3.155 V (both adjustable). Up to 1.4 this was off by default.
+  the lowest cell reaches 3.155 V (both adjustable). Up to CE 1.4 this was off by default.
 - *Soft charge*: see above.
 
 This applies to a first installation and to an update on an inverter where the switch was never

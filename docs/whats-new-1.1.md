@@ -1,6 +1,6 @@
-# New in release 1.1
+# New in CE 1.1
 
-What release 1.1 adds to release 1.0. **The current release is [1.2](whats-new-1.2.md)**; it also
+What release CE 1.1 adds to release CE 1.0. **A newer release is [CE 1.2](whats-new-1.2.md)**; it also
 fixes RS485 after an update from Sofar 3.40 or older. How to install it:
 [step-by-step guide](flashing.md). The firmware calls itself **1.1** on the boot screen and under
 Build Information.
@@ -447,7 +447,7 @@ last digit discards the entries without a message, and so does the menu time-out
 
 ## For developers
 
-- **From 1.1 the source is no longer kept byte-identical with Sofar's image.** Release 1.0
+- **From CE 1.1 the source is no longer kept byte-identical with Sofar's image.** Release CE 1.0
   (tag `v1.0`) is the reference for that: there, the source built with the vendor's compiler
   reproduces V3.60. New changes need no `#ifndef __CC_ARM` guard any more.
 - The Community Edition's own code is in `firmware/gcc/port/ce_menu.c`, built `-Os`.

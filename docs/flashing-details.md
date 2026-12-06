@@ -44,9 +44,9 @@ a battery and has nothing to do with this. The screen then shows "Start Update" 
 While steps 1 to 4 run, the normal exchange with the DSPs is paused; it runs again in the
 last 5 seconds before the restart.
 
-Release 1.0 of the Community Edition does steps 1 to 5 exactly like the original, so going
+Release CE 1.0 of the Community Edition does steps 1 to 5 exactly like the original, so going
 back to the original firmware works the same way as installing this one. A Community Edition
-from 1.1 on differs in the following places, none of them in the hand-over to the boot loader
+from CE 1.1 on differs in the following places, none of them in the hand-over to the boot loader
 (steps 3 to 5):
 
 - **Before step 1, a question** when all of this is true: the ARM file on the card is itself
@@ -264,7 +264,7 @@ code, not confirmed by measurement.
   their SHA-256).
 - The DSPs are programmed by the firmware that is running when you start the update: the
   vendor's older version on the first run, the Community Edition on a repeated run. The update
-  code is the same in both, with one exception from 1.1: a DSP file that ends too early gives
+  code is the same in both, with one exception from CE 1.1: a DSP file that ends too early gives
   a failure where the original hangs.
 - The emulated DSPs do not implement the update protocol, so a DSP update cannot be run in the
   emulator. What was compared there is its start: with DSP files on the card, the bytes sent

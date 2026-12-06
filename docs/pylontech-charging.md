@@ -28,9 +28,9 @@ is about the charge itself.
   cell ahead it is not: at 5 A that cell was seen to rise 69 mV a minute and to reach 3.556 V
   while the lowest cell was still at 3.411 V.
 - **The Community Edition can stop a charge by the highest cell** (*Max cell voltage* of
-  *Cell Volt protections*, since 1.1, on by default from 1.5). That is a hard stop: 0 A for at
+  *Cell Volt protections*, since CE 1.1, on by default from CE 1.5). That is a hard stop: 0 A for at
   least 30 minutes.
-- **Soft charge (from 1.5) shapes the top of the charge by the highest cell.** It lowers the
+- **Soft charge (from CE 1.5) shapes the top of the charge by the highest cell.** It lowers the
   current in steps when that cell reaches 3.520 V (*Reduce current at*), holds the cell there with the
   smallest current the inverter can regulate (about 0.3 A) so that the battery's balancer can
   work, then ends the charge and **lets the battery rest** until its SOC has dropped by 5 points.
@@ -48,7 +48,7 @@ is about the charge itself.
 | Smallest current | the battery's last step (5 A per module) | about 0.3 A | what the cells take at that voltage |
 | Time at the top | until the battery or the DSPs stop | until balanced, at most 2 hours | unlimited |
 | After the charge | charges again when allowed | rest until the SOC is 5 points down | keeps holding the voltage |
-| Hard limit per cell | none | Max cell voltage, 3.550 V (on by default from 1.5) | none in the system; the battery's BMS |
+| Hard limit per cell | none | Max cell voltage, 3.550 V (on by default from CE 1.5) | none in the system; the battery's BMS |
 
 ## Who decides what
 
@@ -68,12 +68,12 @@ are sent, what they report, and what was measured on an inverter.
 | Charge voltage (frame 0x351), typically 53.2 V | limited to 46.0 .. 58.9 V and given to the DSPs as the voltage to charge to | the same |
 | Charge current limit (0x351) | followed; a change reaches the DSPs in steps of 10 A a second; never more than *Max Charge (A)* | the same; Soft charge and the cell limits can lower it further, nothing raises it |
 | SOC (0x355) | passed to the DSPs; drives the discharge rules | the same; Soft charge uses it to end a rest |
-| Lowest / highest cell voltage (0x373) | ignored | shown; Max / Min cell voltage (since 1.1); Soft charge (from 1.5) |
+| Lowest / highest cell voltage (0x373) | ignored | shown; Max / Min cell voltage (since CE 1.1); Soft charge (from CE 1.5) |
 | "Charge enable" flag (0x35C) | ignored (the current limit of 0 A does the work) | shown on Pylontech Details |
 | Request for a forced charge (0x35C) | ignored (the inverter has its own low-battery rule) | shown; ends a rest of Soft charge |
 | Request for a full charge (0x35C) | ignored | shown |
 | Alarms and protection flags (0x359) | event list and fault LED only | the same |
-| Silence (no frames) | the configured *Max Charge (A)* is used | 0 A until the battery answers again (since 1.1) |
+| Silence (no frames) | the configured *Max Charge (A)* is used | 0 A until the battery answers again (since CE 1.1) |
 
 So the battery's wishes about current and voltage are obeyed, and always were. What Sofar's
 firmware does not use is everything the battery says about its *cells*.
@@ -135,7 +135,7 @@ Pylontech batteries ([below](#compared-with-victron)). Newer Pylontech firmware 
 cell frames only to an inverter that introduces itself the way a Victron does (frame 0x307, see
 [pylontech-can.md](pylontech-can.md#0x307)). Sofar's firmware never sends that frame and never
 uses the answer; it leaves the top of the charge to the battery's own limit, as described above.
-The Community Edition sends the frame since 1.3, shows the cell voltages since 1.1, and with Soft
+The Community Edition sends the frame since CE 1.3, shows the cell voltages since CE 1.1, and with Soft
 charge uses them for what they were made for.
 
 ## When Sofar's firmware calls the battery full
@@ -163,9 +163,9 @@ charge uses them for what they were made for.
 
 | Function | Since | What it does to a charge |
 |---|---|---|
-| Max cell voltage ([Cell Volt protections](pylontech-battery-protections-details.md#what-the-community-edition-does-about-it); on by default from 1.5, optional before) | 1.1 | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
-| Silent battery | 1.1 | no frames from the battery: 0 A in both directions |
-| Pause Battery Current | 1.2 | 0 A in both directions until switched off |
+| Max cell voltage ([Cell Volt protections](pylontech-battery-protections-details.md#what-the-community-edition-does-about-it); on by default from CE 1.5, optional before) | CE 1.1 | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
+| Silent battery | CE 1.1 | no frames from the battery: 0 A in both directions |
+| Pause Battery Current | CE 1.2 | 0 A in both directions until switched off |
 
 All three act on the same value: the current limit that goes to the DSPs with every exchange,
 about once a second. They can only lower it. Soft charge uses the same value.
@@ -251,7 +251,7 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 ### A real charge: one night on a stack of 7 modules
 
 An ME3000SP with seven US2000C in parallel, one of them older, charged from the grid in Timing mode
-with 49 A during the night of 5 to 6 December 2026. The firmware was the source of 1.5, built with
+with 49 A during the night of 5 to 6 December 2026. The firmware was the source of CE 1.5, built with
 the [Soft charge log](#logging-a-charge-build-option); every setting of Soft charge at its default.
 
 ![Cell voltages and battery current during the last 10 % of the charge](img/soft-charge/overnight-7-modules.svg)
@@ -430,7 +430,7 @@ fault of the rule, and the reason for its two changes: its reference was the fir
 true; and one level up from 20 A is the full current. Every level held its current: 18.5 A, 8.7 A
 and 3.8 A by the battery's reading for 20, 10 and 5 A.
 
-A fourth run, the next night on the same stack with the rules as released in 1.5, is
+A fourth run, the next night on the same stack with the rules as released in CE 1.5, is
 [described above with its picture and the full log](#a-real-charge-one-night-on-a-stack-of-7-modules):
 no step up, highest cell 3.522 V, 24 minutes from the first step to 100 %.
 
@@ -542,7 +542,7 @@ is that a battery which sits unused is recharged a few points later than it coul
 | What Soft charge does | its source and 94 checks in the emulator (levels down and up, every end, the rest and what ends it, a restart, the DSPs or the battery ending the charge in each phase, missing and wrong cell data, Pause, Passive commands) |
 | The battery's steps, the DSPs' smallest current, the reaction times, the relay | measured on one inverter with one US2000C |
 | The run with the prototype | measured once, same hardware |
-| Soft charge on a stack | two nights on a second inverter with 7 modules, the second with the rules of 1.5 (log in this repository) |
+| Soft charge on a stack | two nights on a second inverter with 7 modules, the second with the rules of CE 1.5 (log in this repository) |
 | The balancer's current | a teardown reported in a forum |
 | What the DSPs do at 100 % | the DSP firmware V3.60, disassembled and read; not tested |
 | Victron's method | Victron's published source |

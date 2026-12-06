@@ -10,7 +10,7 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | solve a problem | [Troubleshooting](#troubleshooting) |
 
 > **CE numbers are not Sofar numbers.** The Community Edition counts its own releases: CE 1.1,
-> 1.2 … 1.5. Every one of them is built from Sofar's V3.60 and installs over any Sofar firmware,
+> 1.2 … CE 1.5. Every one of them is built from Sofar's V3.60 and installs over any Sofar firmware,
 > 2.x or 3.x. CE 1.5 is Sofar's 3.60 with fixes and additions, so it is newer than Sofar 3.20, not older.
 
 > **You can always go back.** Returning from the Community Edition to Sofar's official firmware
@@ -35,7 +35,7 @@ On the inverter, press **Back** for the main menu and choose **3. System Informa
 - **Sofar 3.60:** the first page shows no software version. (*Safety Cert. Version* is
   something else.) Press **Down** to page 2, "Service Code: Press Enter to view!", press **OK**
   and enter the password **0715**.
-- **Community Edition:** the boot screen shows it ("CE 1.6" from CE 1.6 on, "v1.5" before). From 1.1 on, *Community Extras → Build
+- **Community Edition:** the boot screen shows it ("CE 1.6" from CE 1.6 on, "v1.5" before). From CE 1.1 on, *Community Extras → Build
   Information* does too.
 
 | Sofar 2.90 | Sofar 3.60, page 2 | Sofar 3.60, after the password |
@@ -143,9 +143,9 @@ This is quicker: the DSPs already have the right firmware, so only the ARM part 
 **1.** Press **Back** for the main menu, choose **4. Software Update** and enter the password
 **0715**.
 
-**2.** Choose the first line: **Update(PCS)**, or **Update(This Inverter)** from 1.2 on.
+**2.** Choose the first line: **Update(PCS)**, or **Update(This Inverter)** from CE 1.2 on.
 
-**3.** From 1.1 on the inverter recognises the Community Edition on the card and tells you that
+**3.** From CE 1.1 on the inverter recognises the Community Edition on the card and tells you that
 no DSP update is needed. Leave **Skip DSP update** selected and press **OK**.
 
 ![Community Edition update](img/upcoming/update_question.png)
@@ -163,7 +163,7 @@ inverter restarts.
 - **Coming from release 1.0** there is no question yet. The DSPs are written again, which takes
   several minutes, as in an update from Sofar's firmware.
 - **The question does not appear?** Then a DSP is not on V3.60 or does not answer, and the
-  inverter updates the DSPs as well, which is what it needs. Up to 1.3 it is also left out when
+  inverter updates the DSPs as well, which is what it needs. Up to CE 1.3 it is also left out when
   the card was put into the running inverter less than 10 seconds before you started the
   update; the DSPs are then written again, which takes longer and does no harm.
 - **A pause stays a pause.** If *Pause Battery Current* was on before, it is on afterwards.

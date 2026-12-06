@@ -49,7 +49,7 @@ release/                         build output: the firmware package and the emul
 | How is the GCC image linked? | `firmware/gcc/README.md` |
 | What does the emulator model? | `emulator/README.md` |
 | Where is function X of the original? | `firmware/config/symbols.txt` (its address); the source by name in `firmware/src` |
-| How was the source recovered (up to 1.0)? | `docs/initial_decompilation/`: process, tools, Ghidra scripts, compiler rules, the GCC port |
+| How was the source recovered (up to CE 1.0)? | `docs/initial_decompilation/`: process, tools, Ghidra scripts, compiler rules, the GCC port |
 
 ## Names in the source
 

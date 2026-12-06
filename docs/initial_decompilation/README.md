@@ -1,7 +1,7 @@
 # Initial decompilation: from ARM.bin to source code
 
 This section describes how the source code in `firmware/src` was recovered from Sofar's V3.60
-`ARM.bin`: the one-time effort that ended with release 1.0 (tag `v1.0`, 2026-11-29). Everything a
+`ARM.bin`: the one-time effort that ended with release CE 1.0 (tag `v1.0`, 2026-11-29). Everything a
 developer needs for the ongoing work (building, changing, testing and releasing the firmware)
 is in [developers.md](../developers.md) and does not depend on anything described here.
 
@@ -10,11 +10,11 @@ is in [developers.md](../developers.md) and does not depend on anything describe
 | this page | the process, step by step, and how to repeat it |
 | [tools.md](tools.md) | every tool of `firmware/tools/initial_decompilation`, the Ghidra scripts, the files they use |
 | [compiler-rules.md](compiler-rules.md) | what was learned about the vendor's compiler: which source shape gives which machine code; the rules for functions that could not be matched byte for byte |
-| [gcc-port.md](gcc-port.md) | how the recovered source was made to build with GCC for release 1.0, and how that image was checked against the original |
+| [gcc-port.md](gcc-port.md) | how the recovered source was made to build with GCC for release CE 1.0, and how that image was checked against the original |
 
 ## The result
 
-At 1.0, every function of the original image had source code, and that source, compiled with
+At CE 1.0, every function of the original image had source code, and that source, compiled with
 the vendor's compiler, reproduced the original:
 
 | | Functions |
@@ -27,7 +27,7 @@ the vendor's compiler, reproduced the original:
 No code was left outside a verified function: 76 % of the image is covered by them, the rest
 is the vector table and 84.7 KB of constant data, strings and RAM initialisation data.
 
-**From 1.1 on the source is no longer kept byte-identical with Sofar's image.** The GCC image
+**From CE 1.1 on the source is no longer kept byte-identical with Sofar's image.** The GCC image
 is the only product; changes are checked against the previous build, not against Sofar's code
 (see [verification.md](../verification.md)). To repeat or extend the byte comparison, check out
 `v1.0` (see [Repeating it](#repeating-it)).
@@ -216,8 +216,8 @@ symbols at their original addresses (`gcc_gen`), a few blocks of original machin
 place (the "islands": bit-banged EEPROM / clock access, LCD bus cycle, busy delays), fixes for
 undefined behaviour that armcc happened to get right, and a second kind of check that compares
 behaviour instead of bytes, because GCC's machine code is different. An LPC1768 emulator was
-written to run both images side by side. All of this, with the checks and the result for 1.0,
-is in [gcc-port.md](gcc-port.md). Release 1.0 (2026-11-29) is that image; it ran on a real
+written to run both images side by side. All of this, with the checks and the result for CE 1.0,
+is in [gcc-port.md](gcc-port.md). Release CE 1.0 (2026-11-29) is that image; it ran on a real
 inverter the same day.
 
 ### Working practice
@@ -244,4 +244,4 @@ inverter the same day.
    30 SAME. `.\t todo --stats` and `.\t gaps` show what is left: nothing.
 
 Not in git: the Ghidra project (`firmware/ghidra_project`), the working folder of unmatched
-functions (`firmware/wip`, empty at 1.0), the build output (`firmware/build`).
+functions (`firmware/wip`, empty at CE 1.0), the build output (`firmware/build`).

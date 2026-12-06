@@ -129,4 +129,4 @@ stays off after the update.
   cell limits, what was tested.
 - [How a Pylontech battery is charged](pylontech-charging.md): Soft charge in full, the
   measurements, a comparison with Victron.
-- [New in 1.5](whats-new-1.5.md).
+- [New in CE 1.5](whats-new-1.5.md).

@@ -215,8 +215,8 @@ def state(ver, av):
         say("  NOTE  not a git checkout, its state cannot be checked")
     text = {n: (ROOT / n).read_text(encoding="utf-8") if (ROOT / n).exists() else "" for n in
             ("CHANGELOG.md", "README.md", "docs/upcoming.md", "docs/whats-new-%s.md" % ver)}
-    m = re.search(r"^## %s \((\d{4}-\d\d-\d\d)\)" % re.escape(ver), text["CHANGELOG.md"], re.M)
-    r.append(check("CHANGELOG.md has the section '## %s (date)'" % ver, m))
+    m = re.search(r"^## CE %s \((\d{4}-\d\d-\d\d)\)" % re.escape(ver), text["CHANGELOG.md"], re.M)
+    r.append(check("CHANGELOG.md has the section '## CE %s (date)'" % ver, m))
     if m and m.group(1) != str(datetime.date.today()):
         say("  NOTE  the changelog says %s, the image will show %s" % (m.group(1), datetime.date.today()))
     r.append(check("CHANGELOG.md has no 'Unreleased' section left", "## Unreleased" not in text["CHANGELOG.md"]))

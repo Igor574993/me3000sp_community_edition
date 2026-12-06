@@ -1,7 +1,7 @@
 # g_invStatus (0x100014D6)
 
 The inverter's state as the DSPs report it, and the fault bits of the ARM board: 0x66 bytes at RAM
-address 0x100014D6. Declared once, as `InvStatus_t` in `include/me3k/inv_status.h`. Until 1.3
+address 0x100014D6. Declared once, as `InvStatus_t` in `include/me3k/inv_status.h`. Until CE 1.3
 every file declared its own view (byte arrays with a few named words, `u16` arrays, typedefs
 named `Status14d6_t`, `StatusView_t`, ...); those views were merged into this declaration with
 the image byte-identical.

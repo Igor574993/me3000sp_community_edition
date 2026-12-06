@@ -1,4 +1,4 @@
-# The GCC port of release 1.0
+# The GCC port of release CE 1.0
 
 How the recovered source was made into a complete image with the free Arm GNU Toolchain, and how
 that image was checked against Sofar's. Part of the [initial decompilation](README.md). How the
@@ -12,9 +12,9 @@ the MDK-Lite licence it cannot link a complete image, and it is not free. GCC pr
 machine code, so the byte comparison does not carry over: the GCC image had to be shown to
 **behave** like the original instead.
 
-## One source, two compilers (up to 1.0)
+## One source, two compilers (up to CE 1.0)
 
-Up to release 1.0, `firmware/src` was shared by both: built with armcc it reproduced Sofar's
+Up to release CE 1.0, `firmware/src` was shared by both: built with armcc it reproduced Sofar's
 image function by function, which was the proof that the source is the original, and every
 change for GCC was made so that the armcc output stayed the same:
 
@@ -24,7 +24,7 @@ change for GCC was made so that the armcc output stayed the same:
   `__inline`, `__declspec(noreturn)`, `__dsb` / `__isb`);
 - after every such change `verify` had to stay MATCH / NEAR / SAME for every file.
 
-From 1.1 the GCC image is the only product, new changes are no longer guarded, and the guards
+From CE 1.1 the GCC image is the only product, new changes are no longer guarded, and the guards
 that exist stay where they are: they mark what differs from the original.
 
 ## Building an image around the original's data
@@ -44,8 +44,8 @@ that exist stay where they are: they mark what differs from the original.
 
 ## Source fixes for GCC and undefined behaviour
 
-The fixes of release 1.0. All are guarded with `#ifndef __CC_ARM` / `#ifdef __CC_ARM` or done
-so that armcc output is unchanged (at 1.0 `verify` was MATCH / NEAR / SAME for every
+The fixes of release CE 1.0. All are guarded with `#ifndef __CC_ARM` / `#ifdef __CC_ARM` or done
+so that armcc output is unchanged (at CE 1.0 `verify` was MATCH / NEAR / SAME for every
 file). Found with
 `-Wall -Wextra -Warray-bounds=2 -Wmaybe-uninitialized -Wformat-overflow=2 ...` at `-O2`, the
 tools above and a look at the original machine code for each case.
@@ -78,11 +78,11 @@ Reviewed, no change needed:
 ## The checks against the original
 
 GCC deletes code that depends on an uninitialised variable without a warning, and it is free to
-reorder or drop what armcc at `-O0` kept. So the 1.0 image was compared with Sofar's in several
+reorder or drop what armcc at `-O0` kept. So the CE 1.0 image was compared with Sofar's in several
 independent ways (the tools are in `firmware/tools` and are still used today, now against the
 previous build):
 
-| Check | What it compares | Result for 1.0 |
+| Check | What it compares | Result for CE 1.0 |
 |---|---|---|
 | `flashcheck` | image size; vector table by handler name; the assembly of the RTOS port byte by byte; the islands; each function at `-O0` against `-Og` (calls, global references or loops the optimiser dropped); trap instructions; functions that run off their end; function sizes | clean |
 | `uninitcheck` | local variables that can be read before they are written | 0 open, 4 reviewed |
@@ -96,7 +96,7 @@ Two real defects of the first GCC image were found only by these checks, not by 
 screens (`LCD_Icon640CE`, the `ILink_Req*` / `ByteSum` declarations; below). As a net, the build
 also zero-initialises locals (`-ftrivial-auto-var-init=zero`).
 
-## Status of release 1.0 (2026-11-29, after the pre-flash review)
+## Status of release CE 1.0 (2026-11-29, after the pre-flash review)
 
 - Image: `gcc/build/Og/islands/ARM.bin`, 348,728 bytes. App code 228 KB, library 15.6 KB.
 - armcc side unchanged: 1377 exact + 17 NEAR + 30 SAME of 1424 functions.

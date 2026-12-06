@@ -2,7 +2,7 @@
 
 1. **Version**: set `ME3K_CE_VERSION` in `firmware/gcc/version.h`.
 2. **Changelog**: add the version to `CHANGELOG.md` (the "Unreleased" section becomes the
-   version). `docs/upcoming.md` describes that section for users, with screenshots: it
+   version, with the heading `## CE <version> (date)`). `docs/upcoming.md` describes that section for users, with screenshots: it
    becomes `docs/whats-new-<version>.md`, and a new, empty `docs/upcoming.md` is started.
    Update the links under "What is new" on the front page; a link to `docs/upcoming.md` comes
    back when there is something to show.

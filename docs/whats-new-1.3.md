@@ -1,8 +1,8 @@
-# New in release 1.3
+# New in CE 1.3
 
-What release 1.3 adds to [release 1.2](whats-new-1.2.md). How to install it:
+What release CE 1.3 adds to [release CE 1.2](whats-new-1.2.md). How to install it:
 [step-by-step guide](flashing.md). The firmware calls itself **1.3** on the boot screen and under
-Build Information. An inverter on 1.1 or 1.2 recognises it as a Community Edition image and offers
+Build Information. An inverter on CE 1.1 or CE 1.2 recognises it as a Community Edition image and offers
 to skip the DSP update.
 
 | | |

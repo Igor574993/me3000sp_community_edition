@@ -1,7 +1,7 @@
 # g_bms (0x2007F49C)
 
 The battery settings and what the BMS reports: 0x44 bytes at RAM address 0x2007F49C. Declared
-once, as `Bms_t` in `include/me3k/bms.h`. Until 1.3 every file declared its own view (`BmsView_t`,
+once, as `Bms_t` in `include/me3k/bms.h`. Until CE 1.3 every file declared its own view (`BmsView_t`,
 `BmsData_t`, `u16 g_bms[]`, byte arrays ...); those views were merged into this declaration with
 the image byte-identical.
 

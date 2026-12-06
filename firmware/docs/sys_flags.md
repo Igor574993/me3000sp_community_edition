@@ -3,7 +3,7 @@
 Four bytes of flags of Sofar's firmware: the link to the DSPs, the screens, the setup wizard and
 the energy manager. Declared once, as `SysFlags_t` in `include/me3k/sys_flags.h`: a flag byte is a
 union of `.byte` and its bits (`g_sysFlags.b2.inWizard`, `g_sysFlags.b2.byte`), `.w` is all four
-bytes; a bit without a known use is `fN` (bit N of its byte). Until 1.3 every file declared its
+bytes; a bit without a known use is `fN` (bit N of its byte). Until CE 1.3 every file declared its
 own view, and several bits had different names in different files (byte 2 bit 6 was `noChg` in one
 file and `dischargeBlocked` in another); the names below come from what the code does with each
 bit. The image stayed byte-identical.

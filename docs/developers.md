@@ -8,7 +8,7 @@ inverter, the [front page](../README.md) and the [step-by-step guide](flashing.m
 |---|---|
 | build the image from source | [Quick start](#quick-start) below, then [building.md](building.md) |
 | run the firmware without hardware | [The emulator](#the-emulator) below, then [emulator/README.md](../emulator/README.md) |
-| understand how the source was recovered | [initial_decompilation/](initial_decompilation/README.md) (history up to 1.0, not needed for the ongoing work) |
+| understand how the source was recovered | [initial_decompilation/](initial_decompilation/README.md) (history up to CE 1.0, not needed for the ongoing work) |
 | change the source safely | [Changing the firmware](#changing-the-firmware) below, then [verification.md](verification.md) |
 | learn how the device works | [firmware/docs/](../firmware/docs/): architecture, menus, settings, EEPROM map, battery types, protocols |
 | know what Sofar's DSP firmware does with the controller's values | [firmware/docs/dsp.md](../firmware/docs/dsp.md): the refusal rules, alert bits, energy counters, link commands, parameter tables, and how to disassemble the DSP images yourself; grid limits per country code in [dsp_country_tables.md](../firmware/docs/dsp_country_tables.md) |
@@ -55,7 +55,7 @@ More detail: [repository.md](repository.md).
 There was no source: only the vendor's V3.60 `ARM.bin`. Every function was rewritten in C until
 the vendor's compiler (ARM Compiler 5.06u7 at `-O0`) produced the original bytes, and the result
 was then made to build with GCC and compared with the original in an emulator. That effort ended
-with release 1.0; it is described, with its tools and everything learned about the compiler, in
+with release CE 1.0; it is described, with its tools and everything learned about the compiler, in
 [initial_decompilation/](initial_decompilation/README.md). The ongoing work does not need any of it.
 
 What was learned about the device itself (tasks, menus, settings, EEPROM layout, battery
@@ -98,8 +98,8 @@ Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool>
 
 | | |
 |---|---|
-| Source vs original (vendor compiler) | release 1.0 (tag `v1.0`): every function reproduced, 1377 of 1424 byte for byte ([details](initial_decompilation/README.md#the-result)). Not maintained from 1.1: the source may differ from Sofar's image |
-| GCC image vs original (emulator) | release 1.0: same screens, EEPROM content, hardware register writes and DSP frames ([details](initial_decompilation/gcc-port.md)). From 1.1 the image differs on purpose (see the [changelog](../CHANGELOG.md)); each change is compared with the build before it |
+| Source vs original (vendor compiler) | release CE 1.0 (tag `v1.0`): every function reproduced, 1377 of 1424 byte for byte ([details](initial_decompilation/README.md#the-result)). Not maintained from CE 1.1: the source may differ from Sofar's image |
+| GCC image vs original (emulator) | release CE 1.0: same screens, EEPROM content, hardware register writes and DSP frames ([details](initial_decompilation/gcc-port.md)). From CE 1.1 the image differs on purpose (see the [changelog](../CHANGELOG.md)); each change is compared with the build before it |
 | On hardware | in use on two inverters (one of them with the v1 screen); updates from V2.90 and V3.40 directly, between Community Editions and back to Sofar's firmware done there; almost all functions used |
 
 What these checks prove and what they do not: [verification.md](verification.md).
@@ -123,4 +123,4 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [emulator/README.md](../emulator/README.md) | The emulator |
 
 History: [initial_decompilation/](initial_decompilation/README.md), how the source was recovered
-from Sofar's image up to release 1.0 (process, tools, compiler rules, the GCC port).
+from Sofar's image up to release CE 1.0 (process, tools, compiler rules, the GCC port).

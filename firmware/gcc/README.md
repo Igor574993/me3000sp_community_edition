@@ -2,7 +2,7 @@
 
 Builds a complete application image (`ARM.bin`, loaded at 0x18000 behind the bootloader) from
 `firmware\src` with the free Arm GNU Toolchain. How this build was first made from the recovered
-source and checked against Sofar's image for release 1.0 (the source fixes, the results):
+source and checked against Sofar's image for release CE 1.0 (the source fixes, the results):
 `docs/initial_decompilation/gcc-port.md`.
 
 ## Tools
@@ -36,7 +36,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   wizard table, are relocated symbols). The C library and the RAM init images sit in the free end
   of the code area, so the image ends right after the constants, with the 32-byte Community
   Edition marker at 0x6D240 (`gcc/version.h`; 8 bytes of 0xFF before it): 348,768 bytes
-  (348,728 at release 1.0, which has no marker), shorter than the
+  (348,728 at release CE 1.0, which has no marker), shorter than the
   original (354,508), and the boot loader programs no flash sector the original did not use.
 - **RAM**: every data symbol of `symbols.txt` keeps its original address (`gen\symbols.ld`), and
   the startup code recreates the original initial RAM contents (decompressed scatter-load data
@@ -50,7 +50,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 - **Free space**: the application code, then the C library and the `.data` init image, must
   end below the pinned constants at 0x59DCA. `gccbuild --link` prints what is left
   ("free below the constants", summed over all regions, and the part of it that is one block
-  at the end); about 15 KB in 1.4.
+  at the end); about 15 KB in CE 1.4.
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -59,11 +59,11 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   original had a stack / register leftover there; known cases use the original's value).
 - **Optimisation per file**: `-Og` for the recovered source. The Community Edition's own files
   (`gcc/port/ce_*.c`) are new code and are built `-Os`; `flashcheck`'s optimiser check does not
-  compare them (it reports them as `opt-skip`). From 1.1 the files listed in `gcc/size_opt.txt`
+  compare them (it reports them as `opt-skip`). From CE 1.1 the files listed in `gcc/size_opt.txt`
   (non-critical pages and reports of the recovered source) are built `-Os` as well; they stay
   in the optimiser check. The rules for that list are in the file and in
   `docs/verification.md`, "Files built for size".
-- **Unused code**: the link uses `--gc-sections` (from 1.1): functions nothing refers to are
+- **Unused code**: the link uses `--gc-sections` (from CE 1.1): functions nothing refers to are
   left out, for example FatFs functions the firmware never calls and the GCC copies of the
   island functions.
 - **Layouts**: `islands` (default) keeps 10 small blocks of original functions (EEPROM / RTC /
@@ -91,7 +91,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 
 ## Source fixes for GCC and undefined behaviour
 The places where the original only worked because of what its compiler left in a register, and
-how they were fixed with the original's values for release 1.0, are listed in
+how they were fixed with the original's values for release CE 1.0, are listed in
 `docs/initial_decompilation/gcc-port.md`. The rule still holds for new code: fix undefined
 behaviour with the value the original produced, and check it as described in
 `docs/verification.md`.
@@ -109,7 +109,7 @@ build date).
   CMake/Ninja touch `gcc/port/ce_banner.c` (or do a clean build) to refresh the date.
 - Code: `CE_DrawBootBanner()` in `gcc/port/ce_banner.c`, called from the boot message in
   `src/app/lcd.c`.
-- This is a deliberate difference from V360. In release 1.0 it is the only one
+- This is a deliberate difference from V360. In release CE 1.0 it is the only one
   `emucompare` shows; the later differences are in `CHANGELOG.md`.
 
 ## Known weaknesses of the original, kept on purpose
@@ -122,17 +122,17 @@ build date).
   an oversight in the original. The GCC build keeps 0 (decided 2026-11-29: behave like the
   original); a finite timeout would make the update fail with error 4 instead.
 
-## Status of the 1.1 source (2026-11-30)
+## Status of the CE 1.1 source (2026-11-30)
 - Image 348,768 bytes (the pinned constants and the marker are its end, so the size does not
   change with the code). App
   code 230,713 bytes with the Community Edition's functions, library 6.5 KB (own `mktime`),
   20,385 bytes free below the constants.
 - `flashcheck.py` clean, `uninitcheck.py` 0 open. Compared with the build before each change,
   not with Sofar's image: see `docs/verification.md`.
-- `mktime` is our own from 1.1 (UTC, no time zone); its day count was checked for the years
+- `mktime` is our own from CE 1.1 (UTC, no time zone); its day count was checked for the years
   1970 to 2099.
 
-## Status of release 1.0
+## Status of release CE 1.0
 In `docs/initial_decompilation/gcc-port.md` (image, checks against Sofar's image, the faults the
 pre-flash review found, library and timing differences).
 
@@ -157,7 +157,7 @@ package, so what it checks is unknown):
   `/ES3000firmware/ARM.hex` first and `ARM.bin` second (the packages therefore ship `ARM.hex` next to `ARM.bin`; no stale `ARM.hex` of another version on the card), writes
   0xAA to EEPROM 0x2000 / 0x6000 and lets the watchdog reset the device; the boot loader does the
   rest. Before that it tries to update both DSPs from `DSPM` / `DSPS` `.hex` / `.bin` in the same
-  folder. (From 1.1 a running Community Edition offers to skip them when the ARM file is a
+  folder. (From CE 1.1 a running Community Edition offers to skip them when the ARM file is a
   Community Edition image and both DSPs already run its DSP version, `CE_Update_Start`; when no
   DSP update follows, the battery current is set to 0 A first, `CE_BatteryIdleBeforeReset`.)
 - A running application writes 0x55 to EEPROM 0x2000 early at start-up ("image valid").

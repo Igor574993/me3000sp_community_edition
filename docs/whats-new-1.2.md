@@ -1,8 +1,8 @@
-# New in release 1.2
+# New in CE 1.2
 
-What release 1.2 adds to [release 1.1](whats-new-1.1.md). How to install it:
+What release CE 1.2 adds to [release CE 1.1](whats-new-1.1.md). How to install it:
 [step-by-step guide](flashing.md). The firmware calls itself **1.2** on the boot screen and under
-Build Information. An inverter on 1.1 recognises it as a Community Edition image and offers to skip
+Build Information. An inverter on CE 1.1 recognises it as a Community Edition image and offers to skip
 the DSP update, so the update takes seconds.
 
 The screenshots are from the emulator. The firmware is in use on a real inverter.
@@ -28,9 +28,9 @@ setting is neither on nor off: nobody uses RS485, over every restart, while the 
 "Disable". **Sofar's 3.60 and the Community Editions 1.0 and 1.1 have this fault.**
 
 1.2 takes the first copy of the setting if it is valid, then the second, then "off". No other
-setting is touched. Confirmed on an inverter updated from 3.40 directly to 1.2.
+setting is touched. Confirmed on an inverter updated from 3.40 directly to CE 1.2.
 
-If you stay on 1.1 or on Sofar's 3.60: open *Enter Setting → Meter Control* and press **OK** on
+If you stay on CE 1.1 or on Sofar's 3.60: open *Enter Setting → Meter Control* and press **OK** on
 *Disable*. That writes the setting, and RS485 works at once.
 
 ## Why it is in standby

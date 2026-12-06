@@ -62,7 +62,7 @@ recovered source differs from Sofar's firmware in what it does, a comment starti
 ## Initial decompilation
 
 How the source was recovered from Sofar's `ARM.bin`, matched byte for byte with the vendor's
-compiler up to release 1.0, and which tools did it (`tools/initial_decompilation/`, `out/`,
+compiler up to release CE 1.0, and which tools did it (`tools/initial_decompilation/`, `out/`,
 `scripts/`): [docs/initial_decompilation/](../docs/initial_decompilation/README.md).
 
 ## Version

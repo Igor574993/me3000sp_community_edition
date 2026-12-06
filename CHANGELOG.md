@@ -20,9 +20,9 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   arrows whenever the current is not negative, also at 0 A in Standby. Charging at 0.3 A in
   Balancing keeps its arrows (state Charge). `CE_Home_BattHeld` in `gcc/port/ce_menu.c`, called
   from `Home_Draw`; `LCD_Icon8x7` added in `src/app/lcd.c`. About 300 bytes of flash. Three checks
-  in the release test groups `cells` and `display` (two of them fail on 1.5).
+  in the release test groups `cells` and `display` (two of them fail on CE 1.5).
 
-## 1.5 (2026-12-06)
+## CE 1.5 (2026-12-06)
 
 Described in [docs/whats-new-1.5.md](docs/whats-new-1.5.md). Soft charge has run on two inverters
 (a US2000C with a weak cell, and a stack of 7 modules on two nights, the second with the source of
@@ -56,7 +56,7 @@ the low-cell stop of EPS on one inverter. The fix of the force charge after a re
   the measurements behind the numbers and a comparison with Sofar's firmware and with Victron, in
   [docs/pylontech-charging.md](docs/pylontech-charging.md). Release test groups `softcharge` and
   `softend` (94 checks).
-- **A low cell stops backup (EPS) operation** (Cell Volt protections on, battery type PYLON). Up to 1.4
+- **A low cell stops backup (EPS) operation** (Cell Volt protections on, battery type PYLON). Up to CE 1.4
   the low-cell block was not applied in running EPS. Now, while EPS runs and the block is on, the SOC
   sent to the DSPs is 0 (`CE_SocForDsp` in `ILink_Exchange`); their refusal rule (SOC + off-grid depth
   under 101, held for 2500 passes of 20 ms) then sets the "discharge refused" alert and their EPS state
@@ -76,7 +76,7 @@ the low-cell stop of EPS on one inverter. The fix of the force charge after a re
 - **Cell Volt protections (the former Pylontech Protections) and Soft charge are ON by default.**
   An inverter without a stored choice has both: a first installation, and an update on an
   inverter where the switch (or one of its values) was never changed. A stored choice, ON or OFF,
-  is kept. Up to 1.4 Cell Volt protections were off by default. Both act only with battery type
+  is kept. Up to CE 1.4 Cell Volt protections were off by default. Both act only with battery type
   PYLON and cell voltages on CAN. The release tests start from stored OFF records and switch on
   what they test; new checks for an inverter without records (group `softcharge`).
 - **Enter Setting: "Work Mode Set" is the second line**, right after Battery Parameter (it was
@@ -106,7 +106,7 @@ the low-cell stop of EPS on one inverter. The fix of the force charge after a re
   also `rs485dead`, `softcharge` and `softend`.
 - **RS485: one block of Community Edition registers, 0x1270..0x128F** (function 0x03, read only),
   read with a single request (`01 03 12 70 00 20`). Besides the uptime and the bus guard count
-  of 1.4 it holds the version of the Community Edition (0x1273), the free heap (0x1274), the
+  of CE 1.4 it holds the version of the Community Edition (0x1273), the free heap (0x1274), the
   lowest and highest cell voltage of the Pylontech battery in mV and their age (0x1275 ..
   0x1277), the state of the cell protections and of the pause (0x1278), the two cell limits
   (0x1279, 0x127A) and the time left of a block (0x127B, 0x127C). Registers without a meaning
@@ -127,7 +127,7 @@ the low-cell stop of EPS on one inverter. The fix of the force charge after a re
   the battery its SOC (an SOC other than 0, or a CAN frame 0x355; without an SOC a voltage under
   46.6 V still counts), for at most the first 2 minutes after a start; after that they run as in
   the original: `CE_PylValuesIn`. Other battery types unchanged. Release test group `restart`: a
-  start in Passive with the battery silent for 30 s (fails on 1.4: BUSY from 10 to 40 s), a battery
+  start in Passive with the battery silent for 30 s (fails on CE 1.4: BUSY from 10 to 40 s), a battery
   that stays silent (force charge after 2 minutes, as before), and a battery at 10 % that still
   gets force charge.
 - **The "today" energy counters no longer go back when the controller restarts** (registers
@@ -225,7 +225,7 @@ the low-cell stop of EPS on one inverter. The fix of the force charge after a re
   (`CE_SOFT_LOG`, `CE_CAN_MONITOR`; `CE_DEBUG_BUILD` in `firmware/include/me3k/ce.h`). A normal build
   is unchanged.
 
-## 1.4 (2026-12-04)
+## CE 1.4 (2026-12-04)
 
 Described in [docs/whats-new-1.4.md](docs/whats-new-1.4.md). The Timing Mode menu and the daily
 restart fix have run on two inverters as test builds, and the image of this release has been
@@ -352,7 +352,7 @@ months of use.
   may lose a few minutes of their own at the restart: that is not changed by this.
 - **`MemFill` with a length of 0 filled 65,536 bytes** (it wrote before it tested the length) and
   overwrote the RAM behind the buffer. The one call that could pass 0 (reply to Modbus function
-  0x37) has been guarded since 1.1; now the function itself does nothing for 0. Every other length
+  0x37) has been guarded since CE 1.1; now the function itself does nothing for 0. Every other length
   fills the same bytes as before.
 
 ### Emulator
@@ -429,14 +429,14 @@ months of use.
 - **`releasetest.py` runs several groups in parallel** (`--jobs N`, default the number of cores, at
   most 4), and the long cells group is split: `cells` (the protection, the Modbus replies) and
   `display` (the home screen, the pause).
-- The initial decompilation (how the source was recovered from Sofar's image, up to 1.0) has its
+- The initial decompilation (how the source was recovered from Sofar's image, up to CE 1.0) has its
   own section, [docs/initial_decompilation/](docs/initial_decompilation/README.md): the process
-  step by step, every tool, the compiler rules, the GCC port of 1.0. Its tools moved to
+  step by step, every tool, the compiler rules, the GCC port of CE 1.0. Its tools moved to
   `firmware/tools/initial_decompilation/` (`.\t <tool>` still finds them); `firmware/tools` keeps
   the tools to build, check, test and release. `firmware/README.md` describes the folder and
   those tools.
 
-## 1.3 (2026-12-02)
+## CE 1.3 (2026-12-02)
 
 Described in [docs/whats-new-1.3.md](docs/whats-new-1.3.md). The 0x307 frame was tested on a US5000C
 stack with a test build.
@@ -449,7 +449,7 @@ stack with a test build.
   [docs/pylontech-can.md](docs/pylontech-can.md).
 - **Update: the question "Skip DSP update" no longer depends on one single DSP answer.** It looked
   only at the last exchange with the DSPs; one late answer, and the full update ran without the
-  question (seen on an inverter on 1.2). It now waits up to 1.5 s for the next answer.
+  question (seen on an inverter on CE 1.2). It now waits up to 1.5 s for the next answer.
 - Home screen: H / L shows the cell a tripped cell protection waits for.
 
 ### Fixed (bug of the original firmware)
@@ -464,7 +464,7 @@ stack with a test build.
   lists every CAN ID from the battery with its last frame and saves the list to the SD card.
   `firmware/tools/canmontest.py` tests it. `gccbuild` has the option `--define NAME[=VALUE]`.
 
-## 1.2 (2026-12-01)
+## CE 1.2 (2026-12-01)
 
 Described with screenshots in [docs/whats-new-1.2.md](docs/whats-new-1.2.md). In use on one inverter
 (v1 screen), updated directly from Sofar's V3.40.
@@ -519,7 +519,7 @@ Described with screenshots in [docs/whats-new-1.2.md](docs/whats-new-1.2.md). In
 - The Discharge Depth block of a Pylontech battery ends at 100 − depth (20 % with a depth of
   80 %), not at 22 %.
 
-## 1.1 (2026-11-30)
+## CE 1.1 (2026-11-30)
 
 Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
 
@@ -615,8 +615,8 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   hour and other valid minutes in the backup). Seen and confirmed on an inverter.
 
 ### Changed (source and build)
-- **The source is no longer kept byte-identical with Sofar's image.** Release 1.0 (tag `v1.0`)
-  is the reference for the byte-matching source; from 1.1 the GCC image is the only product.
+- **The source is no longer kept byte-identical with Sofar's image.** Release CE 1.0 (tag `v1.0`)
+  is the reference for the byte-matching source; from CE 1.1 the GCC image is the only product.
 - Unused code is left out at link time (`--gc-sections`), and 30 non-critical files of the
   recovered source are built `-Os` (`firmware/gcc/size_opt.txt`: auto test, System
   Information, Energy Statistic, Event List, PCC menu, Sofar function 0x63). Free flash went
@@ -629,7 +629,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
   host's time of day in steps of a minute; before, two runs a few seconds apart could differ
   in the battery current sent to the DSPs.)
 - `g_unk_2007c166` is named `g_lcdPanelType`: the LCD panel variant read from pin P0.6 at
-  start-up (the value the display fix of 1.0 is about); Modbus holding register 0x1264
+  start-up (the value the display fix of CE 1.0 is about); Modbus holding register 0x1264
   returns it.
 
 ### Changed
@@ -697,7 +697,7 @@ Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
 - Settings list: after a visit to its second page, the next page change did not clear the
   screen, and line 9 of the first page stayed visible below the second page.
 
-## 1.0
+## CE 1.0
 
 Base: Sofar ME3000SP ARM firmware V360 (`reference/firmware_V360/ES3000firmware/ARM.bin`),
 rebuilt from the recovered source with the Arm GNU Toolchain 14.2.Rel1. No change in function

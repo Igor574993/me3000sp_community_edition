@@ -15,9 +15,9 @@ values in [pylontech-battery-protections-details.md](pylontech-battery-protectio
   inverter identifies itself with `0x307`**, as a Victron does. Without them, "Pylontech Details"
   says "No cell data". Seen on a stack of 7 modules with a US5000C as master (Main Soft
   B69.26.0.0, Soft V2.3, 2025-07-07, all DIP switches up). A single US2000B sends them anyway.
-- Since 1.3 the Community Edition sends `0x307` `12 34 56 78 56 49 43 00` ("VIC") once a second
+- Since CE 1.3 the Community Edition sends `0x307` `12 34 56 78 56 49 43 00` ("VIC") once a second
   with battery type Pylontech (`src/app/bmscan_poll.c`, `BmsCan_Poll`).
-- Since 1.3 a `0x35A` never switches battery type Pylontech to General Lithium (see below).
+- Since CE 1.3 a `0x35A` never switches battery type Pylontech to General Lithium (see below).
 
 ## The frames
 
@@ -76,7 +76,7 @@ Lithium**; Task09 then writes the new type to the EEPROM (0x31 / 0x4031) and to 
 next 0x359 switches it back. The comment in the vendor source said "not sent by Pylontech"; it is:
 the US2000B always, newer ones after 0x307. A battery sends its whole burst within a few
 milliseconds, so this needs the inverter to start listening between 0x359 and 0x35A of one
-burst - rare, but shown in the emulator: type 4 for 1-2 s, four EEPROM writes. Since 1.3
+burst - rare, but shown in the emulator: type 4 for 1-2 s, four EEPROM writes. Since CE 1.3
 the case returns early when the type is Pylontech. Consequence: an inverter set to Pylontech no
 longer switches itself to General Lithium when such a battery is connected; that is chosen in
 the menu. The release tests check it (`releasetest.py battery`).

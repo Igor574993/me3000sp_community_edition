@@ -5,18 +5,18 @@ There are two separate questions. The tools are in `firmware/tools`; run them fr
 
 ## 1. Is the source the original firmware?
 
-Up to release 1.0 this was proven function by function with the vendor's compiler: every function
+Up to release CE 1.0 this was proven function by function with the vendor's compiler: every function
 of Sofar's V3.60 image is reproduced, 1377 of 1424 byte for byte, the rest proven or tested
 equivalent. That proof belongs to the [initial decompilation](initial_decompilation/README.md)
-and to the tag `v1.0`; from 1.1 the source differs from Sofar's on purpose and the proof is no
+and to the tag `v1.0`; from CE 1.1 the source differs from Sofar's on purpose and the proof is no
 longer part of the checks.
 
 ## 2. Does the GCC image behave like the original?
 
 GCC produces different machine code, so this is checked by comparison, not by identity. For
-release 1.0 the image was compared with Sofar's; the results are in
+release CE 1.0 the image was compared with Sofar's; the results are in
 [initial_decompilation/gcc-port.md](initial_decompilation/gcc-port.md#the-checks-against-the-original).
-From 1.1 each change is compared with the previous build.
+From CE 1.1 each change is compared with the previous build.
 
 | Check | What it compares |
 |---|---|
@@ -88,7 +88,7 @@ the start-up, the home screen, the periodic tasks, the battery and DSP handling 
 The complete run of `equivimg` for the released 1.1 image (1,247 functions, 100 flagged:
 32 changed on purpose, the rest harness limits) is in `firmware/gcc/EQUIVIMG_STATUS.md`.
 
-State of the files listed at 1.1: 30 files, no warning from the optimiser-dependent checks;
+State of the files listed at CE 1.1: 30 files, no warning from the optimiser-dependent checks;
 69 functions compared with Sofar's code, 64 the same, 4 flagged as before the change (each
 explained in `firmware/gcc/EQUIVIMG_STATUS.md`), 1 newly flagged and explained there
 (`Energy_DrawPage`); 247 screens in four tours (System Information, Energy Statistic, Event
