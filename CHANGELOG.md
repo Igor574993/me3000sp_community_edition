@@ -14,8 +14,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   0 °C, where the Pylontech handler gives the register an unsigned value. EEPROM 0x3E70 (copy 0x7E70). The CAN link
   test of battery type 6 (0x305 with 00..07) is not touched. `CE_Can305_Fill` in
   `gcc/port/ce_menu.c`, called from `BmsCan_Poll` (`src/app/bmscan_poll.c`). Release test group
-  `can305` (14 checks; V3.60 as the control). Confirmed on two inverters, one with Pylontech and
-  one with Growatt batteries: the values are read correctly, nothing else changes.
+  `can305` (14 checks; V3.60 as the control). Tested by @Tinbum1 on two inverters, one with
+  Pylontech and one with Growatt batteries: the values are read correctly, nothing else changes.
 - `firmware/tools/testrelease.py`: test builds as GitHub pre-releases (`test-v<version>-<name>`),
   deleted at every full release (docs/releasing.md).
 

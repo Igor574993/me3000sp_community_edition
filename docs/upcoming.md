@@ -124,6 +124,6 @@ Battery Management System to SUNNY ISLAND 6.0H-11", section 6). The other frames
 do not change.
 
 A battery is not expected to mind: a Pylontech is sold for SMA's Sunny Island, which sends these
-values. Tried on two inverters, one with Pylontech and one with Growatt batteries: the values are
-read correctly and nothing else changes. Still, it is off unless you switch it on; if your battery
+values. Tested by [@Tinbum1](https://github.com/Tinbum1), who asked for it, on two inverters, one with Pylontech and one
+with Growatt batteries: the values are read correctly and nothing else changes. Still, it is off unless you switch it on; if your battery
 behaves differently with it, switch it off and tell us.
