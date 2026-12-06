@@ -78,7 +78,7 @@ void Task09_PeriodicJobs(void)
 	else
 	{
 		__aeabi_memclr(g_rs485TxBuf, 150);
-		g_rs485ReplyLen = Modbus_SlaveDispatch2(g_rs485RxBuf, g_rs485TxBuf);
+		g_rs485ReplyLen = Modbus_SlaveDispatchFull(g_rs485RxBuf, g_rs485TxBuf);
 		if ((g_rs485ReplyLen != 0xFF) && (g_rs485ReplyLen != 0))
 		{
 			Uart3_Send((LPC_UART_TypeDef *)LPC_UART3, g_rs485TxBuf, g_rs485ReplyLen);
@@ -287,9 +287,9 @@ void Task09_PeriodicJobs(void)
 		}
 		Sd_ReadCsd();
 	}
-	if (++g_stateFlags.cnt14 >= 4)
+	if (++g_stateFlags.atPollDiv >= 4)
 	{
-		g_stateFlags.cnt14 = 0;
+		g_stateFlags.atPollDiv = 0;
 		Uart0_AtPoll();
 	}
 	if (g_stateFlags.cnt18 != 0)

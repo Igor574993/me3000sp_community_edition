@@ -13,7 +13,7 @@
 
 
 #define rb g_uart1Ring
-#define TxIntStat g_uart0TxIntStat
+#define TxIntStat g_uart1TxIntStat
 
 /* 0x4E854 - UART1 UART_IntTransmit */
 void Uart1_IntTransmit(void)
@@ -168,7 +168,7 @@ void Uart1_Setup(void)
 
 /* UART3 = RS485 (Modbus): P2.13 is the driver enable */
 #define rb g_uart3Ring
-#define TxIntStat g_uart1TxIntStat
+#define TxIntStat g_uart3TxIntStat
 
 
 /* 0x4EA94 - UART3 line error callback (ignored) */
@@ -319,7 +319,7 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 
 /* UART0: posts g_uart0Timeout when the transmit is complete */
 #define rb g_uart0Ring
-#define TxIntStat g_uart3TxIntStat
+#define TxIntStat g_uart0TxIntStat
 
 
 /* 0x4F070 - UART0 line error callback: stop here */

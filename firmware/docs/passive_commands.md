@@ -77,5 +77,5 @@ Out-of-range set-points return 3 and are not stored.
 | 3 | blocked, or set-point out of range |
 | 4 | invalid value or unknown command |
 
-With `src != 0` (a second command source, likely the WiFi/remote path) the codes become
+With `src != 0` (the register writes 0x1211..0x122F, function 0x10; from any port) the codes become
 7 instead of 3 for "blocked", 3 instead of 4 for "invalid", and 2 for "unknown command".

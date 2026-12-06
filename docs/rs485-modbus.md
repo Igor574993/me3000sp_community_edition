@@ -107,7 +107,7 @@ a request they do not accept.
 ## Function codes
 
 Handler table `Modbus_SlaveDispatch` (`firmware/src/app/modbus_dispatch.c`). "Deferred" =
-answered by the once-a-second task (`Task09_PeriodicJobs` → `Modbus_SlaveDispatch2`), because
+answered by the once-a-second task (`Task09_PeriodicJobs` → `Modbus_SlaveDispatchFull`), because
 the handler waits for the DSPs; the inverter skips its own exchange with the DSPs for that second.
 
 | Fn | Purpose | Reply | Handler |
@@ -292,7 +292,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
 | 0x1F00 | 0: mark the country setting invalid | |
-| 0x0438, 0x0439 | firmware update request | |
+| 0x0438, 0x0439 | firmware update over the Wi-Fi module's port: 0x0438 = 1 controller, 2 DSPM, 3 DSPS; then 0x0439 = 0x60 (9600 baud) or 0 starts it. See [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module) | |
 
 ### Community Edition registers
 

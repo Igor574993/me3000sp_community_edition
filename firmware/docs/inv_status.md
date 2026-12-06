@@ -70,5 +70,5 @@ source writes them.
 | +0x46 bit 5 | `rtcFault` | ID 96: reading the clock chip failed (`Task08_Supervisor` retries) | `Task08_Supervisor`; cleared by `Settings_LoadAll` | `Task08_Supervisor` |
 | +0x46 bit 6 | `bmsCommFault` | the BMS does not answer (ID 97 is "InValidCountry" in Sofar's list) | `Task09_PeriodicJobs` | `ILink_Exchange` ([pylontech.md](pylontech.md)) |
 | +0x46 bit 7 | `sdFault` | ID 98: SD card fault | `Sd_ReadCsd`, `Menu_StartBmsUpdate` | `ArmUpdate_Start`, `Menu_StartBmsUpdate`, `Task09_PeriodicJobs` |
-| +0x47 bit 1 | `uart0Active` | UART0 delivered bytes for 200 polls in a row | `Task10_Uart0` | |
+| +0x47 bit 1 | `uart0Silent` | Wi-Fi module test (DSP parameter 0x39 bit 7): no byte from UART0 for 200 polls | `Task10_Uart0` | |
 | +0x47 bit 3 | `meterLost` | the external energy meter does not answer | `Meter_ReplyTimeout`; cleared by `Meter_PollStep`, `Meter_Probe`, `MeterCtrl_Apply` | `Status_DrawIcons` |

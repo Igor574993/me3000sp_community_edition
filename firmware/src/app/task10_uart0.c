@@ -1,6 +1,7 @@
-/* 0x38D5C - Task10: UART0 (the second Modbus port / PC link); in the default mode receive
- * frames, otherwise count incoming bytes as link activity (g_invStatus +0x47 bit 1 after
- * 200 polls) */
+/* 0x38D5C - Task10: UART0, the link to the built-in Wi-Fi module. Normally it receives Modbus
+ * frames. In the factory test mode (DSP parameter 0x39 bit 7) Task09 sends the module "AT+"
+ * (Uart0_AtPoll) and this task only watches for an answer: 200 polls without a byte set
+ * armFaults.uart0Silent (g_invStatus +0x47 bit 1). See docs/wifi-interface.md */
 #include <stdint.h>
 #include "me3k/modbus.h"
 #include "me3k/system.h"
@@ -25,18 +26,18 @@ void Task10_Uart0(void *pdata)
 		OSSemSet(g_semTask10, 0, &err);
 		g_taskAlive[5]++;
 		if (!(g_dspParam39.b[0] & 0x80)) {
-			g_uart0IdleCnt = 0;
+			g_uart0SilentPolls = 0;
 			Uart0_RxFrame();
 		} else {
 			n = Uart0_GetByte(&c);
 			if (n == 0) {
-				g_uart0IdleCnt = 0;
-				g_invStatus.armFaults.uart0Active = 0;
+				g_uart0SilentPolls = 0;
+				g_invStatus.armFaults.uart0Silent = 0;
 			} else {
-				g_uart0IdleCnt++;
-				if (g_uart0IdleCnt > 200) {
-					g_uart0IdleCnt = 0;
-					g_invStatus.armFaults.uart0Active = 1;
+				g_uart0SilentPolls++;
+				if (g_uart0SilentPolls > 200) {
+					g_uart0SilentPolls = 0;
+					g_invStatus.armFaults.uart0Silent = 1;
 				}
 			}
 		}

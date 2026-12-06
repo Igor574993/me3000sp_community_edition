@@ -26,7 +26,7 @@ CE = "#e3f1e0"; CES = "#3c8c3c"; SOF = "#eef0f4"; EXT = "#fff8e6"; PWR = "#fbe9e
 # title
 o.append(f'<text x="{W/2}" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#111">Sofar ME3000SP: what is connected to what</text>')
 # externals left
-box(20, 70, 230, 58, "Wi-Fi module (built in)", ["own processor and firmware", "serial Modbus (likely UART0)"], fill=EXT, dash=True)
+box(20, 70, 230, 58, "Wi-Fi module (built in)", ["own processor and firmware", "serial Modbus, 9600 baud"], fill=EXT)
 box(20, 150, 230, 58, "RS485 port", ["Modbus clients or energy meter"], fill=EXT)
 box(20, 230, 230, 74, "Battery (BMS)", ["CAN 500 kbit/s (Pylontech)", "or RS485 115200"], fill=EXT)
 box(20, 326, 230, 58, "SD card", ["updates, logs (FAT)"], fill=EXT)
@@ -43,7 +43,7 @@ box(cx, cy, cw, ch, "CONTROLLER: NXP LPC1768", [
     "RS485 Modbus, logs, updates",
     "", ], fill=CE, stroke=CES)
 o.append(f'<text x="{cx+cw/2}" y="{cy+ch-14}" text-anchor="middle" font-size="12.5" font-weight="bold" fill="{CES}">firmware replaced by the Community Edition</text>')
-line(250, 99, cx, 150, "UART0?", lx=295, ly=114, dash=True)
+line(250, 99, cx, 150, "UART0", lx=295, ly=114)
 line(250, 179, cx, 185, "UART3", lx=295, ly=175)
 line(250, 252, cx, 245, "CAN2", lx=295, ly=241)
 line(250, 282, cx, 282, "UART2", lx=295, ly=276)

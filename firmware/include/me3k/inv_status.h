@@ -81,7 +81,7 @@ typedef struct {
 			uint8_t bmsCommFault : 1;    /* the BMS does not answer (ID 97 in Sofar's list) */
 			uint8_t sdFault : 1;         /* ID 98: SD card fault */
 			uint8_t f8 : 1;
-			uint8_t uart0Active : 1;     /* UART0 delivered bytes for 200 polls in a row */
+			uint8_t uart0Silent : 1;     /* Wi-Fi module test (DSP parameter 0x39 bit 7): no byte from UART0 for 200 polls */
 			uint8_t f10 : 1;
 			uint8_t meterLost : 1;       /* the external energy meter does not answer */
 			uint8_t f12 : 1;
@@ -116,7 +116,7 @@ enum {
 	ARMFAULT_RTC              = 0x0020,     /* ID 96: the clock chip read failed */
 	ARMFAULT_BMS_COMM         = 0x0040,     /* the BMS does not answer */
 	ARMFAULT_SD               = 0x0080,     /* ID 98: no SD card, or it does not answer */
-	ARMFAULT_UART0_ACTIVE     = 0x0200,     /* UART0 delivered bytes for 200 polls in a row */
+	ARMFAULT_UART0_SILENT     = 0x0200,     /* Wi-Fi module test (DSP parameter 0x39 bit 7): no byte from UART0 for 200 polls */
 	ARMFAULT_METER_LOST       = 0x0800      /* the external energy meter does not answer */
 };
 

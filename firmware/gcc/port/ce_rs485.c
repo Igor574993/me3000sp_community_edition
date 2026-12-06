@@ -66,7 +66,7 @@ void CE_Rs485_BusGuard(void)
 	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE);
 	__BUF_RESET(g_uart3Ring.tx_head);       /* what was left of a reply is too old to be sent */
 	__BUF_RESET(g_uart3Ring.tx_tail);
-	g_uart1TxIntStat = RESET;               /* the transmit state of UART3 (the name is historic) */
+	g_uart3TxIntStat = RESET;               /* the transmit state of UART3 */
 	LPC_GPIO2->FIOCLR = 1 << 13;            /* listen again */
 	if (s_guardCount != 0xFFFF)
 		s_guardCount++;

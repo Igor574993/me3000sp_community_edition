@@ -167,7 +167,7 @@
 0x1C66C CountryUnlock_Clear code
 0x1C680 ILink_ClearEnergy code   # no data
 0x1C8A8 Modbus_SlaveDispatch code   # switch on frame[1] function code
-0x1CB98 Modbus_SlaveDispatch2 code   # second port dispatcher (Task09, Uart0_HandleFrame)
+0x1CB98 Modbus_SlaveDispatchFull code   # full function set: deferred RS485 replies (Task09) and the Wi-Fi module (Uart0_HandleFrame)
 0x1CD4C PassiveCtrl_Snapshot code   # copies mode/power/offset/ctrlState/sp106..10A to 0x2007C2B4..
 0x1CD84 Pin29State_Update code   # P1.29 debounce / ADC0 window -> g_logicIfState 0x55/0x66
 0x1CE84 LogicIf_Update code   # DRM inputs via ADC -> power limits %
@@ -898,11 +898,11 @@
 0x4FB0C WDT_SetTimeOut code
 0x4FBF8 WDT_Start code
 0x4FC24 WDT_UpdateTimeOut code
-0x4FC40 Port2_RxTimeoutTick code   # like Rs485_RxTimeoutTick for g_uart0RxTimeout/fe
-0x4FC68 Uart0_HandleFrame code   # run the Modbus slave on the UART0 frame and answer
+0x4FC40 Uart0_RxTimeoutTick code   # like Rs485_RxTimeoutTick for g_uart0RxTimeout/fe
+0x4FC68 Uart0_HandleFrame code   # answer a Modbus frame from the Wi-Fi module (UART0)
 0x4FCB4 Uart0_AtPoll code   # send the AT command when DSP parameter 0x39 bit 7 is set
 0x4FCD0 ExtHeartbeat_Watch code   # P2.2 stuck for 720 calls -> P3.26 low pulse
-0x4FDBC Uart0_SendAt code   # send "AT+..." on UART0
+0x4FDBC Uart0_SendAt code   # send "AT+" CR LF to the Wi-Fi module (AT test command)
 0x4FDF4 EnergyMode_Run code   # per-storage-mode dispatcher (clears state on change to mode 0)
 0x4FEA4 EnergyTotalB_Save code
 0x4FEEC EnergyTotalBBase_Save code   # EEPROM 0x19F
@@ -1213,7 +1213,7 @@
 0x38724 Task07_Rs485 code   # Uart3_SetupFromSettings; runs Rs485_RxFrame (the Modbus slave) when g_meterCtrl == 0xAA (no external meter)
 0x387E0 Task08_Supervisor code   # 150-tick period; wakes Task11; sets the Modbus echo flag from byte 0x10000EB8 == 'T'
 0x38C04 Task09_Calendar code   # day/month/year roll-over (0x2007C0AA..AC), periodic jobs on 0x100014B1 flag bits
-0x38D5C Task10_Uart0 code
+0x38D5C Task10_Uart0 code   # UART0 = the built-in Wi-Fi module
 0x384C4 Task11_Indicators code   # drives P0.8/P0.9/P0.22 from the inverter state byte (likely LEDs)
 0x380B8 Task12_Poll code   # every 5 ticks; calls BatCan_PollStep every 21st pass while 0x2007F49C == 0
 0x380E4 Task_Prio13 code   # stack top 0x10004D0C
@@ -1273,7 +1273,7 @@
 0x10000003 g_rs485ReplyLen data   # length of the RS485 Modbus reply (0xFF / 0 = none)
 0x2007C162 g_bmsCanFrameCnt data   # BMS CAN frame counter (> 10 -> restart CAN2)
 0x2007C0EC g_sofarFc46Value data   # u8 <= 7 set by FC 0x46, read by FC 0x45 (only stored); EEPROM 0x2B
-0x2007C188 g_uart0ActivityTimer data   # set to 30 on a UART0 frame (status icon)
+0x2007C188 g_uart0ActivityTimer data   # set to 30 on a UART0 frame: Wi-Fi logo on the status line
 0x2007C189 g_rs485ActivityTimer data   # set to 30 on a RS485 frame (status icon)
 0x2007C06E g_autoTestTimer data   # auto test down-counter
 0x2007C06C g_autoTestStep data   # auto test step (state)
@@ -1637,7 +1637,7 @@
 0x10000E38 g_bcdScratch data   # BCD digits scratch (BinToBcd16 output for the CSV writers)
 0x2007C213 g_msgRow data   # text row of the status messages
 0x2007DF20 g_txtInfoBattCycles data   # "Batt Cycles:"
-0x63FDA k_iconUart0 data   # 32-px status icon
+0x63FDA k_iconWifi data   # 32x15 status icon: the Wi-Fi logo, shown while UART0 (the Wi-Fi module) has traffic
 0x64016 k_iconRs485 data   # 32-px status icon
 0x64052 k_iconMeter data   # 32-px status icon
 0x64092 k_iconBlank data   # 32-px status icon (blank)
@@ -1828,10 +1828,10 @@
 0x2007D020 g_txtSetCountry data   # "Set Country"
 0x10000888 uart_data data   # NXP UART callbacks [4] x {Tx,Rx,AB,Err}
 0x2007C00C pfnModemCbs data   # NXP UART1 modem callback
-0x2007C1EC g_uart0TxIntStat data   # UART0 TX interrupt state
-0x10000001 g_uart1TxIntStat data
+0x2007C1EC g_uart1TxIntStat data   # UART1 TX interrupt state (NXP example TxIntStat)
+0x10000001 g_uart3TxIntStat data   # UART3 TX interrupt state
 0x10004E98 g_uart3Ring data   # UART3 ring buffers
-0x2007C1FA g_uart3TxIntStat data
+0x2007C1FA g_uart0TxIntStat data   # UART0 TX interrupt state
 0x2007E4F8 g_uart0Ring data   # UART0 ring buffers
 0x4E7F0 UART1_IntErr code
 0x4E7F4 UART1_IntReceive code
@@ -2055,7 +2055,7 @@
 0x10000434 g_autoTestGridV data   # grid voltage at the auto test start
 0x10000436 g_autoTestGridF data   # grid frequency at the auto test start
 0x2007C2F8 g_csvLen data   # auto test CSV line length (g_csvLine)
-0x2007C1FF g_uart0IdleCnt data
+0x2007C1FF g_uart0SilentPolls data   # Wi-Fi module test: polls without a byte from UART0
 0x20081C30 g_xmodemBuf data   # XMODEM packet buffer (1030 bytes)
 0x2007C354 g_logBusy data   # log / CSV writer guard (set while a record is written)
 0x2007C357 g_csvYearOpen data   # yearly energy CSV open
@@ -2063,7 +2063,7 @@
 0x10000424 g_rx359SeenType4 data   # "AM" name seen once (type 4 handler)
 0x2007F8E8 g_sofarFn63Recs data   # [6][5] records of 92 bytes (Sofar FC 0x63)
 0x2007C202 g_mbLastWriteReg data   # last holding register written (0xFFFF after an error); the low half of a 32-bit pair must follow its high half
-0x2007E154 g_fwUpdateReq data   # firmware update request from Modbus {mode, value}
+0x2007E154 g_fwUpdateReq data   # firmware update request from Modbus {mode (reg 0x438), baud (100 x reg 0x439)}
 0x2007E15C g_fwUpdatePending data   # firmware update pending (set by Modbus)
 0x2007C164 g_unk_2007c164 data
 0x100015F6 g_lastReadings data   # ring of the last four DSP readings (event CSV snapshot)

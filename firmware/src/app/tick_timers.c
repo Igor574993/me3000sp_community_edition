@@ -15,7 +15,7 @@ void Rs485_RxTimeoutTick(void)
 }
 
 /* 0x4FC40 - the same for the second port (g_uart0RxTimeout / g_uart0RxState) */
-void Port2_RxTimeoutTick(void)
+void Uart0_RxTimeoutTick(void)
 {
 	if (g_uart0RxTimeout) {
 		g_uart0RxTimeout--;

@@ -58,9 +58,10 @@ uint8_t Modbus_SlaveDispatch(uint8_t *rx, uint8_t *tx)
 	return r;
 }
 
-/* 0x1CB98 - the second port's dispatcher (Task09 / Uart0_HandleFrame): no g_modbusNoReply, no
+/* 0x1CB98 - the full function set: deferred RS485 replies (Task09) and the Wi-Fi module on UART0
+ * (Uart0_HandleFrame). No g_modbusNoReply, no
  * remote-alive marking; unknown function codes return 0 */
-uint8_t Modbus_SlaveDispatch2(uint8_t *rx, uint8_t *tx)
+uint8_t Modbus_SlaveDispatchFull(uint8_t *rx, uint8_t *tx)
 {
 	uint8_t r = 0xFF;
 

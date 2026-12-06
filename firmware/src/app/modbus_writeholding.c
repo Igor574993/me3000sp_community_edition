@@ -348,7 +348,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		} else if (val != 0x60 && val != 0) {
 			r = 8;
 		} else {
-			g_fwUpdateReq.value = 100 * val;
+			g_fwUpdateReq.baud = 100 * val;
 			g_fwUpdatePending = 1;
 		}
 		break;

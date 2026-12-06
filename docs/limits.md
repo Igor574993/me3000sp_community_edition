@@ -45,10 +45,10 @@ The controller has serial ports (RS485, the battery link, the link to the DSPs),
 battery, the display and the SD card. It has no Wi-Fi, no Ethernet and no network software, so the
 Community Edition cannot publish MQTT or talk to a cloud.
 
-The Wi-Fi module built into the inverter (behind the WIFI/GPRS cover) is a device of its own, with
+The Wi-Fi module inside the inverter (only its antenna is outside) is a device of its own, with
 its own processor and firmware, which this project
-does not have. It reads the inverter over a serial Modbus link like any other logger and sends
-the data to Sofar's portal.
+does not have. It reads the inverter over a serial Modbus link (UART0, [details](wifi-interface.md))
+like any other logger and sends the data to Sofar's portal.
 
 **Instead:** a bridge on the RS485 port, such as sofar2mqtt or a Home Assistant Modbus setup. The
 Community Edition works on that side: it fixed the RS485 port going silent
@@ -131,4 +131,4 @@ These may turn out to be possible; they are not tried yet.
 | Question | What is known |
 |---|---|
 | End a charge by voltage, as Victron does | Victron charges to a voltage limit and the current falls by itself near it. The DSPs seem to have the control needed (from reading their firmware), but it has never been tried on an inverter. Soft charge therefore works through the charge current, which is proven |
-| Update the firmware through the Wi-Fi module | Sofar's firmware has a second update path: a file sent over a serial port (XMODEM), started by an RS485 command. It is probably how remote updates through the module work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |
+| Update the firmware through the Wi-Fi module | Sofar's firmware has a second update path: a file sent over the module's serial port (XMODEM), started by a Modbus command ([details](wifi-interface.md#firmware-update-through-the-module)). It is probably how remote updates through the module work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |

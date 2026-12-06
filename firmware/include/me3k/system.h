@@ -162,7 +162,7 @@ int xmodemReceive(uint8_t *buf, int n);
 void JumpToImage(const uint32_t *vectors);
 
 /* g_fwUpdateReq: a firmware update requested over Modbus */
-typedef struct { uint8_t mode; uint8_t pad[3]; uint32_t value; } FwUpdateReq_t;
+typedef struct { uint8_t mode; uint8_t pad[3]; uint32_t baud; } FwUpdateReq_t;   /* mode: register 0x438 (1 ARM, 2 DSPM, 3 DSPS); baud: 100 x register 0x439 (0x60 = 9600; stored, never read) */
 
 /* gcc/port/os_cpu_a.S: the same as JumpToImage, with the vector table's address as a number */
 void JumpToImage2(uint32_t vectors);

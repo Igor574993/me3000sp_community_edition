@@ -111,7 +111,7 @@ typedef struct {
 	uint16_t cnt;                   /* +0x10 external watchdog counter */
 	uint8_t cnt12;                  /* +0x12 countdown to reopen the home screen */
 	uint8_t cnt13;                  /* +0x13 10 s divider of Task09_PeriodicJobs */
-	uint8_t cnt14;                  /* +0x14 4 s divider: Uart0_AtPoll */
+	uint8_t atPollDiv;              /* +0x14 4 s divider: Uart0_AtPoll */
 	uint8_t b15;                    /* +0x15 */
 	uint16_t linkIdle;              /* +0x16 quarter seconds since the last frame to the DSPs; 241 = restart */
 	uint8_t cnt18;                  /* +0x18 countdown; at 0, P2.9 is cleared */

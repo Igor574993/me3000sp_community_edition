@@ -1,4 +1,4 @@
-/* include/me3k/modbus.h - RS485 (UART3) / UART0: Modbus slave, Sofar functions, the external meter.
+/* include/me3k/modbus.h - RS485 (UART3) / UART0 (Wi-Fi module): Modbus slave, Sofar functions, the external meter.
  * The prototypes of the functions defined in the files named below, with the types of their
  * definitions. Each C file includes the headers of the functions it defines, so the compiler
  * checks prototype and definition. A new function gets its prototype here, not an extern
@@ -81,8 +81,8 @@ uint16_t Modbus_CRC16(const uint8_t *puchMsg, uint8_t usDataLen);
 
 /* ---- src/app/modbus_dispatch.c ---- */
 uint8_t Modbus_SlaveDispatch(uint8_t *rx, uint8_t *tx);
-/* the second port's dispatcher (Task09 / Uart0_HandleFrame): no g_modbusNoReply, no remote-alive marking; ... */
-uint8_t Modbus_SlaveDispatch2(uint8_t *rx, uint8_t *tx);
+/* the full function set: deferred RS485 replies (Task09) and the Wi-Fi module (Uart0_HandleFrame): no g_modbusNoReply, no remote-alive marking; ... */
+uint8_t Modbus_SlaveDispatchFull(uint8_t *rx, uint8_t *tx);
 /* answer one received RS485 Modbus frame: dispatch, then send the reply on UART3 unless it is empty, 0xFF ... */
 uint8_t Rs485_HandleFrame(void);
 
@@ -313,7 +313,7 @@ extern int16_t g_meterPowerW;   /* 0x2007C17A power from the external meter, W (
 extern uint8_t g_unk_2007c17c;   /* 0x2007C17C only cleared (meter_ctrl.c), never set or read */
 /* meter type 0x55 / 0x5A */
 extern uint8_t g_meterType;   /* 0x2007C17D */
-/* set to 30 on a UART0 frame (status icon) */
+/* set to 30 on a UART0 frame: the Wi-Fi logo on the status line (k_iconWifi) */
 extern uint8_t g_uart0ActivityTimer;   /* 0x2007C188 */
 /* set to 30 on a RS485 frame (status icon) */
 extern uint8_t g_rs485ActivityTimer;   /* 0x2007C189 */
@@ -325,7 +325,7 @@ extern uint8_t g_uart0TxLen;   /* 0x2007C1FC */
 extern uint8_t g_uart0RxTimeout;   /* 0x2007C1FD */
 /* UART0 receive state */
 extern uint8_t g_uart0RxState;   /* 0x2007C1FE */
-extern uint8_t g_uart0IdleCnt;   /* 0x2007C1FF */
+extern uint8_t g_uart0SilentPolls;   /* 0x2007C1FF */
 /* set by Modbus_SlaveDispatch for unsupported function codes */
 extern uint8_t g_modbusNoReply;   /* 0x2007C200 */
 /* last holding register written (0xFFFF after an error); the low half of a 32-bit pair must follow

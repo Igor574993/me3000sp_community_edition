@@ -1407,11 +1407,11 @@ def rs485dead(image):
     A = m.syms.addr
     m.mem.write32(A("g_uart3Ring"), 5)                           # bytes in the ring, their interrupt never comes
     m.mem.write32(A("g_uart3Ring") + 4, 2)
-    m.mem.write8(A("g_uart1TxIntStat"), 1)
+    m.mem.write8(A("g_uart3TxIntStat"), 1)
     m.gpio.out[2] |= 1 << 13
     run(m, 1.0)
     check("bus guard: a transmit interrupt that never comes (bytes left in the ring): the same",
-          not pin(m) and ring(m)[:2] == [0, 0] and m.mem.read8(A("g_uart1TxIntStat")) == 0 and _half_duplex_answers(m)
+          not pin(m) and ring(m)[:2] == [0, 0] and m.mem.read8(A("g_uart3TxIntStat")) == 0 and _half_duplex_answers(m)
           and guard() == 2, (pin(m), ring(m), guard()))
     ok = sum(len(ask(m, 3, 0x200, n)) == 5 + 2 * n for n in (86, 1, 43, 9, 86, 2) * 3)
     check("bus guard: 18 replies of 7 to 177 bytes afterwards, none cut, the guard quiet", ok == 18 and guard() == 2, (ok, guard()))

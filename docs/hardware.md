@@ -26,7 +26,7 @@ The diagram is drawn by `firmware/tools/hwdiagram.py`.
 | DSP EEPROM | I2C, on DSPS | - | not known | - | no |
 | Display | 240 x 160 pixels, 4 grey levels, ST7586-style controller | - | - | - | no (two panel versions, see below) |
 | SD card | any SD card, FAT | - | - | - | - |
-| Wi-Fi module (built in, behind the WIFI/GPRS cover) | own processor | - | - | its own (Sofar / Solarman) | no |
+| Wi-Fi module (inside the case; only the antenna is outside) | own processor | - | - | its own (Sofar / Solarman) | no ([the link to it](wifi-interface.md)) |
 
 ## The controller (LPC1768)
 
@@ -50,7 +50,7 @@ Sofar's V3.60 application is 354,508 bytes. The Community Edition's is about 349
 
 | Peripheral | Connected to | Details |
 |---|---|---|
-| UART0 | a second Modbus port, 9600 8N1; probably the built-in Wi-Fi module | also the XMODEM firmware update; the LPC1768's serial ISP loader uses it too |
+| UART0 | the built-in Wi-Fi module: Modbus, 9600 8N1 | also the XMODEM firmware update; the LPC1768's serial ISP loader uses it too. [wifi-interface.md](wifi-interface.md) |
 | UART1 | DSPS, 9600 8N1, frames `55 AA`, one exchange a second | [dsp.md](../firmware/docs/dsp.md) |
 | UART2 | battery RS485: 115200 for Pylontech, otherwise 9600 | [battery_types.md](../firmware/docs/battery_types.md) |
 | UART3 | the RS485 port: Modbus slave, or the external energy meter | [rs485-modbus.md](rs485-modbus.md) |
@@ -101,7 +101,7 @@ Rated power and limits: the vendor's [manual](../reference/manuals).
 - The exact DSP part, their crystal and RAM size.
 - The parts without firmware: RS485 and CAN transceivers, the EEPROM and clock chip markings, the
   power stage components.
-- How the built-in Wi-Fi module is connected to the controller (UART0 is the likely port).
+- The type of the built-in Wi-Fi module, and its pins ([wifi-interface.md](wifi-interface.md#what-is-not-known)).
 - What Sofar's boot loader checks in an update file ([flashing-details.md](flashing-details.md#what-is-not-known)).
 
 Photos of the board or a schematic would close most of these gaps.

@@ -144,7 +144,7 @@ void Bms26_Default(void);
 
 /* ---- src/app/tick_timers.c ---- */
 /* the same for the second port (g_uart0RxTimeout / g_uart0RxState) */
-void Port2_RxTimeoutTick(void);
+void Uart0_RxTimeoutTick(void);
 
 /* ---- src/app/uart2.c ---- */
 /* RX callback: drain the FIFO into the ring buffer, then wake the reader. */

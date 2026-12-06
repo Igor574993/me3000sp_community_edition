@@ -41,7 +41,8 @@ void LastDateStamp_SetNow(void)
 	LastDateStamp_Save();
 }
 
-/* 0x4FDBC - send "AT+\r\n" on UART0 */
+/* 0x4FDBC - send "AT+\r\n" to the Wi-Fi module on UART0: the AT test command of Hi-Flying style
+ * modules, normally answered "+ok" */
 void Uart0_SendAt(void)
 {
 	g_uart0TxBuf[0] = 'A';
@@ -53,7 +54,7 @@ void Uart0_SendAt(void)
 	Uart0_Send(LPC_UART0, g_uart0TxBuf, g_uart0TxLen);
 }
 
-/* 0x4FCB4 */
+/* 0x4FCB4 - Wi-Fi module test, every 4 s from Task09: only when DSP parameter 0x39 bit 7 is set */
 void Uart0_AtPoll(void)
 {
 	if ((g_dspParam39.b[0] & 0x80) != 0x80)
@@ -61,11 +62,11 @@ void Uart0_AtPoll(void)
 	Uart0_SendAt();
 }
 
-/* 0x4FC68 - build a frame from g_uart0RxBuf and send it on UART0; 1 = nothing to send */
+/* 0x4FC68 - answer a Modbus frame from the Wi-Fi module (g_uart0RxBuf) on UART0; 1 = nothing to send */
 uint8_t Uart0_HandleFrame(void)
 {
 	__aeabi_memclr(g_uart0TxBuf, 200);
-	g_uart0TxLen = Modbus_SlaveDispatch2(g_uart0RxBuf, g_uart0TxBuf);
+	g_uart0TxLen = Modbus_SlaveDispatchFull(g_uart0RxBuf, g_uart0TxBuf);
 	if (g_uart0TxLen != 0xFF && g_uart0TxLen != 0)
 		Uart0_Send(LPC_UART0, g_uart0TxBuf, g_uart0TxLen);
 	else

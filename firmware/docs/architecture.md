@@ -37,7 +37,7 @@ does. Names marked *likely* are not confirmed.
 | 7 | `Task07_Rs485` | **RS485 on UART3** (baud/format from saved settings): the Modbus slave (`Rs485_RxFrame`) runs while Meter Control is off (`g_meterCtrl == 0xAA`); also the logic interface inputs |
 | 8 | `Task08_Supervisor` | 150-tick loop: redraws the home screen or the open live screen, `EnergyLog_Tick` (energy CSV files on the SD card), the "clear" jobs; wakes Task11 |
 | 9 | `Task09_Calendar` | software clock and date roll-over; once a second `Task09_PeriodicJobs` (the exchange with the DSPs `ILink_Exchange`, battery polling and supervision), once a minute `Task09_MinuteJobs` (the energy manager `EnergyMode_Run`) |
-| 10 | `Task10_Uart0` | UART0 (9600 8N1): a second Modbus port (PC link; *likely* where the built-in Wi-Fi module connects) |
+| 10 | `Task10_Uart0` | UART0 (9600 8N1): the Modbus port of the built-in Wi-Fi module ([wifi-interface.md](../../docs/wifi-interface.md)) |
 | 11 | `Task11_Indicators` | **the three LEDs** (P0.8, P0.22, P0.9 = fault) from the inverter state (see front_panel.md) |
 | 12 | `Task12_Poll` | 5-tick loop; `BatCan_PollStep` every 21st pass while the battery type is 0 |
 | 13 | `Task_Prio13` | every 100 ticks: polls the external energy meter (`Meter_PollStep`) and, with Meter Control on (`g_meterCtrl == 0x55`), its reply timeout |
@@ -47,7 +47,7 @@ Each task increments its own counter in `g_taskAlive` (`0x10001668`..`0x10001674
 ## Serial ports
 | UART | Use | Evidence |
 |---|---|---|
-| UART0 | second Modbus port (PC link, *likely* the built-in Wi-Fi module), 9600 8N1 | `Task10_Uart0` |
+| UART0 | the built-in Wi-Fi module: Modbus, 9600 8N1 | `Task10_Uart0`, the Wi-Fi logo `k_iconWifi`, the `AT+` factory test |
 | UART1 | internal link to the DSPs, 9600 8N1, `55 AA` frames; what the DSPs do with each command and value: [dsp.md](dsp.md) | `InternalLink_SendFrame`, `ILink_Exchange` |
 | UART2 | battery RS485: 115200 for battery type 1 (Pylontech), otherwise 9600; drives P2.4 | `Uart2_Setup`, set up by Task06, used by Task09 |
 | UART3 | **RS485 Modbus slave**, or the external meter; settings from EEPROM, drives P2.13 | `Task07_Rs485` -> `Rs485_RxFrame` -> `Rs485_HandleFrame` -> `Modbus_SlaveDispatch` |

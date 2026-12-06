@@ -36,7 +36,7 @@ void Status_DrawIcons(uint8_t rs485, uint8_t uart0)
 	else
 		LCD_Image32(0, 0, k_iconBlank);
 	if (uart0)
-		LCD_Image32(0x45, 0, k_iconUart0);
+		LCD_Image32(0x45, 0, k_iconWifi);
 	else
 		LCD_Image32(0x45, 0, k_iconBlank);
 }

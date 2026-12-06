@@ -107,7 +107,7 @@ extern const uint8_t k_iconGrid[];   /* 0x63E33 home screen: power pylon, 24x37 
 /* icon 24x28; 28 rows x 24 px */
 extern const uint8_t k_iconPv[];   /* 0x63F86 home screen: solar panel, 24x28 */
 /* 32-px status icon */
-extern const uint8_t k_iconUart0[];   /* 0x63FDA status line: UART0 activity, 32x15 */
+extern const uint8_t k_iconWifi[];   /* 0x63FDA status line: the Wi-Fi logo, shown while the Wi-Fi module (UART0) talks, 32x15 */
 /* 32-px status icon */
 extern const uint8_t k_iconRs485[];   /* 0x64016 status line: RS485 activity, 32x15 */
 /* 32-px status icon */

@@ -28,7 +28,7 @@ void TIMER1_IRQHandler(void)
 	else
 		g_timer1Cnt2++;
 	Rs485_RxTimeoutTick();
-	Port2_RxTimeoutTick();
+	Uart0_RxTimeoutTick();
 	OSIntExit();
 }
 

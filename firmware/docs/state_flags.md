@@ -56,7 +56,7 @@ Set / read: the functions that write and read the member in the C source.
 | +0x10 (u16) | `cnt` | external watchdog counter | `ExtHeartbeat_Watch` | `ExtHeartbeat_Watch` |
 | +0x12 | `cnt12` | countdown to reopen the home screen (2 at start-up) | `Task08_Supervisor`, `Settings_LoadAll` | `Task08_Supervisor` |
 | +0x13 | `cnt13` | 10 s divider of `Task09_PeriodicJobs` | `Task09_PeriodicJobs` | |
-| +0x14 | `cnt14` | 4 s divider: `Uart0_AtPoll` | `Task09_PeriodicJobs` | |
+| +0x14 | `atPollDiv` | 4 s divider: `Uart0_AtPoll` | `Task09_PeriodicJobs` | |
 | +0x16 (u16) | `linkIdle` | quarter seconds since the last frame to the DSPs; 241 (60 s) restarts the controller | `Uart1_Send` (to 0), `LinkWatchdog_Check` | `LinkWatchdog_Check` |
 | +0x18 | `cnt18` | countdown; at 0, P2.9 is cleared. No setter in the C source (0 at start-up) | `Task09_PeriodicJobs`, `Settings_LoadAll` | `Task09_PeriodicJobs` |
 | +0x1A (u16) | `meterTmo` | reply timeout of the external energy meter | `Meter_PollStep`, `Meter_ReplyTimeout`, `Meter_SetProtocol`, `MeterCtrl_Apply` | `Meter_ReplyTimeout` |

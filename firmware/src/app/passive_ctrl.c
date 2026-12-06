@@ -1,6 +1,7 @@
 /* Sofar application code: passive-mode (remote control) command executor.
- * Called by the Modbus FC 0x42 / 0x49 handlers with src = 0, and by a second command source
- * (src != 0, likely the WiFi/remote path) which gets an alternative set of result codes.
+ * Called by the Modbus FC 0x42 / 0x49 handlers with src = 0, and by the register writes
+ * 0x1211..0x122F (function 0x10, Modbus_WriteHoldingReg) with src = 1, which get an alternative set
+ * of result codes. Both paths are open on RS485 and on the Wi-Fi module's port (UART0).
  * See docs/passive_commands.md. */
 #include <stdint.h>
 #include "me3k_enums.h"
