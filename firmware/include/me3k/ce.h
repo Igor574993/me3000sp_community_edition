@@ -54,8 +54,9 @@ int CE_EventLog_Enter(void);
 void CE_EventLog_Leave(void);
 /* Called once by Task06 after the settings are loaded */
 /* A build with a developer option (gccbuild --define ...) is a debug build: the home screen says
- * "DBG" between the date and the time (src/app/date_line.c). Add every new option here. */
-#if defined(CE_SOFT_LOG) || defined(CE_CAN_MONITOR)
+ * "DBG" between the date and the time (src/app/date_line.c). Add every new option here.
+ * CE_TEST_BUILD has no other effect: every test build gets it (tools/testrelease.py build). */
+#if defined(CE_SOFT_LOG) || defined(CE_CAN_MONITOR) || defined(CE_TEST_BUILD)
 #define CE_DEBUG_BUILD 1
 #endif
 

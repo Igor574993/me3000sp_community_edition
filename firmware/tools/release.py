@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: 0BSD
 r"""Build the Community Edition image and package it for publication.
 
-usage: release.py [--check] [--layout islands|plain]
+usage: release.py [--check] [--layout islands|plain] [--define NAME]...
 
 1. builds the image with the free toolchain (gccbuild --opt Og --link),
+   --define passes a build option to gccbuild (tools/testrelease.py: CE_TEST_BUILD, "DBG" on the
+   home screen).
 2. with --check also runs the static pre-flash checks (-O0 build, flashcheck, uninitcheck) and
    stops if one of them fails,
 3. writes the firmware package into ..\release\ (folder + zip), and next to it the emulator
@@ -200,9 +202,10 @@ def main():
     av = sys.argv[1:]
     layout = av[av.index("--layout") + 1] if "--layout" in av else "islands"
     ver, name = version()
-    step("gccbuild", "--opt", "Og", "--link", "--layout", layout, bad=lambda o: " 0 errors" not in o)
+    defs = [x for i, a in enumerate(av[:-1]) if a == "--define" for x in ("--define", av[i + 1])]
+    step("gccbuild", "--opt", "Og", "--link", "--layout", layout, *defs, bad=lambda o: " 0 errors" not in o)
     if "--check" in av:
-        step("gccbuild", "--opt", "O0", bad=lambda o: " 0 errors" not in o)
+        step("gccbuild", "--opt", "O0", *defs, bad=lambda o: " 0 errors" not in o)
         step("flashcheck")       # both return a non-zero exit code when something is open
         step("uninitcheck")
     built = RE / "gcc" / "build" / "Og" / layout

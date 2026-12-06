@@ -7,7 +7,8 @@ usage: testrelease.py build NAME          package the current source as a test b
        testrelease.py list                the test builds on GitHub
        testrelease.py cleanup [--dry-run] delete every test build from GitHub (release and tag)
 
-build     runs release.py --check (the build, flashcheck, uninitcheck, the two packages) and moves the
+build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck, uninitcheck, the two
+          packages; the home screen says "DBG" between the date and the time) and moves the
           packages to release\TEST_v<version>-<NAME>_<date>\, renamed
           ME3000SP_CE_v<version>-test-<NAME>.zip and ..._emulator.zip. README.txt in both starts
           with a TEST BUILD notice. The folder also holds ES3000firmware\ for an SD card.
@@ -109,7 +110,7 @@ def with_notice(zpath, top, notice):
 def build(name):
     check_name(name)
     ver = version()
-    r = subprocess.run([sys.executable, str(RE / "tools" / "release.py"), "--check"], cwd=RE, timeout=3600)
+    r = subprocess.run([sys.executable, str(RE / "tools" / "release.py"), "--check", "--define", "CE_TEST_BUILD"], cwd=RE, timeout=3600)
     if r.returncode:
         raise SystemExit("testrelease: release.py --check failed")
     tag = "%sv%s-%s" % (PREFIX, ver, name)

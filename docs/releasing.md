@@ -72,7 +72,8 @@ python firmware/tools/testrelease.py cleanup               at every full release
 ```
 
 The zips are named `ME3000SP_CE_v<version>-test-<name>.zip` and their README.txt begins with a
-"TEST BUILD - NOT A RELEASE" notice. A pre-release is never marked as the latest release, but the
+"TEST BUILD - NOT A RELEASE" notice. A test build is built with `CE_TEST_BUILD`: its home screen
+says "DBG" between the date and the time, as every build with a developer option does. A pre-release is never marked as the latest release, but the
 releases page does list it, marked "Pre-release".
 
 Notes:
