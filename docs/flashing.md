@@ -15,6 +15,8 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 > **Please read this once.** The firmware is unofficial and comes without any warranty; you
 > install it at your own risk, and it may void the warranty of the inverter. The SD card is
 > behind a cover of the inverter. If you are not sure how to open it safely, ask an electrician.
+> **Read [SAFETY.md](../SAFETY.md) first**: why this is not for real deployments, and where not
+> to install it.
 
 How the update works inside, and recovery with hardware tools, is on a separate page for
 developers: [flashing-details.md](flashing-details.md).

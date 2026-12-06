@@ -45,7 +45,8 @@
    git push origin main v<version>
    gh release create v<version> release/UPLOAD_v<version>/*.zip --title "ME3000SP Community Edition <version>" --notes-file <notes>
    ```
-   Say in the release notes what is new and whether the image has run on hardware. Look at the result
+   Start the release notes with the safety warning and the link to `SAFETY.md` (as in the earlier
+   releases), then say what is new and whether the image has run on hardware. Look at the result
    of the build workflow on GitHub.
 7. **Keep the published files**: rename `release/UPLOAD_v<version>` to `release/PUBLISHED_v<version>`.
    The next release is compared with them.

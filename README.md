@@ -10,7 +10,7 @@ original are fixed, and it can do things the original cannot.
 > **For research and education only.** This firmware does not touch the DSP firmware that controls
 > the power stages, but it runs the controller that tells the DSPs what to do and passes on the
 > battery's limits. A fault there can still be dangerous in a real installation. Please do not use
-> it in a real deployment.
+> it in a real deployment. **Read [SAFETY.md](SAFETY.md) before you install it.**
 >
 > **No responsibility is taken in any form.** It is provided as it is, without any warranty. The
 > authors are not liable for any damage, injury, fire, loss or other consequence of using it,
@@ -49,7 +49,7 @@ The package is on the **[releases page](../../releases)**. One package fits ever
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
 > there is no warranty: you install it at your own risk, and it may void the warranty of the
-> inverter. Please read the guide before you start.
+> inverter. Please read [SAFETY.md](SAFETY.md) and the guide before you start.
 
 ## What is new
 

@@ -48,6 +48,11 @@ HEAD = """ME3000SP Community Edition v{ver} - firmware for the Sofar ME3000SP co
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
 may void the warranty.
 
+For research, evaluation and education only. Modifying the firmware of a power inverter is
+dangerous: it can lead to failure and possibly fire, and may break local rules. Do not use it in a
+real deployment, and never on an inverter in a place where people live. No warranty, no liability.
+
+READ FIRST, safety: https://github.com/Igor574993/me3000sp_community_edition/blob/main/SAFETY.md
 Step-by-step guide:  https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/flashing.md
 What is new:         https://github.com/Igor574993/me3000sp_community_edition/blob/main/CHANGELOG.md
 """
