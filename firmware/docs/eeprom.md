@@ -35,6 +35,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x1301 / 0x1303 | 2 / 1 | `g_antiRefluxPower` / `g_antiRefluxEn` | Reflux Power (W, 0..3100) / Anti Reflux Control |
 | 0x1304 / 0x1306 | 2 / 1 | `g_hardRefluxPower` / `g_hardRefluxEn` | Hard Reflux Power / Hard Anti Reflux Control |
 | 0x1307 | 1 | `g_meterCtrl` | Meter Control (0x55 = external meter, 0xAA = off) |
+| 0x1308 | 1 | (reserved) | Not used by V3.60 or the CE. Sofar V3.64 keeps a mark here (0x55, +0x5308): without it, its first start sets Meter Control to off. Keep it free |
 | 0x130B | 2 | `g_ctpvScale` | CTpv Scale Factor x100 |
 | 0x130D | 4 | `g_peakShave` | Peak Shaving charge / discharge threshold (2 x u16, 100..2500 W) |
 | 0x1311 | 1 | `g_ctDirection` | CT Direction |

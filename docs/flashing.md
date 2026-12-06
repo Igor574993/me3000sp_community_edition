@@ -263,6 +263,8 @@ Check with *Community Extras → Build Information* (*Version* and *Built on*), 
 
 - In *Enter Setting → Meter Control*, the setting must be **Disable**, unless an external energy
   meter is connected to RS485. With *Enable* the inverter asks the meter and answers nobody.
+- Sofar's own V3.64 sets *Meter Control* to **Disable** once, at its first start. If an external
+  meter is connected, set it back to *Enable* after installing Sofar V3.64.
 - **After an update from Sofar 3.40 or older to Sofar 3.60 or to Community Edition 1.0 / 1.1**, RS485
   is silent although the menu shows *Disable*
   ([why](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older)). Open *Meter

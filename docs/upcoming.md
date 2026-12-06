@@ -28,6 +28,27 @@ titles, the README.txt in the package and the guide say it too.
 Nothing else changes: the marker at the end of the image and the version register on RS485
 (`0x1273`) stay as they were, and an update from any earlier Community Edition works as before.
 
+## Two fixes that Sofar made in its V3.64
+
+Sofar has released a firmware V3.64 (seen in the ZCS Azzurro download, built in May 2025). The
+Community Edition stays based on V3.60, but two fixes of V3.64 are now in it as well:
+
+- **External energy meter: readings above about 3.3 kW are right now.** With *Meter Control* on,
+  the controller passes the meter's power to the DSPs. Above 3,276.7 W, import or export, V3.60
+  sent a wrong value, often with the wrong sign: 3,500 W of import went out as about -3,050 W.
+  Only inverters with an external meter on RS485 are affected.
+- **Settings menu: Down works on the *Anti Reflux* line.** That line is shown in place of *Meter
+  Control* for two country settings (codes 2 and 27). Down did nothing there, so the line below it,
+  *PCC Limit Scheme Config*, could only be reached with Up from the top.
+
+Sofar fixed this in its V3.64; found by comparing the two versions after
+[@AintBigAintClever](https://github.com/AintBigAintClever) pointed out V3.64 in
+[issue #2](https://github.com/Igor574993/me3000sp_community_edition/issues/2).
+
+Not taken over from V3.64: it switches *Meter Control* off once at its first start (a setting
+changed without asking), and its two RS485 safety nets (the Community Edition has its own fix for
+an RS485 port that goes silent).
+
 ## Community Extras → Wi-Fi Module
 
 A new screen that asks the inverter's built-in Wi-Fi module about itself. The reading takes about

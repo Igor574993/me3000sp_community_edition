@@ -26,6 +26,21 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   from `Home_Draw`; `LCD_Icon8x7` added in `src/app/lcd.c`. About 300 bytes of flash. Three checks
   in the release test groups `cells` and `display` (two of them fail on CE 1.5).
 
+### Fixed
+- **External meter: the power sent to the DSPs wrapped round above 3,276.7 W.** `Meter_ReplyFloatKw`
+  cut the power (0.1 W) to 16 bits before dividing by 10: with *Meter Control* on, 3,500 W of import
+  went to the DSPs as -3,053 W. Now divided first and kept within +-32,767 W (an integer division:
+  same result as Sofar's float division, no float library code). `src/app/meter.c`. New release
+  test group `meter` with a fake meter on RS485 (V3.60 as the control).
+  Sofar fixed this in its V3.64; found by comparing the two versions after
+  [@AintBigAintClever](https://github.com/AintBigAintClever) pointed out V3.64 in
+  [issue #2](https://github.com/Igor574993/me3000sp_community_edition/issues/2).
+- **Settings menu, countries 2 and 27: Down on the *Anti Reflux* line did nothing**, so *PCC Limit
+  Scheme Config* below it was only reachable with Up. `Menu_Settings` (`src/app/menu_screens.c`);
+  checked in the release test group `meter`. Sofar fixed this in its V3.64; found by comparing the two versions after
+  [@AintBigAintClever](https://github.com/AintBigAintClever) pointed out V3.64 in
+  [issue #2](https://github.com/Igor574993/me3000sp_community_edition/issues/2).
+
 ## CE 1.5 (2026-12-06)
 
 Described in [docs/whats-new-1.5.md](docs/whats-new-1.5.md). Soft charge has run on two inverters

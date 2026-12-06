@@ -65,7 +65,7 @@ source writes them.
 |---|---|---|---|---|
 | +0x42 bit 6 | `chargeBlocked` | the DSPs refuse to charge | (DSPs) | `Sofar_ExecPassiveCmd` |
 | +0x42 bit 7 | `dischargeBlocked` | the DSPs refuse to discharge | (DSPs) | `Sofar_ExecPassiveCmd` |
-| +0x46 bit 3 | `versionMismatch` | ID 94: the DSPs' software versions differ from each other | `ILink_Hello` | |
+| +0x46 bit 3 | `versionMismatch` | ID 94: the version text of a DSP ("V360") differs from the controller's own (`k_fwVersion`) | `ILink_Hello` | |
 | +0x46 bit 4 | `eepromFault` | ID 95: the EEPROM is blank or does not keep its marker | `Settings_LoadAll`, `Task09_MinuteJobs`, `Task09_PeriodicJobs` | `Settings_LoadAll`, `Task09_PeriodicJobs` |
 | +0x46 bit 5 | `rtcFault` | ID 96: reading the clock chip failed (`Task08_Supervisor` retries) | `Task08_Supervisor`; cleared by `Settings_LoadAll` | `Task08_Supervisor` |
 | +0x46 bit 6 | `bmsCommFault` | the BMS does not answer (ID 97 is "InValidCountry" in Sofar's list) | `Task09_PeriodicJobs` | `ILink_Exchange` ([pylontech.md](pylontech.md)) |
