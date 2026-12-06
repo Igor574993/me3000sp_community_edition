@@ -2,7 +2,7 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest]
-       groups: boot rs485 battery cells display update timing restart rs485dead softcharge softend
+       groups: boot rs485 meter battery cells display update timing restart rs485dead softcharge softend
                (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
@@ -18,6 +18,10 @@ test looks for, the test must see the fault there, else the test itself is worth
   boot     first start, wizard, second start, 60 s of running; the Timing start minute is repaired
   rs485    Meter Control in every state of its two copies, also as an update from V3.40 leaves them;
            the requests of a logger; Passive commands reach the DSPs, also when repeated
+  meter    an external meter on RS485 (Meter Control ON, a fake meter of the 4-byte float type): the
+           power the controller takes from it, also above 3,276.7 W where V3.60 wraps round (control);
+           with country 2 (Anti Reflux in place of Meter Control) Down from the Anti Reflux line reaches
+           the PCC line (V3.60 stops there: control)
   battery  the limits to the DSPs: normal, silent battery, pause
   cells    cell voltage protections: start, hold, end of a block; the Modbus replies; an RS485 client
            charging through a block
@@ -2223,7 +2227,76 @@ def eps(image):
           (md.eps_byte, [x for x in raw.split(bytes([10])) if b"CE EPS" in x][:4]))
 
 
-GROUPS = {"boot": boot, "rs485": rs485, "battery": battery, "cells": cells, "display": display, "update": update,
+# ----------------------------------------------------------------------------------- meter
+class FakeMeter:
+    """An energy meter on UART3 (slave 1): model register 0x000B != 0xA6 (the controller's type 0x5A,
+    Meter_CheckReply2), CT ratio register 0x0006 = 1, power register 0x2012 = a big-endian float in 0.1 W."""
+    def __init__(self, m):
+        self.m, self.buf, self.power, self.polls = m, b"", 0.0, 0
+        m.uart[3].on_tx = self.byte
+
+    def byte(self, b):
+        self.buf = (self.buf + bytes([b]))[-8:]
+        q = self.buf
+        if len(q) < 8 or q[0] != 1 or q[1] != 3 or crc(q[:6]) != q[6:]:
+            return
+        self.buf = b""
+        reg, n = struct.unpack(">HH", q[2:6])
+        if reg == 0x000B and n == 1:
+            data = struct.pack(">H", 0)
+        elif reg == 0x0006 and n == 1:
+            data = struct.pack(">H", 1)
+        elif reg == 0x2012 and n == 2:
+            data = struct.pack(">f", self.power)
+            self.polls += 1
+        else:
+            return
+        r = bytes([1, 3, len(data)]) + data
+        self.m.uart[3].feed(r + crc(r))
+
+
+def meter(image):
+    ee, _, _ = base_eeprom(image)
+    ee = bytearray(ee)
+    ee[0x1307] = ee[0x5307] = 0x55                                # Meter Control ON
+
+    def watts(img, power):
+        m = machine(img, ee)
+        f = FakeMeter(m)
+        f.power = power
+        run(m, 20)
+        v = m.mem.read16(m.syms.addr("g_meterPowerW"))
+        return (v - 0x10000 if v & 0x8000 else v), f.polls
+
+    def want(power):                                              # (power + 5) / 10, cut toward 0, kept to 16 bits
+        w = int(power + 5)
+        w = abs(w) // 10 * (1 if w >= 0 else -1)
+        return max(-32767, min(32767, w))
+
+    for power in (10000.0, -10000.0, 32000.0, 35000.0, -50000.0, 120000.0, 400000.0):
+        got, polls = watts(image, power)
+        check("meter %+.0f W: %+d W" % (power / 10, want(power)), polls > 0 and got == want(power), (got, polls))
+    got, polls = watts(V360, 35000.0)
+    check("control: V3.60 wraps round above 3,276.7 W (3,500 W -> %+d W)" % got, polls > 0 and got != want(35000.0), (got, polls))
+
+    def anti_reflux_down(img):
+        e = bytearray(ee)
+        e[0x28] = e[0x4028] = 2                                   # a country with the Anti Reflux line
+        m = machine(img, e)
+        run(m, 14)
+        _key(m, "back")
+        m.mem.write8(_sym(m, "g_menuSel"), 0)
+        _key(m, "ok")                                             # Enter Setting
+        found = _go_line(m, "Menu_AntiRefluxFromTop")
+        _key(m, "down")
+        return found, _ok_fn(m) == _sym(m, "Settings_OkPcc") & ~1
+    found, pcc = anti_reflux_down(image)
+    check("country 2: Down from the Anti Reflux line selects PCC Limit Scheme Config", found and pcc, (found, pcc))
+    found, pcc = anti_reflux_down(V360)
+    check("control: in V3.60 Down stays on the Anti Reflux line", found and not pcc, (found, pcc))
+
+
+GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps}
 
 

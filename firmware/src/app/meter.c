@@ -180,11 +180,12 @@ uint8_t Meter_ReplyCtRatio2(const uint8_t *rx)
 	return 0;
 }
 
-/* 0x57E74 - 4-byte float reply (power, already in kW*10?): power = ratio * value,
+/* 0x57E74 - 4-byte float reply (power in 0.1 W): power = ratio * value,
  * g_meterPowerW = (power + 5) / 10 */
 uint8_t Meter_ReplyFloatKw(const uint8_t *rx)
 {
 	union { uint8_t b[4]; float f; } u;
+	int32_t w;
 	if (Modbus_CrcMismatch_int(rx, 7))
 		return 1;
 	u.b[0] = rx[6];
@@ -192,7 +193,17 @@ uint8_t Meter_ReplyFloatKw(const uint8_t *rx)
 	u.b[2] = rx[4];
 	u.b[3] = rx[3];
 	g_meterScale.power = g_meterScale.ratio * u.f;
-	g_meterPowerW = (int16_t)(g_meterScale.power + 5.0f) / 10;
+	/* CE_MODIFIED: divided before the cast to 16 bits. The original,
+	 * (int16_t)(power + 5) / 10, cut the power in 0.1 W to 16 bits first: above 3,276.7 W
+	 * (import or export) the value sent to the DSPs wrapped round, sign included. Sofar fixed this
+	 * in V3.64 (with a float division); here an integer division gives the same result (both cut
+	 * toward 0) without the C library's float division. Kept within +-32,767 W. */
+	w = (int32_t)(g_meterScale.power + 5.0f) / 10;
+	if (w > 32767)
+		w = 32767;
+	else if (w < -32767)
+		w = -32767;
+	g_meterPowerW = (int16_t)w;
 	return 0;
 }
 

@@ -308,7 +308,9 @@ void Menu_Settings(void)
 		g_menu[i].back = Menu_BackToMain2;
 		g_menu[i].ok = Menu_AntiRefluxFromTop;
 		g_menu[i].up = Menu_ListUpDown;
-		g_menu[i++].down = Menu_Nop;
+		g_menu[i++].down = Menu_ListUpDown;   /* CE_MODIFIED: was Menu_Nop, so Down stopped here and the
+		                                       * next line (PCC Limit Scheme Config) could not be reached;
+		                                       * Sofar fixed this in V3.64 */
 	} else {
 		SET_ITEM(g_txtSettings[18][g_language], Settings_OkMeterCtrl);     /* Meter Control */
 	}
