@@ -234,7 +234,7 @@ Read from the disassembly; the stop by the refusal was then seen on an inverter 
   same function) and nothing else; DSPS only stores it and gives it back as register 0x210.
   There is no forced charge and no fault that depends on the SOC in the DSPs.
 - The Community Edition uses this to stop EPS for a low cell: SOC 0 to the DSPs while the block
-  is on (`CE_SocForDsp`), see [pylontech-battery-protections.md](../../docs/pylontech-battery-protections.md).
+  is on (`CE_SocForDsp`), see [pylontech-battery-protections-details.md](../../docs/pylontech-battery-protections-details.md).
 - Without grid and with EPS disabled an inverter shows Fault with GridUVP / GridUFP until the
   grid is back (seen, not read).
 

@@ -5,7 +5,7 @@ Firmware V360. **Everything below is from code that is matched byte-for-byte** (
 protocol V3.3 (`reference/manuals/RS485-protocol-pylon-low-voltage-V3.3-20180821.pdf`) and
 [python-pylontech](https://github.com/Frankkkkk/python-pylontech).
 What the firmware does with the values (end of charge and discharge, the weak points, and what
-the Community Edition adds) is in `docs/pylontech-battery-protections.md` at the top of the
+the Community Edition adds) is in `docs/pylontech-battery-protections-details.md` at the top of the
 repository.
 
 > The user manual (V3.0) cables Pylontech US2000 PLUS / US2000B to the inverter's **CAN** port;

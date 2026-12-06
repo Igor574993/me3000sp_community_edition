@@ -10,7 +10,7 @@ paragraph says otherwise. *Soft charge* itself is **new in 1.5**. It is on by de
 off, everything is as before.
 
 For the limits that stop a charge or a discharge (Discharge Depth, the cell limits, a battery that
-falls silent) see [pylontech-battery-protections.md](pylontech-battery-protections.md); this page
+falls silent) see [pylontech-battery-protections-details.md](pylontech-battery-protections-details.md); this page
 is about the charge itself.
 
 ## In short
@@ -115,7 +115,7 @@ steeply with very little charge. Measured on a module with one weak cell, charge
 With several modules in parallel it is worse, because the battery's limit is the sum for all of
 them and one module's cell can be driven by the current the others no longer take. That is the
 weakness described in
-[pylontech-battery-protections.md](pylontech-battery-protections.md#the-major-weakness-cell-drift-with-more-than-one-battery).
+[pylontech-battery-protections.md](pylontech-battery-protections-details.md#the-major-weakness-cell-drift-with-more-than-one-battery).
 
 ### Why Sofar's firmware does not do better
 
@@ -142,7 +142,7 @@ charge uses them for what they were made for.
 
 - **The controller has no rule that stops a normal charge at 100 %.** The only place where it
   compares the SOC with 100 % is the scheduled full charge of ZCS-branded units
-  ([details](pylontech-battery-protections.md#charging-the-battery-from-the-grid)).
+  ([details](pylontech-battery-protections-details.md#charging-the-battery-from-the-grid)).
 - **The DSPs decide.** They report "charging refused" as a bit of their status (bit 6 of register
   0x22B). The controller only passes it on: a Passive-mode charge command is then answered *busy*
   with the reason "battery full" (0x04).
@@ -163,7 +163,7 @@ charge uses them for what they were made for.
 
 | Function | Since | What it does to a charge |
 |---|---|---|
-| Max cell voltage ([Cell Volt protections](pylontech-battery-protections.md#what-the-community-edition-does-about-it); on by default from 1.5, optional before) | 1.1 | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
+| Max cell voltage ([Cell Volt protections](pylontech-battery-protections-details.md#what-the-community-edition-does-about-it); on by default from 1.5, optional before) | 1.1 | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
 | Silent battery | 1.1 | no frames from the battery: 0 A in both directions |
 | Pause Battery Current | 1.2 | 0 A in both directions until switched off |
 
@@ -260,7 +260,7 @@ the [Soft charge log](#logging-a-charge-build-option); every setting of Soft cha
 |---|---|---|
 | 23:19 | the log begins: SOC 53 %, 49 A; the battery allows 175 A | 3.346 / 3.328 V, 18 mV apart |
 | 03:03 .. 03:08 | SOC 89 .. 92 %: the battery lowers its limit to 140, 104 and 70 A (the last at a highest cell of 3.450 V). Nothing changes: 49 A are less than each of them | 3.450 / 3.401 V |
-| 03:14 | SOC 97 %: the highest cell is at *Reduce current at*. Soft charge 20 A (the battery's limit goes to 35 A in the same second, still more than the inverter delivers) | 3.522 / 3.434 V, 88 mV apart |
+| 03:14 | SOC 97 %: the highest cell is at *Reduce current at*. Soft charge 20 A (the battery's own limit goes to 35 A in the same second) | 3.522 / 3.434 V, 88 mV apart |
 | 03:24 | the cell is back at 3.520 V: 10 A | 3.520 / 3.460 V, 60 mV apart |
 | 03:31 | and again: 5 A | 3.521 / 3.480 V, 41 mV apart |
 | 03:38 | SOC 100 %: the DSPs stop charging, the inverter goes to standby, rest "inverter" | 3.510 / 3.472 V, 38 mV apart |
@@ -269,8 +269,8 @@ the [Soft charge log](#logging-a-charge-build-option); every setting of Soft cha
 | 06:48 | SOC 95 %: the rest is over | 3.307 / 3.285 V, 22 mV apart |
 
 - **The highest cell of the whole night was 3.522 V**, 2 mV over the voltage that was aimed at and
-  28 mV under the hard limit. Without Soft charge the 49 A would have gone on: the battery's own
-  limit was 35 A or more until 03:17 and came under 20 A only at 03:25.
+  28 mV under the hard limit. Without Soft charge the battery's own limit would have been the only
+  brake: 35 A at that moment, 30 A from 03:17, and under 20 A only at 03:25.
 - **Each step did what it should.** After a step the cell sagged (by 50, 19 and 13 mV) and climbed
   back to 3.520 V in 9, 8 and 6 minutes, and the next step followed. The currents by the battery's
   reading were 18.5, 8.7 and 3.8 A for the levels 20, 10 and 5 A. No step up, no return to full

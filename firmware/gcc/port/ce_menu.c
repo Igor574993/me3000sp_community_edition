@@ -1252,7 +1252,7 @@ static void CE_Pyl_Show(void)
 /* ---- Pylontech Protections ----
  *
  * The original ends a charge only by the battery's current limit and a discharge by SOC and
- * stack voltage (docs/pylontech-battery-protections.md). With several modules a single cell
+ * stack voltage (docs/pylontech-battery-protections-details.md). With several modules a single cell
  * can be far above its limit while the stack looks normal. This optional function watches the
  * lowest / highest cell voltage the battery reports in frame 0x373:
  *

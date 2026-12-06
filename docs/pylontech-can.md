@@ -5,7 +5,7 @@ it, why the Community Edition sends the frame 0x307, and the CAN Monitor that fo
 option, not in the released firmware). The receive code itself is described in
 [firmware/docs/battery_types.md](../firmware/docs/battery_types.md), the RS485 path in
 [firmware/docs/pylontech.md](../firmware/docs/pylontech.md), what the firmware does with the
-values in [pylontech-battery-protections.md](pylontech-battery-protections.md).
+values in [pylontech-battery-protections-details.md](pylontech-battery-protections-details.md).
 
 ## In short
 
