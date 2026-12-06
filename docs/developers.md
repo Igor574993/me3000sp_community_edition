@@ -118,6 +118,7 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [rs485-modbus.md](rs485-modbus.md) | The RS485 Modbus protocol: functions, registers, remote control (passive mode), what the Community Edition adds |
 | [pylontech-can.md](pylontech-can.md) | What Pylontech batteries send on CAN, the frame 0x307, the CAN Monitor (build option) |
 | [pylontech-charging.md](pylontech-charging.md) | How a Pylontech battery is charged, Soft charge and its rules, what was measured, the Soft charge log (build option) |
+| [pylontech-battery-protections-details.md](pylontech-battery-protections-details.md) | How charging and discharging of a Pylontech battery end, the weak spot with several modules, every rule of the cell limits |
 | [firmware/docs/](../firmware/docs/) | What was learned about the device: architecture, menus, settings, EEPROM map, battery types, protocols |
 | [emulator/README.md](../emulator/README.md) | The emulator |
 

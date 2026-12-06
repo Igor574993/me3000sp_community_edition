@@ -32,7 +32,7 @@ behaves exactly the same.** Release 1.1 changes three things, each marked "Commu
   cells drift apart, and on the next full charge a single cell can be held far above its
   limit while the stack looks normal. See
   [The major weakness](#the-major-weakness-cell-drift-with-more-than-one-battery). The
-  Community Edition 1.1 has a first, optional protection against it.
+  Community Edition has a protection against it since 1.1, on by default from 1.5.
 
 The battery's own BMS remains the last line of defence. It disconnects by itself when a cell
 leaves its safe range, whatever the inverter does.

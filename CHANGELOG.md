@@ -4,8 +4,8 @@
 
 Described in [docs/whats-new-1.5.md](docs/whats-new-1.5.md). Soft charge has run on two inverters
 (a US2000C with a weak cell, and a stack of 7 modules on two nights, the second with the source of
-this release: [the log and a picture](docs/pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules)), the low-cell stop of EPS on one
-inverter. The fix of the force charge after a restart has run in the emulator only.
+this release: [the log and a picture](docs/pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules)),
+the low-cell stop of EPS on one inverter. The fix of the force charge after a restart has run in the emulator only.
 
 ### Licence
 - **The project's own work is now licensed: 0BSD for the code, the tools and the emulator, CC0 1.0
@@ -125,7 +125,6 @@ inverter. The fix of the force charge after a restart has run in the emulator on
   Save in the Timing Mode menu (also switching a window ON / OFF) stored the windows but left
   them to the energy manager's next run, up to a minute later; the inverter went on charging or
   discharging by the old window meanwhile. Save now runs it at once, as Sofar's own menu did.
-
 - **"Run firmware update again" no longer flashes up after a start.** The hint under "Communicate
   Fail" appeared about two seconds after the home screen, which a healthy inverter can need for
   the handshake with its DSPs, most of all right after an update. It now needs 5 seconds without
@@ -152,7 +151,7 @@ inverter. The fix of the force charge after a restart has run in the emulator on
   *off-grid* discharge depth), all bits of the alert register 0x22B, what happens to every value of
   the once-a-second frame, and the energy counters. The user pages that said "not known" about the
   DSPs now give the rule ([pylontech-charging.md](docs/pylontech-charging.md),
-  [pylontech-battery-protections.md](docs/pylontech-battery-protections.md),
+  [pylontech-battery-protections-details.md](docs/pylontech-battery-protections-details.md),
   [rs485-modbus.md](docs/rs485-modbus.md)).
 - **The emulator's DSPs follow those rules** (`emulator/emu/dsp.py`): alert bits 4..7, Standby after
   a refusal (before: "Charge" at 0 W for ever), the scaling of the current limits, the battery

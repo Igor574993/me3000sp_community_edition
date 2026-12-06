@@ -34,8 +34,8 @@ With Soft charge switched on, the top of the charge follows the highest cell:
 - and the battery then **rests**: it is not charged again until its SOC has dropped by 5 points.
 
 The phase is shown on a new fourth page of Pylontech Details and on the home screen ("Soft
-charge: 10 A", "Charge (full)" with "Recharge at SOC 95%"). The voltage at which the current is reduced and the 5 points
-can be changed. The battery's own limit, Max cell voltage and Pause all still apply; with Soft
+charge: 10 A", "Charge (full)" with "Recharge at SOC 95%"). The voltage at which the current
+is reduced and the 5 points can be changed. The battery's own limit, Max cell voltage and Pause all still apply; with Soft
 charge off nothing changes.
 
 How a charge works with Sofar's firmware, what Soft charge changes and why, what was measured,
@@ -48,12 +48,13 @@ command during a rest is answered *busy* with the new reason bit 0x80
 
 Tested in the emulator (94 checks) and on two inverters: one US2000C with a weak cell (first as a
 prototype, then as built, through a whole charge, Balancing, the rest and a discharge during the
-rest), and one night on a stack of 7 modules.
+rest), and two nights on a stack of 7 modules, the second with this release's rules
+([the log and a picture](pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules)).
 
 ## A low cell now stops backup (EPS) operation
 
 Up to 1.4 the low-cell protection stood aside while the inverter supplied the backup output: there
-was no way known to stop EPS without a fault. A long outage could so run a weak cell down to the
+was no way known to stop EPS without a fault. A long outage could therefore run a weak cell down to the
 point where the battery's own BMS disconnects.
 
 Now, with *Cell Volt protections* on and the lowest cell at or under *Min cell voltage* while EPS runs:
@@ -97,7 +98,8 @@ used. If you have switched one of them on or off before, or changed one of its v
 choice is stored and kept. To switch one off: its menu, first line, *Disable*.
 
 They only act with battery type PYLON and a battery that sends cell voltages. With another battery
-nothing changes.
+nothing changes. What they protect against, in plain words and with screenshots:
+[pylontech-battery-protections.md](pylontech-battery-protections.md).
 
 ## Community Extras: one entry for the Pylontech battery
 

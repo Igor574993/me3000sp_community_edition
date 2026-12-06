@@ -98,9 +98,9 @@ behaviour with the value the original produced, and check it as described in
 
 ## Version (Community Edition)
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
-"ME3000SP Community Edition", the bottom-right corner for example "v1.4 2026-12-04" (version,
+"ME3000SP Community Edition", the bottom-right corner for example "v1.5 2026-12-06" (version,
 build date).
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.3"`: edit this one line to release
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.5"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.

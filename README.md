@@ -16,18 +16,18 @@ original are fixed, and it can do things the original cannot.
 > authors are not liable for any damage, injury, fire, loss or other consequence of using it,
 > whatever the cause.
 
-| A low cell has stopped the discharge | Cell voltages of the battery |
+| A high cell has stopped the charge | Cell voltages of the battery |
 |---|---|
-| [![Main screen: standby, low cell](docs/img/upcoming/protections_home.png)](docs/whats-new-1.1.md#pylontech-protections) | [![Pylontech Details](docs/img/upcoming/pylontech_1.png)](docs/whats-new-1.1.md#pylontech-details) |
+| [![Home screen: Standby (high cell)](docs/img/protections/home_high_cell.png)](docs/pylontech-battery-protections.md) | [![Pylontech Details, the cells](docs/img/protections/details_cells.png)](docs/pylontech-battery-protections.md#settings) |
 
 ## Why install it
 
 - **See your battery.** Lowest and highest cell voltage, temperatures, limits and alarms of a
   Pylontech battery, on the inverter's own screen.
-- **Protect your battery.** Optionally stop charging or discharging by the highest or lowest
-  cell, not only by the voltage of the whole battery
-  ([why this matters](docs/pylontech-battery-protections.md)).
-- **Bug fixes:** 
+- **Protect your battery.** Charging and discharging stop by the highest and lowest cell, not
+  only by the voltage of the whole battery, and *Soft charge* brings the cells to the top gently
+  (both on by default; [why this matters](docs/pylontech-battery-protections.md)).
+- **Bug fixes:**
   - Dark, shifted screen on some inverters ([what was wrong](docs/two-bugs-in-depth.md#the-dark-shifted-picture)).
   - RS485 that goes silent requiring reboot (sofar2mqtt will be more reliable;
     [what was wrong](docs/two-bugs-in-depth.md#rs485-silent-until-a-restart)).
@@ -35,8 +35,8 @@ original are fixed, and it can do things the original cannot.
   - And more...
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
   for.
-- **Everyday comfort.** Remembered password, reboot from the menu, pause charge/discharge an optional event log on the
-  SD card, lists that wrap around.
+- **Everyday comfort.** Remembered password, reboot from the menu, pause charge/discharge, an optional event log on
+  the SD card, lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real
   inverter).
 

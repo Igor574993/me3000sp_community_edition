@@ -126,6 +126,9 @@ and switch on the battery and, 5 seconds later, the AC.
   again.
 - **The screen stays dead** after the restart: [5 minutes without power](#if-the-screen-is-dead-after-the-update)
   usually bring it back.
+- **With a Pylontech battery the top of a charge is gentler, and a charge or discharge can stop
+  by a single cell.** Soft charge and the cell protections are on by default
+  ([what they do](pylontech-battery-protections.md)).
 
 ## From one Community Edition to the next
 
@@ -242,7 +245,7 @@ If the same DSP keeps failing after several tries, update them
 - **After an update from Sofar 3.40 or older to Sofar 3.60 or to Community Edition 1.0 / 1.1**, RS485
   is silent although the menu shows *Disable*
   ([why](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older)). Open *Meter
-  Control* and press **OK** on *Disable*: it works at once. Community Edition 1.2 does not need this.
+  Control* and press **OK** on *Disable*: it works at once. From Community Edition 1.2 on this is not needed.
 
 ### Nothing helps
 

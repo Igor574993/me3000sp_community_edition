@@ -77,7 +77,7 @@ Without Soft charge the only brake is the battery's own limit, which at that mom
 ## Settings
 
 *Main menu -> Community Extras -> Pylontech Batteries*. The first entry shows what the battery
-reports; the other two are the settings, behind the password (0001).
+reports; the other two are the settings, behind the same password as Sofar's battery settings (0001).
 
 | Pylontech Batteries | Cell Volt protections |
 |---|---|
