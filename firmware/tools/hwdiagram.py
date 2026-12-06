@@ -26,7 +26,7 @@ CE = "#e3f1e0"; CES = "#3c8c3c"; SOF = "#eef0f4"; EXT = "#fff8e6"; PWR = "#fbe9e
 # title
 o.append(f'<text x="{W/2}" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#111">Sofar ME3000SP: what is connected to what</text>')
 # externals left
-box(20, 70, 230, 58, "Wi-Fi stick", ["own processor and firmware", "serial Modbus (likely UART0)"], fill=EXT, dash=True)
+box(20, 70, 230, 58, "Wi-Fi module (built in)", ["own processor and firmware", "serial Modbus (likely UART0)"], fill=EXT, dash=True)
 box(20, 150, 230, 58, "RS485 port", ["Modbus clients or energy meter"], fill=EXT)
 box(20, 230, 230, 74, "Battery (BMS)", ["CAN 500 kbit/s (Pylontech)", "or RS485 115200"], fill=EXT)
 box(20, 326, 230, 58, "SD card", ["updates, logs (FAT)"], fill=EXT)
@@ -75,7 +75,7 @@ o.append('<text x="360" y="694" text-anchor="middle" font-size="11.5" fill="#b03
 # legend
 lx, ly = 730, 300
 o.append(f'<rect x="{lx}" y="{ly}" width="230" height="122" rx="6" fill="#fff" stroke="#bbb"/>')
-items = [(CE, CES, "Community Edition firmware"), (SOF, "#555", "Sofar's firmware, unchanged"), (EXT, "#555", "outside the inverter / plugged in"), (PWR, "#555", "power electronics")]
+items = [(CE, CES, "Community Edition firmware"), (SOF, "#555", "Sofar's firmware, unchanged"), (EXT, "#555", "other devices, connections"), (PWR, "#555", "power electronics")]
 for i, (f, s, t) in enumerate(items):
     y = ly + 14 + i * 22
     o.append(f'<rect x="{lx+10}" y="{y}" width="18" height="14" fill="{f}" stroke="{s}"/>')

@@ -7,7 +7,7 @@ page lists what people ask for that is not possible, why, and what to use instea
 
 | What people ask for | Possible? | Why not | Instead |
 |---|---|---|---|
-| [MQTT, Home Assistant or a cloud directly from the inverter](#mqtt-home-assistant-cloud) | No | The controller has no network. The Wi-Fi stick is a separate device with its own firmware | A bridge on the RS485 port, for example sofar2mqtt |
+| [MQTT, Home Assistant or a cloud directly from the inverter](#mqtt-home-assistant-cloud) | No | The controller has no network. The built-in Wi-Fi module is a separate device with its own firmware | A bridge on the RS485 port, for example sofar2mqtt |
 | [Clock from the internet](#clock-from-the-internet) | No | No network | Set the clock in the menu or over RS485 |
 | [Changes to the power stage](#changes-to-the-power-stage): faster switch-over to backup, more power, Victron-style PowerAssist, frequency shifting for off-grid PV | No | The power stage runs on two DSPs with Sofar's firmware, which the Community Edition does not change | - |
 | [Other rules of the DSPs](#rules-of-the-dsps): no charging at 100 % until below 96 %, the backup (EPS) discharge depth | No | These rules are inside the DSPs | The Community Edition changes what it gives them: current limits and SOC |
@@ -17,12 +17,12 @@ page lists what people ask for that is not possible, why, and what to use instea
 | [Other batteries and voltages](#other-batteries-and-voltages) | No | The battery protocols are Sofar's, the hardware is built for 48 V | The battery types the inverter already knows |
 
 [Not known yet](#not-known-yet): a charge ended by voltage, as Victron does it; a firmware update
-through the Wi-Fi stick.
+through the Wi-Fi module.
 
 ## How the inverter is built
 
 ```
- Wi-Fi stick ---(serial, Modbus)---+
+ Wi-Fi module --(serial, Modbus)---+
  RS485 port  ---(Modbus)-----------+
  Battery     ---(CAN or RS485)-----+---  CONTROLLER (ARM)  <-- the Community Edition
  Display, keys, SD card -----------+     menus, work modes, battery limits, logs
@@ -45,7 +45,8 @@ The controller has serial ports (RS485, the battery link, the link to the DSPs),
 battery, the display and the SD card. It has no Wi-Fi, no Ethernet and no network software, so the
 Community Edition cannot publish MQTT or talk to a cloud.
 
-Sofar's Wi-Fi stick is a device of its own, with its own processor and firmware, which this project
+The Wi-Fi module built into the inverter (behind the WIFI/GPRS cover) is a device of its own, with
+its own processor and firmware, which this project
 does not have. It reads the inverter over a serial Modbus link like any other logger and sends
 the data to Sofar's portal.
 
@@ -130,4 +131,4 @@ These may turn out to be possible; they are not tried yet.
 | Question | What is known |
 |---|---|
 | End a charge by voltage, as Victron does | Victron charges to a voltage limit and the current falls by itself near it. The DSPs seem to have the control needed (from reading their firmware), but it has never been tried on an inverter. Soft charge therefore works through the charge current, which is proven |
-| Update the firmware through the Wi-Fi stick | Sofar's firmware has a second update path: a file sent over a serial port (XMODEM), started by an RS485 command. It is probably how remote updates through the stick work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |
+| Update the firmware through the Wi-Fi module | Sofar's firmware has a second update path: a file sent over a serial port (XMODEM), started by an RS485 command. It is probably how remote updates through the module work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |
