@@ -68,7 +68,7 @@ LOOPS = {
     "CE_Reboot_Do": "waits for the watchdog", "Sys_Reset": "waits for the watchdog", "OS_TaskEntry": "end of a task",
     "UART0_IntErr": "as in the original", "can_SetBaudrate": "as in the original"}
 FW_FILES = ["ES3000firmware/ARM.hex", "ES3000firmware/ARM.bin", "ES3000firmware/DSPM.bin", "ES3000firmware/DSPS.bin",
-            "README.txt", "SHA256SUMS.txt"]
+            "README.txt", "SAFETY.txt", "SHA256SUMS.txt"]
 T0 = time.time()
 report = []
 
@@ -299,7 +299,7 @@ def packages(ver, work):
     with zipfile.ZipFile(ze) as z:
         r.append(check("emulator ZIP: intact", z.testzip() is None))
         emu = {i.filename: z.read(i) for i in z.infolist()}
-    r.append(check("firmware ZIP: exactly the six files", sorted(fw) == sorted(FW_FILES), sorted(fw)))
+    r.append(check("firmware ZIP: exactly the seven files", sorted(fw) == sorted(FW_FILES), sorted(fw)))
     need(r, "packages")
     arm = fw["ES3000firmware/ARM.bin"]
     mem, end = hex_image(fw["ES3000firmware/ARM.hex"])
@@ -318,8 +318,10 @@ def packages(ver, work):
     r.append(check("SHA256SUMS.txt fits the files", sums == {n: sha(fw[n]) for n in FW_FILES if n != "SHA256SUMS.txt"}))
     r.append(check("README.txt names the version and is filled in", "v" + ver in fw["README.txt"].decode()
                    and not re.search(r"\{(ver|name)\}", fw["README.txt"].decode())))
+    r.append(check("SAFETY.txt is SAFETY.md as text, in both ZIPs", fw.get("SAFETY.txt") == release.safety_text().encode()
+                   and emu.get(top + "SAFETY.txt") == fw.get("SAFETY.txt") and b"garage" in fw.get("SAFETY.txt", b"")))
     want = {top + n for n in release.EMU_FILES} | {top + "emu/" + f.name for f in (ROOT / "emulator" / "emu").glob("*.py")} \
-        | {top + n for n in ("firmware/ARM.bin", "firmware/ARM.sym", "run.cmd", "run.sh", "README.txt")}
+        | {top + n for n in ("firmware/ARM.bin", "firmware/ARM.sym", "run.cmd", "run.sh", "README.txt", "SAFETY.txt")}
     r.append(check("emulator ZIP: exactly the expected files (no EEPROM, no caches)", set(emu) == want, sorted(set(emu) ^ want)[:5]))
     r.append(check("emulator ZIP: the same ARM.bin", emu.get(top + "firmware/ARM.bin") == arm))
     r.append(check("emulator ZIP: the symbols of this build", emu.get(top + "firmware/ARM.sym") == (built / "ARM.sym").read_bytes()))

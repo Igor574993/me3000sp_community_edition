@@ -37,8 +37,8 @@ You do so against the advice above, and on your own responsibility. At least:
   for an experiment.
 - Keep the inverter and the battery where you can see and reach them, with a working smoke
   detector nearby, and know how to switch both off.
-- Keep the Sofar firmware of your version at hand, so that you can go back
-  ([how](docs/flashing.md#going-back-to-sofars-firmware)).
+- Keep the Sofar firmware of your version at hand, so that you can go back:
+  [Going back to Sofar's firmware](docs/flashing.md#going-back-to-sofars-firmware).
 - Watch the first charges and discharges after an update.
 
 **The author runs this firmware on one inverter that stands in a garage**, where a fire would not

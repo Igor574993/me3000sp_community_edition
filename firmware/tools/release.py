@@ -14,7 +14,7 @@ usage: release.py [--check] [--layout islands|plain]
        ES3000firmware\ARM.bin        the same image as a binary
        ES3000firmware\DSPM.bin       the vendor's V360 DSP firmware, unchanged
        ES3000firmware\DSPS.bin       (from reference\firmware_V360)
-       README.txt, SHA256SUMS.txt
+       README.txt, SAFETY.txt, SHA256SUMS.txt
 
    ARM.hex is made from ARM.bin by bin2hex.py (same bytes). The inverter looks for ARM.hex first;
    on a real inverter the update from the hex file proved much more reliable than from the .bin.
@@ -25,6 +25,8 @@ usage: release.py [--check] [--layout islands|plain]
    ME3000SP_CE_v<version>_emulator.zip   not for the SD card: the emulator (..\emulator: gui.py,
        headless.py, emu\) with this image and its symbols (firmware\ARM.bin, ARM.sym) and a
        start script, to try the firmware on a PC without an inverter. Needs Python 3 only.
+
+   Both ZIPs carry SAFETY.txt, the plain-text form of SAFETY.md (safety_text()).
 
 The version comes from gcc/version.h (ME3K_CE_VERSION); the build date on the boot screen is the
 compile date. Standard library only; one build, no loops.
@@ -52,7 +54,8 @@ For research, evaluation and education only. Modifying the firmware of a power i
 dangerous: it can lead to failure and possibly fire, and may break local rules. Do not use it in a
 real deployment, and never on an inverter in a place where people live. No warranty, no liability.
 
-READ FIRST, safety: https://github.com/Igor574993/me3000sp_community_edition/blob/main/SAFETY.md
+READ FIRST: SAFETY.txt in this package
+            (https://github.com/Igor574993/me3000sp_community_edition/blob/main/SAFETY.md)
 Step-by-step guide:  https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/flashing.md
 What is new:         https://github.com/Igor574993/me3000sp_community_edition/blob/main/CHANGELOG.md
 """
@@ -133,7 +136,35 @@ def emulator_zip(rel, ver, image, sym):
         z.writestr(top + "run.cmd", "@echo off\r\ncd /d \"%~dp0\"\r\npython gui.py --image firmware\\ARM.bin %*\r\n")
         z.writestr(top + "run.sh", "#!/bin/sh\ncd \"$(dirname \"$0\")\"\nexec python3 gui.py --image firmware/ARM.bin \"$@\"\n")
         z.writestr(top + "README.txt", EMU_README.format(ver=ver))
+        z.writestr(top + "SAFETY.txt", safety_text())
     return zpath
+
+
+REPO_URL = "https://github.com/Igor574993/me3000sp_community_edition/blob/main/"
+
+
+def safety_text():
+    """SAFETY.md as plain text for the packages: no markup, links written out as full addresses."""
+    out = []
+    for line in (ROOT / "SAFETY.md").read_text(encoding="utf-8").splitlines():
+        if line.startswith("> [!") or "<img " in line:
+            continue
+        line = re.sub(r"^> ?", "", line)
+
+        def link(m):
+            url = m.group(2)
+            if not re.match(r"[a-z]+:", url):
+                url = REPO_URL + url
+            return "%s (%s)" % (m.group(1), url)
+        line = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, line)
+        line = line.replace("**", "").replace("`", "")
+        h = re.match(r"(#+) (.*)", line)
+        if h:
+            title = h.group(2).upper() if len(h.group(1)) == 1 else h.group(2)
+            line = title + "\n" + ("=" if len(h.group(1)) == 1 else "-") * len(title)
+        out.append(line)
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
+    return text.replace("\n", "\r\n")                     # opened with Notepad on Windows
 
 
 def version():
@@ -200,6 +231,8 @@ def main():
         files.append("ES3000firmware/" + n)
     (out / "README.txt").write_text((HEAD + PACKAGE).format(ver=ver, name=name), newline="\n")
     files.append("README.txt")
+    (out / "SAFETY.txt").write_bytes(safety_text().encode("utf-8"))
+    files.append("SAFETY.txt")
     sums = "".join("%s  %s\n" % (hashlib.sha256((out / f).read_bytes()).hexdigest(), f) for f in files)
     (out / "SHA256SUMS.txt").write_text(sums, newline="\n")
     zpath = rel / (tag + ".zip")
