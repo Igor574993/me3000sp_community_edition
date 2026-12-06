@@ -407,7 +407,8 @@ def state_text(m):
 def held_bars(m):
     """the home screen shows a plain line, no arrows, between the battery and the inverter
     (CE_Home_BattHeld; seen in the emulator's screenshots)"""
-    return m.mem.read8(m.syms.addr("s_battLine")) == 1
+    a = m.syms.addr("s_battLine")                               # not in images before 1.6
+    return a is not None and m.mem.read8(a) == 1
 
 
 def cell_text(m):

@@ -12,7 +12,7 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   arrows whenever the current is not negative, also at 0 A in Standby. Charging at 0.3 A in
   Balancing keeps its arrows (state Charge). `CE_Home_BattHeld` in `gcc/port/ce_menu.c`, called
   from `Home_Draw`; `LCD_Icon8x7` added in `src/app/lcd.c`. About 300 bytes of flash. Three checks
-  in the release test group `cells` (two fail on 1.5).
+  in the release test groups `cells` and `display` (two of them fail on 1.5).
 
 ## 1.5 (2026-12-06)
 
