@@ -42,7 +42,7 @@ battery should hold the grid near zero as before; if it charges or discharges ag
 instead, switch *Meter Control* off and report it. (Sofar's own V3.64 switches *Meter Control* off
 at its first start; the Community Edition leaves your setting alone.)
 
-Tested on an inverter, updated from CE 1.5. The update writes the two DSPs as well, also coming
+Tested on two inverters, updated from CE 1.5. The update writes the two DSPs as well, also coming
 from an earlier Community Edition: there is no "Skip DSP update" question this time, and it takes
 several minutes. Keep all four files on the card. Found after
 [@AintBigAintClever](https://github.com/AintBigAintClever) pointed out V3.64 in
