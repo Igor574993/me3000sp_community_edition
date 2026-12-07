@@ -39,8 +39,8 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for "Pylontech Detail
 | 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00` (unknown) | yes | vendor: type detection |
 | 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | not used |
 | 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Pylontech Details page 2, cell limits |
-| 374 | `30 31 30 35 00 00 00 00` | text "0105": where the lowest cell voltage is | **no** | CE: shown |
-| 375 | `30 31 30 35 00 00 00 00` | text "0105": where the highest cell voltage is | **no** | CE: shown |
+| 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage | **no** | CE: page 2, "Cell min in" |
+| 375 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the highest cell voltage | **no** | CE: page 2, "Cell max in" |
 | 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | not used |
 | 377 | `30 31 30 33 00 00 00 00` | text "0103": where the highest cell temperature is | **no** | not used |
 | 379 | `DA 01 00 00` (4 bytes) | installed capacity 474 Ah (US2000B alone: `32 00` = 50 Ah) | **no** | CE: shown |

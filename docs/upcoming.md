@@ -23,6 +23,10 @@ Sofar's V3.60. The boot screen now says so: "based on Sofar V3.60" under the nam
 version as "CE 1.6" instead of "v1.6". *Build Information* shows "Version CE 1.6". The release
 titles, the README.txt in the package and the guide say it too.
 
+For the first minute after a start, the home screen also shows the version between the date and
+the time ("CE1.6"). After an update one look at the home screen tells you that the new version
+runs; *Build Information* is only needed if it does not show up. Then the line is as before.
+
 ![Boot screen: ME3000SP Community Edition, based on Sofar V3.60, CE and the build date](img/upcoming/boot_screen_ce.png)
 
 Nothing else changes: the marker at the end of the image and the version register on RS485

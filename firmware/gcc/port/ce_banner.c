@@ -9,6 +9,7 @@
 #include "me3k_enums.h"
 #include "me3k/ce.h"
 #include "me3k/lcd.h"
+#include "ucos_ii.h"
 
 
 /* The marker at the end of the image (see version.h; placed by the linker script, section
@@ -16,6 +17,29 @@
  * asked to install this file, and for people. */
 _Static_assert(sizeof(ME3K_CE_MARK_TEXT) <= ME3K_CE_MARK_LEN, "marker text too long for its 32 bytes");
 const char k_ceMarker[ME3K_CE_MARK_LEN] __attribute__((section(".ce_marker"), used)) = ME3K_CE_MARK_TEXT;
+
+/* "CE<version>" between the date and the time on the home screen (text row 8, from column 12;
+ * the original has blanks there), for the first minute the home screen is drawn after a start: after
+ * an update one look at the home screen shows that the new version runs. Afterwards the line is
+ * Sofar's again. Called by Home_DrawDateLine after its glyphs (src/app/date_line.c); not in a debug
+ * build, which shows "DBG" there all the time. */
+_Static_assert(sizeof("CE" ME3K_CE_VERSION) - 1 <= 6, "CE version too long for the gap of the date line");
+void CE_DateLineVersion(void)
+{
+	static uint32_t s_first;
+	static uint8_t s_over;
+
+	if (s_over)
+		return;
+	if (s_first == 0)
+		s_first = OSTime | 1;
+	if (OSTime - s_first >= 60UL * OS_TICKS_PER_SEC)
+	{
+		s_over = 1;
+		return;
+	}
+	LCD_DrawText(12, 8, "CE" ME3K_CE_VERSION, 0);
+}
 
 /* the build date as "yyyy-mm-dd" (10 characters + NUL) from the compiler's "Mmm dd yyyy" */
 void CE_BuildDate(char *out)

@@ -159,8 +159,15 @@ inverter restarts.
 **5.** The boot screen shows the new version. Your settings are kept.
 
 **6. Check that the new version is really installed.** Rarely the update ends without installing
-the new firmware, and nothing says so: the old version simply starts again. Press **Back** for the
-main menu, open **Community Extras → Build Information** and compare:
+the new firmware, and nothing says so: the old version simply starts again.
+
+From CE 1.6 a look at the home screen is enough: for the first minute after the start it shows the
+version between the date and the time, for example **CE1.6**. Then that place is empty again, as
+in Sofar's firmware. If it shows the version you downloaded, you are done. (CE 1.5 and older do
+not show it there.)
+
+If it shows another version or nothing, or you missed that minute: press **Back** for the main
+menu, open **Community Extras → Build Information** and compare
 
 - **Version** with the version you downloaded (up to CE 1.5 it reads "1.5", from CE 1.6 "CE 1.6");
 - **Built on** with the date of the release.

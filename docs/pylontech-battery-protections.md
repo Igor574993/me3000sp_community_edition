@@ -96,6 +96,9 @@ reports; the other two are the settings, behind the same password as Sofar's bat
 |---|---|---|
 | ![Pylontech Details, cell voltages](img/protections/details_cells.png) | ![Pylontech Details, Soft charge](img/protections/details_soft_charge.png) | ![Cell Volt protections: charge blocked](img/protections/protections_blocked.png) |
 
+*Cell min in* / *Cell max in* name the **module** that holds the lowest / highest cell, as the
+battery reports it (`0101`, `0102` ...), not the cell. With a single module both always read `0101`.
+
 | Setting | Default | Range |
 |---|---|---|
 | Cell Volt protections | on | on / off |

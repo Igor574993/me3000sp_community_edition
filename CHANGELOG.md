@@ -28,6 +28,13 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   Sofar numbers. The marker at the end of the image and the version register `0x1273` are
   unchanged. `gcc/port/ce_banner.c`, `gcc/port/ce_menu.c` (CE_BuildInfo), `tools/release.py`,
   `tools/mkrelease.py`.
+- **Home screen: "CE<version>" between the date and the time for the first minute after a start**,
+  so that a look at the home screen shows which version runs after an update (debug builds keep
+  "DBG" there). `CE_DateLineVersion` in `gcc/port/ce_banner.c`, called from `Home_DrawDateLine`;
+  docs/flashing.md step 6 says to look there first.
+- **Pylontech Details, page 2: "Cell min in" / "Cell max in"** (were "Min cell ID" / "Max cell ID").
+  The battery's frames 0x374 / 0x375 name the module that holds the lowest / highest cell, not the
+  cell, so a single module shows `0101` in both. Screenshot and docs/pylontech-can.md updated.
 - **Image as long as Sofar's V3.64: about 7.5 KB more room for code.** The image now always ends
   at 0x6EB28 (355,112 bytes), where Sofar's V3.64 image ends, instead of right after the pinned
   constants (348,768). It stays in the flash sector V3.60 already uses, and Sofar's own V2.90 and

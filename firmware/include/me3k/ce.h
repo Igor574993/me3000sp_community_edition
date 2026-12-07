@@ -14,6 +14,8 @@
 /* ---- gcc/port/ce_banner.c ---- */
 /* the build date as "yyyy-mm-dd" (10 characters + NUL) from the compiler's "Mmm dd yyyy" */
 void CE_BuildDate(char *out);
+/* "CE<version>" in the date line for the first minute of the home screen (not in debug builds) */
+void CE_DateLineVersion(void);
 void CE_DrawBootBanner(void);
 
 /* ---- gcc/port/ce_menu.c ---- */

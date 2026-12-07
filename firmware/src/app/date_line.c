@@ -48,5 +48,9 @@ void Home_DrawDateLine(void)
 	}
 #ifdef CE_DEBUG_BUILD
 	LCD_DrawText(12, 8, "DBG", 0);
+#else
+	/* CE_MODIFIED: a normal build shows "CE<version>" in the gap for the first minute of the home
+	 * screen after a start (gcc/port/ce_banner.c); the original's blanks are drawn first */
+	CE_DateLineVersion();
 #endif
 }
