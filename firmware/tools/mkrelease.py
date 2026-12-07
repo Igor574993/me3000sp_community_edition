@@ -64,7 +64,7 @@ TAIL = "a jump to another function; in the object file the linker has not filled
 LOOPS = {
     "CE_PwdMenu_Back": TAIL, "CE_EvLogMenu_Back": TAIL, "CE_PauseMenu_Back": TAIL, "CE_BuildInfo_Back": TAIL,
     "CE_ProtEdit_Min": TAIL, "CE_ProtEdit_Max": TAIL, "CE_PylMenu_Back": TAIL,
-    "CE_SoftEdit_Target": TAIL, "CE_SoftEdit_Drop": TAIL,
+    "CE_SoftEdit_Target": TAIL, "CE_SoftEdit_Drop": TAIL, "CE_Can305Menu_Back": TAIL,
     "CE_Reboot_Do": "waits for the watchdog", "Sys_Reset": "waits for the watchdog", "OS_TaskEntry": "end of a task",
     "UART0_IntErr": "as in the original", "can_SetBaudrate": "as in the original"}
 FW_FILES = ["ES3000firmware/ARM.hex", "ES3000firmware/ARM.bin", "ES3000firmware/DSPM.bin", "ES3000firmware/DSPS.bin",
