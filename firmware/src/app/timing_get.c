@@ -71,19 +71,7 @@ uint8_t Timing_CheckWindows(void)
 	if (t.csH > 0x23 || t.ceH > 0x23 || t.dsH > 0x23 || t.deH > 0x23 || t.csM > 0x59 || t.ceM > 0x59
 		|| t.dsM > 0x59 || t.deM > 0x59 || t.cp > 3000 || t.dp > 3000)
 		return 0;
-	if (!CE_Timing_ChgOn() || !CE_Timing_DisOn())   /* CE_MODIFIED: a window that is OFF cannot overlap */
-		return 1;
-	if ((g_tmChgStart <= g_tmChgEnd && g_tmDisStart >= g_tmChgStart && g_tmDisStart <= g_tmChgEnd)
-		|| (g_tmChgStart <= g_tmChgEnd && g_tmDisEnd >= g_tmChgStart && g_tmDisEnd <= g_tmChgEnd))
-		return 0;
-	if ((g_tmChgStart >= g_tmChgEnd && (g_tmDisStart >= g_tmChgStart || g_tmDisStart <= g_tmChgEnd))
-		|| (g_tmChgStart >= g_tmChgEnd && (g_tmDisEnd >= g_tmChgStart || g_tmDisEnd <= g_tmChgEnd)))
-		return 0;
-	if ((g_tmDisStart <= g_tmDisEnd && g_tmChgStart >= g_tmDisStart && g_tmChgStart <= g_tmDisEnd)
-		|| (g_tmDisStart <= g_tmDisEnd && g_tmChgEnd >= g_tmDisStart && g_tmChgEnd <= g_tmDisEnd))
-		return 0;
-	if ((g_tmDisStart >= g_tmDisEnd && (g_tmChgStart >= g_tmDisStart || g_tmChgStart <= g_tmDisEnd))
-		|| (g_tmDisStart >= g_tmDisEnd && (g_tmChgEnd >= g_tmDisStart || g_tmChgEnd <= g_tmDisEnd)))
-		return 0;
-	return 1;
+	/* CE_MODIFIED: no two windows that are ON overlap, window 3 of the Community Edition included
+	 * (gcc/port/ce_menu.c, Timing Mode); the original tested the two windows with this rule, inline */
+	return (uint8_t)CE_Timing_WindowsOk(g_tmChgStart, g_tmChgEnd, g_tmDisStart, g_tmDisEnd);
 }

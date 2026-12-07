@@ -74,15 +74,14 @@ void Ratio_Calc(Ratio_t *r, RatioArgs_t q)
 	}
 }
 
-/* CE_MODIFIED: a window switched OFF in the Timing Mode menu counts as no window (the original has
- * no OFF: both conditions were always true) */
-#define CE_CHG_ON CE_Timing_ChgOn()
-#define CE_DIS_ON CE_Timing_DisOn()
 
 /* 0x58F10 - Timing mode: charge with the set power inside the charge window, discharge inside
  * the discharge window (windows may wrap past midnight; times are BCD hour << 8 | minute) */
 void EnergyMode_2(void)
 {
+	uint16_t pw = 0;
+	int k;
+
 	if (EnergyMode_0() == 0) {
 		g_tmChgStart = g_timingCfg[0].val;
 		g_tmChgEnd = g_timingCfg[1].val;
@@ -91,15 +90,17 @@ void EnergyMode_2(void)
 		g_tmDisEnd = g_timingCfg[4].val;
 		g_tmDisPower = g_timingCfg[5].val;
 		g_tmNow = g_clockBcd.min + (g_clockBcd.hour << 8);
-		if (CE_CHG_ON && ((g_tmNow >= g_tmChgStart && g_tmNow <= g_tmChgEnd)
-			|| (g_tmChgStart > g_tmChgEnd && (g_tmNow >= g_tmChgStart || g_tmNow <= g_tmChgEnd)))) {
+		/* CE_MODIFIED: three windows, each Charge or Discharge, and a window switched OFF counts as
+		 * no window (gcc/port/ce_menu.c, Timing Mode). The original: the charge window, else the
+		 * discharge window (windows may wrap past midnight; the end minute belongs to the window). */
+		k = CE_Timing_Command(&pw);
+		if (k == 1) {
 			g_dspCmdMode = DSPCMD_CHARGE;
 			g_dspDischargePowerW = 0;
-			g_dspChargePowerW = g_tmChgPower;
-		} else if (CE_DIS_ON && ((g_tmNow >= g_tmDisStart && g_tmNow <= g_tmDisEnd)
-			|| (g_tmDisStart > g_tmDisEnd && (g_tmNow >= g_tmDisStart || g_tmNow <= g_tmDisEnd)))) {
+			g_dspChargePowerW = pw;
+		} else if (k == 2) {
 			g_dspCmdMode = DSPCMD_DISCHARGE;
-			g_dspDischargePowerW = g_tmDisPower;
+			g_dspDischargePowerW = pw;
 			g_dspChargePowerW = 0;
 		} else {
 			g_dspCmdMode = DSPCMD_STANDBY;

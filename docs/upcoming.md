@@ -3,6 +3,33 @@
 What is in the source on `main` and not yet in a release. Release CE 1.5: [what is new in CE 1.5](whats-new-1.5.md),
 [all changes](../CHANGELOG.md).
 
+## Timing Mode: three windows, each Charge or Discharge
+
+Timing Mode had one charge window and one discharge window. Now there are three, and each one can
+charge or discharge: two charge windows (night and noon, for example), two discharge windows, or
+all three in use.
+
+![Timing Mode: three windows](img/upcoming/timing3_overview.png)
+
+- **Your settings carry over.** After the update window 1 is your charge window and window 2 your
+  discharge window, with the same times, power and ON/OFF. Window 3 is new: a discharge window,
+  **OFF** until you switch it on.
+- The **Window** line of each window is now *OFF*, *Charge* or *Discharge*; OK steps through
+  them.
+- The first two lines of a window show the other two windows, so you can see which times to avoid.
+  Windows that are ON must not overlap, whatever their type (the end minute belongs to the
+  window, as before).
+
+![Window 3](img/upcoming/timing3_window.png)
+
+Over RS485 the types, ON/OFF and window 3 are new registers 0x1282..0x1287
+([rs485-modbus.md](rs485-modbus.md#community-edition-registers)); Sofar's registers
+0x1201..0x1206 stay windows 1 and 2.
+
+**Going back to Sofar's firmware, or to CE 1.5 or older:** they know no types and no window 3.
+Their window 1 always charges and window 2 always discharges (Sofar's also ignores OFF). Before
+you go back, set window 1 to Charge and window 2 to Discharge, or choose another work mode.
+
 ## Home screen: no arrows when the battery is idle
 
 When no current flows to or from the battery, the line between the battery and the inverter is
@@ -53,7 +80,8 @@ battery should hold the grid near zero as before; if it charges or discharges ag
 instead, switch *Meter Control* off and report it. (Sofar's own V3.64 switches *Meter Control* off
 at its first start; the Community Edition leaves your setting alone.)
 
-The update writes the two DSPs as well, also coming from an earlier Community Edition: there is no
+Tested on an inverter, updated from CE 1.5. The update writes the two DSPs as well, also coming
+from an earlier Community Edition: there is no
 "Skip DSP update" question this time, and it takes several minutes. Keep all four files on the card. Found after
 [@AintBigAintClever](https://github.com/AintBigAintClever) pointed out V3.64 in
 [issue #2](https://github.com/Igor574993/me3000sp_community_edition/issues/2).

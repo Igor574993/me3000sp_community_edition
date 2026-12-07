@@ -53,10 +53,11 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x3E00 (copy 0x7E00) | 8 | remembered password: 'C' 'E', four digits 0..9, digit sum / 10, digit sum % 10. All zero = none. Written by Easy Password Entry (`gcc/port/ce_menu.c`). Not used by the vendor's V3.60 |
 | 0x3E10 (copy 0x7E10) | 8 | Pylontech Protections: 'C' 'E', on (0/1), max cell mV as 4 BCD digits, min cell mV as 4 BCD digits, check = sum of those five bytes (as two-digit numbers) % 100 in BCD. Not used by the vendor's V3.60 |
 | 0x3E20 (copy 0x7E20) | 8 | SD Card Event Log: 'C' 'E', on (0/1), 0x34, 0, 0, 0, 0x34 + on. Anything else = off. Written by Community Extras, SD Card Event Log |
-| 0x3E40 (copy 0x7E40) | 8 | Timing Mode windows ON/OFF: 'C' 'E', on (bit 0 charge, bit 1 discharge), 0x36, 0, 0, 0, 0x36 + on. Anything else = both ON (as in the vendor's firmware). Written by the Timing Mode menu (`gcc/port/ce_menu.c`) |
+| 0x3E40 (copy 0x7E40) | 8 | Timing Mode windows ON/OFF and types: 'C' 'E', on (bit 0 window 1, bit 1 window 2), 0x36, ext (bits 0..2 the types of windows 1..3, 1 = discharge; bit 3 window 3 ON), 0x36 + ext, 0, 0x36 + on. No record = windows 1 and 2 ON (as in the vendor's firmware); ext not valid (CE 1.4, 1.5) = types Charge, Discharge, Discharge, window 3 OFF. CE 1.4 and 1.5 read the on byte alone. Written by the Timing Mode menu and register 0x1287 (`gcc/port/ce_menu.c`) |
 | 0x3E30 (copy 0x7E30) | 8 | Pause Battery Current: 'C' 'E', paused (0/1), 0x35, 0, 0, 0, 0x35 + paused. Anything else = not paused. Written by Community Extras, Pause Battery Current |
 | 0x3E50 (copy 0x7E50) | 8 | Soft charge, settings: 'C' 'E', on (0/1), *Reduce current at* in cell mV as 4 BCD digits, SOC points in BCD, 0x37, check = sum of bytes 2..6 (as two-digit numbers) % 100 in BCD. Anything else = off with the defaults. Written by Community Extras, Pylontech Protections, Soft charge |
 | 0x3E70 (copy 0x7E70) | 8 | CAN 0x305 Values: 'C' 'E', on (0/1), 0x39, 0, 0, 0, 0x39 + on. Anything else = off (8 zero bytes in 0x305). Written by Community Extras, CAN 0x305 Values |
+| 0x3E80 (copy 0x7E80) | 8 | Timing Mode window 3: 'C' 'E', start hh mm, end hh mm (BCD), power in W (high byte first). Not valid = 00:00 - 00:00, 0 W. Written by the Timing Mode menu and register 0x1287 |
 | 0x3E60 (copy 0x7E60) | 8 | Soft charge, the rest: 'C' 'E', reason (0 = no rest, 1..6 = `CE_SOFTREST_*`), SOC reference as 4 BCD digits, 0, 0x38, check as above. Written when a rest begins, ends, or its SOC reference rises (`CE_Soft_SaveState`) |
 
 ## Open

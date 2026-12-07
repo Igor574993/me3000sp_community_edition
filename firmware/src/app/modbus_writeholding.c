@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/battery.h"
+#include "me3k/ce.h"
 #include "me3k/dsplink.h"
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
@@ -353,7 +354,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		}
 		break;
 	default:
-		r = 2;
+		r = CE_WriteHoldingReg(reg, val);   /* CE_MODIFIED: the Timing registers of the Community Edition's block, else 2 */
 		break;
 	}
 	if (r)

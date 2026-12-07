@@ -273,7 +273,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | Reg | Content | Write |
 |---|---|---|
 | 0x1200 | work mode (energy storage mode; 3 = Passive) | only modes the model allows |
-| 0x1201..0x1206 | Timing mode: charge start, end, discharge start, end (`hh << 8 \| mm`), charge power, discharge power (W) | a window switched OFF in the menu **[CE]** cannot overlap |
+| 0x1201..0x1206 | Timing mode: charge start, end, discharge start, end (`hh << 8 \| mm`), charge power, discharge power (W). **[CE]** These are windows 1 and 2; their types can be changed (0x1283), so "charge" and "discharge" are their names, not always what they do | a window switched OFF **[CE]** cannot overlap |
 | 0x1207..0x120F | time-of-use settings | |
 | 0x1211..0x122F | remote-control commands as registers, see [below](#the-same-commands-as-registers) | |
 | 0x1218 | battery type | sent to the DSPs, code 4 if refused |
@@ -287,7 +287,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1264 | front panel: 0 = HW sub-revision v1 (old), 1 = v2 (new); read only | |
 | 0x1270, 0x1271 | **[CE]** uptime: seconds since the start, 32 bits, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1272 | **[CE]** RS485 bus guard count, see [below](#community-edition-registers); read only | exception 2 |
-| 0x1273..0x128F | **[CE]** (from CE 1.5) the rest of the Community Edition's block: version, free heap, cell voltages, protection state, see [below](#community-edition-registers); read only | exception 2 |
+| 0x1273..0x128F | **[CE]** (from CE 1.5) the rest of the Community Edition's block: version, free heap, cell voltages, protection state, Timing Mode, see [below](#community-edition-registers); read only except 0x1282..0x1287 | exception 2 |
 | 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
 | 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
@@ -324,7 +324,12 @@ three and answers a longer read with exception 2.
 | 0x127F | Soft charge, minutes since the smallest level was first reached in this charge; 0 = not yet | `CE_REG_SOFT_TOP_MIN` |
 | 0x1280 | Soft charge, why the battery rests: 0 it does not, 1 balanced, 2 two hours at the top, 3 a cell is full, 4 the battery set 0 A, 5 Max cell voltage tripped, 6 the DSPs refused to charge | `CE_REG_SOFT_REST_REASON`, `CE_SOFTREST_*` |
 | 0x1281 | Soft charge, during a rest: the SOC (%) at which charging is allowed again; else 0 | `CE_REG_SOFT_RESUME_SOC` |
-| 0x1282..0x128F | not used yet: 0 | |
+| 0x1282 | Timing Mode: windows ON, bit 0 window 1, bit 1 window 2, bit 2 window 3. **Writable** | `CE_REG_TM_ON` |
+| 0x1283 | Timing Mode: window types, bit set = the window discharges, clear = it charges; bit 0 window 1, bit 1 window 2, bit 2 window 3. Until changed 6 (Charge, Discharge, Discharge). **Writable** | `CE_REG_TM_TYPE` |
+| 0x1284, 0x1285 | Timing Mode: window 3 start and end, `hh << 8 \| mm` (as 0x1201). **Writable** | `CE_REG_TM3_START`, `CE_REG_TM3_END` |
+| 0x1286 | Timing Mode: window 3 power, W, 0..3000. **Writable** | `CE_REG_TM3_POWER` |
+| 0x1287 | Timing Mode: write 1 to take over what was written to 0x1282..0x1286; reads 0. **Writable** | `CE_REG_TM_APPLY` |
+| 0x1288..0x128F | not used yet: 0 | |
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
 read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
@@ -333,6 +338,19 @@ EPS; from CE 1.5 it does, about 50 seconds later, and the bit is set once the in
 cell is 0.100 V back inside it; the two time registers give what is left of the 30 minutes, so 0
 with the bit still set means that only the voltage is waited for. The limits are reported also
 while the protection is switched off.
+
+**Timing Mode registers (0x1282..0x1287).** The only writable ones of the block, with function
+0x10. Windows 1 and 2 themselves are Sofar's registers 0x1201..0x1206, taken over with
+0x1200 = 2 as always; 0x1282..0x1286 take a type for each window, ON/OFF and window 3. A write
+there is only kept until 1 is written to 0x1287, which checks and saves all of it at once, so
+write them in one request, for example window 3 on 18:00 - 20:00 discharging 900 W with windows
+1 and 3 ON: `01 10 12 82 00 06 0C 00 05 00 06 12 00 14 00 03 84 00 01 CRC`. 0x1287 is refused with
+exception 3 when two windows that are ON would overlap (the end minute belongs to a window, as in
+Sofar's check); nothing is then changed, and the written values are dropped. Out of range values
+(a type above 7, 24:00, more than 3000 W) are refused at once with exception 3, and all of them
+with exception 7 while the Work Mode menu is open on the display. Reading gives the saved values. A
+window that is OFF keeps its type bit; it has no effect until the window is ON again.
+The energy manager takes the new windows at its next run, within a minute.
 
 The Soft charge registers are described with the function in
 [pylontech-charging.md](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell).
@@ -540,10 +558,11 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
-| Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; unused ones 0 |
+| Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; from CE 1.6 Timing Mode (0x1282..0x1287, writable); unused ones 0 |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
-| Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one window is switched OFF in the menu; a window that is OFF is standby in its time |
+| Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one of them is switched OFF; window 3 counts too; a window that is OFF is standby in its time |
+| Timing windows 1 and 2 (0x1201..0x1206) | always a charge and a discharge window | Charge or Discharge each (0x1283); a third window (0x1284..0x1286) |
 
 The cell protections and the pause hold the battery current at 0 A through the battery limits;
 they are not a work mode and do not change the work mode register 0x1200. While the Community

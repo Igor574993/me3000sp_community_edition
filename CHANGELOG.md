@@ -5,6 +5,21 @@
 Described in [docs/upcoming.md](docs/upcoming.md).
 
 ### Added
+- **Timing Mode: three windows, each Charge or Discharge.** Windows 1 and 2 are Sofar's (`g_timingCfg`, EEPROM 0x2010, Modbus 0x1201..0x1206);
+  window 3 is new (EEPROM 0x3E80, copy 0x7E80). A type for each window and window 3's ON/OFF go
+  into the existing ON/OFF record 0x3E40 (bytes 4, 5; CE 1.4 / 1.5 read byte 2 alone). Settings of
+  an earlier version carry over: window 1 Charge, window 2 Discharge, ON/OFF as they were, window 3
+  Discharge and OFF. Windows that are ON must not overlap, whatever their type (Sofar's rule,
+  applied to every pair: menu, `Timing_CheckWindows` for 0x1200 = 2, and the new registers). Menu:
+  the *Window* line is OFF / Charge / Discharge (was ON / OFF), the other two windows on the first
+  two lines. Modbus: 0x1282 ON bits, 0x1283
+  type bits, 0x1284..0x1286 window 3, 0x1287 = 1 checks and saves them together (exception 3 on an
+  overlap); the rest of the CE block stays read only. `CE_Timing_Command` in `EnergyMode_2`,
+  `CE_Timing_WindowsOk` in `Timing_CheckWindows`, `CE_WriteHoldingReg` in `Modbus_WriteHoldingReg`
+  (`gcc/port/ce_menu.c`). Release test group `timing`: 23 checks (migration from a CE 1.5 record,
+  two charge windows, window 3, the registers).
+- `firmware/tools/releasetest.py`: a memory limit for the whole run (6 GB, job object on Windows),
+  as the release script already sets.
 - **CAN 0x305 Values** (*Community Extras*, off by default): the frame 0x305 the inverter sends to
   a CAN battery every second carries the battery's voltage (0.1 V), current (0.1 A, negative while
   charging), temperature (0.1 °C) and SOC (0.1 %), little-endian, in the layout of SMA's Sunny

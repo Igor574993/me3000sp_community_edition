@@ -210,6 +210,10 @@ Keep in mind:
   download, which has no `ARM.hex`. The update from the hex file is much more
   reliable.
 - **On the v1 screen** Sofar's 3.x can show an almost black picture. Go back to 2.x instead.
+- **Timing Mode:** Sofar's firmware knows only two windows, and no types and no OFF: window 1
+  charges and window 2 discharges, always. If you use Timing Mode, set window 1 to Charge and
+  window 2 to Discharge before you go back, or choose another work mode. The same holds for a
+  Community Edition up to 1.5 (it knows OFF, but no types and no window 3).
 - **The additions of the Community Edition stop working**, of course. A pause ends and the
   cell protections are gone; the battery is charged and discharged as Sofar's firmware does it.
 - If you return to the Community Edition later, it finds its own settings again.

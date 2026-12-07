@@ -263,7 +263,8 @@ def uptime(m):
     major, minor = mark.split("_v")[1].split(" ")[0].split(".")[:2]
     heap = 0x20084000 - m.syms.addr("__heap_start")
     check("the whole block 0x1270..0x128F in one request: version %s.%s, free heap, the unused registers 0"
-          % (major, minor), len(b) == 32 and b[3] == int(major) << 8 | int(minor) and b[4] == heap and not any(b[13:]),
+          % (major, minor), len(b) == 32 and b[3] == int(major) << 8 | int(minor) and b[4] == heap and not any(b[13:18])
+          and not any(b[23:]),
           b)
     check("... the uptime in it is the same as read alone", abs((b[0] << 16 | b[1]) - secs()) <= 3, b[:2])
     r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 33))
@@ -1096,7 +1097,7 @@ def restart(image):
 
 
 # ---------------------------------------------------------------------------------- timing
-DSPCMD_STANDBY, DSPCMD_DISCHARGE = 1, 2                          # include/me3k_enums.h
+DSPCMD_STANDBY, DSPCMD_DISCHARGE, DSPCMD_CHARGE = 1, 2, 3         # include/me3k_enums.h
 
 
 def _sym(m, s):
@@ -1129,9 +1130,11 @@ def _screen(m):
 
 
 def _tm(m):
-    """the six Timing values (start, end, power of charge, then discharge), ON/OFF bits, work mode"""
+    """the six Timing values of windows 1 and 2 (start, end, power), ON/OFF bits, work mode, type bits,
+    window 3 (start, end, power)"""
     return ([m.mem.read16(_sym(m, "g_timingCfg") + 6 * i) for i in range(6)], m.mem.read8(_sym(m, "s_tmOn")),
-            m.mem.read8(_sym(m, "g_storageMode")))
+            m.mem.read8(_sym(m, "g_storageMode")), m.mem.read8(_sym(m, "s_tmType")),
+            [m.mem.read16(_sym(m, "s_tm3") + 2 * i) for i in range(3)])
 
 
 def _tm_open(m):
@@ -1186,7 +1189,9 @@ def timing(image):
           _tm(m)[2] == 0 and _screen(m) != menu, _tm(m))
     _key(m, "ok")
     check("Timing: OK opens the overview, not active", _screen(m) == menu)
-    _key(m, "ok")                                                # charge window
+    check("Timing: the windows of an earlier version carry over: 1 Charge and 2 Discharge, both ON; 3 Discharge, OFF",
+          _tm(m)[1] == 3 and _tm(m)[3] == 6 and _tm(m)[4] == [0, 0, 0], _tm(m))
+    _key(m, "ok")                                                # window 1
     _key(m, "down")
     _tm_value(m, [0, 5, 3, 0])                                   # Start 05:30
     _key(m, "down")
@@ -1196,8 +1201,8 @@ def timing(image):
     check("Timing: values are only edited, not stored, before Save", _tm(m)[0][0] == 0x1030
           and m.mem.read16(_sym(m, "s_tmEdit")) == 0x0530, _tm(m))
     _key(m, "up", 3)
-    _key(m, "ok")                                                # Window OFF
-    _tm_save(m)                                                  # refused: the discharge window is 10:30 - 10:30
+    _key(m, "ok", 2)                                             # Window: Charge -> Discharge -> OFF
+    _tm_save(m)                                                  # refused: window 2 is 10:30 - 10:30
     _key(m, "ok")
     check("Timing: Save refused because of the other window; OK opens it on the line to fix, entries kept",
           _screen(m) == win and m.mem.read8(_sym(m, "s_tmWin")) == 1 and m.mem.read8(_sym(m, "g_menuSel")) == 2
@@ -1209,11 +1214,10 @@ def timing(image):
     _key(m, "down")
     _tm_value(m, [2, 5, 0, 0])                                   # Power 2500
     _tm_save(m)
-    want = ([0x0530, 0x1459, 1234, 0x1500, 0x1945, 2500], 2, 2)
+    want = ([0x0530, 0x1459, 1234, 0x1500, 0x1945, 2500], 2, 2, 7, [0, 0, 0])   # window 1 OFF (last Discharge)
     check("Timing: Save stores both windows and activates Timing mode", _tm(m) == want and _screen(m) == menu, _tm(m))
-    _key(m, "down")
-    _key(m, "ok")                                                # discharge window
-    _key(m, "ok")                                                # Window OFF ...
+    _key(m, "ok")                                                # window 2 (the overview stays on it)
+    _key(m, "ok")                                                # Window: Discharge -> OFF ...
     _key(m, "back")                                              # ... and Back: cancelled
     check("Timing: Back drops the changes of a window", _tm(m) == want and _screen(m) == menu, _tm(m))
     _key(m, "ok")
@@ -1225,12 +1229,27 @@ def timing(image):
     check("Timing: Back on the first digit cancels the value", m.mem.read16(_sym(m, "s_tmEdit") + 10) == 2500
           and m.mem.read8(_sym(m, "s_tmDigit")) == 0xFF)
     _key(m, "back")
+    # window 3: Charge, 21:00 - 22:00, 500 W
+    _key(m, "down")
+    _key(m, "ok")
+    _key(m, "ok")                                                # Window: OFF -> Charge
+    _key(m, "down")
+    _tm_value(m, [2, 1, 0, 0])
+    _key(m, "down")
+    _tm_value(m, [2, 2, 0, 0])
+    _key(m, "down")
+    _tm_value(m, [0, 5, 0, 0])
+    _tm_save(m)
+    want = (want[0], 6, 2, 3, [0x2100, 0x2200, 500])
+    check("Timing: window 3 switched ON as a charge window and saved", _tm(m) == want and _screen(m) == menu, _tm(m))
     m.eeprom.save()
     with open(m.ee_path, "rb") as f:
         e = f.read()
-    check("Timing: EEPROM has the windows and the ON/OFF record (0x3E40) in both copies",
+    check("Timing: EEPROM has windows 1 and 2, the ON/OFF and type record (0x3E40) and window 3 (0x3E80) in both copies",
           e[0x2010:0x201C] == e[0x6010:0x601C] == struct.pack("<6H", *want[0])
-          and e[0x3E40:0x3E48] == e[0x7E40:0x7E48] == bytes([0x43, 0x45, 2, 0x36, 0, 0, 0, 0x38]), (e[0x2010:0x201C].hex(), e[0x3E40:0x3E48].hex()))
+          and e[0x3E40:0x3E48] == e[0x7E40:0x7E48] == bytes([0x43, 0x45, 2, 0x36, 0x0B, 0x41, 0, 0x38])
+          and e[0x3E80:0x3E88] == e[0x7E80:0x7E88] == bytes([0x43, 0x45, 0x21, 0, 0x22, 0, 0x01, 0xF4]),
+          (e[0x2010:0x201C].hex(), e[0x3E40:0x3E48].hex(), e[0x3E80:0x3E88].hex()))
     # Community Extras -> Reboot Device: everything stays
     for _ in range(4):                                           # overview -> Work Mode Set -> Enter Setting -> menu -> home
         _key(m, "back")
@@ -1264,6 +1283,21 @@ def timing(image):
     off = m.mem.read8(_sym(m, "g_dspCmdMode"))
     check("Timing: in a discharge window that is ON the DSPs are told to discharge (800 W)", on == (DSPCMD_DISCHARGE, 800), on)
     check("Timing: in a discharge window that is OFF the DSPs are told standby", off == DSPCMD_STANDBY, off)
+    # types: window 2 as a second charge window; window 3 alone as a discharge window
+    m.mem.write8(_sym(m, "s_tmOn"), 3)
+    m.mem.write8(_sym(m, "s_tmType"), 4)
+    run(m, 65)
+    two = m.mem.read8(_sym(m, "g_dspCmdMode")), m.mem.read16(_sym(m, "g_dspChargePowerW"))
+    for i, v in enumerate((0x0000, 0x2359, 700)):
+        m.mem.write16(_sym(m, "s_tm3") + 2 * i, v)
+    m.mem.write8(_sym(m, "s_tmOn"), 4)
+    m.mem.write8(_sym(m, "s_tmType"), 6)
+    run(m, 65)
+    three = m.mem.read8(_sym(m, "g_dspCmdMode")), m.mem.read16(_sym(m, "g_dspDischargePowerW"))
+    check("Timing: window 2 set to Charge: the DSPs are told to charge with its power (800 W)", two == (DSPCMD_CHARGE, 800), two)
+    check("Timing: window 3 alone, Discharge: the DSPs are told to discharge with its power (700 W)", three == (DSPCMD_DISCHARGE, 700), three)
+    for i, v in enumerate((0, 0, 0)):
+        m.mem.write16(_sym(m, "s_tm3") + 2 * i, v)
     # Modbus (Sofar's registers 0x1201..0x1206, 0x1200 = 2): overlapping windows refused, unless one is OFF
     a = m.mem.read8(_sym(m, "g_modbusAddr"))
 
@@ -1277,7 +1311,30 @@ def timing(image):
     accepted = wr(0x1200, 2)
     check("Timing: Modbus work mode 2 with overlapping windows: refused (exception 3), as by Sofar", refused == b"\x90\x03", refused.hex())
     check("Timing: ... accepted when the overlapping window is OFF", accepted[:1] == b"\x10", accepted.hex())
+    # Modbus, the Community Edition's Timing registers 0x1282..0x1287 (windows 1 06:00-15:00 ON, 2 OFF)
+    def wr_tm(on, types, s3, e3, p3, apply=1):
+        return raw(m, struct.pack(">BBHHB6H", a, 0x10, 0x1282, 6, 12, on, types, s3, e3, p3, apply))[1:3]
+    r1 = wr_tm(5, 6, 0x0E00, 0x1000, 900)                        # window 3 14:00 - 16:00 overlaps window 1
+    after1 = ask(m, 3, 0x1282, 5)
+    r2 = wr_tm(5, 6, 0x1200, 0x1400, 900)                        # 18:00 - 20:00 does not
+    after2 = ask(m, 3, 0x1282, 5)
+    r3 = wr(0x1284, 0x1800)                                      # 24:00
+    r4 = wr(0x1287, 2)
+    check("Timing: CE registers, window 3 overlapping window 1: refused (exception 3), nothing changes",
+          r1 == b"\x90\x03" and after1[3:5] == b"\x00\x01", (r1.hex(), after1.hex()))
+    check("Timing: CE registers, window 3 18:00 - 20:00 ON: accepted, read back", r2[:1] == b"\x10"
+          and after2[3:13] == struct.pack(">5H", 5, 6, 0x1200, 0x1400, 900) and _tm(m)[4] == [0x1800, 0x2000, 900],
+          (r2.hex(), after2.hex(), _tm(m)))
+    check("Timing: CE registers, a time 24:00 and apply 2: exception 3", r3 == r4 == b"\x90\x03", (r3.hex(), r4.hex()))
     check("Timing: no unexpected restart", m.reboots == 1, m.reboots)
+    # an earlier version's ON/OFF record (CE 1.4 / 1.5: window 1 OFF, window 2 ON) carries over
+    rec = bytes([0x43, 0x45, 2, 0x36, 0, 0, 0, 0x38])
+    ee2 = bytearray(ee)
+    ee2[0x3E40:0x3E48] = ee2[0x7E40:0x7E48] = rec
+    m2 = machine(image, bytes(ee2))
+    run(m2, 20)
+    check("Timing: the record of CE 1.5 (window 1 OFF, 2 ON) carries over: types Charge, Discharge, Discharge, window 3 OFF",
+          _tm(m2)[1] == 2 and _tm(m2)[3] == 6 and _tm(m2)[4] == [0, 0, 0], _tm(m2))
 
 
 # ------------------------------------------------------------------------------- rs485dead
@@ -2469,7 +2526,43 @@ def parallel(image, names, jobs, selftest=False):
     return 1 if code or bad_all or not n_all else 0
 
 
+MEM_MB = 6144                                                    # this process and every group it starts, together
+
+
+def memory_limit():
+    """Windows: put this process (and so every process it starts) into a job object with a memory
+    limit for the whole tree: a runaway test ends with a MemoryError instead of exhausting the PC.
+    Elsewhere: an address-space limit for this process."""
+    if os.name != "nt":
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (MEM_MB << 20, MEM_MB << 20))
+        return
+    import ctypes
+    from ctypes import wintypes as w
+
+    class Basic(ctypes.Structure):
+        _fields_ = [("a", w.LARGE_INTEGER), ("b", w.LARGE_INTEGER), ("flags", w.DWORD), ("c", ctypes.c_size_t), ("d", ctypes.c_size_t),
+                    ("e", w.DWORD), ("f", ctypes.c_size_t), ("g", w.DWORD), ("h", w.DWORD)]
+
+    class Ext(ctypes.Structure):
+        _fields_ = [("basic", Basic), ("io", ctypes.c_ulonglong * 6), ("proc", ctypes.c_size_t), ("job", ctypes.c_size_t),
+                    ("p1", ctypes.c_size_t), ("p2", ctypes.c_size_t)]
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = w.HANDLE
+    k.CreateJobObjectW.argtypes = [w.LPVOID, w.LPCWSTR]
+    k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, w.LPVOID, w.DWORD]
+    k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
+    k.GetCurrentProcess.restype = w.HANDLE
+    h = k.CreateJobObjectW(None, None)
+    e = Ext()
+    e.basic.flags = 0x200                                        # JOB_OBJECT_LIMIT_JOB_MEMORY
+    e.job = MEM_MB << 20
+    if not h or not k.SetInformationJobObject(h, 9, ctypes.byref(e), ctypes.sizeof(e))             or not k.AssignProcessToJobObject(h, k.GetCurrentProcess()):
+        raise SystemExit("cannot set the memory limit (error %d)" % ctypes.get_last_error())
+
+
 def main():
+    memory_limit()
     av = sys.argv[1:]
     jobs = (os.process_cpu_count() if hasattr(os, "process_cpu_count") else os.cpu_count()) or 1
     if "--jobs" in av:

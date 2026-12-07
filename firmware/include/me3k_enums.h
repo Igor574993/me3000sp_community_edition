@@ -199,7 +199,12 @@ enum {
  *   (bulk: the battery's own limit applies); 0 during a rest, and while the phase is 0.
  * - CE_REG_SOFT_TOP_MIN: minutes since the lowest level was first reached in this charge; 0 = not yet.
  * - CE_REG_SOFT_REST_REASON: CE_SOFTREST_, why the battery rests; 0 = it does not.
- * - CE_REG_SOFT_RESUME_SOC: during a rest, the SOC (%) at which charging is allowed again; else 0. */
+ * - CE_REG_SOFT_RESUME_SOC: during a rest, the SOC (%) at which charging is allowed again; else 0.
+ * - CE_REG_TM_ON .. CE_REG_TM_APPLY: Timing Mode, read and write (the rest of the block is read
+ *   only): windows ON (bit n = window n + 1), types (bit n set = window n + 1 discharges), window
+ *   3 start, end (hh << 8 | mm) and power (W). Written values take effect with 1 written to
+ *   CE_REG_TM_APPLY (refused with code 3 when two windows that are ON overlap); reads give the
+ *   saved values. Windows 1 and 2 themselves are Sofar's 0x1201..0x1206. */
 enum {
 	CE_REG_FIRST = 0x1270,
 	CE_REG_UPTIME_HI = 0x1270,
@@ -220,6 +225,12 @@ enum {
 	CE_REG_SOFT_TOP_MIN = 0x127F,
 	CE_REG_SOFT_REST_REASON = 0x1280,
 	CE_REG_SOFT_RESUME_SOC = 0x1281,
+	CE_REG_TM_ON = 0x1282,
+	CE_REG_TM_TYPE = 0x1283,
+	CE_REG_TM3_START = 0x1284,
+	CE_REG_TM3_END = 0x1285,
+	CE_REG_TM3_POWER = 0x1286,
+	CE_REG_TM_APPLY = 0x1287,
 	CE_REG_LAST = 0x128F
 };
 

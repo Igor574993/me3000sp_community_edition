@@ -70,8 +70,8 @@ Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Work Mode Set            Settings_OkWorkMode -> Menu_WorkMode "Auto Mode"
         (Community Edition: the second line; in the original after Logic interface / Auto Test.
          "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),
-         then the overview CE_TmMenu; OK on a window -> CE_TmWin: Window ON/OFF, Start, End, Power
-         (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used)
+         then the overview CE_TmMenu (windows 1..3); OK on a window -> CE_TmWin: Window
+         OFF / Charge / Discharge, Start, End, Power (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used)
    Clear Energy Data        Settings_OkClearEnergy [pw] -> (action)
    Clear Events             Menu_ClearEvents
    Set Country              Menu_SetCountryLocked
