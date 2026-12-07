@@ -12,6 +12,7 @@ inverter, the [front page](../README.md) and the [step-by-step guide](flashing.m
 | change the source safely | [Changing the firmware](#changing-the-firmware) below, then [verification.md](verification.md) |
 | know what hardware is inside: processors, memory, what is connected to what | [hardware.md](hardware.md), with a diagram |
 | know how the controller talks to the built-in Wi-Fi module | [wifi-interface.md](wifi-interface.md): UART0, the Modbus functions it serves, the update path, the factory test |
+| understand the Wi-Fi module itself: what it is, its firmware, its AT commands, and that a logger can reflash the inverter | [wifi-module.md](wifi-module.md) |
 | learn how the device works | [firmware/docs/](../firmware/docs/): architecture, menus, settings, EEPROM map, battery types, protocols |
 | know what Sofar's DSP firmware does with the controller's values | [firmware/docs/dsp.md](../firmware/docs/dsp.md): the refusal rules, alert bits, energy counters, link commands, parameter tables, and how to disassemble the DSP images yourself; grid limits per country code in [dsp_country_tables.md](../firmware/docs/dsp_country_tables.md) |
 | know how an update works inside, and how to recover a board | [flashing-details.md](flashing-details.md) |
@@ -118,6 +119,8 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [firmware/gcc/README.md](../firmware/gcc/README.md) | The free-toolchain build in depth |
 | [two-bugs-in-depth.md](two-bugs-in-depth.md) | The dark, shifted picture and RS485 going silent until a restart: what was wrong in Sofar's code, how it was fixed and tested |
 | [rs485-modbus.md](rs485-modbus.md) | The RS485 Modbus protocol: functions, registers, remote control (passive mode), what the Community Edition adds |
+| [wifi-interface.md](wifi-interface.md) | How the controller talks to the Wi-Fi module on UART0: Modbus functions, the icon, the factory test, the serial update path |
+| [wifi-module.md](wifi-module.md) | The Wi-Fi module itself: what it is, its firmware, its AT commands, the inverter poll, and that a logger can reflash the inverter |
 | [pylontech-can.md](pylontech-can.md) | What Pylontech batteries send on CAN, the frame 0x307, the CAN Monitor (build option) |
 | [pylontech-charging.md](pylontech-charging.md) | How a Pylontech battery is charged, Soft charge and its rules, what was measured, the Soft charge log (build option) |
 | [pylontech-battery-protections-details.md](pylontech-battery-protections-details.md) | How charging and discharging of a Pylontech battery end, the weak spot with several modules, every rule of the cell limits |

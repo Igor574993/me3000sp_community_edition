@@ -7,7 +7,7 @@ page lists what people ask for that is not possible, why, and what to use instea
 
 | What people ask for | Possible? | Why not | Instead |
 |---|---|---|---|
-| [MQTT, Home Assistant or a cloud directly from the inverter](#mqtt-home-assistant-cloud) | No | The controller has no network. The built-in Wi-Fi module is a separate device with its own firmware | A bridge on the RS485 port, for example sofar2mqtt |
+| [MQTT, Home Assistant or a cloud directly from the inverter](#mqtt-home-assistant-cloud) | Maybe, through the Wi-Fi module | The controller has no network. But the built-in Wi-Fi module is a separate device with its own firmware, and a replacement firmware for it could publish MQTT itself | A bridge on the RS485 port, for example sofar2mqtt |
 | [Clock from the internet](#clock-from-the-internet) | No | No network | Set the clock in the menu or over RS485 |
 | [Changes to the power stage](#changes-to-the-power-stage): faster switch-over to backup, more power, Victron-style PowerAssist, frequency shifting for off-grid PV | No | The power stage runs on two DSPs with Sofar's firmware, which the Community Edition does not change | - |
 | [Other rules of the DSPs](#rules-of-the-dsps): no charging at 100 % until below 96 %, the backup (EPS) discharge depth | No | These rules are inside the DSPs | The Community Edition changes what it gives them: current limits and SOC |
@@ -46,11 +46,17 @@ battery, the display and the SD card. It has no Wi-Fi, no Ethernet and no networ
 Community Edition cannot publish MQTT or talk to a cloud.
 
 The Wi-Fi module inside the inverter (only its antenna is outside) is a device of its own, with
-its own processor and firmware, which this project
-does not have. It reads the inverter over a serial Modbus link (UART0, [details](wifi-interface.md))
-like any other logger and sends the data to Sofar's portal.
+its own processor and firmware. It reads the inverter over a serial Modbus link
+(UART0, [details](wifi-interface.md)) like any other logger and sends the data to Sofar's portal.
 
-**Instead:** a bridge on the RS485 port, such as sofar2mqtt or a Home Assistant Modbus setup. The
+So the one part that *does* have a network is the module, not the controller. That leaves a door
+open: a replacement firmware for the module could read the inverter over the same serial link and
+publish MQTT or talk to Home Assistant directly, with no extra hardware. This is a *maybe*, not a
+plan. It needs the module's own firmware, which this project does not have, and it would run on the
+module, not in the Community Edition. It may become possible if a firmware update (or a buildable
+firmware) for the Wi-Fi module can be obtained.
+
+**Instead, today:** a bridge on the RS485 port, such as sofar2mqtt or a Home Assistant Modbus setup. The
 Community Edition works on that side: it fixed the RS485 port going silent
 ([details](two-bugs-in-depth.md#rs485-silent-until-a-restart)), adds a guard that frees the bus,
 and offers [its own registers](rs485-modbus.md#community-edition-registers) with cell voltages,

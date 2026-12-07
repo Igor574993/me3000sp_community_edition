@@ -2,8 +2,10 @@
 
 What the controller's firmware shows about the Wi-Fi module inside the inverter (only its antenna is outside the case):
 how it is connected, what it can ask the inverter, and what the controller does on that link. The
-module itself has its own processor and firmware, which this project does not have; everything
-here is seen from the controller's side. For the whole board see [hardware.md](hardware.md).
+module itself has its own processor and firmware, which this project does not run; everything
+here is seen from the controller's side. For the module's own side — what it is, its firmware, its
+full AT command set, and the fact that a logger can reflash the inverter — see
+[wifi-module.md](wifi-module.md). For the whole board see [hardware.md](hardware.md).
 
 All of this is in Sofar's V3.60 code and unchanged in the Community Edition. Names refer to
 `firmware/src/app/`.
@@ -150,6 +152,13 @@ The Community Edition keeps this path, adds only setting the battery current to 
 jump to the boot loader, and has never tested it. **Use the SD card.** An update started from RS485
 still waits for the file on UART0.
 
+This is the path *the controller* offers. The module has a second, independent one: a reference
+Solarman logger firmware contains a complete routine to **reflash the inverter from the cloud**,
+streaming a firmware image into it over the serial bus, gated only by a CRC-32 (no signature, no
+model check). Whether it can drive our ME3000SP is not decidable from the file, but the capability
+is real and unauthenticated — a reason to treat any Wi-Fi logger as able to reflash the inverter and
+to keep it off an update server you do not control ([wifi-module.md](wifi-module.md#a-logger-can-reflash-the-inverter--treat-it-as-untrusted)).
+
 ## What Sofar's firmware never does on this link
 
 - It never configures the module: no `+++`, no `AT+WSSID`, no `AT+RELD`. The module's Wi-Fi
@@ -167,7 +176,7 @@ set of Hi-Flying serial-to-Wi-Fi modules (HF-LPx, also sold as USR-WIFI232):
 | Command mode | `+++`, the module answers `a`, then `a`, the module answers `+ok`. `AT+ENTM` goes back to the normal (pass-through) mode. In pass-through mode every other byte, `AT+...` included, goes to the network, not to the module |
 | Answers | `+ok=value` or `+ERR=code`, then an empty line (CR LF CR LF). `AT+` alone gives `+ERR=-2` |
 | `AT+VER`, `AT+LVER` | `4.01.51`, `YZKJ-1.0` (the vendor's layer) |
-| `AT+MID` | a number: the module ID (probably the logger serial number of the portal) |
+| `AT+MID` | the module ID: a stored, writable identifier (set by `AT+WRMID`, "Write Module ID") that identifies the module to the portal — on a Solarman logger, its logger ID ([wifi-module.md](wifi-module.md)) |
 | `AT+WMODE` | `STA`, `AP` or `APSTA`: only `AP` and `APSTA` open the module's own access point |
 | `AT+WAP`, `AT+WAKEY` | the own access point: `11BGN,name,Auto`; `WPA2PSK,AES,password` |
 | `AT+WSSID`, `AT+WSKEY` | the router: name (`+ERR=-2` on the module tried), `WPA2PSK,AES,password` |
@@ -212,12 +221,22 @@ From CE 1.6 the Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wi
 
 ## What is not known
 
-- The module's part number. The AT commands are those of Hi-Flying modules (see above); the vendor
-  layer is `YZKJ`.
-- What puts the module into command mode at a restart. The Community Edition sends nothing on
-  UART0 at start-up, and Sofar's factory test (`AT+`) does not send `+++`. Suspects: Sofar's boot
-  loader, which runs first and has its own update path on UART0, or the UART0 lines while the
-  controller is in reset.
+- The module's exact part number. The AT commands are those of Hi-Flying modules (see above); the
+  vendor layer is `YZKJ`. The `4.01.51` version suggests the older HF-LPB100 / HF-A11 line; a later
+  Solarman firmware read for reference is the newer RDA5981 LPBX300 family ([wifi-module.md](wifi-module.md)).
+- What puts the module into command mode at a restart. The *mechanism* is now traced in the
+  reference firmware: the work mode is a **persisted setting, not re-decided each boot**. It is one
+  byte (`AT+TMODE`: `throughput` vs `cmd`) in a config block that lives in flash and is restored to
+  RAM at start-up, so the module comes up in whatever mode was last *saved* — there is no
+  "default to command mode on reset" in the firmware
+  ([wifi-module.md](wifi-module.md#why-the-module-can-come-up-in-command-mode)). So a module that
+  restarts into command mode had command mode saved. What sets it on our unit is still open — the
+  Community Edition sends nothing on UART0 at start-up, and Sofar's factory test (`AT+`) does not
+  send `+++`; the suspects are the saved byte itself, Sofar's boot loader (it runs first and has its
+  own UART0 update path), or a provisioning step. A one-line on-device check settles it: `AT+TMODE`
+  reads the stored byte, and `AT+TMODE=throughput` would make it stick if the saved value is the
+  cause. Either way, the `AT+ENTM` the Wi-Fi screen sends after every poll forces pass-through
+  regardless.
 - Which pins of the module carry UART0, and whether the controller can reset or power-cycle it
   (no GPIO for that has been found).
 - What the boot loader does with the 0xA5 mark.
