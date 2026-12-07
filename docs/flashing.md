@@ -119,7 +119,7 @@ shows **ME3000SP Community Edition**.
 **6.** Now check the two DSPs: *Community Extras → Build Information* must show **V3.64** for
 DSP1 and DSP2, without "DSP version differs!".
 
-![Build Information](img/upcoming/build_info.png)
+![Build Information](img/upcoming/build_info_ce.png)
 
 **7.** Compare your settings with the photos. Then switch off AC and battery, close the cover,
 and switch on the battery and, 5 seconds later, the AC.
@@ -149,8 +149,9 @@ the DSPs are updated as well, and it takes several minutes, as in an
 
 **2.** Choose the first line: **Update(PCS)**, or **Update(This Inverter)** from CE 1.2 on.
 
-**3.** From CE 1.1 on the inverter recognises the Community Edition on the card and tells you that
-no DSP update is needed. Leave **Skip DSP update** selected and press **OK**.
+**3.** From CE 1.1 on the inverter recognises the Community Edition on the card and, when its DSPs
+already run the package's version, tells you that no DSP update is needed. Leave **Skip DSP
+update** selected and press **OK**.
 
 ![Community Edition update](img/upcoming/update_question.png)
 

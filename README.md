@@ -7,8 +7,8 @@ original are fixed, and it can do things the original cannot.
 > [!CAUTION]
 > <img src="docs/img/danger-electricity.svg" alt="Warning: electricity" width="72" align="left">
 >
-> **For research and education only.** This firmware does not touch the DSP firmware that controls
-> the power stages, but it runs the controller that tells the DSPs what to do and passes on the
+> **For research and education only.** This firmware does not change the DSP firmware that controls
+> the power stages (the package carries Sofar's own, unchanged), but it runs the controller that tells the DSPs what to do and passes on the
 > battery's limits. A fault there can still be dangerous in a real installation. Please do not use
 > it in a real deployment. **Read [SAFETY.md](SAFETY.md) before you install it.**
 >
@@ -36,8 +36,9 @@ original are fixed, and it can do things the original cannot.
   - [What it cannot do, and why](docs/limits.md): MQTT, the power stage, and more.
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
   for.
-- **Everyday comfort.** Remembered password, reboot from the menu, pause charge/discharge, an optional event log on
-  the SD card, lists that wrap around.
+- **Everyday comfort.** Three Timing Mode windows, each OFF, Charge or Discharge; remembered
+  password, reboot from the menu, pause charge/discharge, an optional event log on the SD card,
+  lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real
   inverter).
 
@@ -58,14 +59,13 @@ newer than Sofar 3.20, not older.
 
 ## What is new
 
-[New in the latest, CE 1.5](docs/whats-new-1.5.md) ·
-[All changes](CHANGELOG.md) ·
-[Upcoming changes](docs/upcoming.md)
+[New in the latest, CE 1.6](docs/whats-new-1.6.md) ·
+[All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v1.5_emulator.zip`: the emulator of
-this project with the CE 1.5 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
+The [releases page](../../releases) also has `ME3000SP_CE_v<version>_emulator.zip`: the emulator
+of this project with the firmware of that release in it. Unzip it anywhere and start `run.cmd` (Windows) or
 `sh run.sh`; it needs Python 3 and nothing else. It shows the front panel (display, keys, LEDs)
 with a simulated power stage and battery, so you can walk through the menus before you decide
 to flash. It is a model, not the inverter: do not judge from it how a real device behaves.

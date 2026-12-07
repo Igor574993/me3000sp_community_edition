@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## CE 1.6 (2026-12-07)
 
-Described in [docs/upcoming.md](docs/upcoming.md).
+Described in [docs/whats-new-1.6.md](docs/whats-new-1.6.md).
 
 ### Added
 - **Timing Mode: three windows, each Charge or Discharge.** Windows 1 and 2 are Sofar's (`g_timingCfg`, EEPROM 0x2010, Modbus 0x1201..0x1206);
@@ -20,6 +20,14 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   two charge windows, window 3, the registers).
 - `firmware/tools/releasetest.py`: a memory limit for the whole run (6 GB, job object on Windows),
   as the release script already sets.
+- **Community Extras -> Wi-Fi Module**: what the built-in Wi-Fi module on UART0 says, read with its
+  AT commands (about 4 s, when the screen opens; OK reads again): router connection, IP, mode, own
+  access point, module ID, firmware, and when the module last polled the inverter. Down shows the
+  passwords (own access point, router, set-up page) after the installer password; nothing is
+  saved. Read-only queries, always `AT+ENTM` at the end, so a module stuck in its command mode is
+  put back into normal operation ("command mode fixed" for 10 s). Not in the factory test mode.
+  The read runs in Task10 (`CE_MODIFIED` hook before `Uart0_RxFrame`); `CE_Wifi_*` in
+  `gcc/port/ce_menu.c`. Developer page: docs/wifi-module.md, docs/wifi-interface.md.
 - **CAN 0x305 Values** (*Community Extras*, off by default): the frame 0x305 the inverter sends to
   a CAN battery every second carries the battery's voltage (0.1 V), current (0.1 A, negative while
   charging), temperature (0.1 °C) and SOC (0.1 %), little-endian, in the layout of SMA's Sunny

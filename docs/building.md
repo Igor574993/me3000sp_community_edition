@@ -88,7 +88,7 @@ and places its shortcuts by function name.
 `firmware/gcc/version.h`:
 
 ```c
-#define ME3K_CE_VERSION "1.5"
+#define ME3K_CE_VERSION "1.6"
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 ```
 
@@ -139,7 +139,9 @@ practice:
 ### Size
 
 The code must end below the constant data that is pinned at its original address, so flash
-space is limited (about 9 KB free in CE 1.5, 5 KB of it in one block; `gccbuild --link` prints the figure).
+space is limited: 11,265 bytes free by the linker's count in CE 1.6, of which roughly 6.5 KB fit new
+code (the rest are small gaps between the islands); `gccbuild --link` prints the figure, and
+[firmware/gcc/README.md](../firmware/gcc/README.md) says how it was measured.
 
 - The linker drops functions nothing refers to (`--gc-sections`).
 - The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are

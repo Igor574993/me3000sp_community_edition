@@ -3,8 +3,8 @@
 > [!CAUTION]
 > <img src="docs/img/danger-electricity.svg" alt="Warning: electricity" width="72" align="left">
 >
-> **For research, evaluation and education only.** This firmware does not touch the DSP firmware
-> that controls the power stages, but it runs the controller that tells the DSPs what to do and
+> **For research, evaluation and education only.** This firmware does not change the DSP firmware
+> that controls the power stages (the package carries Sofar's own, unchanged), but it runs the controller that tells the DSPs what to do and
 > passes on the battery's limits. A fault there can still be dangerous in a real installation.
 > Please do not use it in a real deployment.
 >

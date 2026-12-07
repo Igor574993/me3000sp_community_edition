@@ -1,7 +1,7 @@
 # What the Community Edition improves
 
 Everything the Community Edition does better than Sofar's firmware V3.64, from the most important
-to the least, up to release CE 1.5. Each line links to the full description. Release by release:
+to the least, up to release CE 1.6. Each line links to the full description. Release by release:
 [all changes](../CHANGELOG.md); not released yet: [coming next](upcoming.md).
 
 ## Battery care (Pylontech)
@@ -66,6 +66,9 @@ CE 1.5).
   [details](whats-new-1.1.md#fixed).
 - **A cut-off update file hung the update.** CE 1.1, [details](whats-new-1.1.md#fixed).
 - **SD card files with a wrong time stamp.** CE 1.5, [details](whats-new-1.5.md#smaller-changes).
+- **Meter Control stays as you set it.** Sofar's V3.64 switches it off once, at its first start;
+  the Community Edition, built on V3.64, leaves it alone. CE 1.6,
+  [details](whats-new-1.6.md#built-on-sofar-v364).
 
 ## The inverter says why
 
@@ -80,15 +83,26 @@ CE 1.5).
   [details](rs485-modbus.md#community-edition-registers).
 - **Passive-mode commands say why they are refused** (a cell protection, Pause). CE 1.4,
   [details](whats-new-1.4.md#rs485-cell-protections-and-pause-in-the-reply-to-passive-mode-commands).
+- **Wi-Fi Module**: router, IP, mode, module ID and firmware of the built-in Wi-Fi module, and a
+  module stuck in its command mode is set free. CE 1.6,
+  [details](whats-new-1.6.md#community-extras--wi-fi-module).
+- **No arrows when nothing flows**: the battery line on the home screen is drawn plain in
+  standby and while the battery is held. CE 1.6,
+  [details](whats-new-1.6.md#home-screen-no-arrows-when-the-battery-is-idle).
 
 ## Everyday use
 
-- **Timing Mode: a new menu**, with windows you can switch off. CE 1.4,
-  [details](whats-new-1.4.md#timing-mode-a-new-menu-windows-you-can-switch-off).
+- **Timing Mode: three windows, each OFF, Charge or Discharge**: two charge windows, two
+  discharge windows, or all three; a clear menu instead of 24 digits in a row. CE 1.4 and 1.6,
+  [details](whats-new-1.6.md#timing-mode-three-windows-each-charge-or-discharge).
 - **Pause Battery Current**: 0 A in both directions, before you switch a breaker. CE 1.1,
   [details](whats-new-1.1.md#pause-battery-current).
 - **Updates**: one package for every inverter, from Sofar 2.x or 3.x; between Community Editions
-  the DSP update can be skipped. CE 1.1, [details](whats-new-1.1.md#software-update).
+  the DSP update can be skipped, and the home screen shows the new version for a minute. CE 1.1
+  and 1.6, [details](whats-new-1.1.md#software-update).
+- **CAN 0x305 Values**: the battery's voltage, current, temperature and SOC on the CAN bus, for a
+  logger, a display or another controller. CE 1.6,
+  [details](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus).
 - **Easy Password Entry**: the inverter remembers the password. CE 1.1,
   [details](whats-new-1.1.md#easy-password-entry).
 - **Reboot Device** from the menu. CE 1.1, [details](whats-new-1.1.md#reboot-device).

@@ -309,7 +309,7 @@ three and answers a longer read with exception 2.
 | 0x1270 | uptime, high word | `CE_REG_UPTIME_HI` |
 | 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
 | 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
-| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.5 = 0x0105) | `CE_REG_VERSION` |
+| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.6 = 0x0106) | `CE_REG_VERSION` |
 | 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of Build Information) | `CE_REG_FREE_HEAP` |
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |

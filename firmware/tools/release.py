@@ -86,11 +86,13 @@ Install
      - Sofar 2.90, 3.00 and 3.40: the OK after the last digit starts the update at once.
      - Sofar 3.60, 3.64 and Community Edition: choose the first line, "Update(PCS)" or
        "Update(This Inverter)".
-     - A Community Edition 1.1 or later may say that no DSP update is needed: leave "Skip DSP
-       update" selected and press OK.
+     - A Community Edition 1.1 or later may say that no DSP update is needed (only when its DSPs
+       already run V3.64): leave "Skip DSP update" selected and press OK. Coming from CE 1.5 or
+       older there is no such question: the DSPs are updated too.
   3. Do not switch off. Without "skip" it takes several minutes.
   4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
-     "CE {ver}  <build date>" (up to CE 1.5: "v<version> <build date>").
+     "CE {ver}  <build date>" (up to CE 1.5: "v<version> <build date>"); for the first
+     minute the home screen shows "CE{ver}" between the date and the time.
 
 If something goes wrong
   - A DSP reports a failure, or the home screen shows "Communicate Fail": start the same update
@@ -100,7 +102,8 @@ If something goes wrong
     copy the folder again and restart the inverter.
 
 Go back
-  Do the same with Sofar's package of your old version.
+  Do the same with Sofar's package of your old version, all four files. If you use Timing Mode,
+  set window 1 to Charge and window 2 to Discharge first: Sofar's firmware knows no window types.
 """
 
 
