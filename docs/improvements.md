@@ -2,7 +2,7 @@
 
 Everything the Community Edition does better than Sofar's firmware V3.64, from the most important
 to the least, up to release CE 1.6. Each line links to the full description. Release by release:
-[all changes](../CHANGELOG.md); not released yet: [coming next](upcoming.md).
+[all changes](../CHANGELOG.md).
 
 ## Battery care (Pylontech)
 

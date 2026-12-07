@@ -20,7 +20,7 @@ values in [pylontech-battery-protections-details.md](pylontech-battery-protectio
 - Since CE 1.3 a `0x35A` never switches battery type Pylontech to General Lithium (see below).
 - From CE 1.6 `0x305` can carry the battery's voltage, current, temperature and SOC in SMA's
   Sunny Island layout (*Community Extras -> CAN 0x305 Values*, off by default; see
-  [upcoming.md](upcoming.md#can-0x305-values-the-batterys-values-on-the-can-bus)).
+  [whats-new-1.6.md](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus)).
 
 ## The frames
 
