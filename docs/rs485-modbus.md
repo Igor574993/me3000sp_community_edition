@@ -14,7 +14,7 @@ Copies of both circulate on the internet (for example in the GitHub repository
 
 Markers used below:
 
-- **[CE]**: the Community Edition behaves differently from Sofar's V3.60; all collected in
+- **[CE]**: the Community Edition behaves differently from Sofar's V3.64; all collected in
   [Differences from Sofar's firmware](#differences-from-sofars-firmware).
 - **[not in Sofar's documents]**: implemented in Sofar's firmware but not described by Sofar.
   Taken from the source; use with care.
@@ -239,11 +239,11 @@ bit 7 is set.
 
 ### Device info: function 0x04, registers 0x2000..0x200F
 
-| Reg | Sofar's name | V3.60 |
+| Reg | Sofar's name | Content |
 |---|---|---|
 | 0x2000 | production code | DSP model index |
 | 0x2001..0x2007 | serial number (14 characters) | serial number |
-| 0x2008, 0x2009 | software version | "V360" (the ARM version text) |
+| 0x2008, 0x2009 | software version | "V364" (the ARM version text) |
 | 0x200A, 0x200B | hardware version | version digits |
 | 0x200C..0x200F | reserved | more version digits of the DSPs and the ARM |
 
@@ -526,9 +526,9 @@ Short notes on the functions not meant for clients.
 
 ## Differences from Sofar's firmware
 
-Everything else on this port behaves as in Sofar's V3.60.
+Everything else on this port behaves as in Sofar's V3.64.
 
-| | Sofar V3.60 | Community Edition |
+| | Sofar V3.64 | Community Edition |
 |---|---|---|
 | Reason bits 0x10 / 0x20 / 0x40 in the replies of 0x42 / 0x49 (bits 4..6; Sofar's document defines only bits 0..3) | never set | set for the Community Edition's cell protections and the pause, by the direction rule above |
 | Charge command (0x42, CMD 0x102) while the high-cell protection or the pause holds charging | no such holds | result 3 (BUSY), mode still taken over |

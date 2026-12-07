@@ -5,7 +5,7 @@ asks for, what Sofar's firmware does with it, what the Community Edition adds, a
 compares with the way Victron's systems charge the same battery.
 
 The page has two layers. Everything up to [Soft charge](#soft-charge-the-top-of-a-charge-by-the-highest-cell)
-describes **Sofar's V3.60 behaviour, which every Community Edition release shares** unless a
+describes **Sofar's behaviour (V3.64), which the Community Edition shares** unless a
 paragraph says otherwise. *Soft charge* itself is **new in 1.5**. It is on by default; switched
 off, everything is as before.
 
@@ -39,7 +39,7 @@ is about the charge itself.
   lower the charge *voltage* so that the highest cell stays near 3.52 V, and hold it there for as
   long as power is available.
 
-| | Sofar V3.60 | Community Edition with Soft charge | Victron (DVCC) with Pylontech |
+| | Sofar V3.64 | Community Edition with Soft charge | Victron (DVCC) with Pylontech |
 |---|---|---|---|
 | Follows the battery's current limit | yes | yes | yes |
 | Looks at cell voltages | no | yes | yes |
@@ -63,7 +63,7 @@ are sent, what they report, and what was measured on an inverter.
 
 ## What the battery asks for, and what is done with it
 
-| The battery says | Sofar V3.60 | Community Edition |
+| The battery says | Sofar V3.64 | Community Edition |
 |---|---|---|
 | Charge voltage (frame 0x351), typically 53.2 V | limited to 46.0 .. 58.9 V and given to the DSPs as the voltage to charge to | the same |
 | Charge current limit (0x351) | followed; a change reaches the DSPs in steps of 10 A a second; never more than *Max Charge (A)* | the same; Soft charge and the cell limits can lower it further, nothing raises it |
@@ -119,8 +119,8 @@ weakness described in
 
 ### Why Sofar's firmware does not do better
 
-**It does not know the cell voltages.** Up to V3.60, the version the Community Edition is built
-from, the firmware takes from a Pylontech battery its charge voltage, its two current limits, its
+**It does not know the cell voltages.** Sofar's firmware, up to V3.64 that the Community Edition is
+built on, takes from a Pylontech battery its charge voltage, its two current limits, its
 SOC, its voltage, current and temperature, the number of modules and the alarm flags. All of them
 are values for the whole battery. The frame with the lowest and highest cell voltage (0x373) is
 not read at all.

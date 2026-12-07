@@ -2,13 +2,18 @@
 
 The Community Edition replaces only the controller's firmware (`ARM.bin`). The two DSPs keep
 Sofar's firmware (`DSPM.bin`, `DSPS.bin`), and they decide what the power stage really does. This
-page records what was read from Sofar's DSP firmware V3.60, so that work on the controller does
-not have to guess.
+page records what was read from Sofar's DSP firmware, so that work on the controller does not
+have to guess. The package ships V3.64. The reading was done on V3.60; V3.64 differs from it only in
+the master DSP (DSPS only in its version text): with *Meter Control* on, self-use is regulated on
+the meter's power that the controller sends (DSP RAM 0x8864) instead of the DSP's own current
+sensors (0x8862; read at 3E8B37 and 3E8E4C), and on entering Charge or Discharge it clears bit 0
+of 0x8FBA, a status bit the controller does not use. The internal link (frame layouts, RAM addresses) is the
+same.
 
 **How sure is this.** Everything here was read from a disassembly made with Ghidra and a community
 processor module, not with Texas Instruments' tools, and most of it was not tested on an inverter.
 Where a measurement exists it is said so. Times given in "passes" are counts of the DSPs' main loop,
-20 ms each (see [Timing](#timing)). Addresses are word addresses in the V3.60 images and are given so
+20 ms each (see [Timing](#timing)). Addresses are word addresses in the V3.60 images (V3.64 moves code by up to 7 words, data not) and are given so
 that the next reader can find the place again.
 
 The disassembly itself is not in this repository: it is Sofar's code. The next section says how to
@@ -16,7 +21,7 @@ make it.
 
 ## Making the disassembly yourself
 
-1. Take `DSPM.bin` and `DSPS.bin` from Sofar's V3.60 update package (folder `ES3000firmware`).
+1. Take `DSPM.bin` and `DSPS.bin` from `reference/firmware_V364` or `firmware_V360` (folder `ES3000firmware`).
 2. Each file is a raw image of the flash from word address `0x3E8000`. The processor is a Texas
    Instruments C2000 (C28x core) of the Piccolo F2803x family. The 16-bit words are stored high
    byte first: swap the two bytes of every word before loading the file into a tool that expects

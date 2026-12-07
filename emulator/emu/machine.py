@@ -83,11 +83,16 @@ def image_version(data):
     return m.group(1) if m else None
 
 
+# Versions whose controller <-> DSP link the emulator speaks: V360, and V364 (Sofar's V3.64 and the
+# Community Edition built on it; its DSP frames are the same as V360's).
+SAME_LINK = (b'V360', b'V364')
+
+
 def version_warning(data):
-    """Text for the user when the image is another firmware version than V360, else None.
+    """Text for the user when the image is another firmware version than V360 / V364, else None.
     The emulator was made from V360: its simulated DSPs and battery speak V360's protocols."""
     v = image_version(data)
-    if v == b'V360':
+    if v in SAME_LINK:
         return None
     name = v.decode() if v else 'an unknown version'
     return ('This image is %s, not V360. The emulator was built from V360: the simulated DSPs and '

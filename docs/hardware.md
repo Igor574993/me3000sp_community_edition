@@ -40,8 +40,7 @@ updates. It is the only part whose firmware the Community Edition replaces.
 | `0x00000..0x17FFF` (96 KB) | Sofar's boot loader | the factory; never part of an update |
 | `0x18000..0x7FFFF` (416 KB) | the application, `ARM.bin` | the boot loader, from the SD card |
 
-Sofar's V3.60 application is 354,508 bytes, its V3.64 355,112 bytes. The Community Edition's is
-355,112 bytes, like V3.64, and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
+Sofar's V3.64 application is 355,112 bytes. The Community Edition's is the same length and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
 
 **RAM, 64 KB**: 32 KB local SRAM and two 16 KB AHB banks. The operating system is uC/OS-II with
 9 tasks ([architecture.md](../firmware/docs/architecture.md)).
@@ -67,7 +66,7 @@ Sofar's V3.60 application is 354,508 bytes, its V3.64 355,112 bytes. The Communi
 
 Two Texas Instruments C2000 processors of the Piccolo F2803x family. Their firmware images start at
 word address `0x3E8000`, which fits the F28034 / F28035 (64 K words of flash); the exact part is not
-known. The V3.60 images are 49,256 (DSPM) and 49,356 (DSPS) words.
+known. The V3.64 images are 49,256 (DSPM) and 49,356 (DSPS) words.
 
 - **DSPS** talks to the controller (its SCI-A, the controller's UART1) and to DSPM (SPI). It
   supervises the grid, holds the energy counters and has its own I2C EEPROM.

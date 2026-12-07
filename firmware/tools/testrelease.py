@@ -162,7 +162,7 @@ def publish(name, notes, local=False):
     body = ("> [!WARNING]\n> **Test build, not a release.** For the people testing one change before it is released. "
             "Use the [latest release](https://github.com/%s/releases/latest) unless you were asked to try this one. "
             "Read [SAFETY.md](https://github.com/%s/blob/main/SAFETY.md) before you install anything.\n\n"
-            "CE version numbers are not Sofar version numbers: CE %s is built from Sofar's V3.60.\n\n"
+            "CE version numbers are not Sofar version numbers: CE %s is built from Sofar's V3.64.\n\n"
             "Commit `%s`. The next release replaces this build, and it is deleted then.\n" % (REPO, REPO, ver, sha[:7]))
     if local:
         body += ("\nThe source of this change is not in the repository yet (local commit `%s`): it goes in once the "

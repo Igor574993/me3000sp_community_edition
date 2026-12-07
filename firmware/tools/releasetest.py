@@ -725,7 +725,7 @@ def display(image):
     check("Build Information: \"Free heap\" is the heap never handed to malloc, of its size; the other lines are there",
           first == "Free heap    %d of %d" % (size, size) and r2.get(6) == "Free heap    %d of %d" % (size - 1000, size)
           and r3.get(6) == "Free heap    0 of %d" % size and r.get(0) == "Build Information" and r.get(2, "").startswith("Version")
-          and r.get(5, "").startswith("DSP versions V3.60  V3.60") and r.get(7, "").startswith("HW sub-revision v")
+          and r.get(5, "").startswith("DSP versions V3.64  V3.64") and r.get(4, "").startswith("Based on     Sofar V3.64") and r.get(7, "").startswith("HW sub-revision v")
           and 8 not in r, (r, r2.get(6), r3.get(6)))
 
 
@@ -888,14 +888,15 @@ def update(image):
     r = case({**OTHER, **DSP}, dsp="good")
     check("a vendor file with DSP files: the DSPs are updated, mark, restart", r["mark"] and r["restart"] == 1 and r["sent"] >= 2, same_version(r))
     r = case({**OWN, **DSP}, dsp="good", secs=20)
-    check("this package, DSPs on V360: it asks, and nothing happens without a key", r["asked"] and not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
+    dspv = own_bin[-32:].split(b"\0")[0].split(b"DSP_")[1]          # the DSP version this image wants (V364)
+    check("this package, DSPs on %s (as the image wants): it asks, and nothing happens without a key" % dspv.decode(), r["asked"] and not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
     r = case({**OWN, **DSP}, dsp="good", then="ok")
     check("... OK (skip): no DSP update, mark, restart", r["asked"] and r["sent"] == 0 and r["mark"] and r["restart"] == 1, same_version(r))
     r = case({**OWN, **DSP}, dsp="good", then="down,ok")
     check("... Down, OK (force): the DSPs are updated, mark, restart", r["sent"] >= 2 and r["mark"] and r["restart"] == 1, same_version(r))
     r = case({**OWN, **DSP}, dsp="good", then="back", secs=20)
     check("... Back: nothing is started", not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
-    for v in (b"V340V340", b"V360V340", b"V340V360"):
+    for v in (b"V340V340", b"V360V360", dspv + b"V360", b"V360" + dspv):   # V360V360: an update from CE 1.5
         r = case({**OWN, **DSP}, dsp="good", versions=v)
         check("this package, DSPs on %s / %s: no question, the DSPs are updated, mark, restart" % (v[:4].decode(), v[4:].decode()),
               r["sent"] >= 2 and r["mark"] and r["restart"] == 1 and not r["early"], same_version(r))

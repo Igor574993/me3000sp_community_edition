@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: 0BSD */
 /* Boot screen additions of the Community Edition (GCC build only, called from the
  * "System Initializing..." message): the edition name centred on text row 5, "based on Sofar
- * V3.60" on row 6 and "CE <version>  <build date>" right-aligned on the bottom row (8). The LCD has 27 text
+ * V3.64" on row 6 and "CE <version>  <build date>" right-aligned on the bottom row (8). The LCD has 27 text
  * columns and 9 rows. The screen stays as long as the original one (until Task08 opens the
  * home screen); nothing waits for the banner. */
 #include <stdint.h>
@@ -64,7 +64,7 @@ void CE_BuildDate(char *out)
 
 /* The version is written "CE <version>" and the Sofar version it is built from is named on the
  * line below the edition name: a Community Edition number (1.5) is not a Sofar version (3.20,
- * 3.60) and was taken for one. */
+ * 3.64) and was taken for one. */
 void CE_DrawBootBanner(void)
 {
 	const char *v = ME3K_CE_VERSION, *d = ME3K_CE_DSP_VERSION;
@@ -82,7 +82,7 @@ void CE_DrawBootBanner(void)
 	CE_BuildDate(buf + n);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, ME3K_CE_NAME, 0);
 	LCD_DrawTextAligned(ALIGN_RIGHT, 0, 8, buf, 0);
-	for (n = 0; based[n]; n++)                /* "based on Sofar V3.60" from "V360" */
+	for (n = 0; based[n]; n++)                /* "based on Sofar V3.64" from "V364" */
 		buf[n] = based[n];
 	for (i = 0; d[i] && n < 26; i++)
 	{

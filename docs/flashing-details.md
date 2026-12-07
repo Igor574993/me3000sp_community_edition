@@ -76,7 +76,7 @@ from CE 1.1 on differs in the following places, none of them in the hand-over to
 
 **1. Find out the current firmware version** and write it down before you change anything.
 Everything else depends on it. V2.90 shows the software version on System Information page 1.
-V3.60 shows it, with the DSP1 and DSP2 versions, only behind the "Service Code" line: System
+V3.60 and V3.64 show it, with the DSP1 and DSP2 versions, only behind the "Service Code" line: System
 Information page 2, OK, password 0715. The *Safety Cert. Version* on its page 1 follows from the
 country setting and has nothing to do with the firmware. A Community Edition from 1.1 on also
 has Community Extras, Build Information.
@@ -109,7 +109,7 @@ sub-revision v1 (old)" or "v2 (new)".
 The inverter has three processors: the ARM control board and two DSPs (`DSPM`, `DSPS`) that
 run the power stage. The ARM firmware and the DSP firmware of one vendor version belong
 together: they talk over an internal serial link whose messages can change between versions.
-The Community Edition is the V3.60 ARM firmware, so the DSPs must run V3.60 too.
+The Community Edition is built on the V3.64 ARM firmware, so the DSPs must run V3.64 too.
 
 That is why there is one package, `ME3000SP_CE_v<version>.zip`, for every inverter. Its
 `ES3000firmware` folder holds:
@@ -117,17 +117,17 @@ That is why there is one package, `ME3000SP_CE_v<version>.zip`, for every invert
 | File | What |
 |---|---|
 | `ARM.hex`, `ARM.bin` | the Community Edition, the same image in two forms |
-| `DSPM.bin`, `DSPS.bin` | the vendor's V3.60 DSP firmware, unchanged |
+| `DSPM.bin`, `DSPS.bin` | the vendor's V3.64 DSP firmware, unchanged |
 
 What happens to the DSP files depends on the firmware that is running when you start the
 update:
 
-- **A Community Edition 1.1 or later, with both DSPs on V3.60:** it recognises the new image
+- **A Community Edition 1.1 or later, with both DSPs on V3.64:** it recognises the new image
   by the marker at its end and tells you that no DSP update is needed. "Skip DSP update" is
   the default; the DSPs are then left alone and the update takes seconds.
 - **Anything else** (Sofar's firmware of any version, Community Edition 1.0, or a DSP that is
-  not on V3.60): both DSPs are updated first, then the ARM part. On an inverter that is
-  already on V3.60 this writes into the DSPs what they already hold; it takes several minutes
+  not on V3.64): both DSPs are updated first, then the ARM part. On an inverter that is
+  already on V3.64 this writes into the DSPs what they already hold; it takes several minutes
   and can fail like any DSP update (see "If a DSP update fails": start the update again).
 
 The installed versions are shown in the inverter's system information menu.
@@ -147,7 +147,7 @@ The installed versions are shown in the inverter's system information menu.
    AC and battery off, wait 5 minutes, take off the communication cover.
 4. Expected on the screen:
    - **The question "Community Edition update"** (only when a Community Edition 1.1 or later
-     is running and both DSPs are on V3.60): it shows the installed and the new version and
+     is running and both DSPs are on V3.64): it shows the installed and the new version and
      says that no DSP update is needed. Leave "Skip DSP update" selected and press OK; "Force
      DSP update" does the full update; Back cancels.
    - **The update screen:** a result line for each DSP, then the "updating" text for the ARM
@@ -181,8 +181,8 @@ The installed versions are shown in the inverter's system information menu.
 2. If the screen is still dead: take the SD card out and format it as FAT32 on a PC.
 3. Copy the `ES3000firmware` folder to the card again, **with `ARM.hex` in it**, put the card
    back and restart the inverter (off and on, battery and AC). If the files came from the
-   vendor's official V3.60 package, which has no `ARM.hex`, use the V3.60 files of this project
-   instead (`reference/firmware_V360/ES3000firmware`, see "Use ARM.hex" below).
+   vendor's official V3.60 or V3.64 package, which have no `ARM.hex`, use the files of this
+   project instead (`reference/firmware_V360` / `firmware_V364`, see "Use ARM.hex" below).
 
 The inverter is known to corrupt the SD card now and then, and it does not start with a
 corrupted card: that is why a freshly formatted card is part of the recovery.
@@ -202,7 +202,7 @@ What is known and what is not:
 
 - Known: the vendor's packages up to V3.00 hold every file as `.hex` and `.bin`, so on those
   versions the boot loader has always been fed the hex file. The vendor's V3.60 package is the
-  first that has only `.bin` files, and that is the one that gave trouble.
+  first that has only `.bin` files (V3.64 too), and that is the one that gave trouble.
 - Known: the two files hold the same bytes. `firmware/tools/bin2hex.py` makes the hex from the
   binary, and its recipe is proven: it rebuilds the vendor's own `ARM.hex` of V2.90 and V3.00
   byte for byte.
@@ -210,10 +210,10 @@ What is known and what is not:
   hex file carries an address and a checksum with every 16 bytes, which a raw binary does not;
   whether that is the reason is a guess.
 
-**Use the V3.60 of this project, not the official download.** For the vendor's V3.60 take
-`reference/firmware_V360/ES3000firmware`: the vendor's unchanged `ARM.bin`, `DSPM.bin` and
-`DSPS.bin`, plus an `ARM.hex` generated from that `ARM.bin`. The official V3.60 package is the
-same firmware without the hex file. This matters when you go back to the vendor's firmware.
+**Use the V3.60 / V3.64 of this project, not the official download.** Take
+`reference/firmware_V360/ES3000firmware` or `reference/firmware_V364/ES3000firmware`: the
+vendor's unchanged `ARM.bin`, `DSPM.bin` and `DSPS.bin`, plus an `ARM.hex` generated from that
+`ARM.bin`. The official packages are the same firmware without the hex file. This matters when you go back to the vendor's firmware.
 
 The DSP files stay `.bin`: the vendor's DSP hex files cannot be rebuilt exactly from the
 binaries (see `reference/README.md`).
@@ -260,7 +260,7 @@ code, not confirmed by measurement.
 
 ### About the DSP part
 
-- The DSP files are the vendor's, byte for byte (`reference/firmware_V360`; the build checks
+- The DSP files are the vendor's, byte for byte (`reference/firmware_V364`; the build checks
   their SHA-256).
 - The DSPs are programmed by the firmware that is running when you start the update: the
   vendor's older version on the first run, the Community Edition on a repeated run. The update
@@ -275,9 +275,11 @@ code, not confirmed by measurement.
 
 Returning from the Community Edition to the vendor's firmware has been tested on a real inverter.
 
-- To the vendor's V3.60 ARM firmware: the same procedure with `ARM.hex` and `ARM.bin` from
-  `reference/firmware_V360/ES3000firmware` (no DSP files on the card).
-- To another vendor version: the vendor's complete package (ARM and DSP files together).
+- To the vendor's V3.64: the same procedure with `ARM.hex` and `ARM.bin` from
+  `reference/firmware_V364/ES3000firmware` (no DSP files needed: the DSPs already run V3.64).
+- To any other vendor version: its complete package, ARM and DSP files together
+  (`reference/firmware_V360/ES3000firmware` with all four files for V3.60). With the ARM part
+  alone the DSPs would report another version and the inverter stops with fault ID 94.
 
 A vendor image is never mistaken for a Community Edition image, so the question about skipping
 the DSP update does not appear and the DSP files on the card are installed.

@@ -8,12 +8,12 @@
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 
 /* The version the two DSPs must report for this image: the vendor version it is built from
- * (the same four characters as k_fwVersion in the constants). */
-#define ME3K_CE_DSP_VERSION "V360"
+ * (the same four characters as k_fwVersion in the constants, CONST_PATCHES in tools/gcc_gen.py). */
+#define ME3K_CE_DSP_VERSION "V364"
 
 /* Marker in the last 32 bytes of the image (ARM.bin, and so the last 32 data bytes of ARM.hex):
  *     FWR_COMM_ED_v<version> DSP_<DSP version>        padded with zero bytes, e.g.
- *     "FWR_COMM_ED_v1.2 DSP_V360"
+ *     "FWR_COMM_ED_v1.6 DSP_V364"
  * It says "this file is a Community Edition image" to whoever looks at the file: a person
  * (the text is readable at the end of ARM.bin) and the firmware that is asked to install it
  * (gcc/port/ce_menu.c, CE_Update_Start: when the DSPs already run the DSP version named here,

@@ -11,8 +11,7 @@
  *   0x6D238  the C library, the .data image, then more application code
  *   0x6EB08  the Community Edition marker, 32 bytes (gcc\version.h): the end of the image
  *   The image always ends at 0x6EB28 (355,112 bytes, gaps 0xFF), where Sofar's V3.64 image
- *   ends. That is longer than V3.60 (354,508 bytes, ends 0x6E8CC) but in the same flash sector
- *   (0x68000..0x6FFFF), and Sofar's own V2.90 / V3.00 images (hex) went on to 0x758F8: the boot
+ *   ends (flash sector 0x68000..0x6FFFF), and Sofar's own V2.90 / V3.00 images (hex) went on to 0x758F8: the boot
  *   loader programs no sector that Sofar's images did not use.
  * RAM: every data symbol of symbols.txt keeps its original address (gen\symbols.ld); the RAM
  * init regions of the original are recreated at their original addresses (gen\init_sections.ld).

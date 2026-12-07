@@ -308,8 +308,8 @@ def packages(ver, work):
     built = RE / "gcc" / "build" / "Og" / "islands"
     r.append(check("ARM.bin is the image that was built and checked", arm == (built / "ARM.bin").read_bytes()))
     for n, want in release.DSP_SHA256.items():
-        r.append(check("%s is the vendor's V3.60 file" % n, sha(fw["ES3000firmware/" + n]) == want))
-    mark = b"FWR_COMM_ED_v%s DSP_V360" % ver.encode()
+        r.append(check("%s is the vendor's V3.64 file" % n, sha(fw["ES3000firmware/" + n]) == want))
+    mark = b"FWR_COMM_ED_v%s DSP_V364" % ver.encode()
     r.append(check("marker at the end of the image: %s" % mark.decode(), arm[-32:] == mark.ljust(32, b"\0"), arm[-32:]))
     sp, reset = struct.unpack_from("<II", arm)
     r.append(check("size and vector table are plausible", 0x10000 < len(arm) <= release.MAX_SIZE and sp == 0x10008000
@@ -325,8 +325,9 @@ def packages(ver, work):
     r.append(check("emulator ZIP: exactly the expected files (no EEPROM, no caches)", set(emu) == want, sorted(set(emu) ^ want)[:5]))
     r.append(check("emulator ZIP: the same ARM.bin", emu.get(top + "firmware/ARM.bin") == arm))
     r.append(check("emulator ZIP: the symbols of this build", emu.get(top + "firmware/ARM.sym") == (built / "ARM.sym").read_bytes()))
+    vendor_arm = [(ROOT / "reference" / v / "ES3000firmware" / "ARM.bin").read_bytes() for v in ("firmware_V360", "firmware_V364")]
     r.append(check("emulator ZIP: no vendor file", not any(sha(d) in (release.DSP_SHA256.values()) or
-                   d == (ROOT / "reference/firmware_V360/ES3000firmware/ARM.bin").read_bytes() for d in emu.values())))
+                   d in vendor_arm for d in emu.values())))
     hits = sorted({n for w in private_words() for n, d in {**fw, **emu}.items() if w.lower().encode() in d.lower()})
     r.append(check("no personal data in the packages", not hits, hits[:4]))
     need(r, "packages")

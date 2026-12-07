@@ -39,9 +39,8 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   `PROVIDE`, so a new use fails to link). The RAM init images sit in the free end of the code
   area. Behind the constants, from 0x6D238: the C library, the `.data` image and whatever code is
   left; the 32-byte Community Edition marker (`gcc/version.h`) is always at 0x6EB08, so the image
-  always ends at 0x6EB28 (355,112 bytes, gaps 0xFF). That is where Sofar's V3.64 image ends:
-  longer than V3.60 (354,508, ends 0x6E8CC), in the same 32 KB flash sector, and Sofar's own
-  V2.90 / V3.00 hex files went on to 0x758F8, so the boot loader programs no sector that Sofar's
+  always ends at 0x6EB28 (355,112 bytes, gaps 0xFF). That is where Sofar's V3.64 image ends,
+  and Sofar's own V2.90 / V3.00 hex files went on to 0x758F8, so the boot loader programs no sector that Sofar's
   images did not use. Up to CE 1.5 the image ended right after the constants (348,768 bytes;
   348,728 at CE 1.0, which has no marker).
 - **RAM**: every data symbol of `symbols.txt` keeps its original address (`gen\symbols.ld`), and

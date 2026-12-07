@@ -7,7 +7,7 @@ here is seen from the controller's side. For the module's own side — what it i
 full AT command set, and the fact that a logger can reflash the inverter — see
 [wifi-module.md](wifi-module.md). For the whole board see [hardware.md](hardware.md).
 
-All of this is in Sofar's V3.60 code and unchanged in the Community Edition. Names refer to
+All of this is in Sofar's code (V3.64) and unchanged in the Community Edition. Names refer to
 `firmware/src/app/`.
 
 ## Summary

@@ -11,7 +11,9 @@ docs/                            project documentation (this folder); developers
                                  flashing-details.md how an update works
     initial_decompilation/       how the source was recovered from Sofar's image (up to 1.0)
 reference/
-    firmware_V360/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (2025-01-15, V360)
+    firmware_V364/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (V364), plus a generated ARM.hex:
+                                     the version the Community Edition is built on; the package ships its DSP files
+    firmware_V360/ES3000firmware/    the same for V360 (2025-01-15): the image the source was recovered from
     firmware_v290/ES3000firmware/    vendor firmware V290 (2021): for reference only, nothing here uses it
     firmware_v300/ES3000firmware/    vendor firmware V300 (2021): for reference only
     manuals/                         user manual, Pylontech RS485 protocol

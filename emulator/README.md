@@ -78,7 +78,7 @@ Frame layout from the matched code in `firmware\src\app\ilink_*.c` and `ILink_Ex
 
 | cmd | answer |
 |---|---|
-| 0x10 hello | 0x2F bytes, `[0x2C] = 0x55` (link up); DSP versions = "V360" twice (the ARM compares them with its own version; a mismatch lights the fault LED) |
+| 0x10 hello | 0x2F bytes, `[0x2C] = 0x55` (link up); DSP versions = the loaded image's version text twice ("V360"; "V364" for the Community Edition; the ARM compares them with its own version; a mismatch lights the fault LED) |
 | 0x20 realtime poll | 0x8A bytes: state, 5 fault words, grid V/A/Hz, battery W/V/A/SOC/temp, grid/load/PV power, temperatures, 8 energy counters. They become Modbus registers 0x200.. and the home screen. |
 | 0x60 read param / 0x06 write param | stored per parameter id (0x39 bit 7 is the "*" flag on the home screen) |
 | 0x40, 0x80..0x84 | ack (0x84 is answered as 0x83, as the firmware expects) |
@@ -302,9 +302,12 @@ prints it too). What to expect from an older version:
 - One known difference is handled: the ARM firmware compares its own version text with the
   versions both DSPs report and shows "Softver. fault" when they differ. The simulated DSPs
   therefore report the version of the loaded image (read from the image), not a fixed "V360".
+  V3.64 (and the Community Edition, which is built on it) has the same DSP link as V360 and
+  gets no warning.
 - Do not judge from the emulator how another version behaves on a real inverter.
 
-The project itself only uses V360: the source, the release and all checks. Other versions in
+The project's source, tools and checks start from the V360 image; the Community Edition is built
+on V3.64, whose DSP link is the same. Other versions in
 `../reference` are for comparison.
 
 Limits: the live values in the GUI and the names in traces are V360 addresses, so for another

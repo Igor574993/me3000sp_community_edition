@@ -34,7 +34,7 @@ Both run `firmware/tools/release.py --check`:
 1. build the image (`-Og`, layout `islands`),
 2. build once more at `-O0` and run the static checks (`flashcheck`, `uninitcheck`),
 3. write the package into `release/`: `ME3000SP_CE_v<version>.zip` and the same unpacked,
-   with the ARM image (`ARM.hex`, `ARM.bin`) and the vendor's V3.60 DSP files. It is the one
+   with the ARM image (`ARM.hex`, `ARM.bin`) and the vendor's V3.64 DSP files. It is the one
    package for every inverter; see [flashing-details.md](flashing-details.md#the-package). Next to it,
    `ME3000SP_CE_v<version>_emulator.zip`: the emulator with this image, ready to start on a PC
    (not for the SD card).
@@ -97,7 +97,7 @@ date, so two builds of the same source on different days differ in those few byt
 
 The same header defines the marker that ends every image: the last 32 bytes of `ARM.bin` read
 `FWR_COMM_ED_v<version> DSP_<DSP version>` (zero padded; `ME3K_CE_DSP_VERSION` is the vendor
-version the DSPs must run, `V360`). The build stops if the file does not end with it. A
+version the DSPs must run, `V364`). The build stops if the file does not end with it. A
 running Community Edition reads it from the file on the card to decide whether the DSP update
 can be offered as optional (see [flashing-details.md](flashing-details.md)). To look at it on a PC:
 

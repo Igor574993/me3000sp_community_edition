@@ -47,7 +47,7 @@ Single build steps, the CMake build, the two image layouts and the version numbe
 |---|---|
 | [`firmware/`](../firmware/) | The ARM source (`src/`), the GCC build (`gcc/`) and the tools to build, check and release it (`tools/`); see [firmware/README.md](../firmware/README.md) |
 | [`emulator/`](../emulator/) | LPC1768 emulator in pure Python with the front panel (LCD, keys, LEDs), a simulated DSP and battery; runs the original and the rebuilt image |
-| [`reference/`](../reference/) | The original V360 firmware files and the vendor documents the work is based on; older versions (V290, V300) for reference only. See [reference/README.md](../reference/README.md) |
+| [`reference/`](../reference/) | The vendor's firmware files: V364 (the base; its DSP files go into the package) and V360 (the image the source was recovered from), and the vendor documents; older versions (V290, V300) for reference only. See [reference/README.md](../reference/README.md) |
 | [`docs/`](.) | Project documentation |
 | `release/` | Created by the build; not in git |
 

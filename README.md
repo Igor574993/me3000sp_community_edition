@@ -1,7 +1,7 @@
 # ME3000SP Community Edition
 
 Free, open firmware for the **Sofar ME3000SP** battery storage inverter. It is Sofar's own
-firmware V3.60, rebuilt from recovered source: everything you know still works, faults of the
+firmware V3.64, rebuilt from recovered source: everything you know still works, faults of the
 original are fixed, and it can do things the original cannot.
 
 > [!CAUTION]
@@ -49,8 +49,8 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
 **CE numbers are not Sofar numbers.** The Community Edition counts its own releases (CE 1.1 …
-CE 1.5). Every one is built from Sofar's V3.60 and installs over any Sofar 2.x or 3.x: CE 1.5
-is newer than Sofar 3.20, not older.
+CE 1.6). It is built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x: CE 1.6 is
+newer than Sofar 3.20, not older.
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
 > there is no warranty: you install it at your own risk, and it may void the warranty of the
@@ -78,7 +78,7 @@ That zip is not for the SD card.
 | [docs/improvements.md](docs/improvements.md) | Everything the Community Edition improves over Sofar's firmware, most important first, with links |
 | [docs/limits.md](docs/limits.md) | What the Community Edition cannot do (MQTT, the power stage, the DSPs' own rules, ...), why, and what to use instead |
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
-| [CHANGELOG.md](CHANGELOG.md) | All changes from Sofar's V3.60, release by release |
+| [CHANGELOG.md](CHANGELOG.md) | All changes, release by release |
 | [docs/pylontech-charging.md](docs/pylontech-charging.md) | How a Pylontech battery is charged: Sofar's firmware, the Community Edition's Soft charge, and a comparison with Victron |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | Pylontech battery protections in plain words: the problem with single cells, what the Community Edition does about it, what you see on the screen |
 | [docs/pylontech-battery-protections-details.md](docs/pylontech-battery-protections-details.md) | The same in depth: how the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, every rule of the cell limits |

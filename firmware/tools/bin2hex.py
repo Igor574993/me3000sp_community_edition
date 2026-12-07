@@ -5,8 +5,8 @@ usage: bin2hex.py ARM.bin [ARM.hex]      write the hex file (default: next to th
        bin2hex.py --check                rebuild the vendor's ARM.hex of every reference version
                                          that has one and compare byte for byte
 
-The vendor's older firmware packages hold every file twice, as .bin and as .hex; the V3.60
-package only has the .bin files. The vendor's ARM.hex is a plain dump of ARM.bin:
+The vendor's older firmware packages hold every file twice, as .bin and as .hex; the V3.60 and
+V3.64 packages only have the .bin files. The vendor's ARM.hex is a plain dump of ARM.bin:
 
     :02000004hhhhcc           extended linear address, whenever the upper 16 address bits change
     :10aaaa00<16 bytes>cc     data, 16 bytes per record, from 0x18000 (the last one is shorter)
@@ -25,7 +25,7 @@ from pathlib import Path
 
 BASE = 0x18000
 ROOT = Path(__file__).resolve().parent.parent.parent
-GENERATED = {"firmware_V360"}             # reference versions whose ARM.hex was written by this tool
+GENERATED = {"firmware_V360", "firmware_V364"}            # reference versions whose ARM.hex was written by this tool
 
 
 def record(typ, addr, data):

@@ -41,6 +41,26 @@ CONST_HOLES = [
 ]
 
 
+# CE_MODIFIED: constants the Community Edition changes in the pinned block (address -> new bytes).
+# The version text k_fwVersion is "V364": the DSPs run Sofar's V3.64 images, and the controller
+# compares their version reply with this text (ilink_req.c, ID 94). The DSP <-> controller frames of
+# V3.64 are the same as V3.60's (notes: DSPS identical but the text, DSPM no RAM address moved).
+CONST_PATCHES = {
+    0x59DE0: b"V364",     # k_fwVersion, was "V360"
+}
+
+
+def patched(fw):
+    """the original image with CONST_PATCHES applied (what the constant block of the build holds)"""
+    b = bytearray(fw)
+    for a, v in CONST_PATCHES.items():
+        i = a - me3k.FLASH_BASE
+        if not CONST_LO <= a < CONST_HI or in_hole(a):
+            raise SystemExit("CONST_PATCHES: 0x%X is not in the pinned constants" % a)
+        b[i:i + len(v)] = v
+    return bytes(b)
+
+
 def const_pieces():
     """(lo, hi) of the pinned constant pieces between the holes."""
     out, a = [], CONST_LO
@@ -216,7 +236,7 @@ def gen_islands(fw, syms, code_at, report, init_a=0, init_b=0):
 
 
 def main():
-    fw = me3k.firmware()
+    fw = patched(me3k.firmware())
     syms, _ = me3k.load_symbols()
     code_at = code_names(syms)
     GEN.mkdir(parents=True, exist_ok=True)

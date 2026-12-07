@@ -3,7 +3,7 @@
 How the ME3000SP decides when to stop charging and discharging a Pylontech battery. The short
 version for users, with screenshots: [pylontech-battery-protections.md](pylontech-battery-protections.md).
 
-Most of this page describes **Sofar's V3.60 behaviour. Release CE 1.0 of the Community Edition
+Most of this page describes **Sofar's behaviour (V3.64). Release CE 1.0 of the Community Edition
 behaves exactly the same.** Release CE 1.1 changes three things, each marked "Community Edition
 1.1" where it applies:
 

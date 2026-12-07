@@ -174,7 +174,7 @@ void Gpio_Init(void);                   /* src/nxp/gpio_init.c */
 extern uint32_t __Vectors[];   /* 0x18000 */
 /* "P01651951.1301.1325" (firmware signature) */
 extern const char k_fwSignature[];   /* 0x59DCC */
-extern const uint8_t k_fwVersion[4];   /* 0x59DE0 "V360": the vendor version this is built from */
+extern const uint8_t k_fwVersion[4];   /* 0x59DE0 "V364" (CE_MODIFIED, was "V360"; tools/gcc_gen.py CONST_PATCHES): the vendor version this is built from */
 /* 0 = stop feeding the watchdog (reset); 0 = stop feeding (reset) */
 extern uint8_t g_wdtFeedEnable;   /* 0x10000000 */
 /* LED P0.8 mode: 1 off, 2 blink, 3 on (state 2/5 on, 0/1 blink) */

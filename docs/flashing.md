@@ -10,8 +10,8 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | solve a problem | [Troubleshooting](#troubleshooting) |
 
 > **CE numbers are not Sofar numbers.** The Community Edition counts its own releases: CE 1.1,
-> 1.2 … CE 1.5. Every one of them is built from Sofar's V3.60 and installs over any Sofar firmware,
-> 2.x or 3.x. CE 1.5 is Sofar's 3.60 with fixes and additions, so it is newer than Sofar 3.20, not older.
+> 1.2 … CE 1.6. It is built from Sofar's V3.64 and installs over any Sofar firmware, 2.x or 3.x.
+> CE 1.6 is Sofar's 3.64 with fixes and additions, so it is newer than Sofar 3.20, not older.
 
 > **You can always go back.** Returning from the Community Edition to Sofar's official firmware
 > works the same way as installing it, and has been tested on a real inverter.
@@ -32,7 +32,7 @@ developers: [flashing-details.md](flashing-details.md).
 On the inverter, press **Back** for the main menu and choose **3. System Information**.
 
 - **Sofar 2.x:** *Software Version* is on the first page.
-- **Sofar 3.60:** the first page shows no software version. (*Safety Cert. Version* is
+- **Sofar 3.60 and 3.64:** the first page shows no software version. (*Safety Cert. Version* is
   something else.) Press **Down** to page 2, "Service Code: Press Enter to view!", press **OK**
   and enter the password **0715**.
 - **Community Edition:** the boot screen shows it ("CE 1.6" from CE 1.6 on, "v1.5" before). From CE 1.1 on, *Community Extras → Build
@@ -104,7 +104,7 @@ from 2.90 and from 3.40 have been done on a real inverter.
 
 - **Sofar 2.90, 3.00 and 3.40:** the **OK after the last digit starts the update at once**. There is
   no further question.
-- **Sofar 3.60:** a menu appears. Choose the first line, **1. Update(PCS)**. (PCS is the
+- **Sofar 3.60 and 3.64:** a menu appears. Choose the first line, **1. Update(PCS)**. (PCS is the
   inverter itself. *Update(BAT)* is for a battery; do not use it.)
 
   ![Update menu in Sofar 3.60](img/flashing/update_menu_sofar3.png)
@@ -116,7 +116,7 @@ line for each DSP, then "Updating ARM...".
 **5.** A few seconds later the inverter restarts by itself. You are done when the boot screen
 shows **ME3000SP Community Edition**.
 
-**6.** Now check the two DSPs: *Community Extras → Build Information* must show **V3.60** for
+**6.** Now check the two DSPs: *Community Extras → Build Information* must show **V3.64** for
 DSP1 and DSP2, without "DSP version differs!".
 
 ![Build Information](img/upcoming/build_info.png)
@@ -138,7 +138,11 @@ and switch on the battery and, 5 seconds later, the AC.
 
 ## From one Community Edition to the next
 
-This is quicker: the DSPs already have the right firmware, so only the ARM part is updated.
+This is quicker when the DSPs already have the firmware of the package (V3.64): only the ARM
+part is updated then. **Coming from CE 1.5 or older they do not:** there is no question in step 3,
+the DSPs are updated as well, and it takes several minutes, as in an
+[update from Sofar's firmware](#from-sofar-2x-or-3x-to-the-community-edition). If a DSP fails,
+[run the same update again](#if-a-dsp-update-fails). Keep all four files on the card.
 
 **1.** Press **Back** for the main menu, choose **4. Software Update** and enter the password
 **0715**.
@@ -181,8 +185,8 @@ If it still shows the old version, run the update again (steps 1 to 5); see also
 
 - **Coming from release 1.0** there is no question yet. The DSPs are written again, which takes
   several minutes, as in an update from Sofar's firmware.
-- **The question does not appear?** Then a DSP is not on V3.60 or does not answer, and the
-  inverter updates the DSPs as well, which is what it needs. Up to CE 1.3 it is also left out when
+- **The question does not appear?** Then a DSP is not on the version of the package (V3.64) or
+  does not answer, and the inverter updates the DSPs as well, which is what it needs. Up to CE 1.3 it is also left out when
   the card was put into the running inverter less than 10 seconds before you started the
   update; the DSPs are then written again, which takes longer and does no harm.
 - **A pause stays a pause.** If *Pause Battery Current* was on before, it is on afterwards.
@@ -200,9 +204,10 @@ Tested on a real inverter. It is the same procedure with Sofar's files:
 
 Keep in mind:
 
-- **Sofar 3.60:** use the files of this project
-  ([`reference/firmware_V360/ES3000firmware`](../reference/firmware_V360/ES3000firmware)) and not
-  Sofar's own download, which has no `ARM.hex`. The update from the hex file is much more
+- **Sofar 3.60 or 3.64:** use the files of this project
+  ([`reference/firmware_V360`](../reference/firmware_V360/ES3000firmware),
+  [`reference/firmware_V364`](../reference/firmware_V364/ES3000firmware)) and not Sofar's own
+  download, which has no `ARM.hex`. The update from the hex file is much more
   reliable.
 - **On the v1 screen** Sofar's 3.x can show an almost black picture. Go back to 2.x instead.
 - **The additions of the Community Edition stop working**, of course. A pause ends and the
@@ -245,7 +250,7 @@ run also writes the ARM part again, which does no harm.
 
 ![Update with a DSP failure](img/upcoming/update_dsp_fail.png)
 
-Afterwards check *Community Extras → Build Information*: DSP1 and DSP2 must both show V3.60. Do
+Afterwards check *Community Extras → Build Information*: DSP1 and DSP2 must both show V3.64. Do
 not leave the inverter running with two different DSP versions.
 
 If the same DSP keeps failing after several tries, update them
@@ -262,9 +267,9 @@ Check with *Community Extras → Build Information* (*Version* and *Built on*), 
   is much more reliable.
 - Are there files of another version in it? Remove them.
 - Format the card as FAT32, copy the folder again and repeat the update.
-- If you were installing Sofar's 3.60: use
-  [the files of this project](../reference/firmware_V360/ES3000firmware), which have the
-  `ARM.hex` that Sofar's download lacks.
+- If you were installing Sofar's 3.60 or 3.64: use the files of this project
+  ([3.60](../reference/firmware_V360/ES3000firmware), [3.64](../reference/firmware_V364/ES3000firmware)),
+  which have the `ARM.hex` that Sofar's download lacks.
 
 ### If RS485 is silent
 

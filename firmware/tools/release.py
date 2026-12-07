@@ -14,15 +14,15 @@ usage: release.py [--check] [--layout islands|plain] [--define NAME]...
    ME3000SP_CE_v<version>            for every inverter
        ES3000firmware\ARM.hex        the Community Edition as Intel hex (the inverter takes this one)
        ES3000firmware\ARM.bin        the same image as a binary
-       ES3000firmware\DSPM.bin       the vendor's V360 DSP firmware, unchanged
-       ES3000firmware\DSPS.bin       (from reference\firmware_V360)
+       ES3000firmware\DSPM.bin       the vendor's V3.64 DSP firmware, unchanged
+       ES3000firmware\DSPS.bin       (from reference\firmware_V364)
        README.txt, SAFETY.txt, SHA256SUMS.txt
 
    ARM.hex is made from ARM.bin by bin2hex.py (same bytes). The inverter looks for ARM.hex first;
    on a real inverter the update from the hex file proved much more reliable than from the .bin.
 
-   An inverter that already runs a Community Edition (1.1 or later) with both DSPs on V3.60
-   recognises the image by the marker at its end and offers to leave the DSP update out.
+   An inverter that already runs a Community Edition (1.1 or later) whose DSPs already run the
+   version named in the marker at the image's end offers to leave the DSP update out.
 
    ME3000SP_CE_v<version>_emulator.zip   not for the SD card: the emulator (..\emulator: gui.py,
        headless.py, emu\) with this image and its symbols (firmware\ARM.bin, ARM.sym) and a
@@ -43,17 +43,17 @@ from pathlib import Path
 
 RE = Path(__file__).resolve().parent.parent
 ROOT = RE.parent
-# The image always ends where Sofar's V3.64 image ends (0x6EB28, gcc/me3k.ld): longer than V3.60
-# (354,508 bytes), same flash sector; Sofar's V2.90 / V3.00 images were longer still.
+# The image always ends where Sofar's V3.64 image ends (0x6EB28, gcc/me3k.ld); Sofar's V2.90 /
+# V3.00 images were longer still.
 MAX_SIZE = 355112
-DSP_SHA256 = {"DSPM.bin": "d36281618bda6ce07fd3f2451e679fceee29f82934b5a0adaab0231604f9c6c1",
-              "DSPS.bin": "94c4ab9483944cc9e7ac16c9a78369ef6669397bd8f0382505537fcae3c75321"}
+DSP_SHA256 = {"DSPM.bin": "75d3df5817e40c8df288c393d976fc2eabe9f942c0e621ddb41f90f6ac65b71b",
+              "DSPS.bin": "9d3db14672387fdb14fa2641cab0f5cce0f52fb82ef69abf761d67bc052e4040"}
 
-HEAD = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.60) - firmware for the Sofar ME3000SP
+HEAD = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.64) - firmware for the Sofar ME3000SP
 control board (ARM / LPC1768)
 
 CE version numbers are the Community Edition's own, not Sofar version numbers: CE {ver} is
-built from Sofar's V3.60 and installs over any Sofar 2.x or 3.x.
+built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x.
 
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
 may void the warranty.
@@ -84,12 +84,12 @@ Install
      the folder ES3000firmware with its four files to it, nothing else. Put it back, switch on.
   2. On the inverter: Back, "Software Update", password 0715.
      - Sofar 2.90, 3.00 and 3.40: the OK after the last digit starts the update at once.
-     - Sofar 3.60 and Community Edition: choose the first line, "Update(PCS)" or
+     - Sofar 3.60, 3.64 and Community Edition: choose the first line, "Update(PCS)" or
        "Update(This Inverter)".
      - A Community Edition 1.1 or later may say that no DSP update is needed: leave "Skip DSP
        update" selected and press OK.
   3. Do not switch off. Without "skip" it takes several minutes.
-  4. After the restart the boot screen shows "{name}", "based on Sofar V3.60" and
+  4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
      "CE {ver}  <build date>" (up to CE 1.5: "v<version> <build date>").
 
 If something goes wrong
@@ -104,7 +104,7 @@ Go back
 """
 
 
-EMU_README = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.60) - emulator
+EMU_README = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.64) - emulator
 
 Runs the Community Edition firmware on a PC, without an inverter: the front panel (display,
 the four keys, the three LEDs), with a simulated power stage and a simulated Pylontech battery.
@@ -219,11 +219,11 @@ def main():
     sha = hashlib.sha256(image).hexdigest()
     rel = ROOT / "release"
     rel.mkdir(exist_ok=True)
-    ref = ROOT / "reference" / "firmware_V360" / "ES3000firmware"
+    ref = ROOT / "reference" / "firmware_V364" / "ES3000firmware"
     dsp = {n: (ref / n).read_bytes() for n in ("DSPM.bin", "DSPS.bin")}
     for n, want in DSP_SHA256.items():
         if hashlib.sha256(dsp[n]).hexdigest() != want:
-            raise SystemExit("release: reference %s is not the V360 file" % n)
+            raise SystemExit("release: reference %s is not the V3.64 file" % n)
     import bin2hex
     arm = {"ARM.hex": bin2hex.arm_hex(image), "ARM.bin": image}
     content = {**arm, **dsp}

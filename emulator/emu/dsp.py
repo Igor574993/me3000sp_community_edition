@@ -309,7 +309,8 @@ class Dsp:
         self.buf = bytearray()
         self.params = {}
         self.params[0x39] = bytes(2)
-        # master + slave DSP firmware versions: the ARM compares both with its own "V360"
+        # master + slave DSP firmware versions: the ARM compares both with its own version text ("V360";
+        # the Community Edition "V364"; machine.py sets this from the loaded image)
         # (k_unk_59de0) and raises status +0x46 bit 3 (fault LED) on a mismatch
         self.serial = b'V360V360'
         self.online = True

@@ -316,9 +316,10 @@ def main():
     import gcc_gen
     pieces = gcc_gen.const_pieces()          # the holes between them hold code now
     cn = sum(hi - lo for lo, hi in pieces)
-    cd = sum(1 for lo, hi in pieces for i in range(lo - me3k.FLASH_BASE, hi - me3k.FLASH_BASE) if fw[i] != new[i])
-    print("   constant data 0x59DCA..0x6D238 (without the %d holes): %d of %d bytes differ (code pointers relocated)"
-          % (len(gcc_gen.CONST_HOLES), cd, cn))
+    pfw = gcc_gen.patched(fw)               # with the CE's own constants (CONST_PATCHES)
+    cd = sum(1 for lo, hi in pieces for i in range(lo - me3k.FLASH_BASE, hi - me3k.FLASH_BASE) if pfw[i] != new[i])
+    print("   constant data 0x59DCA..0x6D238 (without the %d holes, with %d CE patches): %d of %d bytes differ (code pointers relocated)"
+          % (len(gcc_gen.CONST_HOLES), len(gcc_gen.CONST_PATCHES), cd, cn))
 
     # 4. optimiser
     n, flagged = optimiser_check(opt, out)

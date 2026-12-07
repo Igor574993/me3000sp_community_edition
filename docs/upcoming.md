@@ -18,8 +18,8 @@ As soon as current flows again, the arrows are back.
 ## "CE" in front of the version
 
 Community Edition numbers (1.1 … 1.5) were taken for Sofar version numbers: "1.5" looks older
-than Sofar 3.20. They are the Community Edition's own count, and every release is built from
-Sofar's V3.60. The boot screen now says so: "based on Sofar V3.60" under the name, and the
+than Sofar 3.20. They are the Community Edition's own count, and the release is built from
+Sofar's V3.64. The boot screen now says so: "based on Sofar V3.64" under the name, and the
 version as "CE 1.6" instead of "v1.6". *Build Information* shows "Version CE 1.6". The release
 titles, the README.txt in the package and the guide say it too.
 
@@ -27,25 +27,34 @@ For the first minute after a start, the home screen also shows the version betwe
 the time ("CE1.6"). After an update one look at the home screen tells you that the new version
 runs; *Build Information* is only needed if it does not show up. Then the line is as before.
 
-![Boot screen: ME3000SP Community Edition, based on Sofar V3.60, CE and the build date](img/upcoming/boot_screen_ce.png)
+![Boot screen: ME3000SP Community Edition, based on Sofar V3.64, CE and the build date](img/upcoming/boot_screen_ce.png)
 
 Nothing else changes: the marker at the end of the image and the version register on RS485
 (`0x1273`) stay as they were, and an update from any earlier Community Edition works as before.
 
-## Two fixes that Sofar made in its V3.64
+## Built on Sofar V3.64
 
-Sofar has released a firmware V3.64 (seen in the ZCS Azzurro download, built in May 2025). The
-Community Edition stays based on V3.60, but two fixes of V3.64 are now in it as well:
+The firmware is built on Sofar's V3.64 (seen in the ZCS Azzurro download, built in May 2025), and
+the package carries its two DSP files. What that brings:
 
-- **External energy meter: readings above about 3.3 kW are right now.** With *Meter Control* on,
-  the controller passes the meter's power to the DSPs. Above 3,276.7 W, import or export, V3.60
+- **External energy meter: readings above about 3.3 kW are right.** With *Meter Control* on, the
+  controller passes the meter's power to the DSPs. Above 3,276.7 W, import or export, the old code
   sent a wrong value, often with the wrong sign: 3,500 W of import went out as about -3,050 W.
-  Only inverters with an external meter on RS485 are affected.
+- **External energy meter: self-use follows the meter.** With *Meter Control* on, the DSPs balance
+  the household's consumption by the meter's reading instead of their own current sensors (read
+  from the DSP firmware; not yet measured on an inverter). Without
+  a meter nothing changes.
 - **Settings menu: Down works on the *Anti Reflux* line.** That line is shown in place of *Meter
   Control* for two country settings (codes 2 and 27). Down did nothing there, so the line below it,
   *PCC Limit Scheme Config*, could only be reached with Up from the top.
 
-Sofar fixed this in its V3.64; found by comparing the two versions after
+**If you use an external meter (*Meter Control* on):** watch the first hour after the update. The
+battery should hold the grid near zero as before; if it charges or discharges against the house
+instead, switch *Meter Control* off and report it. (Sofar's own V3.64 switches *Meter Control* off
+at its first start; the Community Edition leaves your setting alone.)
+
+The update writes the two DSPs as well, also coming from an earlier Community Edition: there is no
+"Skip DSP update" question this time, and it takes several minutes. Keep all four files on the card. Found after
 [@AintBigAintClever](https://github.com/AintBigAintClever) pointed out V3.64 in
 [issue #2](https://github.com/Igor574993/me3000sp_community_edition/issues/2).
 

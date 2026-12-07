@@ -20,8 +20,19 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   deleted at every full release (docs/releasing.md).
 
 ### Changed
+- **Built on Sofar V3.64; the package ships the V3.64 DSP firmware.** The DSP link of V3.64 was
+  compared word by word with V3.60: no frame layout and no DSP RAM address changed; the master DSP
+  regulates self-use on the external meter's power when *Meter Control* is on, and clears a
+  status bit the controller does not use. The controller's version text `k_fwVersion` (0x59DE0) is
+  "V364" (`CONST_PATCHES` in `tools/gcc_gen.py`, checked by `flashcheck`), so DSPs on V3.64 are no
+  version mismatch (ID 94), Build Information shows V3.64 and the boot screen "based on Sofar
+  V3.64". Marker `DSP_V364` (`ME3K_CE_DSP_VERSION`): an update from a CE with DSPs on V3.60
+  updates the DSPs without asking. `reference/firmware_V364` (vendor files + generated `ARM.hex`);
+  `tools/release.py` checks the V3.64 DSP hashes. The emulator's DSPs report the image's version
+  and V3.64 gets no "other version" warning. Release test group `update`: DSPs on V3.60 /
+  mixed versions are updated without a question.
 - **"CE" in front of the version, and the Sofar version it is built from.** The numbers 1.1 .. 1.5
-  were taken for Sofar version numbers. The boot screen now shows "based on Sofar V3.60" under the
+  were taken for Sofar version numbers. The boot screen now shows "based on Sofar V3.64" under the
   edition name and the version as "CE 1.6  <build date>" (was "v1.5 <build date>"); *Build
   Information* shows "Version CE 1.6". The package's README.txt, the emulator's README.txt, the
   release title (docs/releasing.md), README.md and docs/flashing.md say that CE numbers are not
