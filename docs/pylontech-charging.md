@@ -27,6 +27,9 @@ is about the charge itself.
   cell reaches 3.450 V, 5 A at 3.520 V (measured). With all cells alike that is enough. With one
   cell ahead it is not: at 5 A that cell was seen to rise 69 mV a minute and to reach 3.556 V
   while the lowest cell was still at 3.411 V.
+- **The battery itself acts only at 3.650 V.** Below that it asks for less current and relies on the
+  inverter; at 3.650 V per cell, the top of the cell's specified range, a US5000 opens its charge
+  switch (read from its firmware, [details](#what-stands-behind-it-the-batterys-own-limits)).
 - **The Community Edition can stop a charge by the highest cell** (*Max cell voltage* of
   *Cell Volt protections*, since CE 1.1, on by default from CE 1.5). That is a hard stop: 0 A for at
   least 30 minutes.
@@ -48,13 +51,13 @@ is about the charge itself.
 | Smallest current | the battery's last step (5 A per module) | about 0.3 A | what the cells take at that voltage |
 | Time at the top | until the battery or the DSPs stop | until balanced, at most 2 hours | unlimited |
 | After the charge | charges again when allowed | rest until the SOC is 5 points down | keeps holding the voltage |
-| Hard limit per cell | none | Max cell voltage, 3.550 V (on by default from CE 1.5) | none in the system; the battery's BMS |
+| Hard limit per cell | none; only the battery's own switch (3.650 V on a US5000) | Max cell voltage, 3.550 V (on by default from CE 1.5) | none in the system; the battery's BMS |
 
 ## Who decides what
 
 | Part | In a charge |
 |---|---|
-| Battery (BMS) | says to which voltage and with how much current it may be charged, reports SOC, cell voltages and temperatures; balances its cells; disconnects itself as the last resort |
+| Battery (BMS) | says to which voltage and with how much current it may be charged, reports SOC, cell voltages and temperatures; balances its cells; opens its charge switch as the last resort (a US5000 at 3.650 V per cell) |
 | ARM controller (this firmware) | reads the battery's frames; decides whether to charge at all (work mode, time windows, commands from an RS485 controller) and with how much power; passes the battery's limits to the DSPs |
 | DSPs (Sofar's firmware, unchanged) | regulate current and voltage inside the limits they are given; decide on their own when the battery is "full" |
 
@@ -112,8 +115,11 @@ steeply with very little charge. Measured on a module with one weak cell, charge
   a SOC of 55 %;
 - from 3.520 V to that point took well under a minute.
 
-With several modules in parallel it is worse, because the battery's limit is the sum for all of
-them and one module's cell can be driven by the current the others no longer take. That is the
+With several modules in parallel it is worse, because the battery's limit is one value for all of
+them and one module's cell can be driven by the current the others still take. A US5000 master
+with firmware V2.3 computes it as the smallest limit of the modules that still accept charge,
+times their number: a module that asks for 0 A is left out, and the stack is charged on, that
+module included. (The older firmware V1.4 of 2023 added the modules' limits up.) That is the
 weakness described in
 [pylontech-battery-protections.md](pylontech-battery-protections-details.md#the-major-weakness-cell-drift-with-more-than-one-battery).
 
@@ -250,7 +256,8 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 
 ### A real charge: one night on a stack of 7 modules
 
-An ME3000SP with seven US2000C in parallel, one of them older, charged from the grid in Timing mode
+An ME3000SP with seven modules in parallel (one US5000 as master, one US3000, five US2000), one of
+them older, charged from the grid in Timing mode
 with 49 A during the night of 5 to 6 December 2026. The firmware was the source of CE 1.5, built with
 the [Soft charge log](#logging-a-charge-build-option); every setting of Soft charge at its default.
 
@@ -259,7 +266,7 @@ the [Soft charge log](#logging-a-charge-build-option); every setting of Soft cha
 | Time | | Highest / lowest cell |
 |---|---|---|
 | 23:19 | the log begins: SOC 53 %, 49 A; the battery allows 175 A | 3.346 / 3.328 V, 18 mV apart |
-| 03:03 .. 03:08 | SOC 89 .. 92 %: the battery lowers its limit to 140, 104 and 70 A (the last at a highest cell of 3.450 V). Nothing changes: 49 A are less than each of them | 3.450 / 3.401 V |
+| 03:03 .. 03:08 | SOC 89 .. 92 %: the battery lowers its limit to 140, 104 and 70 A (the last at a highest cell of 3.450 V). Nothing changes: 49 A are less than each of them. (The steps fit [the master's rule](#what-stands-behind-it-the-batterys-own-limits), the smallest module limit times 7, with each module limiting itself to 20 % of its own capacity above 89 % SOC as the modules pass that mark one after another: 140 = 7 × 20 A (US5000, 100 Ah), 104 ≈ 7 × 14.8 A (US3000, 74 Ah), 70 = 7 × 10 A (US2000, 50 Ah). The rule is read from the US5000's firmware; that the US3000 and US2000 follow it too is inferred from these numbers.) | 3.450 / 3.401 V |
 | 03:14 | SOC 97 %: the highest cell is at *Reduce current at*. Soft charge 20 A (the battery's own limit goes to 35 A in the same second) | 3.522 / 3.434 V, 88 mV apart |
 | 03:24 | the cell is back at 3.520 V: 10 A | 3.520 / 3.460 V, 60 mV apart |
 | 03:31 | and again: 5 A | 3.521 / 3.480 V, 41 mV apart |
@@ -346,6 +353,32 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
 - Discharging, EPS.
 - With Soft charge off, the firmware sends the DSPs exactly what it sent before.
 - Without cell voltages for 30 seconds it stands aside until they are back. A rest goes on.
+
+### What stands behind it: the battery's own limits
+
+Soft charge and *Max cell voltage* work inside the limits the battery sets itself. Read from
+Pylontech's firmware for the US5000 (V2.3; not measured; a US2000C, measured, steps at
+[slightly different voltages](#a-charge-with-sofars-firmware)), every module does this on its own:
+
+| Highest cell of the module | The module |
+|---|---|
+| 3.450 / 3.480 / 3.500 V | asks for at most 20 / 10 / 5 % of its capacity, 20 / 10 / 5 A on a US5000 (and at most 20 % above 89 % SOC) |
+| 3.520 V | *Soft charge begins to lower the current* |
+| 3.550 V | asks for 0 A, until the cell is back at 3.450 V; *Max cell voltage stops the charge* |
+| 3.650 V | **opens its charge switch**, within one check (every 2 s) |
+| 4.200 V | marks the switch as failed: 0 A for the whole stack |
+
+Everything up to 3.550 V is a request: the inverter has to follow it, and Sofar's firmware follows
+only the stack's one limit, never a single cell. The first thing the battery does by itself is the
+switch at 3.650 V, which is the top of the range a lithium iron phosphate cell is specified for. It
+is the last resort, not the end of a charge. And it does not last: the switch closes again when the
+cell is down to 3.380 V or as soon as the module discharges with more than 1 A, so an inverter that
+ignores the limits can bring the cell back to 3.650 V again and again.
+
+That is why Soft charge aims at 3.520 V and *Max cell voltage* stops at 3.550 V: both act on the
+battery's own request levels, 100 mV and more below the point where the battery has to step in.
+More on the switch and on stacks:
+[pylontech-battery-protections-details.md](pylontech-battery-protections-details.md#the-batterys-own-protection).
 
 ### Why these numbers
 
@@ -546,6 +579,7 @@ is that a battery which sits unused is recharged a few points later than it coul
 | Soft charge on a stack | two nights on a second inverter with 7 modules, the second with the rules of CE 1.5 (log in this repository) |
 | The balancer's current | a teardown reported in a forum |
 | What the DSPs do at 100 % | the DSP firmware V3.60, disassembled and read; not tested |
+| The battery's own limits and its charge switch | Pylontech's firmware for the US5000 (V2.3), disassembled and read; not measured |
 | Victron's method | Victron's published source |
 
 ## Where it is in the source

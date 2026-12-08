@@ -7,6 +7,10 @@ option, not in the released firmware). The receive code itself is described in
 [firmware/docs/pylontech.md](../firmware/docs/pylontech.md), what the firmware does with the
 values in [pylontech-battery-protections-details.md](pylontech-battery-protections-details.md).
 
+The battery's side, read from Pylontech's own firmware (US5000, V2.3): which frames it sends and
+why, every bit, how it calculates its limits, its protections:
+[batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md).
+
 ## In short
 
 - The inverter sends `0x305` and `0x71F` (8 zero bytes each, 11-bit IDs) once a second; the
@@ -53,9 +57,10 @@ what the battery shows (7 modules, cell voltages in the range of the stack volta
 
 Not used yet, possibly interesting: **0x372** (a module that goes offline or blocks charging
 would be visible at once), 0x376 / 0x377 (where the warmest and coldest cell is), 0x35A (the
-battery's alarms in one frame). 474 Ah for 7 modules does not fit 7 × US5000 (700 Ah); if it is
-the sum of nominal capacities it would be a mixed stack (for example 4 × US2000 + 1 × US3000 +
-2 × US5000), which the firmware's own capacity from 0x359 (module count × one size) cannot know.
+battery's alarms in one frame). The stack is mixed: one US5000 (master), one US3000 and five
+US2000, 424 Ah by their nominal capacities. The battery reports 474 Ah; the master adds up the
+capacities the modules report, and where the extra 50 Ah come from is not known. Either way the
+firmware's own capacity from 0x359 (module count × one size) cannot know a mixed stack.
 
 ## 0x307
 

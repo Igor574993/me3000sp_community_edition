@@ -45,7 +45,12 @@ until the cell is 0.100 V back inside the limit, so the inverter does not switch
 edge.
 
 The battery's own protection (its BMS) is still there as the last line of defence. The aim is
-that it never has to act.
+that it never has to act, because it acts late. Up to 3.55 V per cell the battery only *asks* for
+less current; the inverter has to follow, and Sofar's firmware follows only one value for the whole
+stack. The battery switches charging off by itself only when a cell reaches **3.65 V** (a US5000,
+read from its firmware), the very top of what such a cell is made for, and switches it back on as
+soon as a little current is taken out. Soft charge and *Max cell voltage* keep the cells 100 mV and
+more below that point. [More](pylontech-battery-protections-details.md#the-batterys-own-protection).
 
 ## What you see on the inverter
 
@@ -64,7 +69,8 @@ The home screen shows the highest cell while charging ("H") and the lowest while
 
 ## A real night on 7 modules
 
-A stack of seven US2000C, one of them older, charged from the grid with 49 A. When the highest
+A stack of seven modules (one US5000, one US3000 and five US2000), one of them older, charged from
+the grid with 49 A. When the highest
 cell reached 3.520 V, Soft charge lowered the current three times. The cell never went higher than
 3.522 V, the difference between the highest and the lowest cell shrank from 88 mV to 38 mV in 24
 minutes, and the charge ended at 100 % without any alarm.

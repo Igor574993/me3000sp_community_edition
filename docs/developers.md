@@ -122,6 +122,7 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [wifi-interface.md](wifi-interface.md) | How the controller talks to the Wi-Fi module on UART0: Modbus functions, the icon, the factory test, the serial update path |
 | [wifi-module.md](wifi-module.md) | The Wi-Fi module itself: what it is, its firmware, its AT commands, the inverter poll, and that a logger can reflash the inverter |
 | [pylontech-can.md](pylontech-can.md) | What Pylontech batteries send on CAN, the frame 0x307, the CAN Monitor (build option) |
+| [batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md) | The Pylontech CAN protocol as the battery's own firmware implements it (US5000, V2.3): every frame and bit, how the limits are calculated, the protections, what an inverter should do |
 | [pylontech-charging.md](pylontech-charging.md) | How a Pylontech battery is charged, Soft charge and its rules, what was measured, the Soft charge log (build option) |
 | [pylontech-battery-protections-details.md](pylontech-battery-protections-details.md) | How charging and discharging of a Pylontech battery end, the weak spot with several modules, every rule of the cell limits |
 | [firmware/docs/](../firmware/docs/) | What was learned about the device: architecture, menus, settings, EEPROM map, battery types, protocols |

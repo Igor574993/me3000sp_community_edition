@@ -35,7 +35,10 @@ behaves exactly the same.** Release CE 1.1 changes three things, each marked "Co
   Community Edition has a protection against it since CE 1.1, on by default from CE 1.5.
 
 The battery's own BMS remains the last line of defence. It disconnects by itself when a cell
-leaves its safe range, whatever the inverter does.
+leaves its safe range, whatever the inverter does: a US5000 opens its charge switch when a cell
+reaches **3.650 V**, the upper end of what a lithium iron phosphate cell is specified for. Below
+that it only *asks* the inverter for less current. See
+[The battery's own protection](#the-batterys-own-protection).
 
 ## Who does what
 
@@ -206,6 +209,57 @@ They **do not stop or reduce charging or discharging** in the ARM firmware, and 
 sent to the DSPs. Over- and under-temperature are recorded for both the "error" and the
 "warning" flag of the battery; the over-voltage flag is not recorded for type PYLON.
 
+## The battery's own protection
+
+What the battery does by itself at the top of a charge, read from Pylontech's firmware for the
+US5000 (V2.3, 2025; details for developers in
+[batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md)). Other models and
+older firmware were not read; a US2000C measured on an inverter lowered its limit at similar
+voltages but in different steps ([pylontech-charging.md](pylontech-charging.md#a-charge-with-sofars-firmware)).
+
+| Highest cell | What the battery does | Who has to act |
+|---|---|---|
+| 3.450 V | charge limit at most 20 % of the module's capacity (20 A on a 100 Ah US5000) | the inverter, by following the limit |
+| 3.480 V | at most 10 % (10 A) | the inverter |
+| 3.500 V | at most 5 % (5 A) | the inverter |
+| 3.550 V | 0 A for this module, until the cell is back at 3.450 V | the inverter |
+| 3.600 V | a high-voltage *alarm* inside the module (not sent on CAN by this firmware) | nobody |
+| **3.650 V** | **the module opens its charge switch** and reports over-voltage protection (frame 0x359) | **the battery, by itself** |
+| 4.200 V | a latched hardware fault ("charge switch failed"): 0 A for the whole stack | the inverter, by following the 0 A |
+
+Above 89 % SOC the limit is also at most 20 % of the capacity, whatever the cells say.
+
+So up to 3.650 V the battery only asks. Whether the cell stays below 3.55 V depends on the
+inverter obeying the limit, and doing so quickly. The 3.650 V switch is the first thing the battery
+does without the inverter, and 3.650 V is already the top of a lithium iron phosphate cell's
+specified range: a cell that gets there has no margin left, and a cell that is held near it wears
+faster.
+
+**How the switch works:**
+
+- The module checks its cells **every 2 seconds**. Each check reads them three times and uses
+  the mean of the last four readings (so a single spike does not trip it). There is no
+  further delay: the switch opens in the first check at or above 3.650 V. At a few amperes a
+  cell gains about 70 mV a minute near the top, so 2 seconds hardly matter; at the full current of
+  a module they can.
+- The same check opens the switch for a module voltage of 54.0 V, for over- and under-temperature
+  and for charge over-current.
+- **It closes again** when the cell is down to 3.380 V, **or at once when the module discharges
+  with more than 1 A**. An open charge switch still lets current out of the module (the firmware
+  counts on that), so any load taken from the battery re-enables charging. An inverter that
+  keeps charging against a 0 A limit can therefore drive a cell to 3.650 V, see it cut off,
+  discharge a little and push it there again, over and over.
+- The 4.200 V fault exists for a switch that failed to open: if charge current still flows while
+  the switch is meant to be open, or a cell reaches 4.200 V, the module marks itself as faulty.
+
+**With several modules** each module does all this for itself. The master adds the modules up for
+the inverter: the stack's charge limit is the **smallest limit of the modules that still accept
+charge, times their number**. A module at 0 A is left out, and the others go on; the inverter
+then charges the whole stack, the full module included, because they are all on the same busbars.
+That module's leading cell keeps rising until its own switch opens at 3.650 V. This is the gap
+that *Max cell voltage* closes at 3.550 V
+([below](#what-the-community-edition-does-about-it)).
+
 ## When the battery stops talking
 
 - Frames from the battery reset a counter. If nothing valid arrives, the firmware first
@@ -268,7 +322,10 @@ the same stack voltage looks like this:
 | Drifted module | 3.53 V | **3.78 V** | 53.2 V |
 
 Both modules show 53.2 V. Both look healthy to the inverter, which sees only the stack. In the
-second one a cell is far above the 3.65 V that such a cell should not exceed.
+second one a cell is far above the 3.65 V that such a cell should not exceed. (An example of what
+the stack voltage hides. A US5000 with firmware V2.3 opens its charge switch at 3.650 V, so its
+cell would be cut off there rather than reach 3.78 V; see
+[The battery's own protection](#the-batterys-own-protection).)
 
 ### Why one module is protected and several are not
 
@@ -283,14 +340,18 @@ the whole group**. Take two modules, A balanced and B drifted:
 
 1. Both charge. B's leading cell reaches its limit. B on its own would now say "100 %, stop".
 2. A is at 70 %. The master reports a value for the group, for example **85 %**, and a charge
-   current limit above zero, because A can still take current.
+   current limit above zero, because A can still take current. (In the US5000 firmware V2.3 the
+   group limit is A's limit times the number of modules that still accept charge; B's 0 A is
+   simply left out.)
 3. The inverter sees nothing wrong: stack voltage normal, SOC 85 %, current allowed. It keeps
    the common voltage up and keeps charging. B is on the same busbars, so its leading cell is
    held at high voltage, or pushed higher, for as long as A needs to finish. That can be an
    hour or more.
 4. In the end B's own protection opens its switch, or reports an over-voltage alarm. The
    inverter logs nothing for type PYLON (see [Alarms](#alarms-from-the-battery)) and changes
-   nothing.
+   nothing. On a US5000 (V2.3) the switch opens at 3.650 V, and closes again as soon as B
+   discharges a little, so the cycle can repeat on the next charge
+   ([details](#the-batterys-own-protection)).
 
 The cell has then spent a long time above its limit. Repeated over several such charges, this
 ages the cell or damages it, and the damaged cell drifts further, which makes the next time
@@ -421,6 +482,10 @@ Any such change will be optional at first and documented here, with what was tes
   not from a measurement.
 - The DSP firmware is a black box here. It may add protections of its own, for example on the
   voltage it measures itself.
+- [The battery's own protection](#the-batterys-own-protection) is read from Pylontech's firmware
+  for the US5000 (V2.3), disassembled; not measured. Each module runs its own firmware, so in a
+  mixed stack the other models may differ. Whether the cell-measuring chip has a hardware
+  cut-off of its own cannot be seen in the firmware.
 - The RS485 path to a Pylontech battery (used only when no CAN frames arrive) follows the same
   rules, with the SOC taken as the lowest of up to four modules and the current limits as
   their sum.
