@@ -1,6 +1,7 @@
 # The Wi-Fi module itself — a developer's guide
 
-The ME3000SP has a Wi-Fi module inside the case (only its antenna is outside). It is a separate
+The ME3000SP has a Wi-Fi module: inside the case on older units (only a pull-out antenna is
+outside), a plug-in stick on a 9-pin D-sub port on newer ones ([two revisions](hardware.md#two-revisions-of-the-inverter)). Either way it is a separate
 device with its own processor and firmware: the Community Edition does not run on it and does not
 change it. This page gathers what is known about the module and its firmware, for developers who
 want to understand it, add to the [Wi-Fi Module screen](#what-the-community-edition-could-add), or

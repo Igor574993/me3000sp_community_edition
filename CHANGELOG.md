@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Described in [docs/upcoming.md](docs/upcoming.md).
+
+### Changed
+- **Build Information: the inverter's revision and the screen setup, values right-aligned.**
+  New lines *Board* ("old, Wi-Fi inside" / "new, Wi-Fi stick") and *Screen setup* ("v1" / "v2");
+  a DSP that does not run the package's version turns the label *DSP versions* into *DSP
+  DIFFERS!* (was the bottom line "DSP version differs!"). Labels left, values right (`CE_Row`).
+  The revision is `g_keyPinsAlt` (P0.19 / P0.20 at
+  start-up: 0 = keys on P0.23..26; 1 = keys on P1.18..21 and the ADC logic interface); the screen
+  setup is `g_lcdPanelType` (P0.6), which was shown alone as "HW sub-revision v1 (old) / v2
+  (new)". Tried on one inverter of each revision: older (Wi-Fi module inside, pull-out antenna)
+  = old board, newer (Wi-Fi stick port, other screen) = new board; both screen v1, so P0.6 is
+  not the revision. Docs: hardware.md "Two revisions of the inverter";
+  "built-in Wi-Fi module" corrected everywhere (newer units take a stick).
+
 ## CE 1.6 (2026-12-07)
 
 Described in [docs/whats-new-1.6.md](docs/whats-new-1.6.md).
@@ -20,7 +37,7 @@ Described in [docs/whats-new-1.6.md](docs/whats-new-1.6.md).
   two charge windows, window 3, the registers).
 - `firmware/tools/releasetest.py`: a memory limit for the whole run (6 GB, job object on Windows),
   as the release script already sets.
-- **Community Extras -> Wi-Fi Module**: what the built-in Wi-Fi module on UART0 says, read with its
+- **Community Extras -> Wi-Fi Module**: what the Wi-Fi module on UART0 (built in, or the stick of newer units) says, read with its
   AT commands (about 4 s, when the screen opens; OK reads again): router connection, IP, mode, own
   access point, module ID, firmware, and when the module last polled the inverter. Down shows the
   passwords (own access point, router, set-up page) after the installer password; nothing is

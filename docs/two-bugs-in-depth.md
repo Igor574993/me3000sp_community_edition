@@ -21,10 +21,12 @@ comparison of screens, registers or frames.
 text can only be read from a steep angle, sits about a third of the screen to the right, and
 its right part is cut off. The inverter itself works.
 
-**The two screens.** The ME3000SP was built with two revisions of the LCD panel, called v1 (old)
-and v2 (new) in this project. Sofar's menus show *Hardware Version V1.00* for both. The firmware
-tells them apart at start-up by one pin, P0.6, which is also the panel's read line: on the v2
-board it reads low, on the v1 board high. The result decides how the panel is set up
+**The two screen setups.** Sofar's firmware knows two ways to set up the LCD panel, called v1
+and v2 in this project. Sofar's menus show *Hardware Version V1.00* whatever the panel. The
+firmware chooses at start-up by one pin, P0.6, which is also the panel's read line: low means
+v2, high v1. (Both revisions of the inverter seen so far use v1, although their screens look
+different: [hardware.md](hardware.md#two-revisions-of-the-inverter). Which panel needs v2 is not
+known.) The result decides how the panel is set up
 (`LCD_InitController`, `firmware/src/app/lcd_init.c`):
 
 | | v1 (old) | v2 (new) |
@@ -52,8 +54,26 @@ LPC_GPIO0->FIODIR |= 0x40;         /* output again, for the panel */
 On the v1 board nothing drives that line high. Only the weak pull-up inside the controller
 raises it, against everything that hangs on the line, and that takes longer than 3
 microseconds. The pin is read while it is still low, and a v1 panel is taken for a v2 panel.
-On the v2 board the line is low anyway, so the fault cannot show there. Whether a v1 inverter
-shows it probably depends on how fast its line rises; not every v1 inverter was hit.
+A panel that needs v2 holds the line low anyway, so the fault cannot show there. Whether a v1
+inverter shows it depends on how fast its line rises. **So far it was seen only on the older
+board:** of two inverters with Sofar's 3.x, the older revision (Wi-Fi module inside) got the dark
+picture, the newer one (Wi-Fi stick port) never, although both use v1. Why is not proven. The
+likely reasons, in the order they seem likely:
+
+1. **The line has a stronger pull-up on the newer board**, a resistor on the board or in the
+   newer panel. A few microseconds are enough for a resistor of some kilo-ohms, never for the
+   controller's own pull-up (a weak current, tens of kilo-ohms, against tens of picofarads of cable and panel).
+2. **The line starts low on the older board.** The pull-up has been on since the reset, long
+   before the read, so the line should already be high. That it is not points to something that
+   pulls it down first: the boot loader leaving P0.6 driven low, or the panel (or its reset,
+   P1.1, still low at that moment) loading the line until it is powered and out of reset. A
+   different panel on the newer board would load the line differently.
+3. **Supply and timing:** the newer board may power the screen earlier or more strongly, so the
+   panel is already up when the pin is read.
+
+A test build that reads P0.6 again and again after switching it to input, and shows how long it
+took to read high, would tell them apart. The 50 ms wait of the Community Edition covers all
+three cases.
 
 **The fix** is a pause before the read (`firmware/src/nxp/gpio_init.c`):
 
@@ -68,8 +88,8 @@ else
 
 The first fixed build waited 10 ms, which was enough on the inverter it was found on; 50 ms
 leaves room for other boards and costs nothing at start-up. *Community Extras → Build
-Information* shows the result as "HW sub-revision v1 (old)" or "v2 (new)", and Modbus register
-0x1264 holds it (0 or 1).
+Information* shows the result on its line *Screen setup*, "v1" or "v2" (up to CE 1.6 "HW
+sub-revision v1 (old)" or "v2 (new)"), and Modbus register 0x1264 holds it (0 or 1).
 
 **Why it was hard to find.** The first Community Edition build reproduced Sofar's image
 faithfully, so it had the fault too. Every check passed: the screens in the emulator, the

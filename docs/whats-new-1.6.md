@@ -13,7 +13,7 @@ Build Information, and for the first minute on the home screen.
 |---|---|
 | [Built on Sofar V3.64](#built-on-sofar-v364) | Sofar's V3.64 and its DSP firmware; an external meter's readings above 3.3 kW are right |
 | [Timing Mode: three windows](#timing-mode-three-windows-each-charge-or-discharge) | three windows, each OFF, Charge or Discharge; your settings carry over |
-| [Wi-Fi Module](#community-extras--wi-fi-module) | what the built-in Wi-Fi module knows: router, IP, mode, firmware; frees it from its command mode |
+| [Wi-Fi Module](#community-extras--wi-fi-module) | what the Wi-Fi module knows: router, IP, mode, firmware; frees it from its command mode |
 | [CAN 0x305 Values](#can-0x305-values-the-batterys-values-on-the-can-bus) | the battery's voltage, current, temperature and SOC on the CAN bus, for loggers and displays |
 | ["CE" in front of the version](#ce-in-front-of-the-version) | CE numbers are not Sofar numbers; the version on the home screen after an update |
 | [No arrows when idle](#home-screen-no-arrows-when-the-battery-is-idle) | the battery line on the home screen shows when nothing flows |
@@ -81,7 +81,7 @@ you go back, set window 1 to Charge and window 2 to Discharge, or choose another
 
 ## Community Extras → Wi-Fi Module
 
-A new screen that asks the inverter's built-in Wi-Fi module about itself. The reading takes about
+A new screen that asks the inverter's Wi-Fi module (built in, or the plug-in stick of newer units) about itself. The reading takes about
 4 seconds and starts when the screen opens; OK reads again.
 
 ![Community Extras with the new line Wi-Fi Module](img/upcoming/wifi_extras.png)

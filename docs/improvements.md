@@ -83,7 +83,7 @@ CE 1.5).
   [details](rs485-modbus.md#community-edition-registers).
 - **Passive-mode commands say why they are refused** (a cell protection, Pause). CE 1.4,
   [details](whats-new-1.4.md#rs485-cell-protections-and-pause-in-the-reply-to-passive-mode-commands).
-- **Wi-Fi Module**: router, IP, mode, module ID and firmware of the built-in Wi-Fi module, and a
+- **Wi-Fi Module**: router, IP, mode, module ID and firmware of the Wi-Fi module, and a
   module stuck in its command mode is set free. CE 1.6,
   [details](whats-new-1.6.md#community-extras--wi-fi-module).
 - **No arrows when nothing flows**: the battery line on the home screen is drawn plain in

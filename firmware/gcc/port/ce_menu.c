@@ -4689,7 +4689,6 @@ static void CE_BuildInfo(void)
 {
 	char line[PYL_COLS + 2];
 	char date[12];
-	char *p;
 
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
@@ -4698,20 +4697,26 @@ static void CE_BuildInfo(void)
 	LCD_Clear();
 	LCD_DrawText(0, 0, "Build Information", 0);
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
-	CE_Line(2, line, CE_Str(CE_Str(line, "Version      CE "), ME3K_CE_VERSION));
+	/* label on the left, value right-aligned (CE_Row, 26 columns) */
+	*CE_Str(CE_Str(line, "CE "), ME3K_CE_VERSION) = 0;
+	CE_Row(2, "Version", line, "");
 	CE_BuildDate(date);
-	CE_Line(3, line, CE_Str(CE_Str(line, "Built on     "), date));
-	CE_Line(4, line, CE_VerText(CE_Str(line, "Based on     Sofar "), k_fwVersion));
-	p = CE_VerText(CE_Str(line, "DSP versions "), g_versionDigits);
-	CE_Line(5, line, CE_VerText(CE_Str(p, "  "), g_versionDigits + 4));
+	CE_Row(3, "Built on", date, "");
+	*CE_VerText(CE_Str(line, "Sofar "), k_fwVersion) = 0;
+	CE_Row(4, "Based on", line, "");
+	*CE_VerText(CE_Str(CE_VerText(line, g_versionDigits), "  "), g_versionDigits + 4) = 0;
+	CE_Row(5, g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
+			&& (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4))
+			? "DSP DIFFERS!" : "DSP versions", line, "");
 	/* the heap area never handed to malloc (the least that was free since the start) of its size, bytes */
-	p = CE_Dec(CE_Str(line, "Free heap    "), (int32_t)Heap_NeverUsed(), 0);
-	CE_Line(6, line, CE_Dec(CE_Str(p, " of "), (int32_t)(__heap_end - __heap_start), 0));
-	CE_Line(7, line, CE_Str(CE_Str(line, "HW sub-revision "),   /* 24 characters, longer than the column */
-							g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1 (old)" : "v2 (new)"));   /* the screen */
-	if (g_versionDigits[0] >= 0x21 && g_versionDigits[0] <= 0x7E
-		&& (MemCmp4(k_fwVersion, g_versionDigits) || MemCmp4(k_fwVersion, g_versionDigits + 4)))
-		LCD_DrawText(0, 8, "DSP version differs!", 0);
+	*CE_Dec(CE_Str(CE_Dec(line, (int32_t)Heap_NeverUsed(), 0), " of "), (int32_t)(__heap_end - __heap_start), 0) = 0;
+	CE_Row(6, "Free heap", line, "");
+	/* the two hardware inputs read at start-up: the board (P0.19 / P0.20, g_keyPinsAlt: 0 = the
+	 * older revision with the Wi-Fi module inside, keys on P0; 1 = the newer one with the Wi-Fi
+	 * stick port, keys on P1, the ADC logic interface) and the screen setup (P0.6,
+	 * g_lcdPanelType); docs/hardware.md, "Two revisions of the inverter" */
+	CE_Row(7, "Board", g_keyPinsAlt == 0 ? "old, Wi-Fi inside" : "new, Wi-Fi stick", "");
+	CE_Row(8, "Screen setup", g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1" : "v2", "");
 }
 
 /* ---- Software Update from one Community Edition to another: the DSP update can be left out ----
@@ -5240,7 +5245,7 @@ static int CE_Can_Writing(void)
 #endif /* CE_CAN_MONITOR */
 
 /* ---- Wi-Fi Module (Community Extras) ----
- * What the built-in Wi-Fi module says about itself: its connection, router, IP address, mode, own
+ * What the Wi-Fi module (built in, or the plug-in stick of newer units) says about itself: its connection, router, IP address, mode, own
  * access point, versions; its passwords behind the installer password. See docs/wifi-interface.md.
  *
  * The module is a Hi-Flying style serial-to-Wi-Fi module on UART0 that takes AT commands in its

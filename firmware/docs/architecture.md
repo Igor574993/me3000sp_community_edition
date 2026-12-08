@@ -23,8 +23,8 @@ does. Names marked *likely* are not confirmed.
 `Reset_Handler` -> Arm C library `__main`/`__scatterload` -> `main`:
 1. reads and clears the reset source (`RSID`, `0x400FC180`), hardware set-up, reads configuration
    straps from GPIO port 0 (`0x2009C014` bits 19, 20, 21 -> `g_keyPinsAlt` `0x2007C06B`,
-   `g_rtcType` `0x2007C187`) and the LCD panel variant from P0.6 (`g_lcdPanelType`: 0 old
-   screen v1, 1 new screen v2);
+   `g_rtcType` `0x2007C187`; `g_keyPinsAlt` 0 = the older board, 1 = the newer one) and the
+   screen setup from P0.6 (`g_lcdPanelType`: 0 = v1, 1 = v2; both revisions use v1);
 2. `OSInit`, then 9 tasks with `OSTaskCreate`;
 3. 5 mutexes with priority-inheritance priorities 0..4 (`g_mtx0`, `g_mtx1`, `g_mtxInternalLink`, `g_mtx3`, `g_mtx4`);
 4. `OSStart` (SysTick from the core clock, PendSV lowest priority).
@@ -37,7 +37,7 @@ does. Names marked *likely* are not confirmed.
 | 7 | `Task07_Rs485` | **RS485 on UART3** (baud/format from saved settings): the Modbus slave (`Rs485_RxFrame`) runs while Meter Control is off (`g_meterCtrl == 0xAA`); also the logic interface inputs |
 | 8 | `Task08_Supervisor` | 150-tick loop: redraws the home screen or the open live screen, `EnergyLog_Tick` (energy CSV files on the SD card), the "clear" jobs; wakes Task11 |
 | 9 | `Task09_Calendar` | software clock and date roll-over; once a second `Task09_PeriodicJobs` (the exchange with the DSPs `ILink_Exchange`, battery polling and supervision), once a minute `Task09_MinuteJobs` (the energy manager `EnergyMode_Run`) |
-| 10 | `Task10_Uart0` | UART0 (9600 8N1): the Modbus port of the built-in Wi-Fi module ([wifi-interface.md](../../docs/wifi-interface.md)) |
+| 10 | `Task10_Uart0` | UART0 (9600 8N1): the Modbus port of the Wi-Fi module (built in, or the stick) ([wifi-interface.md](../../docs/wifi-interface.md)) |
 | 11 | `Task11_Indicators` | **the three LEDs** (P0.8, P0.22, P0.9 = fault) from the inverter state (see front_panel.md) |
 | 12 | `Task12_Poll` | 5-tick loop; `BatCan_PollStep` every 21st pass while the battery type is 0 |
 | 13 | `Task_Prio13` | every 100 ticks: polls the external energy meter (`Meter_PollStep`) and, with Meter Control on (`g_meterCtrl == 0x55`), its reply timeout |
@@ -47,7 +47,7 @@ Each task increments its own counter in `g_taskAlive` (`0x10001668`..`0x10001674
 ## Serial ports
 | UART | Use | Evidence |
 |---|---|---|
-| UART0 | the built-in Wi-Fi module: Modbus, 9600 8N1 | `Task10_Uart0`, the Wi-Fi logo `k_iconWifi`, the `AT+` factory test |
+| UART0 | the Wi-Fi module (built in, or the stick): Modbus, 9600 8N1 | `Task10_Uart0`, the Wi-Fi logo `k_iconWifi`, the `AT+` factory test |
 | UART1 | internal link to the DSPs, 9600 8N1, `55 AA` frames; what the DSPs do with each command and value: [dsp.md](dsp.md) | `InternalLink_SendFrame`, `ILink_Exchange` |
 | UART2 | battery RS485: 115200 for battery type 1 (Pylontech), otherwise 9600; drives P2.4 | `Uart2_Setup`, set up by Task06, used by Task09 |
 | UART3 | **RS485 Modbus slave**, or the external meter; settings from EEPROM, drives P2.13 | `Task07_Rs485` -> `Rs485_RxFrame` -> `Rs485_HandleFrame` -> `Modbus_SlaveDispatch` |

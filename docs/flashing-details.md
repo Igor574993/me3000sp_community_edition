@@ -101,8 +101,10 @@ revisions of the screen, v1 and v2. On the v1 screen the vendor's 3.x firmware c
 almost black picture ([below](#the-dark-shifted-picture-on-the-v1-screen)). The menu does not
 tell them apart: both are *Hardware Version V1.00* for Sofar, and the line is only a stored text
 (EEPROM 0x16, default `V100`). So go straight to the Community Edition, which is right for either
-screen. It shows which one it found under *Community Extras → Build Information*: "HW
-sub-revision v1 (old)" or "v2 (new)".
+screen. It shows which one it found under *Community Extras → Build Information*, line *Screen
+setup*: "v1" or "v2" (up to CE 1.6 "HW sub-revision v1 (old)" or "v2 (new)"). The
+screen setup is not the same thing as the inverter's revision: two inverters of different
+revisions both use v1 ([hardware.md](hardware.md#two-revisions-of-the-inverter)).
 
 ## The package
 

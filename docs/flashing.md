@@ -90,7 +90,8 @@ from 2.90 and from 3.40 have been done on a real inverter.
 > the inverter's screen, v1 and v2. On the v1 screen Sofar's 3.x can leave you with an almost
 > black picture. Sofar's menus cannot tell you which one you have: both show *Hardware Version
 > V1.00*. The Community Edition works with both, and once it is installed, *Community Extras →
-> Build Information* shows it: **HW sub-revision v1 (old)** or **v2 (new)**.
+> Build Information* shows it on the line *Screen setup*: **v1** or **v2** (up to CE 1.6:
+> "HW sub-revision v1 (old)" or "v2 (new)").
 
 **1.** Press **Back** for the main menu and choose **4. Software Update**.
 
@@ -117,7 +118,8 @@ line for each DSP, then "Updating ARM...".
 shows **ME3000SP Community Edition**.
 
 **6.** Now check the two DSPs: *Community Extras → Build Information* must show **V3.64** for
-DSP1 and DSP2, without "DSP version differs!".
+DSP1 and DSP2, and the line must say *DSP versions*, not *DSP DIFFERS!* (up to CE 1.6:
+without "DSP version differs!" at the bottom).
 
 ![Build Information](img/upcoming/build_info_ce.png)
 
@@ -226,7 +228,7 @@ Keep in mind:
 | The screen stays dead after the update | [5 minutes without power](#if-the-screen-is-dead-after-the-update) |
 | "Update DSP1 Fail!" or "Update DSP2 Fail!" | [run the same update again](#if-a-dsp-update-fails) |
 | "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
-| "DSP version differs!" in Build Information | [run the same update again](#if-a-dsp-update-fails) |
+| "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in Build Information | [run the same update again](#if-a-dsp-update-fails) |
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
 | After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |

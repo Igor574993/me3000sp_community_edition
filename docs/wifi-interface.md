@@ -1,6 +1,7 @@
 # The link between the controller and the Wi-Fi module
 
-What the controller's firmware shows about the Wi-Fi module inside the inverter (only its antenna is outside the case):
+What the controller's firmware shows about the Wi-Fi module (built in on older units, a plug-in stick on newer ones,
+see [two revisions](hardware.md#two-revisions-of-the-inverter)):
 how it is connected, what it can ask the inverter, and what the controller does on that link. The
 module itself has its own processor and firmware, which this project does not run; everything
 here is seen from the controller's side. For the module's own side — what it is, its firmware, its

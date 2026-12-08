@@ -717,17 +717,17 @@ def display(image):
     run(m, 20)
     A = m.syms.addr
     size = 0x20084000 - A("__heap_start")
-    r = _build_info(m)
+    r = {k: " ".join(v.split()) for k, v in _build_info(m).items()}   # values are right-aligned
     first = r.get(6, "")
     m.mem.write32(A("heap_top"), A("__heap_start") + 1000)       # as if malloc had taken 1000 bytes
-    r2 = _build_info(m)
+    r2 = {k: " ".join(v.split()) for k, v in _build_info(m).items()}
     m.mem.write32(A("heap_top"), 0x20084000)                     # all of it
-    r3 = _build_info(m)
+    r3 = {k: " ".join(v.split()) for k, v in _build_info(m).items()}
     check("Build Information: \"Free heap\" is the heap never handed to malloc, of its size; the other lines are there",
-          first == "Free heap    %d of %d" % (size, size) and r2.get(6) == "Free heap    %d of %d" % (size - 1000, size)
-          and r3.get(6) == "Free heap    0 of %d" % size and r.get(0) == "Build Information" and r.get(2, "").startswith("Version")
-          and r.get(5, "").startswith("DSP versions V3.64  V3.64") and r.get(4, "").startswith("Based on     Sofar V3.64") and r.get(7, "").startswith("HW sub-revision v")
-          and 8 not in r, (r, r2.get(6), r3.get(6)))
+          first == "Free heap %d of %d" % (size, size) and r2.get(6) == "Free heap %d of %d" % (size - 1000, size)
+          and r3.get(6) == "Free heap 0 of %d" % size and r.get(0) == "Build Information" and r.get(2, "").startswith("Version CE ")
+          and r.get(5) == "DSP versions V3.64 V3.64" and r.get(4) == "Based on Sofar V3.64"
+          and r.get(7) == "Board old, Wi-Fi inside" and r.get(8, "").startswith("Screen setup v"), (r, r2.get(6), r3.get(6)))
 
 
 def _build_info(m):

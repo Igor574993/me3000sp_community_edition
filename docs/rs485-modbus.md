@@ -284,7 +284,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1250..0x1257 | energy calibration factors, 50..150 % | saved |
 | 0x1261 | forced charge: 0x55 on, 0xAA off | saved |
 | 0x1262, 0x1263 | forced charge start / end time, `hh << 8 \| mm` | |
-| 0x1264 | front panel: 0 = HW sub-revision v1 (old), 1 = v2 (new); read only | |
+| 0x1264 | screen setup (P0.6): 0 = v1, 1 = v2; read only. Not the inverter's revision ([hardware.md](hardware.md#two-revisions-of-the-inverter)) | |
 | 0x1270, 0x1271 | **[CE]** uptime: seconds since the start, 32 bits, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1272 | **[CE]** RS485 bus guard count, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1273..0x128F | **[CE]** (from CE 1.5) the rest of the Community Edition's block: version, free heap, cell voltages, protection state, Timing Mode, see [below](#community-edition-registers); read only except 0x1282..0x1287 | exception 2 |
@@ -555,7 +555,7 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Function 0x38 with more than 100 bytes | stored past the end of the block | refused, no reply |
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since CE 1.2) |
-| Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as "HW sub-revision v1 (old) / v2 (new)" |
+| Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as *Screen setup* v1 / v2 (up to CE 1.6 "HW sub-revision v1 (old) / v2 (new)") |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
 | Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; from CE 1.6 Timing Mode (0x1282..0x1287, writable); unused ones 0 |

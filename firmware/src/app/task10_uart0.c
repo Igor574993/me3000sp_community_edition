@@ -1,4 +1,4 @@
-/* 0x38D5C - Task10: UART0, the link to the built-in Wi-Fi module. Normally it receives Modbus
+/* 0x38D5C - Task10: UART0, the link to the Wi-Fi module (built in, or the stick). Normally it receives Modbus
  * frames. In the factory test mode (DSP parameter 0x39 bit 7) Task09 sends the module "AT+"
  * (Uart0_AtPoll) and this task only watches for an answer: 200 polls without a byte set
  * armFaults.uart0Silent (g_invStatus +0x47 bit 1). See docs/wifi-interface.md */
