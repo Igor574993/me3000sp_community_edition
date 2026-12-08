@@ -15,7 +15,9 @@ data only after it has received a frame 0x305 of 8 zero bytes and the frame 0x30
 inverter sends since CE 1.3. It remembers both until it restarts. With the setting on, every
 0x305 carries values, so after a restart the zero frame never came. (When the inverter restarts
 too, it sends zeros for a few seconds at start-up, before it has the battery's values: that is
-why a restart of both was not affected.)
+why a restart of both was not affected.) An ME3000SP goes off when its battery is switched off, so
+in practice this needs a battery that restarts while the inverter keeps its supply: the master of
+a stack restarted while the other modules stay on, a BMS reset, a battery firmware update.
 
 Now, when the battery has been talking for 20 seconds without sending cell data, the next five
 0x305 frames go out as 8 zero bytes, once; then the values again. A device that listens on the
@@ -24,9 +26,9 @@ sends cell data (older firmware) gets the five zero frames once each time it app
 setting off nothing changes: 0x305 is always 8 zero bytes, as in Sofar's firmware.
 
 Tested in the emulator, with a battery that follows Pylontech's rule: a restart of 8 seconds and
-one of 2 seconds bring the cell data back about 20 seconds later. On a real battery the
-behaviour behind it is not yet confirmed: a restart of battery and inverter together kept the
-cell data, as expected.
+one of 2 seconds bring the cell data back about 20 seconds later. On a real inverter with a
+US2000C and the setting on, switching the battery off and on (the inverter went off with it) kept
+the cell data, as expected.
 
 ## Build Information: which revision of the inverter, a tidier page
 

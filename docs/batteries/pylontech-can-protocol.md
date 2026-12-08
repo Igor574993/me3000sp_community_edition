@@ -57,9 +57,9 @@ The same rule is in the V1.4 firmware (there without the Ginlong part).
 > **The Community Edition and this rule:** CE 1.6 can put values into 0x305 (*CAN 0x305
 > Values*). By the code above, a battery that restarts while that option is on stops sending its
 > extended frames. Since the release after 1.6 the inverter sends five zero frames 0x305 once
-> when the battery talks for 20 s without cell data. Not yet seen on a real stack: a restart of
-> battery and inverter together kept the cell data (the inverter's first 0x305 frames after its
-> start are zeros anyway).
+> when the battery talks for 20 s without cell data. An ME3000SP goes off with its battery, and a
+> restart of both kept the cell data on a real inverter (its first 0x305 frames after the start
+> are zeros anyway); the case is a BMS restart while the inverter keeps its supply.
 
 ## The frames
 
