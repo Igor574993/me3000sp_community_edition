@@ -3,6 +3,31 @@
 What is in the source on `main` and not yet in a release. Release CE 1.6: [what is new in CE 1.6](whats-new-1.6.md),
 [all changes](../CHANGELOG.md).
 
+## CAN 0x305 Values: the cell data comes back after a battery restart
+
+With [*CAN 0x305 Values*](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus)
+on, a Pylontech battery that restarted while the inverter kept running could stop sending its
+cell voltages for good. *Pylontech Details* then showed "No cell data", and Soft charge and the
+cell voltage protections stood aside without saying so, until the setting was switched off.
+
+The reason is in Pylontech's firmware (read from the US5000's, V2.3): the battery sends its cell
+data only after it has received a frame 0x305 of 8 zero bytes and the frame 0x307 that the
+inverter sends since CE 1.3. It remembers both until it restarts. With the setting on, every
+0x305 carries values, so after a restart the zero frame never came. (When the inverter restarts
+too, it sends zeros for a few seconds at start-up, before it has the battery's values: that is
+why a restart of both was not affected.)
+
+Now, when the battery has been talking for 20 seconds without sending cell data, the next five
+0x305 frames go out as 8 zero bytes, once; then the values again. A device that listens on the
+bus sees zeros only then, never while the battery sends its cell data. A battery that never
+sends cell data (older firmware) gets the five zero frames once each time it appears. With the
+setting off nothing changes: 0x305 is always 8 zero bytes, as in Sofar's firmware.
+
+Tested in the emulator, with a battery that follows Pylontech's rule: a restart of 8 seconds and
+one of 2 seconds bring the cell data back about 20 seconds later. On a real battery the
+behaviour behind it is not yet confirmed: a restart of battery and inverter together kept the
+cell data, as expected.
+
 ## Build Information: which revision of the inverter, a tidier page
 
 *Community Extras → Build Information* now says which of the two ME3000SP revisions the inverter

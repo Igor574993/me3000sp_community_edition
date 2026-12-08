@@ -42,7 +42,9 @@ test looks for, the test must see the fault there, else the test itself is worth
            missing and wrong cell data, other batteries
   can305   Community Extras -> CAN 0x305 Values: off by default (8 zero bytes), the menu, the SMA Sunny Island
            layout (voltage, current negative while charging, temperature, SOC) against the Modbus registers,
-           kept over a restart, off again
+           kept over a restart, off again; a Pylontech that sends its cell data only after a zero 0x305
+           and a 0x307 (US5000 V2.3) and restarts: 5 zero frames once after 20 s without cell data, none
+           while cell data arrives, one burst only for a battery without cell data, none with the setting off
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
@@ -2456,6 +2458,75 @@ def can305(image):
     f4 = _frames305(m3)
     check("control: V3.60 with the record still sends 8 zero bytes", f4 and set(f4) == {bytes(8)}, [x.hex() for x in f4[-2:]])
     alive(m2, "after CAN 0x305 Values")
+    can305_restart(image, ee)
+
+
+def _cap305(m, secs):
+    """the 0x305 frames of secs seconds; the battery stub keeps seeing what the inverter sends"""
+    sent, old = [], m.can2.on_tx
+
+    def tx(cid, data, ext):
+        sent.append((cid, bytes(data), ext))
+        if old:
+            old(cid, data, ext)
+    m.can2.on_tx = tx
+    run(m, secs)
+    m.can2.on_tx = old
+    return [d for c, d, x in sent if c == 0x305 and not x]
+
+
+def _cells_fresh(m):
+    """a frame 0x373 in the last 3 s"""
+    return sv(m, "s_pyl373Tick", 4) != 0 and sv(m, "OSTime", 4) - sv(m, "s_pyl373Tick", 4) <= 300
+
+
+def can305_restart(image, ee):
+    m = soft_start(image, put(ee, 0x3E70, CAN305_ON), secs=40)
+    have = m.syms.addr("s_can305ZeroSent") is not None
+    m.battery.ext_needs_305_307 = True                            # the battery's rule (US5000 V2.3) ...
+    m.pylon_can.got_zero_305 = m.pylon_can.got_vic_307 = True    # ... and it has its flags already
+    zs = lambda: sv(m, "s_can305ZeroSent", 4) if have else -1
+    f = _cap305(m, 30)
+    check("0x305 Values on, the battery sends cell data: no zero frame in 30 s", have and f and bytes(8) not in f
+          and zs() == 0 and _cells_fresh(m), (len(f), zs()))
+    # the battery restarts (8 s off), the inverter runs on: it forgets its flags
+    m.battery.online = False
+    _cap305(m, 8)
+    m.battery.online = True
+    f = _cap305(m, 15)
+    check("battery restarted: no cell data while 0x305 carries values (15 s)", not _cells_fresh(m)
+          and bytes(8) not in f[-10:], [x.hex() for x in f[-3:]])
+    f = _cap305(m, 30)
+    z = [i for i, x in enumerate(f) if x == bytes(8)]
+    check("battery restarted: after 20 s without cell data 5 zero frames in a row, then values and the cell data again",
+          zs() == 5 and len(z) == 5 and z[-1] - z[0] == 4 and f[-1] != bytes(8) and _cells_fresh(m),
+          (zs(), z, len(f), _cells_fresh(m)))
+    # a short restart (2 s, the battery is not missed): the same
+    m.battery.online = False
+    _cap305(m, 2)
+    m.battery.online = True
+    f = _cap305(m, 45)
+    check("short battery restart (2 s): 5 zero frames once, the cell data back",
+          zs() == 10 and f.count(bytes(8)) == 5 and _cells_fresh(m), (zs(), f.count(bytes(8)), _cells_fresh(m)))
+    # a battery that sends no cell data at all: one burst, not more
+    m.nocells = True
+    f = _cap305(m, 90)
+    check("no cell data at all: one burst of 5 zero frames in 90 s, not more", zs() == 15 and f.count(bytes(8)) == 5,
+          (zs(), f.count(bytes(8))))
+    m.nocells = False
+    run(m, 5)
+    check("cell data again: values only", _cells_fresh(m) and bytes(8) not in _cap305(m, 25) and zs() == 15, zs())
+    alive(m, "after the battery restarts")
+    # control: the setting off: 0x305 is always 8 zero bytes, the battery comes back with its cell data at once
+    m2 = soft_start(image, ee, secs=40)
+    m2.battery.ext_needs_305_307 = True
+    m2.pylon_can.got_zero_305 = m2.pylon_can.got_vic_307 = True
+    m2.battery.online = False
+    _cap305(m2, 8)
+    m2.battery.online = True
+    _cap305(m2, 6)
+    check("control, 0x305 Values off: after a battery restart the cell data is back within 6 s, no burst",
+          _cells_fresh(m2) and (not have or sv(m2, "s_can305ZeroSent", 4) == 0), _cells_fresh(m2))
 
 
 def _poll_rest(m):

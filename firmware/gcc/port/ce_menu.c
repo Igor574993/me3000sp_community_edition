@@ -583,6 +583,7 @@ static volatile uint8_t s_pylData[PF_COUNT][8];   /* written by the CAN interrup
 static volatile uint8_t s_pylLen[PF_COUNT];  /* 0 = not received since power-on */
 static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
 static volatile uint32_t s_pyl351Tick;       /* OSTime of the last 0x351 (current limits) */
+static volatile uint32_t s_pyl373Tick;       /* OSTime of the last 0x373 (cell voltages; CAN 0x305 Values) */
 static volatile uint8_t s_pylAny;
 
 #define U16(b, i) ((uint16_t)((b)[i] | ((b)[(i) + 1] << 8)))
@@ -625,7 +626,10 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 	if (i == PF_351)
 		s_pyl351Tick = s_pylTick;
 	if (i == PF_373)
+	{
+		s_pyl373Tick = s_pylTick;
 		CE_Prot_OnCells(U16(b, 0), U16(b, 2));
+	}
 }
 
 /* one frame, read twice so that a frame arriving meanwhile cannot mix two messages */
@@ -1752,11 +1756,28 @@ static void CE_TmOn_Load(void);             /* Timing Mode windows ON/OFF, furth
  *   'C' 'E'  on  0x39  0 0 0  0x39 + on        (every byte valid BCD)
  * The CAN link test of battery type 6 (BmsCan_Poll2, 0x305 with 00..07, echoed back) is not
  * touched. A battery is not expected to care: a Pylontech is sold for SMA Sunny Island, which
- * sends these values. github.com/Igor574993/me3000sp_community_edition/issues/1 */
+ * sends these values. github.com/Igor574993/me3000sp_community_edition/issues/1
+ *
+ * But Pylontech firmware sends its extended frames (0x373 cell voltages and the others, which
+ * Pylontech Details, the cell limits and Soft charge need) only after it has received a 0x305 of
+ * 8 zero bytes and a 0x307 "VIC"; it remembers both until it restarts (read from the US5000
+ * firmware V2.3, docs/batteries/pylontech-can-protocol.md). With values in every 0x305, a battery
+ * that restarts while the inverter runs would never send them again. So for battery type PYLON:
+ * when the battery has been talking (0x351) for CAN305_WAIT without a 0x373, the next
+ * CAN305_ZEROS frames 0x305 go out as 8 zero bytes, once. A logger on the bus sees zeros only
+ * then; while cell data arrives, never. Again only after the cell data has come back or the
+ * battery has been silent (CAN305_GONE), so an old battery that never sends 0x373 gets one burst. */
 #define CE_CAN305_ADDR 0x3E70
+#define CAN305_WAIT  2000                    /* OS ticks (20 s) of battery frames without 0x373 */
+#define CAN305_GONE  500                     /* OS ticks (5 s) without 0x351: the battery is gone */
+#define CAN305_ZEROS 5                       /* zero frames in the burst (one a second) */
 
 static volatile uint8_t s_can305On;
 static volatile uint32_t s_can305Sent;       /* frames with values since the start (read by firmware/tools/releasetest.py) */
+static uint32_t s_can305Since;               /* OSTime since the battery talks, 0 = it does not */
+static uint8_t s_can305Zeros;                /* zero frames still to send */
+static uint8_t s_can305Done;                 /* the burst was sent, until cells come or the battery goes */
+static volatile uint32_t s_can305ZeroSent;   /* zero frames sent by this rule (read by releasetest.py) */
 
 static void CE_Can305_Load(void)
 {
@@ -1799,8 +1820,34 @@ static int16_t CE_Can305_Temp(void)
  * the table has it (8 zero bytes). */
 int CE_Can305_Fill(uint8_t *d0, uint8_t *d4)
 {
+	uint32_t now = OSTime;
+
 	if (!s_can305On)
 		return 0;
+	if (g_bms.type != BATTYPE_PYLON || s_pyl351Tick == 0 || now - s_pyl351Tick > CAN305_GONE)
+	{
+		s_can305Since = 0;                   /* no battery talking: start over */
+		s_can305Done = 0;
+		s_can305Zeros = 0;
+	}
+	else
+	{
+		if (s_can305Since == 0)
+			s_can305Since = now ? now : 1;   /* the battery talks from now */
+		if (s_pyl373Tick != 0 && now - s_pyl373Tick <= CAN305_WAIT)
+			s_can305Done = 0;                /* cell data arrives: nothing to do */
+		else if (!s_can305Done && now - s_can305Since >= CAN305_WAIT)
+		{
+			s_can305Done = 1;                /* talking for 20 s, no cell data for 20 s */
+			s_can305Zeros = CAN305_ZEROS;
+		}
+	}
+	if (s_can305Zeros)
+	{
+		s_can305Zeros--;
+		s_can305ZeroSent++;
+		return 0;                            /* the frame stays 8 zero bytes */
+	}
 	CE_Put16(d0, (int16_t)(g_mbInfoRegs[0x20E - 0x200] / 10));                       /* 0.01 V -> 0.1 V */
 	CE_Put16(d0 + 2, (int16_t)-((int16_t)g_mbInfoRegs[0x20F - 0x200] / 10));        /* 0.01 A, + = charge -> 0.1 A, - = charge */
 	CE_Put16(d4, CE_Can305_Temp());

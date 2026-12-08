@@ -30,6 +30,10 @@ class Battery:
         # stack voltage. Set them to trip the Community Edition's cell protections.
         self.cell_min_mv = None
         self.cell_max_mv = None
+        # newer Pylontech firmware (US5000 V2.3) sends its extended frames (0x373 ...) only after a
+        # 0x305 of 8 zero bytes and a 0x307 "VIC" (or 8 zero bytes) from the inverter, and forgets
+        # both when it restarts (online False -> True). Off: 0x373 always, as before.
+        self.ext_needs_305_307 = False
 
     @property
     def capacity_ah(self):
@@ -68,10 +72,19 @@ class PylonCan:
         self.period = int(period_s * CCLK)
         self.next = 0
         self.tx_seen = {}
+        self.got_zero_305 = False       # the battery's flags "inverter present" / "Victron"
+        self.got_vic_307 = False
         can.on_tx = self.on_inverter_frame
 
     def on_inverter_frame(self, cid, data, ext):
         self.tx_seen[cid] = data.hex()
+        b = self.battery
+        if ext or not (b.online and b.can_enabled):
+            return
+        if cid == 0x305 and bytes(data) == bytes(8):
+            self.got_zero_305 = True
+        if cid == 0x307 and bytes(data) in (bytes(8), bytes.fromhex("1234567856494300")):
+            self.got_vic_307 = True
 
     def next_event(self):
         return self.next
@@ -82,6 +95,7 @@ class PylonCan:
         self.next = now + self.period
         b = self.battery
         if not (b.online and b.can_enabled):
+            self.got_zero_305 = self.got_vic_307 = False      # off: the flags are gone
             return
         self.can.send_frame(0x351, struct.pack('<HhhH', int(b.chg_voltage * 10), int(b.chg_limit_a * 10),
                                                int(b.dischg_limit_a * 10), int(b.dischg_voltage * 10)))
@@ -96,6 +110,8 @@ class PylonCan:
         self.can.send_frame(0x35E, b'PYLON   ')
         # lowest / highest cell voltage (mV) and temperature (K): sent by recent battery
         # firmware; the vendor's inverter firmware ignores it, the Community Edition shows it
+        if b.ext_needs_305_307 and not (self.got_zero_305 and self.got_vic_307):
+            return
         lo, hi = b.cells_min_max()
         self.can.send_frame(0x373, struct.pack('<HHHH', lo, hi,
                                                int(b.temp) - 1 + 273, int(b.temp) + 1 + 273))

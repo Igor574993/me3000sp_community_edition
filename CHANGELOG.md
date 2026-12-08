@@ -13,6 +13,19 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   modes and without a module; the read sends only read-only queries and always ends with
   `AT+ENTM`.
 
+### Fixed
+- **CAN 0x305 Values: the cell data comes back after a battery restart.** Pylontech firmware
+  (US5000 V2.3, disassembled) sends its extended frames (0x373 ...) only after a 0x305 of 8 zero
+  bytes and a 0x307 "VIC", and forgets both when it restarts; with the setting on, 0x305 always
+  carried values, so a battery that restarted under a running inverter sent no cell data any more
+  (Pylontech Details, the cell limits and Soft charge stood aside). Now, for battery type PYLON, 20 s
+  of battery frames (0x351) without a 0x373 make the next 5 frames 0x305 zeros, once; again only
+  after the cell data has come back or the battery has been silent for 5 s (`CE_Can305_Fill`,
+  `s_pyl373Tick`). Setting off: unchanged. Emulator: the battery stub can follow the rule
+  (`Battery.ext_needs_305_307`); release test group `can305`: 11 more checks (a restart of 8 s and
+  of 2 s, no zeros while cell data arrives, one burst for a battery without cell data, the setting
+  off). I/O with the default settings identical to the previous build (iocompare --ref).
+
 ### Changed
 - **Build Information: the inverter's revision and the screen setup, values right-aligned.**
   New lines *Board* ("old, Wi-Fi inside" / "new, Wi-Fi stick") and *Screen setup* ("v1" / "v2");

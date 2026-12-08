@@ -152,6 +152,13 @@ values. Tested by [@Tinbum1](https://github.com/Tinbum1), who asked for it, on t
 with Growatt batteries: the values are read correctly and nothing else changes. Still, it is off unless you switch it on; if your battery
 behaves differently with it, switch it off and tell us.
 
+> [!NOTE]
+> Found after the release: with the setting on, a Pylontech battery that restarts while the
+> inverter keeps running may stop sending its cell voltages ("No cell data" on *Pylontech
+> Details*; Soft charge and the cell voltage protections then stand aside). Switching the setting
+> off brings them back within seconds. Fixed in the next release:
+> [upcoming.md](upcoming.md#can-0x305-values-the-cell-data-comes-back-after-a-battery-restart).
+
 ## "CE" in front of the version
 
 Community Edition numbers (1.1 … 1.5) were taken for Sofar version numbers: "1.5" looks older
