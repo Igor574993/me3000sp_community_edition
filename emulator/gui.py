@@ -207,14 +207,17 @@ class App:
         logf = ttk.Frame(nb, padding=4)
         sdf = ttk.Frame(nb, padding=8)
         rsf = ttk.Frame(nb, padding=8)
+        wff = ttk.Frame(nb, padding=8)
         nb.add(live, text='Live data')
         nb.add(plant, text='DSP / plant')
         nb.add(batt, text='Pylontech battery')
         nb.add(sdf, text='SD card')
         nb.add(rsf, text='RS485 client')
+        nb.add(wff, text='Wi-Fi module')
         nb.add(logf, text='Log')
         self._build_sd_tab(sdf)
         self._build_rs485_tab(rsf)
+        self._build_wifi_tab(wff)
 
         r = 0
         r = self._slider(plant, r, 'pv', 'PV power (W)', 0, 6000, 3000, self.apply_plant)
@@ -314,6 +317,55 @@ class App:
         self.log_seen = 0
 
     # ------------------------------------------------------------------ RS485 client
+    WIFI_MODES = ('off', 'normal mode (polls the inverter)', 'starts in command mode')
+
+    def _build_wifi_tab(self, f):
+        f.columnconfigure(1, weight=1)
+        ttk.Label(f, wraplength=560, justify='left', text=(
+            'Simulates the Wi-Fi module on UART0: built in on older ME3000SP units, a plug-in stick '
+            'on newer ones. In its normal mode it reads registers 0x200.. every 5 s, as the logger '
+            'does for the portal (Wi-Fi logo on the home screen). It answers the AT commands of the '
+            "Community Edition's Wi-Fi Module screen (+++ / a, AT+..., AT+ENTM) with invented "
+            'values. "Starts in command mode" is the case seen on an inverter: the module does not '
+            'poll until AT+ENTM.')).grid(row=0, column=0, columnspan=3, sticky='w')
+        ttk.Label(f, text='Module').grid(row=1, column=0, sticky='w', pady=(8, 2))
+        self.wifi_var = tk.StringVar(value=self.WIFI_MODES[1])
+        cb = ttk.Combobox(f, textvariable=self.wifi_var, values=self.WIFI_MODES, state='readonly', width=32)
+        cb.grid(row=1, column=1, sticky='w', pady=(8, 2))
+        cb.bind('<<ComboboxSelected>>', lambda e: self.apply_wifi())
+        ttk.Button(f, text='Restart the module', command=self.wifi_power_cycle).grid(row=2, column=1, sticky='w')
+        self.wifi_state = ttk.Label(f, text='', justify='left', wraplength=560)
+        self.wifi_state.grid(row=3, column=0, columnspan=3, sticky='w', pady=(8, 0))
+
+    def _wifi_mode(self):
+        i = self.WIFI_MODES.index(self.wifi_var.get()) if self.wifi_var.get() in self.WIFI_MODES else 1
+        return (None, 'pass', 'cmd')[i]
+
+    def apply_wifi(self):
+        m = self.machine
+        if m:
+            mode = self._wifi_mode()
+            m.cmd_queue.append(lambda: m.set_wifi(mode))
+        self.save_settings_soon()
+
+    def wifi_power_cycle(self):
+        m = self.machine
+        if m:
+            m.cmd_queue.append(lambda: m.wifi and m.wifi.power_cycle())
+
+    def wifi_refresh(self):
+        m = self.machine
+        w = m.wifi if m else None
+        if w is None:
+            self.wifi_state.config(text='No module on UART0.')
+        else:
+            s = w.stats
+            self.wifi_state.config(text=(
+                'Mode: %s   polls %d, answered %d (%d bad)   command mode entered %d, AT+ENTM %d\n'
+                'Last commands: %s' % ('normal (pass-through)' if w.mode == 'pass' else 'command',
+                                       s['polls'], s['replies'], s['bad_replies'], s['enter_cmd'], s['entm'],
+                                       ' '.join(list(w.at_log)[-10:]) or '-')))
+
     def _build_rs485_tab(self, f):
         f.columnconfigure(1, weight=1)
         ttk.Label(f, wraplength=560, justify='left', text=(
@@ -613,7 +665,7 @@ class App:
     # ------------------------------------------------------------------ settings (settings.json)
     BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in',
              'rs_hb', 'b_cells')
-    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w')
+    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var')
 
     def _apply_settings_to_widgets(self):
         s = self.settings
@@ -788,6 +840,7 @@ class App:
         m.speed = float(self.speed.get())
         m.sd.fault = self.sd_fault.get().split(' - ')[0]
         self.machine = m
+        m.set_wifi(self._wifi_mode())             # before the thread starts
         self.apply_plant()
         self.apply_batt()
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -985,6 +1038,10 @@ class App:
 
     def refresh_status(self):
         m = self.machine
+        try:
+            self.wifi_refresh()
+        except Exception:
+            pass
         mem = m.mem
         try:
             regs = m.modbus_regs()

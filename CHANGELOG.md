@@ -4,6 +4,15 @@
 
 Described in [docs/upcoming.md](docs/upcoming.md).
 
+### Added
+- **Emulator: a Wi-Fi module on UART0** (`emulator/emu/wifi.py`, tab "Wi-Fi module",
+  `headless.py --wifi pass|cmd`): the built-in module or the stick of newer units. It polls the
+  inverter with Modbus reads in its normal mode, answers `+++` / `a`, the read-only `AT+` queries
+  with invented values and `AT+ENTM`, and can start in command mode as the real one did after
+  restarts. Release test group `wifi` (9 checks): the *Wi-Fi Module* screen against it in both
+  modes and without a module; the read sends only read-only queries and always ends with
+  `AT+ENTM`.
+
 ### Changed
 - **Build Information: the inverter's revision and the screen setup, values right-aligned.**
   New lines *Board* ("old, Wi-Fi inside" / "new, Wi-Fi stick") and *Screen setup* ("v1" / "v2");

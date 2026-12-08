@@ -211,6 +211,31 @@ nothing is sent while it is disconnected.
 
 The logic is `emu/rs485client.py` (no GUI): `selftest.py` uses it as well.
 
+## Wi-Fi module
+The "Wi-Fi module" tab puts a stand-in for the inverter's Wi-Fi module on UART0 (9600 8N1): the
+module built into older ME3000SP units or the plug-in stick of newer ones. Both are Hi-Flying
+style serial-to-Wi-Fi modules with Solarman's firmware
+([docs/wifi-module.md](../docs/wifi-module.md)). The choices are:
+
+- **normal mode (polls the inverter)**, the default. It sends a Modbus read every 5 s (address
+  1, function 0x03, registers 0x200..0x21F), as the logger does for the portal. The home screen
+  shows the Wi-Fi logo, and the Community Edition's *Wi-Fi Module* screen says "seen .. s ago".
+- **starts in command mode**: the module comes up in its command mode and does not poll, as the
+  real module did after restarts. The *Wi-Fi Module* screen finds it with `AT+` ("command mode
+  fixed") and puts it back with `AT+ENTM`.
+- **off**: nothing on UART0, the state before this stand-in existed.
+
+It answers `+++` with `a` and `a` with `+ok`, and the read-only queries with invented values
+(router `EmuRouter`, IP 192.168.1.50, module ID `EMU0000001`, firmware `4.01.51`). Every answer
+is `+ok=value` or `+ERR=code` followed by CR LF CR LF; `AT+` alone gives `+ERR=-2`. A set
+(`AT+X=...`) changes nothing and is answered `+ERR=-1`, except `AT+TMODE=throughput` / `=cmd`,
+the stored work mode that a restart of the module (**Restart the module**) comes back to. The
+module keeps its mode over a restart of the control board, which it does not share. The tab
+shows its mode, polls and answers, and the last commands.
+
+The logic is `emu/wifi.py` (no GUI); `headless.py --wifi pass|cmd` and the release test group
+`wifi` use it too.
+
 ## Battery communication loss and the daily restart
 * Untick "Battery connected" (or both CAN and RS485): the firmware counts failed BMS polling
   passes (~1 s each, toggling CAN <-> RS485 on the way). After 60 failures (~62 s) it sets status
@@ -234,7 +259,8 @@ The logic is `emu/rs485client.py` (no GUI): `selftest.py` uses it as well.
 * Firmware updates from the SD card: the boot loader is a stand-in that only restarts the
   board, so a software update ("Update(PCS)") runs up to the restart and nothing is programmed. The simulated
   DSPs and battery do not answer the update protocols.
-* UART0 (logger stick link) is not connected to anything. UART3 (RS485 Modbus slave) is not
+* The Wi-Fi module stand-in does not reach a network: nothing goes to a portal, and the
+  inverter firmware update through the module (XMODEM) is not simulated. UART3 (RS485 Modbus slave) is not
   bridged to the outside: a script can feed request bytes (`m.uart[3].feed`) and read the
   replies (`m.modbus_tx`); bridging it to a TCP port would make the Modbus slave reachable
   from SofarCtrl-style tools.

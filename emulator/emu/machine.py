@@ -15,6 +15,7 @@ from .lcd import Lcd
 from .dsp import Dsp
 from .bms import Battery, PylonCan, PylonRs485
 from .sdcard import SdCard
+from .wifi import WifiModule
 from .symbols import Symbols
 from . import hookfind
 
@@ -265,6 +266,7 @@ class Machine:
         self.eeprom = Eeprom(eeprom_path)
         self.rtc = Rtc(eeprom_path + '.rtc' if eeprom_path else None, vtime=lambda: self.cpu.cycles / CCLK)
         self.battery = Battery()
+        self.wifi = None                      # Wi-Fi module on UART0 (set_wifi); powered on its own
         self.dsp = None
         self.running = False
         self.speed = 1.0
@@ -372,6 +374,9 @@ class Machine:
         self.modbus_tx = deque(maxlen=4096)     # RS485 Modbus slave replies (UART3), not bridged
         self.uart[3].on_tx = self.modbus_tx.append
         self.uart[0].on_tx = lambda b: None
+        if self.wifi is not None:             # the module keeps its mode over a restart of the board
+            self.wifi.attach(self.uart[0], clock)
+            self.timed.append(self.wifi)
 
         # straps / inputs: P2.11 = DSP ready
         self.gpio.set_input(2, 11, 1)
@@ -526,6 +531,21 @@ class Machine:
         """press and release after ms of emulated time"""
         self.press(key, True)
         self.key_hold[key] = self.cpu.cycles + int(ms * CCLK / 1000)
+
+    # ---------------------------------------------------------------- Wi-Fi module
+    def set_wifi(self, mode, **kw):
+        """None: no module on UART0. 'pass': a module in its normal mode (it polls the inverter).
+        'cmd': a module that comes up in its command mode (as the real one did after restarts).
+        Call it with the machine stopped or from the machine thread (cmd_queue)."""
+        if self.wifi is not None:
+            if self.wifi in self.timed:
+                self.timed.remove(self.wifi)
+            self.uart[0].on_tx = lambda b: None
+            self.wifi = None
+        if mode:
+            self.wifi = WifiModule(start_mode=mode, log=self.log, **kw)
+            self.wifi.attach(self.uart[0], lambda: self.cpu.cycles)
+            self.timed.append(self.wifi)
 
     # ---------------------------------------------------------------- scheduler
     def next_event(self):

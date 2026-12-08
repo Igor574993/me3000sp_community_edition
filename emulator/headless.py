@@ -33,6 +33,8 @@ def main():
     ap.add_argument('--sd-fault', help='card fault mode (see emu/sdcard.py FAULTS)')
     ap.add_argument('--key-gap', type=float, default=0.6, help='emulated seconds between keys')
     ap.add_argument('--quiet', action='store_true')
+    ap.add_argument('--wifi', choices=('off', 'pass', 'cmd'), default='off',
+                    help='Wi-Fi module on UART0: pass = normal mode (polls the inverter), cmd = starts in command mode')
     ap.add_argument('--make-hooks', action='store_true',
                     help='another firmware version: search the hooked functions first and store them '
                          'next to the image (ARM.sym)')
@@ -43,6 +45,7 @@ def main():
         from emu import hookfind
         print(hookfind.generate(a.image)[1])
     m = Machine(a.image, a.eeprom, log=None if a.quiet else print, sd_image=a.sd, sd_inserted=bool(a.sd))
+    m.set_wifi(None if a.wifi == 'off' else a.wifi)
     from emu.machine import version_warning
     if version_warning(m.image) and not a.quiet:
         print('WARNING: ' + version_warning(m.image))
@@ -92,6 +95,8 @@ def main():
     print('dsp cmds', {hex(k): v for k, v in m.dsp.cmd_counts.items()})
     print('can2 rx', m.can2.rx_count, 'tx', m.can2.tx_count, 'pylon485 req', m.pylon_485.requests)
     print('eeprom writes', m.eeprom.writes, ' reboots', m.reboots)
+    if m.wifi:
+        print('wifi', m.wifi.mode, m.wifi.stats)
     if a.sd:
         print('sd', m.sd.stats, 'last', m.sd.last_cmd, 'status+0x46 bit7 (no card) =',
               (m.mem.read8(0x100014D6 + 0x46) >> 7) & 1)

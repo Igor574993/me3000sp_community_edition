@@ -27,7 +27,7 @@ From CE 1.1 each change is compared with the previous build.
 | `emucompare` | two images in the emulator with the same key presses: screens, LEDs, serial and CAN traffic, EEPROM content |
 | `equivimg` | each function of the image against Sofar's code on the same fuzzed inputs (`firmware/gcc/EQUIVIMG_STATUS.md`) |
 | `stackcheck` and a measured run | stack use per task |
-| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, display, update, Timing Mode menu, daily restart, RS485 going dead (interrupts placed in the order that kills it in V3.60) |
+| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, display, update, Timing Mode menu, daily restart, RS485 going dead (interrupts placed in the order that kills it in V3.60), the Wi-Fi Module screen against an emulated module |
 | `samebin` | for a change that must not alter the code (names, declarations, comments): is `ARM.bin` byte-identical to the build of a commit? |
 | `stateflags` | the declarations of the field blocks (`g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms`) against their documents in `firmware/docs/` |
 

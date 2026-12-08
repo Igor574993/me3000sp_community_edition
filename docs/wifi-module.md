@@ -218,6 +218,10 @@ Cautions for anyone implementing this:
   validate, so an older module that answers differently still shows something.
 - **Verify every new command on the real module before shipping.** Ours is the `4.01.51` generation;
   the formats above were read from the `4.13` reference firmware and may differ.
+- **Try it in the emulator first.** `emulator/emu/wifi.py` is a stand-in for the module (normal
+  and command mode, the read-only queries with invented values; [emulator/README.md](../emulator/README.md#wi-fi-module)).
+  Add the new query there, and the release test group `wifi` checks that the screen sends only
+  read-only queries and always ends with `AT+ENTM`.
 
 ## Why the module can come up in command mode
 

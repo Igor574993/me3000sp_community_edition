@@ -2,7 +2,7 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest]
-       groups: boot rs485 meter battery cells display update timing restart rs485dead softcharge softend can305
+       groups: boot rs485 meter battery cells display update timing restart rs485dead softcharge softend can305 wifi
                (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
@@ -2467,9 +2467,84 @@ def _poll_rest(m):
         and not [c for c, d, x in sent if c not in (0x305, 0x307, 0x71F)]
 
 
+# ---------------------------------------------------------------------------------- wifi
+
+# the queries the Wi-Fi Module screen may send: read-only, never a set ("=") or anything else
+WIFI_READ_ONLY = {"AT+", "AT+WSLK", "AT+WANN", "AT+WMODE", "AT+WAP", "AT+MID", "AT+VER", "AT+WAKEY", "AT+WSKEY",
+                  "AT+WEBU", "AT+ENTM"}
+
+
+def _wifi_read(m):
+    """Community Extras -> Wi-Fi Module, OK (read), wait for the read; the rows drawn meanwhile"""
+    if not m.backlight:
+        _key(m, "back")
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, "CE_Wifi_Show", 14) and found
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 9)))   # in command mode: 2 s more before "AT+"
+    return found, {k: " ".join(v.split()) for k, v in rows.items()}
+
+
+def wifi(image):
+    """The Wi-Fi Module screen against the emulated module on UART0 (emulator/emu/wifi.py)"""
+    print("\n== Wi-Fi module (UART0)")
+    ee, _, _ = base_eeprom(image)
+
+    # a module in its normal mode: polls answered; the read; back to normal mode
+    m = machine(image, ee)
+    m.set_wifi("pass")
+    run(m, 25)
+    w = m.wifi
+    check("normal mode: the module's Modbus polls are answered", w.stats["polls"] >= 3
+          and w.stats["replies"] == w.stats["polls"] and not w.stats["bad_replies"], w.stats)
+    found, r = _wifi_read(m)
+    check("Wi-Fi Module screen: router, IP, mode, own AP, module ID, firmware from the module", found
+          and r.get(1) == "Router EmuRouter" and r.get(2) == "IP 192.168.1.50" and r.get(3) == "Mode APSTA"
+          and r.get(5) == "Module ID EMU0000001" and r.get(6) == "Firmware 4.01.51"
+          and r.get(0, "").startswith("Wi-Fi seen"), r)
+    sent = list(w.at_log)
+    check("the read sends only read-only queries and ends with AT+ENTM",
+          sent and sent[-1] == "AT+ENTM" and set(sent) <= WIFI_READ_ONLY and w.stats["enter_cmd"] == 1, sent)
+    before = w.stats["replies"]
+    run(m, 15)
+    check("after the read the module is in normal mode and its polls are answered again",
+          w.mode == "pass" and w.stats["replies"] > before, (w.mode, w.stats))
+
+    # a module that comes up in command mode (seen on an inverter): found by "AT+", put back
+    m = machine(image, ee)
+    m.set_wifi("cmd")
+    run(m, 25)
+    check("command mode: the module does not poll", m.wifi.stats["polls"] == 0, m.wifi.stats)
+    found, r = _wifi_read(m)
+    check("module found in command mode: \"command mode fixed\", the values read", found
+          and r.get(0) == "Wi-Fi command mode fixed" and r.get(1) == "Router EmuRouter", r)
+    run(m, 15)
+    sent = list(m.wifi.at_log)
+    check("then AT+ENTM, normal mode, polls answered; only read-only queries", m.wifi.mode == "pass"
+          and m.wifi.stats["replies"] >= 1 and set(sent) <= WIFI_READ_ONLY and sent[-1] == "AT+ENTM",
+          (m.wifi.mode, m.wifi.stats, sent))
+
+    # no module on UART0
+    m = machine(image, ee)
+    run(m, 25)
+    found, r = _wifi_read(m)
+    check("no module: \"not seen\", \"The module does not answer\"", found and r.get(0) == "Wi-Fi not seen"
+          and r.get(3) == "The module does not answer", r)
+
+    # the module keeps its mode over a restart of the control board
+    m = machine(image, ee)
+    m.set_wifi("pass")
+    run(m, 15)
+    m.reboot("test")
+    run(m, 25)
+    check("after a restart of the control board the module's polls are answered again",
+          m.wifi.stats["replies"] >= 4 and m.wifi.mode == "pass", m.wifi.stats)
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
-          "can305": can305}
+          "can305": can305, "wifi": wifi}
 
 
 SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first
