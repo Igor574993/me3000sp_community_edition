@@ -34,6 +34,13 @@ class Battery:
         # 0x305 of 8 zero bytes and a 0x307 "VIC" (or 8 zero bytes) from the inverter, and forgets
         # both when it restarts (online False -> True). Off: 0x373 always, as before.
         self.ext_needs_305_307 = False
+        # 29-bit requests 0x4000000 (module details) and 0x5000000 (barcodes): answered by the master
+        # for every module, as US5000 V2.3 does (docs/batteries/pylontech-can-protocol.md)
+        self.answers_module_requests = True
+        # where the lowest / highest cell is (frames 0x374 / 0x375, text "GGMM": group, module);
+        # None = not sent
+        self.cell_min_where = None
+        self.cell_max_where = None
 
     @property
     def capacity_ah(self):
@@ -79,12 +86,20 @@ class PylonCan:
     def on_inverter_frame(self, cid, data, ext):
         self.tx_seen[cid] = data.hex()
         b = self.battery
-        if ext or not (b.online and b.can_enabled):
+        if not (b.online and b.can_enabled):
+            return
+        if ext:
+            if b.answers_module_requests and cid in (0x4000000, 0x5000000):
+                self.module_reply(cid)
             return
         if cid == 0x305 and bytes(data) == bytes(8):
             self.got_zero_305 = True
         if cid == 0x307 and bytes(data) in (bytes(8), bytes.fromhex("1234567856494300")):
             self.got_vic_307 = True
+
+    def module_reply(self, cid):
+        for i, d in _module_frames(self.battery, cid):
+            self.can.send_frame(i, d, ext=True)
 
     def next_event(self):
         return self.next
@@ -115,6 +130,29 @@ class PylonCan:
         lo, hi = b.cells_min_max()
         self.can.send_frame(0x373, struct.pack('<HHHH', lo, hi,
                                                int(b.temp) - 1 + 273, int(b.temp) + 1 + 273))
+        for cid, where in ((0x374, b.cell_min_where), (0x375, b.cell_max_where)):
+            if where is not None:
+                self.can.send_frame(cid, where.encode('latin1')[:8].ljust(8, bytes(1)))
+
+
+def _module_frames(b, cid):
+    """the reply of a V2.3 master to 0x4000000 / 0x5000000: [(29-bit id, 8 bytes)]"""
+    out = []
+    lo, hi = b.cells_min_max()
+    for m in range(1, b.modules + 1):
+        base = (cid & 0x0F000000) + 0x10000 + m * 0x100
+        if cid == 0x4000000:
+            t = int(b.temp * 10)
+            out += [(base + 1, struct.pack('<HHhH', lo + m - 1, hi - m + 1, int(b.current * 10 / b.modules),
+                                           int(b.voltage * 100))),
+                    (base + 2, struct.pack('<hhhh', t + 10, t - 10, t + 30, t + 20)),
+                    (base + 3, struct.pack('<HHHH', 0, int(b.soc), b.soh, b.module_ah)),
+                    (base + 4, struct.pack('<HBB', 0, 0, 0x60) + bytes(4))]
+        else:
+            code = ('PPTBH0%010d' % (1000 + m)).encode()[:16].ljust(16, bytes(1))
+            out += [(base + 1, code[:8]), (base + 2, code[8:]), (base + 3, bytes((0xFF,)) * 8),
+                    (base + 4, bytes((0xFF,)) * 8), (base + 5, bytes((0x02, 0x03, 0, 0, 0x45, 0x1A, 0, 0)))]
+    return out
 
 
 def _ascii_hex(data):

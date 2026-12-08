@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: 0BSD
 r"""Test builds for people who want to try a change before it is released.
 
-usage: testrelease.py build NAME          package the current source as a test build
+usage: testrelease.py build NAME [--define OPT]...
+                                          package the current source as a test build
        testrelease.py publish NAME [--notes FILE] [--source-local]
                                           put that test build on GitHub as a pre-release
        testrelease.py list                the test builds on GitHub
@@ -13,6 +14,8 @@ build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck,
           ME3000SP_CE_v<version>-test-<NAME>.zip and ..._emulator.zip. README.txt in both starts
           with a TEST BUILD notice. The folder also holds ES3000firmware\ for an SD card.
           It does not run the functional tests: run releasetest.py on the image first.
+          --define adds a further build option (for example CE_MODULE_LOG); it is named in the
+          notice.
 publish   creates the GitHub release "test-v<version>-<NAME>" on the commit that is checked out
           (it must be on origin/main already), marked as a pre-release and never as the latest
           release, and uploads the two zips. Nothing in the repository links to it: give the link to
@@ -107,10 +110,11 @@ def with_notice(zpath, top, notice):
             z.writestr(n, d)
 
 
-def build(name):
+def build(name, defines=()):
     check_name(name)
     ver = version()
-    r = subprocess.run([sys.executable, str(RE / "tools" / "release.py"), "--check", "--define", "CE_TEST_BUILD"], cwd=RE, timeout=3600)
+    r = subprocess.run([sys.executable, str(RE / "tools" / "release.py"), "--check", "--define", "CE_TEST_BUILD"]
+                       + [x for d in defines for x in ("--define", d)], cwd=RE, timeout=3600)
     if r.returncode:
         raise SystemExit("testrelease: release.py --check failed")
     tag = "%sv%s-%s" % (PREFIX, ver, name)
@@ -121,7 +125,7 @@ def build(name):
     out.mkdir(parents=True)
     _, commit = git("rev-parse", "--short", "HEAD")
     _, dirty = git("status", "--porcelain", "--untracked-files=no")
-    what = "change: %s" % name + (", with changes not yet committed" if dirty else "")
+    what = "change: %s" % name + ("".join(", build option %s" % d for d in defines)) + (", with changes not yet committed" if dirty else "")
     notice = NOTICE.format(tag=tag, date=date, commit=commit, what=what)
     pkg = REL / ("ME3000SP_CE_v%s" % ver)
     shutil.copytree(pkg / "ES3000firmware", out / "ES3000firmware")
@@ -220,7 +224,7 @@ def main():
     if not av or av[0] not in ("build", "publish", "list", "cleanup"):
         raise SystemExit(__doc__)
     if av[0] == "build":
-        build(av[1] if len(av) > 1 else "")
+        build(av[1] if len(av) > 1 else "", [av[i + 1] for i, a in enumerate(av[:-1]) if a == "--define"])
     elif av[0] == "publish":
         publish(av[1] if len(av) > 1 else "", av[av.index("--notes") + 1] if "--notes" in av else None,
                 "--source-local" in av)

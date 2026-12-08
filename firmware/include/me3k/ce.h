@@ -59,7 +59,7 @@ void CE_EventLog_Leave(void);
 /* A build with a developer option (gccbuild --define ...) is a debug build: the home screen says
  * "DBG" between the date and the time (src/app/date_line.c). Add every new option here.
  * CE_TEST_BUILD has no other effect: every test build gets it (tools/testrelease.py build). */
-#if defined(CE_SOFT_LOG) || defined(CE_CAN_MONITOR) || defined(CE_TEST_BUILD)
+#if defined(CE_SOFT_LOG) || defined(CE_CAN_MONITOR) || defined(CE_MODULE_LOG) || defined(CE_TEST_BUILD)
 #define CE_DEBUG_BUILD 1
 #endif
 
@@ -110,6 +110,12 @@ int CE_MenuEdgeKey(uint8_t sel);
 uint8_t CE_PassiveReasonBits(void);
 
 void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, const uint8_t *d4, uint8_t len);
+#ifdef CE_MODULE_LOG
+/* Module log (developer build option, gcc/port/ce_menu.c): the 29-bit request to send now, 0 = none;
+ * and the hook in BmsCan_OnRx for the replies */
+uint32_t CE_Mod_Request(void);
+void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d4, uint8_t len);
+#endif
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* 32-bit set-point being assembled: odd cmd = high word, even cmd = low word; high word of a 32-bit

@@ -43,7 +43,7 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for "Pylontech Detail
 | 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00` (unknown) | yes | vendor: type detection |
 | 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | not used |
 | 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Pylontech Details page 2, cell limits |
-| 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage | **no** | CE: page 2, "Cell min in" |
+| 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage (group 01, module 05) | **no** | CE: page 2, "Cell min in", shown as "module 5" |
 | 375 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the highest cell voltage | **no** | CE: page 2, "Cell max in" |
 | 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | not used |
 | 377 | `30 31 30 33 00 00 00 00` | text "0103": where the highest cell temperature is | **no** | not used |
@@ -52,7 +52,8 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for "Pylontech Detail
 | 37B, 37D, 37F | 8 zero bytes | unknown (US5000 only) | **no** | not used |
 
 The meaning of 0x372 and 0x374..0x379 follows the Victron CAN-bus BMS protocol as described in
-public sources; Pylontech's own CAN document (V1.3) lists only 0x351..0x35E. The values fit
+public sources; Pylontech's CAN document V1.3 lists only 0x351..0x35E. Version 2.0 (2021) and the
+battery's firmware confirm them: [batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md). The values fit
 what the battery shows (7 modules, cell voltages in the range of the stack voltage / 15).
 
 Not used yet, possibly interesting: **0x372** (a module that goes offline or blocks charging
@@ -130,3 +131,34 @@ OK: save list to SD card
 
 Source: `gcc/port/ce_menu.c` (section "CAN Monitor", everything inside `#ifdef CE_CAN_MONITOR`)
 and one call in `BmsCan_OnRx` (`src/app/bmscan.c`).
+
+## The module log (build option, research)
+
+Pylontech's firmware (US5000 V2.3) answers two 29-bit requests on its inverter port: `0x4000000`
+gives four frames per module (cells, current, voltage, temperatures, SOC, SOH, design capacity,
+the state of its charge and discharge switches, protection bits), `0x5000000` five frames per
+module (barcode and versions). The master answers for every module from its own table, so a mixed
+stack answers as a whole. Layout: [batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md#29-bit-requests).
+No inverter is known to send them; Victron's does not. This build option is there to find out
+what a real battery answers, before anything is built on it.
+
+```
+cd firmware
+t.cmd gccbuild --opt Og --link --define CE_MODULE_LOG
+```
+
+Same output folder as a normal build; build again without `--define` afterwards. `prepare_release`
+never uses it. The home screen says **DBG**. About 0.9 KB of code and 0.8 KB of RAM.
+
+- With battery type PYLON and an SD card in the inverter, from the second minute: one request a
+  minute, after the inverter's own frames; the first and every tenth is `0x5000000`, the others
+  `0x4000000`. Each is one 29-bit frame of 8 zero bytes. Nothing else the inverter sends changes,
+  and the replies are used for nothing but the log.
+- Three seconds after a request the replies go to the event log of the day
+  (`/20yy/Event/Ev_yy-mm-dd.csv`), one line a second, whatever *SD Card Event Log* says:
+  `MD0` (which frames came from which module), then one `MD4` or `MD5` line per module with the
+  raw data. The layout is described above `CE_Mod_Log` in `gcc/port/ce_menu.c`. About 1 MB a day.
+- `t.cmd modlog E:\2026` decodes them: how many requests were answered, the barcodes, and per
+  module the cells, current, voltage, temperatures, SOC, SOH, capacity, switches and status.
+- Tests: `firmware/tools/modlogtest.py <ARM.bin of such a build>`, with the emulator's battery
+  answering as V2.3 does (`Battery.answers_module_requests`).

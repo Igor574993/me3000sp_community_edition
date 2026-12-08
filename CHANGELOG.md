@@ -13,6 +13,19 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   modes and without a module; the read sends only read-only queries and always ends with
   `AT+ENTM`.
 
+### Added
+- **Build option `CE_MODULE_LOG` (research): the battery's per-module details on the SD card.**
+  Pylontech firmware (US5000 V2.3) answers the 29-bit requests 0x4000000 (4 frames per module:
+  cells, current, voltage, temperatures, SOC, SOH, design capacity, MOSFET states, protection
+  bits) and 0x5000000 (barcode, versions), the master for all modules. The option sends one a
+  minute from the second minute (every tenth 0x5000000) and writes the replies to the event log
+  (`MD0` / `MD4` / `MD5` lines, `CE_Mod_Log`); `tools/modlog.py` decodes them,
+  `tools/modlogtest.py` tests it (9 checks). Not in a normal build; normal builds send nothing new.
+  Emulator: the battery answers both requests (`Battery.answers_module_requests`) and can send
+  0x374 / 0x375 (`cell_min_where`, `cell_max_where`). Docs: pylontech-can.md "The module log",
+  the reply layout in batteries/pylontech-can-protocol.md, 0x372 "blocking" = MOSFET off or
+  offline.
+
 ### Fixed
 - **CAN 0x305 Values: the cell data comes back after a battery restart.** Pylontech firmware
   (US5000 V2.3, disassembled) sends its extended frames (0x373 ...) only after a 0x305 of 8 zero
@@ -27,6 +40,10 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   off). I/O with the default settings identical to the previous build (iocompare --ref).
 
 ### Changed
+- **Pylontech Details: "Cell min in" / "Cell max in" show "module 5"** for the battery's text
+  `0105` (group 01, module 05; "G2 module 3" for another group; any other text as it comes),
+  `CE_RowModule`. The meaning is read from Pylontech's firmware. Screenshot details_cells.png
+  renewed.
 - **Build Information: the inverter's revision and the screen setup, values right-aligned.**
   New lines *Board* ("old, Wi-Fi inside" / "new, Wi-Fi stick") and *Screen setup* ("v1" / "v2");
   a DSP that does not run the package's version turns the label *DSP versions* into *DSP

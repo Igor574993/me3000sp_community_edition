@@ -54,6 +54,7 @@ Run tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool> args`.
 .\t gcc_gen                                  # regenerate gcc\gen after config\symbols.txt changed
 .\t gccbuild --opt Og --link --define CE_CAN_MONITOR   # with the CAN Monitor, see pylontech-can.md (same output folder)
 .\t gccbuild --opt Og --link --define CE_SOFT_LOG      # with the Soft charge log, see pylontech-charging.md
+.\t gccbuild --opt Og --link --define CE_MODULE_LOG    # with the module log (research), see pylontech-can.md
 ```
 
 A build with one of these options shows `DBG` between the date and the time on the home screen

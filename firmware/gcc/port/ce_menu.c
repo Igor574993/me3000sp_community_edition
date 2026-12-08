@@ -817,6 +817,37 @@ static void CE_RowText8(uint8_t row, const char *label, int have, const uint8_t 
 	CE_Row(row, label, val, "");
 }
 
+/* Frames 0x374 / 0x375 name the module that holds the lowest / highest cell as text "GGMM": two
+ * hex digits for the battery group (01 = a single stack), two for the module, counted from 1 (the
+ * master is 01). Read from Pylontech's firmware (US5000 V2.3), docs/batteries/pylontech-can-protocol.md.
+ * Shown as "module 5", or "G2 module 5" for another group; any other text as it comes. */
+static void CE_RowModule(uint8_t row, const char *label, int have, const uint8_t *b)
+{
+	char val[12];
+	uint8_t i, v[4], grp, mod;
+	char *p;
+
+	for (i = 0; have && i < 4; i++)
+	{
+		v[i] = b[i] >= '0' && b[i] <= '9' ? (uint8_t)(b[i] - '0') : b[i] >= 'A' && b[i] <= 'F' ? (uint8_t)(b[i] - 'A' + 10) : 0xFF;
+		if (v[i] == 0xFF)
+			break;
+	}
+	if (!have || i < 4 || b[4] > ' ')
+	{
+		CE_RowText8(row, label, have, b);
+		return;
+	}
+	grp = (uint8_t)(v[0] * 16 + v[1]);
+	mod = (uint8_t)(v[2] * 16 + v[3]);
+	p = val;
+	if (grp != 1)
+		p = CE_Str(CE_Dec(CE_Str(p, "G"), grp, 0), " ");
+	p = CE_Dec(CE_Str(p, "module "), mod, 0);
+	*p = 0;
+	CE_Row(row, label, val, "");
+}
+
 /* a text right-aligned in a field of width characters */
 static char *CE_StrW(char *p, const char *s, uint8_t width)
 {
@@ -988,9 +1019,9 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		CE_RowNum(4, "Cell T min", have, (int32_t)U16(b, 4) - 273, 0, "C");
 		CE_RowNum(5, "Cell T max", have, (int32_t)U16(b, 6) - 273, 0, "C");
 		have = CE_Pyl_Get(PF_374, b);
-		CE_RowText8(6, "Cell min in", have, b);   /* the module (0x374 names the module, not the cell) */
+		CE_RowModule(6, "Cell min in", have, b);  /* the module (0x374 names the module, not the cell) */
 		have = CE_Pyl_Get(PF_375, b);
-		CE_RowText8(7, "Cell max in", have, b);
+		CE_RowModule(7, "Cell max in", have, b);
 		have = CE_Pyl_Get(PF_359, b);
 		CE_RowNum(8, "Modules", have, b[4], 0, "");
 		break;
@@ -2615,6 +2646,137 @@ static void CE_Soft_Log(void)
 }
 #endif /* CE_SOFT_LOG */
 
+#ifdef CE_MODULE_LOG
+/* ---- Module log (developer build option CE_MODULE_LOG, research) ----
+ *
+ * Not in a normal build: `t.cmd gccbuild --opt Og --link --define CE_MODULE_LOG`. Pylontech
+ * firmware (US5000 V2.3, docs/batteries/pylontech-can-protocol.md) answers two 29-bit requests
+ * on its inverter port, the master for every module from its own table:
+ *   0x4000000  per module 4 frames 0x4010000 + module * 0x100 + k (k 1..4; another battery group
+ *              g has 0x40g0000): cells, current, voltage, temperatures, SOC, SOH, design
+ *              capacity, MOSFET states, protection bits
+ *   0x5000000  per module 5 frames 0x5010000 + ...: barcode (k 1, 2), FF (3, 4), versions (5)
+ * Whether the battery a user has answers, and what, is what this build is for. With battery type
+ * PYLON and a card in the inverter, from the second minute: one request a minute after the poll,
+ * every tenth (the first included) 0x5000000, the others 0x4000000. Three seconds later the
+ * replies go to the event log of the day, one line a second:
+ *   hh:mm:ss,MD0,kind,group,mask1,...,mask8,other   kind 4 / 5; mask = frames k seen of module
+ *                                                   1..8 (bit k-1, hex); other = 29-bit frames
+ *                                                   since the start that are neither
+ *   hh:mm:ss,MD4,module,k1,k2,k3,k4                 each 16 hex digits, the 8 data bytes as sent;
+ *   hh:mm:ss,MD5,module,k1,k2,k3,k4,k5              empty when that frame did not come
+ * followed by the event log's own columns. Only modules with a reply get a line. Whatever the
+ * setting "SD Card Event Log" says. tools/modlog.py decodes the lines. Normal frames, limits
+ * and everything else are untouched. */
+#define MOD_MAX 8
+
+static volatile uint8_t s_modData[2][MOD_MAX][5][8];  /* [0x4000000, 0x5000000][module - 1][k - 1] */
+static volatile uint8_t s_modSeen[2][MOD_MAX];        /* bit k - 1 */
+static volatile uint8_t s_modGroup;
+static volatile uint32_t s_modOther;
+static volatile uint8_t s_modKind;            /* request out, not yet logged: 1 = 0x4000000, 2 = 0x5000000 */
+static uint32_t s_modTick;                    /* OSTime of the request */
+static uint16_t s_modCount;                   /* requests since the start */
+static uint8_t s_modNext;                     /* next line: 0 = MD0, then the module after s_modNext - 1 */
+
+/* Poll (BmsCan_Poll), once a round: the request to send now, 0 = none */
+uint32_t CE_Mod_Request(void)
+{
+	uint32_t now = OSTime;
+	uint8_t kind, m;
+
+	if (g_bms.type != BATTYPE_PYLON || now < 60UL * OS_TICKS_PER_SEC || s_modKind || CE_EvLog_NoCard())
+		return 0;
+	if (s_modCount && now - s_modTick < 60UL * OS_TICKS_PER_SEC)
+		return 0;
+	kind = s_modCount % 10 == 0 ? 2 : 1;
+	for (m = 0; m < MOD_MAX; m++)
+		s_modSeen[kind - 1][m] = 0;
+	s_modCount++;
+	s_modTick = now;
+	s_modNext = 0;
+	s_modKind = kind;
+	return kind == 1 ? 0x4000000UL : 0x5000000UL;
+}
+
+/* CAN interrupt (BmsCan_OnRx), every frame */
+void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d4, uint8_t len)
+{
+	uint8_t kind, grp, m, k, i;
+
+	if (!ext)
+		return;
+	kind = (id & 0x1F000000UL) == 0x04000000UL ? 0 : (id & 0x1F000000UL) == 0x05000000UL ? 1 : 2;
+	grp = (uint8_t)(id >> 16);
+	m = (uint8_t)(id >> 8);
+	k = (uint8_t)id;
+	if (kind == 2 || grp == 0 || m < 1 || m > MOD_MAX || k < 1 || k > (kind ? 5 : 4))
+	{
+		s_modOther++;
+		return;
+	}
+	for (i = 0; i < 8; i++)
+		s_modData[kind][m - 1][k - 1][i] = i >= len ? 0 : i < 4 ? d0[i] : d4[i - 4];
+	s_modSeen[kind][m - 1] |= (uint8_t)(1 << (k - 1));
+	s_modGroup = grp;
+}
+
+static char *CE_Mod_Hex(char *p, uint8_t v)
+{
+	*p++ = "0123456789ABCDEF"[v >> 4];
+	*p++ = "0123456789ABCDEF"[v & 15];
+	return p;
+}
+
+/* Task09, once a round: one line of the last request, from 3 s after it */
+static void CE_Mod_Log(void)
+{
+	static char line[120];                    /* static: not on the stack of the calendar task */
+	uint8_t kind = s_modKind, m, k, i;
+	char *p;
+
+	if (!kind || OSTime - s_modTick < 3UL * OS_TICKS_PER_SEC)
+		return;
+	if (CE_EvLog_NoCard())
+	{
+		s_modKind = 0;
+		return;
+	}
+	if (s_modNext == 0)
+	{
+		p = CE_Str(line, kind == 1 ? "MD0,4," : "MD0,5,");
+		p = CE_Str(CE_Dec(p, s_modGroup, 0), ",");
+		for (m = 0; m < MOD_MAX; m++)
+			p = CE_Str(CE_Mod_Hex(p, s_modSeen[kind - 1][m]), ",");
+		p = CE_Dec(p, (int32_t)s_modOther, 0);
+		s_modNext = 1;
+	}
+	else
+	{
+		m = (uint8_t)(s_modNext - 1);
+		while (m < MOD_MAX && !s_modSeen[kind - 1][m])
+			m++;
+		if (m == MOD_MAX)
+		{
+			s_modKind = 0;                    /* done: the next request may go */
+			return;
+		}
+		s_modNext = (uint8_t)(m + 2);
+		p = CE_Dec(CE_Str(line, kind == 1 ? "MD4," : "MD5,"), m + 1, 0);
+		for (k = 0; k < (kind == 1 ? 4 : 5); k++)
+		{
+			*p++ = ',';
+			if (s_modSeen[kind - 1][m] & (1 << k))
+				for (i = 0; i < 8; i++)
+					p = CE_Mod_Hex(p, s_modData[kind - 1][m][k][i]);
+		}
+	}
+	s_ceForceLog = 1;
+	EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
+	s_ceForceLog = 0;
+}
+#endif /* CE_MODULE_LOG */
+
 /* ---- The "today" energy counters do not go back ----
  * The eight counters of block 0 (g_energyStats[0]: Modbus 0x218..0x21B, the Energy Statistic page, the
  * sums at midnight) are the DSPs' own, copied at every exchange. The DSP saves them to its EEPROM
@@ -2730,6 +2892,9 @@ void CE_Soft_Step(void)
 #ifdef CE_SOFT_LOG
 	CE_Soft_Log();
 	CE_Energy_Log();
+#endif
+#ifdef CE_MODULE_LOG
+	CE_Mod_Log();
 #endif
 }
 

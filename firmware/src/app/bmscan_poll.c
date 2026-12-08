@@ -76,6 +76,24 @@ int BmsCan_Poll(void)
 		}
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
+#ifdef CE_MODULE_LOG
+		/* CE_MODIFIED (developer build option CE_MODULE_LOG only): once a minute a 29-bit request
+		 * for the details of every module (0x4000000) or their barcodes (0x5000000), see
+		 * gcc/port/ce_menu.c, CE_Mod_Request */
+		g_bmsOps.txMsg.id = CE_Mod_Request();
+		if (g_bmsOps.txMsg.id)
+		{
+			g_bmsOps.txMsg.format = 1;           /* EXT_ID_FORMAT */
+			for (i = 0; i < 4; i++)
+			{
+				g_bmsOps.txMsg.dataA[i] = 0;
+				g_bmsOps.txMsg.dataB[i] = 0;
+			}
+			CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
+			OSSemPend(g_semUart2Rx, cfg.timeout, &err);
+			g_bmsOps.txMsg.format = 0;
+		}
+#endif
 	}
 	return 1;
 }

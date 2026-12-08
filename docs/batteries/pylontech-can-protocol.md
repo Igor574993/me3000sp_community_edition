@@ -18,6 +18,12 @@ them needs no special tools (Ghidra works).
 Everything here is what the code does. Where a value can be changed on the battery's service
 console, it is the factory default. Where something is not certain, the text says so.
 
+**Pylontech's own document**, "PYLON low voltage Protocol CAN Bus", version 2.0, revision 2.0.1 of
+2021-04-02 (15 pages, posted by users in the Victron community; not distributed here), describes
+most of the frames below. The firmware agrees with it, with the differences noted where they
+occur. It does not describe 0x37A..0x37F, the SMA set, the console settings, or how the limits
+are calculated.
+
 ## Contents
 
 - [The inverter decides the frame set (0x305 and 0x307)](#the-inverter-decides-the-frame-set-0x305-and-0x307)
@@ -84,7 +90,7 @@ Order: 359, 351, 355, 356, 35C, 35E; one burst every 1 to 2 seconds.
 | ID | DLC | Content |
 |---|---|---|
 | 0x35A | 8 | alarms in the SMA / Victron 2-bit layout ([bits](#0x35a)) |
-| 0x372 | 8 | modules online; modules blocking charge; modules blocking discharge; modules offline (16-bit each) |
+| 0x372 | 8 | modules online (with a MOSFET on); modules **blocking charge** (charge MOSFET off, or offline); modules blocking discharge (discharge MOSFET off, or offline); modules offline (16-bit each). Pylontech's document defines "blocking" as "under protection or limit = 0"; V2.3 counts only modules whose MOSFET is off, so a module that only *asks* for 0 A does not count |
 | 0x373 | 8 | lowest cell voltage (mV); highest cell voltage (mV); lowest cell temperature (K); highest cell temperature (K) |
 | 0x374 / 0x375 | 8 | where the lowest / highest cell voltage is: text, see below |
 | 0x376 / 0x377 | 8 | where the lowest / highest cell temperature is: same format |
@@ -112,7 +118,7 @@ Sent only when the service-console setting for it is on. DLC 2:
 |---|---|
 | 0.7 | a module has a discharge MOSFET failure |
 | 0.6 | a module has a charge MOSFET failure |
-| 1.7 | a module had a cell at 3.630 V or more while its SOC was below 100 % (cleared when that module reaches 100 % with its cells within 40 mV): its SOC needs recalibrating |
+| 1.7 | **float charge request**: a module had a cell at 3.630 V or more while its SOC was below 100 % (cleared when that module reaches 100 % with its cells within 40 mV). Pylontech's document: "keep charge the system" |
 | 1.6 | the SOC of the modules differs by 25 % or more |
 
 ### The SMA frame set (service setting)
@@ -124,11 +130,46 @@ software version, capacity in Ah). No 0x359, 0x35C or extended frames.
 
 ### 29-bit requests
 
-The inverter (or a tool) can ask for more:
+The inverter (or a tool) can ask for more. Any data; the battery looks only at the ID. The
+**master answers for every module** from its own table, so the slaves' firmware does not
+matter. 29-bit IDs, DLC 8, little-endian; `m` = module (1 = master), `k` = frame:
 
-- `0x4000000`: per-module details. Each module answers with 4 frames,
-  ID `0x4010000 + module × 0x100 + frame`.
-- `0x5000000`: barcode and version.
+**`0x4000000`, module details**: 4 frames per module, ID `0x4010000 + m × 0x100 + k` (another
+battery group g: `0x4000000 + g × 0x10000 + ...`).
+
+| k | bytes 0-1 | 2-3 | 4-5 | 6-7 |
+|---|---|---|---|---|
+| 1 | lowest cell, mV | highest cell, mV | current, 0.1 A, signed | voltage, 0.01 V |
+| 2 | highest cell temperature | lowest cell temperature | MOSFET temperature | BMS temperature (all 0.1 °C) |
+| 3 | 0 | SOC, % | SOH, % | nominal capacity, Ah |
+| 4 | status (16 bits, below) | flags (16 bits, below) | error code (32 bits) | |
+
+Status bits (Pylontech's document; "V2.3" = what this firmware sets):
+
+| Bit | Meaning | | Bit | Meaning |
+|---|---|---|---|---|
+| 0 | cell or module low voltage (alarm; not set by V2.3) | | 8 | cell or module over voltage (protection) |
+| 1 | cell or module high voltage (alarm; not set by V2.3) | | 9 | cell or module under voltage (protection) |
+| 2 | cell low temperature (alarm) | | 10 | cell over temperature (protection) |
+| 3 | cell high temperature (alarm) | | 11 | cell under temperature (protection) |
+| 4 | charge high current (alarm) | | 12 | charge over current |
+| 5 | discharge high current (alarm) | | 13 | discharge over current, short circuit |
+| 6 | reserved | | 14 | lock: charge or discharge forbidden |
+| 7 | see the error code | | 15 | reserved |
+
+Flag bits: 13 discharge MOSFET on, 14 charge MOSFET on, 15 **this module is offline** (no
+communication with the master); 0..3 reserved in the document (force charge, full charge,
+balance charge, cell voltage difference), not set by V2.3. The error code carries the module's
+protection and fault bits (V2.3: 18 bits).
+
+**`0x5000000`, serial numbers**: 5 frames per module: k 1-2 the serial number (barcode, 16
+characters), k 3-4 reserved (FF), k 5 bytes 0-1 the **master's** firmware version (`02 03` =
+2.3) and bytes 4-5 its internal version (`45 1A` = 69.26, the "B69.26" of the main software).
+
+Seven modules answer with 28 (35) frames. Pylontech's document: send these requests at most once
+every 2 seconds; "for debug, trouble shooting, after sale service"; a field the product does not
+support reads FF. No inverter is known to send them; what a real battery answers is being checked
+with a [build option](../pylontech-can.md#the-module-log-build-option-research).
 
 ## Status bits: 0x359 and 0x35A
 
@@ -355,6 +396,10 @@ Both point to a hardware fault.
 - Send `0x305` with **8 zero bytes**, and `0x307` "VIC" if you want the extended frames. Data in
   0x305 loses them after the next battery restart, until a zero 0x305 comes again.
 - Never send 0x4800, 0x1001, the update IDs 0x4610..0x46D0, or 0x20 + 0x60.
+- Pylontech's document asks the inverter to record the **protection** flags of 0x359 (bytes 0-1)
+  and show them to the user, and only to record the alarm flags (bytes 2-3), which can come and
+  go in every cycle. It calls the charge / discharge enable bits of 0x35C "high priority": the
+  inverter shall follow them (in V2.3 they are 0 exactly when the limit in 0x351 is 0).
 - The battery's own limits already follow cell voltage, temperature, SOC and SOH (tables
   above), and the stack CCL follows the weakest module **that still accepts charge**. A module
   that has reached 0 A is left out, and an inverter that obeys 0x351 keeps charging it with the

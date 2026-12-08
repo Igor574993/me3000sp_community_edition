@@ -3,6 +3,15 @@
 What is in the source on `main` and not yet in a release. Release CE 1.6: [what is new in CE 1.6](whats-new-1.6.md),
 [all changes](../CHANGELOG.md).
 
+## Pylontech Details: the module with the lowest and highest cell by number
+
+*Cell min in* and *Cell max in* on the second page of *Pylontech Details* now say **module 5**
+where they showed the battery's text `0105`. Pylontech's firmware confirms what that text is:
+two digits for the battery group, two for the module, counted from the master (module 1, the one
+the inverter's cable goes to). A second group of modules shows as *G2 module 3*.
+
+![Pylontech Details, the cells: lowest cell in module 2, highest in module 1](img/protections/details_cells.png)
+
 ## CAN 0x305 Values: the cell data comes back after a battery restart
 
 With [*CAN 0x305 Values*](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus)

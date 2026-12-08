@@ -102,8 +102,11 @@ reports; the other two are the settings, behind the same password as Sofar's bat
 |---|---|---|
 | ![Pylontech Details, cell voltages](img/protections/details_cells.png) | ![Pylontech Details, Soft charge](img/protections/details_soft_charge.png) | ![Cell Volt protections: charge blocked](img/protections/protections_blocked.png) |
 
-*Cell min in* / *Cell max in* name the **module** that holds the lowest / highest cell, as the
-battery reports it (`0101`, `0102` ...), not the cell. With a single module both always read `0101`.
+*Cell min in* / *Cell max in* name the **module** that holds the lowest / highest cell, not the
+cell: *module 1* is the master, the one the inverter's cable goes to, and the others are counted
+from there. With a single module both always read *module 1*. (The battery sends this as a text
+such as `0105`: battery group 01, module 05. A second group of modules shows as *G2 module 3*.
+Up to CE 1.6 the screen showed that text as it came.)
 
 | Setting | Default | Range |
 |---|---|---|
