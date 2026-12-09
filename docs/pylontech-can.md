@@ -58,10 +58,11 @@ what the battery shows (7 modules, cell voltages in the range of the stack volta
 
 Not used yet, possibly interesting: **0x372** (a module that goes offline or blocks charging
 would be visible at once), 0x376 / 0x377 (where the warmest and coldest cell is), 0x35A (the
-battery's alarms in one frame). The stack is mixed: one US5000 (master), one US3000 and five
-US2000, 424 Ah by their nominal capacities. The battery reports 474 Ah; the master adds up the
-capacities the modules report, and where the extra 50 Ah come from is not known. Either way the
-firmware's own capacity from 0x359 (module count × one size) cannot know a mixed stack.
+battery's alarms in one frame). The stack is mixed: two US5000 (one is the master), one US3000 and
+four US2000, 474 Ah by their nominal capacities, and that is what the battery reports: the master
+adds up the capacities the modules report (the [module log](#the-module-log-build-option-research)
+shows 100, 74, 4 × 50 and 100 Ah). The firmware's own capacity from 0x359 (module count × one
+size) cannot know a mixed stack.
 
 ## 0x307
 
@@ -141,6 +142,10 @@ module (barcode and versions). The master answers for every module from its own 
 stack answers as a whole. Layout: [batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md#29-bit-requests).
 No inverter is known to send them; Victron's does not. This build option is there to find out
 what a real battery answers, before anything is built on it.
+
+So far (December 2026): a single US2000C does not answer; a stack of seven with a US5000 V2.3
+master answers 99.8 % of the requests, with real per-module values, and the inverter is not
+affected. Details: [what real batteries answer](batteries/pylontech-can-protocol.md#29-bit-requests).
 
 ```
 cd firmware

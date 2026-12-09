@@ -256,7 +256,7 @@ about a day per 5 points (the inverter's own standby draw is about 0.1 A).
 
 ### A real charge: one night on a stack of 7 modules
 
-An ME3000SP with seven modules in parallel (one US5000 as master, one US3000, five US2000), one of
+An ME3000SP with seven modules in parallel (two US5000, one of them the master, one US3000, four US2000), one of
 them older, charged from the grid in Timing mode
 with 49 A during the night of 5 to 6 December 2026. The firmware was the source of CE 1.5, built with
 the [Soft charge log](#logging-a-charge-build-option); every setting of Soft charge at its default.

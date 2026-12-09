@@ -13,6 +13,11 @@ class Battery:
     def __init__(self):
         self.modules = 2
         self.module_ah = 50
+        # Ah of each module (a mixed stack, e.g. [100, 74, 50]: US5000, US3000, US2000); None = all
+        # module_ah. Used for the replies to 0x4000000 and for 0x379
+        self.module_caps = None
+        # every module reports a fault of its own (MODULE_FAULTS, in turn): to see each text
+        self.faults_all = False
         self.soc = 65.0
         self.soh = 99
         self.temp = 25.0            # deg C
@@ -41,10 +46,22 @@ class Battery:
         # None = not sent
         self.cell_min_where = None
         self.cell_max_where = None
+        # the same for the lowest / highest cell temperature (0x376 / 0x377)
+        self.temp_min_where = None
+        self.temp_max_where = None
+        # firmware version (major, minor) as newer firmware sends it: 0x35E "PYLON" + 02 03 00,
+        # 0x355 with the average cycle count and the number of cells (15 per module) in bytes 4..7,
+        # 0x379 the installed capacity. None: 0x35E "PYLON" + three blanks, 0x355 with 4 bytes (as
+        # a US2000B), no 0x379
+        self.firmware = None
 
     @property
     def capacity_ah(self):
-        return self.modules * self.module_ah
+        return sum(self.caps())
+
+    def caps(self):
+        c = list(self.module_caps or [])[:self.modules]
+        return c + [self.module_ah] * (self.modules - len(c))
 
     @property
     def voltage(self):
@@ -114,7 +131,8 @@ class PylonCan:
             return
         self.can.send_frame(0x351, struct.pack('<HhhH', int(b.chg_voltage * 10), int(b.chg_limit_a * 10),
                                                int(b.dischg_limit_a * 10), int(b.dischg_voltage * 10)))
-        self.can.send_frame(0x355, struct.pack('<HH', int(b.soc), b.soh) + bytes(4))
+        self.can.send_frame(0x355, struct.pack('<HH', int(b.soc), b.soh)
+                            + (struct.pack('<HH', b.cycles, 15 * b.modules) if b.firmware else b''))
         self.can.send_frame(0x356, struct.pack('<hhh', int(b.voltage * 100), int(b.current * 10),
                                                int(b.temp * 10)))
         self.can.send_frame(0x359, bytes(b.alarm) + bytes((b.modules, ord('P'), ord('N'))))
@@ -122,7 +140,7 @@ class PylonCan:
         if b.soc < 10:
             flags |= 0x20      # charge immediately
         self.can.send_frame(0x35C, bytes((flags, 0)))
-        self.can.send_frame(0x35E, b'PYLON   ')
+        self.can.send_frame(0x35E, b'PYLON' + (bytes((b.firmware[0], b.firmware[1], 0)) if b.firmware else b'   '))
         # lowest / highest cell voltage (mV) and temperature (K): sent by recent battery
         # firmware; the vendor's inverter firmware ignores it, the Community Edition shows it
         if b.ext_needs_305_307 and not (self.got_zero_305 and self.got_vic_307):
@@ -130,24 +148,48 @@ class PylonCan:
         lo, hi = b.cells_min_max()
         self.can.send_frame(0x373, struct.pack('<HHHH', lo, hi,
                                                int(b.temp) - 1 + 273, int(b.temp) + 1 + 273))
-        for cid, where in ((0x374, b.cell_min_where), (0x375, b.cell_max_where)):
+        for cid, where in ((0x374, b.cell_min_where), (0x375, b.cell_max_where),
+                           (0x376, b.temp_min_where), (0x377, b.temp_max_where)):
             if where is not None:
                 self.can.send_frame(cid, where.encode('latin1')[:8].ljust(8, bytes(1)))
+        if b.firmware:
+            self.can.send_frame(0x379, struct.pack('<I', b.capacity_ah))
+
+
+# (status word, flags byte 3, error code) of k4 in the reply to 0x4000000, one per module with
+# Battery.faults_all: every status bit, the offline flag, a MOSFET off, the error bits with a name
+# and one without, and a module with many bits at once; the first 16 are the most telling
+MODULE_FAULTS = [
+    (0x0008, 0x60, 0), (0x0100, 0x20, 0), (0x0200, 0x40, 0), (0x0400, 0x20, 0), (0x0800, 0x20, 0),
+    (0x1000, 0x20, 0), (0x2000, 0x40, 0), (0x4000, 0x00, 0), (0x0000, 0xE0, 0),
+    (0x0080, 0x20, 1 << 10), (0x0080, 0x40, 1 << 11), (0x0080, 0x00, 1 << 16), (0x0080, 0x60, 1 << 5),
+    (0x7F3F, 0x00, 0x00030C21), (0x0001, 0x60, 0), (0x0004, 0x60, 0),
+    (0x0002, 0x60, 0), (0x0010, 0x60, 0), (0x0020, 0x60, 0),
+]
 
 
 def _module_frames(b, cid):
     """the reply of a V2.3 master to 0x4000000 / 0x5000000: [(29-bit id, 8 bytes)]"""
     out = []
     lo, hi = b.cells_min_max()
+    caps = b.caps()
     for m in range(1, b.modules + 1):
         base = (cid & 0x0F000000) + 0x10000 + m * 0x100
         if cid == 0x4000000:
+            # varied a little per module, as a real stack is; the current shared by capacity
+            ah = caps[m - 1]
             t = int(b.temp * 10)
-            out += [(base + 1, struct.pack('<HHhH', lo + m - 1, hi - m + 1, int(b.current * 10 / b.modules),
-                                           int(b.voltage * 100))),
-                    (base + 2, struct.pack('<hhhh', t + 10, t - 10, t + 30, t + 20)),
-                    (base + 3, struct.pack('<HHHH', 0, int(b.soc), b.soh, b.module_ah)),
-                    (base + 4, struct.pack('<HBB', 0, 0, 0x60) + bytes(4))]
+            cur = int(b.current * 10 * ah / sum(caps))
+            soc = max(0, min(100, int(b.soc) + (m % 3) - 1))
+            status = 0x08 if b.alarm[0] & 0x08 and m == 2 else 0      # high temperature alarm
+            flags, err = 0x60, 0                                        # both MOSFETs on
+            if b.faults_all:
+                status, flags, err = MODULE_FAULTS[(m - 1) % len(MODULE_FAULTS)]
+            mosfet = t + 30 if ah != 50 else -1000                      # US2000: no MOSFET sensor
+            out += [(base + 1, struct.pack('<HHhH', lo + m % 3, hi - (m % 2) * 2, cur, int(b.voltage * 100))),
+                    (base + 2, struct.pack('<hhhh', t + 10, t - 10, mosfet, t + 20)),
+                    (base + 3, struct.pack('<HHHH', 0, soc, b.soh if m == 1 else 0, ah)),
+                    (base + 4, struct.pack('<HBBI', status, 0, flags, err))]
         else:
             code = ('PPTBH0%010d' % (1000 + m)).encode()[:16].ljust(16, bytes(1))
             out += [(base + 1, code[:8]), (base + 2, code[8:]), (base + 3, bytes((0xFF,)) * 8),

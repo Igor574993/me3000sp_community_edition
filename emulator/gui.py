@@ -256,7 +256,7 @@ class App:
         r = self._slider(batt, r, 'btemp', 'Temperature (C)', -20, 60, 25, self.apply_batt)
         r = self._slider(batt, r, 'chg', 'Charge current limit (A)', 0, 150, 50, self.apply_batt)
         r = self._slider(batt, r, 'dis', 'Discharge current limit (A)', 0, 150, 50, self.apply_batt)
-        r = self._slider(batt, r, 'mods', 'Modules (US2000, 50 Ah)', 1, 8, 2, self.apply_batt)
+        r = self._slider(batt, r, 'mods', 'Modules (stack size; US5000, 100 Ah each)', 1, 16, 2, self.apply_batt)
         self.b_cells = tk.BooleanVar(value=False)
         cb = ttk.Checkbutton(batt, text='Cell voltages from the two sliders below (else from the stack voltage)',
                              variable=self.b_cells, command=self.apply_batt)
@@ -290,9 +290,13 @@ class App:
         self.b_can = tk.BooleanVar(value=True)
         self.b_485 = tk.BooleanVar(value=True)
         self.b_alarm = tk.BooleanVar(value=False)
+        self.b_mixed = tk.BooleanVar(value=False)
+        self.b_fault_all = tk.BooleanVar(value=False)
         for text, var in (('Battery connected', self.b_online), ('Talks CAN (CAN2, 500 kbit/s)', self.b_can),
                           ('Answers RS485 (UART2, 115200)', self.b_485),
-                          ('Raise over-temperature protection flag (0x359)', self.b_alarm)):
+                          ('Raise over-temperature protection flag (0x359)', self.b_alarm),
+                          ('Mixed stack: US5000, US3000, US2000 ... in turn (Per-Module Details, 0x379)', self.b_mixed),
+                          ('Every module with a different fault (Per-Module Details)', self.b_fault_all)):
             ttk.Checkbutton(batt, text=text, variable=var, command=self.apply_batt).grid(
                 row=r, column=0, columnspan=3, sticky='w')
             r += 1
@@ -663,7 +667,7 @@ class App:
         return r + 1
 
     # ------------------------------------------------------------------ settings (settings.json)
-    BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'soc_follow', 'sd_in',
+    BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'b_mixed', 'b_fault_all', 'soc_follow', 'sd_in',
              'rs_hb', 'b_cells')
     STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var')
 
@@ -904,7 +908,7 @@ class App:
                   {'state_var': 'auto', 'fault_var': '0', 'dsp_online': True, 'grid_protect': True,
                    'dsp_flag39': False}),
         'batt': (('soc', 'btemp', 'chg', 'dis', 'mods', 'cmin', 'cmax'),
-                 {'b_cells': False, 'b_online': True, 'b_can': True, 'b_485': True, 'b_alarm': False,
+                 {'b_cells': False, 'b_online': True, 'b_can': True, 'b_485': True, 'b_alarm': False, 'b_mixed': False, 'b_fault_all': False,
                   'soc_follow': True}),
         'sd': ((), {}),
         'rs485': ((), {'rs_addr': '1', 'rs_hb': True, 'rs_chg_w': '1000', 'rs_dis_w': '1000'}),
@@ -1005,6 +1009,10 @@ class App:
         b.can_enabled = self.b_can.get()
         b.rs485_enabled = self.b_485.get()
         b.alarm = [0x08 if self.b_alarm.get() else 0, 0, 0, 0]
+        # all US5000 (100 Ah); mixed: US5000, US3000, US2000, US2000, then again
+        b.module_ah = 100
+        b.module_caps = [(100, 74, 50, 50)[i % 4] for i in range(b.modules)] if self.b_mixed.get() else None
+        b.faults_all = self.b_fault_all.get()
         self.save_settings_soon()
 
     # ------------------------------------------------------------------ refresh

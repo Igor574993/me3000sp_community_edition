@@ -69,7 +69,7 @@ The home screen shows the highest cell while charging ("H") and the lowest while
 
 ## A real night on 7 modules
 
-A stack of seven modules (one US5000, one US3000 and five US2000), one of them older, charged from
+A stack of seven modules (two US5000, one US3000 and four US2000), one of them older, charged from
 the grid with 49 A. When the highest
 cell reached 3.520 V, Soft charge lowered the current three times. The cell never went higher than
 3.522 V, the difference between the highest and the lowest cell shrank from 88 mV to 38 mV in 24

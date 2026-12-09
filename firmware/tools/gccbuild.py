@@ -134,7 +134,8 @@ def compile_one(src, objdir, flags):
     if b"__DATE__" in text:                      # the boot banner shows the build date
         extra += time.strftime("%Y-%m-%d").encode()
     key = hashlib.sha256((text + (RE / "gcc" / "compat.h").read_bytes() + extra
-                          + " ".join(flags).encode())).hexdigest()[:16]
+                          + " ".join(flags).encode()
+                          + (b"unmerge 1" if "-fmerge-constants" in flags else b""))).hexdigest()[:16]
     stamp = obj.with_suffix(".key")
     if obj.exists() and stamp.exists() and stamp.read_text() == key:
         return src, True, "", True
@@ -144,17 +145,50 @@ def compile_one(src, objdir, flags):
     except subprocess.TimeoutExpired:
         return src, False, "timeout", False
     ok = r.returncode == 0
+    if ok and "-fmerge-constants" in flags:
+        unmerge(obj)
     if ok:
         stamp.write_text(key)
     return src, ok, r.stderr, False
+
+
+def unmerge(obj):
+    """With -fmerge-constants GCC puts the texts of each function in a section of their own
+    (.rodata.<function>.str1.1); without it all texts of a file are one .rodata block, which must
+    fit in a single gap between the islands. But ld cannot merge strings with
+    --enable-non-contiguous-regions (a merged section changes its size after it was placed:
+    "Relaxation not supported"). So the sections keep their own names and lose the flags
+    SHF_MERGE and SHF_STRINGS: ld places them like any other constant, nothing is merged (a text
+    used by two functions is there twice)."""
+    import struct
+    b = bytearray(obj.read_bytes())
+    if b[:4] != b"\x7fELF" or b[4] != 1 or b[5] != 1:   # ELF32, little-endian
+        raise SystemExit("unmerge: %s is not an ELF32 little-endian object" % obj)
+    shoff, = struct.unpack_from("<I", b, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", b, 0x2E)
+    stroff, = struct.unpack_from("<I", b, shoff + shstrndx * shentsize + 16)
+    for i in range(shnum):
+        h = shoff + i * shentsize
+        name_at, = struct.unpack_from("<I", b, h)
+        name = b[stroff + name_at:b.index(b"\0", stroff + name_at)]
+        flags, = struct.unpack_from("<I", b, h + 8)
+        if name.startswith(b".rodata") and flags & 0x30:
+            struct.pack_into("<I", b, h + 8, flags & ~0x30)
+    obj.write_bytes(bytes(b))
 
 
 def flags_for(src, flags, opt):
     """The Community Edition's own files (gcc/port/ce_*.c) are new code, not decompiled: they
     are built for size. The last -O option wins. The -O0 build stays -O0 everywhere."""
     flags = flags + WARN_OFF.get(src.name, [])
-    if opt != "O0" and src.parent.name == "port" and src.name.startswith("ce_"):
-        return flags + ["-Os"]
+    if src.parent.name == "port" and src.name.startswith("ce_"):
+        # new code: its texts may be merged (identical strings once, in a section of their own,
+        # .rodata.str1.1, apart from the other constants), which makes the file's constant blocks
+        # smaller; they must fit in the gaps between the islands
+        flags = flags + ["-fmerge-constants"]
+        if opt != "O0":
+            return flags + ["-Os"]
+        return flags
     if opt != "O0" and src.parent.name == "app" and src.name in size_opt_files():
         return flags + ["-Os"]         # selected non-critical files, see gcc/size_opt.txt
     return flags

@@ -168,8 +168,31 @@ characters), k 3-4 reserved (FF), k 5 bytes 0-1 the **master's** firmware versio
 
 Seven modules answer with 28 (35) frames. Pylontech's document: send these requests at most once
 every 2 seconds; "for debug, trouble shooting, after sale service"; a field the product does not
-support reads FF. No inverter is known to send them; what a real battery answers is being checked
-with a [build option](../pylontech-can.md#the-module-log-build-option-research).
+support reads FF. No inverter is known to send them.
+
+**What real batteries answer** (checked with a [build option](../pylontech-can.md#the-module-log-build-option-research),
+December 2026):
+
+- A single US2000C does not answer either request. Its firmware is older; nothing else changes.
+- A mixed stack of seven (two US5000, the master with V2.3, one US3000, four US2000) answers both,
+  overnight and in daytime use, about 18 hours: 1159 of 1161 requests answered, 11 replies
+  (under 1 %) with some frames missing. The inverter ran normally throughout.
+- Every module is in the reply, also the older ones: the master sends what it knows of each.
+  - Cell voltages, current, voltage, cell and BMS temperatures, SOC and nominal capacity:
+    real values for every module. The capacities as the modules report them (100, 74, 4 × 50
+    and 100 Ah for the second US5000) add up to the 474 Ah of 0x379.
+  - SOH: only the master's own (99 %); 0 for the other six, the second US5000 too.
+  - MOSFET temperature: -100.0 °C for the four US2000, which have no such sensor.
+  - Status, error code: 0; flags `6000` (both MOSFETs on, online) all the time; no alarm or
+    protection happened.
+  - The per-module current shows how the stack shares it: a 100 Ah module carried up to 22 A,
+    the 50 Ah ones 3 to 8 A. One 50 Ah module stood out: least current (3.4 A), the widest cell
+    spread (79 mV, the others 17-62 mV), the lowest cell (3.234 V) and an SOC a few % above the
+    rest, the signs of a weaker module. Nothing else on the bus shows this.
+- `0x5000000`: all seven serial numbers; the version is the master's (2.3, internal 69.26) in
+  every module's frame.
+- Not in either reply: single cell voltages, cycles per module (0x355 has the average), each
+  module's own firmware version, per-module limits.
 
 ## Status bits: 0x359 and 0x35A
 
@@ -324,7 +347,7 @@ The rules:
   module limited to 20 A limits a stack of 7 to 140 A. A module at 0 does not count; the others
   go on, and since all modules share the busbars, the inverter keeps charging the one at 0 too.
   In a mixed stack the smallest module sets the pace: above 89 % SOC a US2000 (50 Ah) is at
-  20 % = 10 A, so 7 modules get 70 A. A bus log of a stack of one US5000, one US3000 and five
+  20 % = 10 A, so 7 modules get 70 A. A bus log of a stack of two US5000, one US3000 and four
   US2000 showed exactly these steps: 140, 104 (7 × 14.8 A, the US3000) and 70 A.
 - **DCL = the sum of the module DCLs.**
 - Both 0 while any module has a MOSFET failure ([below](#module-faults)).
