@@ -168,10 +168,11 @@ characters), k 3-4 reserved (FF), k 5 bytes 0-1 the **master's** firmware versio
 
 Seven modules answer with 28 (35) frames. Pylontech's document: send these requests at most once
 every 2 seconds; "for debug, trouble shooting, after sale service"; a field the product does not
-support reads FF. No inverter is known to send them.
+support reads FF. No inverter is known to send them; the Community Edition does, while its screen
+[Per-Module Details](../pylontech-can.md#per-module-details) is open.
 
-**What real batteries answer** (checked with a [build option](../pylontech-can.md#the-module-log-build-option-research),
-December 2026):
+**What real batteries answer** (logged with a research build, one request a minute, December
+2026):
 
 - A single US2000C does not answer either request. Its firmware is older; nothing else changes.
 - A mixed stack of seven (two US5000, the master with V2.3, one US3000, four US2000) answers both,

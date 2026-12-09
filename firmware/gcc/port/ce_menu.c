@@ -572,7 +572,8 @@ static const uint16_t k_pylIds[PF_COUNT] = {
 	0x351, 0x355, 0x356, 0x359, 0x35C, 0x35E, 0x35F, 0x373, 0x374, 0x375, 0x376, 0x377, 0x379
 };
 
-#define PYL_PAGES   5
+#define PYL_PAGES   4
+#define PYL_PAGE_CELLS 1                     /* OK on this page opens Per-Module Details */
 #define PYL_STALE   1000                     /* OS ticks (10 s) without a frame: no data */
 #define PYL_COLS    26                       /* full characters per LCD line */
 
@@ -802,35 +803,15 @@ static void CE_RowFlags(uint8_t row, const char *label, int have, uint8_t lo, ui
 	CE_Row(row, label, val, "");
 }
 
-static void CE_RowText8(uint8_t row, const char *label, int have, const uint8_t *b)
+/* Frames 0x374..0x377 name the module that holds the lowest / highest cell (voltage, temperature)
+ * as text "GGMM": two hex digits for the battery group (01 = a single stack), two for the module,
+ * counted from 1 (the master is 01). Read from Pylontech's firmware (US5000 V2.3),
+ * docs/batteries/pylontech-can-protocol.md. Appended to a line of the cells page from column 17:
+ * "module  5", or "G2 mod  5" for another group; nothing when the frame is missing or says
+ * something else. */
+static char *CE_Pyl_Where(char *p, int have, const uint8_t *b)
 {
-	char val[9];
-	uint8_t i, n = 0;
-
-	if (!have)
-	{
-		CE_Row(row, label, "--", "");
-		return;
-	}
-	for (i = 0; i < 8; i++)
-	{
-		val[i] = b[i] >= 0x20 && b[i] < 0x7F ? (char)b[i] : ' ';
-		if (val[i] != ' ')
-			n = i + 1;
-	}
-	val[n] = 0;                              /* without the blanks at the end */
-	CE_Row(row, label, val, "");
-}
-
-/* Frames 0x374 / 0x375 name the module that holds the lowest / highest cell as text "GGMM": two
- * hex digits for the battery group (01 = a single stack), two for the module, counted from 1 (the
- * master is 01). Read from Pylontech's firmware (US5000 V2.3), docs/batteries/pylontech-can-protocol.md.
- * Shown as "module 5", or "G2 module 5" for another group; any other text as it comes. */
-static void CE_RowModule(uint8_t row, const char *label, int have, const uint8_t *b)
-{
-	char val[12];
-	uint8_t i, v[4], grp, mod;
-	char *p;
+	uint8_t i, v[4];
 
 	for (i = 0; have && i < 4; i++)
 	{
@@ -839,18 +820,13 @@ static void CE_RowModule(uint8_t row, const char *label, int have, const uint8_t
 			break;
 	}
 	if (!have || i < 4 || b[4] > ' ')
-	{
-		CE_RowText8(row, label, have, b);
-		return;
-	}
-	grp = (uint8_t)(v[0] * 16 + v[1]);
-	mod = (uint8_t)(v[2] * 16 + v[3]);
-	p = val;
-	if (grp != 1)
-		p = CE_Str(CE_Dec(CE_Str(p, "G"), grp, 0), " ");
-	p = CE_Dec(CE_Str(p, "module "), mod, 0);
-	*p = 0;
-	CE_Row(row, label, val, "");
+		return p;
+	p = CE_Str(p, "  ");
+	if (v[0] * 16 + v[1] != 1)
+		p = CE_Str(CE_Dec(CE_Str(p, "G"), v[0] * 16 + v[1], 0), " mod");
+	else
+		p = CE_Str(p, "module");
+	return CE_DecW(p, v[2] * 16 + v[3], 0, 3);
 }
 
 /* a text right-aligned in a field of width characters */
@@ -936,71 +912,46 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	switch (page)
 	{
 	case 0:
-		/* Overview. Columns: label 0, value right-aligned in 7..12, unit 14; second value of
-		 * a line right-aligned up to column 23 with its unit in 25, or a text up to 25:
-		 *   SOC        65 %  SOH  99 %
-		 *   Voltage 48.28 V
-		 *   Current   9.3 A     449 W
-		 *   Temp.    25.0 C
-		 *   Cell V  3.206 ..   3.227 V
-		 *   Cell T     24 ..      26 C
-		 *   Charge     on  Disch.  on
-		 *   Errors   none  Warn. none */
+		/* The battery as a whole, one value a row:
+		 *   SOC                   82 %
+		 *   SOH                   99 %
+		 *   Voltage            49.27 V
+		 *   Current             11.1 A
+		 *   Power                547 W
+		 *   Temperature         25.0 C
+		 *   Modules          7, 474 Ah    (capacity: 0x379, else 0x35F; not every battery)
+		 *   Cycles (average)       882    (0x355 bytes 4..5, Pylontech V2.3) */
 		have = CE_Pyl_Get(PF_355, b);
-		p = CE_Str(line, "SOC    ");
-		p = have ? CE_Str(CE_DecW(p, U16(b, 0), 0, 6), " %") : CE_StrW(p, "--", 6);
-		p = CE_Str(CE_Pad(line, p, 17), "SOH ");
-		p = have ? CE_Str(CE_DecW(p, U16(b, 2), 0, 3), " %") : CE_StrW(p, "--", 3);
-		CE_Line(1, line, p);
+		CE_RowNum(1, "SOC", have, U16(b, 0), 0, "%");
+		CE_RowNum(2, "SOH", have, U16(b, 2), 0, "%");
+		have = have && s_pylLen[PF_355] >= 8;
+		CE_RowNum(8, "Cycles (average)", have, U16(b, 4), 0, "");
 		have = CE_Pyl_Get(PF_356, b);
-		p = CE_Str(line, "Voltage");
-		p = have ? CE_Str(CE_DecW(p, U16(b, 0), 2, 6), " V") : CE_StrW(p, "--", 6);
-		CE_Line(2, line, p);
-		p = CE_Str(line, "Current");
-		if (have)
-		{
-			p = CE_Str(CE_DecW(p, S16(b, 2), 1, 6), " A");
-			p = CE_Pad(line, p, 17);
-			/* 0.01 V x 0.1 A = mW */
-			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 0) * S16(b, 2) / 1000, 0, 7), " W");
-		}
-		else
-			p = CE_StrW(p, "--", 6);
-		CE_Line(3, line, p);
-		p = CE_Str(line, "Temp.  ");
-		p = have ? CE_Str(CE_DecW(p, S16(b, 4), 1, 6), " C") : CE_StrW(p, "--", 6);
-		CE_Line(4, line, p);
-		have = CE_Pyl_Get(PF_373, b);
-		if (have)
-		{
-			p = CE_Str(line, "Cell V ");
-			p = CE_Str(CE_DecW(p, U16(b, 0), 3, 6), " ..");
-			p = CE_Str(CE_DecW(p, U16(b, 2), 3, 8), " V");
-			CE_Line(5, line, p);
-			p = CE_Str(line, "Cell T ");
-			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 4) - 273, 0, 6), " ..");
-			p = CE_Str(CE_DecW(p, (int32_t)U16(b, 6) - 273, 0, 8), " C");
-			CE_Line(6, line, p);
-		}
-		else                                 /* the battery does not send frame 0x373 */
-		{
-			CE_Line(5, line, CE_Str(line, "No cell data from battery"));
-			CE_Line(6, line, CE_Str(line, "(update its firmware?)"));
-		}
-		have = CE_Pyl_Get(PF_35C, b);
-		p = CE_Str(line, "Charge ");
-		p = CE_StrW(p, !have ? "--" : b[0] & 0x80 ? "on" : "off", 6);
-		p = CE_Str(CE_Pad(line, p, 15), "Disch. ");
-		p = CE_StrW(p, !have ? "--" : b[0] & 0x40 ? "on" : "off", 4);
-		CE_Line(7, line, p);
+		CE_RowNum(3, "Voltage", have, U16(b, 0), 2, "V");
+		CE_RowNum(4, "Current", have, S16(b, 2), 1, "A");
+		CE_RowNum(5, "Power", have, (int32_t)U16(b, 0) * S16(b, 2) / 1000, 0, "W");   /* 0.01 V x 0.1 A = mW */
+		CE_RowNum(6, "Temperature", have, S16(b, 4), 1, "C");
 		have = CE_Pyl_Get(PF_359, b);
-		p = CE_Str(line, "Errors ");
-		p = CE_StrW(p, !have ? "--" : (b[0] | b[1]) ? "YES" : "none", 6);
-		p = CE_Str(CE_Pad(line, p, 15), "Warn.  ");
-		p = CE_StrW(p, !have ? "--" : (b[2] | b[3]) ? "YES" : "none", 4);
-		CE_Line(8, line, p);
+		p = val;
+		p = have ? CE_Dec(p, b[4], 0) : CE_Str(p, "--");
+		if (CE_Pyl_Get(PF_379, b))
+			p = CE_Str(CE_Dec(CE_Str(p, ", "), U16(b, 0), 0), " Ah");
+		else if (CE_Pyl_Get(PF_35F, b))
+			p = CE_Str(CE_Dec(CE_Str(p, ", "), U16(b, 4), 0), " Ah");
+		*p = 0;
+		CE_Row(7, "Modules", val, "");
 		break;
-	case 1:
+	case PYL_PAGE_CELLS:
+		/* The cells: the lowest and the highest voltage and temperature of the stack (0x373) and
+		 * the module each is in (0x374..0x377, newer battery firmware):
+		 *   Cell voltage
+		 *    low    3.310 V  module  5
+		 *    high   3.345 V  module  1
+		 *   Cell temperature
+		 *    low       24 C  module  1
+		 *    high      26 C  module  3
+		 *
+		 *   Press OK for module info */
 		have = CE_Pyl_Get(PF_373, b);
 		if (!have)
 		{
@@ -1014,21 +965,31 @@ static void CE_Pyl_DrawPage(uint8_t page)
 
 			for (i = 0; i < 7; i++)
 				CE_Line(i + 1, line, CE_Str(line, k_noCells[i]));
-			have = CE_Pyl_Get(PF_359, b);
-			CE_RowNum(8, "Modules", have, b[4], 0, "");
-			break;
 		}
-		CE_RowNum(1, "Cell min", have, U16(b, 0), 3, "V");
-		CE_RowNum(2, "Cell max", have, U16(b, 2), 3, "V");
-		CE_RowNum(3, "Cell diff", have, (int32_t)U16(b, 2) - U16(b, 0), 0, "mV");
-		CE_RowNum(4, "Cell T min", have, (int32_t)U16(b, 4) - 273, 0, "C");
-		CE_RowNum(5, "Cell T max", have, (int32_t)U16(b, 6) - 273, 0, "C");
-		have = CE_Pyl_Get(PF_374, b);
-		CE_RowModule(6, "Cell min in", have, b);  /* the module (0x374 names the module, not the cell) */
-		have = CE_Pyl_Get(PF_375, b);
-		CE_RowModule(7, "Cell max in", have, b);
-		have = CE_Pyl_Get(PF_359, b);
-		CE_RowNum(8, "Modules", have, b[4], 0, "");
+		else
+		{
+			static const uint8_t k_where[4] = { PF_374, PF_375, PF_376, PF_377 };
+			uint8_t w[8], i;
+
+			CE_Line(1, line, CE_Str(line, "Cell voltage"));
+			CE_Line(4, line, CE_Str(line, "Cell temperature"));
+			for (i = 0; i < 4; i++)
+			{
+				/* rows 2, 3 the voltages (3 decimals), 5, 6 the temperatures (kelvin) */
+				const char *label = i & 1 ? " high" : " low";
+				int32_t v = i < 2 ? U16(b, i * 2) : (int32_t)U16(b, i * 2) - 273;
+				uint8_t row = (uint8_t)(i < 2 ? 2 + i : 3 + i);
+
+				p = CE_Str(CE_DecW(CE_Str(line, label), v, i < 2 ? 3 : 0, i & 1 ? 8 : 9), i < 2 ? " V" : " C");
+				if (CE_Pyl_Where(p, CE_Pyl_Get(k_where[i], w), w) != p)
+					CE_Line(row, line, CE_Pyl_Where(p, 1, w));
+				else                         /* the battery does not say where: the value at the right
+											  * edge, as on the other pages */
+					CE_RowNum(row, label, 1, v, i < 2 ? 3 : 0, i < 2 ? "V" : "C");
+			}
+			CE_Line(7, line, line);
+		}
+		CE_Line(8, line, CE_Str(line, "Press OK for module info"));
 		break;
 	case 3:
 		/* How the battery is charged right now (Soft charge, chapter further down), in words for
@@ -1088,60 +1049,30 @@ static void CE_Pyl_DrawPage(uint8_t page)
 			}
 		}
 		break;
-	case 4:
-		/* The battery itself (values Pylontech's firmware V2.3 sends; older firmware sends
-		 * fewer, they show "--"):
-		 *   Firmware                2.3
-		 *   Cycles                  882    (average of the modules)
-		 *   Cells                   105
-		 *   Capacity             350 Ah
-		 *   Coldest cell in    module 1
-		 *   Warmest cell in    module 3 */
-		/* 0x35E bytes 5..6 binary (02 03); the blanks of older firmware are no version */
-		have = CE_Pyl_Get(PF_35E, b) && s_pylLen[PF_35E] >= 7 && b[5] < 0x20 && b[6] < 0x20 && (b[5] | b[6]);
-		p = val;
-		p = have ? CE_Dec(CE_Str(CE_Dec(p, b[5], 0), "."), b[6], 0) : CE_Str(p, "--");
-		*p = 0;
-		CE_Row(1, "Firmware", val, "");
-		have = CE_Pyl_Get(PF_355, b) && s_pylLen[PF_355] >= 8;
-		CE_RowNum(2, "Cycles", have, U16(b, 4), 0, "");
-		CE_RowNum(3, "Cells", have, U16(b, 6), 0, "");
-		have = CE_Pyl_Get(PF_379, b);
-		if (have)
-			CE_RowNum(4, "Capacity", 1, U16(b, 0), 0, "Ah");
-		else
-		{
-			have = CE_Pyl_Get(PF_35F, b);
-			CE_RowNum(4, "Capacity", have, U16(b, 4), 0, "Ah");
-		}
-		have = CE_Pyl_Get(PF_376, b);
-		CE_RowModule(5, "Coldest cell in", have, b);
-		have = CE_Pyl_Get(PF_377, b);
-		CE_RowModule(6, "Warmest cell in", have, b);
-		CE_Line(7, line, line);
-		CE_Line(8, line, line);
-		break;
 	default:
-		have = CE_Pyl_Get(PF_351, b);
-		CE_RowNum(1, "Charge to", have, U16(b, 0), 1, "V");
-		CE_RowNum(2, "Charge max", have, S16(b, 2), 1, "A");
-		CE_RowNum(3, "Disch. max", have, S16(b, 4), 1, "A");
-		CE_RowNum(4, "Disch. to", have && U16(b, 6), U16(b, 6), 1, "V");
+		/* What the battery allows (0x351, 0x35C), charge and discharge side by side, and its flags:
+		 *             Charge Discharge
+		 *   Enabled       on        on
+		 *   Voltage   52.8 V    45.0 V    (charge up to / discharge down to)
+		 *   Max      103.6 A   337.0 A
+		 *   Requests              none
+		 *   Errors                none
+		 *   Warnings              none
+		 *   Master firmware        2.3    (0x35E bytes 5..6, Pylontech V2.3; older: blanks) */
+		CE_Line(1, line, CE_Str(line, "          Charge Discharge"));
 		have = CE_Pyl_Get(PF_35C, b);
-		p = val;
-		if (!have)
-			p = CE_Str(p, "--");
-		else
-		{
-			p = CE_Str(p, b[0] & 0x80 ? "chg" : "");
-			if ((b[0] & 0xC0) == 0xC0)
-				*p++ = ' ';
-			p = CE_Str(p, b[0] & 0x40 ? "dis" : "");
-			if (!(b[0] & 0xC0))
-				p = CE_Str(p, "none");
-		}
-		*p = 0;
-		CE_Row(5, "Enabled", val, "");
+		p = CE_StrW(CE_Str(line, "Enabled"), !have ? "--" : b[0] & 0x80 ? "on" : "off", 9);
+		CE_Line(2, line, CE_StrW(p, !have ? "--" : b[0] & 0x40 ? "on" : "off", 10));
+		have = CE_Pyl_Get(PF_351, b);
+		*(have ? CE_Str(CE_Dec(val, U16(b, 0), 1), " V") : CE_Str(val, "--")) = 0;
+		p = CE_StrW(CE_Str(line, "Voltage"), val, 9);
+		*(have && U16(b, 6) ? CE_Str(CE_Dec(val, U16(b, 6), 1), " V") : CE_Str(val, "--")) = 0;
+		CE_Line(3, line, CE_StrW(p, val, 10));
+		*(have ? CE_Str(CE_Dec(val, S16(b, 2), 1), " A") : CE_Str(val, "--")) = 0;
+		p = CE_StrW(CE_Str(line, "Max"), val, 13);
+		*(have ? CE_Str(CE_Dec(val, S16(b, 4), 1), " A") : CE_Str(val, "--")) = 0;
+		CE_Line(4, line, CE_StrW(p, val, 10));
+		have = CE_Pyl_Get(PF_35C, b);
 		p = val;
 		if (!have)
 			p = CE_Str(p, "--");
@@ -1154,10 +1085,16 @@ static void CE_Pyl_DrawPage(uint8_t page)
 				p = CE_Str(p, "none");
 		}
 		*p = 0;
-		CE_Row(6, "Requests", val, "");
+		CE_Row(5, "Requests", val, "");
 		have = CE_Pyl_Get(PF_359, b);
-		CE_RowFlags(7, "Errors", have, b[0], b[1]);
-		CE_RowFlags(8, "Warnings", have, b[2], b[3]);
+		CE_RowFlags(6, "Errors", have, b[0], b[1]);
+		CE_RowFlags(7, "Warnings", have, b[2], b[3]);
+		/* 0x35E bytes 5..6 binary (02 03); the blanks of older firmware are no version */
+		have = CE_Pyl_Get(PF_35E, b) && s_pylLen[PF_35E] >= 7 && b[5] < 0x20 && b[6] < 0x20 && (b[5] | b[6]);
+		p = val;
+		p = have ? CE_Dec(CE_Str(CE_Dec(p, b[5], 0), "."), b[6], 0) : CE_Str(p, "--");
+		*p = 0;
+		CE_Row(8, "Master firmware", val, "");
 		break;
 	}
 }
@@ -1275,6 +1212,9 @@ static void CE_Pyl_Draw(void)
  * Down cycle through. With battery type PYLON the four Pylontech pages follow as pages 4..7. */
 #define HOME_PAGES_ORIG 3
 
+static void CE_Mod_Open(uint8_t from);
+static void CE_Pyl_HomeOk(void);
+
 #ifdef CE_CAN_MONITOR
 static void CE_Can_Closed(void);
 #endif
@@ -1297,6 +1237,8 @@ int CE_Home_DrawPage(void)
 		for (i = HOME_PAGES_ORIG; i <= want; i++)
 			g_menu[i] = g_menu[0];           /* keys as on the first page: Back opens the main
 												menu on its first line */
+		if (want >= HOME_PAGES_ORIG + PYL_PAGE_CELLS)
+			g_menu[HOME_PAGES_ORIG + PYL_PAGE_CELLS].ok = CE_Pyl_HomeOk;   /* "Press OK for module info" */
 		g_menuLast = want;
 		if (g_menuSel > want)                /* the pages are gone: back to the first one */
 		{
@@ -1328,17 +1270,26 @@ static void CE_Pyl_Back(void)
 	CE_PylMenu();
 }
 
-static void CE_Pyl_Show(void)
+/* OK: on the cells page Per-Module Details (Back there returns to this page) */
+static void CE_Pyl_Ok(void)
+{
+	if (g_menuSel == PYL_PAGE_CELLS)
+		CE_Mod_Open(1);
+	else
+		CE_Pyl_Draw();
+}
+
+/* the pages with their keys, on page sel; the caller has saved the selection of the list */
+static void CE_Pyl_Install(uint8_t sel)
 {
 	uint8_t i;
 
-	NAV_PUSH_SEL();
-	g_menuSel = 0;
+	g_menuSel = sel;
 	g_menuLast = PYL_PAGES - 1;
 	for (i = 0; i < PYL_PAGES; i++)
 	{
 		g_menu[i].back = CE_Pyl_Back;
-		g_menu[i].ok = CE_Pyl_Draw;
+		g_menu[i].ok = CE_Pyl_Ok;
 		g_menu[i].down = g_menu[i].up = CE_Pyl_UpDown;
 	}
 	s_pylShown = 0;
@@ -1347,6 +1298,12 @@ static void CE_Pyl_Show(void)
 	 * on the home screen); Screen_Home resets both when the menu times out */
 	g_uiPeriodicFn = CE_Pyl_Draw;
 	g_sysFlags.b2.liveScreen = 1;
+}
+
+static void CE_Pyl_Show(void)
+{
+	NAV_PUSH_SEL();
+	CE_Pyl_Install(0);
 }
 
 /* ---- Pylontech Module Details ----
@@ -1390,6 +1347,8 @@ static uint8_t s_modView;                            /* 0 list, 1 a module */
 static uint8_t s_modSel;                             /* selected module - 1 */
 static uint8_t s_modPage;                            /* page of a module, 0 / 1 */
 static uint8_t s_modShown;                           /* what is on the screen, to clear on change */
+static uint8_t s_modFrom;                            /* opened from: 0 the list Pylontech Batteries, 1 the cells page
+                                                      * of Stack Details, 2 the same page on the home screen */
 
 static void CE_Mod_Draw(void);
 
@@ -1903,13 +1862,31 @@ static void CE_Mod_Back(void)
 	g_sysFlags.b2.liveScreen = 0;
 	g_uiPeriodicFn = 0;                          /* from here on no request is sent */
 	s_modOpen = 0;
-	NAV_POP_SEL();
-	CE_PylMenu();
+	if (s_modFrom == 1)
+		CE_Pyl_Install(PYL_PAGE_CELLS);          /* back on the page it was opened from */
+	else if (s_modFrom == 2)
+	{
+		Screen_Home();
+		if (g_sysFlags.b0.inHome)
+		{
+			g_menuSel = HOME_PAGES_ORIG + PYL_PAGE_CELLS;   /* CE_Home_DrawPage adds the pages again */
+			LCD_Clear();
+			Home_Draw();
+		}
+	}
+	else
+	{
+		NAV_POP_SEL();
+		CE_PylMenu();
+	}
 }
 
-static void CE_Mod_Show(void)
+static void CE_Mod_Open(uint8_t from)
 {
-	NAV_PUSH_SEL();
+	s_modFrom = from;
+	if (from == 0)
+		NAV_PUSH_SEL();
+	g_sysFlags.b0.inHome = 0;                    /* from the home screen: its own drawing stops */
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = CE_Mod_Back;
 	g_menu[0].ok = CE_Mod_Ok;
@@ -1922,6 +1899,18 @@ static void CE_Mod_Show(void)
 	g_uiPeriodicFn = CE_Mod_Draw;                /* Task08 every second; the poll sends while this is set */
 	g_sysFlags.b2.liveScreen = 1;
 	CE_Mod_Draw();
+}
+
+/* from the list Pylontech Batteries */
+static void CE_Mod_Show(void)
+{
+	CE_Mod_Open(0);
+}
+
+/* OK on the cells page of the home screen */
+static void CE_Pyl_HomeOk(void)
+{
+	CE_Mod_Open(2);
 }
 
 /* ---- Pylontech Protections ----

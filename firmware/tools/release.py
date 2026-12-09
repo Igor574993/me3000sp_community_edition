@@ -43,9 +43,9 @@ from pathlib import Path
 
 RE = Path(__file__).resolve().parent.parent
 ROOT = RE.parent
-# The image always ends where Sofar's V3.64 image ends (0x6EB28, gcc/me3k.ld); Sofar's V2.90 /
-# V3.00 images were longer still.
-MAX_SIZE = 355112
+# The image always ends where Sofar's longest image ends, V3.00 (0x758F8, gcc/me3k.ld); up to
+# CE 1.6 it ended where V3.64 does (355,112 bytes).
+MAX_SIZE = 383224
 DSP_SHA256 = {"DSPM.bin": "75d3df5817e40c8df288c393d976fc2eabe9f942c0e621ddb41f90f6ac65b71b",
               "DSPS.bin": "9d3db14672387fdb14fa2641cab0f5cce0f52fb82ef69abf761d67bc052e4040"}
 
@@ -218,7 +218,7 @@ def main():
     built = RE / "gcc" / "build" / "Og" / layout
     image = (built / "ARM.bin").read_bytes()
     if len(image) > MAX_SIZE:
-        raise SystemExit("release: image is larger than Sofar's V3.64 image (%d > %d)" % (len(image), MAX_SIZE))
+        raise SystemExit("release: image is larger than Sofar's longest image, V3.00 (%d > %d)" % (len(image), MAX_SIZE))
     sha = hashlib.sha256(image).hexdigest()
     rel = ROOT / "release"
     rel.mkdir(exist_ok=True)

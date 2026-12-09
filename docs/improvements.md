@@ -14,9 +14,9 @@ watches the highest cell and lowers the current in steps (20, 10, 5 A, then abou
 battery's balancer can bring the other cells up. Then the battery rests until its SOC has dropped
 5 points. On by default (CE 1.5).
 
-| Soft charge at work | Pylontech Details, Soft charge |
+| Soft charge at work | Stack Details, Soft charge |
 |---|---|
-| ![Home screen: Soft charge has lowered the current to 10 A](img/protections/home_soft_charge.png) | ![Pylontech Details, page 4](img/protections/details_soft_charge.png) |
+| ![Home screen: Soft charge has lowered the current to 10 A](img/protections/home_soft_charge.png) | ![Stack Details, page 4](img/protections/details_soft_charge.png) |
 
 [How it works, with a real night on 7 modules](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell)
 
@@ -76,8 +76,13 @@ CE 1.5).
 
 - **The reason for a standby** on the home screen: battery silent, start-up, a cell protection, a
   Timing window that is off, and more. CE 1.2, [details](whats-new-1.2.md#why-it-is-in-standby).
-- **Pylontech Details**: lowest and highest cell, temperatures, limits, alarms and Soft charge,
-  on the inverter's own screen. CE 1.1, [details](whats-new-1.1.md#pylontech-details).
+- **Stack Details**: lowest and highest cell and the module each
+  is in, temperatures, limits, alarms and Soft charge, on the inverter's own screen. CE 1.1,
+  [details](whats-new-1.1.md#pylontech-details); re-arranged in the
+  [next release](upcoming.md#stack-details-the-pylontech-pages-put-in-order).
+- **Per-Module Details**: every module of a Pylontech stack: model, SOC, current, cells,
+  temperatures, alarms, serial number. Next release,
+  [details](upcoming.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen).
 - **RS485 registers of the Community Edition**: cell voltages, protection state, Soft charge,
   uptime, version, in one read. CE 1.4 and 1.5,
   [details](rs485-modbus.md#community-edition-registers).

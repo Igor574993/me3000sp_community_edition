@@ -45,6 +45,12 @@ test looks for, the test must see the fault there, else the test itself is worth
            kept over a restart, off again; a Pylontech that sends its cell data only after a zero 0x305
            and a 0x307 (US5000 V2.3) and restarts: 5 zero frames once after 20 s without cell data, none
            while cell data arrives, one burst only for a battery without cell data, none with the setting off
+  pylontech  Community Extras -> Pylontech Batteries: Stack Details pages 1 to 3 (values, the module of the lowest /
+           highest cell, right-aligned rows), OK on the cells page -> Per-Module Details and Back to it, also
+           from the home screen; Per-Module Details: the list (model by capacity, state, a second page), a
+           module's pages, the status page of a module with a fault; the 29-bit requests only while the screen
+           is open, 0x5000000 for the serials, never two within 2 s; "No answer" from a battery that does not
+           answer
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
@@ -1724,8 +1730,8 @@ def softcharge(image):
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     _key(m, "ok")
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
-    check("Pylontech Details, page 4 of 4: what the page is about, the charge mode, the limit of Soft charge, the cells, the reduce voltage, minutes of balancing",
-          found and rows.get(0, "").split() == ["Pylontech", "Details", "4", "of", "4"]
+    check("Stack Details, page 4 of 4: what the page is about, the charge mode, the limit of Soft charge, the cells, the reduce voltage, minutes of balancing",
+          found and rows.get(0, "").split() == ["Stack", "Details", "4", "of", "4"]
           and rows.get(1, "").strip() == "Soft charge is ON" and rows.get(2, "").split() == ["Charge", "mode", "Balancing"]
           and rows.get(3, "").split() == ["Soft", "charge", "limit", "1.00", "A"]
           and rows.get(5, "").split() == ["Highest", "cell", "3.520", "V"]
@@ -1754,7 +1760,7 @@ def softcharge(image):
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     _key(m, "ok")
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
-    check("Pylontech Details, page 4 during the rest: \"Full, resting\", limit 0 A, both cells, what ended the charge, the SOC "
+    check("Stack Details, page 4 during the rest: \"Full, resting\", limit 0 A, both cells, what ended the charge, the SOC "
           "at which it is charged again; no reduce voltage",
           found and rows.get(1, "").strip() == "Soft charge is ON" and rows.get(2, "").split() == ["Charge", "mode", "Full,", "resting"]
           and rows.get(3, "").split() == ["Soft", "charge", "limit", "0.00", "A"]
@@ -1959,7 +1965,7 @@ def softcharge(image):
           other == (0, 0, 50.0) and soft(m) == (0, 3, 0.0), (other, soft(m)))
 
 
-    # Pylontech Details, page 4 while the inverter does not charge (on an inverter: the minute of Waiting after a start;
+    # Stack Details, page 4 while the inverter does not charge (on an inverter: the minute of Waiting after a start;
     # here: Standby by a Passive command): "Not charging", not the phase the next charge would continue with
     m = soft_start(image, on, secs=20)
     m.mem.write8(m.syms.addr("g_storageMode"), 3)
@@ -1971,7 +1977,7 @@ def softcharge(image):
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     _key(m, "ok")
     rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
-    check("Pylontech Details, page 4 while the inverter is not charging: \"Soft charge is ON\", \"Charge mode  Not charging\"",
+    check("Stack Details, page 4 while the inverter is not charging: \"Soft charge is ON\", \"Charge mode  Not charging\"",
           found and st != 2 and rows.get(1, "").strip() == "Soft charge is ON"
           and rows.get(2, "").split() == ["Charge", "mode", "Not", "charging"] and len(rows.get(2, "")) == 26, (st, rows))
 
@@ -2613,9 +2619,155 @@ def wifi(image):
           m.wifi.stats["replies"] >= 4 and m.wifi.mode == "pass", m.wifi.stats)
 
 
+# ---------------------------------------------------------------------------------- pylontech
+def _modreq(m):
+    """record the 29-bit frames the inverter sends: m.modreq = [(emulated seconds, id)]"""
+    m.modreq = []
+    tx = m.can2.on_tx
+
+    def on_tx(cid, data, ext):
+        if ext:
+            m.modreq.append((m.cpu.cycles / CCLK, cid))
+        return tx(cid, data, ext)
+    m.can2.on_tx = on_tx
+
+
+def _stack7(image, ee, **kw):
+    """the mixed stack of 7 (US5000 master, US3000, 4 x US2000, US5000), V2.3 firmware"""
+    m = soft_start(image, ee, cells=(3310, 3345), secs=5)
+    b = m.battery
+    b.modules, b.module_caps, b.firmware, b.cycles, b.soc = 7, [100, 74, 50, 50, 50, 50, 100], (2, 3), 882, 82
+    b.cell_min_where, b.cell_max_where, b.temp_min_where, b.temp_max_where = "0105", "0101", "0101", "010C"
+    for k, v in kw.items():
+        setattr(b, k, v)
+    _modreq(m)
+    run(m, 15)
+    return m
+
+
+def _home_page(m, sel, n=10):
+    """on the home screen, Down until page sel (g_menuSel) is shown"""
+    if not m.backlight:
+        _key(m, "down")
+    for _ in range(n):
+        if sv(m, "g_menuSel") == sel:
+            return True
+        _key(m, "down")
+    return sv(m, "g_menuSel") == sel
+
+
+def pylontech(image):
+    ee, _, _ = base_eeprom(image)
+    m = _stack7(image, ee)
+    have = m.syms.addr("CE_Mod_Show") is not None                # images before Per-Module Details: the checks fail
+    check("no 29-bit request while Per-Module Details is closed (20 s with a Pylontech)", have and m.modreq == [], m.modreq)
+
+    # ---- Stack Details
+    found = have and _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    check("Stack Details 1 of 4: SOC, SOH, voltage, current, power, temperature, modules with the capacity of the "
+          "mixed stack (474 Ah), average cycles; every value at the right edge",
+          found and rows.get(0, "").split() == ["Stack", "Details", "1", "of", "4"]
+          and rows.get(1, "").split() == ["SOC", "82", "%"] and [rows.get(r, "").split()[0] for r in range(2, 7)]
+          == ["SOH", "Voltage", "Current", "Power", "Temperature"]
+          and rows.get(7, "").split() == ["Modules", "7,", "474", "Ah"] and rows.get(8, "").split() == ["Cycles", "(average)", "882"]
+          and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
+    rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
+    check("Stack Details 2 of 4: lowest / highest cell voltage and temperature, each with its module (0x374..0x377: "
+          "0105 -> module 5, 010C -> module 12), \"Press OK for module info\"",
+          rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"] and rows.get(1) == "Cell voltage"
+          and rows.get(2, "").split() == ["low", "3.310", "V", "module", "5"]
+          and rows.get(3, "").split() == ["high", "3.345", "V", "module", "1"] and rows.get(4) == "Cell temperature"
+          and rows.get(5, "").split()[2:] == ["C", "module", "1"] and rows.get(6, "").split()[2:] == ["C", "module", "12"]
+          and all(len(rows.get(r, "")) == 26 for r in (2, 3, 5, 6)) and rows.get(8) == "Press OK for module info", rows)
+    rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
+    check("Stack Details 3 of 4: charge and discharge side by side (enabled, voltage, highest current), requests, "
+          "errors, warnings, the master's firmware 2.3 (0x35E)",
+          rows.get(0, "").split() == ["Stack", "Details", "3", "of", "4"] and rows.get(1, "").split() == ["Charge", "Discharge"]
+          and rows.get(2, "").split() == ["Enabled", "on", "on"] and rows.get(3, "").split()[0] == "Voltage"
+          and rows.get(4, "").split()[0] == "Max" and rows.get(5, "").split() == ["Requests", "none"]
+          and rows.get(6, "").split() == ["Errors", "none"] and rows.get(7, "").split() == ["Warnings", "none"]
+          and rows.get(8, "").split() == ["Master", "firmware", "2.3"]
+          and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
+
+    # ---- OK on the cells page: Per-Module Details
+    _key(m, "up")
+    t0 = m.cpu.cycles / CCLK
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 4)))
+    check("OK on Stack Details 2 of 4 opens Per-Module Details: \"Modules: 7\", one line a module with the model "
+          "from its capacity, its SOC and OK",
+          rows.get(0, "").split()[:2] == ["Modules:", "7"]
+          and [rows.get(r, "").split()[1:2] + rows.get(r, "").split()[3:] for r in range(1, 8)]
+          == [["US5000", "OK"], ["US3000", "OK"]] + [["US2000", "OK"]] * 4 + [["US5000", "OK"]]
+          and all(len(rows.get(r, "")) == 26 for r in range(1, 8)), rows)
+    _key(m, "down")
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    p1 = rows
+    rows = _rows(m, lambda: (_key(m, "down"), run(m, 4)))
+    check("module 2, page 1: US3000, capacity 74 Ah, SOH \"--\" (only the master sends its own); page 2: its serial "
+          "number (0x5000000), state OK",
+          p1.get(0, "").split() == ["Module", "2", "US3000", "1", "of", "2"] and p1.get(2, "").split() == ["SOH", "--"]
+          and p1.get(3, "").split() == ["Capacity", "74", "Ah"]
+          and rows.get(0, "").split()[-3:] == ["2", "of", "2"] and rows.get(6, "").split() == ["Serial", "PPTBH00000001002"]
+          and rows.get(7, "").split() == ["State", "OK"], (p1, rows))
+    run(m, 20)
+    req = [(round(t - t0, 1), hex(i)) for t, i in m.modreq if t >= t0]
+    gaps = [b[0] - a[0] for a, b in zip(req, req[1:])]
+    ids = [i for _, i in req]
+    check("while it is open: 0x4000000 at once and every 10 s, 0x5000000 once for the serials, never two requests "
+          "within 2 s", ids[:1] == ["0x4000000"] and ids.count("0x5000000") == 1 and ids.count("0x4000000") >= 3
+          and min(gaps or [0]) >= 1.95 and req[0][0] < 1.5, req)
+    _key(m, "back", 2)
+    rows = _rows(m, lambda: run(m, 2))
+    n = len(m.modreq)
+    run(m, 25)
+    check("Back, Back: Stack Details 2 of 4 again; no 29-bit request any more (25 s)",
+          rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"] and len(m.modreq) == n, (rows, m.modreq[n:]))
+
+    # ---- from the home screen
+    _key(m, "back", 4)
+    run(m, 2)
+    found = _home_page(m, 4)
+    rows = _rows(m, lambda: run(m, 2))
+    ok_home = rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"]
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 4)))
+    lst = rows.get(0, "").split()[:2] == ["Modules:", "7"]
+    rows = _rows(m, lambda: (_key(m, "back"), run(m, 2)))
+    check("home screen, the cells page (Stack Details 2 of 4): OK opens Per-Module Details, Back returns to that "
+          "page of the home screen", found and ok_home and lst and rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"]
+          and sv(m, "g_menuSel") == 4, (found, ok_home, lst, rows))
+
+    # ---- modules with faults, a second page of the list, the status page
+    m = _stack7(image, ee, modules=10, module_caps=None, faults_all=True)
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Mod_Show", 4)
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 4)))
+    p1 = rows
+    rows = _rows(m, lambda: (_key(m, "up"), run(m, 2)))        # Up on the first line: the last module
+    check("10 modules with faults: \"1 of 2\", 8 a page; ALARM (status bit 3), PROT (bit 8); on page 2 module 9 "
+          "offline: OFF", found and p1.get(0, "").split()[-3:] == ["1", "of", "2"]
+          and p1.get(1, "").split()[-1:] == ["ALARM"] and p1.get(2, "").split()[-1:] == ["PROT"]
+          and p1.get(8, "").split()[:1] == ["8"] and rows.get(0, "").split()[-3:] == ["2", "of", "2"]
+          and rows.get(1, "").split()[:1] == ["9"] and rows.get(1, "").split()[-1:] == ["OFF"], (p1, rows))
+    _key(m, "up", 8)                                              # to module 2
+    rows = _rows(m, lambda: (_key(m, "ok"), _key(m, "down"), run(m, 2)))
+    p2 = rows
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    check("module 2 (over voltage): page 2 says the state and \"Press OK for details\"; OK: the status page names it",
+          p2.get(0, "").split()[:2] == ["Module", "2"] and p2.get(7, "").split() == ["State", "Over", "voltage"]
+          and p2.get(8) == "Press OK for details" and rows.get(0, "").split()[-1:] == ["Status"]
+          and any(v.strip() == "Over voltage" for k, v in rows.items() if k > 0), (p2, rows))
+
+    # ---- a battery that does not answer (a single US2000C)
+    m = _stack7(image, ee, answers_module_requests=False, modules=1)
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Mod_Show", 4)
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 6)))
+    check("a battery that does not answer: \"No answer from the battery\" after 3 s",
+          found and any("No answer" in v for v in rows.values()), rows)
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
-          "can305": can305, "wifi": wifi}
+          "can305": can305, "wifi": wifi, "pylontech": pylontech}
 
 
 SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first

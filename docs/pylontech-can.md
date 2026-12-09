@@ -16,7 +16,7 @@ why, every bit, how it calculates its limits, its protections:
 - The inverter sends `0x305` and `0x71F` (8 zero bytes each, 11-bit IDs) once a second; the
   battery answers with a burst of frames every 1 to 2 seconds.
 - **Newer Pylontech firmware sends its extended frames (cell voltages and more) only when the
-  inverter identifies itself with `0x307`**, as a Victron does. Without them, "Pylontech Details"
+  inverter identifies itself with `0x307`**, as a Victron does. Without them, *Stack Details*
   says "No cell data". Seen on a stack of 7 modules with a US5000C as master (Main Soft
   B69.26.0.0, Soft V2.3, 2025-07-07, all DIP switches up). A single US2000B sends them anyway.
 - Since CE 1.3 the Community Edition sends `0x307` `12 34 56 78 56 49 43 00` ("VIC") once a second
@@ -30,24 +30,24 @@ why, every bit, how it calculates its limits, its protections:
 
 Little-endian 16-bit values; "both" = sent by the US2000B and by the US5000 stack with 0x307.
 Columns "used" = what the firmware reads (vendor code in `BmsCan_RxPylon`, `src/app/bmscan.c`;
-Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for "Pylontech Details").
+Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 
 | ID | Example (US5000 stack) | Content | Without 0x307 | Used |
 |---|---|---|---|---|
-| 351 | `10 02 D6 06 2A 0D C2 01` | charge voltage 52.8 V (0.1 V), charge limit 175.0 A, discharge limit 337.0 A (0.1 A), discharge voltage 45.0 V (0.1 V) | yes | vendor: limits; CE: page 3 |
-| 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 %; bytes 4..7 (882, 105) unknown, the US2000B sends only 4 bytes | yes | vendor: SOC, SOH |
+| 351 | `10 02 D6 06 2A 0D C2 01` | charge voltage 52.8 V (0.1 V), charge limit 175.0 A, discharge limit 337.0 A (0.1 A), discharge voltage 45.0 V (0.1 V) | yes | vendor: limits; CE: Stack Details page 3 |
+| 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 %; bytes 4..5 the modules' average cycle count (882), 6..7 the number of cells (105 = 7 × 15); the US2000B sends only 4 bytes | yes | vendor: SOC, SOH; CE: cycles on page 1 |
 | 356 | `92 13 39 01 BD 00` | 50.10 V (0.01 V), 31.3 A (0.1 A, signed), 18.9 °C (0.1 °C) | yes | vendor |
 | 359 | `00 00 00 00 07 50 4E` | protection and alarm bits (bytes 0..3), number of modules (byte 4), "PN" | yes | vendor: flags, module count, type detection |
 | 35A | `AA AA AA 02 00 00 00 00` | alarms and warnings in the Victron style, 2 bits each: `10` = OK, `01` = active, `00` = not supported | **no** | vendor: only in the type detection (below) |
 | 35C | `C0 00` | request flags: charge and discharge enabled (bits 7, 6), force charge | yes | vendor, CE page 3 |
-| 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00` (unknown) | yes | vendor: type detection |
+| 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00`: its firmware version 2.3 | yes | vendor: type detection; CE: "Master firmware" on page 3 |
 | 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | not used |
-| 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Pylontech Details page 2, cell limits |
-| 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage (group 01, module 05) | **no** | CE: page 2, "Cell min in", shown as "module 5" |
-| 375 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the highest cell voltage | **no** | CE: page 2, "Cell max in" |
-| 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | not used |
-| 377 | `30 31 30 33 00 00 00 00` | text "0103": where the highest cell temperature is | **no** | not used |
-| 379 | `DA 01 00 00` (4 bytes) | installed capacity 474 Ah (US2000B alone: `32 00` = 50 Ah) | **no** | CE: shown |
+| 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Stack Details page 2, cell limits |
+| 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage (group 01, module 05) | **no** | CE: page 2, shown as "module 5" |
+| 375 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the highest cell voltage | **no** | CE: page 2 |
+| 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | CE: page 2 |
+| 377 | `30 31 30 33 00 00 00 00` | text "0103": where the highest cell temperature is | **no** | CE: page 2 |
+| 379 | `DA 01 00 00` (4 bytes) | installed capacity 474 Ah (US2000B alone: `32 00` = 50 Ah) | **no** | CE: page 1 |
 | 37A, 37C, 37E | `AA AA AA 02 00 00 00 00` | the pattern of 0x35A again; meaning unknown | **no** | not used |
 | 37B, 37D, 37F | 8 zero bytes | unknown (US5000 only) | **no** | not used |
 
@@ -57,10 +57,9 @@ battery's firmware confirm them: [batteries/pylontech-can-protocol.md](batteries
 what the battery shows (7 modules, cell voltages in the range of the stack voltage / 15).
 
 Not used yet, possibly interesting: **0x372** (a module that goes offline or blocks charging
-would be visible at once), 0x376 / 0x377 (where the warmest and coldest cell is), 0x35A (the
-battery's alarms in one frame). The stack is mixed: two US5000 (one is the master), one US3000 and
+would be visible at once), 0x35A (the battery's alarms in one frame). The stack is mixed: two US5000 (one is the master), one US3000 and
 four US2000, 474 Ah by their nominal capacities, and that is what the battery reports: the master
-adds up the capacities the modules report (the [module log](#the-module-log-build-option-research)
+adds up the capacities the modules report ([Per-Module Details](#per-module-details)
 shows 100, 74, 4 × 50 and 100 Ah). The firmware's own capacity from 0x359 (module count × one
 size) cannot know a mixed stack.
 
@@ -133,37 +132,42 @@ OK: save list to SD card
 Source: `gcc/port/ce_menu.c` (section "CAN Monitor", everything inside `#ifdef CE_CAN_MONITOR`)
 and one call in `BmsCan_OnRx` (`src/app/bmscan.c`).
 
-## The module log (build option, research)
+## Per-Module Details
 
 Pylontech's firmware (US5000 V2.3) answers two 29-bit requests on its inverter port: `0x4000000`
 gives four frames per module (cells, current, voltage, temperatures, SOC, SOH, design capacity,
-the state of its charge and discharge switches, protection bits), `0x5000000` five frames per
-module (barcode and versions). The master answers for every module from its own table, so a mixed
-stack answers as a whole. Layout: [batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md#29-bit-requests).
-No inverter is known to send them; Victron's does not. This build option is there to find out
-what a real battery answers, before anything is built on it.
+the state of its charge and discharge switches, status bits, error code), `0x5000000` five frames
+per module (serial number and versions). The master answers for every module from its own table,
+so a mixed stack answers as a whole. Layout, and what real batteries answer:
+[batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md#29-bit-requests).
+No inverter is known to send them; Victron's does not.
 
-So far (December 2026): a single US2000C does not answer; a stack of seven with a US5000 V2.3
-master answers 99.8 % of the requests, with real per-module values, and the inverter is not
-affected. Details: [what real batteries answer](batteries/pylontech-can-protocol.md#29-bit-requests).
+*Community Extras → Pylontech Batteries → Per-Module Details* uses them (for users:
+[upcoming.md](upcoming.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen)).
 
-```
-cd firmware
-t.cmd gccbuild --opt Og --link --define CE_MODULE_LOG
-```
+- **When the inverter asks.** Only while the screen is open (its list, a module's pages) and the
+  battery type is PYLON: `0x4000000` at once and every 10 seconds; `0x5000000` 2 seconds after a
+  `0x4000000` while a listed module has no serial number yet, three times at most per opening.
+  Never two requests within 2 seconds (Pylontech's document asks for that), also when the screen
+  is closed and opened again. Each request is one 29-bit frame of 8 zero bytes, sent by the CAN
+  poll after the inverter's own frames (`CE_Mod_Request` in `BmsCan_Poll`). With the screen closed
+  nothing is sent and nothing is recorded: the bus is as in every release before.
+- **What it keeps.** The last reply of up to 16 modules of battery group 1 (`CE_Mod_Record` in
+  `BmsCan_OnRx`), about 0.9 KB of RAM. A module's values are shown while they are younger than 25
+  seconds (two requests missed), then as "--"; a field that reads FF ("not supported" in
+  Pylontech's document) as "--" too.
+- **Messages.** "No answer from the battery" 3 seconds after the first request without a reply (a
+  single US2000C; older firmware), or when a battery that answered stops. "No CAN communication
+  with the battery" when no request could be sent for 5 seconds: the CAN poll only runs while the
+  battery talks CAN, not on RS485. OK asks again.
+- **The model** is a guess from the capacity the module reports (50 / 74 / 100 Ah = US2000 /
+  US3000 / US5000). A UP5000 reports 100 Ah too.
+- **State.** In the list: PROT (a protection bit, status bits 8..14), OFF (offline flag, or a
+  MOSFET off), ALARM (bits 0..5), ERR (bit 7: see the error code), else OK. The status page
+  names every bit; of the error code the three bits read from the firmware have names (10 charge
+  MOSFET failure, 11 discharge MOSFET failure, 16 cell sensor fault), the others show as "Error
+  bit n".
+- **Emulator**: the battery answers as V2.3 does (`Battery.answers_module_requests`); the battery
+  tab has the stack size (1..16), *Mixed stack* and *Every module with a different fault*.
 
-Same output folder as a normal build; build again without `--define` afterwards. `prepare_release`
-never uses it. The home screen says **DBG**. About 0.9 KB of code and 0.8 KB of RAM.
-
-- With battery type PYLON and an SD card in the inverter, from the second minute: one request a
-  minute, after the inverter's own frames; the first and every tenth is `0x5000000`, the others
-  `0x4000000`. Each is one 29-bit frame of 8 zero bytes. Nothing else the inverter sends changes,
-  and the replies are used for nothing but the log.
-- Three seconds after a request the replies go to the event log of the day
-  (`/20yy/Event/Ev_yy-mm-dd.csv`), one line a second, whatever *SD Card Event Log* says:
-  `MD0` (which frames came from which module), then one `MD4` or `MD5` line per module with the
-  raw data. The layout is described above `CE_Mod_Log` in `gcc/port/ce_menu.c`. About 1 MB a day.
-- `t.cmd modlog E:\2026` decodes them: how many requests were answered, the barcodes, and per
-  module the cells, current, voltage, temperatures, SOC, SOH, capacity, switches and status.
-- Tests: `firmware/tools/modlogtest.py <ARM.bin of such a build>`, with the emulator's battery
-  answering as V2.3 does (`Battery.answers_module_requests`).
+Source: `gcc/port/ce_menu.c`, section "Pylontech Module Details".

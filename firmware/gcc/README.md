@@ -38,10 +38,10 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   initialisers) are holes that take code (`CONST_HOLES` in `tools/gcc_gen.py`; their names get no
   `PROVIDE`, so a new use fails to link). The RAM init images sit in the free end of the code
   area. Behind the constants, from 0x6D238: the C library, the `.data` image and whatever code is
-  left; the 32-byte Community Edition marker (`gcc/version.h`) is always at 0x6EB08, so the image
-  always ends at 0x6EB28 (355,112 bytes, gaps 0xFF). That is where Sofar's V3.64 image ends,
-  and Sofar's own V2.90 / V3.00 hex files went on to 0x758F8, so the boot loader programs no sector that Sofar's
-  images did not use. Up to CE 1.5 the image ended right after the constants (348,768 bytes;
+  left; the 32-byte Community Edition marker (`gcc/version.h`) is always at 0x758D8, so the image
+  always ends at 0x758F8 (383,224 bytes, gaps 0xFF). That is where Sofar's longest image ends, V3.00 (its `ARM.hex` and ours have the same records: address, length, type; only the data differs),
+  so the boot loader programs no sector that Sofar's images did not use (V3.64 ends at 0x6EB28, and so did
+  the image from 2026-12-06 to CE 1.6). Up to CE 1.5 the image ended right after the constants (348,768 bytes;
   348,728 at CE 1.0, which has no marker).
 - **RAM**: every data symbol of `symbols.txt` keeps its original address (`gen\symbols.ld`), and
   the startup code recreates the original initial RAM contents (decompressed scatter-load data
@@ -61,7 +61,14 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   functions of 32 bytes until the link fails: 8,608 bytes of new code fit (1,056 before). The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When
   nothing fits, ld 2.43 fails with "assertion fail ... elflink.c" in place of a message;
-  `gccbuild` adds "most likely OUT OF FLASH".
+  `gccbuild` adds "most likely OUT OF FLASH". A single section that fits no gap ends the link the
+  same way or with "ld returned 5": with `-fno-merge-constants` all texts of a file are one
+  `.rodata` block, and the 6 KB of `ce_menu.c` stopped fitting. So `gcc/port/ce_*.c` are compiled
+  with `-fmerge-constants`, which gives every function's texts a section of their own, and
+  `gccbuild` (`unmerge`) clears the merge flags of those sections in the object: ld cannot merge
+  with `--enable-non-contiguous-regions` ("Relaxation not supported"), it places them like any
+  constant. Costs 172 bytes (a text used by two functions is there twice), uses the gaps better.
+  5,659 bytes free on 2026-12-09, 33,771 with the image at the V3.00 length (29,440 of them in one block at the end).
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -135,7 +142,7 @@ build date), and text row 6 "based on Sofar V3.64".
 
 ## Status of the CE 1.1 source (2026-11-30)
 - Image 348,768 bytes (then the pinned constants and the marker were its end, so the size did
-  not change with the code; from 2026-12-06 it is 355,112, see Flash above). App
+  not change with the code; 355,112 from 2026-12-06, 383,224 from 2026-12-09, see Flash above). App
   code 230,713 bytes with the Community Edition's functions, library 6.5 KB (own `mktime`),
   20,385 bytes free below the constants.
 - `flashcheck.py` clean, `uninitcheck.py` 0 open. Compared with the build before each change,

@@ -1013,6 +1013,11 @@ class App:
         b.module_ah = 100
         b.module_caps = [(100, 74, 50, 50)[i % 4] for i in range(b.modules)] if self.b_mixed.get() else None
         b.faults_all = self.b_fault_all.get()
+        # where the lowest / highest cell and temperature are (0x374..0x377), as newer firmware says
+        b.cell_min_where = '01%02X' % b.modules
+        b.cell_max_where = '0101'
+        b.temp_min_where = '0101'
+        b.temp_max_where = '01%02X' % min(2, b.modules)
         self.save_settings_soon()
 
     # ------------------------------------------------------------------ refresh

@@ -238,7 +238,7 @@ def main():
 
     # 1. image
     import release
-    print("1. image: %d bytes (original %d, limit %d = Sofar V3.64)" % (len(new), len(fw), release.MAX_SIZE))
+    print("1. image: %d bytes (original %d, limit %d = Sofar V3.00)" % (len(new), len(fw), release.MAX_SIZE))
     if len(new) > release.MAX_SIZE:
         bad += 1
         print("   LONGER than Sofar's V3.64 image: the boot loader would program flash no Sofar image of"

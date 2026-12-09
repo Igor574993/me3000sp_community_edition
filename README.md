@@ -18,7 +18,7 @@ original are fixed, and it can do things the original cannot.
 
 | A high cell has stopped the charge | Cell voltages of the battery |
 |---|---|
-| [![Home screen: Standby (high cell)](docs/img/protections/home_high_cell.png)](docs/pylontech-battery-protections.md) | [![Pylontech Details, the cells](docs/img/protections/details_cells.png)](docs/pylontech-battery-protections.md#settings) |
+| [![Home screen: Standby (high cell)](docs/img/protections/home_high_cell.png)](docs/pylontech-battery-protections.md) | [![Stack Details, the cells](docs/img/protections/details_cells.png)](docs/pylontech-battery-protections.md#settings) |
 
 ## Why install it
 

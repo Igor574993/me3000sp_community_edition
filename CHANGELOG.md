@@ -14,24 +14,33 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   `AT+ENTM`.
 
 ### Added
-- **Build option `CE_MODULE_LOG` (research): the battery's per-module details on the SD card.**
-  Pylontech firmware (US5000 V2.3) answers the 29-bit requests 0x4000000 (4 frames per module:
-  cells, current, voltage, temperatures, SOC, SOH, design capacity, MOSFET states, protection
-  bits) and 0x5000000 (barcode, versions), the master for all modules. The option sends one a
-  minute from the second minute (every tenth 0x5000000) and writes the replies to the event log
-  (`MD0` / `MD4` / `MD5` lines, `CE_Mod_Log`); `tools/modlog.py` decodes them,
-  `tools/modlogtest.py` tests it (9 checks). Not in a normal build; normal builds send nothing new.
-  Emulator: the battery answers both requests (`Battery.answers_module_requests`) and can send
-  0x374 / 0x375 (`cell_min_where`, `cell_max_where`). Docs: pylontech-can.md "The module log",
-  the reply layout in batteries/pylontech-can-protocol.md, 0x372 "blocking" = MOSFET off or
-  offline.
+- **Per-Module Details** (*Community Extras → Pylontech Batteries*): every module of a Pylontech
+  stack. Pylontech firmware (US5000 V2.3) answers the 29-bit requests 0x4000000 (4 frames per
+  module: cells, current, voltage, temperatures, SOC, SOH, capacity, MOSFET states, status bits,
+  error code) and 0x5000000 (serial numbers), the master for all modules. Sent only while the
+  screen is open: 0x4000000 at once and every 10 s, 0x5000000 2 s after a 0x4000000 while a
+  listed module has no serial number (3 times at most), never two requests within 2 s
+  (`CE_Mod_Request` in `BmsCan_Poll`, `CE_Mod_Record` in `BmsCan_OnRx`). List of the modules (8 a
+  page: model by capacity, SOC, state), two pages per module, a status page with every active
+  bit. Values older than 25 s and fields that read FF show "--"; "No answer from the battery"
+  after 3 s, "No CAN communication" when the CAN poll does not run (battery on RS485). Tried on
+  a mixed stack of 7 for 18 hours (1159 of 1161 requests answered); a single US2000C does not
+  answer. Emulator: the battery answers both requests (`Battery.answers_module_requests`), stack
+  size up to 16, a mixed stack (`module_caps`), every module with a different fault
+  (`faults_all`), 0x374..0x377, 0x379, the version in 0x35E, 0x355 with 8 bytes (`firmware`).
+  Docs: pylontech-can.md "Per-Module Details", the reply layout and what real batteries answer in
+  batteries/pylontech-can-protocol.md. Release test group `pylontech` (12 checks): Stack Details
+  pages 1..3, OK on the cells page and Back (menu and home screen), the list, a module's pages,
+  faults and the status page, the requests only while open and 2 s apart, a battery that does
+  not answer. (The research build option `CE_MODULE_LOG`, which was
+  never in a release, is gone.)
 
 ### Fixed
 - **CAN 0x305 Values: the cell data comes back after a battery restart.** Pylontech firmware
   (US5000 V2.3, disassembled) sends its extended frames (0x373 ...) only after a 0x305 of 8 zero
   bytes and a 0x307 "VIC", and forgets both when it restarts; with the setting on, 0x305 always
   carried values, so a battery that restarted under a running inverter sent no cell data any more
-  (Pylontech Details, the cell limits and Soft charge stood aside). Now, for battery type PYLON, 20 s
+  (Stack Details, the cell limits and Soft charge stood aside). Now, for battery type PYLON, 20 s
   of battery frames (0x351) without a 0x373 make the next 5 frames 0x305 zeros, once; again only
   after the cell data has come back or the battery has been silent for 5 s (`CE_Can305_Fill`,
   `s_pyl373Tick`). Setting off: unchanged. Emulator: the battery stub can follow the rule
@@ -40,10 +49,26 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   off). I/O with the default settings identical to the previous build (iocompare --ref).
 
 ### Changed
-- **Pylontech Details: "Cell min in" / "Cell max in" show "module 5"** for the battery's text
-  `0105` (group 01, module 05; "G2 module 3" for another group; any other text as it comes),
-  `CE_RowModule`. The meaning is read from Pylontech's firmware. Screenshot details_cells.png
-  renewed.
+- **Pylontech Details is now "Stack Details", on four re-arranged pages.** Page 1 the battery
+  (one value a line; new: capacity next to the module count, average cycle count from 0x355
+  bytes 4..5); page 2 the cells: lowest / highest voltage and temperature with the module each
+  is in ("module 5" for the battery's text `0105` of 0x374..0x377: group 01, module 05; "G2 mod
+  3" for another group; without these frames the value at the right edge), OK opens Per-Module
+  Details, also from the home screen (Back returns to the page); page 3 charge and discharge
+  side by side (enabled, voltage, highest current), requests, errors, warnings, the master's
+  firmware version (0x35E bytes 5..6); page 4 Soft charge, unchanged. Gone: "Cell diff", the
+  second copy of the cell values on page 1. Screenshots renewed.
+- **The image is as long as Sofar's longest, V3.00: 383,224 bytes (was 355,112, V3.64's).** It
+  ends at 0x758F8 (marker at 0x758D8), in flash sector 0x70000..0x77FFF, which V2.90 and V3.00
+  used too; `ARM.hex` has exactly the records of Sofar's V3.00 file (address, length, type).
+  28,112 bytes more room: 33,771 free. `release.MAX_SIZE` follows. Not yet installed on an
+  inverter at this length.
+- **gccbuild: the texts of the Community Edition's files in a section per function.**
+  `gcc/port/ce_*.c` are compiled with `-fmerge-constants` and the merge flags of their
+  `.rodata*` sections are cleared afterwards (`unmerge`): the one 6 KB block of texts of
+  `ce_menu.c` no longer fitted a gap between the islands (ld exit 5). Nothing is merged (ld
+  cannot with `--enable-non-contiguous-regions`); 172 bytes more, but the gaps are used better.
+  The recovered source is compiled as before.
 - **Build Information: the inverter's revision and the screen setup, values right-aligned.**
   New lines *Board* ("old, Wi-Fi inside" / "new, Wi-Fi stick") and *Screen setup* ("v1" / "v2");
   a DSP that does not run the package's version turns the label *DSP versions* into *DSP

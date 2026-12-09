@@ -128,7 +128,7 @@ The battery protocols the inverter understands are those in Sofar's firmware (Py
 other types of the battery menu), and the hardware is built for 48 V batteries. The Community
 Edition does not add protocols: a new one could not be tested without the battery, and a mistake
 in battery limits is a safety matter. The Community Edition's extra battery features (cell
-protections, Soft charge, Pylontech Details) are for Pylontech batteries.
+protections, Soft charge, Stack Details, Per-Module Details) are for Pylontech batteries.
 
 ## Not known yet
 

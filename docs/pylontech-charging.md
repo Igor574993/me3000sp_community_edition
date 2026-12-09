@@ -72,7 +72,7 @@ are sent, what they report, and what was measured on an inverter.
 | Charge current limit (0x351) | followed; a change reaches the DSPs in steps of 10 A a second; never more than *Max Charge (A)* | the same; Soft charge and the cell limits can lower it further, nothing raises it |
 | SOC (0x355) | passed to the DSPs; drives the discharge rules | the same; Soft charge uses it to end a rest |
 | Lowest / highest cell voltage (0x373) | ignored | shown; Max / Min cell voltage (since CE 1.1); Soft charge (from CE 1.5) |
-| "Charge enable" flag (0x35C) | ignored (the current limit of 0 A does the work) | shown on Pylontech Details |
+| "Charge enable" flag (0x35C) | ignored (the current limit of 0 A does the work) | shown on Stack Details |
 | Request for a forced charge (0x35C) | ignored (the inverter has its own low-battery rule) | shown; ends a rest of Soft charge |
 | Request for a full charge (0x35C) | ignored | shown |
 | Alarms and protection flags (0x359) | event list and fault LED only | the same |
@@ -223,7 +223,7 @@ Levels only change a current. The inverter stays in its charging state all the t
 
 ### What ends the charge
 
-The first of these starts the rest. The Pylontech Details page ("Ended by") and register 0x1280
+The first of these starts the rest. The Stack Details page ("Ended by") and register 0x1280
 say which. The first column is the name used in this document and in the Soft charge log.
 
 | Name | On the screen | Condition | Meaning |
@@ -308,10 +308,10 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
 
 ### What you see
 
-- **Pylontech Details, page 4**, written for somebody who has not read this document:
+- **Stack Details, page 4**, written for somebody who has not read this document:
 
   ```
-  Pylontech Details   4 of 4        Pylontech Details   4 of 4
+  Stack Details       4 of 4        Stack Details       4 of 4
   Soft charge is ON                 Soft charge is ON
   Charge mode       Reducing        Charge mode  Full, resting
   Soft charge limit  10.00 A        Soft charge limit   0.00 A

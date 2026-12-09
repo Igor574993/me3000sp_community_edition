@@ -9,10 +9,10 @@
  *            not move; the few code pointers in it are relocated symbols. A few blocks nothing
  *            uses any more are holes filled with code (CONST_HOLES in tools\gcc_gen.py).
  *   0x6D238  the C library, the .data image, then more application code
- *   0x6EB08  the Community Edition marker, 32 bytes (gcc\version.h): the end of the image
- *   The image always ends at 0x6EB28 (355,112 bytes, gaps 0xFF), where Sofar's V3.64 image
- *   ends (flash sector 0x68000..0x6FFFF), and Sofar's own V2.90 / V3.00 images (hex) went on to 0x758F8: the boot
- *   loader programs no sector that Sofar's images did not use.
+ *   0x758D8  the Community Edition marker, 32 bytes (gcc\version.h): the end of the image
+ *   The image always ends at 0x758F8 (383,224 bytes, gaps 0xFF), where Sofar's longest image
+ *   ends, V3.00 (V2.90: 0x754F4; V3.64: 0x6EB28, the end up to CE 1.6). Its last flash sector is
+ *   0x70000..0x77FFF: the boot loader programs no sector that Sofar's images did not use.
  * RAM: every data symbol of symbols.txt keeps its original address (gen\symbols.ld); the RAM
  * init regions of the original are recreated at their original addresses (gen\init_sections.ld).
  * The runtime's own variables (newlib, FatFs statics) and the heap use RAM the original left
@@ -27,8 +27,8 @@ MEMORY
   INCLUDE layout_memory.ld
   /* the pinned constant pieces and the holes between them */
   INCLUDE gen/const_memory.ld
-  FLASH_T (rx) : ORIGIN = 0x0006D238, LENGTH = 0x0006EB08 - 0x0006D238
-  FLASH_M (r)  : ORIGIN = 0x0006EB08, LENGTH = 0x20
+  FLASH_T (rx) : ORIGIN = 0x0006D238, LENGTH = 0x000758D8 - 0x0006D238
+  FLASH_M (r)  : ORIGIN = 0x000758D8, LENGTH = 0x20
   RAM1    (rw) : ORIGIN = 0x10000000, LENGTH = 0x8000
   RAM2    (rw) : ORIGIN = 0x2007C000, LENGTH = 0x8000
   RAM1F   (rw) : ORIGIN = 0x100060A0, LENGTH = 0x10007800 - 0x100060A0
@@ -109,7 +109,7 @@ SECTIONS
 
   /* the last 32 bytes of the image: "FWR_COMM_ED_v<version> DSP_<version>" (gcc/version.h,
    * object in gcc/port/ce_banner.c). The free end of FLASH_T before it is 0xFF. */
-  .ce_marker 0x0006EB08 :
+  .ce_marker 0x000758D8 :
   {
     KEEP(*(.ce_marker))
   } > FLASH_M
@@ -125,7 +125,7 @@ SECTIONS
     __heap_end = .;
   } > RAM2F
 
-  __image_end = 0x0006EB28;   /* the marker is the last thing in the image */
+  __image_end = 0x000758F8;   /* the marker is the last thing in the image */
 
   /DISCARD/ : { *(.ARM.attributes.discard) }
 }

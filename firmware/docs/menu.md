@@ -56,10 +56,12 @@ Screen_Home (0x2B34C)
             1 Forget Password
         2 Pylontech Batteries -> CE_PylMenu (below the list: whether the cell protections and
           Soft charge are on)
-            0 Details -> CE_Pyl_Show (4 pages, live)
-            1 Cell Volt protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
+            0 Stack Details -> CE_Pyl_Show (4 pages, live; OK on page 2 -> CE_Mod_Open, Back to page 2)
+            1 Per-Module Details -> CE_Mod_Show (list of the modules, OK -> 2 pages of a module, OK -> status;
+              29-bit CAN requests only while open)
+            2 Cell Volt protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
               (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
-            2 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
+            3 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
               Recharge after)
         3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
         4 Build Information -> CE_BuildInfo

@@ -100,13 +100,14 @@ reports; the other two are the settings, behind the same password as Sofar's bat
 
 | Details: the cells | Details: Soft charge | After a stop |
 |---|---|---|
-| ![Pylontech Details, cell voltages](img/protections/details_cells.png) | ![Pylontech Details, Soft charge](img/protections/details_soft_charge.png) | ![Cell Volt protections: charge blocked](img/protections/protections_blocked.png) |
+| ![Stack Details, the cells](img/protections/details_cells.png) | ![Stack Details, Soft charge](img/protections/details_soft_charge.png) | ![Cell Volt protections: charge blocked](img/protections/protections_blocked.png) |
 
-*Cell min in* / *Cell max in* name the **module** that holds the lowest / highest cell, not the
-cell: *module 1* is the master, the one the inverter's cable goes to, and the others are counted
-from there. With a single module both always read *module 1*. (The battery sends this as a text
-such as `0105`: battery group 01, module 05. A second group of modules shows as *G2 module 3*.
-Up to CE 1.6 the screen showed that text as it came.)
+*Stack Details* names the **module** that holds the
+lowest / highest cell, not the cell: *module 1* is the master, the one the inverter's cable goes
+to, and the others are counted from there. With a single module it is always *module 1*. (The
+battery sends this as a text such as `0105`: battery group 01, module 05. Up to CE 1.6 the screen
+showed that text as it came.) OK on that page opens *Per-Module Details*, with the cells of every
+module.
 
 | Setting | Default | Range |
 |---|---|---|
@@ -123,7 +124,7 @@ stays off after the update.
 ## Good to know
 
 - **It needs the cell voltages.** Battery type PYLON, connected by CAN, with battery firmware that
-  sends them. If the *Details* page shows cell voltages, it works. Without them the firmware
+  sends them. If *Stack Details* shows cell voltages, it works. Without them the firmware
   behaves like Sofar's.
 - **It does not repair a battery.** A module with a failing cell will still be the first to be
   full and the first to be empty; the protections make sure it is not pushed beyond that. A cell

@@ -8,7 +8,7 @@ behaves exactly the same.** Release CE 1.1 changes three things, each marked "Co
 1.1" where it applies:
 
 - it shows what the battery sends, including the cell voltages
-  ([Pylontech Details](whats-new-1.1.md#pylontech-details)),
+  ([Stack Details](whats-new-1.1.md#pylontech-details)),
 - optional [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt
   protections*; *Pylontech Protections* up to CE 1.4): charging and
   discharging can be stopped by the highest and the lowest cell voltage (on by default from CE 1.5;
@@ -385,9 +385,9 @@ it away.
 
 - Let the battery reach 100 % regularly, and let it stay there for a while, so that it can
   balance. In winter that may mean charging it from the grid from time to time.
-- Watch the spread between the lowest and the highest cell. The Community Edition shows it on
-  the *Pylontech Details* pages ("Cell diff") and the highest cell on the home screen while
-  charging. A few tens of millivolts are normal; a spread that grows quickly near the end of a
+- Watch the spread between the lowest and the highest cell. The Community Edition shows the two
+  on the *Stack Details* pages, the spread of each module on *Per-Module Details* ("Cell
+  spread") and the highest cell on the home screen while charging. A few tens of millivolts are normal; a spread that grows quickly near the end of a
   charge is the sign of drift.
 
 ### What the Community Edition does about it

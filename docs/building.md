@@ -54,7 +54,6 @@ Run tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool> args`.
 .\t gcc_gen                                  # regenerate gcc\gen after config\symbols.txt changed
 .\t gccbuild --opt Og --link --define CE_CAN_MONITOR   # with the CAN Monitor, see pylontech-can.md (same output folder)
 .\t gccbuild --opt Og --link --define CE_SOFT_LOG      # with the Soft charge log, see pylontech-charging.md
-.\t gccbuild --opt Og --link --define CE_MODULE_LOG    # with the module log (research), see pylontech-can.md
 ```
 
 A build with one of these options shows `DBG` between the date and the time on the home screen
@@ -206,5 +205,5 @@ object is a block of fields.
 - GCC removes code that depends on an uninitialised variable **without a warning**. After every
   source change run the checks in [verification.md](verification.md).
 - The code must fit the code regions (below the constants, the holes in them, the end behind
-  them): the link fails otherwise. The image is always 355,112 bytes, the length of Sofar's V3.64
-  image; it must not be larger: `flashcheck` and the release script report that.
+  them): the link fails otherwise. The image is always 383,224 bytes, the length of Sofar's longest
+  image (V3.00; 355,112 bytes, as V3.64, up to CE 1.6); it must not be larger: `flashcheck` and the release script report that.

@@ -3,20 +3,65 @@
 What is in the source on `main` and not yet in a release. Release CE 1.6: [what is new in CE 1.6](whats-new-1.6.md),
 [all changes](../CHANGELOG.md).
 
-## Pylontech Details: the module with the lowest and highest cell by number
+## Per-Module Details: every module of a Pylontech stack on the screen
 
-*Cell min in* and *Cell max in* on the second page of *Pylontech Details* now say **module 5**
-where they showed the battery's text `0105`. Pylontech's firmware confirms what that text is:
-two digits for the battery group, two for the module, counted from the master (module 1, the one
-the inverter's cable goes to). A second group of modules shows as *G2 module 3*.
+*Community Extras → Pylontech Batteries → Per-Module Details* asks the battery for the values of
+each module and lists them: which model, its SOC, and whether it is fine.
 
-![Pylontech Details, the cells: lowest cell in module 2, highest in module 1](img/protections/details_cells.png)
+| The stack | One module | A module with a fault |
+|---|---|---|
+| ![Per-Module Details: the list of modules](img/upcoming/modules_list.png) | ![Per-Module Details: a module, page 1](img/upcoming/module_page1.png) | ![Per-Module Details: status of a module](img/upcoming/module_status.png) |
+
+- **The list**: one line a module, 8 a page (*1 of 2* in the title with more). Module 1 is the
+  master, the one the inverter's cable goes to. The model is taken from the capacity the module
+  reports: 50 Ah = US2000, 74 Ah = US3000, 100 Ah = US5000, anything else as "37Ah". The last
+  word is the state: **OK**, **ALARM**, **PROT** (a protection of the module is active), **OFF**
+  (a charge or discharge switch is off, or the module is offline), **ERR**.
+- **OK on a module** opens its two pages (Up / Down): SOC, SOH, capacity, voltage, current, the
+  lowest and highest cell and their spread, cell temperatures; then the MOSFET and BMS
+  temperatures, the charge and discharge switches, the error code, the serial number and the state
+  in words. When something is wrong, *Press OK for details* opens a page that names every active
+  alarm and protection.
+- **"--"** stands for a value the battery does not send. On a mixed stack that is normal for SOH
+  (only the master reports its own) and for the MOSFET temperature of a US2000 (no sensor).
+- The current of each module shows how the stack shares the load, and a module whose cells drift
+  apart or that carries little current stands out. Nothing else on the bus shows this.
+
+The inverter asks only while this screen is open: one CAN request when it opens and every 10
+seconds, one more for the serial numbers. Nothing is sent at any other time, and nothing else on
+the bus changes. Leaving the screen, or the menu timeout, ends it.
+
+Which batteries answer: a stack with a US5000 as master (firmware V2.3) does, for all its modules,
+older ones included. Tried for 18 hours on a mixed stack of seven: 1159 of 1161 requests answered,
+the inverter ran as always. A single US2000C does not answer: the screen says "No answer from the
+battery" after 3 seconds. The data comes over CAN only; with a battery on RS485 the screen says so.
+
+## Stack Details: the Pylontech pages put in order
+
+*Pylontech Details* is now **Stack Details** (the battery as a whole, next to the new
+*Per-Module Details*), and its four pages are re-arranged:
+
+| 1: the battery | 2: the cells | 3: what it allows |
+|---|---|---|
+| ![Stack Details, page 1](img/upcoming/stack_overview.png) | ![Stack Details, page 2: the cells](img/protections/details_cells.png) | ![Stack Details, page 3](img/upcoming/stack_limits.png) |
+
+- **Page 1**: one value a line. New: the capacity next to the number of modules, and the average
+  number of charge cycles (newer battery firmware).
+- **Page 2**: the lowest and highest cell voltage and temperature, each with **the module it is
+  in** (*module 5*; module 1 is the master). It showed the battery's text `0105` before, and only
+  for the voltages. **OK on this page opens Per-Module Details**, also from the home screen.
+- **Page 3**: charge and discharge side by side (enabled, voltage, highest current), the battery's
+  requests, errors and warnings, and the **firmware version of the master** (newer battery
+  firmware; "--" on older).
+- **Page 4**: Soft charge, as before.
+
+The same pages follow the three standard pages of the home screen, as before.
 
 ## CAN 0x305 Values: the cell data comes back after a battery restart
 
 With [*CAN 0x305 Values*](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus)
 on, a Pylontech battery that restarted while the inverter kept running could stop sending its
-cell voltages for good. *Pylontech Details* then showed "No cell data", and Soft charge and the
+cell voltages for good. *Stack Details* then showed "No cell data", and Soft charge and the
 cell voltage protections stood aside without saying so, until the setting was switched off.
 
 The reason is in Pylontech's firmware (read from the US5000's, V2.3): the battery sends its cell

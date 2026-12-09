@@ -40,7 +40,7 @@ updates. It is the only part whose firmware the Community Edition replaces.
 | `0x00000..0x17FFF` (96 KB) | Sofar's boot loader | the factory; never part of an update |
 | `0x18000..0x7FFFF` (416 KB) | the application, `ARM.bin` | the boot loader, from the SD card |
 
-Sofar's V3.64 application is 355,112 bytes. The Community Edition's is the same length and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
+Sofar's V3.64 application is 355,112 bytes, its longest, V3.00, 383,224. The Community Edition's is as long as V3.00 (as V3.64 up to CE 1.6) and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
 
 **RAM, 64 KB**: 32 KB local SRAM and two 16 KB AHB banks. The operating system is uC/OS-II with
 9 tasks ([architecture.md](../firmware/docs/architecture.md)).
