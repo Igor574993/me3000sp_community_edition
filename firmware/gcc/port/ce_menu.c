@@ -4235,12 +4235,12 @@ static void CE_ProtEdit_Show(void);
 static void CE_ProtEdit_Ok(void)
 {
 	static const char *const k_warnMax[7] = {
-		"Above 3.600 V a cell takes", "almost no more charge, and", "the battery raises a high",
-		"voltage alarm.", "For a long battery life", "keep the default, 3.550 V.", "OK: save    Back: change",
+		"Above 3.600 V a cell takes", "almost no more charge, and", "the battery is close to",
+		"its own cut-off (3.650 V).", "For a long battery life", "keep the default, 3.550 V.", "OK: save    Back: change",
 	};
 	static const char *const k_warnMin[7] = {
-		"Below 3.100 V the battery", "raises a low voltage alarm", "and may switch itself off.",
-		"", "For a long battery life", "keep the default, 3.155 V.", "OK: save    Back: change",
+		"Below 3.100 V the battery", "is close to its low", "voltage limits and may",
+		"switch itself off.", "For a long battery life", "keep the default, 3.155 V.", "OK: save    Back: change",
 	};
 	char line[PYL_COLS + 1];
 	uint8_t i;
