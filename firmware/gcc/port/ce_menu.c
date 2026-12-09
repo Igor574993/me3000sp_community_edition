@@ -1948,6 +1948,9 @@ static void CE_Pyl_HomeOk(void)
 #define PROT_MAX_HI       3650
 #define PROT_MIN_LO       2900
 #define PROT_MIN_HI       3300
+#define PROT_WARN_MAX     3590               /* OK on a max above it / a min below it asks first: */
+#define PROT_WARN_MIN     3110               /* 10 mV inside Pylontech's high voltage alarm 3.600 V and
+                                              * the end of its low voltage alarm, 3.100 V (US5000 V2.3) */
 #define PROT_STEP         5
 #define PROT_RELEASE_MV   100
 #define PROT_HOLD_TICKS   (30UL * 60 * OS_TICKS_PER_SEC)
@@ -4200,7 +4203,7 @@ static void CE_ProtEdit_UpDown(void)
 	CE_ProtEdit_Draw();
 }
 
-static void CE_ProtEdit_Ok(void)
+static void CE_ProtEdit_Save(void)
 {
 	/* A new limit starts from scratch: a block that the old limit caused is dropped together
 	 * with its waiting time. If the cell is over the new limit, the next readings trip again. */
@@ -4225,11 +4228,50 @@ static void CE_ProtEdit_Back(void)
 	CE_ProtMenu();
 }
 
+static void CE_ProtEdit_Show(void);
+
+/* OK in the editor: a value past Pylontech's alarm asks first (OK saves it, Back returns to the
+ * editor with the value); any other value is saved at once */
+static void CE_ProtEdit_Ok(void)
+{
+	static const char *const k_warnMax[7] = {
+		"Above 3.600 V a cell takes", "almost no more charge, and", "the battery raises a high",
+		"voltage alarm.", "For a long battery life", "keep the default, 3.550 V.", "OK: save    Back: change",
+	};
+	static const char *const k_warnMin[7] = {
+		"Below 3.100 V the battery", "raises a low voltage alarm", "and may switch itself off.",
+		"", "For a long battery life", "keep the default, 3.155 V.", "OK: save    Back: change",
+	};
+	char line[PYL_COLS + 1];
+	uint8_t i;
+
+	if (s_protEditMax ? s_protEditVal <= PROT_WARN_MAX : s_protEditVal >= PROT_WARN_MIN)
+	{
+		CE_ProtEdit_Save();
+		return;
+	}
+	g_menu[0].ok = CE_ProtEdit_Save;
+	g_menu[0].back = CE_ProtEdit_Show;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	CE_RowNum(0, s_protEditMax ? "Max cell voltage" : "Min cell voltage", 1, s_protEditVal, 3, "V");
+	for (i = 0; i < 7; i++)
+		CE_Line(i + 2, line, CE_Str(line, (s_protEditMax ? k_warnMax : k_warnMin)[i]));
+}
+
 static void CE_ProtEdit_Open(uint8_t isMax)
 {
 	NAV_PUSH_SEL();
 	s_protEditMax = isMax;
 	s_protEditVal = isMax ? s_protMax : s_protMin;
+	CE_ProtEdit_Show();
+}
+
+/* the editor with s_protEditVal */
+static void CE_ProtEdit_Show(void)
+{
+	uint8_t isMax = s_protEditMax;
+
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = CE_ProtEdit_Back;
 	g_menu[0].ok = CE_ProtEdit_Ok;
