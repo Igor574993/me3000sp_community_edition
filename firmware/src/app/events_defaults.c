@@ -424,6 +424,13 @@ void Dsp_UpdateBothFromSd(void)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, CE_Update_SkipDsp() ? "DSP2 skipped (up to date)" : "DSP2 skipped (no file)", 0);
 		return;
 	}
+	/* CE_MODIFIED: clear the receive buffer before DSP2. With .bin files DspUpg_SendFile does not
+	 * read DSP1's answer to its last record; that answer (3A 02 00 C4, seen on an inverter) was
+	 * taken for DSP2's reply to the start, and the transfer ran one answer behind until a record
+	 * was lost: "Update DSP2 Fail!(8)", the next run usually fine. Nothing has been sent to DSP2
+	 * yet, so only stale bytes go; the bytes sent to the DSPs are unchanged. */
+	SoftDelay(20);
+	Uart1_FlushRx();
 	r = DspUpg_SendFile(k_txtDspS, k_pathDspSHex, 0);
 	if (r == DSPUPG_ERR_FILE)
 		r = DspUpg_SendFile(k_txtDspS, k_pathDspSBin, 1);

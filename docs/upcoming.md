@@ -3,6 +3,21 @@
 What is in the source on `main` and not yet in a release. Release CE 1.6: [what is new in CE 1.6](whats-new-1.6.md),
 [all changes](../CHANGELOG.md).
 
+## DSP update: DSP2 no longer fails on the first run
+
+Updating the DSPs often went like this: DSP1 succeeds, DSP2 runs for a while and then shows
+"Update DSP2 Fail!(8)", and only the second run gets both through. The cause is in the update
+code that Sofar's firmware and the Community Edition share: the last answer of DSP1 stayed in the
+receive buffer and was taken for DSP2's first reply, which put the whole DSP2 transfer one answer
+out of step. The buffer is now cleared before DSP2 starts. On an inverter, forced DSP updates
+with the fix went through for both DSPs on the first try each time.
+
+The update is carried out by the firmware that is installed when you start it, so the fix only
+helps from the update after the one that installs it. Coming from Sofar's firmware (or an older
+Community Edition), two runs will still likely be needed: the advice in
+[flashing.md](flashing.md#if-a-dsp-update-fails) stays as it is. Details:
+[flashing-details.md](flashing-details.md#why-the-second-dsp-fails).
+
 ## Per-Module Details: every module of a Pylontech stack on the screen
 
 *Community Extras → Pylontech Batteries → Per-Module Details* asks the battery for the values of

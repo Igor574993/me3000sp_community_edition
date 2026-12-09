@@ -36,6 +36,15 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   never in a release, is gone.)
 
 ### Fixed
+- **DSP update: DSP2 failed on the first run ("Update DSP2 Fail!(8)").** With `.bin` files
+  `DspUpg_SendFile` does not read DSP1's answer to its last record, and `Dsp_UpdateBothFromSd`
+  did not clear the UART1 receive ring before DSP2: that answer (`3A 02 00 C4`, seen on an
+  inverter) passed DSP2's start check and the transfer ran one answer behind until a record was
+  lost. Now `Uart1_FlushRx()` (after 20 ms) before DSP2's start; the bytes sent to the DSPs are
+  unchanged (emulator, silent DSPs: the same start frames as CE 1.6). Confirmed with an
+  experiment build that counted the cleared bytes: 4 bytes on each forced update, both DSPs OK on
+  the first try. Same code in the vendor's V2.90 / V3.60 / V3.64. Docs: flashing-details.md "Why
+  the second DSP fails".
 - **CAN 0x305 Values: the cell data comes back after a battery restart.** Pylontech firmware
   (US5000 V2.3, disassembled) sends its extended frames (0x373 ...) only after a 0x305 of 8 zero
   bytes and a 0x307 "VIC", and forgets both when it restarts; with the setting on, 0x305 always

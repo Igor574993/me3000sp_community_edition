@@ -254,28 +254,26 @@ If the same DSP keeps failing after several tries, update the DSPs one per run:
 
 ### Why the second DSP fails
 
-The common pattern: DSP1 is updated, DSP2 runs for a while and then fails (as far as noted with
-"Fail (8)"), and the same update
-run again succeeds for both. It is seen coming from Sofar's firmware and from a Community Edition
-with *Force DSP update*. What the update code shows (the same in the vendor's V2.90, V3.60 and
-in the Community Edition; read from the code, not measured):
+The common pattern: DSP1 is updated, DSP2 runs for a while and then fails ("Fail (8)" as far as
+noted), and the same update run again succeeds for both. Seen coming from Sofar's firmware and
+from a Community Edition with *Force DSP update*.
 
-- **A leftover answer of DSP1.** With `.bin` files, which this project's packages use, the
-  firmware sends DSP1 its last record and does not read the answer to it, and it does not clear
-  its receive buffer before it starts on DSP2. That answer can be taken for DSP2's reply to the
-  start. If it passes the check there, the firmware is one answer out of step from then on and
-  sends each record while DSP2 is still writing the one before, until a record is lost: "Fail
-  (8)" after a while. With `.hex` files, as in the vendor's packages up to V3.00, the last answer
-  is read.
-- **DSP2's own state.** On the first run DSP2 is still running its normal firmware when the
-  update reaches it, minutes after DSP1 left and just after DSP1 restarted. After a failed run its
-  firmware is partly overwritten, so on the second run it is already waiting in its boot loader.
-  That would explain why the second run works; the DSP firmware has not been read, so this is a
-  guess.
-- **Not the cause:** the controller's regular traffic with the DSPs. It runs in a task that
-  cannot run during the update.
+**The cause** (found in the update code, the same in the vendor's V2.90, V3.60 and V3.64, and
+confirmed on an inverter): with `.bin` files, which this project's packages use, the firmware
+sends DSP1 its last record and does not read the answer to it, and it does not clear its receive
+buffer before it starts on DSP2. That answer (`3A 02 00 C4`, seen on an inverter) is then taken
+for DSP2's reply to the start. From there on the firmware is one answer out of step and sends
+each record while DSP2 is still writing the one before, until a record is lost: "Fail (8)" after
+a while. With `.hex` files, as in the vendor's packages up to V3.00, the last answer is read.
 
-Until this is changed in the firmware, the cure stays the same: run the update again.
+**The fix** (next release, [upcoming.md](upcoming.md)): the receive buffer is cleared before DSP2
+starts. Nothing has been sent to DSP2 at that point, so only the stale answer goes; every byte
+sent to the DSPs is the same as before. With a test build that showed what it cleared, the same
+4 bytes were found on each forced update, and both DSPs succeeded on the first try every time.
+
+The fix works only when the firmware that runs the update has it: the DSPs are programmed by the
+firmware running before the update (below). An update from Sofar's firmware or from an older
+Community Edition can still fail on DSP2 once; then run it again, as described above.
 
 ### About the DSP part
 
