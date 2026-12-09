@@ -1358,15 +1358,19 @@ static void CE_Pyl_Show(void)
  *              capacity, MOSFET states, status bits, error code
  *   0x5000000  per module 5 frames 0x5010000 + ...: barcode (k 1, 2), FF (3, 4), versions (5)
  * Sent only while this screen is open (g_uiPeriodicFn is CE_Mod_Draw), with battery type PYLON:
- * 0x4000000 at once and every 10 s, 0x5000000 once, 2 s after the first (Pylontech: at least 2 s
- * apart). Nothing else on the bus changes. Seen on a 7-module stack: 99.8 % of the requests
+ * 0x4000000 at once and every 10 s; 0x5000000 2 s after a 0x4000000 while a listed module has no
+ * barcode yet, three times at most. Never two requests within 2 s (Pylontech: at least 2 s apart),
+ * also when the screen is closed and opened again. The requests go out with the CAN poll, which
+ * only runs while the battery talks CAN (not on RS485). Nothing else on the bus changes. Seen on a 7-module stack: 99.8 % of the requests
  * answered; a single US2000C does not answer. Group 1 only, up to MOD_MAX modules. */
 #define MOD_MAX      16
 #define MOD_ROWS     8                        /* modules on one page of the list (rows 1..8) */
 #define MOD_EVERY    (10UL * OS_TICKS_PER_SEC)
-#define MOD_SERIAL   (2UL * OS_TICKS_PER_SEC)
-#define MOD_NOANSWER (3UL * OS_TICKS_PER_SEC)
-#define MOD_STALE    (25UL * OS_TICKS_PER_SEC)
+#define MOD_GAP      (2UL * OS_TICKS_PER_SEC)  /* between two requests, at least */
+#define MOD_NOANSWER (3UL * OS_TICKS_PER_SEC)  /* after the first request without a reply: "No answer" */
+#define MOD_NOCAN    (5UL * OS_TICKS_PER_SEC)  /* open without a request sent: the CAN poll is not running */
+#define MOD_STALE    (25UL * OS_TICKS_PER_SEC) /* a module's values older than this (two requests missed) are not shown */
+#define MOD_SERTRIES 3
 
 static volatile uint8_t s_modData[MOD_MAX][4][8];    /* 0x4000000: [module - 1][k - 1] */
 static volatile uint8_t s_modSer[MOD_MAX][16];       /* 0x5000000 k 1, 2: the barcode */
@@ -1375,9 +1379,13 @@ static volatile uint32_t s_modRx[MOD_MAX];           /* OSTime of the module's l
 static volatile uint8_t s_modOpen;                   /* the screen is open: record */
 static volatile uint8_t s_modRestart;                /* menu -> poll: start over (first request now) */
 static uint32_t s_modReqTick;                        /* poll task: OSTime of the last 0x4000000 */
-static uint8_t s_modReqState;                        /* poll task: 0 none sent, 1 0x4000000 sent, 2 0x5000000 too */
-static volatile uint32_t s_modStart;                 /* OSTime of the first request */
+static uint8_t s_modReqState;                        /* poll task: 0 no 0x4000000 sent since the screen opened */
+static uint32_t s_modLastTick;                       /* poll task: OSTime of the last request of either kind */
+static uint8_t s_modLastKind;                        /* poll task: that request, 4 / 5; 0 = none since power-on */
+static uint8_t s_modSerTries;                        /* poll task: 0x5000000 sent since the screen opened */
+static volatile uint32_t s_modStart;                 /* OSTime of the first request since the screen opened */
 static volatile uint8_t s_modStarted;
+static volatile uint32_t s_modOpenTick;              /* OSTime when the screen opened (or OK: try again) */
 static uint8_t s_modView;                            /* 0 list, 1 a module */
 static uint8_t s_modSel;                             /* selected module - 1 */
 static uint8_t s_modPage;                            /* page of a module, 0 / 1 */
@@ -1385,10 +1393,25 @@ static uint8_t s_modShown;                           /* what is on the screen, t
 
 static void CE_Mod_Draw(void);
 
+/* a listed module has no barcode yet */
+static int CE_Mod_SerialMissing(void)
+{
+	uint8_t m, h;
+
+	for (m = 0; m < MOD_MAX; m++)
+	{
+		h = s_modHave[m];
+		if ((h & 0x0F) && (h & 0x30) != 0x30)
+			return 1;
+	}
+	return 0;
+}
+
 /* Poll (BmsCan_Poll), once a round after 0x307: the 29-bit request to send now, 0 = none */
 uint32_t CE_Mod_Request(void)
 {
 	uint32_t now = OSTime;
+	uint8_t kind;
 
 	if (g_bms.type != BATTYPE_PYLON || g_uiPeriodicFn != CE_Mod_Draw)
 		return 0;
@@ -1396,7 +1419,10 @@ uint32_t CE_Mod_Request(void)
 	{
 		s_modRestart = 0;
 		s_modReqState = 0;
+		s_modSerTries = 0;
 	}
+	if (s_modLastKind && now - s_modLastTick < MOD_GAP)
+		return 0;                                /* whatever was sent last, and for which opening */
 	if (s_modReqState == 0 || now - s_modReqTick >= MOD_EVERY)
 	{
 		if (!s_modStarted)
@@ -1405,16 +1431,19 @@ uint32_t CE_Mod_Request(void)
 			s_modStarted = 1;
 		}
 		s_modReqTick = now;
-		if (s_modReqState == 0)
-			s_modReqState = 1;
-		return 0x4000000UL;
+		s_modReqState = 1;
+		kind = 4;
 	}
-	if (s_modReqState == 1 && now - s_modReqTick >= MOD_SERIAL)
+	else if (s_modLastKind == 4 && s_modSerTries < MOD_SERTRIES && CE_Mod_SerialMissing())
 	{
-		s_modReqState = 2;
-		return 0x5000000UL;
+		s_modSerTries++;                         /* once after each 0x4000000 until the barcodes are in */
+		kind = 5;
 	}
-	return 0;
+	else
+		return 0;
+	s_modLastTick = now;
+	s_modLastKind = kind;
+	return kind == 4 ? 0x4000000UL : 0x5000000UL;
 }
 
 /* CAN interrupt (BmsCan_OnRx), every frame: keep the replies while the screen is open */
@@ -1447,12 +1476,21 @@ void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d
 	}
 }
 
-/* one frame of a module, read until two copies agree (the interrupt may write meanwhile) */
+/* the module answered one of the last requests (its values are not older than MOD_STALE) */
+static int CE_Mod_Fresh(uint8_t m)
+{
+	uint32_t rx = s_modRx[m];                    /* before OSTime: a frame arriving now cannot make it look old */
+
+	return (s_modHave[m] & 0x0F) && OSTime - rx <= MOD_STALE;
+}
+
+/* one frame of a module, read until two copies agree (the interrupt may write meanwhile); 0 = not
+ * received, or the module no longer answers: old values are not shown as if they were live */
 static int CE_Mod_Get(uint8_t m, uint8_t k, uint8_t *b)
 {
 	uint8_t i, again;
 
-	if (!(s_modHave[m] & (1 << k)))
+	if (!(s_modHave[m] & (1 << k)) || !CE_Mod_Fresh(m))
 		return 0;
 	do
 	{
@@ -1465,6 +1503,9 @@ static int CE_Mod_Get(uint8_t m, uint8_t k, uint8_t *b)
 	} while (again);
 	return 1;
 }
+
+/* Pylontech's document: a field the product does not support reads FF. Shown as "--". */
+#define MOD_HAS(b, i) (U16(b, i) != 0xFFFFu)
 
 /* the number of the last module that answered (modules count from 1, the master) */
 static uint8_t CE_Mod_Count(void)
@@ -1483,7 +1524,7 @@ static char *CE_Mod_Model(char *p, uint8_t m)
 	uint8_t b[8];
 	uint16_t ah;
 
-	if (!CE_Mod_Get(m, 2, b))
+	if (!CE_Mod_Get(m, 2, b) || !MOD_HAS(b, 6))
 		return CE_Str(p, "--");
 	ah = U16(b, 6);
 	if (ah == 50)
@@ -1495,6 +1536,20 @@ static char *CE_Mod_Model(char *p, uint8_t m)
 	return CE_Str(CE_Dec(p, ah, 0), "Ah");
 }
 
+/* the status word, the flags and the error code of a module; 0 = its frame k4 is missing
+ * or says "not supported" */
+static int CE_Mod_Bits(uint8_t m, uint16_t *st, uint16_t *fl, uint32_t *err)
+{
+	uint8_t b[8];
+
+	if (!CE_Mod_Get(m, 3, b) || (!MOD_HAS(b, 0) && !MOD_HAS(b, 2)))
+		return 0;                                /* missing, or FF: not supported */
+	*st = U16(b, 0);
+	*fl = U16(b, 2);
+	*err = (uint32_t)U16(b, 4) | (uint32_t)U16(b, 6) << 16;
+	return 1;
+}
+
 /* the state in a few letters (list) or words (module page) */
 static const char *CE_Mod_State(uint8_t m, uint8_t longText)
 {
@@ -1502,13 +1557,12 @@ static const char *CE_Mod_State(uint8_t m, uint8_t longText)
 		"Charge over curr.", "Disch. over curr.", "Locked" };
 	static const char *const alarm[6] = { "Low volt. alarm", "High volt. alarm", "Low temp alarm",
 		"High temp alarm", "Chg. curr. alarm", "Dis. curr. alarm" };
-	uint8_t b[8], i;
+	uint8_t i;
 	uint16_t st, fl;
+	uint32_t err;
 
-	if ((s_modHave[m] & 0x0F) != 0x0F || OSTime - s_modRx[m] > MOD_STALE || !CE_Mod_Get(m, 3, b))
+	if ((s_modHave[m] & 0x0F) != 0x0F || !CE_Mod_Bits(m, &st, &fl, &err))
 		return longText ? "no data" : "--";
-	st = U16(b, 0);
-	fl = U16(b, 2);
 	for (i = 0; i < 7; i++)
 		if (st & (1u << (8 + i)))
 			return longText ? prot[i] : "PROT";
@@ -1564,24 +1618,11 @@ static void CE_Mod_DrawList(void)
 		*p++ = ' ';
 		p = CE_Pad(line, CE_Mod_Model(p, m), 10);
 		have = CE_Mod_Get(m, 2, b);
-		p = have ? CE_Str(CE_DecW(p, U16(b, 2), 0, 3), "%") : CE_Str(p, " --");
+		p = have && MOD_HAS(b, 2) ? CE_Str(CE_DecW(p, U16(b, 2), 0, 3), "%") : CE_Str(p, " --");
 		p = CE_StrW(p, CE_Mod_State(m, 0), (uint8_t)(PYL_COLS - (p - line)));
 		*p = 0;
 		LCD_DrawText(0, (uint8_t)(r + 1), line, m == s_modSel ? 1 : 0);
 	}
-}
-
-/* the status word, the flags and the error code of a module; 0 = its frame k4 is missing */
-static int CE_Mod_Bits(uint8_t m, uint16_t *st, uint16_t *fl, uint32_t *err)
-{
-	uint8_t b[8];
-
-	if (!CE_Mod_Get(m, 3, b))
-		return 0;
-	*st = U16(b, 0);
-	*fl = U16(b, 2);
-	*err = (uint32_t)U16(b, 4) | (uint32_t)U16(b, 6) << 16;
-	return 1;
 }
 
 /* something for the status page: a status bit, the offline flag or an error bit */
@@ -1607,24 +1648,27 @@ static void CE_Mod_DrawModule(void)
 	char val[24];
 	char *p;
 	uint8_t m = s_modSel, b[8], i;
+	uint16_t st = 0, fl = 0;
+	uint32_t err = 0;
 	int have;
 
 	CE_Mod_Title(m, s_modPage ? "2 of 2" : "1 of 2");
 	if (s_modPage == 0)
 	{
 		have = CE_Mod_Get(m, 2, b);
-		CE_RowNum(1, "SOC", have, U16(b, 2), 0, "%");
-		CE_RowNum(2, "SOH", have && U16(b, 4), U16(b, 4), 0, "%");   /* 0: only the master sends its SOH */
-		CE_RowNum(3, "Capacity", have, U16(b, 6), 0, "Ah");
+		CE_RowNum(1, "SOC", have && MOD_HAS(b, 2), U16(b, 2), 0, "%");
+		CE_RowNum(2, "SOH", have && MOD_HAS(b, 4) && U16(b, 4), U16(b, 4), 0, "%");   /* 0: only the master sends its SOH */
+		CE_RowNum(3, "Capacity", have && MOD_HAS(b, 6), U16(b, 6), 0, "Ah");
 		have = CE_Mod_Get(m, 0, b);
-		CE_RowNum(4, "Voltage", have, U16(b, 6), 2, "V");
-		CE_RowNum(5, "Current", have, S16(b, 4), 1, "A");
+		CE_RowNum(4, "Voltage", have && MOD_HAS(b, 6), U16(b, 6), 2, "V");
+		CE_RowNum(5, "Current", have && MOD_HAS(b, 4), S16(b, 4), 1, "A");
+		have = have && MOD_HAS(b, 0) && MOD_HAS(b, 2);
 		p = val;
 		p = have ? CE_Dec(CE_Str(CE_Dec(p, U16(b, 0), 3), ".."), U16(b, 2), 3) : CE_Str(p, "--");
 		*p = 0;
 		CE_Row(6, "Cells", val, have ? "V" : "");
 		CE_RowNum(7, "Cell spread", have, (int32_t)U16(b, 2) - U16(b, 0), 0, "mV");
-		have = CE_Mod_Get(m, 1, b);
+		have = CE_Mod_Get(m, 1, b) && MOD_HAS(b, 0) && MOD_HAS(b, 2);
 		p = val;
 		p = have ? CE_Dec(CE_Str(CE_Dec(p, S16(b, 2), 1), ".."), S16(b, 0), 1) : CE_Str(p, "--");
 		*p = 0;
@@ -1632,15 +1676,15 @@ static void CE_Mod_DrawModule(void)
 		return;
 	}
 	have = CE_Mod_Get(m, 1, b);
-	CE_RowNum(1, "MOSFET temp", have && S16(b, 4) > -400, S16(b, 4), 1, "C");   /* -100.0: no sensor */
-	CE_RowNum(2, "BMS temp", have, S16(b, 6), 1, "C");
-	have = CE_Mod_Get(m, 3, b);
-	CE_Row(3, "Charge", !have ? "--" : U16(b, 2) & 0x4000u ? "on" : "off", "");
-	CE_Row(4, "Discharge", !have ? "--" : U16(b, 2) & 0x2000u ? "on" : "off", "");
+	CE_RowNum(1, "MOSFET temp", have && MOD_HAS(b, 4) && S16(b, 4) > -400, S16(b, 4), 1, "C");   /* -100.0: no sensor */
+	CE_RowNum(2, "BMS temp", have && MOD_HAS(b, 6), S16(b, 6), 1, "C");
+	have = CE_Mod_Bits(m, &st, &fl, &err);
+	CE_Row(3, "Charge", !have ? "--" : fl & 0x4000u ? "on" : "off", "");
+	CE_Row(4, "Discharge", !have ? "--" : fl & 0x2000u ? "on" : "off", "");
 	p = val;
 	if (have)
-		for (i = 8; i-- > 4;)
-			p = CE_Mod_Hex(p, b[i]);
+		for (i = 4; i-- > 0;)
+			p = CE_Mod_Hex(p, (uint8_t)(err >> (8 * i)));
 	else
 		p = CE_Str(p, "--");
 	*p = 0;
@@ -1735,14 +1779,21 @@ static void CE_Mod_DrawStatus(void)
 /* every second while open (g_uiPeriodicFn), and after a key */
 static void CE_Mod_Draw(void)
 {
-	uint8_t kind, n = CE_Mod_Count();
+	uint8_t kind, m, fresh = 0;
+	uint32_t start = s_modStart, open = s_modOpenTick;   /* before OSTime, as in CE_Mod_Fresh */
+	uint32_t now = OSTime;
 
+	for (m = 0; m < MOD_MAX; m++)
+		if (CE_Mod_Fresh(m))
+			fresh = 1;
 	if (g_bms.type != BATTYPE_PYLON)
 		kind = 3;
-	else if (n && (OSTime - s_modStart >= OS_TICKS_PER_SEC || !s_modStarted))
+	else if (!s_modStarted)
+		kind = now - open >= MOD_NOCAN ? 6 : 4;  /* no request has gone out: the CAN poll is not running */
+	else if (fresh && now - start >= OS_TICKS_PER_SEC)
 		kind = (uint8_t)(s_modView ? 12 + s_modPage : 10);  /* data: list 10, module page 1, 2, status: 12..14 */
-	else if (s_modStarted && OSTime - s_modStart >= MOD_NOANSWER)
-		kind = 5;
+	else if (!fresh && now - start >= MOD_NOANSWER)
+		kind = 5;                                /* never answered, or stopped answering */
 	else
 		kind = 4;
 	if (s_modShown != kind)
@@ -1771,6 +1822,15 @@ static void CE_Mod_Draw(void)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "(US5000 V2.3 answers).", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 7, "OK: try again", 0);
 	}
+	else if (kind == 6)
+	{
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "Per-Module Details", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, "No CAN communication", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "with the battery.", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "Module data comes over", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "CAN only (not RS485).", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 7, "OK: try again", 0);
+	}
 	else if (s_modView == 0)
 		CE_Mod_DrawList();
 	else if (s_modPage == 2)
@@ -1787,6 +1847,9 @@ static void CE_Mod_Start(void)
 	s_modOpen = 0;
 	for (m = 0; m < MOD_MAX; m++)
 		s_modHave[m] = 0;
+	s_modView = 0;
+	s_modSel = 0;
+	s_modOpenTick = OSTime;
 	s_modStarted = 0;
 	s_modRestart = 1;
 	s_modOpen = 1;
@@ -1814,7 +1877,7 @@ static void CE_Mod_UpDown(void)
 
 static void CE_Mod_Ok(void)
 {
-	if (s_modShown == 5)
+	if (s_modShown == 5 || s_modShown == 6)
 		CE_Mod_Start();
 	else if (s_modShown == 10)
 	{
