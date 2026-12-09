@@ -56,7 +56,8 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   constants and `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over
   all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
   end, before the marker); 13,233 bytes on 2026-12-06 (5,613 before the image went to the V3.64
-  length), 11,265 at CE 1.6. **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  length), 11,265 at CE 1.6, 33,155 on 2026-12-09 with the image at the V3.00 length (28,888 of
+  them in one block at the end). **Not all of it is usable:** ld leaves the ends of some regions between the islands
   empty (about 4.6 KB in five of them) even when it runs out of room. Measured by linking filler
   functions of 32 bytes until the link fails: 8,608 bytes of new code fit (1,056 before). The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When
@@ -68,7 +69,6 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   `gccbuild` (`unmerge`) clears the merge flags of those sections in the object: ld cannot merge
   with `--enable-non-contiguous-regions` ("Relaxation not supported"), it places them like any
   constant. Costs 172 bytes (a text used by two functions is there twice), uses the gaps better.
-  5,659 bytes free on 2026-12-09, 33,771 with the image at the V3.00 length (29,440 of them in one block at the end).
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and

@@ -65,6 +65,9 @@ CE 1.5).
 - **Two Modbus frames could stop RS485**, and reading a log file over RS485 emptied it. CE 1.1,
   [details](whats-new-1.1.md#fixed).
 - **A cut-off update file hung the update.** CE 1.1, [details](whats-new-1.1.md#fixed).
+- **DSP2 failed on the first update run** ("Update DSP2 Fail!(8)"): an answer of DSP1 was left
+  over and taken for DSP2's. Next release,
+  [details](upcoming.md#dsp-update-dsp2-no-longer-fails-on-the-first-run).
 - **SD card files with a wrong time stamp.** CE 1.5, [details](whats-new-1.5.md#smaller-changes).
 - **Meter Control stays as you set it.** Sofar's V3.64 switches it off once, at its first start;
   the Community Edition, built on V3.64, leaves it alone. CE 1.6,
@@ -116,8 +119,9 @@ CE 1.5).
 - **Smaller things**: lists wrap around, Clear Events asks first, Work Mode Set is the second line
   of Enter Setting, every message closes with OK or Back. CE 1.1 and 1.5,
   [details](whats-new-1.5.md#smaller-changes).
-- **Build Information**: version, DSP versions, which screen the inverter has. CE 1.1 and 1.4,
-  [details](whats-new-1.1.md#build-information).
+- **Build Information**: version, DSP versions, which revision the inverter is and how its
+  screen is set up. CE 1.1 and 1.4, [details](whats-new-1.1.md#build-information); the revision
+  in the [next release](upcoming.md#build-information-which-revision-of-the-inverter-a-tidier-page).
 
 ## Try it on a PC
 

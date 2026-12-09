@@ -75,7 +75,9 @@ pre-release with the tag `test-v<version>-<name>`, linked from nothing in the re
 from the issue or message that asks for testing.
 
 ```
-python firmware/tools/releasetest.py <image> <groups>      the functional tests first
+python firmware/tools/releasetest.py <image> <groups>      the functional tests first (<image> with its
+                                                           ARM.sym next to it: the build's, or the
+                                                           emulator zip's firmware/ARM.bin)
 python firmware/tools/testrelease.py build <name>          packages: release/TEST_v<version>-<name>_<date>/
 python firmware/tools/testrelease.py publish <name>        after commit and push: the pre-release
 python firmware/tools/testrelease.py publish <name> --source-local

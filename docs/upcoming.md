@@ -37,8 +37,9 @@ each module and lists them: which model, its SOC, and whether it is fine.
   temperatures, the charge and discharge switches, the error code, the serial number and the state
   in words. When something is wrong, *Press OK for details* opens a page that names every active
   alarm and protection.
-- **"--"** stands for a value the battery does not send. On a mixed stack that is normal for SOH
-  (only the master reports its own) and for the MOSFET temperature of a US2000 (no sensor).
+- **"--"** stands for a value the battery does not send. That is normal for the SOH of every
+  module but the master (the master reports only its own) and for the MOSFET temperature of a
+  US2000 (no sensor).
 - The current of each module shows how the stack shares the load, and a module whose cells drift
   apart or that carries little current stands out. Nothing else on the bus shows this.
 
@@ -47,8 +48,8 @@ seconds, one more for the serial numbers. Nothing is sent at any other time, and
 the bus changes. Leaving the screen, or the menu timeout, ends it.
 
 Which batteries answer: a stack with a US5000 as master (firmware V2.3) does, for all its modules,
-older ones included. Tried for 18 hours on a mixed stack of seven: 1159 of 1161 requests answered,
-the inverter ran as always. A single US2000C does not answer: the screen says "No answer from the
+older ones included. Tried for 18 hours on a mixed stack of seven (1159 of 1161 requests
+answered, the inverter ran as always), and the screen itself on the same stack. A single US2000C does not answer: the screen says "No answer from the
 battery" after 3 seconds. The data comes over CAN only; with a battery on RS485 the screen says so.
 
 ## Stack Details: the Pylontech pages put in order

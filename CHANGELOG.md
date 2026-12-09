@@ -5,15 +5,6 @@
 Described in [docs/upcoming.md](docs/upcoming.md).
 
 ### Added
-- **Emulator: a Wi-Fi module on UART0** (`emulator/emu/wifi.py`, tab "Wi-Fi module",
-  `headless.py --wifi pass|cmd`): the built-in module or the stick of newer units. It polls the
-  inverter with Modbus reads in its normal mode, answers `+++` / `a`, the read-only `AT+` queries
-  with invented values and `AT+ENTM`, and can start in command mode as the real one did after
-  restarts. Release test group `wifi` (9 checks): the *Wi-Fi Module* screen against it in both
-  modes and without a module; the read sends only read-only queries and always ends with
-  `AT+ENTM`.
-
-### Added
 - **Per-Module Details** (*Community Extras → Pylontech Batteries*): every module of a Pylontech
   stack. Pylontech firmware (US5000 V2.3) answers the 29-bit requests 0x4000000 (4 frames per
   module: cells, current, voltage, temperatures, SOC, SOH, capacity, MOSFET states, status bits,
@@ -24,8 +15,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   page: model by capacity, SOC, state), two pages per module, a status page with every active
   bit. Values older than 25 s and fields that read FF show "--"; "No answer from the battery"
   after 3 s, "No CAN communication" when the CAN poll does not run (battery on RS485). Tried on
-  a mixed stack of 7 for 18 hours (1159 of 1161 requests answered); a single US2000C does not
-  answer. Emulator: the battery answers both requests (`Battery.answers_module_requests`), stack
+  a mixed stack of 7 for 18 hours (1159 of 1161 requests answered), and the menu on the same
+  stack; a single US2000C does not answer. Emulator: the battery answers both requests (`Battery.answers_module_requests`), stack
   size up to 16, a mixed stack (`module_caps`), every module with a different fault
   (`faults_all`), 0x374..0x377, 0x379, the version in 0x35E, 0x355 with 8 bytes (`firmware`).
   Docs: pylontech-can.md "Per-Module Details", the reply layout and what real batteries answer in
@@ -34,6 +25,13 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   faults and the status page, the requests only while open and 2 s apart, a battery that does
   not answer. (The research build option `CE_MODULE_LOG`, which was
   never in a release, is gone.)
+- **Emulator: a Wi-Fi module on UART0** (`emulator/emu/wifi.py`, tab "Wi-Fi module",
+  `headless.py --wifi pass|cmd`): the built-in module or the stick of newer units. It polls the
+  inverter with Modbus reads in its normal mode, answers `+++` / `a`, the read-only `AT+` queries
+  with invented values and `AT+ENTM`, and can start in command mode as the real one did after
+  restarts. Release test group `wifi` (9 checks): the *Wi-Fi Module* screen against it in both
+  modes and without a module; the read sends only read-only queries and always ends with
+  `AT+ENTM`.
 
 ### Fixed
 - **DSP update: DSP2 failed on the first run ("Update DSP2 Fail!(8)").** With `.bin` files

@@ -143,8 +143,16 @@ The Live data tab shows the work mode and the current command to the DSP.
 * **CAN** (CAN2, 500 kbit/s), every second: 0x351 (charge voltage, charge/discharge current
   limits), 0x355 (SOC/SOH), 0x356 (voltage/current/temperature), 0x359 (alarms, module count,
   "PN"), 0x35C, 0x35E "PYLON", 0x373 (lowest / highest cell voltage and temperature; Sofar's
-  firmware ignores it, the Community Edition shows and uses it). The firmware auto-detects the
+  firmware ignores it, the Community Edition shows and uses it), 0x374..0x377 (the module of the
+  lowest / highest cell and temperature), 0x379 (installed capacity). The firmware auto-detects the
   battery type from 0x35E/0x359 (blank EEPROM -> type 1 Pylontech).
+* **Per-module requests**: the battery answers the 29-bit requests 0x4000000 (4 frames per
+  module) and 0x5000000 (serial numbers) as a US5000 V2.3 master does, for the Community
+  Edition's *Per-Module Details*. On the Pylontech tab: **Modules** (stack size 1..16, US5000
+  100 Ah each), **Mixed stack** (US5000, US3000, US2000 ... in turn, so the list shows different
+  models and 0x379 their sum) and **Every module with a different fault** (each module reports
+  another status bit, the offline flag, a MOSFET off or an error code). `Battery.module_caps`,
+  `faults_all`, `answers_module_requests` in scripts.
 * **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92
   (charge management) for modules at address 2.. . The firmware falls back to RS485 when CAN goes
   quiet (untick "Talks CAN" in the GUI; it switches after ~30 polling passes).

@@ -32,7 +32,7 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `bin2hex`, `elfsym` | `ARM.hex` from `ARM.bin`; `ARM.sym` for the emulator (both run by the build) |
 | `release [--check]` | build and package into `release/` (what `build.cmd` / `build.sh` run) |
 | `mkrelease [--quick]` | build, check, test and package a release (what `prepare_release.cmd` / `.sh` run; [releasing.md](../docs/releasing.md)) |
-| `releasetest IMAGE GROUP... [--jobs N]` | the functional tests of an image in the emulator (boot, rs485, battery, cells, display, update, timing, restart; `all`); several groups run in parallel processes |
+| `releasetest IMAGE GROUP... [--jobs N]` | the functional tests of an image in the emulator (boot, rs485, meter, battery, cells, display, update, timing, restart, rs485dead, softcharge, softend, energy, eps, can305, wifi, pylontech; `all`); several groups run in parallel processes. IMAGE needs its symbol file next to it (`ARM.sym`): the build's `gcc/build/Og/islands/ARM.bin` or `firmware/ARM.bin` of the emulator zip, not the bare ARM.bin of the inverter package |
 | `flashcheck` | static checks of the image: size, vector table, assembly port, islands, `-O0` against `-Og` per function, trap instructions |
 | `stateflags` | the declarations of the field blocks `g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms` (`include/me3k/*.h`) against their documents in docs/; no file declares them itself |
 | `samebin [--base REV]` | is `ARM.bin` byte-identical to the image of a commit (default `HEAD`)? Builds both now; for changes that must not change the code (declarations, names, comments) |

@@ -138,9 +138,10 @@ practice:
 
 ### Size
 
-The code must end below the constant data that is pinned at its original address, so flash
-space is limited: 11,265 bytes free by the linker's count in CE 1.6, of which roughly 6.5 KB fit new
-code (the rest are small gaps between the islands); `gccbuild --link` prints the figure, and
+The code goes into the gaps below the constant data that is pinned at its original address, the
+holes in it, and the area behind it up to the end of the image (Sofar V3.00's length). About
+33 KB are free by the linker's count (2026-12-09), most of it in one block at the end; some of
+the small gaps between the islands cannot be filled. `gccbuild --link` prints the figure, and
 [firmware/gcc/README.md](../firmware/gcc/README.md) says how it was measured.
 
 - The linker drops functions nothing refers to (`--gc-sections`).

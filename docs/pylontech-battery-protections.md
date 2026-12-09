@@ -91,8 +91,9 @@ minutes, and the charge ended at 100 % without any alarm.
 
 ## Settings
 
-*Main menu -> Community Extras -> Pylontech Batteries*. The first entry shows what the battery
-reports; the other two are the settings, behind the same password as Sofar's battery settings (0001).
+*Main menu -> Community Extras -> Pylontech Batteries*. The first two entries show what the
+battery reports (*Stack Details* for the stack, *Per-Module Details* for each module); the other
+two are the settings, behind the same password as Sofar's battery settings (0001).
 
 | Pylontech Batteries | Cell Volt protections |
 |---|---|
