@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Described in [docs/upcoming.md](docs/upcoming.md).
+
+### Added
+- **Wi-Fi Link** (*Community Extras → Wi-Fi Module → Wi-Fi Link*, behind the installer password):
+  "cut the cord". While cut, Task10 reads what comes in on UART0 and throws it away (only the time
+  is noted for "Module heard ... ago"); nothing is answered or sent there (no Modbus replies, no
+  Wi-Fi Module read, no factory-test `AT+`), and Task06 drops a pending serial (XMODEM) update,
+  also one started over RS485. RS485 and the SD card update are not touched. EEPROM 0x3E90 (copy
+  0x7E90), default not cut; until it is read at start the link counts as cut. *Wi-Fi Module* is
+  now a list: *Module Details* (the read screen of CE 1.6) and *Wi-Fi Link: On / Cut*
+  (`CE_WfLink`, `CE_Wifi_Cut`).
+
 ## CE 1.7 (2026-12-10)
 
 Described in [docs/whats-new-1.7.md](docs/whats-new-1.7.md).

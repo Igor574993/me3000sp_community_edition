@@ -83,6 +83,10 @@ void Task06_InternalLink(void *pdata)
 		OSSemSet(g_semTask06, 0, &err2);
 		OSMutexPend(g_mtx1, 0, &err3);
 		g_taskAlive[1]++;
+		/* CE_MODIFIED: Wi-Fi Link cut: no serial update (its image would come in on UART0), also when
+		 * RS485 started it (gcc/port/ce_menu.c) */
+		if (g_fwUpdatePending && CE_Wifi_Cut())
+			g_fwUpdatePending = 0;
 		if (g_fwUpdatePending) {
 			int r;
 			while (1) {

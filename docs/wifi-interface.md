@@ -151,7 +151,8 @@ Sofar's firmware has a second update path besides the SD card, all on UART0
 
 The Community Edition keeps this path, adds only setting the battery current to 0 A before the
 jump to the boot loader, and has never tested it. **Use the SD card.** An update started from RS485
-still waits for the file on UART0.
+still waits for the file on UART0. With the [Wi-Fi Link](#community-extras--wi-fi-module--wi-fi-link)
+cut (from the next release) this path is closed.
 
 This is the path *the controller* offers. The module has a second, independent one: a reference
 Solarman logger firmware contains a complete routine to **reflash the inverter from the cloud**,
@@ -219,6 +220,28 @@ From CE 1.6 the Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wi
   the module tried.
 - Characters the display font does not have are shown as their code in angle brackets:
   `my_net` is shown as `my<5F>net` (font: [storage_display.md](../firmware/docs/storage_display.md)).
+
+From the next release the screen is *Wi-Fi Module → Module Details*, next to the setting below.
+
+## Community Extras → Wi-Fi Module → Wi-Fi Link
+
+"Cut the cord" (`CE_WfLink`, `CE_Wifi_Cut`, EEPROM 0x3E90 and 0x7E90), behind the installer
+password, off by default. With the link cut:
+
+- `CE_Wifi_Task10` takes every Task10 pass: it reads UART0 empty, notes the time ("Module heard
+  ... ago" on the screen) and resets the frame assembly (`g_uart0RxState`). `Uart0_RxFrame` does
+  not run, so no request is answered: nothing can be read or written, 0x0438 / 0x0439 included.
+  The Wi-Fi logo goes after 30 s (`g_uart0ActivityTimer`).
+- Nothing is sent: no Modbus reply, no Wi-Fi Module read (the screen says "Wi-Fi link is cut"), no
+  factory-test `AT+` (`Uart0_AtPoll`).
+- `Task06` clears `g_fwUpdatePending` instead of running `FwUpdate_Xmodem`, so a serial update
+  started over RS485 does not start either (its file would come in on UART0). The RS485 write itself
+  is answered as before.
+- Until `CE_Init` has read the setting the link counts as cut, so a cut link is not answered in
+  the first moment after power-on either.
+
+Not touched: RS485, the SD card update, the module's power (no GPIO for it is known). Sofar's boot
+loader runs before this firmware; whether it listens on UART0 by itself is not known.
 
 ## What is not known
 

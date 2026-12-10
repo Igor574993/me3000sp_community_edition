@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "LPC17xx.h"
 #include "me3k_enums.h"
+#include "me3k/ce.h"
 #include "me3k/clock.h"
 #include "me3k/dsplink.h"
 #include "me3k/eeprom.h"
@@ -58,6 +59,8 @@ void Uart0_SendAt(void)
 void Uart0_AtPoll(void)
 {
 	if ((g_dspParam39.b[0] & 0x80) != 0x80)
+		return;
+	if (CE_Wifi_Cut())   /* CE_MODIFIED: Wi-Fi Link cut, nothing goes to the module (gcc/port/ce_menu.c) */
 		return;
 	Uart0_SendAt();
 }

@@ -74,7 +74,7 @@ class WifiModule:
         self.burst = bytearray()              # bytes of the current burst (pass-through)
         self.line = bytearray()               # command line (command mode)
         self.stats = {'polls': 0, 'replies': 0, 'bad_replies': 0, 'at_commands': 0, 'enter_cmd': 0,
-                      'entm': 0}
+                      'entm': 0, 'bytes_in': 0}   # bytes_in: every byte the inverter sent
         self.at_log = deque(maxlen=40)        # the commands seen, newest last
 
     # ------------------------------------------------------------ wiring
@@ -108,6 +108,7 @@ class WifiModule:
         now = self.clock()
         gap = now - self.last_rx
         self.last_rx = now
+        self.stats['bytes_in'] += 1
         if self.mode == 'cmd':
             if gap > CCLK // 20:              # after a pause a new command line ("+++" is dropped)
                 self.line = bytearray()

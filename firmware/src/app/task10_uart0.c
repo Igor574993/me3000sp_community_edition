@@ -28,8 +28,8 @@ void Task10_Uart0(void *pdata)
 		g_taskAlive[5]++;
 		if (!(g_dspParam39.b[0] & 0x80)) {
 			g_uart0SilentPolls = 0;
-			/* CE_MODIFIED: a read of Community Extras -> Wi-Fi Module has UART0 for its AT commands
-			 * (gcc/port/ce_menu.c) */
+			/* CE_MODIFIED: a read of Community Extras -> Wi-Fi Module has UART0 for its AT commands;
+			 * with the Wi-Fi Link cut, what comes in is thrown away unanswered (gcc/port/ce_menu.c) */
 			if (!CE_Wifi_Task10())
 				Uart0_RxFrame();
 		} else {

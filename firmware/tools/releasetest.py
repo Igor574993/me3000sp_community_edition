@@ -45,6 +45,10 @@ test looks for, the test must see the fault there, else the test itself is worth
            kept over a restart, off again; a Pylontech that sends its cell data only after a zero 0x305
            and a 0x307 (US5000 V2.3) and restarts: 5 zero frames once after 20 s without cell data, none
            while cell data arrives, one burst only for a battery without cell data, none with the setting off
+  wifi     Community Extras -> Wi-Fi Module with the emulated module on UART0: Module Details (normal mode,
+           command mode, no module; only read-only queries, always AT+ENTM); Wi-Fi Link cut: nothing
+           answered or sent, no Wi-Fi logo, no serial update also when RS485 starts it, the menu with the
+           password, Restore / Cut stored, kept over a restart
   pylontech  Community Extras -> Pylontech Batteries: Stack Details pages 1 to 3 (values, the module of the lowest /
            highest cell, right-aligned rows), OK on the cells page -> Per-Module Details and Back to it, also
            from the home screen; Per-Module Details: the list (model by capacity, state, a second page), a
@@ -2577,15 +2581,22 @@ WIFI_READ_ONLY = {"AT+", "AT+WSLK", "AT+WANN", "AT+WMODE", "AT+WAP", "AT+MID", "
 
 
 def _wifi_read(m):
-    """Community Extras -> Wi-Fi Module, OK (read), wait for the read; the rows drawn meanwhile"""
-    if not m.backlight:
-        _key(m, "back")
-    _key(m, "back")
-    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
-    _key(m, "ok")
-    found = _go_line(m, "CE_Wifi_Show", 14) and found
+    """Community Extras -> Wi-Fi Module -> Module Details, OK (read), wait for the read; the rows drawn meanwhile"""
+    found = _extras(m, "CE_WifiMenu_Open") and _go_line(m, "CE_Wifi_Show", 3)
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 9)))   # in command mode: 2 s more before "AT+"
     return found, {k: " ".join(v.split()) for k, v in rows.items()}
+
+
+def _wifi_link(m):
+    """from Module Details: Back to the Wi-Fi Module list, Wi-Fi Link, the password; the rows of its page"""
+    found = _back_to(m, "CE_WifiMenu") and _go_line(m, "CE_WfLink_Open", 3)
+    _key(m, "ok")
+    for k in PASSWORD:
+        rows = _rows(m, lambda: _key(m, k))
+    return found and _screen(m) == _sym(m, "CE_WfLink") & ~1, rows
+
+
+WFCUT = bytes([0x43, 0x45, 1, 0x40, 0, 0, 0, 0x41])               # EEPROM 0x3E90: the Wi-Fi Link cut
 
 
 def wifi(image):
@@ -2642,6 +2653,59 @@ def wifi(image):
     run(m, 25)
     check("after a restart of the control board the module's polls are answered again",
           m.wifi.stats["replies"] >= 4 and m.wifi.mode == "pass", m.wifi.stats)
+
+    # Wi-Fi Link cut (stored): the module asks, nothing is answered or sent on UART0, from the start
+    m = machine(image, put(ee, 0x3E90, WFCUT))
+    m.set_wifi("pass")
+    run(m, 25)
+    w = m.wifi
+    check("Wi-Fi Link cut: the module's polls get no answer, nothing at all is sent to it, no Wi-Fi logo",
+          w.stats["polls"] >= 3 and w.stats["replies"] == 0 and w.stats["bytes_in"] == 0
+          and sv(m, "g_uart0ActivityTimer") == 0, w.stats)
+    found, r = _wifi_read(m)
+    check("Wi-Fi Link cut: Module Details says \"Wi-Fi link is cut\" and sends nothing", found
+          and r.get(3) == "Wi-Fi link is cut" and w.stats["bytes_in"] == 0 and not w.at_log, (r, w.stats))
+    # a serial update started over RS485: the write is answered as before, the update does not start
+    xm = []
+    A = _sym(m, "FwUpdate_Xmodem")
+    prev = m.cpu.hooks.get(A)
+    m.cpu.hooks[A] = lambda c: (xm.append(1), prev(c) if prev else False)[1]
+    m.cpu.cache.pop(A, None)
+    a = m.mem.read8(m.syms.addr("g_modbusAddr"))
+    q = raw(m, struct.pack(">BBHHBHH", a, 0x10, 0x0438, 2, 4, 2, 0x60))
+    run(m, 5)
+    check("Wi-Fi Link cut: a DSPM update started over RS485 (0x0438 = 2, 0x0439 = 0x60) is answered and does not start",
+          q[1:2] == b"\x10" and not xm and sv(m, "g_fwUpdatePending") == 0 and w.stats["bytes_in"] == 0,
+          (q.hex(), xm, w.stats))
+    alive(m, "Wi-Fi Link cut, after the update request")
+    # the menu: restore the link (password), polls answered again; cut it again, stored
+    found, rows = _wifi_link(m)
+    check("menu: Wi-Fi Module -> Wi-Fi Link (password) says the link is CUT, the module was heard",
+          found and rows.get(3) == "Wi-Fi link is CUT"
+          and rows.get(8, "").startswith("Module heard "), rows)
+    rows = _rows(m, lambda: _key(m, "ok"))
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    before = w.stats["replies"]
+    run(m, 15)
+    check("Restore the Link: ON, stored in both copies, the polls answered again",
+          rows.get(3) == "Wi-Fi link is ON" and e[0x3E92] == 0 and e[0x7E92] == 0
+          and w.stats["replies"] > before and not w.stats["bad_replies"], (rows, e[0x3E90:0x3E98].hex(), w.stats))
+    _key(m, "ok")                                              # Cut the Link
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    run(m, 1)
+    before, sent = w.stats["replies"], w.stats["bytes_in"]
+    run(m, 15)
+    check("Cut the Link: stored in both copies, no answer from then on",
+          e[0x3E90:0x3E98] == e[0x7E90:0x7E98] == WFCUT and w.stats["replies"] == before
+          and w.stats["bytes_in"] == sent, (e[0x3E90:0x3E98].hex(), w.stats))
+    m.reboot("test")
+    run(m, 25)
+    check("Wi-Fi Link cut: still cut after a restart, nothing sent", m.wifi.stats["replies"] == before
+          and m.wifi.stats["bytes_in"] == sent and m.wifi.stats["polls"] > 0, m.wifi.stats)
 
 
 # ---------------------------------------------------------------------------------- pylontech

@@ -3,4 +3,19 @@
 What is in the source on `main` and not yet in a release. Release CE 1.7: [what is new in CE 1.7](whats-new-1.7.md),
 [all changes](../CHANGELOG.md).
 
-Nothing yet.
+## Cut the Wi-Fi link
+
+*Community Extras → Wi-Fi Module* is now a short list: **Module Details** (the screen that reads
+the module, as before) and **Wi-Fi Link**, a new setting behind the installer password.
+
+**Cut the Link** makes the inverter ignore the Wi-Fi module (the built-in one or the stick): it
+answers nothing and sends nothing on the module's port. The app and the cloud get no data, and
+the module cannot change a setting or start a firmware update. A serial update started over
+RS485 is refused too, because its file would come in through the module's port. The Wi-Fi logo
+leaves the home screen about 30 s after the cut. **Restore the Link** undoes it. The setting stays
+after a restart and is off by default.
+
+Not changed: RS485 (meters, sofar2mqtt and other Modbus clients) and the update from the SD card.
+The module stays powered and keeps asking; the screen shows when it was last heard. Sofar's boot
+loader is not part of the Community Edition: whether it listens to the module by itself at
+power-on is not known, so only unplugging the module rules that out.

@@ -2643,6 +2643,7 @@ static void CE_PauseMenu_Open(void)
 }
 
 static void CE_TmOn_Load(void);             /* Timing Mode windows ON/OFF, further down */
+static void CE_WfCut_Load(void);            /* Wi-Fi Link, further down */
 
 /* ---- CAN 0x305 Values: the battery's values in the inverter's CAN frame 0x305 ----
  *
@@ -2813,6 +2814,7 @@ void CE_Init(void)
 
 	CE_Timing_RepairAfterUpdate();
 	CE_EvLog_Load();
+	CE_WfCut_Load();
 	CE_Pause_Load();
 	CE_TmOn_Load();
 	CE_Soft_Load();
@@ -6275,6 +6277,55 @@ static uint32_t s_wfLastPoll, s_wfPolls, s_wfDoneAt;
 
 static void CE_Wifi_Draw(void);
 
+/* ---- Wi-Fi Link ("cut the cord", Community Extras -> Wi-Fi Module -> Wi-Fi Link) ----
+ * A setting that ends all talk with the Wi-Fi module on UART0. What the module sends is read and
+ * thrown away (only the time is noted, "Module heard ... ago"); nothing is answered and nothing is
+ * sent, so the module (its app, the cloud) can neither read nor write the inverter nor start an
+ * update over Wi-Fi. A serial update started over RS485 (registers 0x0438 / 0x0439), whose image
+ * would come in on UART0, is dropped by Task06 (CE_Wifi_Cut). RS485 itself is not touched, nor the
+ * SD card update. The module stays powered (no GPIO for its power or reset is known) and keeps
+ * asking. Until CE_Init has read the setting the link counts as cut (WF_CUT_UNKNOWN), so a cut
+ * link is not answered for a moment after power-on either. Behind the installer password.
+ * Kept in the EEPROM (default: not cut):
+ *   'C' 'E'  cut  0x40  0 0 0  0x40 + cut        (every byte valid BCD) */
+#define CE_WFCUT_ADDR  0x3E90
+#define WF_CUT_UNKNOWN 2
+
+static uint8_t s_wfCut = WF_CUT_UNKNOWN;
+static uint8_t s_wfHeard;
+static uint32_t s_wfHeardAt;
+
+static void CE_WfCut_Load(void)
+{
+	uint8_t r[8];
+	uint8_t k;
+
+	s_wfCut = 0;
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_WFCUT_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+			&& r[2] <= 1 && r[3] == 0x40 && r[7] == 0x40 + r[2])
+		{
+			s_wfCut = r[2];
+			return;
+		}
+}
+
+static void CE_WfCut_Save(void)
+{
+	uint8_t r[8] = { 'C', 'E', 0, 0x40, 0, 0, 0, 0 };
+
+	r[2] = s_wfCut;
+	r[7] = 0x40 + s_wfCut;
+	Eeprom_Write(r, CE_WFCUT_ADDR, 8);
+	Eeprom_Write(r, CE_WFCUT_ADDR + 0x4000, 8);
+}
+
+/* 1 = the link to the Wi-Fi module is cut (or the setting not read yet) */
+int CE_Wifi_Cut(void)
+{
+	return s_wfCut != 0;
+}
+
 /* Uart0_RxFrame: a Modbus request of the module was answered */
 void CE_Wifi_PollSeen(void)
 {
@@ -6375,6 +6426,19 @@ int CE_Wifi_Task10(void)
 {
 	uint8_t i, a;
 
+	if (s_wfStep == WFS_IDLE && s_wfCut)       /* Wi-Fi Link cut: read, note, never answer */
+	{
+		uint8_t c;
+
+		s_wfReq = 0;
+		while (Uart0_GetByte(&c) == 0)
+		{
+			s_wfHeard = 1;
+			s_wfHeardAt = OSTime;
+		}
+		g_uart0RxState = g_uart0RxTimeout = 0; /* a frame begun before the cut is not finished later */
+		return 1;
+	}
 	if (s_wfStep == WFS_IDLE)
 	{
 		if (!s_wfReq)
@@ -6557,21 +6621,24 @@ static void CE_Wifi_Draw(void)
 	p = CE_Str(CE_Pad(line, CE_Str(line, "Wi-Fi"), (uint8_t)(PYL_COLS - (p - val))), val);
 	CE_Line(0, line, p);
 	for (r = 0; r < 6; r++)
-		if (busy || s_wfResult != WFR_OK)
-			CE_Line(r + 1, line, CE_Str(line, r != 2 ? "" : (g_dspParam39.b[0] & 0x80) ? "Not in the test mode"
+		if (busy || s_wfResult != WFR_OK || s_wfCut)
+			CE_Line(r + 1, line, CE_Str(line, r != 2 ? "" : s_wfCut && !busy ? "Wi-Fi link is cut"
+			                                     : (g_dspParam39.b[0] & 0x80) ? "Not in the test mode"
 			                                     : busy ? "Reading the module ..."
 			                                     : s_wfResult == WFR_NOANSWER ? "The module does not answer" : ""));
 		else
 			CE_Wifi_Row(r + 1, k_wfRows[r].label, k_wfRows[r].q, k_wfRows[r].part);
-	CE_Line(8, line, CE_Str(line, busy ? "" : "OK: read  Down: passwords"));
+	CE_Line(8, line, CE_Str(line, busy || s_wfCut ? "" : "OK: read  Down: passwords"));
 }
+
+static void CE_WifiMenu(void);
 
 static void CE_Wifi_Back(void)
 {
 	g_sysFlags.b2.liveScreen = 0;
 	g_uiPeriodicFn = 0;                      /* a read that runs goes on to its end */
 	NAV_POP_SEL();
-	CE_Extras();
+	CE_WifiMenu();
 }
 
 static void CE_Wifi_Keys(void);
@@ -6581,7 +6648,7 @@ static void CE_Wifi_Page(void);
  * UART0 for its own test and would never run it */
 static void CE_Wifi_Ask(void)
 {
-	if (s_wfStep == WFS_IDLE && !(g_dspParam39.b[0] & 0x80))
+	if (s_wfStep == WFS_IDLE && !(g_dspParam39.b[0] & 0x80) && !s_wfCut)
 		s_wfReq = 1;
 }
 
@@ -6594,7 +6661,7 @@ static void CE_Wifi_Ok(void)
 /* Down / Up: the passwords, behind the installer password */
 static void CE_Wifi_Pwd(void)
 {
-	if (s_wfStep != WFS_IDLE || s_wfReq || s_wfResult != WFR_OK)
+	if (s_wfStep != WFS_IDLE || s_wfReq || s_wfResult != WFR_OK || s_wfCut)
 		return;
 	g_sysFlags.b2.liveScreen = 0;
 	g_uiPeriodicFn = 0;
@@ -6677,6 +6744,76 @@ static void CE_Wifi_Keys(void)
 	CE_Wifi_KeyRows(8, web, 1, 1);
 }
 
+/* -- Wi-Fi Module: Module Details, and Wi-Fi Link behind the password -- */
+
+static void CE_WfLink(void);
+
+static void CE_WfLink_Toggle(void)
+{
+	s_wfCut = !s_wfCut;                      /* Task10 acts on it with its next turn (160 ms) */
+	CE_WfCut_Save();
+	CE_WfLink();
+}
+
+static void CE_WfLink(void)
+{
+	static const CeItem_t itemsOn[] = { { "Cut the Link", CE_WfLink_Toggle } };
+	static const CeItem_t itemsCut[] = { { "Restore the Link", CE_WfLink_Toggle } };
+	char line[PYL_COLS + 1];
+
+	CE_List_Show(CE_WfLink, s_wfCut ? itemsCut : itemsOn, 1, Menu_Back);
+	CE_Line(3, line, CE_Str(line, s_wfCut ? "Wi-Fi link is CUT" : "Wi-Fi link is ON"));
+	if (!s_wfCut)
+	{
+		CE_Line(5, line, CE_Str(line, "The inverter answers the"));
+		CE_Line(6, line, CE_Str(line, "Wi-Fi module: app, cloud"));
+		CE_Line(7, line, CE_Str(line, "and updates by Wi-Fi."));
+		return;
+	}
+	CE_Line(5, line, CE_Str(line, "The inverter ignores the"));
+	CE_Line(6, line, CE_Str(line, "Wi-Fi module: no app, no"));
+	CE_Line(7, line, CE_Str(line, "cloud, no update by Wi-Fi"));
+	if (!s_wfHeard)
+		CE_Line(8, line, CE_Str(line, "Module not heard"));
+	else
+		CE_Line(8, line, CE_Str(CE_Dec(CE_Str(line, "Module heard "), (int32_t)((OSTime - s_wfHeardAt) / 100), 0), " s ago"));
+}
+
+static void CE_WfLink_AfterPassword(void)
+{
+	g_menuSel = 0;
+	CE_WfLink();
+}
+
+static void CE_WfLink_Open(void) { CE_PylMenu_Password(CE_WfLink_AfterPassword); }
+
+static void CE_WifiMenu_Back(void)
+{
+	NAV_POP_SEL();
+	CE_Extras();
+}
+
+static void CE_WifiMenu(void)
+{
+	static const CeItem_t itemsOn[] = {
+		{ "Module Details", CE_Wifi_Show },
+		{ "Wi-Fi Link: On", CE_WfLink_Open },
+	};
+	static const CeItem_t itemsCut[] = {
+		{ "Module Details", CE_Wifi_Show },
+		{ "Wi-Fi Link: Cut", CE_WfLink_Open },
+	};
+
+	CE_List_Show(CE_WifiMenu, s_wfCut ? itemsCut : itemsOn, 2, CE_WifiMenu_Back);
+}
+
+static void CE_WifiMenu_Open(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = 0;
+	CE_WifiMenu();
+}
+
 /* ---- Community Extras ---- */
 
 static void CE_Extras_Back(void)
@@ -6696,7 +6833,7 @@ static void CE_Extras(void)
 #ifdef CE_CAN_MONITOR
 		{ "CAN Monitor", CE_Can_Show },
 #endif
-		{ "Wi-Fi Module", CE_Wifi_Show },
+		{ "Wi-Fi Module", CE_WifiMenu_Open },
 		{ "Build Information", CE_BuildInfo },
 		{ "Reboot Device", CE_Reboot_Ask },
 	};

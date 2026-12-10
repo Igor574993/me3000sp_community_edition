@@ -58,6 +58,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x3E50 (copy 0x7E50) | 8 | Soft charge, settings: 'C' 'E', on (0/1), *Reduce current at* in cell mV as 4 BCD digits, SOC points in BCD, 0x37, check = sum of bytes 2..6 (as two-digit numbers) % 100 in BCD. Anything else = off with the defaults. Written by Community Extras, Pylontech Protections, Soft charge |
 | 0x3E70 (copy 0x7E70) | 8 | CAN 0x305 Values: 'C' 'E', on (0/1), 0x39, 0, 0, 0, 0x39 + on. Anything else = off (8 zero bytes in 0x305). Written by Community Extras, CAN 0x305 Values |
 | 0x3E80 (copy 0x7E80) | 8 | Timing Mode window 3: 'C' 'E', start hh mm, end hh mm (BCD), power in W (high byte first). Not valid = 00:00 - 00:00, 0 W. Written by the Timing Mode menu and register 0x1287 |
+| 0x3E90 (copy 0x7E90) | 8 | Wi-Fi Link: 'C' 'E', cut (0/1), 0x40, 0, 0, 0, 0x40 + cut. Anything else = not cut. Written by Community Extras, Wi-Fi Module, Wi-Fi Link |
 | 0x3E60 (copy 0x7E60) | 8 | Soft charge, the rest: 'C' 'E', reason (0 = no rest, 1..6 = `CE_SOFTREST_*`), SOC reference as 4 BCD digits, 0, 0x38, check as above. Written when a rest begins, ends, or its SOC reference rises (`CE_Soft_SaveState`) |
 
 ## Open

@@ -129,5 +129,8 @@ extern uint8_t g_ceEnergyRan;   /* defined in gcc/port/ce_menu.c */
  * is not read as Modbus), and a Modbus request of the module answered (Uart0_RxFrame) */
 int CE_Wifi_Task10(void);
 void CE_Wifi_PollSeen(void);
+/* Community Extras -> Wi-Fi Module -> Wi-Fi Link: 1 = the link is cut (nothing answered or sent
+ * on UART0, no serial update; Task06, Uart0_AtPoll) */
+int CE_Wifi_Cut(void);
 
 #endif
