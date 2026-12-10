@@ -16,6 +16,7 @@ from collections import deque
 CCLK = 96_000_000
 
 FN_READ = 0x03
+FN_WRITE = 0x10
 FN_PASSIVE = 0x42
 FN_HEARTBEAT = 0x49
 
@@ -28,6 +29,15 @@ REASONS = ((0x01, 'CHARGE_EN'), (0x02, 'DISCH_EN'), (0x04, 'BAT_FULL'), (0x08, '
            (0x10, 'BAT_CELL_HIGH'), (0x20, 'BAT_CELL_LOW'), (0x40, 'BAT_PAUSED'))
 
 REG_FIRST, REG_COUNT = 0x200, 0x56          # 0x200..0x255, as the client reads them in one request
+# per-module data of a Pylontech stack (Community Edition, docs/rs485-modbus.md): write 1 / 2 to
+# 0x1300, poll the state 0x1301, then read 0x1300..0x1307, 16 registers a module from 0x1500 and,
+# after a write of 2, 8 a module from 0x1700 (serial numbers)
+REG_MOD_CMD, REG_MOD_DATA, REG_MOD_SERIAL = 0x1300, 0x1500, 0x1700
+MOD_STATES = {0: 'never asked', 1: 'busy', 2: 'done', 3: 'done, not every module answered',
+              4: 'no answer from the battery', 5: 'not possible (not Pylontech, or no CAN)'}
+MOD_POLL_S = 1.0                            # how often the client asks for the state while busy
+MOD_TIMEOUT_S = 30.0                        # a read still busy after this is given up
+
 RUN_STATES = {0: 'Wait', 1: 'Check charge', 2: 'Charge', 3: 'Check discharge', 4: 'Discharge', 5: 'EPS',
               6: 'Fault', 7: 'Permanent fault'}
 
@@ -76,6 +86,14 @@ class Rs485Client:
         self.log = log or (lambda s: None)
         self._next_poll = self._next_hb = 0.0
         self._machine = None
+        # per-module read (read_modules): None, or {'phase': 'write' / 'poll' / 'read' / 'done',
+        # 'serials', 'started', 'next', 'reads': [(first register, count), ...]}
+        self.mod_job = None
+        self.mod_ctrl = {}                   # 0x1300..0x1307 of the last finished read
+        self.mod_data = {}                   # module -> its 16 registers
+        self.mod_serial = {}                 # module -> serial number (text)
+        self.mod_status = ''                 # what the per-module read is doing / did
+        self.mod_polls = 0                   # state reads of the last read
 
     # ------------------------------------------------------------ control
     def connect(self):
@@ -102,6 +120,107 @@ class Rs485Client:
     def read_now(self):
         self._next_poll = 0.0
 
+    def read_modules(self, serials=False):
+        """Per-module data: write 1 (2 with the serial numbers) to 0x1300, poll 0x1301 until the read
+        has finished, then read the control registers and every module that answered."""
+        if not self.connected:
+            self.connect()
+        self.mod_job = {'phase': 'write', 'serials': serials, 'started': None, 'next': 0.0, 'reads': []}
+        self.mod_polls = 0
+        self.mod_status = 'writing %d to 0x1300' % (2 if serials else 1)
+        self._send_write(REG_MOD_CMD, 2 if serials else 1, ('mw',))
+
+    def _send_write(self, reg, value, kind):
+        """function 0x10, one register; reply: address, 0x10, register, count, CRC (8 bytes)"""
+        q = struct.pack('>BBHHBH', self.addr, FN_WRITE, reg, 1, 2, value)
+        self.queue.appendleft((q + crc16(q), kind, 8))
+
+    def _send_read(self, reg, count, kind):
+        q = struct.pack('>BBHH', self.addr, FN_READ, reg, count)
+        self.queue.append((q + crc16(q), kind, 5 + 2 * count))
+
+    def _mod_tick(self, t):
+        j = self.mod_job
+        if not j or j['phase'] != 'poll' or t < j['next'] or self.pending or self.queue:
+            return
+        if t - j['started'] > MOD_TIMEOUT_S:
+            self.mod_status = 'gave up: still busy after %.0f s' % MOD_TIMEOUT_S
+            self.mod_job = None
+            return
+        j['next'] = t + MOD_POLL_S
+        self.mod_polls += 1
+        self._send_read(REG_MOD_CMD + 1, 1, ('ms',))
+
+    def _mod_done(self, kind, data, t):
+        j = self.mod_job
+        if j is None:
+            return
+        regs = [struct.unpack_from('>H', data, 3 + 2 * i)[0] for i in range(data[2] // 2)] if kind[0] != 'mw' else []
+        if kind[0] == 'mw':
+            j['phase'], j['started'], j['next'] = 'poll', t, t + MOD_POLL_S
+            self.mod_status = 'busy'
+        elif kind[0] == 'ms':
+            st = regs[0]
+            if st in (0, 1):
+                self.mod_status = 'busy (%d state reads)' % self.mod_polls
+                return
+            if st == 5:
+                self.mod_status = MOD_STATES[5]
+                self.mod_job = None
+                return
+            j['phase'] = 'read'
+            self._send_read(REG_MOD_CMD, 8, ('mc',))
+        elif kind[0] == 'mc':
+            c = self.mod_ctrl = dict(zip(('cmd', 'state', 'reads', 'age', 'answered', 'reported',
+                                          'master_fw', 'mask'), regs))
+            n = c['mask'].bit_length()
+            self.mod_data = {}
+            if j['serials']:
+                self.mod_serial = {}
+            for first in range(0, n, 6):               # 6 modules (96 registers) a request
+                cnt = min(6, n - first)
+                self._send_read(REG_MOD_DATA + 16 * first, 16 * cnt, ('md', first + 1))
+            if j['serials']:
+                for first in range(0, n, 12):          # 12 modules (96 registers) a request
+                    self._send_read(REG_MOD_SERIAL + 8 * first, 8 * min(12, n - first), ('mn', first + 1))
+            j['reads'] = n
+            if not n:
+                self._mod_finish()
+        elif kind[0] == 'md':
+            for i in range(len(regs) // 16):
+                self.mod_data[kind[1] + i] = regs[16 * i:16 * i + 16]
+            if not j['serials'] and not any(k[0] == 'md' for _, k, _ in self.queue):
+                self._mod_finish()
+        elif kind[0] == 'mn':
+            for i in range(len(regs) // 8):
+                raw = b''.join(struct.pack('>H', v) for v in regs[8 * i:8 * i + 8])
+                self.mod_serial[kind[1] + i] = raw.split(b'\0')[0].decode('latin1')
+            if not any(k[0] == 'mn' for _, k, _ in self.queue):
+                self._mod_finish()
+
+    def _mod_finish(self):
+        c = self.mod_ctrl
+        self.mod_status = '%s: %d of %d modules, read #%d, %d state reads' % (
+            MOD_STATES.get(c.get('state'), '?'), c.get('answered', 0), c.get('reported', 0),
+            c.get('reads', 0), self.mod_polls)
+        self.mod_job = None
+        self.log('RS485 client: modules ' + self.mod_status)
+
+    def module_rows(self):
+        """one text line a module of the last per-module read"""
+        out = []
+        for m in sorted(self.mod_data):
+            r = self.mod_data[m]
+            if r[8] == 0xFFFF:
+                out.append('%2d  no data' % m)
+                continue
+            out.append('%2d  SOC %3d %%  SOH %3s  %3d Ah  %6.2f V  %7.1f A  cells %4d..%4d mV  '
+                       '%5.1f..%5.1f C  status %04X flags %04X err %08X  %ss old  %s' % (
+                           m, r[9], r[10] or '--', r[11], r[3] / 100, s16(r[2]) / 10, r[0], r[1],
+                           s16(r[5]) / 10, s16(r[4]) / 10, r[12], r[13], r[14] << 16 | r[15], r[8],
+                           self.mod_serial.get(m, '')))
+        return out
+
     # ------------------------------------------------------------ engine
     def now(self, m):
         return m.cpu.cycles / CCLK
@@ -117,6 +236,7 @@ class Rs485Client:
         if not self.connected:
             return
         t = self.now(m)
+        self._mod_tick(t)
         if self.pending:
             frame, kind, expected, sent = self.pending
             data = self._reply(m)
@@ -176,6 +296,10 @@ class Rs485Client:
             self._note('--', err)
             if kind[0] == 'cmd':
                 self.last_cmd = (kind[1], kind[2], None, t)
+            if kind[0] in ('mw', 'ms', 'mc', 'md', 'mn') and self.mod_job:
+                self.mod_status = 'failed: ' + err
+                self.mod_job = None
+                self.queue = deque(x for x in self.queue if x[1][0] not in ('ms', 'mc', 'md', 'mn'))
             return
         self.ok += 1
         self.last_error = ''
@@ -185,6 +309,8 @@ class Rs485Client:
             self.regs_time = t
         elif kind[0] == 'hb':
             self.last_heartbeat = (data[3], data[4])
+        elif kind[0] in ('mw', 'ms', 'mc', 'md', 'mn'):
+            self._mod_done(kind, data, t)
         else:
             self.last_cmd = (kind[1], kind[2], (data[3], data[4]), t)
             self.log('RS485 client: %s %d -> %s' % (COMMANDS.get(kind[1], hex(kind[1])), kind[2],

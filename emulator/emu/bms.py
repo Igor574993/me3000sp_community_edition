@@ -42,6 +42,9 @@ class Battery:
         # 29-bit requests 0x4000000 (module details) and 0x5000000 (barcodes): answered by the master
         # for every module, as US5000 V2.3 does (docs/batteries/pylontech-can-protocol.md)
         self.answers_module_requests = True
+        # modules (1 = the master) left out of those replies, as if the master had lost them:
+        # Per-Module Details lists fewer, a Modbus read ends "not every module answered"
+        self.silent_modules = set()
         # where the lowest / highest cell is (frames 0x374 / 0x375, text "GGMM": group, module);
         # None = not sent
         self.cell_min_where = None
@@ -98,6 +101,7 @@ class PylonCan:
         self.tx_seen = {}
         self.got_zero_305 = False       # the battery's flags "inverter present" / "Victron"
         self.got_vic_307 = False
+        self.module_requests = []      # (cycles, 0x4000000 / 0x5000000) the inverter sent, the last 200
         can.on_tx = self.on_inverter_frame
 
     def on_inverter_frame(self, cid, data, ext):
@@ -106,6 +110,9 @@ class PylonCan:
         if not (b.online and b.can_enabled):
             return
         if ext:
+            if cid in (0x4000000, 0x5000000):
+                self.module_requests.append((self.clock(), cid))
+                del self.module_requests[:-200]
             if b.answers_module_requests and cid in (0x4000000, 0x5000000):
                 self.module_reply(cid)
             return
@@ -174,6 +181,8 @@ def _module_frames(b, cid):
     lo, hi = b.cells_min_max()
     caps = b.caps()
     for m in range(1, b.modules + 1):
+        if m in b.silent_modules:
+            continue
         base = (cid & 0x0F000000) + 0x10000 + m * 0x100
         if cid == 0x4000000:
             # varied a little per module, as a real stack is; the current shared by capacity

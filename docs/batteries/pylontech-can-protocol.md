@@ -169,7 +169,8 @@ characters), k 3-4 reserved (FF), k 5 bytes 0-1 the **master's** firmware versio
 Seven modules answer with 28 (35) frames. Pylontech's document: send these requests at most once
 every 2 seconds; "for debug, trouble shooting, after sale service"; a field the product does not
 support reads FF. No inverter is known to send them; the Community Edition does, while its screen
-[Per-Module Details](../pylontech-can.md#per-module-details) is open.
+[Per-Module Details](../pylontech-can.md#per-module-details) is open, or when a Modbus client asks
+([registers 0x1300..](../rs485-modbus.md#pylontech-modules-per-module-data)).
 
 **What real batteries answer** (logged with a research build, one request a minute, December
 2026):

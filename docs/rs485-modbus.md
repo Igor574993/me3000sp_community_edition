@@ -31,6 +31,7 @@ Not on this port: the battery's own RS485 link (UART2, Pylontech protocol) is de
 - [Function codes](#function-codes)
 - [Reading data: function 0x03](#reading-data-function-0x03)
 - [Writing settings: function 0x10](#writing-settings-function-0x10)
+- [Pylontech modules: per-module data](#pylontech-modules-per-module-data)
 - [Remote control: functions 0x42 and 0x49](#remote-control-functions-0x42-and-0x49)
 - [Setting the clock: function 0x02](#setting-the-clock-function-0x02)
 - [Service functions](#service-functions)
@@ -288,8 +289,11 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1270, 0x1271 | **[CE]** uptime: seconds since the start, 32 bits, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1272 | **[CE]** RS485 bus guard count, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1273..0x128F | **[CE]** (from CE 1.5) the rest of the Community Edition's block: version, free heap, cell voltages, protection state, Timing Mode, see [below](#community-edition-registers); read only except 0x1282..0x1287 | exception 2 |
+| 0x1300..0x130F | **[CE]** (next release) per-module data of a Pylontech stack: 0x1300 starts a read (**writable**), 0x1301.. its state, see [below](#pylontech-modules-per-module-data) | exception 2 |
 | 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
+| 0x1500..0x15FF | **[CE]** (next release) the modules of the Pylontech stack, 16 registers each; read only | exception 2 |
 | 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
+| 0x1700..0x177F | **[CE]** (next release) the serial numbers of the modules, 8 registers each; read only | exception 2 |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
 | 0x1F00 | 0: mark the country setting invalid | |
 | 0x0438, 0x0439 | firmware update over the Wi-Fi module's port: 0x0438 = 1 controller, 2 DSPM, 3 DSPS; then 0x0439 = 0x60 (9600 baud) or 0 starts it. See [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module) | |
@@ -370,6 +374,90 @@ is on, it hears nothing. Sofar's firmware could leave the driver on after a repl
 fixed; in addition the RS485 task now switches the driver off when it is on with nothing being
 sent for about half a second, and counts it here (up to 65535). A client that logs a value
 above 0 has seen an inverter that would have gone silent; please report it.
+
+## Pylontech modules: per-module data
+
+**[CE]** (next release) What *Per-Module Details* shows on the screen, for a client: every module
+of a Pylontech stack with its cells, current, voltage, temperatures, SOC, SOH, capacity, state and
+serial number. The data comes from the battery's master over CAN
+([pylontech-can.md](pylontech-can.md#per-module-details)), so a battery on RS485 cannot give it,
+and only newer Pylontech firmware answers (a US5000 V2.3 as master does, for all modules of the
+stack).
+
+**Nothing is asked unless a client asks.** The inverter sends the battery one CAN request for
+each read that a client starts (two with the serial numbers), and otherwise only while
+*Per-Module Details* is open on its screen:
+
+1. Write **1** to **0x1300** (function 0x10, one register): read the modules. Write **2** for the
+   same with the serial numbers (they do not change; ask once, or now and then).
+2. Read **0x1301** until it is no longer 1 (busy). A read takes about 1 to 4 seconds (6 with
+   the serial numbers), longer when the last read was less than 10 seconds ago: the inverter
+   sends the battery at most one request every 10 seconds, however often a client writes.
+3. Read **0x1300..0x1307**, then the modules from **0x1500** and, after a write of 2, the serial
+   numbers from **0x1700**.
+
+`01 10 13 00 00 01 02 00 01 CRC` starts a read, `01 03 13 01 00 01 CRC` reads the state,
+`01 03 15 00 00 60 CRC` the first six modules (one request reads 97 registers at most, so 6
+modules; a stack of 7 needs a second request, `01 03 15 60 00 10 CRC`).
+
+| Register | Meaning |
+|---|---|
+| 0x1300 | write 1: read the modules; 2: the same with the serial numbers. Reads 0. Other values: exception 3 |
+| 0x1301 | state: 0 never asked since the start, 1 busy, 2 done, 3 done but not every module answered, 4 no answer from the battery, 5 not possible (battery type not Pylontech at once; after 5 s when the battery does not talk CAN) |
+| 0x1302 | read counter: +1 at every finished read (2, 3 or 4); a client that missed the busy phase still sees that new data came |
+| 0x1303 | seconds since the last finished read; 0xFFFF never, 0xFFFE that long or longer |
+| 0x1304 | modules that answered in the last read |
+| 0x1305 | modules in the stack as the battery reports them (CAN 0x359); 0 unknown |
+| 0x1306 | the master's firmware version, `0x0203` = 2.3 (CAN 0x35E); 0 unknown |
+| 0x1307 | the modules that answered in the last read, one bit each (bit 0 = module 1, the master) |
+| 0x1308..0x130F | 0 |
+
+**Module m** is at 0x1500 + (m - 1) × 16 (module 1, the master, at 0x1500; module 16 at
+0x15F0). The registers are the words of the battery's four CAN frames in their order, so the units
+are Pylontech's ([the frame table](batteries/pylontech-can-protocol.md)):
+
+| + | Meaning | Unit |
+|---|---|---|
+| 0 | lowest cell voltage | mV |
+| 1 | highest cell voltage | mV |
+| 2 | current, signed (+ charging) | 0.1 A |
+| 3 | voltage | 0.01 V |
+| 4 | highest cell temperature, signed | 0.1 °C |
+| 5 | lowest cell temperature, signed | 0.1 °C |
+| 6 | MOSFET temperature, signed | 0.1 °C |
+| 7 | BMS temperature, signed | 0.1 °C |
+| 8 | **seconds since this module last answered**; 0xFFFF never (the frame has 0 here) | s |
+| 9 | SOC | % |
+| 10 | SOH (only the master reports it, for itself; the others 0) | % |
+| 11 | nominal capacity (50 = US2000, 74 = US3000, 100 = US5000) | Ah |
+| 12 | status: bits 0..5 alarms (low / high voltage, low / high temperature, charge / discharge current), 7 see the error code, 8..14 protections (over / under voltage, over / under temperature, charge / discharge over current, locked) | |
+| 13 | flags: bit 13 discharge switch (MOSFET) on, 14 charge switch on, 15 the module is offline | |
+| 14, 15 | error code, high word, low word | |
+
+A value the battery does not support reads 0xFFFF, as the battery sends it (a US2000 has no
+MOSFET sensor and sends -1000, that is -100.0 °C). A module that never answered reads 0, with
+0xFFFF in +8. A module that did not answer in the last read keeps its values from before: its
++8 says how old they are, and its bit in 0x1307 is clear.
+
+**Serial numbers**: module m at 0x1700 + (m - 1) × 8, 16 ASCII characters, two a register (the
+first in the high byte); 0 until a read with 2.
+
+Notes:
+- Read the modules after the state says 2 or 3. While a read is busy the registers may change
+  between two requests, and the two words of the error code could then come from two answers.
+- Wait for the end of a read before the next write. A write while a read is busy asks for one
+  more read after it (10 seconds later), and the state stays 1 until that one has finished: a
+  client that writes every few seconds without waiting sees "done" only for moments. Nothing
+  is lost by it: the counter 0x1302 and the ages still tell what is new.
+- State 5 does not end the request: it is served when the battery talks CAN again (or the
+  battery type becomes Pylontech).
+- Write only register 0x1300. A request that writes more registers starts the read and then
+  fails with exception 2 on the next one. A write to any other register of these ranges gives
+  exception 2; there is no lock by the Work Mode menu (this is not a setting).
+- With *Per-Module Details* open on the screen, a read is served by the screen's own requests:
+  the battery sees no more than the screen asks for.
+- A read that a client started cannot be cancelled; it ends by itself after at most 3 seconds
+  from the request (another 3 for the serial numbers).
 
 ## Remote control: functions 0x42 and 0x49
 
@@ -559,6 +647,7 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
 | Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; from CE 1.6 Timing Mode (0x1282..0x1287, writable); unused ones 0 |
+| Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | next release: per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one of them is switched OFF; window 3 counts too; a window that is OFF is standby in its time |
@@ -582,8 +671,10 @@ other. Register 0x1240 still shows the user's EPS setting.
 | Function 0x02 | `modbus_settime.c` |
 | Other Sofar functions | `modbus_sofar_fn.c`, `modbus_sofar_fn3.c`, `sofar_fn61.c`, `sofar_fn63.c` |
 | Live data from the DSPs | `ilink_exchange.c` |
+| Per-module data (0x1300..) | `firmware/gcc/port/ce_menu.c` (`CE_Mb_*`, `CE_Mod_Request`, `CE_Mod_Record`), registers `CE_REG_MOD_*` in `me3k_enums.h` |
 | Meter master | `meter.c`, `meter_ctrl.c` |
 
 The emulator has an RS485 client tab that speaks this protocol (`emulator/emu/rs485client.py`),
-and the release tests check the reply bytes (`firmware/tools/releasetest.py`, groups `rs485` and
-`cells`).
+and the release tests check the reply bytes (`firmware/tools/releasetest.py`, groups `rs485`,
+`cells` and `modules`). The client tab can also start a per-module read (*Read modules*) and
+shows the modules.

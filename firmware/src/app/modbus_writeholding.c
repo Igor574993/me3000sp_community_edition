@@ -354,7 +354,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		}
 		break;
 	default:
-		r = CE_WriteHoldingReg(reg, val);   /* CE_MODIFIED: the Timing registers of the Community Edition's block, else 2 */
+		r = CE_WriteHoldingReg(reg, val);   /* CE_MODIFIED: the Timing registers of the Community Edition's block and 0x1300 (read the modules), else 2 */
 		break;
 	}
 	if (r)

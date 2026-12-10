@@ -84,7 +84,7 @@ CE 1.5).
   [details](whats-new-1.1.md#pylontech-details); re-arranged in the
   [next release](upcoming.md#stack-details-the-pylontech-pages-put-in-order).
 - **Per-Module Details**: every module of a Pylontech stack: model, SOC, current, cells,
-  temperatures, alarms, serial number. Next release,
+  temperatures, alarms, serial number; on the screen and over RS485 (Modbus). Next release,
   [details](upcoming.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen).
 - **RS485 registers of the Community Edition**: cell voltages, protection state, Soft charge,
   uptime, version, in one read. CE 1.4 and 1.5,

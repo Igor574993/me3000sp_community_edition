@@ -19,6 +19,19 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   stack; a single US2000C does not answer. Emulator: the battery answers both requests (`Battery.answers_module_requests`), stack
   size up to 16, a mixed stack (`module_caps`), every module with a different fault
   (`faults_all`), 0x374..0x377, 0x379, the version in 0x35E, 0x355 with 8 bytes (`firmware`).
+- **Per-module data over Modbus** (registers 0x1300.., `CE_REG_MOD_*`): a client writes 1 (2: with
+  the serial numbers) to 0x1300, reads the state 0x1301 (0 never, 1 busy, 2 done, 3 not every
+  module answered, 4 no answer, 5 not possible), then 0x1300..0x1307 (read counter, age, modules
+  answered / reported, master firmware, mask of the modules that answered), 16 registers a module
+  from 0x1500 (the words of the battery's 4 frames in order, word 8 the module's age) and 8 a
+  module from 0x1700 (serial number). The CAN poll sends one 0x4000000 per read (and one
+  0x5000000 for 2), at least 10 s after the last 0x4000000 of the screen or Modbus, which share
+  one scheduler (`CE_Mb_Step` in `CE_Mod_Request`); the write handler only counts the writes, so
+  the state reads busy from the write on and an earlier "done" is never taken for the new read.
+  Nothing is sent without a write; the screen behaves as before. Release test group `modules`
+  (19 checks). Emulator: the RS485 client tab reads the modules (*Read modules*,
+  `Rs485Client.read_modules`); the battery can leave modules out of its replies (`silent_modules`,
+  *The last module does not answer*) and logs the inverter's requests (`PylonCan.module_requests`).
   Docs: pylontech-can.md "Per-Module Details", the reply layout and what real batteries answer in
   batteries/pylontech-can-protocol.md. Release test group `pylontech` (12 checks): Stack Details
   pages 1..3, OK on the cells page and Back (menu and home screen), the list, a module's pages,

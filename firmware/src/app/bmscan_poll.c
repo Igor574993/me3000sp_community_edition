@@ -76,9 +76,9 @@ int BmsCan_Poll(void)
 		}
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
-		/* CE_MODIFIED: while Pylontech Module Details is on the screen, a 29-bit request for the
-		 * details of every module (0x4000000) or their barcodes (0x5000000), see
-		 * gcc/port/ce_menu.c, CE_Mod_Request; otherwise nothing */
+		/* CE_MODIFIED: while Pylontech Module Details is on the screen, or when a Modbus client
+		 * asked (register 0x1300), a 29-bit request for the details of every module (0x4000000)
+		 * or their barcodes (0x5000000), see gcc/port/ce_menu.c, CE_Mod_Request; otherwise nothing */
 		g_bmsOps.txMsg.id = CE_Mod_Request();
 		if (g_bmsOps.txMsg.id)
 		{

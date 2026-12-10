@@ -143,15 +143,25 @@ so a mixed stack answers as a whole. Layout, and what real batteries answer:
 No inverter is known to send them; Victron's does not.
 
 *Community Extras → Pylontech Batteries → Per-Module Details* uses them (for users:
-[upcoming.md](upcoming.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen)).
+[upcoming.md](upcoming.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen)),
+and so do the Modbus registers 0x1300.. for a client on RS485
+([rs485-modbus.md](rs485-modbus.md#pylontech-modules-per-module-data)).
 
-- **When the inverter asks.** Only while the screen is open (its list, a module's pages) and the
+- **When the screen asks.** Only while the screen is open (its list, a module's pages) and the
   battery type is PYLON: `0x4000000` at once and every 10 seconds; `0x5000000` 2 seconds after a
   `0x4000000` while a listed module has no serial number yet, three times at most per opening.
   Never two requests within 2 seconds (Pylontech's document asks for that), also when the screen
   is closed and opened again. Each request is one 29-bit frame of 8 zero bytes, sent by the CAN
   poll after the inverter's own frames (`CE_Mod_Request` in `BmsCan_Poll`). With the screen closed
-  nothing is sent and nothing is recorded: the bus is as in every release before.
+  and no Modbus client asking, nothing is sent and nothing is recorded: the bus is as in every
+  release before.
+- **When a Modbus client asks.** A write to register 0x1300 asks for one `0x4000000` (with 2,
+  then one `0x5000000` 2 seconds later). The poll sends it at least 10 seconds after the last
+  `0x4000000`, whoever asked for that, so a client that writes every second still gets one
+  request in 10 seconds; with the screen open its own requests serve. Replies are recorded while
+  such a read runs (at most 3 seconds after its request, 3 more for the serial numbers). A read
+  has finished when every module the battery reports in 0x359 sent its four frames, or after
+  the 3 seconds. Each module keeps the time of its last answer, for the register of its age.
 - **What it keeps.** The last reply of up to 16 modules of battery group 1 (`CE_Mod_Record` in
   `BmsCan_OnRx`), about 0.9 KB of RAM. A module's values are shown while they are younger than 25
   seconds (two requests missed), then as "--"; a field that reads FF ("not supported" in
@@ -168,6 +178,8 @@ No inverter is known to send them; Victron's does not.
   MOSFET failure, 11 discharge MOSFET failure, 16 cell sensor fault), the others show as "Error
   bit n".
 - **Emulator**: the battery answers as V2.3 does (`Battery.answers_module_requests`); the battery
-  tab has the stack size (1..16), *Mixed stack* and *Every module with a different fault*.
+  tab has the stack size (1..16), *Mixed stack*, *Every module with a different fault* and *The
+  last module does not answer* (`silent_modules`); the RS485 client tab reads the modules over
+  Modbus (*Read modules*).
 
 Source: `gcc/port/ce_menu.c`, section "Pylontech Module Details".

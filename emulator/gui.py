@@ -292,11 +292,13 @@ class App:
         self.b_alarm = tk.BooleanVar(value=False)
         self.b_mixed = tk.BooleanVar(value=False)
         self.b_fault_all = tk.BooleanVar(value=False)
+        self.b_last_silent = tk.BooleanVar(value=False)
         for text, var in (('Battery connected', self.b_online), ('Talks CAN (CAN2, 500 kbit/s)', self.b_can),
                           ('Answers RS485 (UART2, 115200)', self.b_485),
                           ('Raise over-temperature protection flag (0x359)', self.b_alarm),
                           ('Mixed stack: US5000, US3000, US2000 ... in turn (Per-Module Details, 0x379)', self.b_mixed),
-                          ('Every module with a different fault (Per-Module Details)', self.b_fault_all)):
+                          ('Every module with a different fault (Per-Module Details)', self.b_fault_all),
+                          ('The last module does not answer the module requests', self.b_last_silent)):
             ttk.Checkbutton(batt, text=text, variable=var, command=self.apply_batt).grid(
                 row=r, column=0, columnspan=3, sticky='w')
             r += 1
@@ -432,12 +434,29 @@ class App:
         self.rs_result.grid(row=9, column=0, columnspan=4, sticky='w', pady=(4, 0))
 
         ttk.Separator(f).grid(row=10, column=0, columnspan=4, sticky='we', pady=6)
+        ttk.Label(f, text='Pylontech modules (registers 0x1300.., Community Edition)',
+                  font=('Segoe UI', 9, 'bold')).grid(row=11, column=0, columnspan=4, sticky='w')
+        mf = ttk.Frame(f)
+        mf.grid(row=12, column=0, columnspan=4, sticky='w', pady=2)
+        ttk.Button(mf, text='Read modules', command=lambda: self.rs485_modules(False)).pack(side='left', padx=2)
+        ttk.Button(mf, text='... with serial numbers', command=lambda: self.rs485_modules(True)).pack(side='left', padx=2)
+        self._tooltip(mf, 'Writes 1 (or 2) to 0x1300, reads the state 0x1301 every second until the\n'
+                          'read has finished, then 0x1300..0x1307, the modules from 0x1500 (16 registers\n'
+                          'each) and the serial numbers from 0x1700. The inverter sends one CAN request\n'
+                          '0x4000000 for it, at least 10 s after the last one.')
+        self.rs_mod_state = ttk.Label(f, text='Modules: -', font=('Consolas', 9))
+        self.rs_mod_state.grid(row=13, column=0, columnspan=4, sticky='w')
+        self.rs_mods = tk.Text(f, width=70, height=5, font=('Consolas', 8), relief='flat', wrap='none')
+        self.rs_mods.grid(row=14, column=0, columnspan=4, sticky='we')
+        self.rs_mods_seen = None
+
+        ttk.Separator(f).grid(row=15, column=0, columnspan=4, sticky='we', pady=6)
         ttk.Label(f, text='Frames (emulated seconds)', font=('Segoe UI', 9, 'bold')).grid(
-            row=11, column=0, sticky='w')
+            row=16, column=0, sticky='w')
         self.rs_frames = tk.Text(f, width=70, height=8, font=('Consolas', 8), bg='#111', fg='#ddd',
                                  relief='flat')
-        self.rs_frames.grid(row=12, column=0, columnspan=4, sticky='nsew')
-        f.rowconfigure(12, weight=1)
+        self.rs_frames.grid(row=17, column=0, columnspan=4, sticky='nsew')
+        f.rowconfigure(17, weight=1)
         self.rs_frames_seen = None
 
     def rs485_options(self):
@@ -472,6 +491,11 @@ class App:
         self.rs_result.config(text='Last command: %s %s ... waiting for the answer' % (
             rs485client.COMMANDS[cmd], w if var is not None else ''))
 
+    def rs485_modules(self, serials):
+        self.rs485.read_modules(serials)
+        self.rs_btn.config(text='Disconnect')
+        self.rs485_show()
+
     def rs485_tick(self):
         try:
             self.rs485.tick()
@@ -505,6 +529,12 @@ class App:
                                    param if cmd in (rs485client.CMD_CHARGE, rs485client.CMD_DISCHARGE) else '',
                                    rs485client.result_text(*res) if res else 'no answer')
             self.rs_result.config(text='Last command: ' + txt)
+        self.rs_mod_state.config(text='Modules: ' + (c.mod_status or '-'))
+        rows = c.module_rows()
+        if rows != self.rs_mods_seen:
+            self.rs_mods_seen = rows
+            self.rs_mods.delete('1.0', 'end')
+            self.rs_mods.insert('end', '\n'.join(rows))
         frames = list(c.frames)
         key = (len(frames), frames[-1] if frames else None)
         if key != self.rs_frames_seen:
@@ -667,7 +697,7 @@ class App:
         return r + 1
 
     # ------------------------------------------------------------------ settings (settings.json)
-    BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'b_mixed', 'b_fault_all', 'soc_follow', 'sd_in',
+    BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'b_mixed', 'b_fault_all', 'b_last_silent', 'soc_follow', 'sd_in',
              'rs_hb', 'b_cells')
     STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var')
 
@@ -908,7 +938,7 @@ class App:
                   {'state_var': 'auto', 'fault_var': '0', 'dsp_online': True, 'grid_protect': True,
                    'dsp_flag39': False}),
         'batt': (('soc', 'btemp', 'chg', 'dis', 'mods', 'cmin', 'cmax'),
-                 {'b_cells': False, 'b_online': True, 'b_can': True, 'b_485': True, 'b_alarm': False, 'b_mixed': False, 'b_fault_all': False,
+                 {'b_cells': False, 'b_online': True, 'b_can': True, 'b_485': True, 'b_alarm': False, 'b_mixed': False, 'b_fault_all': False, 'b_last_silent': False,
                   'soc_follow': True}),
         'sd': ((), {}),
         'rs485': ((), {'rs_addr': '1', 'rs_hb': True, 'rs_chg_w': '1000', 'rs_dis_w': '1000'}),
@@ -1013,6 +1043,7 @@ class App:
         b.module_ah = 100
         b.module_caps = [(100, 74, 50, 50)[i % 4] for i in range(b.modules)] if self.b_mixed.get() else None
         b.faults_all = self.b_fault_all.get()
+        b.silent_modules = {b.modules} if self.b_last_silent.get() and b.modules > 1 else set()
         # where the lowest / highest cell and temperature are (0x374..0x377), as newer firmware says
         b.cell_min_where = '01%02X' % b.modules
         b.cell_max_where = '0101'

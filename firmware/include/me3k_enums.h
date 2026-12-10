@@ -234,6 +234,49 @@ enum {
 	CE_REG_LAST = 0x128F
 };
 
+/* CE_MODIFIED (added): per-module data of a Pylontech stack over Modbus (docs/rs485-modbus.md,
+ * gcc/port/ce_menu.c CE_Mb_*). Nothing is sent to the battery until a client writes 1 (or 2, with
+ * the serial numbers) to CE_REG_MOD_CMD; the CAN poll then sends one 0x4000000 (and 0x5000000),
+ * at least 10 s after the last one. The client polls CE_REG_MOD_STATE, then reads the modules.
+ * - CE_REG_MOD_CMD: write 1 / 2; reads 0. Other values: exception 3.
+ * - CE_REG_MOD_STATE: CE_MODSTATE_.
+ * - CE_REG_MOD_READS: +1 at every finished read (CE_MODSTATE_DONE, _PARTIAL, _NOANSWER).
+ * - CE_REG_MOD_AGE_S: seconds since the last finished read; 0xFFFF never, 0xFFFE that long or longer.
+ * - CE_REG_MOD_ANSWERED / _MASK: modules that sent all four frames in the last read: count, bits
+ *   (bit 0 = module 1, the master).
+ * - CE_REG_MOD_REPORTED: modules in the stack by the battery's 0x359; 0 unknown.
+ * - CE_REG_MOD_MASTER_FW: the master's firmware version from 0x35E (0x0203 = 2.3); 0 unknown.
+ * - CE_REG_MOD_DATA: module m at CE_REG_MOD_DATA + (m - 1) * 16: the 16 words of its 4 frames in
+ *   frame order (Pylontech's units), word 8 (always 0 in the frame) = seconds since the module
+ *   last answered (0xFFFF never), words 14 / 15 the error code high / low.
+ * - CE_REG_MOD_SERIAL: module m at CE_REG_MOD_SERIAL + (m - 1) * 8: its 16-character serial
+ *   number, 2 characters a register (first in the high byte); 0 = not read. */
+enum {
+	CE_REG_MOD_CMD = 0x1300,
+	CE_REG_MOD_STATE = 0x1301,
+	CE_REG_MOD_READS = 0x1302,
+	CE_REG_MOD_AGE_S = 0x1303,
+	CE_REG_MOD_ANSWERED = 0x1304,
+	CE_REG_MOD_REPORTED = 0x1305,
+	CE_REG_MOD_MASTER_FW = 0x1306,
+	CE_REG_MOD_MASK = 0x1307,
+	CE_REG_MOD_CTRL_LAST = 0x130F,
+	CE_REG_MOD_DATA = 0x1500,
+	CE_REG_MOD_DATA_LAST = 0x15FF,
+	CE_REG_MOD_SERIAL = 0x1700,
+	CE_REG_MOD_SERIAL_LAST = 0x177F
+};
+
+/* CE_REG_MOD_STATE */
+enum {
+	CE_MODSTATE_NEVER    = 0,   /* no read asked since the start */
+	CE_MODSTATE_BUSY     = 1,   /* asked, not finished */
+	CE_MODSTATE_DONE     = 2,   /* every module the battery reports answered */
+	CE_MODSTATE_PARTIAL  = 3,   /* finished, but not every module answered */
+	CE_MODSTATE_NOANSWER = 4,   /* no module answered */
+	CE_MODSTATE_NOTPOSSIBLE = 5 /* battery type not Pylontech, or the CAN poll does not run (battery on RS485) */
+};
+
 /* CE_REG_SOFT_PHASE */
 enum {
 	CE_SOFTPHASE_OFF   = 0,

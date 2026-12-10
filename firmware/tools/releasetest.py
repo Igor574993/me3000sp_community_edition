@@ -2765,9 +2765,226 @@ def pylontech(image):
           found and any("No answer" in v for v in rows.values()), rows)
 
 
+# ---------------------------------------------------------------------------- modules (Modbus)
+def _mb(m, q, secs=0.3):
+    """one Modbus request (CRC added), a short wait: the whole reply"""
+    m.modbus_tx.clear()
+    m.uart[3].feed(q + crc(q))
+    run(m, secs)
+    return bytes(m.modbus_tx)
+
+
+def _mbw(m, reg, val, secs=0.3):
+    a = m.mem.read8(m.syms.addr("g_modbusAddr"))
+    return _mb(m, struct.pack(">BBHHBH", a, 0x10, reg, 1, 2, val), secs)
+
+
+def _mbr(m, reg, n, secs=0.3):
+    """registers reg.. as a list, or the exception reply (bytes) when the read is refused"""
+    a = m.mem.read8(m.syms.addr("g_modbusAddr"))
+    r = _mb(m, struct.pack(">BBHH", a, 3, reg, n), secs)
+    if len(r) == 5 + 2 * n and r[1] == 3 and crc(r[:-2]) == r[-2:]:
+        return list(struct.unpack(">%dH" % n, r[3:3 + 2 * n]))
+    return r
+
+
+def _mbwait(m, secs=20):
+    """poll 0x1301 every 0.5 s until the read has finished; the control registers 0x1300..0x1307"""
+    t0 = m.cpu.cycles / CCLK
+    while m.cpu.cycles / CCLK - t0 < secs:
+        st = _mbr(m, 0x1301, 1, 0.5)
+        if isinstance(st, list) and st[0] not in (0, 1):
+            break
+    return _mbr(m, 0x1300, 8)
+
+
+def modules(image):
+    ee, _, _ = base_eeprom(image)
+    m = _stack7(image, ee)
+    c = _mbr(m, 0x1300, 8)
+    check("modules over Modbus, before any request: 0x1300..0x1307 = command 0, state 0 (never), 0 reads, age 0xFFFF, "
+          "0 answered, 7 reported (0x359), master firmware 0x0203, mask 0; no 29-bit frame on the bus",
+          c == [0, 0, 0, 0xFFFF, 0, 7, 0x0203, 0] and m.modreq == [], (c, m.modreq))
+
+    # ---- a read: busy at once, done, one 0x4000000
+    t0 = m.cpu.cycles / CCLK
+    w = _mbw(m, 0x1300, 1, 0.25)
+    st = _mbr(m, 0x1301, 1, 0.25)
+    check("write 1 to 0x1300: accepted; the state reads 1 (busy) at once", w[1:2] == b"\x10" and st == [1], (w.hex(), st))
+    c = _mbwait(m)
+    t1 = m.cpu.cycles / CCLK
+    req = [(round(t - t0, 1), hex(i)) for t, i in m.modreq if t >= t0]
+    check("the read finishes within 4 s: state 2 (done), 1 read, 7 modules answered, mask 0x7F, age 0..1 s",
+          isinstance(c, list) and c[1:5] == [2, 1, c[3], 7] and c[3] <= 1 and c[7] == 0x7F and t1 - t0 < 4.5,
+          (c, round(t1 - t0, 1)))
+    check("... with one CAN request 0x4000000, no 0x5000000", [i for _, i in req] == ["0x4000000"], req)
+    d = _mbr(m, 0x1500, 96)
+    d2 = _mbr(m, 0x1560, 32)
+    ok = isinstance(d, list) and isinstance(d2, list)
+    mods = [(d + d2)[16 * i:16 * i + 16] for i in range(8)] if ok else []
+    b = m.battery
+    lo, hi = b.cells_min_max()
+    check("module registers (16 a module from 0x1500, 6 modules in one request): module 1 lowest / highest cell, "
+          "voltage, SOC, SOH 99, 100 Ah; module 2 SOH 0 (only the master sends it), 74 Ah; age <= 4 s; "
+          "module 8 (none): 0, age 0xFFFF",
+          ok and mods[0][0] == lo + 1 and mods[0][1] == hi - 2 and abs(mods[0][3] - int(b.voltage * 100)) <= 5
+          and abs(mods[0][9] - int(b.soc)) <= 1 and mods[0][10] == 99 and mods[0][11] == 100 and mods[0][8] <= 4
+          and mods[1][10] == 0 and mods[1][11] == 74 and [x[11] for x in mods[:7]] == [100, 74, 50, 50, 50, 50, 100]
+          and mods[0][13] == 0x6000 and mods[7] == [0] * 8 + [0xFFFF] + [0] * 7, mods)
+    s = _mbr(m, 0x1700, 8)
+    check("serial number registers 0x1700..: 0 before a read with 2", s == [0] * 8, s)
+
+    # ---- with the serial numbers; the 10 s between two requests
+    t0 = m.cpu.cycles / CCLK
+    _mbw(m, 0x1300, 2)
+    c = _mbwait(m, 25)
+    s = _mbr(m, 0x1700, 16)
+    txt = [b"".join(struct.pack(">H", v) for v in s[8 * i:8 * i + 8]).decode("latin1") for i in range(2)] if isinstance(s, list) else s
+    req = [(round(t, 1), hex(i)) for t, i in m.modreq]
+    gaps4 = [y[0] - x[0] for x, y in zip([r for r in req if r[1] == "0x4000000"], [r for r in req if r[1] == "0x4000000"][1:])]
+    after = [r for r in req if r[0] >= t0 - 0.05]
+    check("write 2 right after: the 0x4000000 waits until 10 s after the last, then one 0x5000000 2 s later; "
+          "state 2, 2 reads; serial numbers of modules 1 and 2 (8 registers each, 2 characters a register)",
+          isinstance(c, list) and c[1:3] == [2, 2] and [i for _, i in after] == ["0x4000000", "0x5000000"]
+          and min(gaps4 or [0]) >= 9.9 and after[1][0] - after[0][0] >= 1.95
+          and txt == ["PPTBH00000001001", "PPTBH00000001002"], (c, req, txt))
+
+    # ---- a client that writes every 2 s: still one request in 10 s
+    n0 = len(m.modreq)
+    t0 = m.cpu.cycles / CCLK
+    for _ in range(15):
+        _mbw(m, 0x1300, 1, 2.0)
+    c = _mbwait(m, 15)                                           # the last write is served too
+    req = [t for t, i in m.modreq[n0:] if i == 0x4000000]
+    check("a client that writes 1 every 2 s for 30 s: 0x4000000 never within 10 s of the last, 3 or 4 of them; "
+          "no 0x5000000; the read counter went up by as many", 3 <= len(req) <= 4
+          and min([y - x for x, y in zip(req, req[1:])] or [10]) >= 9.9
+          and all(i == 0x4000000 for _, i in m.modreq[n0:]) and isinstance(c, list) and c[2] == 2 + len(req),
+          ([round(t - t0, 1) for t in req], c))
+    reads = c[2] if isinstance(c, list) else -1
+
+    # ---- nothing in the background
+    n0 = len(m.modreq)
+    a0 = _mbr(m, 0x1303, 1)
+    run(m, 20)
+    a1 = _mbr(m, 0x1303, 1)
+    ag = _mbr(m, 0x1508, 1)
+    check("without a write nothing is sent (20 s); the age of the read (0x1303) and of module 1 (0x1508) go up",
+          len(m.modreq) == n0 and isinstance(a1, list) and isinstance(a0, list) and 19 <= a1[0] - a0[0] <= 22
+          and isinstance(ag, list) and ag[0] >= 20, (m.modreq[n0:], a0, a1, ag))
+
+    # ---- refused requests
+    e1 = _mbw(m, 0x1300, 3)
+    e2 = _mbw(m, 0x1301, 1)
+    e3 = _mbr(m, 0x1310, 1)
+    e4 = _mbr(m, 0x1780, 1)
+    e5 = _mbr(m, 0x1500, 98)
+    e6 = _mbw(m, 0x1500, 1)
+    last = _mbr(m, 0x15F0, 16)
+    check("write 3 to 0x1300: exception 3; a write to 0x1301 or 0x1500: exception 2; read 0x1310 or 0x1780: "
+          "exception 2; 98 registers: exception 3; module 16 (0x15F0): 0, age 0xFFFF",
+          e1[1:3] == b"\x90\x03" and e2[1:3] == b"\x90\x02" and e6[1:3] == b"\x90\x02"
+          and isinstance(e3, bytes) and e3[1:3] == b"\x83\x02" and isinstance(e4, bytes) and e4[1:3] == b"\x83\x02"
+          and isinstance(e5, bytes) and e5[1:3] == b"\x83\x03" and last == [0] * 8 + [0xFFFF] + [0] * 7,
+          (e1.hex(), e2.hex(), e3, e4, e5, e6.hex(), last))
+    c = _mbr(m, 0x1301, 2)
+    check("... and none of them started a read", c == [2, reads], (c, reads))
+
+    # ---- the screen open at the same time
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Mod_Show", 4)
+    _key(m, "ok")
+    run(m, 3)
+    n0 = len(m.modreq)
+    _mbw(m, 0x1300, 1)
+    c = _mbwait(m, 15)
+    run(m, 12)
+    req = [t for t, i in m.modreq if i == 0x4000000]
+    check("Per-Module Details open: a Modbus read is served by the screen's own requests (never two 0x4000000 "
+          "within 10 s); done", found and isinstance(c, list) and c[1] == 2
+          and min([y - x for x, y in zip(req, req[1:])] or [10]) >= 9.9, (found, c, [round(t, 1) for t in req[-4:]]))
+    _key(m, "back", 3)
+
+    # ---- the client side of the emulator: the whole sequence
+    from emu import rs485client
+    cl = rs485client.Rs485Client(lambda: m, addr=m.mem.read8(m.syms.addr("g_modbusAddr")))
+    cl.heartbeat = False
+    cl.poll_s = 1000
+    cl.connect()
+    cl._next_poll = 1e9
+    cl.read_modules(serials=True)
+    for _ in range(300):
+        run(m, 0.1)
+        cl.tick()
+        if cl.mod_job is None:
+            break
+    rows = cl.module_rows()
+    check("emulator's RS485 client, \"Read modules ... with serial numbers\": 7 lines, the serial numbers, state done",
+          len(rows) == 7 and cl.mod_status.startswith("done") and all("PPTBH" in r for r in rows), (cl.mod_status, rows[:2]))
+
+    # ---- one module missing, no answer at all
+    m = _stack7(image, ee, silent_modules={7})
+    n0 = len(m.modreq)
+    _mbw(m, 0x1300, 1)
+    for _ in range(25):
+        if len(m.modreq) > n0:
+            break
+        run(m, 0.2)
+    _mbw(m, 0x1300, 1)                                           # while the first read collects (3 s)
+    run(m, 3.5)
+    c1 = _mbr(m, 0x1300, 8)
+    c = _mbwait(m)
+    check("module 7 does not answer: state 3 (not every module), 6 answered, mask 0x3F, after the 3 s limit",
+          isinstance(c, list) and c[1] == 3 and c[4] == 6 and c[7] == 0x3F, c)
+    check("... a second write while that read ran asks for one more: the state stays 1 (busy) after the first has "
+          "finished (counter 1), then 3 with counter 2",
+          isinstance(c1, list) and c1[1:3] == [1, 1] and isinstance(c, list) and c[1:3] == [3, 2], (c1, c))
+
+    # ---- a stack of 16: the client needs 3 requests for the modules, 2 for the serial numbers
+    m = _stack7(image, ee, modules=16, module_caps=[100] * 16)
+    cl = rs485client.Rs485Client(lambda: m, addr=m.mem.read8(m.syms.addr("g_modbusAddr")))
+    cl.heartbeat = False
+    cl.poll_s = 1000
+    cl.connect()
+    cl._next_poll = 1e9
+    cl.read_modules(serials=True)
+    for _ in range(300):
+        run(m, 0.1)
+        cl.tick()
+        if cl.mod_job is None:
+            break
+    rows = cl.module_rows()
+    c = _mbr(m, 0x1300, 8)
+    s = _mbr(m, 0x1778, 8)
+    txt = b"".join(struct.pack(">H", v) for v in s).decode("latin1") if isinstance(s, list) else s
+    check("a stack of 16 with the serial numbers: state 2, 16 answered, mask 0xFFFF; module 16's serial number at "
+          "0x1778; the emulator's client shows 16 lines, each with a serial number",
+          isinstance(c, list) and c[1] == 2 and c[4] == 16 and c[5] == 16 and c[7] == 0xFFFF
+          and isinstance(txt, str) and txt.startswith("PPTBH") and len(rows) == 16 and cl.mod_status.startswith("done")
+          and all("PPTBH" in r for r in rows) and len({r.split()[-1] for r in rows}) == 16,
+          (c, txt, cl.mod_status, rows[-1:]))
+    m = _stack7(image, ee, answers_module_requests=False)
+    _mbw(m, 0x1300, 1)
+    c = _mbwait(m)
+    check("a battery that does not answer: state 4, the read counted, 0 answered",
+          isinstance(c, list) and c[1:3] == [4, 1] and c[4] == 0, c)
+
+    # ---- not possible: the battery talks RS485 only (no CAN poll)
+    m = _stack7(image, ee)
+    m.battery.can_enabled = False
+    run(m, 60)
+    n0 = len(m.modreq)
+    _mbw(m, 0x1300, 1)
+    st1 = _mbr(m, 0x1301, 1, 2)
+    run(m, 5)
+    st2 = _mbr(m, 0x1301, 1)
+    check("battery on RS485 only: busy, then 5 (not possible) after 5 s; no 29-bit frame",
+          st1 == [1] and st2 == [5] and len(m.modreq) == n0, (st1, st2, m.modreq[n0:]))
+    check("modules over Modbus: the Community Edition's registers 0x1270.. still answer", len(ce_block(m)) == 32)
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
-          "can305": can305, "wifi": wifi, "pylontech": pylontech}
+          "can305": can305, "wifi": wifi, "pylontech": pylontech, "modules": modules}
 
 
 SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first

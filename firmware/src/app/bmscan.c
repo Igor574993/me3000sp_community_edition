@@ -62,7 +62,7 @@ void BmsCan_OnRx(BmsCanMsg_t msg)
 #ifdef CE_CAN_MONITOR
 	CE_Can_Record(msg.id, msg.unkF, (uint8_t)msg.unk10, msg.d0, msg.d4, msg.len);   /* CAN Monitor (developer build option), only while its screen is up */
 #endif
-	CE_Mod_Record(msg.id, msg.unkF, msg.d0, msg.d4, msg.len);   /* Pylontech Module Details: the replies to 0x4000000 / 0x5000000 while its screen is open */
+	CE_Mod_Record(msg.id, msg.unkF, msg.d0, msg.d4, msg.len);   /* Pylontech Module Details: the replies to 0x4000000 / 0x5000000 while its screen is open or a Modbus read runs */
 	if (g_bmsOps.testMode == 0)
 	{
 		if (g_bms.type >= BATTYPE_COUNT)

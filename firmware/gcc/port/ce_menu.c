@@ -1349,6 +1349,39 @@ static uint8_t s_modPage;                            /* page of a module, 0 / 1 
 static uint8_t s_modShown;                           /* what is on the screen, to clear on change */
 static uint8_t s_modFrom;                            /* opened from: 0 the list Pylontech Batteries, 1 the cells page
                                                       * of Stack Details, 2 the same page on the home screen */
+static volatile uint8_t s_modEver[MOD_MAX];          /* as s_modHave, never cleared (Modbus registers) */
+static volatile uint32_t s_modPollTick;              /* OSTime of the last CE_Mod_Request: the CAN poll runs */
+static uint32_t s_mod4Tick;                          /* poll task: OSTime of the last 0x4000000, screen or Modbus */
+static uint8_t s_mod4Sent;                           /* poll task: a 0x4000000 has gone out since power-on */
+
+/* CE_MODIFIED (added): per-module data over Modbus (CE_REG_MOD_*, me3k_enums.h; docs/rs485-modbus.md).
+ * A client writes 1 (or 2: with the serial numbers) to CE_REG_MOD_CMD. The write handler (RS485
+ * task) only sets s_mbAskSer and counts s_mbWriteSeq; the poll task (CE_Mod_Request) does
+ * everything else, so the two never write the same variable. A read is pending while
+ * s_mbWriteSeq != s_mbDoneSeq: the state reads "busy" from the moment of the write, and the
+ * "done" of an earlier read can never be taken for the new one. The poll starts a read with the
+ * next 0x4000000 that goes out: Modbus makes it send one only 10 s (MOD_EVERY) after the last,
+ * whoever sent that (with the screen open its own requests serve); every write until then is
+ * served by that request (s_mbStartSeq is taken when it goes out). Finished when every module of
+ * the battery's count (0x359) sent its 4 frames, or 3 s after the request; with 2 then one
+ * 0x5000000 (2 s later, MOD_GAP), finished when the answered modules sent both serial frames, or
+ * 3 s after it. */
+static volatile uint32_t s_mbWriteSeq;               /* RS485 task: +1 at every accepted write (32 bits: a client
+                                                      * that keeps writing to a battery without CAN never wraps it) */
+static volatile uint8_t s_mbAskSer;                  /* RS485 task sets: the serial numbers too */
+static volatile uint32_t s_mbWriteTick;              /* RS485 task: OSTime of the last write */
+static volatile uint32_t s_mbDoneSeq;                /* poll task: s_mbWriteSeq of the last finished read */
+static volatile uint8_t s_mbState;                   /* poll task: CE_MODSTATE_ of the last finished read */
+static volatile uint16_t s_mbReads;                  /* poll task: finished reads */
+static volatile uint32_t s_mbDoneTick;               /* poll task: OSTime of the last finished read */
+static volatile uint16_t s_mbMask;                   /* poll task: modules with all 4 frames in the last read */
+static volatile uint8_t s_mbPhase;                   /* poll task: 0 idle, 1 waiting to send 0x4000000, 2 collecting,
+                                                      * 3 waiting to send 0x5000000, 4 collecting the serials */
+static volatile uint8_t s_mbGot[MOD_MAX];            /* frames of the current read (bits as s_modHave) */
+static uint32_t s_mbStartSeq;                        /* poll task: s_mbWriteSeq when this read began */
+static uint8_t s_mbSer;                              /* poll task: this read asks for the serial numbers */
+static uint8_t s_mbResult;                           /* poll task: the state of the 0x4000000 part */
+static uint32_t s_mbTick;                            /* poll task: OSTime of this read's last request */
 
 static void CE_Mod_Draw(void);
 
@@ -1366,34 +1399,139 @@ static int CE_Mod_SerialMissing(void)
 	return 0;
 }
 
-/* Poll (BmsCan_Poll), once a round after 0x307: the 29-bit request to send now, 0 = none */
+/* the number of modules the battery reports (0x359 byte 4); 0 unknown */
+static uint8_t CE_Mod_Reported(void)
+{
+	uint8_t b[8];
+
+	if (!CE_Pyl_Get(PF_359, b) || b[4] < 1 || b[4] > MOD_MAX)
+		return 0;
+	return b[4];
+}
+
+/* poll task: end the Modbus read that is running */
+static void CE_Mb_Finish(uint32_t now, uint8_t result)
+{
+	s_mbState = result;
+	s_mbReads++;
+	s_mbDoneTick = now;
+	s_mbPhase = 0;
+	s_mbDoneSeq = s_mbStartSeq;                  /* last: from here on the state is no longer "busy" */
+}
+
+/* poll task, every round: start, follow and end a Modbus read */
+static void CE_Mb_Step(uint32_t now)
+{
+	uint8_t m, n, all;
+	uint16_t mask;
+
+	if (s_mbPhase == 0)
+	{
+		if (s_mbWriteSeq == s_mbDoneSeq)
+			return;
+		s_mbSer = 0;
+		s_mbPhase = 1;                           /* waiting for the request (10 s after the last) */
+		return;
+	}
+	if (s_mbPhase == 2)
+	{
+		n = CE_Mod_Reported();
+		all = n != 0;
+		mask = 0;
+		for (m = 0; m < MOD_MAX; m++)
+		{
+			if ((s_mbGot[m] & 0x0F) == 0x0F)
+				mask |= (uint16_t)(1u << m);
+			else if (m < n)
+				all = 0;
+		}
+		if (!all && now - s_mbTick < MOD_NOANSWER)
+			return;                              /* still collecting */
+		s_mbMask = mask;
+		s_mbResult = !mask ? CE_MODSTATE_NOANSWER : all || !n ? CE_MODSTATE_DONE : CE_MODSTATE_PARTIAL;
+		if (s_mbAskSer)
+		{
+			s_mbSer = 1;                         /* 2 written while this read ran */
+			s_mbAskSer = 0;
+		}
+		if (s_mbSer && mask)
+			s_mbPhase = 3;
+		else
+			CE_Mb_Finish(now, s_mbResult);
+		return;
+	}
+	if (s_mbPhase == 4)
+	{
+		all = 1;
+		for (m = 0; m < MOD_MAX; m++)
+			if ((s_mbMask & (1u << m)) && (s_mbGot[m] & 0x30) != 0x30)
+				all = 0;
+		if (all || now - s_mbTick >= MOD_NOANSWER)
+			CE_Mb_Finish(now, s_mbResult);
+	}
+}
+
+/* Poll (BmsCan_Poll), once a round after 0x307: the 29-bit request to send now, 0 = none.
+ * Asks for the screen Per-Module Details while it is open, and for a Modbus read (CE_Mb_Step). */
 uint32_t CE_Mod_Request(void)
 {
 	uint32_t now = OSTime;
-	uint8_t kind;
+	uint8_t kind, screen, m;
 
-	if (g_bms.type != BATTYPE_PYLON || g_uiPeriodicFn != CE_Mod_Draw)
+	s_modPollTick = now;
+	if (g_bms.type != BATTYPE_PYLON)
 		return 0;
-	if (s_modRestart)
+	CE_Mb_Step(now);
+	screen = g_uiPeriodicFn == CE_Mod_Draw;
+	if (screen && s_modRestart)
 	{
 		s_modRestart = 0;
 		s_modReqState = 0;
 		s_modSerTries = 0;
 	}
+	if (!screen && s_mbPhase != 1 && s_mbPhase != 3)
+		return 0;
 	if (s_modLastKind && now - s_modLastTick < MOD_GAP)
 		return 0;                                /* whatever was sent last, and for which opening */
-	if (s_modReqState == 0 || now - s_modReqTick >= MOD_EVERY)
+	if ((screen && (s_modReqState == 0 || now - s_modReqTick >= MOD_EVERY))
+		|| (s_mbPhase == 1 && (!s_mod4Sent || now - s_mod4Tick >= MOD_EVERY)))
 	{
-		if (!s_modStarted)
+		if (screen)
 		{
-			s_modStart = now;
-			s_modStarted = 1;
+			if (!s_modStarted)
+			{
+				s_modStart = now;
+				s_modStarted = 1;
+			}
+			s_modReqTick = now;
+			s_modReqState = 1;
 		}
-		s_modReqTick = now;
-		s_modReqState = 1;
+		if (s_mbPhase == 1)
+		{
+			s_mbStartSeq = s_mbWriteSeq;         /* every write up to here is served by this request */
+			if (s_mbAskSer)
+			{
+				s_mbSer = 1;
+				s_mbAskSer = 0;
+			}
+			for (m = 0; m < MOD_MAX; m++)
+				s_mbGot[m] = 0;
+			s_mbTick = now;
+			s_mbPhase = 2;                       /* after the clearing: the replies count from here */
+		}
+		s_mod4Tick = now;
+		s_mod4Sent = 1;
 		kind = 4;
 	}
-	else if (s_modLastKind == 4 && s_modSerTries < MOD_SERTRIES && CE_Mod_SerialMissing())
+	else if (s_mbPhase == 3)
+	{
+		for (m = 0; m < MOD_MAX; m++)
+			s_mbGot[m] &= 0x0F;
+		s_mbTick = now;
+		s_mbPhase = 4;
+		kind = 5;
+	}
+	else if (screen && s_modLastKind == 4 && s_modSerTries < MOD_SERTRIES && CE_Mod_SerialMissing())
 	{
 		s_modSerTries++;                         /* once after each 0x4000000 until the barcodes are in */
 		kind = 5;
@@ -1405,12 +1543,13 @@ uint32_t CE_Mod_Request(void)
 	return kind == 4 ? 0x4000000UL : 0x5000000UL;
 }
 
-/* CAN interrupt (BmsCan_OnRx), every frame: keep the replies while the screen is open */
+/* CAN interrupt (BmsCan_OnRx), every frame: keep the replies while the screen is open or a Modbus
+ * read runs (phase 2..4: the frames of a 0x4000000 may still come while the 0x5000000 waits) */
 void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d4, uint8_t len)
 {
 	uint8_t kind, m, k, i, b[8];
 
-	if (!ext || !s_modOpen)
+	if (!ext || (!s_modOpen && s_mbPhase < 2))
 		return;
 	kind = (id & 0x1FFF0000UL) == 0x04010000UL ? 4 : (id & 0x1FFF0000UL) == 0x05010000UL ? 5 : 0;
 	m = (uint8_t)(id >> 8);
@@ -1425,6 +1564,8 @@ void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d
 		for (i = 0; i < 8; i++)
 			s_modData[m][k - 1][i] = b[i];
 		s_modHave[m] |= (uint8_t)(1 << (k - 1));
+		s_modEver[m] |= (uint8_t)(1 << (k - 1));
+		s_mbGot[m] |= (uint8_t)(1 << (k - 1));
 		s_modRx[m] = OSTime;
 	}
 	else if (k <= 2)                             /* k 5 has the master's version for every module: not used */
@@ -1432,6 +1573,8 @@ void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d
 		for (i = 0; i < 8; i++)
 			s_modSer[m][(k - 1) * 8 + i] = b[i];
 		s_modHave[m] |= (uint8_t)(0x10 << (k - 1));
+		s_modEver[m] |= (uint8_t)(0x10 << (k - 1));
+		s_mbGot[m] |= (uint8_t)(0x10 << (k - 1));
 	}
 }
 
@@ -1461,6 +1604,131 @@ static int CE_Mod_Get(uint8_t m, uint8_t k, uint8_t *b)
 				again = 1;
 	} while (again);
 	return 1;
+}
+
+/* one frame of a module for Modbus: as CE_Mod_Get, but also old values (the age register says how
+ * old); 0 = never received */
+static int CE_Mod_GetAny(uint8_t m, uint8_t k, volatile uint8_t (*src)[8], uint8_t have, uint8_t *b)
+{
+	uint8_t i, again;
+
+	if (!(s_modEver[m] & have))
+		return 0;
+	do
+	{
+		again = 0;
+		for (i = 0; i < 8; i++)
+			b[i] = src[k][i];
+		for (i = 0; i < 8; i++)
+			if (b[i] != src[k][i])
+				again = 1;
+	} while (again);
+	return 1;
+}
+
+/* seconds since t, 0xFFFE at most */
+static uint16_t CE_Mb_Age(uint32_t t)
+{
+	uint32_t d = (OSTime - t) / OS_TICKS_PER_SEC;
+
+	return (uint16_t)(d > 0xFFFE ? 0xFFFE : d);
+}
+
+/* CE_ReadHoldingReg for CE_REG_MOD_* (me3k_enums.h): 0 and *val set, 2 outside the ranges */
+static uint8_t CE_Mb_ReadReg(uint16_t *val, uint16_t reg)
+{
+	uint8_t b[8], m, w, n;
+	uint16_t v = 0, mask;
+
+	if (reg >= CE_REG_MOD_DATA && reg <= CE_REG_MOD_DATA_LAST)
+	{
+		m = (uint8_t)((reg - CE_REG_MOD_DATA) >> 4);
+		w = (uint8_t)((reg - CE_REG_MOD_DATA) & 15);
+		if (w == 8)
+		{
+			uint32_t rx = s_modRx[m];            /* before OSTime, as in CE_Mod_Fresh */
+
+			v = (s_modEver[m] & 0x0F) ? CE_Mb_Age(rx) : 0xFFFF;
+		}
+		else if (CE_Mod_GetAny(m, (uint8_t)(w >> 2), s_modData[m], (uint8_t)(1 << (w >> 2)), b))
+		{
+			if (w == 14)
+				v = U16(b, 6);                   /* the error code: high word first */
+			else if (w == 15)
+				v = U16(b, 4);
+			else
+				v = U16(b, (w & 3) * 2);
+		}
+	}
+	else if (reg >= CE_REG_MOD_SERIAL && reg <= CE_REG_MOD_SERIAL_LAST)
+	{
+		m = (uint8_t)((reg - CE_REG_MOD_SERIAL) >> 3);
+		w = (uint8_t)((reg - CE_REG_MOD_SERIAL) & 7);
+		if (CE_Mod_GetAny(m, (uint8_t)(w >> 2), (volatile uint8_t (*)[8])s_modSer[m], (uint8_t)(0x10 << (w >> 2)), b))
+			v = (uint16_t)(b[(w & 3) * 2] << 8 | b[(w & 3) * 2 + 1]);
+	}
+	else if (reg >= CE_REG_MOD_CMD && reg <= CE_REG_MOD_CTRL_LAST)
+	{
+		switch (reg)
+		{
+		case CE_REG_MOD_STATE:
+			if (s_mbWriteSeq == s_mbDoneSeq)
+				v = s_mbState;
+			else
+			{
+				uint32_t poll = s_modPollTick, wr = s_mbWriteTick;   /* before OSTime */
+				uint32_t now = OSTime;
+
+				v = g_bms.type != BATTYPE_PYLON || (now - poll > MOD_NOCAN && now - wr > MOD_NOCAN)
+					? CE_MODSTATE_NOTPOSSIBLE : CE_MODSTATE_BUSY;
+			}
+			break;
+		case CE_REG_MOD_READS:
+			v = s_mbReads;
+			break;
+		case CE_REG_MOD_AGE_S:
+			v = s_mbReads ? CE_Mb_Age(s_mbDoneTick) : 0xFFFF;
+			break;
+		case CE_REG_MOD_ANSWERED:
+			for (mask = s_mbMask, n = 0; mask; mask >>= 1)
+				n += mask & 1;
+			v = n;
+			break;
+		case CE_REG_MOD_REPORTED:
+			v = CE_Mod_Reported();
+			break;
+		case CE_REG_MOD_MASTER_FW:
+			/* 0x35E bytes 5..6 binary (02 03); the blanks of older firmware are no version (Stack Details) */
+			if (CE_Pyl_Get(PF_35E, b) && s_pylLen[PF_35E] >= 7 && b[5] < 0x20 && b[6] < 0x20 && (b[5] | b[6]))
+				v = (uint16_t)(b[5] << 8 | b[6]);
+			break;
+		case CE_REG_MOD_MASK:
+			v = s_mbMask;
+			break;
+		default:
+			break;                               /* CE_REG_MOD_CMD and the rest: 0 */
+		}
+	}
+	else
+		return 2;
+	*val = v;
+	return 0;
+}
+
+/* CE_WriteHoldingReg for CE_REG_MOD_CMD: 1 read the modules, 2 the same with the serial numbers.
+ * RS485 task: only s_mbAskSer, s_mbWriteTick and s_mbWriteSeq (see above). Not locked by the Work
+ * Mode menu (no setting). 2 = another register of the ranges (read only), 3 = another value. */
+static uint8_t CE_Mb_WriteReg(uint16_t reg, uint16_t val)
+{
+	if (reg != CE_REG_MOD_CMD)
+		return 2;
+	if (val != 1 && val != 2)
+		return 3;
+	if (val == 2)
+		s_mbAskSer = 1;
+	s_mbWriteTick = OSTime;
+	s_mbWriteSeq++;                              /* last: the read is pending from here on */
+	return 0;
 }
 
 /* Pylontech's document: a field the product does not support reads FF. Shown as "--". */
@@ -2016,6 +2284,8 @@ uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 	uint32_t age;
 
 	s_upLatched = 0;
+	if (reg >= CE_REG_MOD_CMD)
+		return CE_Mb_ReadReg(val, reg);          /* per-module data, 0x1300.. */
 	if (reg < CE_REG_FIRST || reg > CE_REG_LAST)
 		return 2;
 	*val = 0;
@@ -4820,6 +5090,8 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 {
 	uint8_t h = (uint8_t)(val >> 8), m = (uint8_t)val;
 
+	if (reg >= CE_REG_MOD_CMD)
+		return CE_Mb_WriteReg(reg, val);         /* per-module data, 0x1300.. */
 	if (reg < CE_REG_TM_ON || reg > CE_REG_TM_APPLY)
 		return 2;
 	if (g_sysFlags.b3.inWorkMode)

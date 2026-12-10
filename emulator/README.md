@@ -151,8 +151,10 @@ The Live data tab shows the work mode and the current command to the DSP.
   Edition's *Per-Module Details*. On the Pylontech tab: **Modules** (stack size 1..16, US5000
   100 Ah each), **Mixed stack** (US5000, US3000, US2000 ... in turn, so the list shows different
   models and 0x379 their sum) and **Every module with a different fault** (each module reports
-  another status bit, the offline flag, a MOSFET off or an error code). `Battery.module_caps`,
-  `faults_all`, `answers_module_requests` in scripts.
+  another status bit, the offline flag, a MOSFET off or an error code), **The last module does
+  not answer** (left out of the replies: the list is shorter, a Modbus read ends "not every
+  module answered"). `Battery.module_caps`, `faults_all`, `answers_module_requests`,
+  `silent_modules` in scripts; `PylonCan.module_requests` lists the requests the inverter sent.
 * **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92
   (charge management) for modules at address 2.. . The firmware falls back to RS485 when CAN goes
   quiet (untick "Talks CAN" in the GUI; it switches after ~30 polling passes).
@@ -213,6 +215,11 @@ nothing is sent while it is disconnected.
   BUSY with its reasons (CHARGE_EN, DISCH_EN, BAT_FULL, BAT_EMPTY, and with a Community Edition from
   1.4 BAT_CELL_HIGH / BAT_CELL_LOW while a cell protection blocks, BAT_PAUSED during Pause Battery
   Current), INVALID_DATA.
+- **Pylontech modules** (Community Edition, next release): **Read modules** writes 1 to register
+  0x1300, reads the state 0x1301 every second until the read has finished, then 0x1300..0x1307
+  and the modules from 0x1500 (6 a request); **... with serial numbers** writes 2 and reads 0x1700
+  too. One line a module: SOC, SOH, capacity, voltage, current, cells, temperatures, status, flags,
+  error code, age, serial number ([rs485-modbus.md](../docs/rs485-modbus.md#pylontech-modules-per-module-data)).
 - The frames it sends and receives are listed with the emulated time. The Modbus address (default
   1) is the inverter's (Communication settings). With Meter Control on, the port polls an energy
   meter instead and does not answer: the tab then says "no answer".

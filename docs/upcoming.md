@@ -43,9 +43,15 @@ each module and lists them: which model, its SOC, and whether it is fine.
 - The current of each module shows how the stack shares the load, and a module whose cells drift
   apart or that carries little current stands out. Nothing else on the bus shows this.
 
-The inverter asks only while this screen is open: one CAN request when it opens and every 10
-seconds, one more for the serial numbers. Nothing is sent at any other time, and nothing else on
-the bus changes. Leaving the screen, or the menu timeout, ends it.
+For the screen the inverter asks only while it is open: one CAN request when it opens and every 10
+seconds, one more for the serial numbers. Nothing is sent at any other time (unless a client on
+RS485 asks, see below), and nothing else on the bus changes. Leaving the screen, or the menu timeout, ends it.
+
+**Over RS485 (Modbus) too.** A home-automation controller or logger on the RS485 port can read
+the same data: it writes one register to start a read, waits until the inverter says it is done,
+then reads every module (registers 0x1300.., described in
+[rs485-modbus.md](rs485-modbus.md#pylontech-modules-per-module-data)). Here too the inverter asks
+the battery only when the client asks, and at most once every 10 seconds.
 
 Which batteries answer: a stack with a US5000 as master (firmware V2.3) does, for all its modules,
 older ones included. Tried for 18 hours on a mixed stack of seven (1159 of 1161 requests
