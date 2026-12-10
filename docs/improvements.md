@@ -1,7 +1,7 @@
 # What the Community Edition improves
 
 Everything the Community Edition does better than Sofar's firmware V3.64, from the most important
-to the least, up to release CE 1.6. Each line links to the full description. Release by release:
+to the least, up to release CE 1.7. Each line links to the full description. Release by release:
 [all changes](../CHANGELOG.md).
 
 ## Battery care (Pylontech)
@@ -66,8 +66,8 @@ CE 1.5).
   [details](whats-new-1.1.md#fixed).
 - **A cut-off update file hung the update.** CE 1.1, [details](whats-new-1.1.md#fixed).
 - **DSP2 failed on the first update run** ("Update DSP2 Fail!(8)"): an answer of DSP1 was left
-  over and taken for DSP2's. Next release,
-  [details](upcoming.md#dsp-update-dsp2-no-longer-fails-on-the-first-run).
+  over and taken for DSP2's. CE 1.7,
+  [details](whats-new-1.7.md#dsp-update-dsp2-no-longer-fails-on-the-first-run).
 - **SD card files with a wrong time stamp.** CE 1.5, [details](whats-new-1.5.md#smaller-changes).
 - **Meter Control stays as you set it.** Sofar's V3.64 switches it off once, at its first start;
   the Community Edition, built on V3.64, leaves it alone. CE 1.6,
@@ -82,10 +82,10 @@ CE 1.5).
 - **Stack Details**: lowest and highest cell and the module each
   is in, temperatures, limits, alarms and Soft charge, on the inverter's own screen. CE 1.1,
   [details](whats-new-1.1.md#pylontech-details); re-arranged in the
-  [next release](upcoming.md#stack-details-the-pylontech-pages-put-in-order).
+  [CE 1.7](whats-new-1.7.md#stack-details-the-pylontech-pages-put-in-order).
 - **Per-Module Details**: every module of a Pylontech stack: model, SOC, current, cells,
-  temperatures, alarms, serial number; on the screen and over RS485 (Modbus). Next release,
-  [details](upcoming.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen).
+  temperatures, alarms, serial number; on the screen and over RS485 (Modbus). CE 1.7,
+  [details](whats-new-1.7.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen).
 - **RS485 registers of the Community Edition**: cell voltages, protection state, Soft charge,
   uptime, version, in one read. CE 1.4 and 1.5,
   [details](rs485-modbus.md#community-edition-registers).
@@ -121,7 +121,7 @@ CE 1.5).
   [details](whats-new-1.5.md#smaller-changes).
 - **Build Information**: version, DSP versions, which revision the inverter is and how its
   screen is set up. CE 1.1 and 1.4, [details](whats-new-1.1.md#build-information); the revision
-  in the [next release](upcoming.md#build-information-which-revision-of-the-inverter-a-tidier-page).
+  in [CE 1.7](whats-new-1.7.md#build-information-which-revision-of-the-inverter-a-tidier-page).
 
 ## Try it on a PC
 

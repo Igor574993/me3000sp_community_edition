@@ -143,7 +143,7 @@ so a mixed stack answers as a whole. Layout, and what real batteries answer:
 No inverter is known to send them; Victron's does not.
 
 *Community Extras → Pylontech Batteries → Per-Module Details* uses them (for users:
-[upcoming.md](upcoming.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen)),
+[whats-new-1.7.md](whats-new-1.7.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen)),
 and so do the Modbus registers 0x1300.. for a client on RS485
 ([rs485-modbus.md](rs485-modbus.md#pylontech-modules-per-module-data)).
 

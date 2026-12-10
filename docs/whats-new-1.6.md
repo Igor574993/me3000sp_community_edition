@@ -157,8 +157,8 @@ behaves differently with it, switch it off and tell us.
 > inverter keeps running (rare: an ME3000SP normally goes off with its battery) may stop sending
 > its cell voltages ("No cell data" on *Pylontech
 > Details*; Soft charge and the cell voltage protections then stand aside). Switching the setting
-> off brings them back within seconds. Fixed in the next release:
-> [upcoming.md](upcoming.md#can-0x305-values-the-cell-data-comes-back-after-a-battery-restart).
+> off brings them back within seconds. Fixed in CE 1.7:
+> [whats-new-1.7.md](whats-new-1.7.md#can-0x305-values-the-cell-data-comes-back-after-a-battery-restart).
 
 ## "CE" in front of the version
 

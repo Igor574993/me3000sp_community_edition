@@ -289,11 +289,11 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1270, 0x1271 | **[CE]** uptime: seconds since the start, 32 bits, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1272 | **[CE]** RS485 bus guard count, see [below](#community-edition-registers); read only | exception 2 |
 | 0x1273..0x128F | **[CE]** (from CE 1.5) the rest of the Community Edition's block: version, free heap, cell voltages, protection state, Timing Mode, see [below](#community-edition-registers); read only except 0x1282..0x1287 | exception 2 |
-| 0x1300..0x130F | **[CE]** (next release) per-module data of a Pylontech stack: 0x1300 starts a read (**writable**), 0x1301.. its state, see [below](#pylontech-modules-per-module-data) | exception 2 |
+| 0x1300..0x130F | **[CE]** (from CE 1.7) per-module data of a Pylontech stack: 0x1300 starts a read (**writable**), 0x1301.. its state, see [below](#pylontech-modules-per-module-data) | exception 2 |
 | 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
-| 0x1500..0x15FF | **[CE]** (next release) the modules of the Pylontech stack, 16 registers each; read only | exception 2 |
+| 0x1500..0x15FF | **[CE]** (from CE 1.7) the modules of the Pylontech stack, 16 registers each; read only | exception 2 |
 | 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
-| 0x1700..0x177F | **[CE]** (next release) the serial numbers of the modules, 8 registers each; read only | exception 2 |
+| 0x1700..0x177F | **[CE]** (from CE 1.7) the serial numbers of the modules, 8 registers each; read only | exception 2 |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
 | 0x1F00 | 0: mark the country setting invalid | |
 | 0x0438, 0x0439 | firmware update over the Wi-Fi module's port: 0x0438 = 1 controller, 2 DSPM, 3 DSPS; then 0x0439 = 0x60 (9600 baud) or 0 starts it. See [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module) | |
@@ -377,7 +377,7 @@ above 0 has seen an inverter that would have gone silent; please report it.
 
 ## Pylontech modules: per-module data
 
-**[CE]** (next release) What *Per-Module Details* shows on the screen, for a client: every module
+**[CE]** (from CE 1.7) What *Per-Module Details* shows on the screen, for a client: every module
 of a Pylontech stack with its cells, current, voltage, temperatures, SOC, SOH, capacity, state and
 serial number. The data comes from the battery's master over CAN
 ([pylontech-can.md](pylontech-can.md#per-module-details)), so a battery on RS485 cannot give it,
@@ -647,7 +647,7 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
 | Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; from CE 1.6 Timing Mode (0x1282..0x1287, writable); unused ones 0 |
-| Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | next release: per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
+| Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | from CE 1.7: per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one of them is switched OFF; window 3 counts too; a window that is OFF is standby in its time |

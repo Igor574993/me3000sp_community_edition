@@ -215,7 +215,7 @@ nothing is sent while it is disconnected.
   BUSY with its reasons (CHARGE_EN, DISCH_EN, BAT_FULL, BAT_EMPTY, and with a Community Edition from
   1.4 BAT_CELL_HIGH / BAT_CELL_LOW while a cell protection blocks, BAT_PAUSED during Pause Battery
   Current), INVALID_DATA.
-- **Pylontech modules** (Community Edition, next release): **Read modules** writes 1 to register
+- **Pylontech modules** (Community Edition from 1.7): **Read modules** writes 1 to register
   0x1300, reads the state 0x1301 every second until the read has finished, then 0x1300..0x1307
   and the modules from 0x1500 (6 a request); **... with serial numbers** writes 2 and reads 0x1700
   too. One line a module: SOC, SOH, capacity, voltage, current, cells, temperatures, status, flags,

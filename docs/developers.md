@@ -103,7 +103,7 @@ Run single tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool>
 |---|---|
 | Source vs original (vendor compiler) | release CE 1.0 (tag `v1.0`): every function reproduced, 1377 of 1424 byte for byte ([details](initial_decompilation/README.md#the-result)). Not maintained from CE 1.1: the source may differ from Sofar's image |
 | GCC image vs original (emulator) | release CE 1.0: same screens, EEPROM content, hardware register writes and DSP frames ([details](initial_decompilation/gcc-port.md)). From CE 1.1 the image differs on purpose (see the [changelog](../CHANGELOG.md)); each change is compared with the build before it |
-| On hardware | in use on two inverters (one of them with the v1 screen); updates from V2.90 and V3.40 directly, between Community Editions (also CE 1.5 to the V3.64 DSPs of CE 1.6) and back to Sofar's firmware done there; almost all functions used |
+| On hardware | in use on two inverters, one of each board revision (both with the v1 screen setup); updates from V2.90 and V3.40 directly, between Community Editions (also CE 1.5 to the V3.64 DSPs of CE 1.6) and back to Sofar's firmware done there; almost all functions used |
 
 What these checks prove and what they do not: [verification.md](verification.md).
 

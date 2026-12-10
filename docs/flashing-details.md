@@ -266,7 +266,7 @@ for DSP2's reply to the start. From there on the firmware is one answer out of s
 each record while DSP2 is still writing the one before, until a record is lost: "Fail (8)" after
 a while. With `.hex` files, as in the vendor's packages up to V3.00, the last answer is read.
 
-**The fix** (next release, [upcoming.md](upcoming.md)): the receive buffer is cleared before DSP2
+**The fix** (CE 1.7, [whats-new-1.7.md](whats-new-1.7.md#dsp-update-dsp2-no-longer-fails-on-the-first-run)): the receive buffer is cleared before DSP2
 starts. Nothing has been sent to DSP2 at that point, so only the stale answer goes; every byte
 sent to the DSPs is the same as before. With a test build that showed what it cleared, the same
 4 bytes were found on each forced update, and both DSPs succeeded on the first try every time.

@@ -59,13 +59,13 @@ newer than Sofar 3.20, not older.
 
 ## What is new
 
-[New in the latest, CE 1.6](docs/whats-new-1.6.md) ·
+[New in the latest, CE 1.7](docs/whats-new-1.7.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v1.6_emulator.zip`: the emulator of
-this project with the CE 1.6 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
+The [releases page](../../releases) also has `ME3000SP_CE_v1.7_emulator.zip`: the emulator of
+this project with the CE 1.7 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
 `sh run.sh`; it needs Python 3 and nothing else. It shows the front panel (display, keys, LEDs)
 with a simulated power stage and battery, so you can walk through the menus before you decide
 to flash. It is a model, not the inverter: do not judge from it how a real device behaves.

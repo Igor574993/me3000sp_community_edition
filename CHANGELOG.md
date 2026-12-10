@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## CE 1.7 (2026-12-10)
 
-Described in [docs/upcoming.md](docs/upcoming.md).
+Described in [docs/whats-new-1.7.md](docs/whats-new-1.7.md).
 
 ### Added
 - **Per-Module Details** (*Community Extras → Pylontech Batteries*): every module of a Pylontech
@@ -19,6 +19,12 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   stack; a single US2000C does not answer. Emulator: the battery answers both requests (`Battery.answers_module_requests`), stack
   size up to 16, a mixed stack (`module_caps`), every module with a different fault
   (`faults_all`), 0x374..0x377, 0x379, the version in 0x35E, 0x355 with 8 bytes (`firmware`).
+  Docs: pylontech-can.md "Per-Module Details", the reply layout and what real batteries answer in
+  batteries/pylontech-can-protocol.md. Release test group `pylontech` (12 checks): Stack Details
+  pages 1..3, OK on the cells page and Back (menu and home screen), the list, a module's pages,
+  faults and the status page, the requests only while open and 2 s apart, a battery that does
+  not answer. (The research build option `CE_MODULE_LOG`, which was
+  never in a release, is gone.)
 - **Per-module data over Modbus** (registers 0x1300.., `CE_REG_MOD_*`): a client writes 1 (2: with
   the serial numbers) to 0x1300, reads the state 0x1301 (0 never, 1 busy, 2 done, 3 not every
   module answered, 4 no answer, 5 not possible), then 0x1300..0x1307 (read counter, age, modules
@@ -32,12 +38,6 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   (19 checks). Emulator: the RS485 client tab reads the modules (*Read modules*,
   `Rs485Client.read_modules`); the battery can leave modules out of its replies (`silent_modules`,
   *The last module does not answer*) and logs the inverter's requests (`PylonCan.module_requests`).
-  Docs: pylontech-can.md "Per-Module Details", the reply layout and what real batteries answer in
-  batteries/pylontech-can-protocol.md. Release test group `pylontech` (12 checks): Stack Details
-  pages 1..3, OK on the cells page and Back (menu and home screen), the list, a module's pages,
-  faults and the status page, the requests only while open and 2 s apart, a battery that does
-  not answer. (The research build option `CE_MODULE_LOG`, which was
-  never in a release, is gone.)
 - **Emulator: a Wi-Fi module on UART0** (`emulator/emu/wifi.py`, tab "Wi-Fi module",
   `headless.py --wifi pass|cmd`): the built-in module or the stick of newer units. It polls the
   inverter with Modbus reads in its normal mode, answers `+++` / `a`, the read-only `AT+` queries
@@ -81,8 +81,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
 - **The image is as long as Sofar's longest, V3.00: 383,224 bytes (was 355,112, V3.64's).** It
   ends at 0x758F8 (marker at 0x758D8), in flash sector 0x70000..0x77FFF, which V2.90 and V3.00
   used too; `ARM.hex` has exactly the records of Sofar's V3.00 file (address, length, type).
-  28,112 bytes more room: 33,771 free. `release.MAX_SIZE` follows. Not yet installed on an
-  inverter at this length.
+  28,112 bytes more room: 33,771 free. `release.MAX_SIZE` follows. Installed on an inverter at
+  this length with the test builds before the release.
 - **gccbuild: the texts of the Community Edition's files in a section per function.**
   `gcc/port/ce_*.c` are compiled with `-fmerge-constants` and the merge flags of their
   `.rodata*` sections are cleared afterwards (`unmerge`): the one 6 KB block of texts of
