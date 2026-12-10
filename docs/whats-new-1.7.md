@@ -67,7 +67,8 @@ RS485 asks, see below), and nothing else on the bus changes. Leaving the screen,
 the same data: it writes one register to start a read, waits until the inverter says it is done,
 then reads every module (registers 0x1300.., described in
 [rs485-modbus.md](rs485-modbus.md#pylontech-modules-per-module-data)). Here too the inverter asks
-the battery only when the client asks, and at most once every 10 seconds.
+the battery only when the client asks, and at most once every 10 seconds. Tried on an inverter
+with a mixed stack of seven: all seven modules and their serial numbers were read.
 
 Which batteries answer: a stack with a US5000 as master (firmware V2.3) does, for all its modules,
 older ones included. Tried for 18 hours on a mixed stack of seven (1159 of 1161 requests
