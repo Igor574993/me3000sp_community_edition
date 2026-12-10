@@ -237,6 +237,8 @@ password, off by default. With the link cut:
 - `Task06` clears `g_fwUpdatePending` instead of running `FwUpdate_Xmodem`, so a serial update
   started over RS485 does not start either (its file would come in on UART0). The RS485 write itself
   is answered as before.
+- A Module Details read that is still running (it goes on after its screen closes) would send its
+  remaining queries: "Cut the Link" waits for its end and says "Reading the module: wait".
 - Until `CE_Init` has read the setting the link counts as cut, so a cut link is not answered in
   the first moment after power-on either.
 

@@ -196,6 +196,9 @@ def code_scan(elf, funcs, out):
             continue
         m = re.match(r"^\s+([0-9a-f]+):\s+(\S+)\s*(.*)", line)
         if m and cur:
+            a, n = funcs.get(cur, (0, 0))
+            if n and int(m.group(1), 16) >= a + n:      # past the function's ELF size: constant data
+                continue                                # placed after it (strings), not its code
             mn, ops = m.group(2), m.group(3).split("@")[0].split(";")[0].strip()
             if mn == "udf" or mn.startswith("udf"):
                 udf += 1

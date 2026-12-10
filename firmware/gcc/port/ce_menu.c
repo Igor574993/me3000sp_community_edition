@@ -6750,7 +6750,18 @@ static void CE_WfLink(void);
 
 static void CE_WfLink_Toggle(void)
 {
+	char line[PYL_COLS + 1];
+
+	if (!s_wfCut && (s_wfStep != WFS_IDLE || s_wfReq))
+	{
+		/* a Module Details read is running (it goes on after its screen is closed): it would send
+		 * its remaining queries after the cut, so the cut waits for its end (4 s, 20 s at most) */
+		CE_WfLink();
+		CE_Line(8, line, CE_Str(line, "Reading the module: wait"));
+		return;
+	}
 	s_wfCut = !s_wfCut;                      /* Task10 acts on it with its next turn (160 ms) */
+	s_wfHeard = 0;                           /* "Module heard": since this cut */
 	CE_WfCut_Save();
 	CE_WfLink();
 }

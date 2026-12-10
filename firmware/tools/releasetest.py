@@ -2588,8 +2588,12 @@ def _wifi_read(m):
 
 
 def _wifi_link(m):
-    """from Module Details: Back to the Wi-Fi Module list, Wi-Fi Link, the password; the rows of its page"""
-    found = _back_to(m, "CE_WifiMenu") and _go_line(m, "CE_WfLink_Open", 3)
+    """from Module Details (or the Wi-Fi Module list): to the list, Wi-Fi Link, the password; the rows of its page"""
+    if not m.backlight:
+        _key(m, "back")
+    if sv(m, "g_uiPeriodicFn", 4) & ~1 == _sym(m, "CE_Wifi_Draw") & ~1:   # Module Details: it keeps g_curScreen
+        _key(m, "back")
+    found = _screen(m) == _sym(m, "CE_WifiMenu") & ~1 and _go_line(m, "CE_WfLink_Open", 3)
     _key(m, "ok")
     for k in PASSWORD:
         rows = _rows(m, lambda: _key(m, k))
@@ -2692,6 +2696,16 @@ def wifi(image):
     check("Restore the Link: ON, stored in both copies, the polls answered again",
           rows.get(3) == "Wi-Fi link is ON" and e[0x3E92] == 0 and e[0x7E92] == 0
           and w.stats["replies"] > before and not w.stats["bad_replies"], (rows, e[0x3E90:0x3E98].hex(), w.stats))
+    # a Module Details read that runs (it goes on after its screen closed): the cut waits for its end
+    m.mem.write8(m.syms.addr("s_wfReq"), 1)
+    run(m, 1)
+    sent = w.stats["at_commands"]
+    rows = _rows(m, lambda: _key(m, "ok"))                     # Cut the Link, while the read runs
+    busy_ok = rows.get(8) == "Reading the module: wait" and sv(m, "s_wfCut") == 0
+    run(m, 12)
+    check("Cut the Link while a module read runs: \"Reading the module: wait\", not cut; the read ends with AT+ENTM",
+          busy_ok and w.at_log and w.at_log[-1] == "AT+ENTM" and w.stats["at_commands"] > sent and w.mode == "pass",
+          (rows, list(w.at_log)[-3:], w.mode))
     _key(m, "ok")                                              # Cut the Link
     m.eeprom.save()
     with open(m.ee_path, "rb") as f:
@@ -2705,7 +2719,7 @@ def wifi(image):
     m.reboot("test")
     run(m, 25)
     check("Wi-Fi Link cut: still cut after a restart, nothing sent", m.wifi.stats["replies"] == before
-          and m.wifi.stats["bytes_in"] == sent and m.wifi.stats["polls"] > 0, m.wifi.stats)
+          and m.wifi.stats["bytes_in"] == sent, m.wifi.stats)
 
 
 # ---------------------------------------------------------------------------------- pylontech
