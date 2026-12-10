@@ -117,6 +117,16 @@ def run(m, secs):
         m.run_for(min(1.0, (end - m.cpu.cycles) / CCLK))
 
 
+def settle(m, done, secs=12):
+    """run on in steps of 0.5 s until done() is true, secs at most: for a state that follows an event
+    by a time that is not exact to the second (the DSPs' change of state, a screen redraw)"""
+    for _ in range(int(secs * 2)):
+        if done():
+            return True
+        run(m, 0.5)
+    return bool(done())
+
+
 def machine(image, ee, **kw):
     p = new_file(".ee")
     with open(p, "wb") as f:
@@ -189,18 +199,32 @@ def answers(m):
 
 def alive(m, what):
     """Everything still runs: the tasks, the DSP link, the clock, RS485. The key task only runs when a
-    key is pressed; the DSP link task only now and then, its work shows in the polling."""
+    key is pressed; the DSP link task only now and then, its work shows in the polling.
+    A task runs when its counter goes up between two looks. Once a minute Task09 copies the counters
+    to g_taskAlive[7..13] and clears them: counts made just before that (the one key press) are back
+    at 0 at the next look, so after a clearing (a counter went down or a copy changed) the copy is
+    compared with the counter of the last look: higher means it ran. A task that stopped keeps its
+    counter, and its copy is that same number: not running."""
     tasks = {"keys": 0, "supervisor": 2, "calendar": 3, "RS485": 4, "UART0": 5, "indicators": 6}
     base = m.syms.addr("g_taskAlive")
-    seen, polls, secs = {n: set() for n in tasks}, m.dsp.cmd_counts.get(0x20, 0), set()
+
+    def look():
+        return {n: (m.mem.read16(base + 2 * k), m.mem.read16(base + 2 * (7 + k))) for n, k in tasks.items()}
+
+    last, ran, polls, secs = look(), set(), m.dsp.cmd_counts.get(0x20, 0), set()
     for i in range(24):
         if i == 6:
             m.click("back")
         run(m, 0.5)
-        for n, k in tasks.items():
-            seen[n].add(m.mem.read16(base + 2 * k))
+        now = look()
+        cleared = any(now[n][0] < last[n][0] or now[n][1] != last[n][1] for n in tasks)   # Task09 ran between the looks
+        for n in tasks:
+            c0, (c1, p1) = last[n][0], now[n]
+            if (c1 > c0 and not cleared) or (cleared and (p1 > c0 or c1 > 0)):
+                ran.add(n)
+        last = now
         secs.add(m.mem.read8(m.syms.addr("g_clockBcd")))
-    dead = [n for n, s in seen.items() if len(s) < 2]
+    dead = [n for n in tasks if n not in ran]
     check("%s: every task is running" % what, not dead, dead)
     polls = m.dsp.cmd_counts.get(0x20, 0) - polls
     check("%s: the DSPs are polled about once a second" % what, 9 <= polls <= 16, polls)
@@ -2084,6 +2108,7 @@ def softend(image):
     m = soft_start(image, put(on, 0x3E10, LIMITS))
     m.battery.cell_max_mv = 3560
     run(m, 8)
+    settle(m, lambda: state_text(m) == "Standby (high cell)")    # the DSPs leave Charge about 7.5 s after the block
     got = soft(m), sv(m, "s_protChgBlock"), state_text(m)
     m.battery.cell_max_mv = 3400
     earlier(m, "s_protChgTick", 0x100000)
