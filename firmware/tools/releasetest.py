@@ -2716,10 +2716,12 @@ def wifi(image):
     check("Cut the Link: stored in both copies, no answer from then on",
           e[0x3E90:0x3E98] == e[0x7E90:0x7E98] == WFCUT and w.stats["replies"] == before
           and w.stats["bytes_in"] == sent, (e[0x3E90:0x3E98].hex(), w.stats))
+    polls = m.wifi.stats["polls"]
     m.reboot("test")
     run(m, 25)
-    check("Wi-Fi Link cut: still cut after a restart, nothing sent", m.wifi.stats["replies"] == before
-          and m.wifi.stats["bytes_in"] == sent, m.wifi.stats)
+    check("Wi-Fi Link cut: still cut after a restart, the module keeps polling, nothing answered",
+          m.wifi.stats["replies"] == before and m.wifi.stats["bytes_in"] == sent
+          and m.wifi.stats["polls"] >= polls + 3, (polls, m.wifi.stats))
 
 
 # ---------------------------------------------------------------------------------- pylontech

@@ -82,7 +82,7 @@ battery" after 3 seconds. The data comes over CAN only; with a battery on RS485 
 
 | 1: the battery | 2: the cells | 3: what it allows |
 |---|---|---|
-| ![Stack Details, page 1](img/upcoming/stack_overview.png) | ![Stack Details, page 2: the cells](img/protections/details_cells.png) | ![Stack Details, page 3](img/upcoming/stack_limits.png) |
+| ![Stack Details, page 1](img/upcoming/stack_overview.png) | ![Stack Details, page 2: the cells](img/upcoming/stack_cells.png) | ![Stack Details, page 3](img/upcoming/stack_limits.png) |
 
 - **Page 1**: one value a line. New: the capacity next to the number of modules, and the average
   number of charge cycles (newer battery firmware).

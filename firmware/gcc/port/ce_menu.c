@@ -669,13 +669,17 @@ static int CE_Pyl_Get(uint8_t f, uint8_t *b)
 }
 
 /* The master's two ID characters, 0x359 bytes 5..6 ("PN"; "pN" from a Pace BMS, as in an EcoWorthy
- * 48V 314Ah, notes/ecoworthy-fw), in id[0..1]; 0 while not received or not printable */
+ * 48V 314Ah, notes/ecoworthy-fw), in id[0..1]; 0 while not received or not a letter or digit (the
+ * screen font has no glyph for most other characters) */
 static int CE_Pyl_Id(uint8_t *id)
 {
-	uint8_t b[8];
+	uint8_t b[8], i;
 
-	if (!CE_Pyl_Get(PF_359, b) || s_pylLen[PF_359] < 7 || b[5] <= ' ' || b[5] > '~' || b[6] <= ' ' || b[6] > '~')
+	if (!CE_Pyl_Get(PF_359, b) || s_pylLen[PF_359] < 7)
 		return 0;
+	for (i = 5; i < 7; i++)
+		if (!((b[i] >= '0' && b[i] <= '9') || (b[i] >= 'A' && b[i] <= 'Z') || (b[i] >= 'a' && b[i] <= 'z')))
+			return 0;
 	id[0] = b[5];
 	id[1] = b[6];
 	return 1;
@@ -1144,7 +1148,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 *   Requests              none
 		 *   Errors                none
 		 *   Warnings              none
-		 *   Master firmware        2.3    (0x35E bytes 5..6, Pylontech V2.3; older: blanks) */
+		 *   Master battery    PN, V2.3    (0x359 ID, 0x35E bytes 5..6 version; see below) */
 		CE_Line(1, line, CE_Str(line, "          Charge Discharge"));
 		have = CE_Pyl_Get(PF_35C, b);
 		p = CE_StrW(CE_Str(line, "Enabled"), !have ? "--" : b[0] & 0x80 ? "on" : "off", 9);

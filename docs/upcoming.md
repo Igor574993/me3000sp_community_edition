@@ -11,7 +11,8 @@ the module, as before) and **Wi-Fi Link**, a new setting behind the installer pa
 **Cut the Link** makes the inverter ignore the Wi-Fi module (the built-in one or the stick): it
 answers nothing and sends nothing on the module's port. The app and the cloud get no data, and
 the module cannot change a setting or start a firmware update. A serial update started over
-RS485 is refused too, because its file would come in through the module's port. The Wi-Fi logo
+RS485 does not start either, because its file would come in through the module's port: the
+inverter accepts the RS485 command as before, but nothing follows (use the SD card). The Wi-Fi logo
 leaves the home screen about 30 s after the cut. **Restore the Link** undoes it. The setting stays
 after a restart and is off by default.
 
