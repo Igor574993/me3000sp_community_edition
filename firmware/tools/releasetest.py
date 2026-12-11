@@ -2868,13 +2868,19 @@ def pylontech(image):
           found and any("No answer" in v for v in rows.values()), rows)
 
     # ---- a Pace BMS on its PYLON protocol (EcoWorthy 48V 314Ah): 0x355 padded with zeros, "pN"
-    m = _stack7(image, ee, pace=True, modules=1, module_caps=[314])
+    m = _stack7(image, ee, pace=True, soh=100, modules=1, module_caps=[314])
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
-    check("Pace BMS (EcoWorthy): Stack Details 1 of 4 \"Modules 1, 314 Ah\", \"Cycles (average) --\" (0x355 "
+    check("Pace BMS (EcoWorthy): Stack Details 1 of 4 \"Modules 1, 314 Ah\", \"SOH --\" (constant 100), \"Cycles (average) --\" (0x355 "
           "bytes 4..7 zero), battery type stays PYLON",
           found and rows.get(7, "").split() == ["Modules", "1,", "314", "Ah"]
+          and rows.get(2, "").split() == ["SOH", "--"]
           and rows.get(8, "").split() == ["Cycles", "(average)", "--"] and sv(m, "g_bms", 2) == 1, rows)
+    m.battery.soh = 97
+    run(m, 3)
+    rows = _rows(m, lambda: run(m, 2))
+    check("Pace BMS: an SOH other than 100 is shown (\"SOH 97 %\")",
+          rows.get(2, "").split() == ["SOH", "97", "%"], rows)
     _key(m, "down")
     rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
     check("Pace BMS: Stack Details 3 of 4 \"Master battery  pN\" (0x359 'p','N', no version in 0x35E)",

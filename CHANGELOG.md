@@ -20,6 +20,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   Pylontech CAN does not).
 - **Stack Details**, "Cycles (average)": "--" when 0x355 bytes 6..7 (Pylontech's cell count) are 0:
   a Pace BMS (EcoWorthy) pads 0x355 to 8 bytes with zeros. Emulator: `Battery.pace`.
+- **Stack Details**, "SOH": "--" when the master is a Pace BMS (0x359 "pN") and SOH is 100: its
+  firmware sends a constant 100. Any other value is shown.
 - **Stack Details** page 3: "Master firmware" became **Master battery**: 0x359 bytes 5..6 (ID: "PN",
   "pN" from a Pace BMS, "MR") and the 0x35E version ("PN, V2.3"). Per-Module Details "No answer"
   names a Pace BMS when the ID is "pN" (the request is still sent). `CE_Pyl_Id`.

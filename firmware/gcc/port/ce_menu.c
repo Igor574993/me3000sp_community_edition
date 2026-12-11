@@ -877,6 +877,7 @@ static uint8_t s_pylShown;                   /* on the screen: 0 nothing, 1 data
 static void CE_Pyl_DrawPage(uint8_t page)
 {
 	uint8_t b[8];
+	uint8_t id[2];
 	char head[PYL_COLS + 1];
 	char line[48];
 	char val[20];
@@ -936,7 +937,10 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 *   Cycles (average)       882    (0x355 bytes 4..5, Pylontech V2.3) */
 		have = CE_Pyl_Get(PF_355, b);
 		CE_RowNum(1, "SOC", have, U16(b, 0), 0, "%");
-		CE_RowNum(2, "SOH", have, U16(b, 2), 0, "%");
+		/* CE_MODIFIED: a Pace BMS (EcoWorthy, 0x359 "pN") sends a constant SOH of 100 (notes/ecoworthy-fw):
+		 * "--" instead; any other value from it is shown */
+		CE_RowNum(2, "SOH", have && !(U16(b, 2) == 100 && CE_Pyl_Id(id) && id[0] == 'p' && id[1] == 'N'),
+			U16(b, 2), 0, "%");
 		/* a battery that fills 0x355 up to 8 bytes with zeros (an EcoWorthy / Pace BMS) has no
 		 * cycle count in it: Pylontech's cell count (bytes 6..7) is never 0 */
 		have = have && s_pylLen[PF_355] >= 8 && (b[6] | b[7]);

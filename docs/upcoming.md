@@ -27,7 +27,8 @@ data (newer Pylontech firmware) and most others do not. Reported with an EcoWort
 speaks Pylontech CAN and shows the min / max cell voltages, but sends no per-module data.
 
 *Stack Details* page 1 shows "Cycles (average) --" instead of 0 for batteries that do not report a
-cycle count, as this EcoWorthy. Page 3's last row is now **Master battery**: the two ID letters the
+cycle count, as this EcoWorthy, and "SOH --" when an EcoWorthy reports 100 % (its BMS always sends
+100, so the number means nothing). Page 3's last row is now **Master battery**: the two ID letters the
 battery sends and its firmware version, "PN, V2.3" on a recent Pylontech, "pN" on an EcoWorthy (a
 Pace BMS, whose firmware has no code to answer module requests). With "pN" the "No answer" screen
 says so.

@@ -35,7 +35,7 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 | ID | Example (US5000 stack) | Content | Without 0x307 | Used |
 |---|---|---|---|---|
 | 351 | `10 02 D6 06 2A 0D C2 01` | charge voltage 52.8 V (0.1 V), charge limit 175.0 A, discharge limit 337.0 A (0.1 A), discharge voltage 45.0 V (0.1 V) | yes | vendor: limits; CE: Stack Details page 3 |
-| 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 %; bytes 4..5 the modules' average cycle count (882), 6..7 the number of cells (105 = 7 × 15); the US2000B sends only 4 bytes | yes | vendor: SOC, SOH; CE: cycles on page 1 |
+| 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 % (a Pace BMS always sends 100: CE shows "--"); bytes 4..5 the modules' average cycle count (882), 6..7 the number of cells (105 = 7 × 15); the US2000B sends only 4 bytes | yes | vendor: SOC, SOH; CE: cycles on page 1 |
 | 356 | `92 13 39 01 BD 00` | 50.10 V (0.01 V), 31.3 A (0.1 A, signed), 18.9 °C (0.1 °C) | yes | vendor |
 | 359 | `00 00 00 00 07 50 4E` | protection and alarm bits (bytes 0..3), number of modules (byte 4), "PN" (a Pace BMS, as in an EcoWorthy: "pN") | yes | vendor: flags, module count, type detection; CE: "Master battery" on page 3 (the ID) |
 | 35A | `AA AA AA 02 00 00 00 00` | alarms and warnings in the Victron style, 2 bits each: `10` = OK, `01` = active, `00` = not supported | **no** | vendor: only in the type detection (below) |
