@@ -55,6 +55,31 @@ Soft charge (in the Community Edition, on by default) watches the highest cell a
 current in steps (20, 10, 5 A) before that point. The battery should then reach full gently,
 without its protection tripping.
 
+### The battery's own limits and the Community Edition's
+
+EcoWorthy's manual for the PowerMega 314 (model ECO-LFP4831400, manual version 2.0) lists the
+battery's factory protections. Next to the Community Edition's defaults:
+
+| | Battery (manual) | Community Edition (default) |
+|---|---|---|
+| Highest cell, charging | protection at **3.600 V** (after 1 s): charging off until the cell is under 3.380 V | Soft charge lowers the current from **3.520 V** and ends the charge at 3.540 V at the latest; *Max cell voltage* stops charging at **3.550 V** |
+| Battery voltage, charging | protection at 58.4 V, off until 54.0 V | - |
+| Full | SOC set to 100 % when the battery is above 56.0 V and less than 2 A flows | Soft charge's last steps are 5 A and about 0.3 A |
+| Lowest cell, discharging | protection at **2.700 V**, off until 2.950 V. If it is not released within 30 s the battery **switches itself off** (wake it with the button) | *Min cell voltage* stops discharging at **3.155 V** |
+| Lowest cell, at rest | below 3.150 V for 5 minutes, with no current and no communication: the battery switches itself off | - |
+
+- At the top, the inverter stops at least 50 mV before the battery's protection. A normal charge
+  should never trip it.
+- 56.0 V is 3.500 V per cell on average. With the highest cell held at 3.520 .. 3.540 V the
+  battery gets there only when its cells are close together. Otherwise the SOC may stay at 97 ..
+  99 % and the charge ends by Soft charge ("cell full" or "2 hours"); that is normal and gets
+  better as the battery balances.
+- At the bottom, the inverter stops long before the battery's protection, which is good: that
+  protection would switch the battery off. Leave *Min cell voltage* at 3.155 V or higher.
+- The battery's thresholds can be changed with EcoWorthy's PC software, and other models or
+  battery firmware versions may use other values. The manual gives no warning levels (the ones
+  at which the battery halves its current).
+
 ### Balancing only happens while charging
 
 The battery evens out its cells (balancing) only while more than about 0.7 A flows into it, and
@@ -64,6 +89,11 @@ makes the end of a charge last longer, which gives the battery time to balance.
 The balancing happens during the 20, 10 and 5 A steps. In Soft charge's last step the inverter
 shows *Balancing*, but the current (about 0.3 A) is too small for this battery: it does not
 balance then. A full charge now and then is still good for it.
+
+The PowerMega 314 manual describes the balancer as active, 2 A, working while charging when a
+cell is above 3.400 V and more than 40 mV above the others. The firmware we looked at (version
+2.10) balances passively; models and firmware versions differ. Either way balancing happens near
+the top of a charge, which Soft charge makes longer.
 
 ### After a full charge, charging pauses
 
@@ -79,8 +109,9 @@ it switches itself off to save energy. The inverter then reports a lost battery 
 the battery stays off until you **press and hold its button for a few seconds**. The inverter
 cannot wake it.
 
-This is read from the battery's firmware and not yet confirmed on a real battery; older battery
-firmware may not do it. In daily use it should not happen: some current flows every day. It can
+This is read from the battery's firmware, and the PowerMega 314 manual says the same: off after
+24 hours with no communication and no charging or discharging. The manual also lists a charger
+above 48 V as a way to wake it; whether the ME3000SP can do that has not been tested. In daily use it should not happen: some current flows every day. It can
 happen in winter, when the battery sits at its lowest charge and there is no sun for a whole day.
 
 - With **two or more** batteries this sleep does not happen as long as they are linked to each
