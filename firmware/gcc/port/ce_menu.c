@@ -2044,9 +2044,10 @@ static void CE_Mod_Draw(void)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "Per-Module Details", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, "No answer from the battery.", 0);
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Module data needs newer", 0);
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "Pylontech firmware", 0);
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "(US5000 V2.3 answers).", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Only some batteries send", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "per-module data (newer", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "Pylontech firmware). Most", 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "other batteries do not.", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 7, "OK: try again", 0);
 	}
 	else if (kind == 6)

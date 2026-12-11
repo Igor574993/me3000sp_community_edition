@@ -14,6 +14,11 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   now a list: *Module Details* (the read screen of CE 1.6) and *Wi-Fi Link: On / Cut*
   (`CE_WfLink`, `CE_Wifi_Cut`).
 
+### Changed
+- **Per-Module Details**, "No answer from the battery": the text now says only some batteries
+  send per-module data (newer Pylontech firmware) and most others do not (an EcoWorthy 314 Ah on
+  Pylontech CAN does not).
+
 ## CE 1.7 (2026-12-10)
 
 Described in [docs/whats-new-1.7.md](docs/whats-new-1.7.md).

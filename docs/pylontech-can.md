@@ -166,8 +166,12 @@ and so do the Modbus registers 0x1300.. for a client on RS485
   `BmsCan_OnRx`), about 0.9 KB of RAM. A module's values are shown while they are younger than 25
   seconds (two requests missed), then as "--"; a field that reads FF ("not supported" in
   Pylontech's document) as "--" too.
-- **Messages.** "No answer from the battery" 3 seconds after the first request without a reply (a
-  single US2000C; older firmware), or when a battery that answered stops. "No CAN communication
+- **Messages.** "No answer from the battery" 3 seconds after the first request without a reply, or
+  when a battery that answered stops. Only some batteries answer the module request: newer
+  Pylontech firmware (US5000 V2.3 does; a single US2000C does not). Other batteries that speak
+  Pylontech CAN most likely do not: an EcoWorthy 314 Ah shows the min / max cell voltages but no
+  per-module data. Its BMS firmware (EcoWorthy's 2.10 upgrade package, a Pace BMS) builds the
+  0x351..0x35E frames but never the 0x4000000 / 0x5000000 request or reply IDs. "No CAN communication
   with the battery" when no request could be sent for 5 seconds: the CAN poll only runs while the
   battery talks CAN, not on RS485. OK asks again.
 - **The model** is a guess from the capacity the module reports (50 / 74 / 100 Ah = US2000 /

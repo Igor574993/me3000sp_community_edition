@@ -19,3 +19,9 @@ Not changed: RS485 (meters, sofar2mqtt and other Modbus clients) and the update 
 The module stays powered and keeps asking; the screen shows when it was last heard. Sofar's boot
 loader is not part of the Community Edition: whether it listens to the module by itself at
 power-on is not known, so only unplugging the module rules that out.
+
+## Per-Module Details: clearer "No answer"
+
+When the battery does not answer, the screen now says that only some batteries send per-module
+data (newer Pylontech firmware) and most others do not. Reported with an EcoWorthy 314 Ah: it
+speaks Pylontech CAN and shows the min / max cell voltages, but sends no per-module data.
