@@ -32,3 +32,6 @@ cycle count, as this EcoWorthy, and "SOH --" when an EcoWorthy reports 100 % (it
 battery sends and its firmware version, "PN, V2.3" on a recent Pylontech, "pN" on an EcoWorthy (a
 Pace BMS, whose firmware has no code to answer module requests). With "pN" the "No answer" screen
 says so.
+
+New page for owners: [EcoWorthy batteries](ecoworthy-batteries.md): the settings to use, why
+Soft charge matters more on them, and the 24-hour sleep of a single pack.

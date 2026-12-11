@@ -79,6 +79,7 @@ That zip is not for the SD card.
 | [docs/limits.md](docs/limits.md) | What the Community Edition cannot do (MQTT, the power stage, the DSPs' own rules, ...), why, and what to use instead |
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
 | [CHANGELOG.md](CHANGELOG.md) | All changes, release by release |
+| [docs/ecoworthy-batteries.md](docs/ecoworthy-batteries.md) | EcoWorthy (Pace BMS) batteries: settings, Soft charge, the 24-hour sleep of a single pack, what the screens show |
 | [docs/pylontech-charging.md](docs/pylontech-charging.md) | How a Pylontech battery is charged: Sofar's firmware, the Community Edition's Soft charge, and a comparison with Victron |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | Pylontech battery protections in plain words: the problem with single cells, what the Community Edition does about it, what you see on the screen |
 | [docs/pylontech-battery-protections-details.md](docs/pylontech-battery-protections-details.md) | The same in depth: how the inverter decides when to stop charging and discharging a Pylontech battery, where that is weak, every rule of the cell limits |

@@ -13,6 +13,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   0x7E90), default not cut; until it is read at start the link counts as cut. *Wi-Fi Module* is
   now a list: *Module Details* (the read screen of CE 1.6) and *Wi-Fi Link: On / Cut*
   (`CE_WfLink`, `CE_Wifi_Cut`).
+- **docs/ecoworthy-batteries.md**: EcoWorthy (Pace BMS) batteries for users: settings, Soft
+  charge, balancing, the 24-hour sleep of a single pack, several packs, what the screens show.
 
 ### Changed
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
