@@ -9,6 +9,7 @@
 #include "me3k/events.h"
 #include "me3k/modbus.h"
 #include "me3k/os.h"
+#include "me3k/ce.h"
 
 /* 0x21000 - Modbus address as two decimal digits */
 void ModbusAddr_ToText(uint8_t *buf)
@@ -37,5 +38,5 @@ void LogicIf_AppendText(char *s)
 /* 0x21F0C - name of the current work (storage) mode */
 void WorkMode_AppendText(char *s)
 {
-	strcat(s, g_txtWorkMode[g_storageMode][g_language]);
+	strcat(s, CE_WorkModeName(g_storageMode));   /* CE_MODIFIED: Sofar's table has 5 modes (original: g_txtWorkMode[g_storageMode][g_language]) */
 }

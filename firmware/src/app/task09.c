@@ -66,6 +66,7 @@ void Task09_PeriodicJobs(void)
 		OSSemPost(g_semTask06);
 	}
 
+	CE_RunOnce_Step();   /* CE_MODIFIED: Run Once, the end of a run (gcc/port/ce_menu.c) */
 	CE_Soft_Step();   /* CE_MODIFIED: Soft charge, the top of a Pylontech charge by the highest cell (gcc/port/ce_menu.c) */
 	if (g_modbusNoReply == 0)
 	{

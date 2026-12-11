@@ -41,6 +41,7 @@
 #include "me3k/clock.h"
 #include "me3k/os.h"
 #include "me3k/fs.h"
+#include "me3k/as_built.h"
 #define g_touEditDigitsU8 ((uint8_t *)g_touEditDigits)   /* g_touEditDigits as unsigned digits (me3k/ui.h
                                                             * declares them int8_t, the digit editor's view) */
 
@@ -2823,6 +2824,7 @@ static void CE_PauseMenu_Open(void)
 }
 
 static void CE_TmOn_Load(void);             /* Timing Mode windows ON/OFF, further down */
+static void CE_RunOnce_Load(void);          /* Run Once, further down */
 static void CE_WfCut_Load(void);            /* Wi-Fi Link, further down */
 
 /* ---- CAN 0x305 Values: the battery's values in the inverter's CAN frame 0x305 ----
@@ -2997,6 +2999,7 @@ void CE_Init(void)
 	CE_WfCut_Load();
 	CE_Pause_Load();
 	CE_TmOn_Load();
+	CE_RunOnce_Load();
 	CE_Soft_Load();
 	CE_Can305_Load();
 	for (k = 0; k < 2; k++)
@@ -4299,6 +4302,9 @@ static uint8_t CE_Force_Find(void)
 	return 1;
 }
 
+static const char *CE_RunOnce_Reason(void);  /* Run Once, further down */
+static int CE_RunOnce_HomeText(char *line);  /* Run Once, further down */
+
 /* held = the Community Edition itself holds the battery (pause, cell block) */
 static const char *CE_Reason_Find(uint8_t held)
 {
@@ -4346,10 +4352,12 @@ static const char *CE_Reason_Find(uint8_t held)
 		r = "Time-of-use rule: hold";
 	else if (mode == WORKMODE_PASSIVE && cmd == DSPCMD_STANDBY)
 		r = "Passive: standby command";
+	else if (mode == WORKMODE_RUN_ONCE && cmd == DSPCMD_STANDBY)
+		r = CE_RunOnce_Reason();
 
 	/* power is asked for, nothing above is in the way, and still standby after two minutes of
 	 * looking (a pause in the refreshes of this screen starts them again) */
-	if (r || held || now - lastTick > 5 * OS_TICKS_PER_SEC || (mode != WORKMODE_TIMING && mode != WORKMODE_PASSIVE) || gridChg
+	if (r || held || now - lastTick > 5 * OS_TICKS_PER_SEC || (mode != WORKMODE_TIMING && mode != WORKMODE_PASSIVE && mode != WORKMODE_RUN_ONCE) || gridChg
 		|| !((cmd == DSPCMD_DISCHARGE && disW && !noDis) || (cmd == DSPCMD_CHARGE && chgW)))
 		readyTick = now;
 	else if (now - readyTick >= READY_TICKS)
@@ -4450,6 +4458,12 @@ static void CE_Home_DrawProt(void)
 			shown = 1;
 			return;
 		}
+		if (CE_RunOnce_HomeText(line))       /* last: "Run Once: 0:41 left" while a run is on */
+		{
+			CE_LineCentered(1, line);
+			shown = 1;
+			return;
+		}
 		if (shown)
 			CE_LineCentered(1, "");
 		shown = 0;
@@ -4482,7 +4496,8 @@ static void CE_Home_DrawProt(void)
  *   row 1 (CE_Home_DrawProt, called from CE_Home_DrawCell): in this order "Run firmware update
  *       again" (no link to the DSPs), "PAUSED (Comm.Extras)", the "Resume: >3.255V, 12m" of that
  *       block or "Recharge at SOC 95%" of a rest, "Soft charge: 5 A" while Soft charge holds the
- *       charge current down, a reason; Sofar's status line leaves the row alone meanwhile (CE_Row1InUse);
+ *       charge current down, a reason, "Run Once: 0:41 left" while a Run Once run is on; Sofar's
+ *       status line leaves the row alone meanwhile (CE_Row1InUse);
  *   next to the battery (CE_Home_DrawCell): the cell that block waits for (H / L); with no block
  *       named, the cell of an active block anyway (high first), else the one of the current
  *       direction.
@@ -4566,7 +4581,7 @@ int CE_Row1InUse(void)
 	if (s_pauseOn || s_reason)
 		return 1;
 	now = CE_BlockNow(0);
-	return now == 'L' || now == 'H' || now == 'R' || CE_Soft_HomeHint(0);
+	return now == 'L' || now == 'H' || now == 'R' || CE_Soft_HomeHint(0) || CE_RunOnce_HomeText(0);
 }
 
 static char s_stateText[20];             /* the blocked state text on the screen, "" = none (read by
@@ -5836,6 +5851,713 @@ void CE_TimingMenu_Open(void)
 		l2 = "the work mode.";
 	}
 	CE_Tm_Refused("Not activated:", l1, l2, l3, CE_Tm_ToOverview);
+}
+
+/* ---- Run Once: work mode 5 ----
+ *
+ * Charge or discharge at a set power for a set time, from Start on. At the end (the time is up,
+ * the SOC limit is reached, or Stop) the inverter either goes back to the work mode it was in
+ * before the run ("Then: Back to Auto", the default) or goes to standby and stays there until
+ * another work mode is chosen ("Then: Standby"). Work Mode Set -> Run Once Mode opens the screen;
+ * only Start makes it the work mode. Plan: notes, plan-run-once.md.
+ * Like Timing (EnergyMode_2): Sofar's EnergyMode_0 runs first (force charge at a low SOC or
+ * voltage, the 24-hour rule, the discharge depth), and the Community Edition's holds (cell
+ * limits, Soft charge, Pause) act on the current limits as in every mode.
+ * The run survives a restart (the daily one happens in Wait, which a hold or a full battery can
+ * cause during a run): the end is saved as a time of the clock. After a start the saved run goes
+ * on if the clock is between its start and its end, else it is over (also with a clock that
+ * went back, or a clock chip that could not be read). Until that check (the first second of
+ * Task09) the mode is standby (settings_loadall.c).
+ * Back to the previous mode: that mode is saved as the work mode (EEPROM 0x3E, as a start loads it,
+ * no checks: it was in use) and then the record; Passive starts in its standby. Once, at the end.
+ * Only Task09 ends a run (CE_RunOnce_Step); Stop asks it to. A run left for another work mode is
+ * over (stopped), and only Start can make Run Once the work mode (CE_RunOnce_Armed in WorkMode_Set):
+ * Sofar's Passive timeout returns to the previous mode on some inverters. Start writes the record
+ * before the work mode: a power cut in between leaves the previous mode and a run that is over.
+ * Besides the clock (g_clockBcd, the soft clock: it ticks with Task09 and is set from the chip now and
+ * then), a count of the run's seconds plus one minute ends it: a clock set back can lengthen a run
+ * by one minute at most.
+ * EPS has precedence: while the inverter supplies the backup output, Run Once leaves the DSPs to
+ * Sofar's rules (Auto), and Start is refused; the run's time goes on meanwhile.
+ *   EEPROM CE_RO_ADDR (+0x4000), 16 bytes: 'C' 'E'  state  dir  power(2)  minutes(2)  soc
+ *     end(4, seconds of Clock_ToTimeT)  previous mode  then  sum of bytes 0..14
+ *   state: CE_RO_RUNNING, CE_RO_DONE (time), CE_RO_SOC (SOC limit), CE_RO_STOPPED; 0 = never ran.
+ *   dir 0 charge, 1 discharge; soc 0 = no limit, else 5..100; then 0 standby, 1 back to the
+ *   previous mode (0..4). Written at Start and at the end. */
+#define CE_RO_ADDR     0x3EA0
+#define CE_RO_RUNNING  1
+#define CE_RO_DONE     2
+#define CE_RO_SOC      3
+#define CE_RO_STOPPED  4
+#define CE_RO_MAX_MIN  1440
+
+ME3K_AS_BUILT(uint32_t, CE_ClockNow, Clock_ToTimeT, (void));   /* defined returning time_t; see me3k/as_built.h */
+
+static volatile uint8_t s_roState;
+static uint8_t s_roDir, s_roSoc, s_roPrev, s_roThen = 1;
+static uint16_t s_roPower = 500, s_roMin = 60;
+static uint32_t s_roEnd;                     /* the end (running) or when it ended */
+static volatile uint8_t s_roLoaded;          /* CE_Init has read the record */
+static volatile uint8_t s_roChecked;         /* the saved run has been checked after the start */
+static volatile uint8_t s_roStopReq;         /* Stop pressed: Task09 ends the run */
+static volatile uint8_t s_roStarting;        /* Start under way: not "left for another mode" */
+static uint8_t s_roArmed;                    /* WorkMode_Set(5) allowed once (Start) */
+static uint32_t s_roLeftS;                   /* seconds the run may still take, besides the clock (+ 60 s) */
+static uint8_t s_roEps;                      /* EPS as seen by the last CE_RunOnce_Step */
+/* the screen */
+static uint8_t s_roEdDir, s_roEdSoc, s_roEdPrev, s_roEdThen;
+static uint16_t s_roEdPower, s_roEdMin;      /* minutes */
+static uint8_t s_roDigit = 0xFF, s_roDig[4], s_roShownRun;
+static const char *s_roMsg;
+
+static void CE_Ro_Save(void)
+{
+	uint8_t r[16] = { 'C', 'E' };
+	uint8_t i, sum = 0;
+
+	r[2] = s_roState;
+	r[3] = s_roDir;
+	r[4] = (uint8_t)(s_roPower >> 8);
+	r[5] = (uint8_t)s_roPower;
+	r[6] = (uint8_t)(s_roMin >> 8);
+	r[7] = (uint8_t)s_roMin;
+	r[8] = s_roSoc;
+	r[9] = (uint8_t)(s_roEnd >> 24);
+	r[10] = (uint8_t)(s_roEnd >> 16);
+	r[11] = (uint8_t)(s_roEnd >> 8);
+	r[12] = (uint8_t)s_roEnd;
+	r[13] = s_roPrev;
+	r[14] = s_roThen;
+	for (i = 0; i < 15; i++)
+		sum = (uint8_t)(sum + r[i]);
+	r[15] = sum;
+	Eeprom_Write(r, CE_RO_ADDR, 16);
+	Eeprom_Write(r, CE_RO_ADDR + 0x4000, 16);
+}
+
+static void CE_RunOnce_Load(void)
+{
+	uint8_t r[16];
+	uint8_t i, k, sum;
+	uint16_t p, m;
+
+	for (k = 0; k < 2; k++)
+	{
+		if (Eeprom_Read(r, CE_RO_ADDR + k * 0x4000, 16) != 0 || r[0] != 'C' || r[1] != 'E')
+			continue;
+		for (i = 0, sum = 0; i < 15; i++)
+			sum = (uint8_t)(sum + r[i]);
+		p = (uint16_t)(r[4] << 8 | r[5]);
+		m = (uint16_t)(r[6] << 8 | r[7]);
+		if (sum != r[15] || r[2] > CE_RO_STOPPED || r[3] > 1 || p < 1 || p > 3000 || m < 1 || m > CE_RO_MAX_MIN
+			|| (r[8] && (r[8] < 5 || r[8] > 100)) || r[13] > WORKMODE_PEAK_SHAVING || r[14] > 1)
+			continue;
+		s_roState = r[2];
+		s_roDir = r[3];
+		s_roPower = p;
+		s_roMin = m;
+		s_roSoc = r[8];
+		s_roEnd = (uint32_t)r[9] << 24 | (uint32_t)r[10] << 16 | (uint32_t)r[11] << 8 | r[12];
+		s_roPrev = r[13];
+		s_roThen = r[14];
+		break;
+	}
+	if (k == 2)
+		s_roState = 0;                       /* no record, or a bad one: nothing runs */
+	s_roLoaded = 1;
+}
+
+static int CE_Ro_Running(void)
+{
+	return g_storageMode == WORKMODE_RUN_ONCE && s_roChecked && s_roState == CE_RO_RUNNING;
+}
+
+/* WorkMode_Set(5) (src/app/workmode_set.c): 1 = Start asked for it (once) */
+int CE_RunOnce_Armed(void)
+{
+	uint8_t a = s_roArmed;
+
+	s_roArmed = 0;
+	return a;
+}
+
+/* EnergyMode_Run with work mode 5 */
+void CE_RunOnce_Energy(void)
+{
+	if (EnergyMode_0() != 0)
+		return;
+	if (CE_InEps())
+	{
+		g_dspCmdMode = DSPCMD_AUTO;              /* EPS first: as in Auto, run or not */
+		g_dspChargePowerW = g_dspDischargePowerW = 0;
+	}
+	else if (CE_Ro_Running())
+	{
+		g_dspCmdMode = s_roDir ? DSPCMD_DISCHARGE : DSPCMD_CHARGE;
+		g_dspChargePowerW = s_roDir ? 0 : s_roPower;
+		g_dspDischargePowerW = s_roDir ? s_roPower : 0;
+	}
+	else
+	{
+		g_dspCmdMode = DSPCMD_STANDBY;
+		g_dspChargePowerW = g_dspDischargePowerW = 0;
+	}
+}
+
+/* the SOC limit is reached (only once the battery's values are in: in the first 2 minutes after a
+ * start a limit already reached is not refused at Start; the run then ends at its first check) */
+static int CE_Ro_SocReached(uint8_t dir, uint8_t soc)
+{
+	if (!soc || !CE_PylValuesIn())
+		return 0;
+	return dir ? g_invStatus.soc <= soc : g_invStatus.soc >= soc;
+}
+
+/* the end of a run (Task09 only): the work mode first, then the record */
+static void CE_Ro_End(uint8_t state, uint32_t now)
+{
+	s_roState = state;
+	if (now < s_roEnd)
+		s_roEnd = now;
+	if (s_roThen && s_roPrev <= WORKMODE_PEAK_SHAVING)
+	{
+		uint8_t mine;
+
+		OS_ENTER_CRITICAL();                     /* a work mode set meanwhile (Modbus 0x1200, Task08) wins */
+		mine = g_storageMode == WORKMODE_RUN_ONCE;
+		if (mine)
+			g_storageMode = s_roPrev;
+		OS_EXIT_CRITICAL();
+		if (!mine)
+			s_roState = CE_RO_STOPPED;
+		else if (s_roPrev == WORKMODE_PASSIVE)
+		{
+			g_passive.mode = PASSIVE_MODE_STANDBY;   /* until the remote side commands */
+			g_passive.powerW = 0;
+		}
+		StorageMode_SaveIfChanged();             /* EEPROM 0x3E, then EnergyMode_Run */
+		CE_Ro_Save();
+	}
+	else
+	{
+		CE_Ro_Save();
+		EnergyMode_Run();                        /* standby now, not at the next minute */
+	}
+}
+
+/* Task09, once a second */
+void CE_RunOnce_Step(void)
+{
+	uint32_t now;
+	uint8_t first = !s_roChecked, eps = (uint8_t)CE_InEps();   /* EPS read once */
+
+	if (!s_roLoaded)                             /* Task09 may run before CE_Init */
+		return;
+	if (s_roState == CE_RO_RUNNING && g_storageMode != WORKMODE_RUN_ONCE && !s_roStarting)
+	{
+		s_roState = CE_RO_STOPPED;               /* left for another work mode: the run is over */
+		s_roChecked = 1;
+		CE_Ro_Save();
+		return;
+	}
+	if (g_storageMode == WORKMODE_RUN_ONCE && s_roState == CE_RO_RUNNING && !s_roStarting)
+	{
+		s_roChecked = 1;
+		now = CE_ClockNow();
+		if (first)                               /* after a start: the count from the saved end */
+			s_roLeftS = (now < s_roEnd ? s_roEnd - now : 0) + 60;
+		if (s_roLeftS)
+			s_roLeftS--;
+		if (s_roStopReq)
+		{
+			s_roStopReq = 0;                     /* cleared only here, where it is served */
+			CE_Ro_End(CE_RO_STOPPED, now);
+		}
+		else if (now >= s_roEnd || now + (uint32_t)s_roMin * 60 < s_roEnd || !s_roLeftS)
+			CE_Ro_End(CE_RO_DONE, now);          /* the time is up, or the clock is before the start / set back */
+		else if (CE_Ro_SocReached(s_roDir, s_roSoc))
+			CE_Ro_End(CE_RO_SOC, now);
+		else if (first || s_roEps != eps)
+			EnergyMode_Run();                    /* the saved run goes on after a start; EPS began or ended */
+		s_roEps = eps;
+		return;
+	}
+	if (s_roState != CE_RO_RUNNING)
+		s_roStopReq = 0;                         /* nothing to stop */
+	s_roChecked = 1;
+	if (g_storageMode == WORKMODE_RUN_ONCE && (first || s_roEps != eps))
+		EnergyMode_Run();                        /* standby (settings_loadall.c set it at the start); EPS began or ended */
+	s_roEps = eps;
+}
+
+/* Sofar's names of the work modes (5 rows) and "Run Once Mode" */
+const char *CE_WorkModeName(uint8_t m)
+{
+	return m <= WORKMODE_PEAK_SHAVING ? g_txtWorkMode[m][g_language] : m == WORKMODE_RUN_ONCE ? "Run Once Mode" : "";
+}
+
+/* short names for "Then: Back to ..." (English, as the rest of the Community Edition's screens) */
+static const char *CE_Ro_ModeShort(uint8_t m)
+{
+	static const char *const n[5] = { "Auto", "Time-of-use", "Timing", "Passive", "Peak Shaving" };
+
+	return m <= WORKMODE_PEAK_SHAVING ? n[m] : "?";
+}
+
+/* the home screen's reason while Run Once is in standby */
+static const char *CE_RunOnce_Reason(void)
+{
+	if (!s_roChecked)
+		return "Run Once: starting";
+	switch (s_roState)
+	{
+	case CE_RO_RUNNING: return "Run Once: starting";       /* until the next energy manager run */
+	case CE_RO_SOC:     return "Run Once: SOC limit";
+	case CE_RO_STOPPED: return "Run Once: stopped";
+	case CE_RO_DONE:    return "Run Once: done";
+	default:            return "Run Once: not run";
+	}
+}
+
+/* home screen row 1, lowest priority (CE_Home_DrawProt): "Run Once: 0:41 left" while a run is on,
+ * the minutes rounded up as on the Run Once screen; 1 = shown (line may be 0: only the question) */
+static int CE_RunOnce_HomeText(char *line)
+{
+	uint32_t now, m;
+	char *p;
+
+	if (!CE_Ro_Running())
+		return 0;
+	if (line)
+	{
+		now = CE_ClockNow();
+		m = now < s_roEnd ? (s_roEnd - now + 59) / 60 : 0;
+		p = CE_Dec(CE_Str(line, "Run Once: "), (int32_t)(m / 60), 0);
+		*p++ = ':';
+		*p++ = (char)('0' + m % 60 / 10);
+		*p++ = (char)('0' + m % 10);
+		*CE_Str(p, " left") = 0;
+	}
+	return 1;
+}
+
+/* hh:mm of a time of Clock_ToTimeT (seconds since 1970 of the local clock) */
+static char *CE_Ro_Hm(char *p, uint32_t t)
+{
+	uint32_t s = t % 86400;
+
+	return CE_Tm_Time(p, (uint16_t)(CE_Bcd((uint8_t)(s / 3600)) << 8 | CE_Bcd((uint8_t)(s / 60 % 60))));
+}
+
+static char *CE_Ro_Dur(char *p, uint16_t m)   /* hh:mm, as the editor shows it */
+{
+	*p++ = (char)('0' + m / 600);
+	*p++ = (char)('0' + m / 60 % 10);
+	*p++ = ':';
+	*p++ = (char)('0' + m % 60 / 10);
+	*p++ = (char)('0' + m % 10);
+	return p;
+}
+
+/* a line: the label on the left, the value right-justified (ending at the last column); returns
+ * the value's first column */
+static uint8_t CE_Ro_Row(uint8_t row, const char *label, const char *val, uint8_t sel)
+{
+	char line[2 * PYL_COLS + 1];
+	char *p = CE_Str(line, label);
+	uint8_t n = 0;
+
+	while (val[n] && n < PYL_COLS)
+		n++;
+	p = CE_StrW(p, val, (uint8_t)(PYL_COLS - (p - line)));
+	if (p > line + PYL_COLS)                     /* too long (not with the texts used): cut */
+		p = line + PYL_COLS;
+	*p = 0;
+	LCD_DrawText(0, row, line, sel);
+	return (uint8_t)(PYL_COLS - n);
+}
+
+static char *CE_Ro_Then(char *p, uint8_t then, uint8_t prev)
+{
+	return then ? CE_Str(CE_Str(p, "Back to "), CE_Ro_ModeShort(prev)) : CE_Str(p, "Standby");
+}
+
+/* ---- the screen: set up (Direction, Power, Time, Stop at SOC, Then, Start) or running (Stop) ---- */
+
+static void CE_RoMenu(void);
+
+/* field f (1 power, 2 time, 3 SOC), digit i: the largest value */
+static uint8_t CE_Ro_DigitMax(uint8_t f, uint8_t i)
+{
+	if (f == 1)                                  /* power 0000..3000 */
+		return i == 0 ? 3 : (s_roDig[0] >= 3 ? 0 : 9);
+	if (f == 2)                                  /* time hh:mm, up to 24:00 */
+		switch (i)
+		{
+		case 0: return 2;
+		case 1: return s_roDig[0] >= 2 ? 4 : 9;
+		case 2: return s_roDig[0] >= 2 && s_roDig[1] >= 4 ? 0 : 5;
+		default: return s_roDig[0] >= 2 && s_roDig[1] >= 4 ? 0 : 9;
+		}
+	return i == 0 ? 1 : (s_roDig[0] >= 1 ? 0 : 9);   /* SOC 000..100 */
+}
+
+static uint8_t CE_Ro_Digits(uint8_t f)
+{
+	return f == 3 ? 3 : 4;
+}
+
+static void CE_Ro_DrawRunning(void)
+{
+	char v[PYL_COLS + 1], line[48];              /* line: also s_reasonLine (40), cut by CE_Line */
+	char *p;
+	int32_t w;
+	uint32_t now = CE_ClockNow();
+
+	*CE_Str(CE_Dec(v, s_roPower, 0), " W") = 0;
+	CE_Ro_Row(1, s_roDir ? "Discharge" : "Charge", v, 0);
+	*(s_roSoc ? CE_Str(CE_Dec(v, s_roSoc, 0), " %") : CE_Str(v, "none")) = 0;
+	CE_Ro_Row(2, "Stop at SOC", v, 0);
+	p = CE_Ro_Hm(v, s_roEnd);
+	*CE_Str(CE_Dec(CE_Str(p, " ("), now < s_roEnd ? (int32_t)((s_roEnd - now + 59) / 60) : 0, 0), " min)") = 0;
+	CE_Ro_Row(3, "Ends", v, 0);
+	*CE_Ro_Then(v, s_roThen, s_roPrev) = 0;
+	CE_Ro_Row(4, "Then", v, 0);
+	*(s_roThen ? CE_Str(CE_Str(v, "back to "), CE_Ro_ModeShort(s_roPrev)) : CE_Str(v, "standby")) = 0;
+	CE_Ro_Row(5, "Stop", v, 1);
+	w = (int32_t)g_invStatus.battV * g_invStatus.battI / 1000;   /* 0.1 V * 0.01 A */
+	if (w > 0)
+		*CE_Str(CE_Dec(CE_Str(v, "charging "), w, 0), " W") = 0;
+	else if (w < 0)
+		*CE_Str(CE_Dec(CE_Str(v, "discharging "), -w, 0), " W") = 0;
+	else
+		*CE_Str(v, "no current") = 0;
+	CE_Ro_Row(6, "Battery", v, 0);
+	/* no current: why, as the home screen says it (the Community Edition's hold, else the reason
+	 * for the standby: the battery's limits, force charge, "Ready, inverter waiting" ...) */
+	p = CE_Str(line, "");
+	if (CE_InEps())
+		p = CE_Str(line, "EPS first: Run Once waits");
+	else if (w == 0)
+	{
+		char b = CE_BlockNow(0);
+
+		if (b)
+			p = CE_Str(line, b == 'P' ? "Held: Pause Battery" : b == 'H' ? "Held: high cell"
+			           : b == 'R' ? "Held: full (Soft charge)" : "Held: low cell");
+		else
+		{
+			CE_Reason_Update(CE_AnyBlock());
+			if (s_reason)
+				p = CE_Str(line, s_reasonLine);
+		}
+	}
+	CE_Line(7, line, p);
+	CE_Line(8, line, CE_Str(line, "OK: stop   Back: return"));
+}
+
+static void CE_Ro_Draw(void)
+{
+	static const char *const label[5] = { "Direction", "Power", "Time", "Stop at SOC", "Then" };
+	char line[2 * PYL_COLS + 1], v[PYL_COLS + 1];
+	char *p;
+	uint8_t f, i, c, run = CE_Ro_Running(), active = g_storageMode == WORKMODE_RUN_ONCE;
+
+	p = CE_Str(line, "Run Once Mode");
+	p = CE_StrW(p, !active ? "(not active)" : run ? "(running)" : "(standby)", (uint8_t)(PYL_COLS - (p - line)));
+	*p = 0;
+	LCD_DrawText(0, 0, line, 0);
+	if (s_roShownRun != run)
+	{
+		/* the run ended (Task09): the other layout with its keys; the screen refresh (Task08) and
+		 * the keys (Task06) both hold g_mtx1, so this cannot cut into a key's handler */
+		CE_RoMenu();
+		return;
+	}
+	if (run)
+	{
+		CE_Ro_DrawRunning();
+		return;
+	}
+	for (f = 0; f < 5; f++)
+	{
+		if (s_roDigit != 0xFF && f == g_menuSel)
+		{
+			for (i = 0, p = v; i < CE_Ro_Digits(f); i++)   /* the digits being edited */
+			{
+				if (f == 2 && i == 2)
+					*p++ = ':';
+				*p++ = (char)('0' + s_roDig[i]);
+			}
+			*CE_Str(p, f == 1 ? " W" : f == 3 ? " %" : "") = 0;
+		}
+		else if (f == 0)
+			*CE_Str(v, s_roEdDir ? "Discharge" : "Charge") = 0;
+		else if (f == 1)
+			*CE_Str(CE_Dec(v, s_roEdPower, 0), " W") = 0;
+		else if (f == 2)
+			*CE_Ro_Dur(v, s_roEdMin) = 0;
+		else if (f == 3)
+			*(s_roEdSoc ? CE_Str(CE_Dec(v, s_roEdSoc, 0), " %") : CE_Str(v, "none")) = 0;
+		else
+			*CE_Ro_Then(v, s_roEdThen, s_roEdPrev) = 0;
+		c = CE_Ro_Row((uint8_t)(1 + f), label[f], v, s_roDigit == 0xFF && f == g_menuSel);
+		if (s_roDigit != 0xFF && f == g_menuSel)
+		{
+			char d[2] = { (char)('0' + s_roDig[s_roDigit]), 0 };
+
+			LCD_DrawText((uint8_t)(c + s_roDigit + (f == 2 && s_roDigit >= 2)), (uint8_t)(1 + f), d, 1);
+		}
+	}
+	p = CE_Pad(line, CE_Str(line, "Start"), PYL_COLS);
+	*p = 0;
+	LCD_DrawText(0, 6, line, s_roDigit == 0xFF && g_menuSel == 5);
+	if (s_roDigit != 0xFF)
+	{
+		CE_Line(7, line, CE_Str(line, "Up, Down: digit  OK: next"));
+		CE_Line(8, line, CE_Str(line, "Back: previous digit"));
+		return;
+	}
+	if (s_roMsg)
+		p = CE_Str(line, s_roMsg);
+	else if (s_roState >= CE_RO_DONE && s_roState <= CE_RO_STOPPED)
+	{
+		p = CE_Ro_Hm(CE_Str(line, s_roState == CE_RO_STOPPED ? "Last: stopped " : "Last: done "), s_roEnd);
+		p = CE_Str(p, s_roState == CE_RO_SOC ? " (SOC)" : s_roState == CE_RO_DONE ? " (time)" : "");
+	}
+	else
+		p = CE_Str(line, "");
+	CE_Line(7, line, p);
+	CE_Line(8, line, CE_Str(line, "OK: change   Back: return"));
+}
+
+/* the layout no longer fits the run (it ended): the keys of the other one first */
+static int CE_Ro_Stale(void)
+{
+	if (s_roShownRun == CE_Ro_Running())
+		return 0;
+	CE_RoMenu();
+	return 1;
+}
+
+static void CE_Ro_UpDown(void)
+{
+	uint8_t f = g_menuSel, mx, i;
+
+	if (CE_Ro_Stale())
+		return;
+	s_roMsg = 0;
+	if (s_roDigit == 0xFF)
+	{
+		CE_ListStep();
+		CE_Ro_Draw();
+		return;
+	}
+	mx = CE_Ro_DigitMax(f, s_roDigit);
+	if (g_key == KEY_UP)
+		s_roDig[s_roDigit] = s_roDig[s_roDigit] >= mx ? 0 : s_roDig[s_roDigit] + 1;
+	else if (g_key == KEY_DOWN)
+		s_roDig[s_roDigit] = s_roDig[s_roDigit] == 0 || s_roDig[s_roDigit] > mx ? mx : s_roDig[s_roDigit] - 1;
+	for (i = s_roDigit + 1; i < CE_Ro_Digits(f); i++)   /* a later digit beyond its new range: down to it */
+		if (s_roDig[i] > CE_Ro_DigitMax(f, i))
+			s_roDig[i] = CE_Ro_DigitMax(f, i);
+	CE_Ro_Draw();
+}
+
+/* Start: the checks, then the run; a refusal is shown on line 7 */
+static void CE_Ro_Start(void)
+{
+	static char msg[2 * PYL_COLS];
+	uint16_t depth = g_bms.depthOnGrid;
+
+	if (CE_InEps())
+		s_roMsg = "Not during EPS (backup)";
+	else if (s_roEdPower < 1)
+		s_roMsg = "Power: 1 .. 3000 W";
+	else if (s_roEdMin < 1 || s_roEdMin > CE_RO_MAX_MIN)
+		s_roMsg = "Time: 0:01 .. 24:00";
+	else if (s_roEdSoc && s_roEdSoc < 5)
+		s_roMsg = "Stop at SOC: 5 .. 100 %";
+	else if (CE_Ro_SocReached(s_roEdDir, s_roEdSoc))
+	{
+		*CE_Str(CE_Dec(CE_Str(msg, "SOC is already "), g_invStatus.soc, 0), " %") = 0;
+		s_roMsg = msg;
+	}
+	else if (s_roEdDir && s_roEdSoc && depth <= 100 && s_roEdSoc < 100 - depth)
+	{
+		*CE_Str(CE_Dec(CE_Str(msg, "Discharge Depth: min "), 100 - depth, 0), "%") = 0;
+		s_roMsg = msg;
+	}
+	if (s_roMsg)
+	{
+		CE_Ro_Draw();
+		return;
+	}
+	s_roStarting = 1;                            /* Task09 leaves the run alone until it is set up */
+	s_roDir = s_roEdDir;
+	s_roPower = s_roEdPower;
+	s_roMin = s_roEdMin;
+	s_roSoc = s_roEdSoc;
+	s_roThen = s_roEdThen;
+	s_roPrev = s_roEdPrev;                       /* the mode "Then" shows */
+	s_roEnd = CE_ClockNow() + (uint32_t)s_roMin * 60;
+	s_roLeftS = (uint32_t)s_roMin * 60 + 60;
+	s_roState = CE_RO_RUNNING;
+	s_roChecked = 1;
+	s_roStopReq = 0;
+	s_roEps = 0;
+	CE_Ro_Save();                                /* the record first, then the work mode */
+	s_roArmed = 1;
+	if (WorkMode_Set(WORKMODE_RUN_ONCE) != 0)
+	{
+		s_roArmed = 0;
+		s_roState = CE_RO_STOPPED;               /* refused: no run */
+		CE_Ro_Save();
+		s_roStarting = 0;
+		s_roMsg = "The inverter refused it.";
+		CE_RoMenu();
+		return;
+	}
+	s_roStarting = 0;
+	CE_RoMenu();
+}
+
+/* Stop: Task09 ends the run within a second; the screen follows by itself (CE_Ro_Draw) */
+static void CE_Ro_Stop(void)
+{
+	char line[PYL_COLS + 1];
+
+	s_roStopReq = 1;
+	CE_Line(8, line, CE_Str(line, "Stopping..."));
+}
+
+static void CE_Ro_Ok(void)
+{
+	uint8_t f = g_menuSel, i;
+	uint16_t v;
+
+	if (CE_Ro_Stale())
+		return;
+	s_roMsg = 0;
+	if (s_roShownRun)
+	{
+		CE_Ro_Stop();
+		return;
+	}
+	if (s_roDigit == 0xFF)
+	{
+		if (f == 5)
+		{
+			CE_Ro_Start();
+			return;
+		}
+		if (f == 0)
+			s_roEdDir ^= 1;
+		else if (f == 4)
+			s_roEdThen ^= 1;
+		else
+		{
+			v = f == 1 ? s_roEdPower : f == 2 ? (uint16_t)(s_roEdMin / 60 * 100 + s_roEdMin % 60) : s_roEdSoc;
+			if (f == 3)
+			{
+				s_roDig[0] = (uint8_t)(v / 100);
+				s_roDig[1] = (uint8_t)(v / 10 % 10);
+				s_roDig[2] = (uint8_t)(v % 10);
+			}
+			else
+			{
+				s_roDig[0] = (uint8_t)(v / 1000);
+				s_roDig[1] = (uint8_t)(v / 100 % 10);
+				s_roDig[2] = (uint8_t)(v / 10 % 10);
+				s_roDig[3] = (uint8_t)(v % 10);
+			}
+			for (i = 0; i < CE_Ro_Digits(f); i++)   /* a value out of range */
+				if (s_roDig[i] > CE_Ro_DigitMax(f, i))
+					s_roDig[i] = CE_Ro_DigitMax(f, i);
+			s_roDigit = 0;
+		}
+	}
+	else if (s_roDigit + 1 < CE_Ro_Digits(f))
+		s_roDigit++;
+	else
+	{
+		if (f == 1)
+			s_roEdPower = (uint16_t)(s_roDig[0] * 1000 + s_roDig[1] * 100 + s_roDig[2] * 10 + s_roDig[3]);
+		else if (f == 2)
+			s_roEdMin = (uint16_t)((s_roDig[0] * 10 + s_roDig[1]) * 60 + s_roDig[2] * 10 + s_roDig[3]);
+		else
+			s_roEdSoc = (uint8_t)(s_roDig[0] * 100 + s_roDig[1] * 10 + s_roDig[2]);
+		s_roDigit = 0xFF;
+	}
+	CE_Ro_Draw();
+}
+
+static void CE_Ro_Back(void)
+{
+	if (CE_Ro_Stale())
+		return;
+	s_roMsg = 0;
+	if (s_roDigit != 0xFF)
+	{
+		if (s_roDigit == 0)
+			s_roDigit = 0xFF;                    /* cancel: the value stays as it was */
+		else
+			s_roDigit--;
+		CE_Ro_Draw();
+		return;
+	}
+	g_sysFlags.b2.liveScreen = 0;
+	g_uiPeriodicFn = 0;
+	Menu_WorkMode();                             /* back to Work Mode Set (the cursor on the mode in use) ... */
+	g_menuSel = WORKMODE_RUN_ONCE;               /* ... then on "Run Once Mode" */
+	WorkModeMenu_UpDown();                       /* Back is no Up / Down: only redraws */
+}
+
+/* the keys of the layout that fits (set up or running), then draw; only from a key (Task06) */
+static void CE_RoMenu(void)
+{
+	uint8_t i;
+
+	s_roShownRun = (uint8_t)CE_Ro_Running();
+	s_roDigit = 0xFF;
+	g_curScreen = CE_RoMenu;
+	g_menuLast = s_roShownRun ? 0 : 5;          /* Stop, or Direction, Power, Time, Stop at SOC, Then, Start */
+	if (g_menuSel > g_menuLast)
+		g_menuSel = 0;
+	for (i = 0; i <= g_menuLast; i++)
+	{
+		g_menu[i].ok = CE_Ro_Ok;
+		g_menu[i].back = CE_Ro_Back;
+		g_menu[i].down = g_menu[i].up = CE_Ro_UpDown;
+	}
+	LCD_Clear();
+	CE_Ro_Draw();
+	/* live refresh: time left, power, the end of a run (Task08, every second; draws only) */
+	g_uiPeriodicFn = CE_Ro_Draw;
+	g_sysFlags.b2.liveScreen = 1;
+}
+
+/* Work Mode Set -> Run Once Mode: the last run's values to start from; "Then" back to the work
+ * mode in use (when it is not Run Once), else the last run's choice */
+void CE_RunOnceMenu_Open(void)
+{
+	s_roEdDir = s_roDir;
+	s_roEdPower = s_roPower;
+	s_roEdMin = s_roMin;
+	s_roEdSoc = s_roSoc;
+	if (g_storageMode <= WORKMODE_PEAK_SHAVING)
+	{
+		s_roEdPrev = g_storageMode;
+		s_roEdThen = 1;
+	}
+	else
+	{
+		s_roEdPrev = s_roPrev;
+		s_roEdThen = s_roThen;
+	}
+	s_roMsg = 0;
+	g_menuSel = 0;
+	CE_RoMenu();
 }
 
 /* ---- Build Information ---- */

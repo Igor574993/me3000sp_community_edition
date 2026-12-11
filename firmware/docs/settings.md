@@ -24,11 +24,12 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 | Set EPS Mode | `g_epsMode` (0x55 on, 0xAA off) | 0x35 | on/off |
 | Set EPS Changeover Time | `g_epsChangeoverTime` (u16) | 0x38 | 1..600 |
 | Logic interface | `g_logicIf` (0x55 on / 0xAA off) | 0x3A | on/off |
-| Work Mode Set | `g_storageMode` | 0x3E | 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving |
+| Work Mode Set | `g_storageMode` | 0x3E | 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; 5 Run Once (Community Edition) |
 | -> Time-of-use rules | `g_touSchedule` (4 x 36 B: From, To, SOC, Charge, Effective date, Weekday) | 0x1200 + 36n | |
 | -> Timing Mode, windows 1 and 2 | `g_timingCfg` (6 x 6 B) | 0x2010 + 2n | |
 | -> Timing Mode, Window OFF / Charge / Discharge (Community Edition) | `s_tmOn` (bit n window n + 1 ON), `s_tmType` (bit n set: window n + 1 discharges) | 0x3E40 (8 B record) | a window that is OFF is standby in its time |
 | -> Timing Mode, window 3 (Community Edition) | `s_tm3` (start, end BCD; power W) | 0x3E80 (8 B record) | OFF until switched on |
+| -> Run Once Mode (Community Edition) | `s_roDir`, `s_roPower`, `s_roMin`, `s_roSoc`, `s_roThen`, `s_roPrev`, the run's state and end | 0x3EA0 (16 B record) | Charge, 500 W, 1:00, no stop SOC, Then back to the previous mode |
 | Community Extras -> Wi-Fi Module -> Wi-Fi Link (Community Edition) | `s_wfCut` | 0x3E90 (8 B record) | not cut; cut = nothing answered or sent on UART0, no serial update |
 | -> Peak Shaving: Charge / Discharge Threshold | `g_peakShave` {u16 chargeThresh, dischargeThresh} | 0x130D (4 B) | 100..2500 W; then WorkMode_Set(4) |
 | Set ForceCharge Enable / Time | `g_forceChargeEn` (0x55 on, 0xAA off); `g_forceChargeTime` u16[4] (editor table `g_forceChargeTimeEdit`) | 0x13BB; time 0x2020.. | |

@@ -2,7 +2,7 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest]
-       groups: boot rs485 meter battery cells display update timing restart rs485dead softcharge softend can305 wifi
+       groups: boot rs485 meter battery cells display update timing runonce restart rs485dead softcharge softend can305 wifi
                (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
@@ -31,6 +31,8 @@ test looks for, the test must see the fault there, else the test itself is worth
            a key; the question "skip DSP update" only when it belongs there
   timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
            that is OFF is standby; Sofar's Modbus registers with a window OFF
+  runonce  the work mode Run Once with the keys: charge and discharge at the set power, the end by time,
+           SOC limit, Stop or a clock set back; a restart during a run and after it (standby at once)
   restart  Sofar's daily restart: the energy counters saved first (V3.60 as the control), cancelled when
            no longer idle, never into an update that starts meanwhile, the 40 s time-out of the
            interrupt, Sofar's rules unchanged
@@ -3173,9 +3175,436 @@ def modules(image):
     check("modules over Modbus: the Community Edition's registers 0x1270.. still answer", len(ce_block(m)) == 32)
 
 
+# ---------------------------------------------------------------------------------- runonce
+RO_RUNNING, RO_DONE, RO_SOC, RO_STOPPED = 1, 2, 3, 4                 # gcc/port/ce_menu.c, CE_RO_*
+DSPCMD_AUTO = 0                                                    # include/me3k_enums.h
+
+
+def _ro(m):
+    """work mode, Run Once state, command to the DSPs, charge and discharge power"""
+    return (m.mem.read8(_sym(m, "g_storageMode")), m.mem.read8(_sym(m, "s_roState")),
+            m.mem.read8(_sym(m, "g_dspCmdMode")), m.mem.read16(_sym(m, "g_dspChargePowerW")),
+            m.mem.read16(_sym(m, "g_dspDischargePowerW")))
+
+
+def _ro_ee(m):
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    return e[0x3EA0:0x3EB0], e[0x7EA0:0x7EB0]
+
+
+def _ro_at_home(m):
+    """the home screen's keys are installed (g_menu[0].back = Home_Back)"""
+    return m.mem.read32(_sym(m, "g_menu") + 4) & ~1 == _sym(m, "Home_Back") & ~1
+
+
+def _ro_to_home(m, n=8):
+    """Back until the home screen (from any menu; the first key may only wake the display)"""
+    if not m.backlight:
+        _key(m, "back")
+    for _ in range(n):
+        if _ro_at_home(m):
+            break
+        _key(m, "back")
+    run(m, 1)
+    return _ro_at_home(m)
+
+
+def _ro_open(m):
+    """home -> main menu -> Enter Setting -> Work Mode Set -> Run Once (the 6th line)"""
+    _ro_to_home(m)
+    _key(m, "back")
+    m.mem.write8(_sym(m, "g_menuSel"), 0)
+    _key(m, "ok")
+    found = _go_line(m, "Settings_OkWorkMode")
+    _key(m, "ok")
+    found = _go_line(m, "CE_RunOnceMenu_Open", 8) and found
+    _key(m, "ok")
+    return found
+
+
+def _ro_digit_max(f, i, d):
+    """CE_Ro_DigitMax: field 1 power 0000..3000, 2 time hh:mm up to 24:00, 3 SOC 000..100"""
+    if f == 1:
+        return 3 if i == 0 else (0 if d[0] >= 3 else 9)
+    if f == 2:
+        top = d[0] >= 2 and d[1] >= 4
+        return (2, 4 if d[0] >= 2 else 9, 0 if top else 5, 0 if top else 9)[i]
+    return 1 if i == 0 else (0 if d[0] >= 1 else 9)
+
+
+def _ro_value(m, digits):
+    """on a value line: OK, the digits (Up presses, wrapping as the editor does), OK each"""
+    _key(m, "ok")
+    for d in digits:
+        i = m.mem.read8(_sym(m, "s_roDigit"))
+        now = m.mem.read8(_sym(m, "s_roDig") + i)
+        mx = _ro_digit_max(m.mem.read8(_sym(m, "g_menuSel")), i, [m.mem.read8(_sym(m, "s_roDig") + k) for k in range(4)])
+        if (d - now) % (mx + 1):
+            _key(m, "up", (d - now) % (mx + 1))
+        _key(m, "ok")
+
+
+def _ro_line(m, n):
+    for _ in range(8):
+        if m.mem.read8(_sym(m, "g_menuSel")) == n:
+            break
+        _key(m, "down")
+
+
+def _ro_reboot(m):
+    """Community Extras -> Reboot Device, from the home screen; 1 = it restarted"""
+    _ro_to_home(m)
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, "CE_Reboot_Ask", 12) and found
+    _key(m, "ok")
+    r0 = m.reboots
+    _key(m, "ok")
+    for _ in range(30):
+        run(m, 1)
+        if m.reboots > r0:
+            break
+    return found and m.reboots == r0 + 1
+
+
+def _ro_home(m):
+    """from the Run Once screen to the home screen"""
+    _ro_to_home(m)
+    run(m, 1)
+
+
+def runonce(image):
+    """the work mode Run Once (gcc/port/ce_menu.c, CE_RunOnceMenu_Open, CE_RunOnce_Step)"""
+    ee, _, _ = base_eeprom(image)
+    m = machine(image, ee)
+    run(m, 20)
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
+    scr = _sym(m, "CE_RoMenu") & ~1
+    a = m.mem.read8(_sym(m, "g_modbusAddr"))
+
+    def wr(reg, val):
+        return raw(m, struct.pack(">BBHHBH", a, 0x10, reg, 1, 2, val))[1:3]
+    check("Run Once: Work Mode Set has a 6th line that opens Run Once Mode", _ro_open(m) and _screen(m) == scr,
+          (m.mem.read8(_sym(m, "g_menuSel")), hex(_screen(m))))
+    check("Run Once: opening the screen does not change the work mode", _ro(m)[:2] == (0, 0), _ro(m))
+    check("Run Once: Then defaults to back to the work mode in use (Auto)",
+          m.mem.read8(_sym(m, "s_roEdThen")) == 1 and m.mem.read8(_sym(m, "s_roEdPrev")) == 0)
+    # Time 0:03, Then: Standby (Charge, 500 W and no SOC limit are the defaults)
+    _ro_line(m, 2)
+    _ro_value(m, [0, 0, 0, 3])
+    check("Run Once: the time edited with the digits (3 min)", m.mem.read16(_sym(m, "s_roEdMin")) == 3,
+          m.mem.read16(_sym(m, "s_roEdMin")))
+    _ro_line(m, 4)
+    _key(m, "ok")                                                # Then: Back to Auto -> Standby
+    soc = m.mem.read16(_sym(m, "g_invStatus") + 0x58)
+    m.mem.write8(_sym(m, "s_roEdSoc"), max(soc, 5))
+    _ro_line(m, 5)
+    _key(m, "ok")
+    check("Run Once: a charge with its stop SOC already reached is refused (SOC %d %%)" % soc,
+          _ro(m)[:2] == (0, 0) and m.mem.read32(_sym(m, "s_roMsg")) != 0, _ro(m))
+    m.mem.write8(_sym(m, "s_roEdSoc"), 0)
+    _key(m, "ok")                                                # Start
+    run(m, 2)
+    st = _ro(m)
+    check("Run Once: Start makes it the work mode; the DSPs are told to charge with 500 W at once",
+          st == (5, RO_RUNNING, DSPCMD_CHARGE, 500, 0), st)
+    check("Run Once: the screen shows the running layout (one line: Stop)",
+          m.mem.read8(_sym(m, "s_roShownRun")) == 1 and m.mem.read8(_sym(m, "g_menuLast")) == 0)
+    a1, b1 = _ro_ee(m)
+    check("Run Once: the run is saved in both EEPROM copies (0x3EA0)",
+          a1 == b1 and a1[:9] == bytes([0x43, 0x45, RO_RUNNING, 0, 0x01, 0xF4, 0, 3, 0]) and a1[13:15] == bytes([0, 0])
+          and a1[15] == sum(a1[:15]) & 0xFF, a1.hex())
+    _ro_home(m)                                                  # the Work Mode menu locks 0x1200 (exception 7)
+    r = wr(0x1200, 5)
+    check("Run Once: Modbus 0x1200 = 5 refused (exception 3): only Start chooses Run Once", r == b"\x90\x03", r.hex())
+    home = ""
+    for _ in range(10):
+        run(m, 1)
+        home = m.mem.read_bytes(_sym(m, "s_resumeText"), 28).split(b"\0")[0].decode("latin-1")
+        if home.startswith("Run Once"):
+            break
+    check("Run Once: the home screen counts down on row 1 (\"Run Once: 0:03 left\")",
+          home in ("Run Once: 0:03 left", "Run Once: 0:02 left"), home)
+    # a restart in the middle of the run: it goes on
+    ok = _ro_reboot(m)
+    run(m, 10)
+    st = _ro(m)
+    check("Run Once: after a restart in the middle the run goes on (charge 500 W within seconds)",
+          ok and st == (5, RO_RUNNING, DSPCMD_CHARGE, 500, 0), (ok, st))
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
+    for _ in range(240):                                         # the end: standby within a second or two
+        run(m, 1)
+        if _ro(m)[1] != RO_RUNNING:
+            break
+    st = _ro(m)
+    check("Run Once: after its time the run ends; Then Standby: standby, the work mode stays Run Once",
+          st == (5, RO_DONE, DSPCMD_STANDBY, 0, 0), st)
+    a1, b1 = _ro_ee(m)
+    check("Run Once: the end is saved", a1 == b1 and a1[2] == RO_DONE, a1.hex())
+    # a restart after the end: standby from the start, not Sofar's Auto until the first minute job
+    ok = _ro_reboot(m)
+    seen = set()
+    for _ in range(20):
+        run(m, 0.5)
+        if m.mem.read8(_sym(m, "g_ceEnergyRan")) or m.mem.read8(_sym(m, "s_roLoaded")):
+            seen.add(m.mem.read8(_sym(m, "g_dspCmdMode")))
+    st = _ro(m)
+    check("Run Once: after a restart once the run is over: standby from the start, never Auto",
+          ok and seen == {DSPCMD_STANDBY} and st[:3] == (5, RO_DONE, DSPCMD_STANDBY), (ok, seen, st))
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
+    run(m, 65)
+    check("Run Once: still standby after the energy manager's minute", _ro(m)[2] == DSPCMD_STANDBY, _ro(m))
+    # Discharge 800 W, Stop (Then is still Standby: the screen opens with the last run's choice)
+    _ro_open(m)
+    then = m.mem.read8(_sym(m, "s_roEdThen"))
+    _ro_line(m, 0)
+    _key(m, "ok")                                                # Charge -> Discharge
+    _ro_line(m, 1)
+    _ro_value(m, [0, 8, 0, 0])                                   # 800 W
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    st = _ro(m)
+    check("Run Once: a discharge run: the DSPs are told to discharge with 800 W", then == 0
+          and st == (5, RO_RUNNING, DSPCMD_DISCHARGE, 0, 800), (then, st))
+    _key(m, "ok")                                                # Stop
+    run(m, 2)
+    st = _ro(m)
+    check("Run Once: Stop ends the run within a second or two; standby", st == (5, RO_STOPPED, DSPCMD_STANDBY, 0, 0)
+          and m.mem.read8(_sym(m, "s_roShownRun")) == 0, st)
+    # the SOC limit ends a run (here: written while it runs)
+    _ro_line(m, 0)
+    _key(m, "ok")                                                # Discharge -> Charge
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[1] == RO_RUNNING
+    soc = m.mem.read16(_sym(m, "g_invStatus") + 0x58)
+    m.mem.write8(_sym(m, "s_roSoc"), max(soc, 5))
+    run(m, 3)
+    st = _ro(m)
+    check("Run Once: the stop SOC reached ends a charge run; standby", running and st == (5, RO_SOC, DSPCMD_STANDBY, 0, 0), st)
+    m.mem.write8(_sym(m, "s_roSoc"), 0)
+    # the clock before the start of the run (set back): the run is over
+    _key(m, "ok")                                                # the layout follows the end with a key
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[1] == RO_RUNNING
+    m.mem.write32(_sym(m, "s_roEnd"), m.mem.read32(_sym(m, "s_roEnd")) + 3600)   # as if the clock went back 1 h
+    run(m, 3)
+    st = _ro(m)
+    check("Run Once: a clock before the start of the run (set back) ends it; standby", running and st[:3] == (5, RO_DONE, DSPCMD_STANDBY), st)
+    # left for another work mode over Modbus while it runs: the run is over and stays over
+    _key(m, "ok")
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[1] == RO_RUNNING
+    _ro_home(m)                                                  # the Work Mode menu locks 0x1200
+    r = wr(0x1200, 0)
+    run(m, 3)
+    st = _ro(m)
+    a1, _ = _ro_ee(m)
+    check("Run Once: work mode Auto written over Modbus during a run: the run is over (stopped, saved)",
+          running and r[:1] == b"\x10" and st[:2] == (0, RO_STOPPED) and a1[2] == RO_STOPPED, (running, r.hex(), st))
+    # Then: back to the previous work mode (Auto): Stop switches to it, saved as the work mode
+    run(m, 65)
+    _ro_open(m)
+    then = m.mem.read8(_sym(m, "s_roEdThen")), m.mem.read8(_sym(m, "s_roEdPrev"))
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[:2] == (5, RO_RUNNING)
+    _key(m, "ok")                                                # Stop
+    run(m, 2)
+    st = _ro(m)
+    check("Run Once: Then back to Auto: Stop ends the run and the work mode is Auto again",
+          then == (1, 0) and running and st[:2] == (0, RO_STOPPED), (then, running, st))
+    a1, b1 = _ro_ee(m)
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        mode = f.read()[0x3E]
+    check("Run Once: Auto saved as the work mode (EEPROM 0x3E), the record says back to Auto",
+          mode == 0 and a1 == b1 and a1[13:15] == bytes([0, 1]), (mode, a1.hex()))
+    run(m, 65)
+    check("Run Once: Auto again: the energy manager no longer holds standby", _ro(m)[2] != DSPCMD_STANDBY, _ro(m))
+    # from Passive: back to Passive, in its standby; Passive never returns to Run Once
+    _ro_home(m)
+    r = wr(0x1200, 3)
+    run(m, 3)
+    _ro_open(m)
+    then = m.mem.read8(_sym(m, "s_roEdThen")), m.mem.read8(_sym(m, "s_roEdPrev"))
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[:2] == (5, RO_RUNNING)
+    _key(m, "ok")                                                # Stop
+    run(m, 2)
+    st = _ro(m)
+    check("Run Once: started from Passive, Then back to Passive: Stop returns to Passive in its standby",
+          r[:1] == b"\x10" and then == (1, 3) and running and st[:3] == (3, RO_STOPPED, DSPCMD_STANDBY)
+          and m.mem.read8(_sym(m, "g_passive") + 1) == 0 and m.mem.read8(_sym(m, "g_passive")) != 5,
+          (r.hex(), then, running, st))
+    # during a run, Passive written over Modbus: the run is over; Passive keeps Auto (not Run Once) to return to
+    _ro_open(m)
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[:2] == (5, RO_RUNNING)
+    _ro_home(m)
+    r = wr(0x1200, 3)
+    run(m, 3)
+    st = _ro(m)
+    check("Run Once: Passive written over Modbus during a run: the run is over, Passive's previous mode is Auto",
+          running and r[:1] == b"\x10" and st[:2] == (3, RO_STOPPED) and m.mem.read8(_sym(m, "g_passive")) == 0,
+          (running, r.hex(), st, m.mem.read8(_sym(m, "g_passive"))))
+    # only Start may choose Run Once: Sofar's Passive timeout on an 'F' serial returns to g_passive.unk00
+    sn = _sym(m, "g_productSN") + 3
+    sn0 = m.mem.read8(sn)
+    m.mem.write8(sn, ord("F"))
+    m.mem.write8(_sym(m, "g_passive"), 0)                        # control: the timeout returns to Auto ...
+    m.mem.write16(_sym(m, "g_passive") + 8, 3)                   # remote timeout 3 s
+    run(m, 8)
+    ctrl = _ro(m)[0]
+    wr(0x1200, 3)                                                # Passive again (WorkMode_Set sets unk00) ...
+    for _ in range(10):
+        run(m, 0.5)
+        if _ro(m)[0] == 3:
+            break
+    run(m, 0.5)
+    m.mem.write8(_sym(m, "g_passive"), 5)                        # ... then not to Run Once
+    run(m, 8)
+    st = _ro(m)
+    check("Run Once: Sofar's Passive timeout returning to work mode 5 is refused (only Start chooses it); "
+          "control: the same timeout returns to Auto", ctrl == 0 and st[0] == 3 and st[1] != RO_RUNNING, (ctrl, st))
+    m.mem.write8(sn, sn0)
+    m.mem.write16(_sym(m, "g_passive") + 8, 0xFFFF)
+    m.mem.write8(_sym(m, "g_passive"), 0)
+    r = wr(0x1200, 0)                                            # Auto again
+    run(m, 65)
+    # the Discharge Depth: a discharge stop SOC under it is refused at Start
+    dep = _sym(m, "g_bms") + 0x14
+    dep0 = m.mem.read16(dep)
+    m.mem.write16(dep, 50)
+    _ro_open(m)
+    _ro_line(m, 0)
+    _key(m, "ok")                                                # Discharge
+    m.mem.write8(_sym(m, "s_roEdSoc"), 20)
+    _ro_line(m, 5)
+    _key(m, "ok")
+    msg = m.mem.read_bytes(m.mem.read32(_sym(m, "s_roMsg")), 30).split(b"\0")[0].decode("latin-1") \
+        if m.mem.read32(_sym(m, "s_roMsg")) else ""
+    check("Run Once: a discharge stop SOC under the Discharge Depth is refused (\"Discharge Depth: min 50%\")",
+          _ro(m)[:2] != (5, RO_RUNNING) and msg == "Discharge Depth: min 50%", (msg, _ro(m)))
+    m.mem.write16(dep, dep0)
+    m.mem.write8(_sym(m, "s_roEdSoc"), 0)
+    # the end by time with Then back to Auto: 0:01 charge
+    _ro_line(m, 0)
+    _key(m, "ok")                                                # Charge
+    _ro_line(m, 2)
+    _ro_value(m, [0, 0, 0, 1])
+    then = m.mem.read8(_sym(m, "s_roEdThen")), m.mem.read8(_sym(m, "s_roEdPrev"))
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[:2] == (5, RO_RUNNING)
+    for _ in range(90):
+        run(m, 1)
+        if _ro(m)[1] != RO_RUNNING:
+            break
+    st = _ro(m)
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        mode = f.read()[0x3E]
+    check("Run Once: the time up with Then back to Auto: Auto again, saved (EEPROM 0x3E); the screen follows",
+          then == (1, 0) and running and st[:2] == (0, RO_DONE) and mode == 0
+          and (m.mem.read8(_sym(m, "s_roShownRun")) == 0 or _ro_at_home(m)),   # the menu may have timed out
+          (then, running, st, mode, m.mem.read8(_sym(m, "s_roShownRun")), hex(_screen(m))))
+    # a run that ended while the inverter was off: at the start Then applies (back to Auto)
+    _ro_open(m)
+    _ro_line(m, 2)
+    _ro_value(m, [0, 0, 1, 0])                                   # 0:10
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 2)
+    running = _ro(m)[:2] == (5, RO_RUNNING)
+    _ro_home(m)
+    m.rtc.offset += 3600                                         # off for an hour (the clock chip runs on)
+    ok = _ro_reboot(m)
+    seen = set()
+    for _ in range(20):
+        run(m, 0.5)
+        if m.mem.read8(_sym(m, "s_roLoaded")):
+            seen.add(m.mem.read8(_sym(m, "g_dspCmdMode")))
+    st = _ro(m)
+    check("Run Once: a run whose end passed while the inverter was off: at the start back to Auto, never a charge",
+          running and ok and st[:2] == (0, RO_DONE) and DSPCMD_CHARGE not in seen, (running, ok, st, seen))
+    m.rtc.offset -= 3600
+    runonce_eps(image)
+
+
+def runonce_eps(image):
+    """Run Once while EPS runs: EPS first (Auto to the DSPs), the run goes on afterwards; Start refused in EPS"""
+    ee, _, _ = base_eeprom(image)
+    m = machine(image, put(ee, 0x35, b"U"))                      # EPS Mode on
+    md = m.dsp.model
+    md.load_w = 600
+    run(m, 20)
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
+    _ro_open(m)
+    _ro_line(m, 2)
+    _ro_value(m, [0, 0, 0, 5])                                   # 0:05, charge 500 W
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 3)
+    before = _ro(m)
+    md.outage = True
+    run(m, 15)
+    st = _ro(m)
+    check("Run Once in EPS: the grid gone, EPS runs and the DSPs get Auto, not the charge; the run goes on",
+          before[:3] == (5, RO_RUNNING, DSPCMD_CHARGE) and md.run_state(m.battery) == 5 and st[:3] == (5, RO_RUNNING, DSPCMD_AUTO),
+          (before, md.run_state(m.battery), st))
+    if not m.backlight:
+        _key(m, "back")
+    _key(m, "ok")                                                # Stop -> the set-up layout follows
+    run(m, 3)
+    _ro_line(m, 5)
+    _key(m, "ok")                                                # Start in EPS
+    msg = m.mem.read_bytes(m.mem.read32(_sym(m, "s_roMsg")), 30).split(b"\0")[0].decode("latin-1") \
+        if m.mem.read32(_sym(m, "s_roMsg")) else ""
+    check("Run Once in EPS: Start refused (\"Not during EPS (backup)\")", msg == "Not during EPS (backup)"
+          and _ro(m)[1] != RO_RUNNING, (msg, _ro(m)))
+    md.outage = False
+    run(m, 30)
+    st = _ro(m)
+    check("Run Once after EPS: stopped during EPS with Then back to Auto: Auto, the run stopped",
+          st[:2] == (0, RO_STOPPED), st)
+    # a run through an outage: Auto in EPS, the charge again when the grid is back
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 3)
+    md.outage = True
+    run(m, 15)
+    eps = _ro(m)
+    md.outage = False
+    for _ in range(60):
+        run(m, 1)
+        if _ro(m)[2] == DSPCMD_CHARGE:
+            break
+    st = _ro(m)
+    check("Run Once: through an outage the run goes on: Auto in EPS, charge 500 W again with the grid back",
+          eps[:3] == (5, RO_RUNNING, DSPCMD_AUTO) and st == (5, RO_RUNNING, DSPCMD_CHARGE, 500, 0), (eps, st))
+
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
-          "can305": can305, "wifi": wifi, "pylontech": pylontech, "modules": modules}
+          "can305": can305, "wifi": wifi, "pylontech": pylontech, "modules": modules,
+          "runonce": runonce}
 
 
 SLOW = ("softcharge", "softend", "cells")      # the longest groups: they are started first

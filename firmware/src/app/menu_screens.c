@@ -190,6 +190,15 @@ void Screen_Home(void)
 	for (row = 0; row < (last != page ? 9 : g_menuLast + 1 - last * 9); row++, i++) \
 		Menu_DrawLine(i + 1, row, txt[i][g_language], g_menuSel == i ? 1 : 0)
 
+/* CE_MODIFIED: the work modes through CE_WorkModeName: Sofar's g_txtWorkMode has 5 rows, Run Once
+ * is the 6th (original: MENU_DRAW_LIST(g_txtWorkMode)) */
+#define MENU_DRAW_WORKMODES() \
+	page = g_menuSel / 9; \
+	last = (g_menuLast + 1) / 9; \
+	i = page * 9; \
+	for (row = 0; row < (last != page ? 9 : g_menuLast + 1 - last * 9); row++, i++) \
+		Menu_DrawLine(i + 1, row, CE_WorkModeName(i), g_menuSel == i ? 1 : 0)
+
 /* Event List: Current EventList / history */
 void Menu_EventList(void)
 {
@@ -240,7 +249,7 @@ void Menu_WorkMode(void)
 {
 	uint8_t i, row, page, last;
 
-	g_menuLast = 4;
+	g_menuLast = 5;   /* CE_MODIFIED: 6th line Run Once (original: 4) */
 	g_sysFlags.b3.inWorkMode = 1;
 	g_menuSel = g_storageMode;
 	LCD_Clear();
@@ -259,10 +268,13 @@ void Menu_WorkMode(void)
 	g_menu[3].down = g_menu[3].up = WorkModeMenu_UpDown;
 	g_menu[4].back = WorkMode_Back;
 	g_menu[4].ok = Menu_PeakShaveThresh;
-	g_menu[4].up = WorkModeMenu_UpDown;
-	g_menu[4].down = Menu_Nop;
+	g_menu[4].down = g_menu[4].up = WorkModeMenu_UpDown;   /* CE_MODIFIED: Run Once follows (original: down Menu_Nop) */
+	g_menu[5].back = WorkMode_Back;                         /* CE_MODIFIED: Run Once (gcc/port/ce_menu.c) */
+	g_menu[5].ok = CE_RunOnceMenu_Open;
+	g_menu[5].up = WorkModeMenu_UpDown;
+	g_menu[5].down = Menu_Nop;
 	g_curScreen = Menu_WorkMode;
-	MENU_DRAW_LIST(g_txtWorkMode);
+	MENU_DRAW_WORKMODES();
 }
 
 /* ---- Menu_Settings (0x301BC): "Enter Setting" list ---- */
@@ -534,7 +546,7 @@ void WorkModeMenu_UpDown(void)
 	default:
 		break;
 	}
-	MENU_DRAW_LIST(g_txtWorkMode);
+	MENU_DRAW_WORKMODES();
 }
 
 /* 0x2F670: clone of EventListMenu_UpDown (tools/clonegen.py) */

@@ -27,7 +27,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x0035 | 1 | `g_epsMode` | Set EPS Mode (0x55 on, 0xAA off) |
 | 0x0038 | 2 | `g_epsChangeoverTime` | Set EPS Changeover Time, 1..600 |
 | 0x003A | 1 | `g_logicIf` | Logic interface (0x55 on / 0xAA off) |
-| 0x003E | 1 | `g_storageMode` | work mode 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving |
+| 0x003E | 1 | `g_storageMode` | work mode 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; **[CE]** 5 Run Once (Sofar's firmware reads 5 as Auto) |
 | 0x0049 | 2 | `g_pylonModuleAh` | Pylontech module size (Ah) |
 | 0x0050, 0x0057 | 7 | `0x2007C0A6`, `+0xE` | date/time records (Set Time) |
 | 0x0065..0x0071, 0x018F..0x01A7 | 4 | (stack -> `g_runClock+n`, `0x2007C114..`) | cleared by "ClearProd": energy / run counters (not decoded yet) |
@@ -58,6 +58,7 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x3E50 (copy 0x7E50) | 8 | Soft charge, settings: 'C' 'E', on (0/1), *Reduce current at* in cell mV as 4 BCD digits, SOC points in BCD, 0x37, check = sum of bytes 2..6 (as two-digit numbers) % 100 in BCD. Anything else = off with the defaults. Written by Community Extras, Pylontech Protections, Soft charge |
 | 0x3E70 (copy 0x7E70) | 8 | CAN 0x305 Values: 'C' 'E', on (0/1), 0x39, 0, 0, 0, 0x39 + on. Anything else = off (8 zero bytes in 0x305). Written by Community Extras, CAN 0x305 Values |
 | 0x3E80 (copy 0x7E80) | 8 | Timing Mode window 3: 'C' 'E', start hh mm, end hh mm (BCD), power in W (high byte first). Not valid = 00:00 - 00:00, 0 W. Written by the Timing Mode menu and register 0x1287 |
+| 0x3EA0 (copy 0x7EA0) | 16 | Run Once Mode: 'C' 'E', state (1 running, 2 done, 3 SOC reached, 4 stopped), direction (0 charge, 1 discharge), power W (2, high byte first), minutes (2), stop SOC (0 = none, 5..100), end (4, seconds of `Clock_ToTimeT`, high byte first), previous work mode (0..4), Then (0 standby, 1 back to the previous mode), sum of bytes 0..14. Anything else = never ran. Written at Start and at the end of a run (`CE_Ro_Save`) |
 | 0x3E90 (copy 0x7E90) | 8 | Wi-Fi Link: 'C' 'E', cut (0/1), 0x40, 0, 0, 0, 0x40 + cut. Anything else = not cut. Written by Community Extras, Wi-Fi Module, Wi-Fi Link |
 | 0x3E60 (copy 0x7E60) | 8 | Soft charge, the rest: 'C' 'E', reason (0 = no rest, 1..6 = `CE_SOFTREST_*`), SOC reference as 4 BCD digits, 0, 0x38, check as above. Written when a rest begins, ends, or its SOC reference rises (`CE_Soft_SaveState`) |
 

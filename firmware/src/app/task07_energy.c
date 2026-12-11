@@ -32,6 +32,8 @@ void EnergyMode_Run(void)
 			EnergyMode_Passive();
 		else if (g_storageMode == WORKMODE_PEAK_SHAVING)
 			EnergyMode_4();
+		else if (g_storageMode == WORKMODE_RUN_ONCE)
+			CE_RunOnce_Energy();      /* CE_MODIFIED: Run Once (gcc/port/ce_menu.c) */
 		else
 			EnergyMode_0();
 	}

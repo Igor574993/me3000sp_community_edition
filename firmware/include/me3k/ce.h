@@ -98,6 +98,16 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val);
 int CE_Tm_OffNow(void);
 /* Work Mode Set -> Timing Mode (src/app/menu_screens.c): selecting it switches the work mode to Timing at ... */
 void CE_TimingMenu_Open(void);
+/* Run Once, work mode 5 (gcc/port/ce_menu.c): the energy manager's step for the mode (EnergyMode_Run) */
+void CE_RunOnce_Energy(void);
+/* Task09, once a second: the end of a run (time, SOC), and the saved run checked after a start */
+void CE_RunOnce_Step(void);
+/* WorkMode_Set(5): 1 = Run Once's Start asked for it (once) */
+int CE_RunOnce_Armed(void);
+/* Work Mode Set -> Run Once Mode (src/app/menu_screens.c) */
+void CE_RunOnceMenu_Open(void);
+/* the name of work mode m in the menu language: Sofar's table (5 modes) and "Run Once Mode" */
+const char *CE_WorkModeName(uint8_t m);
 /* For Dsp_UpdateBothFromSd (src/app/events_defaults.c) */
 int CE_Update_SkipDsp(void);
 /* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */

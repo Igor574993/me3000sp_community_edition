@@ -3,6 +3,34 @@
 What is in the source on `main` and not yet in a release. Release CE 1.7: [what is new in CE 1.7](whats-new-1.7.md),
 [all changes](../CHANGELOG.md).
 
+## Run Once Mode (new work mode)
+
+*Enter Setting → Work Mode Set → Run Once Mode*: charge or discharge the battery at a set power for
+a set time, starting now. Set **Direction** (Charge / Discharge), **Power** (1..3000 W), **Time**
+(0:01..24:00), **Stop at SOC** (optional: a charge stops at or above it, a discharge at or below)
+and **Then**, what happens at the end: **Back to** the work mode in use before (the default, for
+example Auto), or **Standby** until you choose another work mode. **Start** begins the run; while
+it runs the screen shows the end time, the minutes left and the battery power (with the reason
+when no current flows), and **Stop** ends it early: with *Back to*, the inverter returns to that
+work mode at once. Choosing another work mode during a run (menu or Modbus) ends the run; *Then* is
+not applied. The home screen shows "Run Once: 0:41 left" on its second line while nothing more
+important is shown there.
+
+A restart during a run (power cut, Sofar's daily restart) does not end it: the run goes on until
+its end time. If the end time passed meanwhile, the run is over and *Then* applies at the start.
+The end is a time of the inverter's clock: setting the clock forward ends a run early; setting it
+back lengthens a run by one minute at most, and by more than the run's length ends it (a clock
+earlier than the start). **EPS (backup) comes first**: while the inverter
+supplies the backup output, a run does not charge or discharge (the inverter does what it does in
+Auto), its time goes on, and Start is refused. A Passive controller (Home Assistant, sofar2mqtt)
+gets "invalid mode" for its commands during a run, until the work mode is Passive again.
+Sofar's own rules still act during
+a run and in the standby after it, as in Timing Mode: force charge at a low SOC or voltage, the
+charge after 24 hours of standby, and the Discharge Depth (a discharge stop SOC below it is
+refused at Start). The Community Edition's battery protections (cell limits, Soft charge, Pause)
+act as in every work mode. Modbus register 0x1200 reads 5 while Run Once is the work mode
+(apps may show an unknown mode); Run Once cannot be started over Modbus.
+
 ## Cut the Wi-Fi link
 
 *Community Extras → Wi-Fi Module* is now a short list: **Module Details** (the screen that reads

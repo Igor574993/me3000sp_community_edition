@@ -273,7 +273,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 
 | Reg | Content | Write |
 |---|---|---|
-| 0x1200 | work mode (energy storage mode; 3 = Passive) | only modes the model allows |
+| 0x1200 | work mode (energy storage mode; 3 = Passive). **[CE]** Reads 5 while Run Once Mode is the work mode; writing another mode ends a run (the run counts as stopped) | only modes the model allows; **[CE]** 5 refused (exception 3): Run Once is started on the display only |
 | 0x1201..0x1206 | Timing mode: charge start, end, discharge start, end (`hh << 8 \| mm`), charge power, discharge power (W). **[CE]** These are windows 1 and 2; their types can be changed (0x1283), so "charge" and "discharge" are their names, not always what they do | a window switched OFF **[CE]** cannot overlap |
 | 0x1207..0x120F | time-of-use settings | |
 | 0x1211..0x122F | remote-control commands as registers, see [below](#the-same-commands-as-registers) | |

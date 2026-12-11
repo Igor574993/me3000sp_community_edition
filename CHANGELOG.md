@@ -5,6 +5,23 @@
 Described in [docs/upcoming.md](docs/upcoming.md).
 
 ### Added
+- **Run Once Mode** (roadmap 38; *Work Mode Set*, 6th line): work mode 5, charge or discharge at
+  a set power (1..3000 W) for a set time (up to 24:00) from Start, optional stop SOC, then back to
+  the previous work mode (default) or standby. Like Timing, `EnergyMode_0` runs first. The run is
+  saved at EEPROM 0x3EA0 (copy 0x7EA0, 16 bytes, end as a clock time) and survives a restart; at
+  start, mode 5 is standby until the record is checked (`settings_loadall.c`). The end (time, SOC,
+  Stop) is decided in Task09 once a second (`CE_RunOnce_Step`); back to the previous mode saves it
+  as the work mode (0x3E) with no checks. Sofar's work mode names (`g_txtWorkMode`, 5 rows) are
+  read through `CE_WorkModeName`; `WorkMode_Set(5)` only from Start (`CE_RunOnce_Armed`), so
+  Sofar's Passive timeout cannot return to it, and `WorkMode_Set(3)` from mode 5 records Auto as
+  Passive's previous mode (`g_passive.unk00`); `WorkMode_Allowed` still refuses 5 over Modbus.
+  Start writes the record before the work mode. Besides the clock, a count of the run's seconds
+  (+ 60 s) ends a run (a clock set back adds one minute at most). EPS first: in EPS the DSPs get
+  Auto (as Sofar's Auto, where EPS is proven), in a run and in the standby after it; Start is refused.
+  Screen: values right-justified, the reason when no current flows ("Held: high cell", Sofar's
+  reasons, "EPS first: Run Once waits"); home row 1 "Run Once: 0:41 left" at the lowest priority;
+  home reasons in mode 5 standby "Run Once: done / stopped / SOC limit". Release test group
+  `runonce` (also EPS, a run that ended while the inverter was off, the Passive paths).
 - **Wi-Fi Link** (*Community Extras → Wi-Fi Module → Wi-Fi Link*, behind the installer password):
   "cut the cord". While cut, Task10 reads what comes in on UART0 and throws it away (only the time
   is noted for "Module heard ... ago"); nothing is answered or sent there (no Modbus replies, no

@@ -6,6 +6,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/eeprom.h"
 #include "me3k/energy.h"
+#include "me3k/ce.h"
 
 /* NOT 1:1 (WorkMode_Set): 4 instructions: in the Timing branch the constant 0x2010 is built in r2 instead of r3 (movw r2 / add r1,r2,r4,lsl #1, twice); r2 is overwritten right after and r3 is not an argument of Eeprom_Write - tools/regmap.py PROVEN */
 uint8_t WorkMode_Set(uint8_t mode)
@@ -37,11 +38,16 @@ uint8_t WorkMode_Set(uint8_t mode)
 		}
 	} else if (mode == WORKMODE_PASSIVE) {
 		if (g_storageMode != WORKMODE_PASSIVE) {
-			g_passive.unk00 = g_storageMode;
+			g_passive.unk00 = g_storageMode == WORKMODE_RUN_ONCE ? WORKMODE_AUTO : g_storageMode;   /* CE_MODIFIED: not Run Once, whose run is over (original: g_storageMode) */
 			g_passive.mode = PASSIVE_MODE_STANDBY;
 		}
 	} else if (mode == WORKMODE_PEAK_SHAVING) {
 		PeakShave_Save();
+	} else if (mode == WORKMODE_RUN_ONCE) {
+		/* CE_MODIFIED: Run Once; the run is set up and checked by its menu (gcc/port/ce_menu.c), and
+		 * only its Start may choose it (not Sofar's Passive timeout returning to the previous mode) */
+		if (!CE_RunOnce_Armed())
+			err = 1;
 	} else {
 		err = 1;
 		return 1;

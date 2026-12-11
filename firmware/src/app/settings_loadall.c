@@ -84,7 +84,9 @@ void Settings_LoadAll(void)
 		ForceChargeDue_Load();
 		Pcc_ResetRam();
 		Pcc_LoadAll();
-		if (g_storageMode == WORKMODE_PASSIVE) {
+		/* CE_MODIFIED: also Run Once: standby from the start, until its saved run is checked
+		 * (CE_RunOnce_Step); else Auto for up to a minute after every restart */
+		if (g_storageMode == WORKMODE_PASSIVE || g_storageMode == WORKMODE_RUN_ONCE) {
 			g_sysFlags.b2.forcedCharge = 0;
 			g_sysFlags.b2.dischargeBlocked = 0;
 			g_dspCmdMode = DSPCMD_STANDBY;

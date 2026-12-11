@@ -84,7 +84,7 @@ void StorageCfg_Load(void)
 		}
 	} else {
 		g_storageMode = mode;
-		if (g_storageMode > WORKMODE_PEAK_SHAVING) {
+		if (g_storageMode > WORKMODE_RUN_ONCE) {   /* CE_MODIFIED: 5 = Run Once (original: > WORKMODE_PEAK_SHAVING) */
 			g_storageMode = WORKMODE_AUTO;
 			StorageMode_SaveIfChanged();
 		}

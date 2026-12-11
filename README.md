@@ -36,7 +36,8 @@ original are fixed, and it can do things the original cannot.
   - [What it cannot do, and why](docs/limits.md): MQTT, the power stage, and more.
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
   for.
-- **Everyday comfort.** Three Timing Mode windows, each OFF, Charge or Discharge; remembered
+- **Everyday comfort.** Three Timing Mode windows, each OFF, Charge or Discharge; Run Once Mode
+  (charge or discharge for a set time from now, then back to the previous mode); remembered
   password, reboot from the menu, pause charge/discharge, an optional event log on the SD card,
   lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real

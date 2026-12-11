@@ -41,7 +41,8 @@ enum {
 	WORKMODE_TIME_OF_USE  = 1,
 	WORKMODE_TIMING       = 2,
 	WORKMODE_PASSIVE      = 3,
-	WORKMODE_PEAK_SHAVING = 4
+	WORKMODE_PEAK_SHAVING = 4,
+	WORKMODE_RUN_ONCE     = 5      /* CE_MODIFIED: the Community Edition's Run Once (gcc/port/ce_menu.c) */
 };
 
 /* What the energy manager tells the DSPs to do: g_dspCmdMode */

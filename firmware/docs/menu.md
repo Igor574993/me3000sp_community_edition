@@ -74,7 +74,10 @@ Menu_Settings (OK handler -> screen; [pw] = behind the password)
         (Community Edition: the second line; in the original after Logic interface / Auto Test.
          "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),
          then the overview CE_TmMenu (windows 1..3); OK on a window -> CE_TmWin: Window
-         OFF / Charge / Discharge, Start, End, Power (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used)
+         OFF / Charge / Discharge, Start, End, Power (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used.
+         6th line "Run Once Mode" (Community Edition, work mode 5) -> CE_RunOnceMenu_Open: CE_RoMenu, set up
+         (Direction, Power, Time, Stop at SOC, Then: Standby / Back to <previous mode>, Start -> WorkMode_Set(5))
+         or, while a run is on, the run with Stop. The names come from CE_WorkModeName: Sofar's g_txtWorkMode has 5 rows)
    Clear Energy Data        Settings_OkClearEnergy [pw] -> (action)
    Clear Events             Menu_ClearEvents
    Set Country              Menu_SetCountryLocked
