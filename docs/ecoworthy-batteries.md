@@ -28,15 +28,15 @@ likely applies to them as well.
 | Inverter, *Settings → Battery Parameter* | Battery type **PYLON**, and *PYLON-AH* (the size of one pack) **100**. |
 | Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults. The menu shows "Cell Volt protections: ON" and "Soft charge: ON". |
 
-**Voltages.** This battery has 16 cells (51.2 V); a Pylontech has 15 (48 V). You do not need to
-set a charge voltage for that: with battery type PYLON the inverter takes it from the battery
-(56.8 V on the battery we looked at) and passes it on about once a second. *Max Charge(V)* and
-*Over(V)Protection* in the inverter's menu are replaced by the battery's values as long as
-it talks. *Min Discharge(V)* (47.0 .. 52.0 V) is the one voltage the inverter keeps from its
-menu; on 16 cells 47 V is close to empty, and the discharge depth (SOC) stops discharging long
-before. Do not choose a lead-acid or user-defined battery type with voltages typed in by hand.
-EcoWorthy's manual gives 58.4 V as the highest charge voltage and 40 V as the discharge cut-off;
-the battery keeps well inside that by itself.
+**Voltages.** This battery has 16 cells (51.2 V); a Pylontech has 15 (48 V). Nothing needs
+setting for that. With battery type PYLON the inverter charges to the voltage the battery asks
+for (shown on *Stack Details*, page 3); what the full *Battery Parameter* list holds for
+*Max Charge(V)* and *Over(V)Protection* is replaced while the battery talks. Only
+*Min Discharge(V)* (47.0 .. 52.0 V) comes from the menu; on 16 cells 47 V is nearly empty, so
+the discharge depth (SOC) normally stops discharging first. Do not pick a lead-acid or
+user-defined battery type and type voltages in: the inverter would then ignore the battery's
+limits. EcoWorthy's manual gives 58.4 V as the highest charge voltage and 40 V as the discharge
+cut-off; the battery's own request should stay below that.
 
 If *Community Extras → Pylontech Batteries → Stack Details* shows SOC, voltage and cell voltages,
 the connection is right. If it says "No data from the battery", check the cable, the Pylontech
