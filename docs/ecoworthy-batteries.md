@@ -26,7 +26,7 @@ likely applies to them as well.
 | Battery | Address (DIP switches) **1**, also for a single battery: only the pack with address 1 talks to the inverter, so the inverter cable goes there. |
 | Battery, several packs | The other packs get addresses 2, 3, ... and are linked to pack 1 as EcoWorthy's manual shows. |
 | Inverter, *Settings → Battery Parameter* | Battery type **PYLON**, and *PYLON-AH* (the size of one pack) **100**. |
-| Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults. The menu shows "Cell Volt protections: ON" and "Soft charge: ON". |
+| Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults ([why](#the-batterys-own-limits-and-the-community-editions)). The menu shows "Cell Volt protections: ON" and "Soft charge: ON". |
 
 **Voltages.** This battery has 16 cells (51.2 V); a Pylontech has 15 (48 V). Nothing needs
 setting for that. With battery type PYLON the inverter charges to the voltage the battery asks
@@ -62,23 +62,32 @@ battery's factory protections. Next to the Community Edition's defaults:
 
 | | Battery (manual) | Community Edition (default) |
 |---|---|---|
-| Highest cell, charging | protection at **3.600 V** (after 1 s): charging off until the cell is under 3.380 V | Soft charge lowers the current from **3.520 V** and ends the charge at 3.540 V at the latest; *Max cell voltage* stops charging at **3.550 V** |
-| Battery voltage, charging | protection at 58.4 V, off until 54.0 V | - |
-| Full | SOC set to 100 % when the battery is above 56.0 V and less than 2 A flows | Soft charge's last steps are 5 A and about 0.3 A |
-| Lowest cell, discharging | protection at **2.700 V**, off until 2.950 V. If it is not released within 30 s the battery **switches itself off** (wake it with the button) | *Min cell voltage* stops discharging at **3.155 V** |
-| Lowest cell, at rest | below 3.150 V for 5 minutes, with no current and no communication: the battery switches itself off | - |
+| Highest cell, charging | protection at **3.600 V** (after 1 s); charging off until the cell is back under 3.380 V | Soft charge lowers the current from **3.520 V** and ends the charge at about 3.540 V; *Max cell voltage* stops charging at **3.550 V** whatever happens |
+| Battery voltage, charging | protection at 58.4 V; charging off until the battery is back under 54.0 V | - |
+| Full | above 56.0 V with less than 2 A flowing: charging stops and the SOC is set to 100 % | only Soft charge's last step (about 0.3 A) is under the battery's 2 A |
+| Lowest cell, discharging | protection at **2.700 V**; discharging off until the cell is back above 2.950 V. Not released within 30 s: the battery switches itself off | *Min cell voltage* stops discharging at **3.155 V** |
+| Lowest cell, at rest | below **3.150 V** for 5 minutes with no current (and no protection, no balancing): a single battery switches itself off. The inverter's cable does not count as communication | - |
 
 - At the top, the inverter stops at least 50 mV before the battery's protection. A normal charge
-  should never trip it.
-- 56.0 V is 3.500 V per cell on average. With the highest cell held at 3.520 .. 3.540 V the
-  battery gets there only when its cells are close together. Otherwise the SOC may stay at 97 ..
-  99 % and the charge ends by Soft charge ("cell full" or "2 hours"); that is normal and gets
-  better as the battery balances.
-- At the bottom, the inverter stops long before the battery's protection, which is good: that
-  protection would switch the battery off. Leave *Min cell voltage* at 3.155 V or higher.
+  should not trip it.
+- 56.0 V is 3.500 V per cell on average. With the highest cell held near 3.520 .. 3.540 V the
+  battery gets there only when its cells are close together. Otherwise the SOC may stop a little
+  short of 100 % and Soft charge ends the charge ("all cells full", "cell full" or "2 hours"). If
+  the battery does call itself full, the screen shows "battery (BMS)" or "inverter". All of that
+  is normal.
+- At the bottom, the battery's rest limit (3.150 V) is only 5 mV under *Min cell voltage*. After
+  *Min cell voltage* stops discharging no current flows, which is what that rule waits for; a
+  cell that does not recover above 3.150 V within 5 minutes switches a single battery off.
 - The battery's thresholds can be changed with EcoWorthy's PC software, and other models or
   battery firmware versions may use other values. The manual gives no warning levels (the ones
   at which the battery halves its current).
+
+**Leave the *Pylontech Batteries* settings at their defaults.** They sit just inside this
+battery's own limits. Raising *Max cell voltage* (the menu allows up to 3.650 V) lets the
+battery's 3.600 V protection end the charge instead. Lowering *Min cell voltage* (down to
+2.900 V) brings the battery close to its 3.150 V rest limit and its 2.700 V protection, both of
+which can switch it off. On a single battery a slightly higher *Min cell voltage* is the safer
+side (not tested).
 
 ### Balancing only happens while charging
 
@@ -91,9 +100,9 @@ shows *Balancing*, but the current (about 0.3 A) is too small for this battery: 
 balance then. A full charge now and then is still good for it.
 
 The PowerMega 314 manual describes the balancer as active, 2 A, working while charging when a
-cell is above 3.400 V and more than 40 mV above the others. The firmware we looked at (version
-2.10) balances passively; models and firmware versions differ. Either way balancing happens near
-the top of a charge, which Soft charge makes longer.
+cell is above 3.400 V and more than 40 mV above the others. In the firmware we looked at (version
+2.10) it looked passive; the hardware may differ between versions. Either way it works only
+while charging, near the top, and Soft charge makes that part longer.
 
 ### After a full charge, charging pauses
 
@@ -107,11 +116,13 @@ until its SOC is below 96 %. Neither is a fault.
 If **one** battery sees almost no current (less than about 0.5 A, roughly 25 W) for **24 hours**,
 it switches itself off to save energy. The inverter then reports a lost battery connection, and
 the battery stays off until you **press and hold its button for a few seconds**. The inverter
-cannot wake it.
+cannot wake it over the cable; whether its charge voltage can has not been tested (EcoWorthy's
+manual lists a charger above 48 V as a way to wake it).
 
-This is read from the battery's firmware, and the PowerMega 314 manual says the same: off after
-24 hours with no communication and no charging or discharging. The manual also lists a charger
-above 48 V as a way to wake it; whether the ME3000SP can do that has not been tested. In daily use it should not happen: some current flows every day. It can
+This is read from the battery's firmware. The PowerMega 314 manual confirms the 24 hours (with
+no communication, no charging or discharging and no mains power); the inverter's cable does not
+count as communication. A battery can also switch itself off near empty (see the limits above).
+In daily use it should not happen: some current flows every day. It can
 happen in winter, when the battery sits at its lowest charge and there is no sun for a whole day.
 
 - With **two or more** batteries this sleep does not happen as long as they are linked to each
