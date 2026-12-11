@@ -20,7 +20,7 @@ PACK_AH = 314
 MAX_PACKS = 15                  # the master polls addresses 2..15
 
 PACE_PARAMS = {
-    'cell_high_alarm': 3550, 'cell_ov': 3650, 'cell_ov_release': 3400,      # mV
+    'cell_high_alarm': 3550, 'cell_ov': 3600, 'cell_ov_release': 3380,      # mV (OV: PowerMega 314 manual)
     'cell_low_alarm': 2900, 'cell_uv': 2700, 'cell_uv_release': 3000,
     'pack_high_alarm': 56.8, 'pack_ov': 58.4, 'pack_ov_release': 54.4,      # V
     'pack_low_alarm': 46.4, 'pack_uv': 43.2, 'pack_uv_release': 48.0,

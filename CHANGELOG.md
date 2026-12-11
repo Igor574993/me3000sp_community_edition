@@ -42,7 +42,7 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   packs' cells, voltage and temperature (a fast full charge ends with a cell over-voltage trip, a
   gentle one does not); packs dropping off the link; a single pack sleeps after 24 h below 0.5 A
   until its button is pressed (the inverter then reports the lost BMS); RS485 0x42 with 16 cells.
-  Thresholds assumed (`emu/pace.py` `PACE_PARAMS`). `stacktest.py`: 108 checks.
+  Cell over-voltage protection 3.60 / 3.38 V from EcoWorthy's manual, the other thresholds assumed (`emu/pace.py` `PACE_PARAMS`). `stacktest.py`: 108 checks.
 
 ### Changed
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
