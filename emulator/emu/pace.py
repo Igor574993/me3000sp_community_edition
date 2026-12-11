@@ -21,11 +21,12 @@ MAX_PACKS = 15                  # the master polls addresses 2..15
 
 PACE_PARAMS = {
     'cell_high_alarm': 3550, 'cell_ov': 3600, 'cell_ov_release': 3380,      # mV (OV: PowerMega 314 manual)
-    'cell_low_alarm': 2900, 'cell_uv': 2700, 'cell_uv_release': 3000,
-    'pack_high_alarm': 56.8, 'pack_ov': 58.4, 'pack_ov_release': 54.4,      # V
-    'pack_low_alarm': 46.4, 'pack_uv': 43.2, 'pack_uv_release': 48.0,
+    'cell_low_alarm': 2900, 'cell_uv': 2700, 'cell_uv_release': 2950,      # UV: manual
+    'pack_high_alarm': 56.8, 'pack_ov': 58.4, 'pack_ov_release': 54.0,      # V (OV / UV: manual)
+    'pack_low_alarm': 46.4, 'pack_uv': 43.2, 'pack_uv_release': 47.2,
     'chg_curr_alarm': 110, 'dis_curr_alarm': 160,                           # A, per pack
-    'chg_ot': 55, 'chg_ut': 0, 'dis_ot': 60, 'dis_ut': -20,                 # C, protections
+    'chg_ot': 60, 'chg_ot_release': 50, 'chg_ut': 0, 'dis_ut': -20,        # C, protections
+    'dis_ot': 60,                                    # chg_ot 60 / 50: manual
     'temp_high_alarm': 50, 'temp_low_alarm': 3,                             # C, alarms
 }
 
@@ -162,7 +163,7 @@ class PacePack:
         hyst('pack_high', v > p['pack_high_alarm'], v < p['pack_high_alarm'] - 1.0)
         hyst('pack_uv', v < p['pack_uv'], v > p['pack_uv_release'])
         hyst('pack_low', v < p['pack_low_alarm'], v > p['pack_low_alarm'] + 1.0)
-        hyst('chg_ot', t > p['chg_ot'], t < p['chg_ot'] - 5)
+        hyst('chg_ot', t > p['chg_ot'], t < p.get('chg_ot_release', p['chg_ot'] - 5))
         hyst('chg_ut', t < p['chg_ut'], t > p['chg_ut'] + 5)
         hyst('dis_ot', t > p['dis_ot'], t < p['dis_ot'] - 5)
         hyst('dis_ut', t < p['dis_ut'], t > p['dis_ut'] + 5)

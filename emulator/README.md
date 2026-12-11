@@ -225,7 +225,9 @@ The Live data tab shows the work mode and the current command to the DSP.
     pack's address (2 = row 1; a pack off the link is silent) with 16 cells and the capacities in
     3 bytes as Pylontech does above 65 Ah (how the Pace firmware fills them: not checked), and
     refuses 0x92 (RTN 4).
-  - Cell over-voltage protection 3.60 V (release 3.38 V), from EcoWorthy's PowerMega 314 manual.
+  - From EcoWorthy's PowerMega 314 manual: cell over-voltage protection 3.60 V (release 3.38 V),
+    cell under-voltage release 2.95 V, battery over-voltage release 54.0 V, under-voltage release
+    47.2 V, charge over-temperature 60 C (release 50 C).
     Assumed (the real values are in the battery's parameter page, not in its firmware file):
     `pace.PACE_PARAMS` - cell alarm 3.55 V, low alarm 2.90 V,
     protection 2.70 V, pack alarms 56.8 / 46.4 V, charge / discharge current alarm 110 / 160 A,
