@@ -170,8 +170,10 @@ and so do the Modbus registers 0x1300.. for a client on RS485
   when a battery that answered stops. Only some batteries answer the module request: newer
   Pylontech firmware (US5000 V2.3 does; a single US2000C does not). Other batteries that speak
   Pylontech CAN most likely do not: an EcoWorthy 314 Ah shows the min / max cell voltages but no
-  per-module data. Its BMS firmware (EcoWorthy's 2.10 upgrade package, a Pace BMS) builds the
-  0x351..0x35E frames but never the 0x4000000 / 0x5000000 request or reply IDs. "No CAN communication
+  per-module data. Its BMS firmware (EcoWorthy's 2.10 upgrade package, a Pace BMS) only sends its
+  frames: it has no CAN receive code, so it never answers the 0x4000000 / 0x5000000 requests. When
+  0x359 carries the ID "pN" (a Pace BMS), the screen says "It looks like a Pace BMS (EcoWorthy and
+  others): these do not send per-module data." instead; see [EcoWorthy batteries](ecoworthy-batteries.md). "No CAN communication
   with the battery" when no request could be sent for 5 seconds: the CAN poll only runs while the
   battery talks CAN, not on RS485. OK asks again.
 - **The model** is a guess from the capacity the module reports (50 / 74 / 100 Ah = US2000 /
