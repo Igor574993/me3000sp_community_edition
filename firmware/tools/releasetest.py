@@ -2785,12 +2785,12 @@ def pylontech(image):
           and all(len(rows.get(r, "")) == 26 for r in (2, 3, 5, 6)) and rows.get(8) == "Press OK for module info", rows)
     rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
     check("Stack Details 3 of 4: charge and discharge side by side (enabled, voltage, highest current), requests, "
-          "errors, warnings, the master's firmware 2.3 (0x35E)",
+          "errors, warnings, the master battery's ID and firmware \"PN, V2.3\" (0x359, 0x35E)",
           rows.get(0, "").split() == ["Stack", "Details", "3", "of", "4"] and rows.get(1, "").split() == ["Charge", "Discharge"]
           and rows.get(2, "").split() == ["Enabled", "on", "on"] and rows.get(3, "").split()[0] == "Voltage"
           and rows.get(4, "").split()[0] == "Max" and rows.get(5, "").split() == ["Requests", "none"]
           and rows.get(6, "").split() == ["Errors", "none"] and rows.get(7, "").split() == ["Warnings", "none"]
-          and rows.get(8, "").split() == ["Master", "firmware", "2.3"]
+          and rows.get(8, "").split() == ["Master", "battery", "PN,", "V2.3"]
           and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
 
     # ---- OK on the cells page: Per-Module Details
@@ -2875,6 +2875,15 @@ def pylontech(image):
           "bytes 4..7 zero), battery type stays PYLON",
           found and rows.get(7, "").split() == ["Modules", "1,", "314", "Ah"]
           and rows.get(8, "").split() == ["Cycles", "(average)", "--"] and sv(m, "g_bms", 2) == 1, rows)
+    _key(m, "down")
+    rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
+    check("Pace BMS: Stack Details 3 of 4 \"Master battery  pN\" (0x359 'p','N', no version in 0x35E)",
+          rows.get(8, "").split() == ["Master", "battery", "pN"] and len(rows.get(8, "")) == 26, rows)
+    _key(m, "up")
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 6)))
+    check("Pace BMS: Per-Module Details still asks, then \"No answer\" with \"It looks like a Pace BMS\"",
+          any("No answer" in v for v in rows.values()) and any("Pace BMS" in v for v in rows.values())
+          and not any("Pylontech firmware" in v for v in rows.values()) and len(m.modreq) > 0, (rows, m.modreq))
 
 
 # ---------------------------------------------------------------------------- modules (Modbus)

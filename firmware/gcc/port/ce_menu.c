@@ -662,6 +662,19 @@ static int CE_Pyl_Get(uint8_t f, uint8_t *b)
 	return 1;
 }
 
+/* The master's two ID characters, 0x359 bytes 5..6 ("PN"; "pN" from a Pace BMS, as in an EcoWorthy
+ * 48V 314Ah, notes/ecoworthy-fw), in id[0..1]; 0 while not received or not printable */
+static int CE_Pyl_Id(uint8_t *id)
+{
+	uint8_t b[8];
+
+	if (!CE_Pyl_Get(PF_359, b) || s_pylLen[PF_359] < 7 || b[5] <= ' ' || b[5] > '~' || b[6] <= ' ' || b[6] > '~')
+		return 0;
+	id[0] = b[5];
+	id[1] = b[6];
+	return 1;
+}
+
 static char *CE_Str(char *p, const char *s)
 {
 	while (*s)
@@ -1091,12 +1104,22 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		have = CE_Pyl_Get(PF_359, b);
 		CE_RowFlags(6, "Errors", have, b[0], b[1]);
 		CE_RowFlags(7, "Warnings", have, b[2], b[3]);
-		/* 0x35E bytes 5..6 binary (02 03); the blanks of older firmware are no version */
-		have = CE_Pyl_Get(PF_35E, b) && s_pylLen[PF_35E] >= 7 && b[5] < 0x20 && b[6] < 0x20 && (b[5] | b[6]);
+		/* The master's ID (0x359 bytes 5..6: "PN" Pylontech, "pN" a Pace BMS as in an EcoWorthy, "MR")
+		 * and firmware (0x35E bytes 5..6 binary, 02 03; the blanks of older firmware are no version):
+		 *   Master battery   PN, V2.3   /   Master battery   pN   /   Master battery   -- */
 		p = val;
-		p = have ? CE_Dec(CE_Str(CE_Dec(p, b[5], 0), "."), b[6], 0) : CE_Str(p, "--");
+		if (CE_Pyl_Id(b))
+		{
+			*p++ = (char)b[0];
+			*p++ = (char)b[1];
+		}
+		have = CE_Pyl_Get(PF_35E, b) && s_pylLen[PF_35E] >= 7 && b[5] < 0x20 && b[6] < 0x20 && (b[5] | b[6]);
+		if (have)
+			p = CE_Dec(CE_Str(CE_Dec(CE_Str(p, p == val ? "V" : ", V"), b[5], 0), "."), b[6], 0);
+		if (p == val)
+			p = CE_Str(p, "--");
 		*p = 0;
-		CE_Row(8, "Master firmware", val, "");
+		CE_Row(8, "Master battery", val, "");
 		break;
 	}
 }
@@ -2044,12 +2067,17 @@ static void CE_Mod_Draw(void)
 	}
 	else if (kind == 5)
 	{
+		/* a Pace BMS ("pN" in 0x359) has no CAN receive code at all (notes/ecoworthy-fw) */
+		static const char *const k_noAns[2][4] = {
+			{ "Only some batteries send", "per-module data (newer", "Pylontech firmware). Most", "other batteries do not." },
+			{ "It looks like a Pace BMS", "(EcoWorthy and others):", "these do not send", "per-module data." },
+		};
+		uint8_t id[2], i, pace = CE_Pyl_Id(id) && id[0] == 'p' && id[1] == 'N';
+
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "Per-Module Details", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, "No answer from the battery.", 0);
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Only some batteries send", 0);
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "per-module data (newer", 0);
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "Pylontech firmware). Most", 0);
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "other batteries do not.", 0);
+		for (i = 0; i < 4; i++)
+			LCD_DrawTextAligned(ALIGN_CENTER, 0, (uint8_t)(3 + i), k_noAns[pace][i], 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 7, "OK: try again", 0);
 	}
 	else if (kind == 6)

@@ -37,10 +37,10 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 | 351 | `10 02 D6 06 2A 0D C2 01` | charge voltage 52.8 V (0.1 V), charge limit 175.0 A, discharge limit 337.0 A (0.1 A), discharge voltage 45.0 V (0.1 V) | yes | vendor: limits; CE: Stack Details page 3 |
 | 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 %; bytes 4..5 the modules' average cycle count (882), 6..7 the number of cells (105 = 7 × 15); the US2000B sends only 4 bytes | yes | vendor: SOC, SOH; CE: cycles on page 1 |
 | 356 | `92 13 39 01 BD 00` | 50.10 V (0.01 V), 31.3 A (0.1 A, signed), 18.9 °C (0.1 °C) | yes | vendor |
-| 359 | `00 00 00 00 07 50 4E` | protection and alarm bits (bytes 0..3), number of modules (byte 4), "PN" | yes | vendor: flags, module count, type detection |
+| 359 | `00 00 00 00 07 50 4E` | protection and alarm bits (bytes 0..3), number of modules (byte 4), "PN" (a Pace BMS, as in an EcoWorthy: "pN") | yes | vendor: flags, module count, type detection; CE: "Master battery" on page 3 (the ID) |
 | 35A | `AA AA AA 02 00 00 00 00` | alarms and warnings in the Victron style, 2 bits each: `10` = OK, `01` = active, `00` = not supported | **no** | vendor: only in the type detection (below) |
 | 35C | `C0 00` | request flags: charge and discharge enabled (bits 7, 6), force charge | yes | vendor, CE page 3 |
-| 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00`: its firmware version 2.3 | yes | vendor: type detection; CE: "Master firmware" on page 3 |
+| 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00`: its firmware version 2.3 | yes | vendor: type detection; CE: "Master battery" on page 3 (the version) |
 | 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | not used |
 | 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Stack Details page 2, cell limits |
 | 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage (group 01, module 05) | **no** | CE: page 2, shown as "module 5" |
