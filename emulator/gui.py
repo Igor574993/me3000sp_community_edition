@@ -24,6 +24,7 @@ from emu import hookfind                                               # noqa: E
 from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume   # noqa: E402
 from emu import rs485client                                            # noqa: E402
 from emu import bms                                                    # noqa: E402
+from emu import pace                                                   # noqa: E402
 
 DEFAULT_IMAGE = os.path.normpath(os.path.join(HERE, '..', 'reference', 'firmware_V360',
                                               'ES3000firmware', 'ARM.bin'))
@@ -662,9 +663,12 @@ class App:
         for name in self.STRS:
             if name in s:
                 getattr(self, name).set(s[name])
-        self.packs = bms.packs_from_settings(s)
         self.b_kind.set(bms.stack_kind_from_settings(s))
-        self.tree_fill()
+        self.tables = {'pyl': bms.packs_from_settings(s), 'pace': pace.packs_from_settings(s)}
+        st = s.get('stack') if isinstance(s.get('stack'), dict) else {}
+        self.b_sleep.set(st.get('pace_sleep', True) is not False)
+        self.pyl_485 = st.get('pyl_485', True) is not False
+        self.kind_changed(initial=True)
         self.speed.set(self.args.speed)
 
     def collect_settings(self):
@@ -678,7 +682,10 @@ class App:
             'sliders': {k: int(v.get()) for k, v in self.vars.items()},
             'geometry': self.root.geometry(),
         }
-        s['stack'] = bms.stack_settings(self.b_kind.get(), self.packs)
+        s['stack'] = bms.stack_settings(self.b_kind.get(), self.tables['pyl'])
+        s['stack']['pace_packs'] = [p.to_dict() for p in self.tables['pace']]
+        s['stack']['pace_sleep'] = bool(self.b_sleep.get())
+        s['stack']['pyl_485'] = bool(self.b_485.get() if not self.is_pace() else self.pyl_485)
         for name in self.BOOLS:
             if name != 'sd_in':
                 s[name] = bool(getattr(self, name).get())
@@ -886,9 +893,10 @@ class App:
         'plant': (('pv', 'load', 'gridv', 'gridf', 'tinv'),
                   {'state_var': 'auto', 'fault_var': '0', 'dsp_online': True, 'grid_protect': True,
                    'dsp_flag39': False}),
-        # the rows stay (models, count); "All normal" is applied to them (evens out the SOC)
+        # the battery type and the rows stay (models, count); "All normal" is applied to them (evens
+        # out the SOC)
         'batt': (('chg', 'dis'),
-                 {'b_online': True, 'b_can': True, 'b_485': True, 'b_kind': bms.STACK_KINDS[1]}),
+                 {'b_online': True, 'b_can': True, 'b_485': True, 'b_sleep': True}),
         'sd': ((), {}),
         'rs485': ((), {'rs_addr': '1', 'rs_hb': True, 'rs_chg_w': '1000', 'rs_dis_w': '1000'}),
     }
@@ -904,7 +912,12 @@ class App:
         if tab == 'plant':
             self.apply_plant()
         elif tab == 'batt':
+            self.b_485.set(not self.is_pace())      # EcoWorthy: RS485 off (see kind_changed)
             self.cell_info.config(text='')
+            if self.machine:
+                self.machine.battery.pace_state.reset()     # awake, latches cleared
+            for p in self.tables['pace']:
+                p.auto.clear()
             self.scenario('normal')
         elif tab == 'sd':
             self.sd_fault.set('ok - %s' % FAULTS['ok'])        # the card image and its slot stay as they are
@@ -965,8 +978,17 @@ class App:
         b.online = self.b_online.get()
         b.can_enabled = self.b_can.get()
         b.rs485_enabled = self.b_485.get()
-        b.firmware = (2, 3) if self.b_kind.get() == bms.STACK_KINDS[1] else None
-        b.packs = list(self.packs)          # a new list: the emulator thread reads it once per frame set
+        # the new table first, then the other one cleared: the model looks at pace_packs first, so the
+        # emulator thread never sees neither (a new list: it reads it once per frame)
+        if self.is_pace():
+            b.pace_state.sleep_enabled = self.b_sleep.get()
+            b.pace_packs = list(self.packs)
+            b.packs = None
+            b.firmware = None
+        else:
+            b.firmware = (2, 3) if self.b_kind.get() == bms.STACK_KINDS[1] else None
+            b.packs = list(self.packs)
+            b.pace_packs = None
         b.sync()
         self.save_settings_soon()
 
@@ -985,17 +1007,27 @@ class App:
         self.b_485 = tk.BooleanVar(value=True)
         for text, var in (('Connected', self.b_online), ('Talks CAN', self.b_can), ('Answers RS485', self.b_485)):
             ttk.Checkbutton(top, text=text, variable=var, command=self.apply_batt).pack(side='left', padx=(0, 8))
-        ttk.Label(top, text='Firmware:').pack(side='left')
+        ttk.Label(top, text='Battery:').pack(side='left')
         self.b_kind = tk.StringVar(value=bms.STACK_KINDS[1])
-        cb = ttk.Combobox(top, textvariable=self.b_kind, values=bms.STACK_KINDS, state='readonly', width=24)
+        cb = ttk.Combobox(top, textvariable=self.b_kind, values=bms.STACK_KINDS, state='readonly', width=31)
         cb.pack(side='left', padx=2)
-        cb.bind('<<ComboboxSelected>>', lambda e: self.apply_batt())
+        cb.bind('<<ComboboxSelected>>', lambda e: self.kind_changed())
         self._no_wheel(cb)
         self._tooltip(cb, 'Pylontech V2.3 (newer): cycles, version, 0x372 module counts, 0x379 capacity.\n'
-                          'Older firmware: none of these.')
+                          'Older firmware: none of these.\n'
+                          'EcoWorthy 314 Ah: a Pace BMS (firmware 2.10) on its PYLON setting, as the real one:\n'
+                          '  one frame every 200 ms, listens to nothing, its own limits and protections,\n'
+                          '  16 cells, one pack sleeps after 24 h below 0.5 A (emulator/README.md).')
         r += 1
         r = self._slider(batt, r, 'chg', 'Charge current limit (A)', 0, 150, 50, self.apply_batt)
+        self.lim_scales = [batt.grid_slaves(row=r - 1, column=1)[0]]
         r = self._slider(batt, r, 'dis', 'Discharge current limit (A)', 0, 150, 50, self.apply_batt)
+        self.lim_scales.append(batt.grid_slaves(row=r - 1, column=1)[0])
+        self.lim_note = ttk.Label(batt, text='EcoWorthy: the battery sets its limits itself (100 A per pack, '
+                                             'half on an alarm, 0 when blocked)')
+        self.lim_note.grid(row=r, column=0, columnspan=3, sticky='w')
+        self.lim_note.grid_remove()
+        r += 1
         r = self._slider(batt, r, 'soc', 'SOC, all modules (%)', 0, 100, 65, self.soc_slider)
         self._tooltip(self.slider_labels['soc'], 'Moving it sets every module to that SOC; otherwise it\n'
                                                  'follows the stack SOC as the simulation charges.')
@@ -1031,6 +1063,7 @@ class App:
         self.ed_ans = tk.BooleanVar(value=True)
         self._ed_loaded = {}
         self._ed_rows = []
+        self.ed_combo = {}
 
         def field(label, key, w):
             ttk.Label(ed, text=label).pack(side='left', padx=(4, 1))
@@ -1039,6 +1072,7 @@ class App:
                 x = ttk.Combobox(ed, textvariable=self.ed[key], values=vals, state='readonly', width=w)
                 x.bind('<<ComboboxSelected>>', lambda e, k=key: self.editor_commit(force=k))
                 self._no_wheel(x)
+                self.ed_combo[key] = x
             else:
                 x = ttk.Entry(ed, textvariable=self.ed[key], width=w)
                 x.bind('<Return>', lambda e, k=key: self.editor_commit(force=k))
@@ -1053,9 +1087,10 @@ class App:
         ed2 = ttk.Frame(batt)
         ed2.grid(row=r, column=0, columnspan=3, sticky='w')
         ed, saved = ed2, ed
-        field('Condition', 'cond', 20)
-        ttk.Checkbutton(ed2, text='Answers module requests', variable=self.ed_ans,
-                        command=lambda: self.editor_commit(force='answers')).pack(side='left', padx=6)
+        field('Condition', 'cond', 24)
+        self.ans_check = ttk.Checkbutton(ed2, text='Answers module requests', variable=self.ed_ans,
+                                         command=lambda: self.editor_commit(force='answers'))
+        self.ans_check.pack(side='left', padx=6)
         self._tooltip(saved, 'Low / High: the module\'s lowest / highest cell in mV; empty = from its SOC.\n'
                              'Enter or leaving a field applies it to every selected module.')
         r += 1
@@ -1066,16 +1101,31 @@ class App:
         ttk.Button(bf, text='+ Add', command=self.row_add).pack(side='left', padx=2)
         ttk.Button(bf, text='Remove', command=self.row_remove).pack(side='left', padx=2)
         ttk.Label(bf, text='  Stack:').pack(side='left')
-        ttk.Button(bf, text='2 x US5000', command=lambda: self.stack_preset('2')).pack(side='left', padx=2)
-        b7 = ttk.Button(bf, text='Mixed 7', command=lambda: self.stack_preset('7'))
-        b7.pack(side='left', padx=2)
-        self._tooltip(b7, 'US5000, US3000, 4 x US2000, US5000 at 82 % (the release tests\' stack)')
+        self.preset_btns = [ttk.Button(bf, text='2 x US5000', command=lambda: self.stack_preset('2')),
+                            ttk.Button(bf, text='Mixed 7', command=lambda: self.stack_preset('7'))]
+        for x in self.preset_btns:
+            x.pack(side='left', padx=2)
+        self._tooltip(self.preset_btns[1], 'Pylontech: US5000, US3000, 4 x US2000, US5000 at 82 % (the release\n'
+                                           'tests\' stack). EcoWorthy: 3 packs.')
+        r += 1
+        self.sleep_frame = slf = ttk.Frame(batt)
+        slf.grid(row=r, column=0, columnspan=3, sticky='w', pady=(2, 0))
+        self.b_sleep = tk.BooleanVar(value=True)
+        ttk.Checkbutton(slf, text='24 h sleep (one pack)', variable=self.b_sleep,
+                        command=self.apply_batt).pack(side='left')
+        ttk.Button(slf, text='Press the battery button', command=self.pace_wake).pack(side='left', padx=4)
+        ttk.Button(slf, text='Idle 24 h now', command=self.pace_idle).pack(side='left', padx=2)
+        self._tooltip(slf, 'A single EcoWorthy pack switches itself off after 24 h with less than 0.5 A\n'
+                           '(no RS485 host either): CAN stops, the inverter sees no battery. Only its button\n'
+                           'wakes it. "Idle 24 h now" makes it fall asleep within seconds (no current).\n'
+                           'Two or more packs keep each other awake. The flag is on by default.')
+        slf.grid_remove()
         r += 1
         sf = ttk.Frame(batt)
         sf.grid(row=r, column=0, columnspan=3, sticky='w', pady=(2, 0))
         ttk.Label(sf, text='All modules:').pack(side='left')
         for text, kind in (('All normal', 'normal'), ('Every module a fault', 'faults'), ('Cold 2 C', 'cold'),
-                           ('Hot 50 C', 'hot')):
+                           ('Hot 55 C', 'hot')):
             ttk.Button(sf, text=text, command=lambda k=kind: self.scenario(k)).pack(side='left', padx=2)
         self._tooltip(sf, 'All normal: condition OK, cells from the SOC, every module answers, 25 C, the SOC\n'
                           '  of all modules evened out.\n'
@@ -1100,7 +1150,74 @@ class App:
         r += 1
         self.stack_info = ttk.Label(batt, text='', font=('Consolas', 9), justify='left')
         self.stack_info.grid(row=r, column=0, columnspan=3, sticky='w', pady=(6, 0))
-        self.packs = [bms.Pack(), bms.Pack()]
+        self.tables = {'pyl': [bms.Pack(), bms.Pack()], 'pace': [pace.PacePack()]}
+        self.pyl_485 = True             # "Answers RS485" of the Pylontech battery while EcoWorthy is chosen
+
+    # the table of the battery type chosen; each type keeps its own (settings.json "stack")
+    @property
+    def packs(self):
+        return self.tables['pace' if self.is_pace() else 'pyl']
+
+    @packs.setter
+    def packs(self, rows):
+        self.tables['pace' if self.is_pace() else 'pyl'] = rows
+
+    def is_pace(self):
+        return self.b_kind.get() == bms.PACE_KIND
+
+    def _pack_cls(self):
+        return pace.PacePack if self.is_pace() else bms.Pack
+
+    def _conds(self):
+        return list(pace.CONDITIONS) if self.is_pace() else list(bms.CONDITIONS)
+
+    def _cond_label(self, name):
+        return name if self.is_pace() else bms.condition_label(name)
+
+    def kind_changed(self, initial=False):
+        """the battery type: its table, its condition list, its buttons"""
+        p = self.is_pace()
+        self.ed_combo['model'].config(values=list(pace.PacePack.MODELS) if p else list(bms.MODELS))
+        self.ed_combo['cond'].config(values=self._conds())
+        self.preset_btns[0].config(text='1 pack' if p else '2 x US5000')
+        self.preset_btns[1].config(text='3 packs' if p else 'Mixed 7')
+        for s in self.lim_scales:
+            s.state(['disabled'] if p else ['!disabled'])
+        (self.lim_note.grid if p else self.lim_note.grid_remove)()
+        (self.sleep_frame.grid if p else self.sleep_frame.grid_remove)()
+        self.ans_check.state(['disabled'] if p else ['!disabled'])
+        if not initial:
+            # EcoWorthy: RS485 off - the inverter falls back to RS485 when CAN stops, which would hide
+            # a sleeping or lost battery. Back on Pylontech the setting it had there returns.
+            if p:
+                self.pyl_485 = self.b_485.get()
+                self.b_485.set(False)
+            else:
+                self.b_485.set(self.pyl_485)
+        self.tree_fill()
+        if not initial:
+            self.apply_batt()
+
+    def pace_wake(self):
+        if self.machine:
+            self.machine.battery.pace_state.wake()
+
+    def pace_idle(self):
+        if self.machine:
+            b = self.machine.battery
+            st = b.pace_state
+            st.idle_s = max(st.idle_s, st.SLEEP_S - 5.0)
+            why = []
+            if len(self.packs) > 1:
+                why.append('two or more packs never sleep')
+            if abs(b.current) >= 0.5:
+                why.append('%.1f A flows (it must be below 0.5 A)' % b.current)
+            if st.host_quiet_s < 15:
+                why.append('an RS485 host talked in the last 15 s')
+            if not st.sleep_enabled:
+                why.append('the 24 h sleep is switched off')
+            self.cell_info.config(text=('Will not sleep now: ' + '; '.join(why)) if why else
+                                  'Falls asleep in about 5 s.')
 
     def soc_slider(self):
         soc = int(self.vars['soc'].get())
@@ -1120,8 +1237,11 @@ class App:
     def _pack_row(self, i, p):
         def mv(x):
             return 'auto' if x is None else str(x)
-        return (i + 1, p.model, '%.0f' % p.soc, mv(p.cell_min_mv), mv(p.cell_max_mv), '%.0f' % p.temp,
-                bms.condition_label(p.condition), 'yes' if p.answers else 'no')
+        ans = '-' if self.is_pace() else 'yes' if p.answers else 'no'
+        cond = self._cond_label(p.condition)
+        if self.is_pace() and p.auto - set(pace.CONDITIONS.get(p.condition, ())):
+            cond += ' + ' + ', '.join(sorted(p.auto))      # what it found itself (cells, temperature)
+        return (i + 1, p.model, '%.0f' % p.soc, mv(p.cell_min_mv), mv(p.cell_max_mv), '%.0f' % p.temp, cond, ans)
 
     def tree_fill(self, select=None):
         """rebuild the rows from self.packs; select: row indices to select"""
@@ -1153,7 +1273,7 @@ class App:
         vals = {'model': p.model if p else '', 'soc': '%.0f' % p.soc if p else '',
                 'temp': '%.0f' % p.temp if p else '', 'lo': '' if not p or p.cell_min_mv is None else str(p.cell_min_mv),
                 'hi': '' if not p or p.cell_max_mv is None else str(p.cell_max_mv),
-                'cond': bms.condition_label(p.condition) if p else ''}
+                'cond': self._cond_label(p.condition) if p else ''}
         for k, v in vals.items():
             self.ed[k].set(v)
         self.ed_ans.set(p.answers if p else True)
@@ -1177,7 +1297,7 @@ class App:
                 new['answers'] = self.ed_ans.get()
                 continue
             v = self.ed[k].get().strip()
-            if k == 'cond' and v not in bms.CONDITIONS:
+            if k == 'cond' and v not in self._conds():
                 continue                    # a "Fault N" label shown, not picked
             try:
                 new[names.get(k, k)] = (None if v == '' else int(float(v))) if k in ('lo', 'hi') else (
@@ -1188,7 +1308,7 @@ class App:
             q = self.packs[i]
             d = q.to_dict()
             d.update(new)
-            p = bms.Pack.from_dict(d)       # checked and clamped
+            p = self._pack_cls().from_dict(d)       # checked and clamped
             for k in new:                   # only these: the emulator thread moves the SOC meanwhile
                 setattr(q, k, getattr(p, k))
         self.tree_refresh()
@@ -1196,7 +1316,7 @@ class App:
         self.apply_batt()
 
     def row_add(self):
-        if len(self.packs) >= bms.MAX_PACKS:
+        if len(self.packs) >= (pace.MAX_PACKS if self.is_pace() else bms.MAX_PACKS):
             return
         rows = self.selected()
         src = self.packs[rows[-1] if rows else -1]
@@ -1214,7 +1334,9 @@ class App:
         self.apply_batt()
 
     def stack_preset(self, kind):
-        if kind == '7':
+        if self.is_pace():
+            self.packs = [pace.PacePack(soc=65) for _ in range(1 if kind == '2' else 3)]
+        elif kind == '7':
             self.packs = [bms.Pack(mdl, 82) for mdl in
                           ('US5000', 'US3000', 'US2000', 'US2000', 'US2000', 'US2000', 'US5000')]
         else:
@@ -1228,12 +1350,16 @@ class App:
             soc = sum(p.soc * p.ah for p in ps) / sum(p.ah for p in ps)
             for p in ps:
                 p.condition, p.cell_min_mv, p.cell_max_mv, p.answers, p.temp, p.soc = 'OK', None, None, True, 25.0, soc
+        elif kind == 'faults' and self.is_pace():
+            conds = list(pace.CONDITIONS)[2:]           # not OK, not "Not on the link"
+            for i, p in enumerate(ps):
+                p.condition = conds[i % len(conds)]
         elif kind == 'faults':
             for i, p in enumerate(ps):
                 p.condition = 'preset %d' % (i % len(bms.MODULE_FAULTS))
         elif kind in ('cold', 'hot'):
             for p in ps:
-                p.temp = 2.0 if kind == 'cold' else 50.0
+                p.temp = 2.0 if kind == 'cold' else 55.0
         self.tree_refresh()
         self.editor_load()
         self.apply_batt()
@@ -1262,6 +1388,8 @@ class App:
 
     def stack_text(self, b):
         """what the battery sends now, derived from the modules"""
+        if b.pace_packs is not None:
+            return self.pace_text(b)
         v = bms._view(b)
         lo, hi = v.cells
         if not b.talking():
@@ -1272,6 +1400,27 @@ class App:
         txt += '\n               0x359 %s' % bytes(v.alarm).hex(' ')
         if b.firmware:
             txt += ', 0x372 online %d, blocking charge %d, discharge %d, offline %d' % v.counts
+        return txt
+
+    def pace_text(self, b):
+        st = b.pace_state
+        if st.asleep:
+            return 'Battery sends: nothing - ASLEEP (24 h below 0.5 A). Press the battery button.'
+        if not b.talking():
+            return 'Battery sends: nothing (not connected, or the master, row 1, is off the link)'
+        packs = b.pace_packs
+        on = pace.on_link(packs)
+        chg, dis, fl = pace.limits(packs, st, b.pace_params)
+        fr = dict(pace.frames(packs, st, b.pace_params, b.soc))
+        lo = min(p.cells()[0] for p in on)
+        hi = max(p.cells()[1] for p in on)
+        txt = ('Battery sends (one frame / 200 ms): %d packs, %d Ah, SOC %d %%, %.2f V, cells %d..%d mV\n'
+               '               limits %.0f / %.0f A, 0x35C %02X, 0x359 %s') % (
+            len(on), pace.PACK_AH * len(on), int(b.soc), pace.stack_voltage(packs), lo, hi, chg, dis, fl,
+            fr[0x359][:4].hex(' '))
+        if len(packs) == 1 and st.sleep_enabled:
+            left = max(0.0, st.SLEEP_S - st.idle_s)
+            txt += '\n               sleep in %d:%02d h (timer runs below 0.5 A)' % (left // 3600, left % 3600 // 60)
         return txt
 
     # ------------------------------------------------------------------ refresh

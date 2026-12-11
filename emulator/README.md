@@ -173,7 +173,7 @@ The Live data tab shows the work mode and the current command to the DSP.
   evened out; also what *Restore defaults* does, the rows stay), **Every module a fault** (each
   module another status bit, the offline flag, a MOSFET off or an error code in turn, shown as
   "Fault N: ..."), **Cold
-  2 C**, **Hot 50 C**. For the selected modules: **High cell** (the max limit + 50 mV: blocks
+  2 C**, **Hot 55 C**. For the selected modules: **High cell** (the max limit + 50 mV: blocks
   charging), **Low cell** (the min limit - 50 mV: blocks discharging), **Cells from SOC**. The
   limits are read from the running Community Edition (defaults 3550 / 3155 mV otherwise); the
   protections must be switched on in Community Extras. A block is released 30 minutes after the
@@ -184,9 +184,52 @@ The Live data tab shows the work mode and the current command to the DSP.
 * **Per-module requests**: the battery answers the 29-bit requests 0x4000000 (4 frames per
   module) and 0x5000000 (serial numbers) as a US5000 V2.3 master does, for the Community
   Edition's *Per-Module Details*. `PylonCan.module_requests` lists the requests the inverter sent.
-* **Firmware** (Pylontech tab): *Pylontech V2.3* (the default) sends V2.3's frames, the cycle count
-  in 0x355, the version in 0x35E, 0x379 and the module counts **0x372** (Module State); *older
-  firmware* none of them.
+* **Battery** (Pylontech battery tab): *Pylontech V2.3* (the default) sends V2.3's frames, the cycle
+  count in 0x355, the version in 0x35E, 0x379 and the module counts **0x372** (Module State);
+  *Pylontech, older firmware* none of them; *EcoWorthy 314 Ah (Pace BMS 2.10)* see below. Each
+  type keeps its own table.
+* **EcoWorthy 314 Ah** (`emu/pace.py`, `Battery.pace_packs`): behaves as the battery's firmware does
+  (notes on its decompiled firmware, P21887 V130 2.10), so the Community Edition can be tested
+  against it. One row per pack (EW314, 314 Ah, 16 cells, at most 15); row 1 is the master (DIP
+  address 1), the only one that talks to the inverter.
+  - **CAN**: one frame every 200 ms, 0x359, 0x351, 0x355, 0x356, 0x35C, 0x35E, 0x373, 0x379 (a
+    cycle of 1.6 s), all 8 bytes. Never 0x372, 0x374..0x377, 0x35A or module replies, and it
+    **listens to nothing** (0x305 / 0x307 / 0x4000000 change nothing). 0x355: SOC (average), SOH
+    always 100, no cycles; 0x356: the lowest pack voltage, the sum of the currents, the average
+    temperature; 0x359: "pN", the packs on the link, protection / alarm bits **without over
+    voltage or high voltage** (under voltage, temperatures, currents, fault only); 0x35E "PYLON" +
+    3 spaces; 0x373 over all packs; 0x379 the sum of capacities.
+  - **Limits** (0x351, the sliders are not used): 100 A charge / 150 A discharge per pack that may,
+    half while a pack has a high-cell / high-pack / charge-current alarm (low / discharge-current
+    for discharging), 0 when every pack blocks; 56.8 / 46.4 V. 0x35C: charge enable off when every
+    pack blocks and, after that at an average SOC of 100 %, until it is below 96 %; discharge off
+    below 10 % (lowest pack) until above 14 %; force-charge bits 5 (5..9 %) and 4 (9..13 %) or below
+    46.4 V, cleared above 29 %.
+  - **Protections from the pack's own values**: cell / pack over and under voltage, alarms and
+    temperatures against the thresholds, with release values; the condition of the row is added
+    to them (the table shows "+ cell_ov" etc. when the pack found one itself). The highest cell
+    climbs steeply at the top of a charge, more with more current: charging at about 50 A trips
+    the cell over-voltage protection near 97 %, a few amps reach 100 % without a trip (what Soft
+    charge is for). Conditions by hand: Pace's protections and alarms, BMS fault, short circuit,
+    *Not on the link* (a slave drops out: count, capacity and limits shrink; the master: silent).
+  - **Sleep**: one pack with less than 0.5 A (and no RS485 host for 15 s, or with a fault) for 24 h
+    of emulated time stops talking and its voltage is gone for the inverter (BMS communication
+    fault) until **Press the battery button**; **Idle 24 h now** starts the last seconds of it; the
+    checkbox is the battery's stored flag (on by default); "Idle 24 h now" says why it will not
+    sleep (current, RS485, two packs). Two or more rows never sleep, even with every slave off the
+    link (whether polling an absent slave keeps the master awake is not settled by the notes). The
+    timer runs on the battery's own clock; without power steps for 5 s (DSPs silent) it counts
+    as no current. *Restore defaults* wakes it and clears its latches.
+  - **RS485**: switched off when this type is chosen (the inverter would fall back to it and hide a
+    lost CAN; back on Pylontech the setting it had there returns); on, it answers 0x42 at the
+    pack's address (2 = row 1; a pack off the link is silent) with 16 cells and the capacities in
+    3 bytes as Pylontech does above 65 Ah (how the Pace firmware fills them: not checked), and
+    refuses 0x92 (RTN 4).
+  - Assumed (the real values are in the battery's parameter page, not in its firmware file):
+    `pace.PACE_PARAMS` - cell alarm 3.55 V, protection 3.65 V (release 3.40), low alarm 2.90 V,
+    protection 2.70 V, pack alarms 56.8 / 46.4 V, charge / discharge current alarm 110 / 160 A,
+    temperatures. Simplified: protections act at once (the firmware waits 10 checks), none from
+    current, no balancing.
 * **Scripts** (the release tests, `headless.py`) set the stack-level values instead
   (`Battery.packs` None): `modules`, `soc`, `temp`, `cell_min_mv` / `cell_max_mv`, `module_caps`,
   `faults_all`, `silent_modules`, `answers_module_requests`, `firmware`, `module_counts` (None =

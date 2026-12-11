@@ -63,3 +63,7 @@ lowest and highest cell, and a condition (OK, charging off, offline, a protectio
 the battery sends follows from the rows, so *Stack Details*, *Module State* and *Per-Module
 Details* agree with each other. Buttons set all modules to normal or to faults, or give the
 selected modules a high or low cell. See [the emulator's README](../emulator/README.md).
+
+The emulator can also be an **EcoWorthy 314 Ah** battery that behaves as the real one does: the
+frames it sends and when, its own limits and protections (a fast full charge ends with a cell
+over-voltage trip), packs dropping off, and the 24-hour sleep of a single pack.

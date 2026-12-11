@@ -148,7 +148,7 @@ class PowerModel:
             # A refusal, or EPS switched off, ends it in Standby. Not modelled: the changeover time,
             # and the fault a real inverter ended in when EPS started against a 0 A limit.
             pv = 0
-            if self.eps_byte != 0x55 or self.dis_refused or not battery.online:
+            if self.eps_byte != 0x55 or self.dis_refused or not battery.present():
                 self.eps_run = False
             else:
                 self.eps_run = True
@@ -171,7 +171,7 @@ class PowerModel:
         bat_chg, bat_dis = battery.limits()           # as 0x351 says (0 when no module takes it)
         chg_a = bat_chg if self.arm_chg_a is None else min(bat_chg, self.arm_chg_a)
         dis_a = bat_dis if self.arm_dis_a is None else min(bat_dis, self.arm_dis_a)
-        if self.bms_fault or not battery.online:
+        if self.bms_fault or not battery.present():
             chg_a = dis_a = 0          # no battery power without a BMS
         chg_lim_w = chg_a * v
         dis_lim_w = dis_a * v
@@ -206,7 +206,7 @@ class PowerModel:
 
     def refusals(self, battery, dt, want, chg_a, dis_a):
         """The master DSP's rule for the alert bits 6 (charging refused) and 7 (discharging refused)."""
-        v = battery.voltage if battery.online else 0.0
+        v = battery.voltage if battery.present() else 0.0
         soc = self.arm_soc
         t = self._refuse_t
 
@@ -285,7 +285,7 @@ class PowerModel:
             return 1       # grid back in range, reconnect countdown
         if self.bms_fault:
             return self.bms_fault_state
-        if battery is not None and not battery.online:
+        if battery is not None and not battery.present():
             return 0       # no battery voltage: wait (assumption)
         if self.cmd == 1:
             return 0       # standby commanded (e.g. Passive mode without a remote command)
@@ -466,8 +466,8 @@ class Dsp:
         # The DSP measures battery voltage/current itself (nothing to measure when the battery is
         # disconnected); SOC is the value the ARM passed on from the BMS (assumption: the DSP
         # has no SOC estimate of its own for lithium batteries)
-        volts = b.voltage if b.online else 0
-        amps = b.current if b.online else 0
+        volts = b.voltage if b.present() else 0
+        amps = b.current if b.present() else 0
         w16(29, m.batt_w)                                       # 0x20D W (firmware /10)
         w16(31, volts * 10)                                     # 0.1 V (firmware *10 -> 0.01 V)
         w16(33, amps * 100)                                     # 0x20F 0.01 A

@@ -9,6 +9,8 @@ layout Pylon_GetAnalog / Pylon_GetChargeMgmt read (15 cells, 5 temperatures).
 """
 import struct
 
+from . import pace
+
 
 class Battery:
     def __init__(self):
@@ -71,12 +73,22 @@ class Battery:
         # the packs as a V2.3 master does (modules, soc, temp, cells, faults, 0x372, 0x379 ...);
         # None = the stack-level values above, as the release tests set them. Ignored with pace.
         self.packs = None
+        # an EcoWorthy (Pace BMS 2.10) stack, list of pace.PacePack (the emulator GUI): its own
+        # frames, timing, limits and sleep (emu/pace.py). None = not. Separate from `pace` above,
+        # the release tests' stack-level Pace path, which stays as it was.
+        self.pace_packs = None
+        self.pace_params = dict(pace.PACE_PARAMS)
+        self.pace_state = pace.PaceState()
+        self.pace_since_power = 0.0      # s since the last power step (apply_power)
 
     @property
     def capacity_ah(self):
         return sum(self.caps())
 
     def caps(self):
+        ps = self.pace_packs            # read once: the GUI thread may switch the battery type
+        if ps is not None:
+            return [p.ah for p in pace.on_link(ps)]
         packs = self._packs()
         if packs is not None:
             return [p.ah for p in packs]
@@ -89,16 +101,38 @@ class Battery:
 
     def talking(self):
         """connected, and with the module table not every module offline (the master is one of them)"""
+        ps = self.pace_packs
+        if ps is not None:
+            return self.online and not self.pace_state.asleep and pace.master_on(ps)
         packs = self._packs()
         return self.online and (packs is None or not all(p.offline for p in packs))
 
+    def pace_pass(self, dt):
+        """the EcoWorthy master's own pass (checks, latches, 24 h timer), on the battery's clock"""
+        ps = self.pace_packs
+        if ps:
+            # no power step for 5 s (the DSPs silent): no current flows
+            self.pace_since_power += dt
+            cur = self.current if self.pace_since_power < 5.0 else 0.0
+            pace.update(ps, self.pace_state, self.pace_params, cur, dt, len(ps) == 1, move=False)
+
+    def present(self):
+        """the battery's voltage is there for the inverter (connected, not asleep)"""
+        return self.online and not (self.pace_packs is not None and self.pace_state.asleep)
+
     @property
     def voltage(self):
+        ps = self.pace_packs
+        if ps is not None:
+            return pace.stack_voltage(ps) or 50.0
         return _stack_voltage(self.soc, self.current)
 
     def limits(self):
         """(charge, discharge) current limit in A as the battery sends them (0x351): with the module
         table 0 for a direction no module accepts"""
+        ps = self.pace_packs
+        if ps is not None:
+            return pace.limits(ps, self.pace_state, self.pace_params)[:2]
         packs = self._packs()
         if packs is None:
             return self.chg_limit_a, self.dischg_limit_a
@@ -106,8 +140,15 @@ class Battery:
                 self.dischg_limit_a if any(p.accepts(-1) for p in packs) else 0.0)
 
     def apply_power(self, watts, dt):
-        v = max(40.0, self.voltage)
+        ps = self.pace_packs
+        v = max(40.0, pace.stack_voltage(ps) or 50.0) if ps is not None else max(40.0, self.voltage)
         self.current = watts / v
+        if ps is not None:
+            self.pace_since_power = 0.0
+            self.current = pace.update(ps, self.pace_state, self.pace_params, self.current, dt, len(ps) == 1,
+                                       sleep=False)
+            self._sync_pace(ps)
+            return
         packs = self._packs()
         if packs is None:
             dah = self.current * dt / 3600.0
@@ -129,13 +170,17 @@ class Battery:
     def set_soc(self, soc):
         """the SOC of the whole stack: every module set to it (module table), else the stack value"""
         soc = max(0.0, min(100.0, float(soc)))
-        for p in self._packs() or []:
+        ps = self.pace_packs
+        for p in (ps if ps is not None else self._packs()) or []:
             p.soc = soc
         self.soc = soc
         self.sync()
 
     def sync(self):
         """with the module table: the stack-level values others read (soc, temp, modules) from it"""
+        ps = self.pace_packs
+        if ps is not None:
+            return self._sync_pace(ps)
         packs = self._packs()
         if packs is None:
             return
@@ -144,8 +189,20 @@ class Battery:
         self.soc = sum(p.soc * p.ah for p in on) / sum(p.ah for p in on)
         self.temp = sum(p.temp for p in on) / len(on)
 
+    def _sync_pace(self, ps):
+        on = pace.on_link(ps) or ps
+        if not on:
+            return
+        self.modules = len(pace.on_link(ps))
+        self.soc = sum(p.soc for p in on) / len(on)
+        self.temp = sum(p.temp for p in on) / len(on)
+
     def cells_min_max(self):
         """(lowest, highest) cell voltage in mV: set by hand, else from the stack voltage"""
+        ps = self.pace_packs
+        if ps is not None:
+            cells = [p.cells() for p in pace.on_link(ps)] or [(0, 0)]
+            return min(c[0] for c in cells), max(c[1] for c in cells)
         packs = self._packs()
         if packs is not None:
             on = [p for p in packs if not p.offline] or packs
@@ -329,8 +386,9 @@ def stack_kind_from_settings(s):
     return STACK_KINDS[1] if s.get('b_newfw', True) else STACK_KINDS[0]
 
 
-# the battery as a whole (GUI): what its firmware sends; a Pace BMS (EcoWorthy) comes later
-STACK_KINDS = ('Pylontech, older firmware', 'Pylontech V2.3')
+# the battery as a whole (GUI): what its firmware sends; EcoWorthy = emu/pace.py
+STACK_KINDS = ('Pylontech, older firmware', 'Pylontech V2.3', 'EcoWorthy 314 Ah (Pace BMS 2.10)')
+PACE_KIND = STACK_KINDS[2]
 
 
 def stack_settings(kind, packs):
@@ -462,11 +520,13 @@ class PylonCan:
         self.log = log or (lambda s: None)
         from .periph import CCLK
         self.period = int(period_s * CCLK)
+        self.cclk = CCLK
         self.next = 0
         self.tx_seen = {}
         self.got_zero_305 = False       # the battery's flags "inverter present" / "Victron"
         self.got_vic_307 = False
         self.module_requests = []      # (cycles, 0x4000000 / 0x5000000) the inverter sent, the last 200
+        self.pace_index = 0            # EcoWorthy: the next frame of its cycle
         can.on_tx = self.on_inverter_frame
 
     def on_inverter_frame(self, cid, data, ext):
@@ -478,8 +538,12 @@ class PylonCan:
             if cid in (0x4000000, 0x5000000):
                 self.module_requests.append((self.clock(), cid))
                 del self.module_requests[:-200]
+            if b.pace_packs is not None:
+                return                  # the Pace BMS has no CAN receive handler
             if b.answers_module_requests and not b.pace and cid in (0x4000000, 0x5000000):
                 self.module_reply(cid)
+            return
+        if b.pace_packs is not None:
             return
         if cid == 0x305 and bytes(data) == bytes(8):
             self.got_zero_305 = True
@@ -496,8 +560,23 @@ class PylonCan:
     def tick(self, now):
         if now < self.next:
             return
-        self.next = now + self.period
         b = self.battery
+        ps = b.pace_packs                   # read once: the GUI thread may switch the battery type
+        if ps is not None:
+            # EcoWorthy: one frame per 200 ms send tick, the cycle of 8 over and over
+            self.next = now + self.period // 5
+            if b.online and not b.pace_state.asleep:
+                b.pace_pass(self.period / 5 / self.cclk)     # its own clock runs whatever the inverter does
+            if not (b.talking() and b.can_enabled):
+                self.pace_index = 0         # after a restart (woken, reconnected) the cycle begins anew
+                return
+            b._sync_pace(ps)
+            fr = pace.frames(ps, b.pace_state, b.pace_params, b.soc)
+            cid, data = fr[self.pace_index % len(fr)]
+            self.pace_index = (self.pace_index + 1) % len(fr)
+            self.can.send_frame(cid, data)
+            return
+        self.next = now + self.period
         if not (b.talking() and b.can_enabled):
             self.got_zero_305 = self.got_vic_307 = False      # off: the flags are gone
             return
@@ -599,6 +678,8 @@ class PylonRs485:
         b = self.battery
         if not (b.talking() and b.rs485_enabled):
             return
+        if b.pace_packs is not None:
+            return self.handle_pace(adr, cid2)
         idx = adr - 2
         v = _view(b)
         if idx < 0 or idx >= v.modules or not v.mods[idx].rs[6]:
@@ -619,4 +700,34 @@ class PylonRs485:
             out = pylon_frame(adr, 0x46, 0, info)
         else:
             out = pylon_frame(adr, 0x46, 4, b'')     # RTN 4 = CID2 invalid
+        self.uart.feed(out, 300_000)
+
+    def handle_pace(self, adr, cid2):
+        """Pace's PYLON RS485: 0x42 per pack (16 cells), no 0x92 (RTN 4); a host talking holds off
+        the 24 h sleep"""
+        b = self.battery
+        packs = b.pace_packs
+        idx = adr - 2
+        if packs is None or idx < 0 or idx >= len(packs) or packs[idx].offline:
+            return                      # the pack at that address must be there (rs485_pylon_frame)
+        self.requests += 1
+        b.pace_state.host_quiet_s = 0.0
+        p = packs[idx]
+        if cid2 == 0x42:
+            lo, hi = p.cells()
+            mid = int(round(pace._rest_cell(p.soc) * 1000 + p.current * 0.5))
+            cells = [mid] * pace.CELLS
+            cells[0], cells[1] = lo, hi
+            info = bytes((0x11, adr, pace.CELLS)) + b''.join(struct.pack('>H', c & 0xFFFF) for c in cells)
+            info += bytes((5,)) + b''.join(struct.pack('>H', int((p.temp + 273.1) * 10)) for _ in range(5))
+            # above 65 Ah the 16-bit fields read 0xFFFF and the capacities follow in 3 bytes (user
+            # defined 4), as Pylontech's protocol does; how the Pace firmware fills them: not checked
+            cap = pace.PACK_AH * 1000
+            rem = int(cap * p.soc / 100.0)
+            info += struct.pack('>hHH', int(p.current * 10), int(p.voltage() * 1000) & 0xFFFF, 0xFFFF)
+            info += bytes((4,)) + struct.pack('>HH', 0xFFFF, b.cycles)
+            info += rem.to_bytes(3, 'big') + cap.to_bytes(3, 'big')
+            out = pylon_frame(adr, 0x46, 0, info)
+        else:
+            out = pylon_frame(adr, 0x46, 4, b'')     # RTN 4 = CID2 invalid (no 0x92 on a Pace BMS)
         self.uart.feed(out, 300_000)

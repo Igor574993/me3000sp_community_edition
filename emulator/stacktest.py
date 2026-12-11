@@ -302,6 +302,252 @@ def packs_checks():
           and bms.stack_kind_from_settings(old) == bms.STACK_KINDS[0], [p.to_dict() for p in back])
 
 
+def pace_checks():
+    """EcoWorthy (Pace BMS 2.10): what the real one sends and does (notes/ecoworthy-fw/README.md)"""
+    from emu import pace
+    import struct
+    E = pace.PacePack
+    PERIOD = 1000            # PylonCan period in "cycles": 200 ms = 200
+
+    def stack(packs):
+        b = bms.Battery()
+        b.pace_packs = packs
+        return b
+
+    def run(b, ms, inv=None):
+        """the CAN frames sent in ms milliseconds: [(t, id, bytes)]"""
+        can = FakeCan()
+        pc = bms.PylonCan(can, b, clock=lambda: 0)
+        pc.period = PERIOD
+        out = []
+        for now in range(0, ms):
+            if inv and now in inv:
+                for cid, data, ext in inv[now]:
+                    pc.on_inverter_frame(cid, data, ext)
+            n = len(can.out)
+            pc.tick(now)
+            out += [(now, int(i, 16), bytes.fromhex(d)) for i, d, _ in can.out[n:]]
+        return out
+
+    def last(fr, cid):
+        return [d for _, i, d in fr if i == cid][-1]
+
+    b = stack([E(soc=60)])
+    fr = run(b, 3200)
+    ids = [i for _, i, _ in fr]
+    check('pace: the cycle 359 351 355 356 35C 35E 373 379, one frame per 200 ms',
+          ids[:8] == [0x359, 0x351, 0x355, 0x356, 0x35C, 0x35E, 0x373, 0x379] and
+          [t for t, _, _ in fr[:3]] == [0, 200, 400] and len(fr) == 16, (ids, [t for t, _, _ in fr[:4]]))
+    check('pace: every frame DLC 8', all(len(d) == 8 for _, _, d in fr), [(hex(i), len(d)) for _, i, d in fr[:8]])
+    check('pace: never 0x372, 0x374..0x377, 0x35A', not set(ids) & {0x372, 0x374, 0x375, 0x376, 0x377, 0x35A})
+    d = last(fr, 0x359)
+    check('pace: 0x359 = flags, 1 pack, "pN", 0', d[4:] == b'\x01pN\x00' and d[:4] == bytes(4), d.hex())
+    d = last(fr, 0x355)
+    check('pace: 0x355 SOC, 0, SOH 100, 0, zeros', d == bytes((60, 0, 100, 0, 0, 0, 0, 0)), d.hex())
+    d = last(fr, 0x351)
+    v = struct.unpack('<HHHH', d)
+    check('pace: 0x351 = 56.8 V, 100 A, 150 A, 46.4 V for one pack', v == (568, 1000, 1500, 464), v)
+    check('pace: 0x35C charge and discharge enable', last(fr, 0x35C) == bytes((0xC0,)) + bytes(7), last(fr, 0x35C).hex())
+    check('pace: 0x35E "PYLON" + 3 spaces', last(fr, 0x35E) == b'PYLON   ')
+    check('pace: 0x379 314 Ah', last(fr, 0x379) == struct.pack('<I', 314) + bytes(4))
+    check('pace: 16 cells, about 51-53 V', 50.0 < b.voltage < 54.0, b.voltage)
+
+    # listens to nothing
+    inv = {10: [(0x305, bytes(8), False), (0x307, bytes(8), False)], 20: [(0x4000000, bytes(8), True)]}
+    b = stack([E(soc=60)])
+    fr2 = run(b, 3200, inv)
+    check('pace: 0x305 / 0x307 / 0x4000000 change nothing (no reply, same frames)',
+          [(i, d) for _, i, d in fr2] == [(i, d) for _, i, d in fr])
+
+    # several packs: SOC average, voltage lowest, current sum, temperatures over all; a slave off the link
+    b = stack([E(soc=80, temp=20), E(soc=60, temp=30), E(soc=70, temp=25)])
+    b.apply_power(2000, 1.0)
+    fr = run(b, 1600)
+    v359, v355, v356, v373, v379, v351 = (last(fr, i) for i in (0x359, 0x355, 0x356, 0x373, 0x379, 0x351))
+    cur = sum(p.current for p in b.pace_packs)
+    check('pace: 3 packs: count 3, 942 Ah, SOC average', v359[4] == 3 and struct.unpack('<I', v379[:4])[0] == 942
+          and abs(v355[0] - 70) <= 1, (v359.hex(), v379.hex(), v355.hex()))
+    check('pace: 0x356 voltage = the lowest pack, current = the sum',
+          struct.unpack('<h', v356[:2])[0] == int(min(p.voltage() for p in b.pace_packs) * 100)
+          and abs(struct.unpack('<h', v356[2:4])[0] - int(cur * 10)) <= 1 and cur > 0, (v356.hex(), cur))
+    check('pace: 0x373 temperatures over all packs', struct.unpack('<HHHH', v373)[2:] == (293, 303), v373.hex())
+    check('pace: 0x351 limits x 3 packs', struct.unpack('<HHHH', v351)[1:3] == (3000, 4500), v351.hex())
+    b.pace_packs[2].condition = 'Not on the link'
+    fr = run(b, 1600)
+    check('pace: a slave off the link: count 2, 628 Ah, limits x 2',
+          last(fr, 0x359)[4] == 2 and struct.unpack('<I', last(fr, 0x379)[:4])[0] == 628
+          and struct.unpack('<HHHH', last(fr, 0x351))[1] == 2000, last(fr, 0x359).hex())
+    b.pace_packs[0].condition = 'Not on the link'
+    check('pace: the master off the link: silent', run(b, 1600) == [])
+
+    # 0x359 mapping: under voltage and temperatures flagged, over voltage never
+    for cond, want in (('Cell over voltage', (0, 0, 0, 0)), ('Pack over voltage', (0, 0, 0, 0)),
+                       ('Cell under voltage', (0x04, 0, 0, 0)), ('Charge over temperature', (0x08, 0, 0, 0)),
+                       ('Discharge over current', (0x80, 0, 0, 0)), ('Charge over current', (0, 0x01, 0, 0)),
+                       ('BMS fault', (0, 0x08, 0, 0)), ('Cell high alarm', (0, 0, 0, 0)),
+                       ('Cell low alarm', (0, 0, 0x04, 0)), ('High temperature alarm', (0, 0, 0x08, 0)),
+                       ('Charge current alarm', (0, 0, 0, 0x01)), ('Short circuit', (0, 0, 0, 0))):
+        b = stack([E(soc=60, condition=cond)])
+        got = tuple(last(run(b, 1600), 0x359)[:4])
+        check('pace: 0x359 for "%s"' % cond, got == want, got)
+
+    # limits: half on a high alarm, 0 and 0x35C bit 7 off when every pack blocks charging
+    b = stack([E(soc=60, condition='Cell high alarm'), E(soc=60)])
+    fr = run(b, 1600)
+    check('pace: a cell high alarm halves the charge limit', struct.unpack('<HHHH', last(fr, 0x351))[1:3] == (1000, 3000))
+    b = stack([E(soc=60, condition='Cell over voltage'), E(soc=60)])
+    check('pace: one of two packs over voltage: the other may charge',
+          struct.unpack('<HHHH', last(run(b, 1600), 0x351))[1] == 1000)
+    b = stack([E(soc=60, condition='Cell over voltage')])
+    fr = run(b, 1600)
+    check('pace: every pack blocks charging: charge 0, 0x35C bit 7 off',
+          struct.unpack('<HHHH', last(fr, 0x351))[1] == 0 and last(fr, 0x35C)[0] & 0x80 == 0, last(fr, 0x35C).hex())
+
+    # a full charge ends with an automatic over voltage trip; latch until the SOC is below 96 %
+    b = stack([E(soc=97)])
+    for _ in range(400):
+        b.apply_power(2500, 10.0)
+        if 'cell_ov' in b.pace_packs[0].auto:
+            break
+    p = b.pace_packs[0]
+    check('pace: charging at 50 A ends with a cell over voltage trip near full', 'cell_ov' in p.auto and p.soc > 97,
+          (p.soc, p.cells(), p.auto))
+    check('pace: ... then the charge limit is 0', b.limits()[0] == 0)
+    b2 = stack([E(soc=97)])
+    for _ in range(2000):
+        b2.apply_power(200, 10.0)         # about 4 A: a gentle end (Soft charge)
+    p2 = b2.pace_packs[0]
+    check('pace: at about 4 A it reaches 100 % without a trip', p2.soc == 100 and 'cell_ov' not in p2.auto,
+          (p2.soc, p2.cells(), p2.auto))
+    p.soc = 100.0
+    b.apply_power(2500, 1.0)
+    check('pace: full and blocked at 100 %: charging stays off (latch)', b.pace_state.chg_full_latch and b.limits()[0] == 0)
+    p.soc = 97.0
+    p.auto.clear()
+    b.apply_power(0, 1.0)
+    check('pace: ... also at 97 % with the trip released', b.limits()[0] == 0, (b.limits(), p.auto))
+    p.soc = 95.0
+    b.apply_power(0, 1.0)
+    check('pace: ... released below 96 %', b.limits()[0] > 0)
+
+    # low SOC: discharge off below 10 %, on above 14 %; force charge bits; 29 % clears them
+    b = stack([E(soc=8)])
+    b.apply_power(0, 1.0)
+    c, d, f = pace.limits(b.pace_packs, b.pace_state, b.pace_params)
+    check('pace: SOC 8 %: discharge 0, bit 6 off, bit 5 on', d == 0 and f & 0x40 == 0 and f & 0x20, (d, hex(f)))
+    b.pace_packs[0].soc = 12
+    b.apply_power(0, 1.0)
+    c, d, f = pace.limits(b.pace_packs, b.pace_state, b.pace_params)
+    check('pace: SOC 12 %: still off, bits 5 and 4', d == 0 and f & 0x30 == 0x30, (d, hex(f)))
+    b.pace_packs[0].soc = 20
+    b.apply_power(0, 1.0)
+    c, d, f = pace.limits(b.pace_packs, b.pace_state, b.pace_params)
+    check('pace: SOC 20 %: discharge on, force bits kept', d > 0 and f & 0x30 == 0x30, (d, hex(f)))
+    b.pace_packs[0].soc = 30
+    b.apply_power(0, 1.0)
+    check('pace: SOC 30 %: force bits cleared', pace.limits(b.pace_packs, b.pace_state, b.pace_params)[2] & 0x30 == 0)
+
+    # sleep: one pack, < 0.5 A for 24 h; not with two; RS485 polls hold it off; the button wakes it
+    b = stack([E(soc=50)])
+    for _ in range(24):
+        b.apply_power(0, 1.0)
+        b.pace_pass(3600.0)
+    check('pace: one pack idle 24 h: asleep, silent, no voltage for the inverter',
+          b.pace_state.asleep and run(b, 1600) == [] and not b.present())
+    b.pace_state.wake()
+    check('pace: the button wakes it', not b.pace_state.asleep and len(run(b, 1600)) == 8)
+    b = stack([E(soc=50), E(soc=50)])
+    for _ in range(30):
+        b.pace_pass(3600.0)
+    check('pace: two packs never sleep', not b.pace_state.asleep)
+    b = stack([E(soc=50)])
+    for _ in range(25):
+        b.apply_power(0, 1.0)
+        b.pace_pass(3600.0 / 2)
+        b.apply_power(1000, 1.0)           # 20 A now and then
+        b.pace_pass(1.0)
+    check('pace: current now and then: awake', not b.pace_state.asleep)
+
+    # RS485: 0x42 with 16 cells; 0x92 refused; a poll holds off the sleep timer
+    b = stack([E(soc=50)])
+    uart = FakeUart()
+    rs = bms.PylonRs485(uart, b)
+    for cid2 in (0x42, 0x92):
+        for ch in rs485_request(2, cid2):
+            rs.on_byte(ch)
+    check('pace: RS485 0x42 answers with 16 cells, 0x92 with RTN 4',
+          len(uart.out) == 2 and uart.out[0][7:9] == '00' and uart.out[0][17:19] == '10' and uart.out[1][7:9] == '04',
+          uart.out)
+    check('pace: an RS485 poll restarts the host timer', b.pace_state.host_quiet_s == 0.0)
+    for _ in range(30):
+        for ch in rs485_request(2, 0x42):
+            rs.on_byte(ch)
+        b.pace_pass(3600.0 if False else 10.0)
+    check('pace: RS485 polls every 10 s hold off the sleep', b.pace_state.idle_s == 0 and not b.pace_state.asleep,
+          b.pace_state.idle_s)
+    b2 = stack([E(soc=50)])
+    can = FakeCan()
+    pc = bms.PylonCan(can, b2, clock=lambda: 0)
+    pc.period = PERIOD
+    pc.cclk = PERIOD                      # 1000 "cycles" a second: a pass is 0.2 s
+    b2.pace_state.idle_s = b2.pace_state.SLEEP_S - 1.0
+    for now in range(0, 2000):
+        pc.tick(now)
+    check('pace: the sleep timer runs on the battery\'s own clock (no power steps)', b2.pace_state.asleep)
+
+    # Fable's review: RS485 by address, capacity, whole percent, restart of the cycle, reset
+    b = stack([E(soc=50), E(soc=60, condition='Not on the link'), E(soc=70)])
+    uart = FakeUart()
+    rs = bms.PylonRs485(uart, b)
+    for adr in (3, 4):
+        for ch in rs485_request(adr, 0x42):
+            rs.on_byte(ch)
+    check('pace: RS485 address 3 (pack 2, off the link) silent, address 4 answers pack 3',
+          len(uart.out) == 1 and uart.out[0][3:5] == '04', uart.out)
+    info = uart.out[0][13:-5]
+    tail = info[-12:]
+    check('pace: RS485 0x42 capacities in 3 bytes (314 Ah, 70 %)', int(tail[6:], 16) == 314000
+          and int(tail[:6], 16) == 219800 and info[-22:-20] == '04', info[-24:])
+    b = stack([E(soc=14.3)])
+    b.pace_state.dis_low_latch = True
+    b.apply_power(0, 1.0)
+    check('pace: 14.3 % does not release the discharge latch (whole percent)', b.pace_state.dis_low_latch)
+    b = stack([E(soc=60)])
+    can = FakeCan()
+    pc = bms.PylonCan(can, b, clock=lambda: 0)
+    pc.period = PERIOD
+    for now in range(0, 700):
+        pc.tick(now)
+    b.online = False
+    for now in range(700, 1000):
+        pc.tick(now)
+    b.online = True
+    can.out.clear()
+    for now in range(1000, 1300):
+        pc.tick(now)
+    check('pace: after a silence the cycle begins again at 0x359', can.out and can.out[0][0] == '359', can.out[:2])
+    st = pace.PaceState()
+    st.asleep, st.chg_full_latch, st.idle_s, st.sleep_enabled = True, True, 99.0, False
+    st.reset()
+    check('pace: reset wakes and clears the latches, keeps the stored flag',
+          not st.asleep and not st.chg_full_latch and st.idle_s == 0 and st.sleep_enabled is False)
+    b = stack([E(soc=50)])
+    b.current = 20.0
+    for _ in range(30):
+        b.pace_pass(1.0)
+    check('pace: no power steps for 5 s (DSPs silent): the sleep timer runs', b.pace_state.idle_s > 20,
+          b.pace_state.idle_s)
+    b.pace_state.asleep = True
+    check('pace: asleep: no voltage for the inverter (present False)', not b.present() and not b.talking())
+
+    # settings
+    s = {'stack': {'kind': 'x', 'pace_packs': [E(soc=33, condition='Cell low alarm').to_dict(), {'soc': 'x'}]}}
+    back = pace.packs_from_settings(json.loads(json.dumps(s)))
+    check('pace: settings round trip, bad field falls back',
+          [(q.soc, q.condition) for q in back] == [(33, 'Cell low alarm'), (65.0, 'OK')], [q.to_dict() for q in back])
+    check('pace: no settings = one pack', len(pace.packs_from_settings({})) == 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--record', action='store_true')
@@ -320,6 +566,7 @@ def main():
         diff = [k for k in sorted(set(o) | set(n or {})) if (n or {}).get(k) != o.get(k)]
         check('stack-level setup "%s": the same frames as recorded' % name, not diff, diff)
     packs_checks()
+    pace_checks()
     print('%d checks, %d failed' % (len(results), results.count(False)))
     return 1 if False in results else 0
 

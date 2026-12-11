@@ -35,6 +35,14 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   temperature and cell sliders, five checkboxes and the Module State choice. Scripts keep the
   stack-level values (`Battery.packs` None); `emulator/stacktest.py` checks that they send the
   same frames as before (`stack_golden.json`) and checks the derivation (49 checks).
+- **Emulator: an EcoWorthy 314 Ah battery** (Pace BMS 2.10; battery tab, *Battery*): one row per
+  pack, behaving as its decompiled firmware does - one frame every 200 ms (0x359 "pN" without
+  over-voltage flags, 0x351 with its own limits, 0x355 SOH 100 and no cycles, 0x356, 0x35C with its
+  latches, 0x35E, 0x373, 0x379), nothing else and listening to nothing; protections from the
+  packs' cells, voltage and temperature (a fast full charge ends with a cell over-voltage trip, a
+  gentle one does not); packs dropping off the link; a single pack sleeps after 24 h below 0.5 A
+  until its button is pressed (the inverter then reports the lost BMS); RS485 0x42 with 16 cells.
+  Thresholds assumed (`emu/pace.py` `PACE_PARAMS`). `stacktest.py`: 108 checks.
 
 ### Changed
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
