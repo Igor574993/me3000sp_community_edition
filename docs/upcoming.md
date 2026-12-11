@@ -55,3 +55,11 @@ Older Pylontech firmware and EcoWorthy (Pace) batteries do not send 0x372: Modul
 
 New page for owners: [EcoWorthy batteries](ecoworthy-batteries.md): the settings to use, why
 Soft charge matters more on them, and the 24-hour sleep of a single pack.
+
+## Emulator: the battery, module by module
+
+The emulator's battery tab is now a table with one row per module: model, SOC, temperature,
+lowest and highest cell, and a condition (OK, charging off, offline, a protection ...). Everything
+the battery sends follows from the rows, so *Stack Details*, *Module State* and *Per-Module
+Details* agree with each other. Buttons set all modules to normal or to faults, or give the
+selected modules a high or low cell. See [the emulator's README](../emulator/README.md).

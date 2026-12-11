@@ -168,8 +168,9 @@ class PowerModel:
             # auto: cover PV - load; the offset shifts the grid target (assumption: + = export)
             want = pv - self.load_w - self.cmd_offset_w
         v = max(40.0, battery.voltage)
-        chg_a = battery.chg_limit_a if self.arm_chg_a is None else min(battery.chg_limit_a, self.arm_chg_a)
-        dis_a = battery.dischg_limit_a if self.arm_dis_a is None else min(battery.dischg_limit_a, self.arm_dis_a)
+        bat_chg, bat_dis = battery.limits()           # as 0x351 says (0 when no module takes it)
+        chg_a = bat_chg if self.arm_chg_a is None else min(bat_chg, self.arm_chg_a)
+        dis_a = bat_dis if self.arm_dis_a is None else min(bat_dis, self.arm_dis_a)
         if self.bms_fault or not battery.online:
             chg_a = dis_a = 0          # no battery power without a BMS
         chg_lim_w = chg_a * v

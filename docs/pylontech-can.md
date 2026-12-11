@@ -203,8 +203,8 @@ and so do the Modbus registers 0x1300.. for a client on RS485
   MOSFET failure, 11 discharge MOSFET failure, 16 cell sensor fault), the others show as "Error
   bit n".
 - **Emulator**: the battery answers as V2.3 does (`Battery.answers_module_requests`); the battery
-  tab has the stack size (1..16), *Mixed stack*, *Every module with a different fault* and *The
-  last module does not answer* (`silent_modules`); the RS485 client tab reads the modules over
-  Modbus (*Read modules*).
+  tab is a table with one row per module (model, SOC, cells, temperature, condition, answers the
+  requests or not), and the replies come from the rows; the RS485 client tab reads the modules
+  over Modbus (*Read modules*).
 
 Source: `gcc/port/ce_menu.c`, section "Pylontech Module Details".

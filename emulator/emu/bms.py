@@ -67,34 +67,389 @@ class Battery:
         # discharge, offline) as Pylontech V2.3 counts them (an offline module counts as blocking
         # both; offline = seen - online); None = all modules online, nothing blocked; False = no 0x372
         self.module_counts = None
+        # the module table (list of Pack, the emulator GUI): when set, every frame is derived from
+        # the packs as a V2.3 master does (modules, soc, temp, cells, faults, 0x372, 0x379 ...);
+        # None = the stack-level values above, as the release tests set them. Ignored with pace.
+        self.packs = None
 
     @property
     def capacity_ah(self):
         return sum(self.caps())
 
     def caps(self):
+        packs = self._packs()
+        if packs is not None:
+            return [p.ah for p in packs]
         c = list(self.module_caps or [])[:self.modules]
         return c + [self.module_ah] * (self.modules - len(c))
 
+    def _packs(self):
+        """the module table in use, or None (stack-level values)"""
+        return None if self.pace or not self.packs else list(self.packs)
+
+    def talking(self):
+        """connected, and with the module table not every module offline (the master is one of them)"""
+        packs = self._packs()
+        return self.online and (packs is None or not all(p.offline for p in packs))
+
     @property
     def voltage(self):
-        # simple LFP-ish curve, 15 cells
-        s = self.soc / 100.0
-        cell = 3.05 + 0.25 * s + (0.1 * (s - 0.9) / 0.1 if s > 0.9 else 0) - (0.15 * (0.1 - s) / 0.1 if s < 0.1 else 0)
-        return round(15 * cell + self.current * 0.01, 2)
+        return _stack_voltage(self.soc, self.current)
+
+    def limits(self):
+        """(charge, discharge) current limit in A as the battery sends them (0x351): with the module
+        table 0 for a direction no module accepts"""
+        packs = self._packs()
+        if packs is None:
+            return self.chg_limit_a, self.dischg_limit_a
+        return (self.chg_limit_a if any(p.accepts(1) for p in packs) else 0.0,
+                self.dischg_limit_a if any(p.accepts(-1) for p in packs) else 0.0)
 
     def apply_power(self, watts, dt):
         v = max(40.0, self.voltage)
         self.current = watts / v
-        dah = self.current * dt / 3600.0
-        self.soc = max(0.0, min(100.0, self.soc + 100.0 * dah / self.capacity_ah))
+        packs = self._packs()
+        if packs is None:
+            dah = self.current * dt / 3600.0
+            self.soc = max(0.0, min(100.0, self.soc + 100.0 * dah / self.capacity_ah))
+            return
+        # spread by capacity over the modules whose MOSFET for this direction is on and that are
+        # not full (charging) / empty (discharging)
+        d = 1 if self.current > 0 else -1
+        take = [p for p in packs if p.accepts(d) and (p.soc < 100.0 if d > 0 else p.soc > 0.0)]
+        if not take:
+            self.current = 0.0
+        elif self.current:
+            ah = sum(p.ah for p in take)
+            dsoc = 100.0 * self.current * dt / 3600.0 / ah
+            for p in take:
+                p.soc = max(0.0, min(100.0, p.soc + dsoc))
+        self.sync()
+
+    def set_soc(self, soc):
+        """the SOC of the whole stack: every module set to it (module table), else the stack value"""
+        soc = max(0.0, min(100.0, float(soc)))
+        for p in self._packs() or []:
+            p.soc = soc
+        self.soc = soc
+        self.sync()
+
+    def sync(self):
+        """with the module table: the stack-level values others read (soc, temp, modules) from it"""
+        packs = self._packs()
+        if packs is None:
+            return
+        self.modules = len(packs)
+        on = [p for p in packs if not p.offline] or packs
+        self.soc = sum(p.soc * p.ah for p in on) / sum(p.ah for p in on)
+        self.temp = sum(p.temp for p in on) / len(on)
 
     def cells_min_max(self):
         """(lowest, highest) cell voltage in mV: set by hand, else from the stack voltage"""
+        packs = self._packs()
+        if packs is not None:
+            on = [p for p in packs if not p.offline] or packs
+            cells = [p.cells(self.current) for p in on]
+            return min(c[0] for c in cells) & 0xFFFF, max(c[1] for c in cells) & 0xFFFF
         cell = int(self.voltage * 1000 / 15)
         lo = cell - 12 if self.cell_min_mv is None else int(self.cell_min_mv)
         hi = cell + 9 if self.cell_max_mv is None else int(self.cell_max_mv)
         return min(lo, hi) & 0xFFFF, max(lo, hi) & 0xFFFF
+
+
+def _stack_voltage(soc, current):
+    # simple LFP-ish curve, 15 cells
+    s = soc / 100.0
+    cell = 3.05 + 0.25 * s + (0.1 * (s - 0.9) / 0.1 if s > 0.9 else 0) - (0.15 * (0.1 - s) / 0.1 if s < 0.1 else 0)
+    return round(15 * cell + current * 0.01, 2)
+
+
+# ---------------------------------------------------------------------------- the module table
+# Pylontech models and their capacity (Ah)
+MODELS = {'US2000': 50, 'US3000': 74, 'US5000': 100}
+
+# (status word, flags byte 3, error code) of k4 in the reply to 0x4000000, one per module with
+# Battery.faults_all: every status bit, the offline flag, a MOSFET off, the error bits with a name
+# and one without, and a module with many bits at once; the first 16 are the most telling
+MODULE_FAULTS = [
+    (0x0008, 0x60, 0), (0x0100, 0x20, 0), (0x0200, 0x40, 0), (0x0400, 0x20, 0), (0x0800, 0x20, 0),
+    (0x1000, 0x20, 0), (0x2000, 0x40, 0), (0x4000, 0x00, 0), (0x0000, 0xE0, 0),
+    (0x0080, 0x20, 1 << 10), (0x0080, 0x40, 1 << 11), (0x0080, 0x00, 1 << 16), (0x0080, 0x60, 1 << 5),
+    (0x7F3F, 0x00, 0x00030C21), (0x0001, 0x60, 0), (0x0004, 0x60, 0),
+    (0x0002, 0x60, 0), (0x0010, 0x60, 0), (0x0020, 0x60, 0),
+]
+
+# A module's condition, one setting for everything it reports (docs/batteries/pylontech-can-protocol.md):
+# (status word, flags byte 3: 0x40 charge MOSFET on, 0x20 discharge MOSFET on, 0x80 offline, error code).
+# "preset N" = MODULE_FAULTS[N] (the scenario "Every module a fault").
+CONDITIONS = {
+    'OK': (0, 0x60, 0),
+    'Charging off': (0, 0x20, 0),
+    'Discharging off': (0, 0x40, 0),
+    'Both off': (0, 0x00, 0),
+    'Offline': (0, 0xE0, 0),
+    'Over voltage': (0x0100, 0x20, 0),
+    'Under voltage': (0x0200, 0x40, 0),
+    'Over temperature': (0x0400, 0x00, 0),
+    'Under temperature': (0x0800, 0x20, 0),
+    'Charge over current': (0x1000, 0x20, 0),
+    'Discharge over current': (0x2000, 0x40, 0),
+    'High temperature alarm': (0x0008, 0x60, 0),
+    'Low temperature alarm': (0x0004, 0x60, 0),
+    'Fault (error code)': (0x0080, 0x00, 1 << 16),
+}
+
+# status bit -> (0x359 byte, bit): the master ORs its modules (protocol doc, "Status bits")
+_STATUS_359 = {8: (0, 1), 9: (0, 2), 10: (0, 3), 11: (0, 4), 13: (0, 7), 12: (1, 0), 7: (1, 3),
+               3: (2, 3), 2: (2, 4), 5: (2, 7), 4: (3, 0)}
+
+
+def condition_bits(name):
+    """(status, flags, error) of a condition name; unknown names read as OK"""
+    if name.startswith('preset '):
+        try:
+            return MODULE_FAULTS[int(name.split()[1]) % len(MODULE_FAULTS)]
+        except (ValueError, IndexError):
+            return CONDITIONS['OK']
+    return CONDITIONS.get(name, CONDITIONS['OK'])
+
+
+def condition_label(name):
+    """what the GUI shows for a condition; "preset N" spelled out"""
+    if not str(name).startswith('preset '):
+        return name
+    st, fl, err = condition_bits(name)
+    words = [n for bit, n in ((8, 'over volt'), (9, 'under volt'), (10, 'over temp'), (11, 'under temp'),
+                              (12, 'chg over curr'), (13, 'dis over curr'), (14, 'locked'), (0, 'low volt alarm'),
+                              (1, 'high volt alarm'), (2, 'low temp alarm'), (3, 'high temp alarm'),
+                              (4, 'chg curr alarm'), (5, 'dis curr alarm'), (7, 'error')) if st & (1 << bit)]
+    if fl & 0x80:
+        words.append('offline')
+    elif fl & 0x60 != 0x60:
+        words.append({0x40: 'dis off', 0x20: 'chg off', 0: 'both off'}[fl & 0x60])
+    if err:
+        words.append('err %X' % err)
+    return 'Fault %s: %s' % (name.split()[1], ', '.join(words[:2]) + (' ...' if len(words) > 2 else ''))
+
+
+class Pack:
+    """One module of the stack (the emulator GUI's table). Cells None = from the module's SOC."""
+    FIELDS = ('model', 'soc', 'temp', 'cell_min_mv', 'cell_max_mv', 'condition', 'answers')
+
+    def __init__(self, model='US5000', soc=65.0, temp=25.0, cell_min_mv=None, cell_max_mv=None,
+                 condition='OK', answers=True):
+        # every field checked on its own: a bad one falls back to its default, the others stay
+        self.model = model if model in MODELS else 'US5000'
+        self.soc = _num(soc, 0.0, 100.0, 65.0)
+        self.temp = _num(temp, -40.0, 90.0, 25.0)
+        self.cell_min_mv = _mv(cell_min_mv)
+        self.cell_max_mv = _mv(cell_max_mv)
+        self.condition = condition if (condition in CONDITIONS or (
+            isinstance(condition, str) and condition.startswith('preset '))) else 'OK'
+        self.answers = answers if isinstance(answers, bool) else True
+
+    @property
+    def ah(self):
+        return MODELS[self.model]
+
+    @property
+    def bits(self):
+        return condition_bits(self.condition)
+
+    @property
+    def offline(self):
+        return bool(self.bits[1] & 0x80)
+
+    def accepts(self, direction):
+        """its MOSFET for charging (1) / discharging (-1) is on, and it is online"""
+        fl = self.bits[1]
+        return not fl & 0x80 and bool(fl & (0x40 if direction > 0 else 0x20))
+
+    def cells(self, current=0.0):
+        """(lowest, highest) cell mV: set by hand, else from its SOC (as the stack-level rule)"""
+        cell = int(_stack_voltage(self.soc, current) * 1000 / 15)
+        lo = cell - 12 if self.cell_min_mv is None else self.cell_min_mv
+        hi = cell + 9 if self.cell_max_mv is None else self.cell_max_mv
+        return min(lo, hi), max(lo, hi)
+
+    def to_dict(self):
+        return {k: getattr(self, k) for k in self.FIELDS}
+
+    @classmethod
+    def from_dict(cls, d):
+        d = d if isinstance(d, dict) else {}
+        return cls(**{k: d[k] for k in cls.FIELDS if k in d})
+
+    def copy(self):
+        return Pack.from_dict(self.to_dict())
+
+
+MAX_PACKS = 16
+
+
+def _num(x, lo, hi, default):
+    """a finite number within lo..hi, else default (bools, texts and nan included)"""
+    if isinstance(x, bool):
+        return default
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, x)) if x == x and abs(x) != float('inf') else default
+
+
+def _mv(x):
+    """a cell voltage in mV (2000..4000), None = from the SOC (also for anything not a number)"""
+    if x is None or x == '':
+        return None
+    v = _num(x, 2000, 4000, None)
+    return None if v is None else int(v)
+
+
+def packs_from_settings(s):
+    """the module table from settings.json: "stack": {"kind", "packs": [...]}, else migrated once
+    from the old keys (modules slider, mixed stack, SOC, temperature); 1..16 packs"""
+    st = s.get('stack') if isinstance(s.get('stack'), dict) else None
+    if st and isinstance(st.get('packs'), list) and st['packs']:
+        return [Pack.from_dict(d) for d in st['packs'][:MAX_PACKS]]
+    sl = s.get('sliders', {}) if isinstance(s.get('sliders'), dict) else {}
+    try:
+        n = max(1, min(MAX_PACKS, int(sl.get('mods', 2))))
+        soc, temp = float(sl.get('soc', 65)), float(sl.get('btemp', 25))
+    except (TypeError, ValueError):
+        n, soc, temp = 2, 65.0, 25.0
+    models = ['US5000', 'US3000', 'US2000', 'US2000'] if s.get('b_mixed') else ['US5000']
+    return [Pack(models[i % len(models)], soc, temp) for i in range(n)]
+
+
+def stack_kind_from_settings(s):
+    st = s.get('stack') if isinstance(s.get('stack'), dict) else None
+    if st and st.get('kind') in STACK_KINDS:
+        return st['kind']
+    return STACK_KINDS[1] if s.get('b_newfw', True) else STACK_KINDS[0]
+
+
+# the battery as a whole (GUI): what its firmware sends; a Pace BMS (EcoWorthy) comes later
+STACK_KINDS = ('Pylontech, older firmware', 'Pylontech V2.3')
+
+
+def stack_settings(kind, packs):
+    return {'kind': kind, 'packs': [p.to_dict() for p in packs]}
+
+
+# ---------------------------------------------------------------------------- what the battery sends
+class _Mod:
+    """one module as the frames need it (0x4000000 reply, RS485 0x42 / 0x92)"""
+    __slots__ = ('m', 'k1', 'k2', 'k3', 'k4', 'answers', 'rs', 'lim')
+
+
+class _View:
+    """the stack as the frames need it, from the stack-level values or from the module table"""
+    __slots__ = ('modules', 'soc', 'soh', 'v356', 'cells', 't373', 'where', 'alarm', 'capacity',
+                 'counts', 'limits', 'flags35c', 'mods')
+
+
+def _view(b):
+    packs = b._packs()
+    return _legacy_view(b) if packs is None else _packs_view(b, packs)
+
+
+def _legacy_view(b):
+    """the stack-level values, exactly as before the module table (stack_golden.json)"""
+    v = _View()
+    v.modules, v.soc, v.soh = b.modules, b.soc, b.soh
+    v.v356 = (int(b.voltage * 100), int(b.current * 10), int(b.temp * 10))
+    lo, hi = v.cells = b.cells_min_max()
+    v.t373 = (int(b.temp) - 1 + 273, int(b.temp) + 1 + 273)
+    v.where = (b.cell_min_where, b.cell_max_where, b.temp_min_where, b.temp_max_where)
+    v.alarm = bytes(b.alarm)
+    v.capacity = b.capacity_ah
+    v.counts = None if b.module_counts is False else (b.module_counts or (b.modules, 0, 0, 0))
+    v.limits = (b.chg_limit_a, b.dischg_limit_a)
+    v.flags35c = 0xC0 | (0x20 if b.soc < 10 else 0)       # 0x20: charge immediately
+    caps = b.caps()
+    v.mods = []
+    cells15 = [int(b.voltage / 15 * 1000)] * 15
+    cells15[0], cells15[1] = lo, hi
+    for m in range(1, b.modules + 1):
+        # varied a little per module, as a real stack is; the current shared by capacity
+        ah = caps[m - 1]
+        t = int(b.temp * 10)
+        soc = max(0, min(100, int(b.soc) + (m % 3) - 1))
+        status = 0x08 if b.alarm[0] & 0x08 and m == 2 else 0      # high temperature alarm
+        flags, err = 0x60, 0                                        # both MOSFETs on
+        if b.faults_all:
+            status, flags, err = MODULE_FAULTS[(m - 1) % len(MODULE_FAULTS)]
+        x = _Mod()
+        x.m, x.answers = m, m not in b.silent_modules
+        x.k1 = (lo + m % 3, hi - (m % 2) * 2, int(b.current * 10 * ah / sum(caps)), int(b.voltage * 100))
+        x.k2 = (t + 10, t - 10, t + 30 if ah != 50 else -1000, t + 20)   # US2000: no MOSFET sensor
+        x.k3 = (0, soc, b.soh if m == 1 else 0, ah)
+        x.k4 = (status, flags, err)
+        x.rs = (cells15, [int((b.temp + 273.1) * 10)] * 5, b.current / b.modules, int(b.voltage * 1000),
+                b.module_ah * 1000, int(b.module_ah * 1000 * b.soc / 100.0), True)
+        x.lim = (b.chg_limit_a / b.modules, b.dischg_limit_a / b.modules)
+        v.mods.append(x)
+    return v
+
+
+def _packs_view(b, packs):
+    """derived from the module table the way a Pylontech V2.3 master does it
+    (notes/pylontech-fw/analysis-v23.md): counts, lowest / highest and where, ORed flags"""
+    b.sync()
+    v = _View()
+    n = len(packs)
+    on = [p for p in packs if not p.offline]
+    v.modules, v.soc, v.soh = n, b.soc, b.soh
+    v.v356 = (int(b.voltage * 100), int(b.current * 10), int(b.temp * 10))
+    cells = [p.cells(b.current) for p in packs]
+    idx = [i for i, p in enumerate(packs) if not p.offline] or list(range(n))
+    i_lo = min(idx, key=lambda i: (cells[i][0], i))
+    i_hi = min(idx, key=lambda i: (-cells[i][1], i))
+    t_lo = min(idx, key=lambda i: (round(packs[i].temp), i))
+    t_hi = min(idx, key=lambda i: (-round(packs[i].temp), i))
+    v.cells = (cells[i_lo][0] & 0xFFFF, cells[i_hi][1] & 0xFFFF)
+    v.t373 = (int(round(packs[t_lo].temp)) + 273, int(round(packs[t_hi].temp)) + 273)   # as set, no spread
+    v.where = tuple('01%02X' % (i + 1) for i in (i_lo, i_hi, t_lo, t_hi))
+    alarm = bytearray(4)
+    for p in packs:
+        st, fl, _ = p.bits
+        for bit, (byte, b_) in _STATUS_359.items():
+            if st & (1 << bit):
+                alarm[byte] |= 1 << b_
+        if fl & 0x80:
+            alarm[3] |= 0x08                                  # internal communication fail
+    v.alarm = bytes(alarm)
+    v.capacity = sum(p.ah for p in packs)
+    online = sum(1 for p in packs if p.accepts(1) or p.accepts(-1))
+    v.counts = (online, sum(1 for p in packs if not p.accepts(1)),
+                sum(1 for p in packs if not p.accepts(-1)), n - online)
+    v.limits = b.limits()
+    v.flags35c = (0x80 if v.limits[0] > 0 else 0) | (0x40 if v.limits[1] > 0 else 0) | (0x20 if b.soc < 10 else 0)
+    d = 1 if b.current > 0 else -1
+    take = sum(p.ah for p in packs if p.accepts(d)) or 1
+    n_chg = sum(1 for p in packs if p.accepts(1)) or 1
+    n_dis = sum(1 for p in packs if p.accepts(-1)) or 1
+    v.mods = []
+    for m, p in enumerate(packs, 1):
+        lo, hi = cells[m - 1]
+        t = int(p.temp * 10)
+        cur = b.current * p.ah / take if p.accepts(d) else 0.0
+        x = _Mod()
+        x.m, x.answers = m, p.answers
+        x.k1 = (lo, hi, int(cur * 10), int(b.voltage * 100))
+        x.k2 = (t, t, t + 30 if p.ah != 50 else -1000, t + 20)     # its cells all at the set temperature
+        x.k3 = (0, int(p.soc), b.soh if m == 1 else 0, p.ah)
+        x.k4 = p.bits
+        mid = int(_stack_voltage(p.soc, b.current) * 1000 / 15)
+        cells15 = [mid] * 15
+        cells15[0], cells15[1] = lo, hi
+        x.rs = (cells15, [int((p.temp + 273.1) * 10)] * 5, cur, int(b.voltage * 1000), p.ah * 1000,
+                int(p.ah * 1000 * p.soc / 100.0), not p.offline)
+        # RS485 0x92: the stack limit shared by the modules that take that direction
+        x.lim = (v.limits[0] / n_chg if p.accepts(1) else 0.0, v.limits[1] / n_dis if p.accepts(-1) else 0.0)
+        v.mods.append(x)
+    return v
 
 
 class PylonCan:
@@ -117,7 +472,7 @@ class PylonCan:
     def on_inverter_frame(self, cid, data, ext):
         self.tx_seen[cid] = data.hex()
         b = self.battery
-        if not (b.online and b.can_enabled):
+        if not (b.talking() and b.can_enabled):
             return
         if ext:
             if cid in (0x4000000, 0x5000000):
@@ -143,77 +498,47 @@ class PylonCan:
             return
         self.next = now + self.period
         b = self.battery
-        if not (b.online and b.can_enabled):
+        if not (b.talking() and b.can_enabled):
             self.got_zero_305 = self.got_vic_307 = False      # off: the flags are gone
             return
-        self.can.send_frame(0x351, struct.pack('<HhhH', int(b.chg_voltage * 10), int(b.chg_limit_a * 10),
-                                               int(b.dischg_limit_a * 10), int(b.dischg_voltage * 10)))
+        v = _view(b)
+        self.can.send_frame(0x351, struct.pack('<HhhH', int(b.chg_voltage * 10), int(v.limits[0] * 10),
+                                               int(v.limits[1] * 10), int(b.dischg_voltage * 10)))
         fw = b.firmware and not b.pace
-        self.can.send_frame(0x355, struct.pack('<HH', int(b.soc), b.soh)
-                            + (struct.pack('<HH', b.cycles, 15 * b.modules) if fw else
+        self.can.send_frame(0x355, struct.pack('<HH', int(v.soc), v.soh)
+                            + (struct.pack('<HH', b.cycles, 15 * v.modules) if fw else
                                bytes(4) if b.pace else b''))
-        self.can.send_frame(0x356, struct.pack('<hhh', int(b.voltage * 100), int(b.current * 10),
-                                               int(b.temp * 10)))
-        self.can.send_frame(0x359, bytes(b.alarm) + (bytes((b.modules, ord('p'), ord('N'), 0)) if b.pace
-                                                     else bytes((b.modules, ord('P'), ord('N')))))
-        flags = 0xC0
-        if b.soc < 10:
-            flags |= 0x20      # charge immediately
-        self.can.send_frame(0x35C, bytes((flags, 0)))
+        self.can.send_frame(0x356, struct.pack('<hhh', *v.v356))
+        self.can.send_frame(0x359, v.alarm + (bytes((v.modules, ord('p'), ord('N'), 0)) if b.pace
+                                              else bytes((v.modules, ord('P'), ord('N')))))
+        self.can.send_frame(0x35C, bytes((v.flags35c, 0)))
         self.can.send_frame(0x35E, b'PYLON' + (bytes((b.firmware[0], b.firmware[1], 0)) if fw else b'   '))
         # lowest / highest cell voltage (mV) and temperature (K): sent by recent battery
         # firmware; the vendor's inverter firmware ignores it, the Community Edition shows it
         if b.ext_needs_305_307 and not b.pace and not (self.got_zero_305 and self.got_vic_307):
             return
-        lo, hi = b.cells_min_max()
-        self.can.send_frame(0x373, struct.pack('<HHHH', lo, hi,
-                                               int(b.temp) - 1 + 273, int(b.temp) + 1 + 273))
-        for cid, where in ((0x374, b.cell_min_where), (0x375, b.cell_max_where),
-                           (0x376, b.temp_min_where), (0x377, b.temp_max_where)):
+        lo, hi = v.cells
+        self.can.send_frame(0x373, struct.pack('<HHHH', lo, hi, *v.t373))
+        for cid, where in zip((0x374, 0x375, 0x376, 0x377), v.where):
             if where is not None and not b.pace:
                 self.can.send_frame(cid, where.encode('latin1')[:8].ljust(8, bytes(1)))
         if fw or b.pace:
-            self.can.send_frame(0x379, struct.pack('<I', b.capacity_ah))
-        if fw and b.module_counts is not False:
-            self.can.send_frame(0x372, struct.pack('<HHHH', *(b.module_counts or (b.modules, 0, 0, 0))))
-
-
-# (status word, flags byte 3, error code) of k4 in the reply to 0x4000000, one per module with
-# Battery.faults_all: every status bit, the offline flag, a MOSFET off, the error bits with a name
-# and one without, and a module with many bits at once; the first 16 are the most telling
-MODULE_FAULTS = [
-    (0x0008, 0x60, 0), (0x0100, 0x20, 0), (0x0200, 0x40, 0), (0x0400, 0x20, 0), (0x0800, 0x20, 0),
-    (0x1000, 0x20, 0), (0x2000, 0x40, 0), (0x4000, 0x00, 0), (0x0000, 0xE0, 0),
-    (0x0080, 0x20, 1 << 10), (0x0080, 0x40, 1 << 11), (0x0080, 0x00, 1 << 16), (0x0080, 0x60, 1 << 5),
-    (0x7F3F, 0x00, 0x00030C21), (0x0001, 0x60, 0), (0x0004, 0x60, 0),
-    (0x0002, 0x60, 0), (0x0010, 0x60, 0), (0x0020, 0x60, 0),
-]
+            self.can.send_frame(0x379, struct.pack('<I', v.capacity))
+        if fw and v.counts is not None:
+            self.can.send_frame(0x372, struct.pack('<HHHH', *v.counts))
 
 
 def _module_frames(b, cid):
     """the reply of a V2.3 master to 0x4000000 / 0x5000000: [(29-bit id, 8 bytes)]"""
     out = []
-    lo, hi = b.cells_min_max()
-    caps = b.caps()
-    for m in range(1, b.modules + 1):
-        if m in b.silent_modules:
+    for x in _view(b).mods:
+        if not x.answers:
             continue
+        m = x.m
         base = (cid & 0x0F000000) + 0x10000 + m * 0x100
         if cid == 0x4000000:
-            # varied a little per module, as a real stack is; the current shared by capacity
-            ah = caps[m - 1]
-            t = int(b.temp * 10)
-            cur = int(b.current * 10 * ah / sum(caps))
-            soc = max(0, min(100, int(b.soc) + (m % 3) - 1))
-            status = 0x08 if b.alarm[0] & 0x08 and m == 2 else 0      # high temperature alarm
-            flags, err = 0x60, 0                                        # both MOSFETs on
-            if b.faults_all:
-                status, flags, err = MODULE_FAULTS[(m - 1) % len(MODULE_FAULTS)]
-            mosfet = t + 30 if ah != 50 else -1000                      # US2000: no MOSFET sensor
-            out += [(base + 1, struct.pack('<HHhH', lo + m % 3, hi - (m % 2) * 2, cur, int(b.voltage * 100))),
-                    (base + 2, struct.pack('<hhhh', t + 10, t - 10, mosfet, t + 20)),
-                    (base + 3, struct.pack('<HHHH', 0, soc, b.soh if m == 1 else 0, ah)),
-                    (base + 4, struct.pack('<HBBI', status, 0, flags, err))]
+            out += [(base + 1, struct.pack('<HHhH', *x.k1)), (base + 2, struct.pack('<hhhh', *x.k2)),
+                    (base + 3, struct.pack('<HHHH', *x.k3)), (base + 4, struct.pack('<HBBI', x.k4[0], 0, x.k4[1], x.k4[2]))]
         else:
             code = ('PPTBH0%010d' % (1000 + m)).encode()[:16].ljust(16, bytes(1))
             out += [(base + 1, code[:8]), (base + 2, code[8:]), (base + 3, bytes((0xFF,)) * 8),
@@ -272,28 +597,23 @@ class PylonRs485:
         except (ValueError, UnicodeDecodeError):
             return
         b = self.battery
-        if not (b.online and b.rs485_enabled):
+        if not (b.talking() and b.rs485_enabled):
             return
         idx = adr - 2
-        if idx < 0 or idx >= b.modules:
+        v = _view(b)
+        if idx < 0 or idx >= v.modules or not v.mods[idx].rs[6]:
             return
         self.requests += 1
+        cells, temps, cur, v_mv, cap_mah, rem_mah, _ = v.mods[idx].rs
         if cid2 == 0x42:
-            cells = [int(b.voltage / 15 * 1000)] * 15
-            cells[0], cells[1] = b.cells_min_max()
-            temps = [int((b.temp + 273.1) * 10)] * 5
-            per_mod_i = b.current / b.modules
-            cap_mah = b.module_ah * 1000
-            rem_mah = int(cap_mah * b.soc / 100.0)
             info = bytes((0x11, adr, 15))
-            info += b''.join(struct.pack('>H', c) for c in cells)
+            info += b''.join(struct.pack('>H', c & 0xFFFF) for c in cells)
             info += bytes((5,)) + b''.join(struct.pack('>H', t) for t in temps)
-            info += struct.pack('>hHH', int(per_mod_i * 10), int(b.voltage * 1000) & 0xFFFF, rem_mah & 0xFFFF)
+            info += struct.pack('>hHH', int(cur * 10), v_mv & 0xFFFF, rem_mah & 0xFFFF)
             info += bytes((2,)) + struct.pack('>HH', cap_mah & 0xFFFF, b.cycles)
             out = pylon_frame(adr, 0x46, 0, info)
         elif cid2 == 0x92:
-            per_chg = b.chg_limit_a / b.modules
-            per_dis = b.dischg_limit_a / b.modules
+            per_chg, per_dis = v.mods[idx].lim
             info = bytes((adr,)) + struct.pack('>HHhhB', int(b.chg_voltage * 1000), int(b.dischg_voltage * 1000),
                                                int(per_chg * 10), -int(per_dis * 10), 0xC0)
             out = pylon_frame(adr, 0x46, 0, info)

@@ -17,7 +17,7 @@ settings EEPROM is persisted in `eeprom.bin` next to the scripts; delete it (or 
 reset") to get the first-boot setup wizard again.
 
 **GUI settings** (firmware file, EEPROM and SD image paths, card inserted / fault mode, all plant
-and battery sliders and switches, speed, window position) are saved to `settings.json` on every
+and battery sliders and switches, the battery's module table, speed, window position) are saved to `settings.json` on every
 change and on exit, and restored at start. Command-line options (`--image`, `--eeprom`, `--sd`,
 `--speed`) override them for one run. Delete `settings.json` to go back to the defaults.
 
@@ -146,34 +146,57 @@ The Live data tab shows the work mode and the current command to the DSP.
   firmware ignores it, the Community Edition shows and uses it), 0x374..0x377 (the module of the
   lowest / highest cell and temperature), 0x379 (installed capacity). The firmware auto-detects the
   battery type from 0x35E/0x359 (blank EEPROM -> type 1 Pylontech).
+* **The stack, one row per module** (Pylontech battery tab): the number of rows is the number of
+  modules (**+ Add** copies the selected row, **Remove**, 1..16; **2 x US5000** and **Mixed 7**, the
+  release tests' stack, set the whole table). Each row: model (US2000 50 Ah, US3000 74 Ah, US5000
+  100 Ah), SOC, temperature, lowest / highest cell (mV; *auto* = from the module's SOC), a
+  **condition** and whether it answers the module requests. Select one or more rows and edit them
+  in the fields below the table (Enter or leaving a field applies it to all selected).
+  Conditions: OK, Charging off, Discharging off, Both off, Offline, the protections (over / under
+  voltage and temperature, charge / discharge over current), two alarms, a fault with an error
+  code; each sets the module's status, MOSFET flags and error code together.
+  **Everything the battery sends comes from the rows**, as a V2.3 master derives it: the module
+  count (0x359), the capacity (0x379, all modules), the SOC (0x355, capacity-weighted over the
+  online modules), lowest / highest cell and temperature (0x373) and the module that holds each
+  (0x374..0x377, the lowest number on a tie), the 0x359 protection / alarm bits (OR of the
+  modules; an offline module sets "internal communication fail"), the 0x372 counts (online,
+  blocking charge, blocking discharge, offline; a module with both MOSFETs off counts as offline),
+  each module's reply to 0x4000000 (an offline module is still in it, flagged offline) and the
+  RS485 answer at its address (an offline module does not answer; 0x92 shares the limits among
+  the modules that take that direction). With every module offline the battery is silent.
+  Current goes only to the modules whose MOSFET for that direction is on and that are not full
+  (charging) or empty (discharging), shared by capacity, so a module with charging off stays
+  behind; when no module takes a direction, 0x351 sends 0 A for it and 0x35C clears its enable
+  bit. The slider **SOC, all modules** sets every module to its value; otherwise it follows the
+  stack SOC. The line "Battery sends" under the buttons shows the derived values.
+  Buttons for all modules: **All normal** (condition OK, cells auto, all answer, 25 C, the SOC
+  evened out; also what *Restore defaults* does, the rows stay), **Every module a fault** (each
+  module another status bit, the offline flag, a MOSFET off or an error code in turn, shown as
+  "Fault N: ..."), **Cold
+  2 C**, **Hot 50 C**. For the selected modules: **High cell** (the max limit + 50 mV: blocks
+  charging), **Low cell** (the min limit - 50 mV: blocks discharging), **Cells from SOC**. The
+  limits are read from the running Community Edition (defaults 3550 / 3155 mV otherwise); the
+  protections must be switched on in Community Extras. A block is released 30 minutes after the
+  cell is back 100 mV inside its limit.
+  The table is saved in `settings.json` ("stack") with the SOC as it is, and kept over a reboot,
+  a restart and a factory reset of the emulator. An older `settings.json` is taken over once
+  (modules, mixed stack, SOC, temperature, newer firmware).
 * **Per-module requests**: the battery answers the 29-bit requests 0x4000000 (4 frames per
   module) and 0x5000000 (serial numbers) as a US5000 V2.3 master does, for the Community
-  Edition's *Per-Module Details*. On the Pylontech tab: **Modules** (stack size 1..16, US5000
-  100 Ah each), **Mixed stack** (US5000, US3000, US2000 ... in turn, so the list shows different
-  models and 0x379 their sum) and **Every module with a different fault** (each module reports
-  another status bit, the offline flag, a MOSFET off or an error code), **The last module does
-  not answer** (left out of the replies: the list is shorter, a Modbus read ends "not every
-  module answered"). `Battery.module_caps`, `faults_all`, `answers_module_requests`,
-  `silent_modules` in scripts; `PylonCan.module_requests` lists the requests the inverter sent.
-* **Newer Pylontech firmware** (Pylontech tab, on by default): V2.3's frames, the cycle count in
-  0x355, the version in 0x35E, 0x379 and the module counts **0x372** (Module State). Off: an
-  older battery, without them. **Module State** chooses the counts: all online, one module with
-  charging or discharging off, one of each, one offline (Pylontech counts an offline module as
-  blocking both). `Battery.firmware`, `module_counts` (None = all online, False = no 0x372).
+  Edition's *Per-Module Details*. `PylonCan.module_requests` lists the requests the inverter sent.
+* **Firmware** (Pylontech tab): *Pylontech V2.3* (the default) sends V2.3's frames, the cycle count
+  in 0x355, the version in 0x35E, 0x379 and the module counts **0x372** (Module State); *older
+  firmware* none of them.
+* **Scripts** (the release tests, `headless.py`) set the stack-level values instead
+  (`Battery.packs` None): `modules`, `soc`, `temp`, `cell_min_mv` / `cell_max_mv`, `module_caps`,
+  `faults_all`, `silent_modules`, `answers_module_requests`, `firmware`, `module_counts` (None =
+  all online, False = no 0x372), the `*_where` texts. `python stacktest.py` checks that they send
+  the same frames as recorded in `stack_golden.json`, and checks the rows' derivation.
   `Battery.pace = True`: a Pace BMS on its PYLON protocol, as an EcoWorthy 48V 314Ah sends it
   (0x359 ending "pN", 0x355 padded with zeros, no 0x374..0x377, no module replies).
 * **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92
   (charge management) for modules at address 2.. . The firmware falls back to RS485 when CAN goes
   quiet (untick "Talks CAN" in the GUI; it switches after ~30 polling passes).
-* **Cell voltages**: the lowest / highest cell (0x373, RS485 cells 1 and 2) follow the stack voltage,
-  or, with "Cell voltages from the two sliders" on the Pylontech tab, the two sliders (mV). Use
-  them to trip the Community Edition's per-cell protections (`Battery.cell_min_mv` / `cell_max_mv`
-  in scripts).
-  Quick buttons: **Normal** (3300 / 3320 mV), **High cell** (the max limit + 50 mV: blocks charging),
-  **Low cell** (the min limit - 50 mV: blocks discharging). The limits are read from the running
-  Community Edition (defaults 3550 / 3155 mV otherwise); the protections must be switched on in
-  Community Extras. A block is released 30 minutes after the cell is back 100 mV inside its limit,
-  so after "Normal" it stays for that time.
 
 ## What you see
 First boot (blank EEPROM): "Set system time" -> country -> battery type (PYLON) -> Success.

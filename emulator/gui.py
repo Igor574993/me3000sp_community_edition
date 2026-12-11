@@ -23,6 +23,7 @@ from emu.machine import Machine, CCLK, G, check_image, hook_source, version_warn
 from emu import hookfind                                               # noqa: E402
 from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume   # noqa: E402
 from emu import rs485client                                            # noqa: E402
+from emu import bms                                                    # noqa: E402
 
 DEFAULT_IMAGE = os.path.normpath(os.path.join(HERE, '..', 'reference', 'firmware_V360',
                                               'ES3000firmware', 'ARM.bin'))
@@ -251,68 +252,7 @@ class App:
         ttk.Checkbutton(plant, text='DSP parameter 0x39 bit 7 (home screen "*", wakes the menu task)',
                         variable=self.dsp_flag39, command=self.apply_plant).grid(row=r, column=0, columnspan=3, sticky='w')
 
-        r = 0
-        r = self._slider(batt, r, 'soc', 'SOC (%)', 0, 100, 65, self.apply_batt)
-        r = self._slider(batt, r, 'btemp', 'Temperature (C)', -20, 60, 25, self.apply_batt)
-        r = self._slider(batt, r, 'chg', 'Charge current limit (A)', 0, 150, 50, self.apply_batt)
-        r = self._slider(batt, r, 'dis', 'Discharge current limit (A)', 0, 150, 50, self.apply_batt)
-        r = self._slider(batt, r, 'mods', 'Modules (stack size; US5000, 100 Ah each)', 1, 16, 2, self.apply_batt)
-        self.b_cells = tk.BooleanVar(value=False)
-        cb = ttk.Checkbutton(batt, text='Cell voltages from the two sliders below (else from the stack voltage)',
-                             variable=self.b_cells, command=self.apply_batt)
-        cb.grid(row=r, column=0, columnspan=3, sticky='w')
-        self._tooltip(cb, 'Lowest / highest cell voltage the battery reports (CAN 0x373, RS485 cells 1 and 2).\n'
-                          'With the per-cell protections of a Community Edition switched on (Community\n'
-                          'Extras -> Pylontech Protections), a cell beyond its limit blocks charging (highest)\n'
-                          'or discharging (lowest). Sofar\'s firmware does not use these values.')
-        r += 1
-        r = self._slider(batt, r, 'cmin', 'Lowest cell (mV)', 2500, 3700, 3300, self.apply_batt)
-        r = self._slider(batt, r, 'cmax', 'Highest cell (mV)', 2500, 3700, 3320, self.apply_batt)
-        qf = ttk.Frame(batt)
-        qf.grid(row=r, column=0, columnspan=3, sticky='w', pady=(2, 4))
-        ttk.Label(qf, text='Quick:').pack(side='left')
-        for text, kind in (('Normal', 'normal'), ('High cell (trips charging)', 'high'),
-                           ('Low cell (trips discharging)', 'low')):
-            ttk.Button(qf, text=text, command=lambda k=kind: self.cell_preset(k)).pack(side='left', padx=2)
-        self._tooltip(qf, 'Sets the two sliders and switches them on:\n'
-                          '  Normal: 3300 / 3320 mV, inside the limits with room for the 100 mV release\n'
-                          '  High cell: highest = the firmware\'s max limit + 50 mV\n'
-                          '  Low cell: lowest = the firmware\'s min limit - 50 mV\n'
-                          'The limits are read from the running Community Edition (s_protMax / s_protMin,\n'
-                          'Community Extras -> Pylontech Protections); without one, the defaults 3550 / 3155.\n'
-                          'A block starts after 3 readings in a row and is released 30 minutes after the cell\n'
-                          'is back 100 mV inside its limit.')
-        r += 1
-        self.cell_info = ttk.Label(batt, text='')
-        self.cell_info.grid(row=r, column=0, columnspan=3, sticky='w')
-        r += 1
-        self.b_online = tk.BooleanVar(value=True)
-        self.b_can = tk.BooleanVar(value=True)
-        self.b_485 = tk.BooleanVar(value=True)
-        self.b_alarm = tk.BooleanVar(value=False)
-        self.b_mixed = tk.BooleanVar(value=False)
-        self.b_fault_all = tk.BooleanVar(value=False)
-        self.b_last_silent = tk.BooleanVar(value=False)
-        self.b_newfw = tk.BooleanVar(value=True)
-        for text, var in (('Battery connected', self.b_online), ('Talks CAN (CAN2, 500 kbit/s)', self.b_can),
-                          ('Answers RS485 (UART2, 115200)', self.b_485),
-                          ('Raise over-temperature protection flag (0x359)', self.b_alarm),
-                          ('Mixed stack: US5000, US3000, US2000 ... in turn (Per-Module Details, 0x379)', self.b_mixed),
-                          ('Every module with a different fault (Per-Module Details)', self.b_fault_all),
-                          ('The last module does not answer the module requests', self.b_last_silent),
-                          ('Newer Pylontech firmware (V2.3: cycles, version, 0x372 module counts, 0x379)', self.b_newfw)):
-            ttk.Checkbutton(batt, text=text, variable=var, command=self.apply_batt).grid(
-                row=r, column=0, columnspan=3, sticky='w')
-            r += 1
-        ttk.Label(batt, text='Module State (0x372, newer firmware):').grid(row=r, column=0, sticky='w')
-        self.b_modstate = tk.StringVar(value=self.MODSTATES[0])
-        cb = ttk.Combobox(batt, textvariable=self.b_modstate, values=self.MODSTATES, state='readonly', width=24)
-        cb.grid(row=r, column=1, columnspan=2, sticky='w')
-        cb.bind('<<ComboboxSelected>>', lambda e: self.apply_batt())
-        r += 1
-        self.soc_follow = tk.BooleanVar(value=True)
-        ttk.Checkbutton(batt, text='SOC slider follows the simulated charge', variable=self.soc_follow).grid(
-            row=r, column=0, columnspan=3, sticky='w')
+        self._build_batt_tab(batt)
 
         for frame, kind in ((plant, 'plant'), (batt, 'batt')):
             lab = ttk.Label(frame, text='', font=('Consolas', 9), justify='left')
@@ -705,19 +645,9 @@ class App:
         return r + 1
 
     # ------------------------------------------------------------------ settings (settings.json)
-    BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'b_mixed', 'b_fault_all', 'b_last_silent', 'soc_follow', 'sd_in',
-             'rs_hb', 'b_cells', 'b_newfw')
-    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var', 'b_modstate')
-    # 0x372 as Pylontech V2.3 counts (online, blocking charge, blocking discharge, offline) for n modules:
-    # an offline module counts as blocking both, and a module with both MOSFETs off counts as offline
-    MODSTATES = ('all online', '1 charging off', '1 discharging off', '1 charging off, 1 discharging off',
-                 '1 offline')
-
-    @staticmethod
-    def module_counts(state, n):
-        return {'1 charging off': (n, 1, 0, 0), '1 discharging off': (n, 0, 1, 0),
-                '1 charging off, 1 discharging off': (n, 1, 1, 0), '1 offline': (n - 1, 1, 1, 1)}.get(state)
-
+    BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'sd_in',
+             'rs_hb')
+    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var')     # the battery's firmware is in "stack"
     def _apply_settings_to_widgets(self):
         s = self.settings
         for name, val in s.get('sliders', {}).items():
@@ -732,6 +662,9 @@ class App:
         for name in self.STRS:
             if name in s:
                 getattr(self, name).set(s[name])
+        self.packs = bms.packs_from_settings(s)
+        self.b_kind.set(bms.stack_kind_from_settings(s))
+        self.tree_fill()
         self.speed.set(self.args.speed)
 
     def collect_settings(self):
@@ -745,8 +678,7 @@ class App:
             'sliders': {k: int(v.get()) for k, v in self.vars.items()},
             'geometry': self.root.geometry(),
         }
-        if self.machine:
-            s['sliders']['soc'] = int(round(self.machine.battery.soc))
+        s['stack'] = bms.stack_settings(self.b_kind.get(), self.packs)
         for name in self.BOOLS:
             if name != 'sd_in':
                 s[name] = bool(getattr(self, name).get())
@@ -954,9 +886,9 @@ class App:
         'plant': (('pv', 'load', 'gridv', 'gridf', 'tinv'),
                   {'state_var': 'auto', 'fault_var': '0', 'dsp_online': True, 'grid_protect': True,
                    'dsp_flag39': False}),
-        'batt': (('soc', 'btemp', 'chg', 'dis', 'mods', 'cmin', 'cmax'),
-                 {'b_cells': False, 'b_online': True, 'b_can': True, 'b_485': True, 'b_alarm': False, 'b_mixed': False, 'b_fault_all': False, 'b_last_silent': False,
-                  'soc_follow': True, 'b_newfw': True, 'b_modstate': 'all online'}),
+        # the rows stay (models, count); "All normal" is applied to them (evens out the SOC)
+        'batt': (('chg', 'dis'),
+                 {'b_online': True, 'b_can': True, 'b_485': True, 'b_kind': bms.STACK_KINDS[1]}),
         'sd': ((), {}),
         'rs485': ((), {'rs_addr': '1', 'rs_hb': True, 'rs_chg_w': '1000', 'rs_dis_w': '1000'}),
     }
@@ -973,7 +905,7 @@ class App:
             self.apply_plant()
         elif tab == 'batt':
             self.cell_info.config(text='')
-            self.apply_batt()
+            self.scenario('normal')
         elif tab == 'sd':
             self.sd_fault.set('ok - %s' % FAULTS['ok'])        # the card image and its slot stay as they are
             self.sd_apply_fault()
@@ -1005,7 +937,6 @@ class App:
         m.dsp.params[0x39] = bytes((0, 0x80 if self.dsp_flag39.get() else 0))
         self.save_settings_soon()
 
-    CELL_NORMAL = (3300, 3320)
     CELL_LIMITS_DEFAULT = (3550, 3155)      # max, min: the Community Edition's defaults (gcc/port/ce_menu.c)
 
     def cell_limits(self):
@@ -1021,54 +952,327 @@ class App:
             return self.CELL_LIMITS_DEFAULT + (None, False)
         return mx, mn, bool(m.mem.read8(a_on)) if a_on is not None else None, True
 
-    def cell_preset(self, kind):
-        mx, mn, on, fw = self.cell_limits()
-        lo, hi = self.CELL_NORMAL
-        if kind == 'high':
-            hi = mx + 50
-        elif kind == 'low':
-            lo = mn - 50
-        for name, val in (('cmin', lo), ('cmax', hi)):
-            self.vars[name].set(val)
-            self.slider_labels[name].config(text='%d' % val)
-        self.b_cells.set(True)
-        self.apply_batt()
-        where = 'set in the firmware' if fw else 'defaults (no Community Edition with cell protections)'
-        state = '' if on is None else (', protections ON' if on else
-                                        ', protections OFF: switch them on in Community Extras')
-        self.cell_info.config(text='Cells %d / %d mV.  Limits %d / %d mV, %s%s' % (lo, hi, mx, mn, where, state))
-
     def apply_batt(self):
+        """the stack controls and the module table -> the emulated battery (the GUI owns the packs;
+        the emulator thread moves their SOC while current flows)"""
         m = self.machine
         if not m:
             return
         b = m.battery
         v = self.vars
-        b.soc = float(int(v['soc'].get()))
-        b.temp = float(int(v['btemp'].get()))
         b.chg_limit_a = float(int(v['chg'].get()))
         b.dischg_limit_a = float(int(v['dis'].get()))
-        b.modules = int(v['mods'].get())
-        by_hand = self.b_cells.get()
-        b.cell_min_mv = int(v['cmin'].get()) if by_hand else None
-        b.cell_max_mv = int(v['cmax'].get()) if by_hand else None
         b.online = self.b_online.get()
         b.can_enabled = self.b_can.get()
         b.rs485_enabled = self.b_485.get()
-        b.alarm = [0x08 if self.b_alarm.get() else 0, 0, 0, 0]
-        # all US5000 (100 Ah); mixed: US5000, US3000, US2000, US2000, then again
-        b.module_ah = 100
-        b.module_caps = [(100, 74, 50, 50)[i % 4] for i in range(b.modules)] if self.b_mixed.get() else None
-        b.faults_all = self.b_fault_all.get()
-        b.silent_modules = {b.modules} if self.b_last_silent.get() and b.modules > 1 else set()
-        b.firmware = (2, 3) if self.b_newfw.get() else None
-        b.module_counts = self.module_counts(self.b_modstate.get(), b.modules)
-        # where the lowest / highest cell and temperature are (0x374..0x377), as newer firmware says
-        b.cell_min_where = '01%02X' % b.modules
-        b.cell_max_where = '0101'
-        b.temp_min_where = '0101'
-        b.temp_max_where = '01%02X' % min(2, b.modules)
+        b.firmware = (2, 3) if self.b_kind.get() == bms.STACK_KINDS[1] else None
+        b.packs = list(self.packs)          # a new list: the emulator thread reads it once per frame set
+        b.sync()
         self.save_settings_soon()
+
+    # ------------------------------------------------------------------ battery tab: the module table
+    # (key, heading, widest value): the widths follow the font (display scaling)
+    TREE_COLS = (('n', '#', '16'), ('model', 'Model', 'US5000'), ('soc', 'SOC %', '100'), ('lo', 'Low mV', '3000'),
+                 ('hi', 'High mV', '3000'), ('temp', 'Temp C', '-20'), ('cond', 'Condition', 'Fault 4: under temp, chg off'),
+                 ('ans', 'Answers', 'yes'))
+
+    def _build_batt_tab(self, batt):
+        r = 0
+        top = ttk.Frame(batt)
+        top.grid(row=r, column=0, columnspan=3, sticky='w')
+        self.b_online = tk.BooleanVar(value=True)
+        self.b_can = tk.BooleanVar(value=True)
+        self.b_485 = tk.BooleanVar(value=True)
+        for text, var in (('Connected', self.b_online), ('Talks CAN', self.b_can), ('Answers RS485', self.b_485)):
+            ttk.Checkbutton(top, text=text, variable=var, command=self.apply_batt).pack(side='left', padx=(0, 8))
+        ttk.Label(top, text='Firmware:').pack(side='left')
+        self.b_kind = tk.StringVar(value=bms.STACK_KINDS[1])
+        cb = ttk.Combobox(top, textvariable=self.b_kind, values=bms.STACK_KINDS, state='readonly', width=24)
+        cb.pack(side='left', padx=2)
+        cb.bind('<<ComboboxSelected>>', lambda e: self.apply_batt())
+        self._no_wheel(cb)
+        self._tooltip(cb, 'Pylontech V2.3 (newer): cycles, version, 0x372 module counts, 0x379 capacity.\n'
+                          'Older firmware: none of these.')
+        r += 1
+        r = self._slider(batt, r, 'chg', 'Charge current limit (A)', 0, 150, 50, self.apply_batt)
+        r = self._slider(batt, r, 'dis', 'Discharge current limit (A)', 0, 150, 50, self.apply_batt)
+        r = self._slider(batt, r, 'soc', 'SOC, all modules (%)', 0, 100, 65, self.soc_slider)
+        self._tooltip(self.slider_labels['soc'], 'Moving it sets every module to that SOC; otherwise it\n'
+                                                 'follows the stack SOC as the simulation charges.')
+
+        ttk.Label(batt, text='Modules (one row each; select one or more to edit them below)').grid(
+            row=r, column=0, columnspan=3, sticky='w', pady=(6, 0))
+        r += 1
+        tf = ttk.Frame(batt)
+        tf.grid(row=r, column=0, columnspan=3, sticky='w')
+        self.tree = ttk.Treeview(tf, columns=[c[0] for c in self.TREE_COLS], show='headings', height=8,
+                                 selectmode='extended')
+        from tkinter import font as tkfont
+        f = tkfont.nametofont('TkDefaultFont')
+        try:
+            hf = tkfont.nametofont('TkHeadingFont')
+        except tk.TclError:
+            hf = f
+        for key, head, widest in self.TREE_COLS:
+            self.tree.heading(key, text=head)
+            self.tree.column(key, width=max(hf.measure(head), f.measure(widest)) + f.measure('0000'),
+                             anchor='w' if key == 'cond' else 'center', stretch=False)
+        sb = ttk.Scrollbar(tf, orient='vertical', command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side='left')
+        sb.pack(side='left', fill='y')
+        self.tree.bind('<<TreeviewSelect>>', lambda e: self.editor_load())
+        r += 1
+
+        # the editor: what it shows is the first selected module; a field changed applies to all selected
+        ed = ttk.Frame(batt)
+        ed.grid(row=r, column=0, columnspan=3, sticky='w', pady=(2, 0))
+        self.ed = {k: tk.StringVar() for k in ('model', 'soc', 'temp', 'lo', 'hi', 'cond')}
+        self.ed_ans = tk.BooleanVar(value=True)
+        self._ed_loaded = {}
+        self._ed_rows = []
+
+        def field(label, key, w):
+            ttk.Label(ed, text=label).pack(side='left', padx=(4, 1))
+            if key in ('model', 'cond'):
+                vals = list(bms.MODELS) if key == 'model' else list(bms.CONDITIONS)
+                x = ttk.Combobox(ed, textvariable=self.ed[key], values=vals, state='readonly', width=w)
+                x.bind('<<ComboboxSelected>>', lambda e, k=key: self.editor_commit(force=k))
+                self._no_wheel(x)
+            else:
+                x = ttk.Entry(ed, textvariable=self.ed[key], width=w)
+                x.bind('<Return>', lambda e, k=key: self.editor_commit(force=k))
+                x.bind('<FocusOut>', lambda e: self.editor_commit())
+            x.pack(side='left')
+        field('Model', 'model', 7)
+        field('SOC', 'soc', 4)
+        field('Temp', 'temp', 4)
+        field('Low', 'lo', 5)
+        field('High', 'hi', 5)
+        r += 1
+        ed2 = ttk.Frame(batt)
+        ed2.grid(row=r, column=0, columnspan=3, sticky='w')
+        ed, saved = ed2, ed
+        field('Condition', 'cond', 20)
+        ttk.Checkbutton(ed2, text='Answers module requests', variable=self.ed_ans,
+                        command=lambda: self.editor_commit(force='answers')).pack(side='left', padx=6)
+        self._tooltip(saved, 'Low / High: the module\'s lowest / highest cell in mV; empty = from its SOC.\n'
+                             'Enter or leaving a field applies it to every selected module.')
+        r += 1
+
+        bf = ttk.Frame(batt)
+        bf.grid(row=r, column=0, columnspan=3, sticky='w', pady=(4, 0))
+        ttk.Label(bf, text='Rows:').pack(side='left')
+        ttk.Button(bf, text='+ Add', command=self.row_add).pack(side='left', padx=2)
+        ttk.Button(bf, text='Remove', command=self.row_remove).pack(side='left', padx=2)
+        ttk.Label(bf, text='  Stack:').pack(side='left')
+        ttk.Button(bf, text='2 x US5000', command=lambda: self.stack_preset('2')).pack(side='left', padx=2)
+        b7 = ttk.Button(bf, text='Mixed 7', command=lambda: self.stack_preset('7'))
+        b7.pack(side='left', padx=2)
+        self._tooltip(b7, 'US5000, US3000, 4 x US2000, US5000 at 82 % (the release tests\' stack)')
+        r += 1
+        sf = ttk.Frame(batt)
+        sf.grid(row=r, column=0, columnspan=3, sticky='w', pady=(2, 0))
+        ttk.Label(sf, text='All modules:').pack(side='left')
+        for text, kind in (('All normal', 'normal'), ('Every module a fault', 'faults'), ('Cold 2 C', 'cold'),
+                           ('Hot 50 C', 'hot')):
+            ttk.Button(sf, text=text, command=lambda k=kind: self.scenario(k)).pack(side='left', padx=2)
+        self._tooltip(sf, 'All normal: condition OK, cells from the SOC, every module answers, 25 C, the SOC\n'
+                          '  of all modules evened out.\n'
+                          'Every module a fault: each module a different status / flags / error code in turn\n'
+                          '  (Per-Module Details); 0x359 and 0x372 follow.')
+        r += 1
+        qf = ttk.Frame(batt)
+        qf.grid(row=r, column=0, columnspan=3, sticky='w', pady=(2, 0))
+        ttk.Label(qf, text='Selected:').pack(side='left')
+        for text, kind in (('High cell (trips charging)', 'high'), ('Low cell (trips discharging)', 'low'),
+                           ('Cells from SOC', 'auto')):
+            ttk.Button(qf, text=text, command=lambda k=kind: self.cell_preset(k)).pack(side='left', padx=2)
+        self._tooltip(qf, 'High cell: the selected modules\' highest cell = the firmware\'s max limit + 50 mV\n'
+                          'Low cell: their lowest cell = the firmware\'s min limit - 50 mV\n'
+                          'The limits are read from the running Community Edition (s_protMax / s_protMin,\n'
+                          'Community Extras -> Pylontech Protections); without one, the defaults 3550 / 3155.\n'
+                          'A block starts after 3 readings in a row and is released 30 minutes after the cell\n'
+                          'is back 100 mV inside its limit.')
+        r += 1
+        self.cell_info = ttk.Label(batt, text='')
+        self.cell_info.grid(row=r, column=0, columnspan=3, sticky='w')
+        r += 1
+        self.stack_info = ttk.Label(batt, text='', font=('Consolas', 9), justify='left')
+        self.stack_info.grid(row=r, column=0, columnspan=3, sticky='w', pady=(6, 0))
+        self.packs = [bms.Pack(), bms.Pack()]
+
+    def soc_slider(self):
+        soc = int(self.vars['soc'].get())
+        if self.machine:
+            self.machine.battery.set_soc(soc)
+        else:
+            for p in self.packs:
+                p.soc = float(soc)
+        self.tree_refresh()
+        self.editor_load()
+        self.save_settings_soon()
+
+    @staticmethod
+    def _no_wheel(w):
+        w.bind('<MouseWheel>', lambda e: 'break')       # the wheel must not change a value in passing
+
+    def _pack_row(self, i, p):
+        def mv(x):
+            return 'auto' if x is None else str(x)
+        return (i + 1, p.model, '%.0f' % p.soc, mv(p.cell_min_mv), mv(p.cell_max_mv), '%.0f' % p.temp,
+                bms.condition_label(p.condition), 'yes' if p.answers else 'no')
+
+    def tree_fill(self, select=None):
+        """rebuild the rows from self.packs; select: row indices to select"""
+        t = self.tree
+        t.delete(*t.get_children())
+        for i, p in enumerate(self.packs):
+            t.insert('', 'end', iid=str(i), values=self._pack_row(i, p))
+        if select:
+            t.selection_set([str(i) for i in select if 0 <= i < len(self.packs)])
+        self.editor_load()
+
+    def tree_refresh(self):
+        """the values of the rows (SOC moves while current flows), keeping the selection"""
+        t = self.tree
+        if len(t.get_children()) != len(self.packs):
+            return self.tree_fill()
+        for i, p in enumerate(self.packs):
+            vals = self._pack_row(i, p)
+            if tuple(str(x) for x in t.item(str(i), 'values')) != tuple(str(x) for x in vals):
+                t.item(str(i), values=vals)
+
+    def selected(self):
+        return sorted(int(x) for x in self.tree.selection() if int(x) < len(self.packs))
+
+    def editor_load(self):
+        rows = self.selected()
+        self._ed_rows = rows
+        p = self.packs[rows[0]] if rows else None
+        vals = {'model': p.model if p else '', 'soc': '%.0f' % p.soc if p else '',
+                'temp': '%.0f' % p.temp if p else '', 'lo': '' if not p or p.cell_min_mv is None else str(p.cell_min_mv),
+                'hi': '' if not p or p.cell_max_mv is None else str(p.cell_max_mv),
+                'cond': bms.condition_label(p.condition) if p else ''}
+        for k, v in vals.items():
+            self.ed[k].set(v)
+        self.ed_ans.set(p.answers if p else True)
+        self._ed_loaded = dict(vals)
+
+    def editor_commit(self, force=None):
+        """the editor fields the user changed -> every selected module. force: a field applied even
+        when it equals what the editor shows (Enter, a choice from the list, the Answers box)"""
+        rows = [i for i in self._ed_rows if i < len(self.packs)]
+        if not rows:
+            return
+        keys = {k for k, v in self.ed.items() if v.get().strip() != self._ed_loaded.get(k)}
+        if force:
+            keys.add(force)
+        if not keys:
+            return
+        names = {'lo': 'cell_min_mv', 'hi': 'cell_max_mv', 'cond': 'condition'}
+        new = {}
+        for k in keys:
+            if k == 'answers':
+                new['answers'] = self.ed_ans.get()
+                continue
+            v = self.ed[k].get().strip()
+            if k == 'cond' and v not in bms.CONDITIONS:
+                continue                    # a "Fault N" label shown, not picked
+            try:
+                new[names.get(k, k)] = (None if v == '' else int(float(v))) if k in ('lo', 'hi') else (
+                    float(v) if k in ('soc', 'temp') else v)
+            except ValueError:
+                pass                        # not a number: that field stays as it was
+        for i in rows:
+            q = self.packs[i]
+            d = q.to_dict()
+            d.update(new)
+            p = bms.Pack.from_dict(d)       # checked and clamped
+            for k in new:                   # only these: the emulator thread moves the SOC meanwhile
+                setattr(q, k, getattr(p, k))
+        self.tree_refresh()
+        self.editor_load()
+        self.apply_batt()
+
+    def row_add(self):
+        if len(self.packs) >= bms.MAX_PACKS:
+            return
+        rows = self.selected()
+        src = self.packs[rows[-1] if rows else -1]
+        at = (rows[-1] + 1) if rows else len(self.packs)
+        self.packs.insert(at, src.copy())
+        self.tree_fill(select=[at])
+        self.apply_batt()
+
+    def row_remove(self):
+        rows = self.selected()
+        if not rows or len(rows) >= len(self.packs):
+            return                          # at least one module stays
+        self.packs = [p for i, p in enumerate(self.packs) if i not in rows]
+        self.tree_fill(select=[min(rows[0], len(self.packs) - 1)])
+        self.apply_batt()
+
+    def stack_preset(self, kind):
+        if kind == '7':
+            self.packs = [bms.Pack(mdl, 82) for mdl in
+                          ('US5000', 'US3000', 'US2000', 'US2000', 'US2000', 'US2000', 'US5000')]
+        else:
+            self.packs = [bms.Pack('US5000', 65), bms.Pack('US5000', 65)]
+        self.tree_fill()
+        self.apply_batt()
+
+    def scenario(self, kind):
+        ps = self.packs
+        if kind == 'normal':
+            soc = sum(p.soc * p.ah for p in ps) / sum(p.ah for p in ps)
+            for p in ps:
+                p.condition, p.cell_min_mv, p.cell_max_mv, p.answers, p.temp, p.soc = 'OK', None, None, True, 25.0, soc
+        elif kind == 'faults':
+            for i, p in enumerate(ps):
+                p.condition = 'preset %d' % (i % len(bms.MODULE_FAULTS))
+        elif kind in ('cold', 'hot'):
+            for p in ps:
+                p.temp = 2.0 if kind == 'cold' else 50.0
+        self.tree_refresh()
+        self.editor_load()
+        self.apply_batt()
+
+    def cell_preset(self, kind):
+        rows = self.selected()
+        if not rows:
+            self.cell_info.config(text='Select one or more modules first.')
+            return
+        mx, mn, on, fw = self.cell_limits()
+        for i in rows:
+            p = self.packs[i]
+            if kind == 'high':
+                p.cell_max_mv = mx + 50
+            elif kind == 'low':
+                p.cell_min_mv = mn - 50
+            else:
+                p.cell_min_mv = p.cell_max_mv = None
+        self.tree_refresh()
+        self.editor_load()
+        self.apply_batt()
+        where = 'set in the firmware' if fw else 'defaults (no Community Edition with cell protections)'
+        state = '' if on is None else (', protections ON' if on else
+                                        ', protections OFF: switch them on in Community Extras')
+        self.cell_info.config(text='Limits %d / %d mV, %s%s' % (mx, mn, where, state))
+
+    def stack_text(self, b):
+        """what the battery sends now, derived from the modules"""
+        v = bms._view(b)
+        lo, hi = v.cells
+        if not b.talking():
+            return 'Battery sends: nothing (not connected, or every module offline)'
+        txt = 'Battery sends: %d modules, %d Ah, SOC %d %%, cells %d..%d mV (module %d / %d), %d..%d C' % (
+            v.modules, v.capacity, int(v.soc), lo, hi, int(v.where[0][2:], 16), int(v.where[1][2:], 16), v.t373[0] - 273,
+            v.t373[1] - 273)
+        txt += '\n               0x359 %s' % bytes(v.alarm).hex(' ')
+        if b.firmware:
+            txt += ', 0x372 online %d, blocking charge %d, discharge %d, offline %d' % v.counts
+        return txt
 
     # ------------------------------------------------------------------ refresh
     def refresh_lcd(self):
@@ -1203,7 +1407,7 @@ class App:
             'Now: %+d W at %.1f V = %+.1f A, SOC %.1f %%  (+ = charging)\n'
             'Limits: from the battery %.0f / %.0f A, from the firmware to the DSP %s / %s A\n'
             '(charge / discharge; at most 3000 W). In Auto mode the battery takes PV minus load.') % (
-            pm.batt_w, b.voltage, pm.batt_w / volts, b.soc, b.chg_limit_a, b.dischg_limit_a,
+            pm.batt_w, b.voltage, pm.batt_w / volts, b.soc, *b.limits(),
             amps(pm.arm_chg_a), amps(pm.arm_dis_a)))
         self.live_text.delete('1.0', 'end')
         self.live_text.insert('1.0', '\n'.join(lines))
@@ -1213,8 +1417,13 @@ class App:
             self.log_text.insert('1.0', '\n'.join(logs[-200:]))
             self.log_text.see('end')
             self.log_seen = len(logs)
-        if self.soc_follow.get():
-            self.vars['soc'].set(int(b.soc))
+        self.vars['soc'].set(int(round(b.soc)))
+        self.slider_labels['soc'].config(text='%d' % int(round(b.soc)))
+        self.tree_refresh()
+        try:
+            self.stack_info.config(text=self.stack_text(b))
+        except Exception as e:      # never stop the refresh
+            self.stack_info.config(text='(%r)' % e)
         self.root.after(500, self.refresh_status)
 
     def _tooltip(self, widget, text):

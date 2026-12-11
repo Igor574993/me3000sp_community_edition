@@ -22,6 +22,19 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   x, dischg off y" while 0x372 counts one; row 8 is now "Press OK for module state". *Cycles
   (average)* moved to page 2 row 8; OK on page 2 does nothing now. Emulator: `Battery.module_counts`
   (0x372 with newer firmware). `CE_Pyl_Counts`, `CE_Ms_*`.
+- **Emulator: the battery as a table of modules** (Pylontech battery tab): one row per module
+  (model, SOC, temperature, lowest / highest cell, a condition such as Charging off, Offline or a
+  protection, answers the module requests); the number of rows is the stack size. Every frame
+  the battery sends is derived from the rows as a V2.3 master does it (0x351 0 A and 0x35C when
+  no module takes a direction, 0x355 SOC, 0x359 count and flags, 0x372 counts, 0x373..0x377,
+  0x379, the replies to 0x4000000, RS485 per address); charge goes only to the modules that take
+  it and are not full / empty; every module offline = a silent battery. A SOC slider sets all
+  modules. Buttons for all modules (All normal, Every module a fault, Cold, Hot, stacks 2 x US5000
+  and Mixed 7) and for the selected ones (High cell, Low cell). Saved in `settings.json` with the
+  SOC, kept over restarts; an older `settings.json` is taken over once. It replaces the Modules,
+  temperature and cell sliders, five checkboxes and the Module State choice. Scripts keep the
+  stack-level values (`Battery.packs` None); `emulator/stacktest.py` checks that they send the
+  same frames as before (`stack_golden.json`) and checks the derivation (49 checks).
 
 ### Changed
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
