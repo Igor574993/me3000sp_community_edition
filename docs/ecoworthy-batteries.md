@@ -28,6 +28,16 @@ likely applies to them as well.
 | Inverter, *Settings → Battery Parameter* | Battery type **PYLON**, and *PYLON-AH* (the size of one pack) **100**. |
 | Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults. The menu shows "Cell Volt protections: ON" and "Soft charge: ON". |
 
+**Voltages.** This battery has 16 cells (51.2 V); a Pylontech has 15 (48 V). You do not need to
+set a charge voltage for that: with battery type PYLON the inverter takes it from the battery
+(56.8 V on the battery we looked at) and passes it on about once a second. *Max Charge(V)* and
+*Over(V)Protection* in the inverter's menu are replaced by the battery's values as long as
+it talks. *Min Discharge(V)* (47.0 .. 52.0 V) is the one voltage the inverter keeps from its
+menu; on 16 cells 47 V is close to empty, and the discharge depth (SOC) stops discharging long
+before. Do not choose a lead-acid or user-defined battery type with voltages typed in by hand.
+EcoWorthy's manual gives 58.4 V as the highest charge voltage and 40 V as the discharge cut-off;
+the battery keeps well inside that by itself.
+
 If *Community Extras → Pylontech Batteries → Stack Details* shows SOC, voltage and cell voltages,
 the connection is right. If it says "No data from the battery", check the cable, the Pylontech
 protocol setting and that the pack is address 1.
