@@ -25,3 +25,6 @@ power-on is not known, so only unplugging the module rules that out.
 When the battery does not answer, the screen now says that only some batteries send per-module
 data (newer Pylontech firmware) and most others do not. Reported with an EcoWorthy 314 Ah: it
 speaks Pylontech CAN and shows the min / max cell voltages, but sends no per-module data.
+
+*Stack Details* page 1 shows "Cycles (average) --" instead of 0 for batteries that do not report a
+cycle count, as this EcoWorthy.

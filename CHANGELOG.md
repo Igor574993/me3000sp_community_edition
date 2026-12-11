@@ -18,6 +18,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
   send per-module data (newer Pylontech firmware) and most others do not (an EcoWorthy 314 Ah on
   Pylontech CAN does not).
+- **Stack Details**, "Cycles (average)": "--" when 0x355 bytes 6..7 (Pylontech's cell count) are 0:
+  a Pace BMS (EcoWorthy) pads 0x355 to 8 bytes with zeros. Emulator: `Battery.pace`.
 
 ## CE 1.7 (2026-12-10)
 

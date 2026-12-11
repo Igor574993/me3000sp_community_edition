@@ -57,6 +57,11 @@ class Battery:
         # 0x379 the installed capacity. None: 0x35E "PYLON" + three blanks, 0x355 with 4 bytes (as
         # a US2000B), no 0x379
         self.firmware = None
+        # a Pace BMS on its PYLON protocol (EcoWorthy 48V 314Ah, firmware 2.10,
+        # notes/ecoworthy-fw): 0x359 8 bytes ending "pN" + 0, 0x355 8 bytes with zeros after SOC
+        # and SOH, 0x35E "PYLON" + three blanks, 0x373 and 0x379 always, no 0x374..0x377; it
+        # listens to nothing (no module replies). Overrides firmware / ext_needs_305_307.
+        self.pace = False
 
     @property
     def capacity_ah(self):
@@ -113,7 +118,7 @@ class PylonCan:
             if cid in (0x4000000, 0x5000000):
                 self.module_requests.append((self.clock(), cid))
                 del self.module_requests[:-200]
-            if b.answers_module_requests and cid in (0x4000000, 0x5000000):
+            if b.answers_module_requests and not b.pace and cid in (0x4000000, 0x5000000):
                 self.module_reply(cid)
             return
         if cid == 0x305 and bytes(data) == bytes(8):
@@ -138,28 +143,31 @@ class PylonCan:
             return
         self.can.send_frame(0x351, struct.pack('<HhhH', int(b.chg_voltage * 10), int(b.chg_limit_a * 10),
                                                int(b.dischg_limit_a * 10), int(b.dischg_voltage * 10)))
+        fw = b.firmware and not b.pace
         self.can.send_frame(0x355, struct.pack('<HH', int(b.soc), b.soh)
-                            + (struct.pack('<HH', b.cycles, 15 * b.modules) if b.firmware else b''))
+                            + (struct.pack('<HH', b.cycles, 15 * b.modules) if fw else
+                               bytes(4) if b.pace else b''))
         self.can.send_frame(0x356, struct.pack('<hhh', int(b.voltage * 100), int(b.current * 10),
                                                int(b.temp * 10)))
-        self.can.send_frame(0x359, bytes(b.alarm) + bytes((b.modules, ord('P'), ord('N'))))
+        self.can.send_frame(0x359, bytes(b.alarm) + (bytes((b.modules, ord('p'), ord('N'), 0)) if b.pace
+                                                     else bytes((b.modules, ord('P'), ord('N')))))
         flags = 0xC0
         if b.soc < 10:
             flags |= 0x20      # charge immediately
         self.can.send_frame(0x35C, bytes((flags, 0)))
-        self.can.send_frame(0x35E, b'PYLON' + (bytes((b.firmware[0], b.firmware[1], 0)) if b.firmware else b'   '))
+        self.can.send_frame(0x35E, b'PYLON' + (bytes((b.firmware[0], b.firmware[1], 0)) if fw else b'   '))
         # lowest / highest cell voltage (mV) and temperature (K): sent by recent battery
         # firmware; the vendor's inverter firmware ignores it, the Community Edition shows it
-        if b.ext_needs_305_307 and not (self.got_zero_305 and self.got_vic_307):
+        if b.ext_needs_305_307 and not b.pace and not (self.got_zero_305 and self.got_vic_307):
             return
         lo, hi = b.cells_min_max()
         self.can.send_frame(0x373, struct.pack('<HHHH', lo, hi,
                                                int(b.temp) - 1 + 273, int(b.temp) + 1 + 273))
         for cid, where in ((0x374, b.cell_min_where), (0x375, b.cell_max_where),
                            (0x376, b.temp_min_where), (0x377, b.temp_max_where)):
-            if where is not None:
+            if where is not None and not b.pace:
                 self.can.send_frame(cid, where.encode('latin1')[:8].ljust(8, bytes(1)))
-        if b.firmware:
+        if fw or b.pace:
             self.can.send_frame(0x379, struct.pack('<I', b.capacity_ah))
 
 

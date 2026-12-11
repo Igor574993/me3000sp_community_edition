@@ -2867,6 +2867,15 @@ def pylontech(image):
     check("a battery that does not answer: \"No answer from the battery\" after 3 s",
           found and any("No answer" in v for v in rows.values()), rows)
 
+    # ---- a Pace BMS on its PYLON protocol (EcoWorthy 48V 314Ah): 0x355 padded with zeros, "pN"
+    m = _stack7(image, ee, pace=True, modules=1, module_caps=[314])
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    check("Pace BMS (EcoWorthy): Stack Details 1 of 4 \"Modules 1, 314 Ah\", \"Cycles (average) --\" (0x355 "
+          "bytes 4..7 zero), battery type stays PYLON",
+          found and rows.get(7, "").split() == ["Modules", "1,", "314", "Ah"]
+          and rows.get(8, "").split() == ["Cycles", "(average)", "--"] and sv(m, "g_bms", 2) == 1, rows)
+
 
 # ---------------------------------------------------------------------------- modules (Modbus)
 def _mb(m, q, secs=0.3):

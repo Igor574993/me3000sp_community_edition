@@ -924,7 +924,9 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		have = CE_Pyl_Get(PF_355, b);
 		CE_RowNum(1, "SOC", have, U16(b, 0), 0, "%");
 		CE_RowNum(2, "SOH", have, U16(b, 2), 0, "%");
-		have = have && s_pylLen[PF_355] >= 8;
+		/* a battery that fills 0x355 up to 8 bytes with zeros (an EcoWorthy / Pace BMS) has no
+		 * cycle count in it: Pylontech's cell count (bytes 6..7) is never 0 */
+		have = have && s_pylLen[PF_355] >= 8 && (b[6] | b[7]);
 		CE_RowNum(8, "Cycles (average)", have, U16(b, 4), 0, "");
 		have = CE_Pyl_Get(PF_356, b);
 		CE_RowNum(3, "Voltage", have, U16(b, 0), 2, "V");

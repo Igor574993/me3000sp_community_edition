@@ -155,6 +155,8 @@ The Live data tab shows the work mode and the current command to the DSP.
   not answer** (left out of the replies: the list is shorter, a Modbus read ends "not every
   module answered"). `Battery.module_caps`, `faults_all`, `answers_module_requests`,
   `silent_modules` in scripts; `PylonCan.module_requests` lists the requests the inverter sent.
+  `Battery.pace = True`: a Pace BMS on its PYLON protocol, as an EcoWorthy 48V 314Ah sends it
+  (0x359 ending "pN", 0x355 padded with zeros, no 0x374..0x377, no module replies).
 * **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92
   (charge management) for modules at address 2.. . The firmware falls back to RS485 when CAN goes
   quiet (untick "Talks CAN" in the GUI; it switches after ~30 polling passes).
