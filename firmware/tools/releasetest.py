@@ -3516,13 +3516,15 @@ def runonce(image):
         run(m, 1)
         if _ro(m)[1] != RO_RUNNING:
             break
+    run(m, 2)                                                    # the screen is redrawn once a second
     st = _ro(m)
     m.eeprom.save()
     with open(m.ee_path, "rb") as f:
         mode = f.read()[0x3E]
     check("Run Once: the time up with Then back to Auto: Auto again, saved (EEPROM 0x3E); the screen follows",
           then == (1, 0) and running and st[:2] == (0, RO_DONE) and mode == 0
-          and (m.mem.read8(_sym(m, "s_roShownRun")) == 0 or _ro_at_home(m)),   # the menu may have timed out
+          and (m.mem.read8(_sym(m, "s_roShownRun")) == 0                     # the layout followed, or the menu
+               or m.mem.read32(_sym(m, "g_uiPeriodicFn")) & ~1 != _sym(m, "CE_Ro_Draw") & ~1),   # timed out meanwhile
           (then, running, st, mode, m.mem.read8(_sym(m, "s_roShownRun")), hex(_screen(m))))
     # a run that ended while the inverter was off: at the start Then applies (back to Auto)
     _ro_open(m)
