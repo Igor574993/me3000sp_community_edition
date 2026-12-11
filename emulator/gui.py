@@ -293,15 +293,23 @@ class App:
         self.b_mixed = tk.BooleanVar(value=False)
         self.b_fault_all = tk.BooleanVar(value=False)
         self.b_last_silent = tk.BooleanVar(value=False)
+        self.b_newfw = tk.BooleanVar(value=True)
         for text, var in (('Battery connected', self.b_online), ('Talks CAN (CAN2, 500 kbit/s)', self.b_can),
                           ('Answers RS485 (UART2, 115200)', self.b_485),
                           ('Raise over-temperature protection flag (0x359)', self.b_alarm),
                           ('Mixed stack: US5000, US3000, US2000 ... in turn (Per-Module Details, 0x379)', self.b_mixed),
                           ('Every module with a different fault (Per-Module Details)', self.b_fault_all),
-                          ('The last module does not answer the module requests', self.b_last_silent)):
+                          ('The last module does not answer the module requests', self.b_last_silent),
+                          ('Newer Pylontech firmware (V2.3: cycles, version, 0x372 module counts, 0x379)', self.b_newfw)):
             ttk.Checkbutton(batt, text=text, variable=var, command=self.apply_batt).grid(
                 row=r, column=0, columnspan=3, sticky='w')
             r += 1
+        ttk.Label(batt, text='Module State (0x372, newer firmware):').grid(row=r, column=0, sticky='w')
+        self.b_modstate = tk.StringVar(value=self.MODSTATES[0])
+        cb = ttk.Combobox(batt, textvariable=self.b_modstate, values=self.MODSTATES, state='readonly', width=24)
+        cb.grid(row=r, column=1, columnspan=2, sticky='w')
+        cb.bind('<<ComboboxSelected>>', lambda e: self.apply_batt())
+        r += 1
         self.soc_follow = tk.BooleanVar(value=True)
         ttk.Checkbutton(batt, text='SOC slider follows the simulated charge', variable=self.soc_follow).grid(
             row=r, column=0, columnspan=3, sticky='w')
@@ -698,8 +706,17 @@ class App:
 
     # ------------------------------------------------------------------ settings (settings.json)
     BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'b_alarm', 'b_mixed', 'b_fault_all', 'b_last_silent', 'soc_follow', 'sd_in',
-             'rs_hb', 'b_cells')
-    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var')
+             'rs_hb', 'b_cells', 'b_newfw')
+    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var', 'b_modstate')
+    # 0x372 as Pylontech V2.3 counts (online, blocking charge, blocking discharge, offline) for n modules:
+    # an offline module counts as blocking both, and a module with both MOSFETs off counts as offline
+    MODSTATES = ('all online', '1 charging off', '1 discharging off', '1 charging off, 1 discharging off',
+                 '1 offline')
+
+    @staticmethod
+    def module_counts(state, n):
+        return {'1 charging off': (n, 1, 0, 0), '1 discharging off': (n, 0, 1, 0),
+                '1 charging off, 1 discharging off': (n, 1, 1, 0), '1 offline': (n - 1, 1, 1, 1)}.get(state)
 
     def _apply_settings_to_widgets(self):
         s = self.settings
@@ -939,7 +956,7 @@ class App:
                    'dsp_flag39': False}),
         'batt': (('soc', 'btemp', 'chg', 'dis', 'mods', 'cmin', 'cmax'),
                  {'b_cells': False, 'b_online': True, 'b_can': True, 'b_485': True, 'b_alarm': False, 'b_mixed': False, 'b_fault_all': False, 'b_last_silent': False,
-                  'soc_follow': True}),
+                  'soc_follow': True, 'b_newfw': True, 'b_modstate': 'all online'}),
         'sd': ((), {}),
         'rs485': ((), {'rs_addr': '1', 'rs_hb': True, 'rs_chg_w': '1000', 'rs_dis_w': '1000'}),
     }
@@ -1044,6 +1061,8 @@ class App:
         b.module_caps = [(100, 74, 50, 50)[i % 4] for i in range(b.modules)] if self.b_mixed.get() else None
         b.faults_all = self.b_fault_all.get()
         b.silent_modules = {b.modules} if self.b_last_silent.get() and b.modules > 1 else set()
+        b.firmware = (2, 3) if self.b_newfw.get() else None
+        b.module_counts = self.module_counts(self.b_modstate.get(), b.modules)
         # where the lowest / highest cell and temperature are (0x374..0x377), as newer firmware says
         b.cell_min_where = '01%02X' % b.modules
         b.cell_max_where = '0101'

@@ -107,8 +107,8 @@ two are the settings, behind the same password as Sofar's battery settings (0001
 lowest / highest cell, not the cell: *module 1* is the master, the one the inverter's cable goes
 to, and the others are counted from there. With a single module it is always *module 1*. (The
 battery sends this as a text such as `0105`: battery group 01, module 05. Up to CE 1.6 the screen
-showed that text as it came.) OK on that page opens *Per-Module Details*, with the cells of every
-module.
+showed that text as it came.) OK on page 1 opens *Module State* (how many modules have turned
+charging or discharging off), and OK there *Per-Module Details*, with the cells of every module.
 
 | Setting | Default | Range |
 |---|---|---|

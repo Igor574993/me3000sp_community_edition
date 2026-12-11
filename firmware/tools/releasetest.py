@@ -2769,20 +2769,21 @@ def pylontech(image):
     found = have and _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
     check("Stack Details 1 of 4: SOC, SOH, voltage, current, power, temperature, modules with the capacity of the "
-          "mixed stack (474 Ah), average cycles; every value at the right edge",
+          "mixed stack (474 Ah), \"Press OK for module state\"; every value at the right edge",
           found and rows.get(0, "").split() == ["Stack", "Details", "1", "of", "4"]
           and rows.get(1, "").split() == ["SOC", "82", "%"] and [rows.get(r, "").split()[0] for r in range(2, 7)]
           == ["SOH", "Voltage", "Current", "Power", "Temperature"]
-          and rows.get(7, "").split() == ["Modules", "7,", "474", "Ah"] and rows.get(8, "").split() == ["Cycles", "(average)", "882"]
-          and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
+          and rows.get(7, "").split() == ["Modules", "7,", "474", "Ah"] and rows.get(8, "").strip() == "Press OK for module state"
+          and all(len(rows.get(r, "")) == 26 for r in range(1, 8)), rows)
     rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
     check("Stack Details 2 of 4: lowest / highest cell voltage and temperature, each with its module (0x374..0x377: "
-          "0105 -> module 5, 010C -> module 12), \"Press OK for module info\"",
+          "0105 -> module 5, 010C -> module 12), average cycles in row 8",
           rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"] and rows.get(1) == "Cell voltage"
           and rows.get(2, "").split() == ["low", "3.310", "V", "module", "5"]
           and rows.get(3, "").split() == ["high", "3.345", "V", "module", "1"] and rows.get(4) == "Cell temperature"
           and rows.get(5, "").split()[2:] == ["C", "module", "1"] and rows.get(6, "").split()[2:] == ["C", "module", "12"]
-          and all(len(rows.get(r, "")) == 26 for r in (2, 3, 5, 6)) and rows.get(8) == "Press OK for module info", rows)
+          and all(len(rows.get(r, "")) == 26 for r in (2, 3, 5, 6, 8)) and rows.get(8, "").split() == ["Cycles", "(average)", "882"],
+          rows)
     rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
     check("Stack Details 3 of 4: charge and discharge side by side (enabled, voltage, highest current), requests, "
           "errors, warnings, the master battery's ID and firmware \"PN, V2.3\" (0x359, 0x35E)",
@@ -2793,11 +2794,20 @@ def pylontech(image):
           and rows.get(8, "").split() == ["Master", "battery", "PN,", "V2.3"]
           and all(len(rows.get(r, "")) == 26 for r in range(1, 9)), rows)
 
-    # ---- OK on the cells page: Per-Module Details
-    _key(m, "up")
+    # ---- OK on page 1: Module State (0x372), OK there: Per-Module Details
+    _key(m, "up", 2)
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    check("OK on Stack Details 1 of 4 opens Module State: modules 7, online 7, nothing off (0x372), no note, "
+          "\"OK: per-module details\"; no 29-bit request",
+          rows.get(0, "").strip() == "Module State" and rows.get(1, "").split() == ["Modules", "7"]
+          and rows.get(2, "").split() == ["Online", "7"] and rows.get(3, "").split() == ["Charging", "off", "0"]
+          and rows.get(4, "").split() == ["Discharging", "off", "0"]
+          and rows.get(5, "").split() == ["Offline", "or", "both", "off", "0"]
+          and rows.get(6, "").strip() == rows.get(7, "").strip() == "" and rows.get(8, "").strip() == "OK: per-module details"
+          and all(len(rows.get(r, "")) == 26 for r in range(1, 6)) and m.modreq == [], (rows, m.modreq))
     t0 = m.cpu.cycles / CCLK
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 4)))
-    check("OK on Stack Details 2 of 4 opens Per-Module Details: \"Modules: 7\", one line a module with the model "
+    check("OK on Module State opens Per-Module Details: \"Modules: 7\", one line a module with the model "
           "from its capacity, its SOC and OK",
           rows.get(0, "").split()[:2] == ["Modules:", "7"]
           and [rows.get(r, "").split()[1:2] + rows.get(r, "").split()[3:] for r in range(1, 8)]
@@ -2820,25 +2830,70 @@ def pylontech(image):
     check("while it is open: 0x4000000 at once and every 10 s, 0x5000000 once for the serials, never two requests "
           "within 2 s", ids[:1] == ["0x4000000"] and ids.count("0x5000000") == 1 and ids.count("0x4000000") >= 3
           and min(gaps or [0]) >= 1.95 and req[0][0] < 1.5, req)
-    _key(m, "back", 2)
-    rows = _rows(m, lambda: run(m, 2))
+    rows = _rows(m, lambda: (_key(m, "back", 2), run(m, 3)))
+    ms = rows.get(0, "").strip() == "Module State"
+    rows = _rows(m, lambda: (_key(m, "back"), run(m, 2)))
     n = len(m.modreq)
     run(m, 25)
-    check("Back, Back: Stack Details 2 of 4 again; no 29-bit request any more (25 s)",
-          rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"] and len(m.modreq) == n, (rows, m.modreq[n:]))
+    check("Back, Back: Module State again; Back: Stack Details 1 of 4; no 29-bit request any more (25 s)",
+          ms and rows.get(0, "").split() == ["Stack", "Details", "1", "of", "4"] and len(m.modreq) == n, (rows, m.modreq[n:]))
 
     # ---- from the home screen
     _key(m, "back", 4)
     run(m, 2)
-    found = _home_page(m, 4)
+    found = _home_page(m, 3)
     rows = _rows(m, lambda: run(m, 2))
-    ok_home = rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"]
+    ok_home = rows.get(0, "").split() == ["Stack", "Details", "1", "of", "4"]
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    ms = rows.get(0, "").strip() == "Module State"
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 4)))
     lst = rows.get(0, "").split()[:2] == ["Modules:", "7"]
     rows = _rows(m, lambda: (_key(m, "back"), run(m, 2)))
-    check("home screen, the cells page (Stack Details 2 of 4): OK opens Per-Module Details, Back returns to that "
-          "page of the home screen", found and ok_home and lst and rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"]
-          and sv(m, "g_menuSel") == 4, (found, ok_home, lst, rows))
+    ms2 = rows.get(0, "").strip() == "Module State"
+    rows = _rows(m, lambda: (_key(m, "back"), run(m, 2)))
+    check("home screen, Stack Details 1 of 4: OK opens Module State, OK there Per-Module Details; Back, Back return "
+          "to that page of the home screen", found and ok_home and ms and lst and ms2
+          and rows.get(0, "").split() == ["Stack", "Details", "1", "of", "4"] and sv(m, "g_menuSel") == 3,
+          (found, ok_home, ms, lst, ms2, rows))
+    _key(m, "down")
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    check("home screen, Stack Details 2 of 4: OK does nothing (Per-Module Details only through Module State)",
+          rows.get(0, "").split() == ["Stack", "Details", "2", "of", "4"] and sv(m, "g_menuSel") == 4, rows)
+    _key(m, "up")
+
+    # ---- modules off (0x372): row 7 of page 1 and the note on Module State
+    cases = [
+        ((7, 1, 0, 0), ["Charging", "off", "1", "of", "7"], ["Charging", "off", "1"], "Charging off: a cell is",
+         "a module with its charge MOSFET off"),
+        ((7, 0, 2, 0), ["Discharging", "off", "2", "of", "7"], ["Discharging", "off", "2"], "Discharging off: a cell is",
+         "two modules with the discharge MOSFET off"),
+        ((7, 1, 1, 0), ["Chg", "off", "1,", "dischg", "off", "1"], ["Charging", "off", "1"], "Charging, discharging off:",
+         "both sides"),
+        ((7, 2, 1, 0), ["Chg", "off", "2,", "dischg", "off", "1"], ["Discharging", "off", "1"], "Charging, discharging off:",
+         "both sides, different counts"),
+        ((6, 1, 1, 1), ["Modules", "off", "1", "of", "7"], ["Offline", "or", "both", "off", "1"], "Offline: a module is",
+         "an offline module (counted as blocking both by Pylontech: not counted twice)"),
+        ((7, 0, 0, 0xFFFF), ["Modules", "7,", "474", "Ah"], ["Online", "--"], "No module counts from the",
+         "an implausible count (0xFFFF): no counts"),
+        ((0, 0, 0, 0), ["Modules", "7,", "474", "Ah"], ["Online", "--"], "No module counts from the",
+         "all counts 0: no counts"),
+        ((7, 1, 0, 0), ["Charging", "off", "1", "of", "7"], ["Charging", "off", "1"], "Charging off: a cell is",
+         "(again, before it stops)"),
+        (False, ["Modules", "7,", "474", "Ah"], ["Online", "--"], "No module counts from the",
+         "no longer sent (12 s): no counts"),
+    ]
+    for counts, row7, ms_row, note, what in cases:
+        m.battery.module_counts = counts
+        run(m, 12 if counts is False else 3)
+        p1 = _rows(m, lambda: run(m, 2))
+        rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+        _key(m, "back")
+        run(m, 1)
+        check("0x372 %s: page 1 row 7 \"%s\", Module State \"%s\" and the note \"%s\"" % (what, " ".join(row7), " ".join(ms_row), note),
+              p1.get(7, "").split() == row7 and (len(p1.get(7, "")) == 26 or row7[0] == "Chg") and rows.get(0, "").strip() == "Module State"
+              and any(v.split() == ms_row for v in rows.values()) and rows.get(6, "").strip() == note
+              and p1.get(8, "").strip() == "Press OK for module state", (p1, rows))
+    m.battery.module_counts = None
 
     # ---- modules with faults, a second page of the list, the status page
     m = _stack7(image, ee, modules=10, module_caps=None, faults_all=True)
@@ -2871,21 +2926,28 @@ def pylontech(image):
     m = _stack7(image, ee, pace=True, soh=100, modules=1, module_caps=[314])
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
-    check("Pace BMS (EcoWorthy): Stack Details 1 of 4 \"Modules 1, 314 Ah\", \"SOH --\" (constant 100), \"Cycles (average) --\" (0x355 "
-          "bytes 4..7 zero), battery type stays PYLON",
+    check("Pace BMS (EcoWorthy): Stack Details 1 of 4 \"Modules 1, 314 Ah\", \"SOH --\" (constant 100), "
+          "battery type stays PYLON",
           found and rows.get(7, "").split() == ["Modules", "1,", "314", "Ah"]
-          and rows.get(2, "").split() == ["SOH", "--"]
-          and rows.get(8, "").split() == ["Cycles", "(average)", "--"] and sv(m, "g_bms", 2) == 1, rows)
+          and rows.get(2, "").split() == ["SOH", "--"] and sv(m, "g_bms", 2) == 1, rows)
     m.battery.soh = 97
     run(m, 3)
     rows = _rows(m, lambda: run(m, 2))
     check("Pace BMS: an SOH other than 100 is shown (\"SOH 97 %\")",
           rows.get(2, "").split() == ["SOH", "97", "%"], rows)
-    _key(m, "down")
+    rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
+    check("Pace BMS: Stack Details 2 of 4 \"Cycles (average) --\" (0x355 bytes 4..7 zero)",
+          rows.get(8, "").split() == ["Cycles", "(average)", "--"], rows)
     rows = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
     check("Pace BMS: Stack Details 3 of 4 \"Master battery  pN\" (0x359 'p','N', no version in 0x35E)",
           rows.get(8, "").split() == ["Master", "battery", "pN"] and len(rows.get(8, "")) == 26, rows)
-    _key(m, "up")
+    _key(m, "up", 2)
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    check("Pace BMS: Module State without 0x372: modules 1, counts \"--\", \"No module counts from the\"",
+          rows.get(1, "").split() == ["Modules", "1"] and rows.get(2, "").split() == ["Online", "--"]
+          and rows.get(5, "").split() == ["Offline", "or", "both", "off", "--"]
+          and rows.get(6, "").strip() == "No module counts from the" and rows.get(7, "").strip() == "battery (frame 0x372).",
+          rows)
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 6)))
     check("Pace BMS: Per-Module Details still asks, then \"No answer\" with \"It looks like a Pace BMS\"",
           any("No answer" in v for v in rows.values()) and any("Pace BMS" in v for v in rows.values())

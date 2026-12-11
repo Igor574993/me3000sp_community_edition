@@ -3,7 +3,8 @@
 
 CAN frames follow the Pylontech LV CAN protocol as the firmware decodes it
 (firmware/src/app/bmscan.c BmsCan_RxPylon): 0x351 limits, 0x355 SOC/SOH, 0x356 V/I/T, 0x359 alarms +
-module count + "PN", 0x35C request flags, 0x35E "PYLON". RS485 answers CID2 0x42 / 0x92 in the
+module count + "PN", 0x35C request flags, 0x35E "PYLON"; with newer firmware also 0x372 module
+counts, 0x373.. cells, 0x379 capacity. RS485 answers CID2 0x42 / 0x92 in the
 layout Pylon_GetAnalog / Pylon_GetChargeMgmt read (15 cells, 5 temperatures).
 """
 import struct
@@ -62,6 +63,10 @@ class Battery:
         # and SOH, 0x35E "PYLON" + three blanks, 0x373 and 0x379 always, no 0x374..0x377; it
         # listens to nothing (no module replies). Overrides firmware / ext_needs_305_307.
         self.pace = False
+        # 0x372 with newer firmware (in the extended set): (online, blocking charge, blocking
+        # discharge, offline) as Pylontech V2.3 counts them (an offline module counts as blocking
+        # both; offline = seen - online); None = all modules online, nothing blocked; False = no 0x372
+        self.module_counts = None
 
     @property
     def capacity_ah(self):
@@ -169,6 +174,8 @@ class PylonCan:
                 self.can.send_frame(cid, where.encode('latin1')[:8].ljust(8, bytes(1)))
         if fw or b.pace:
             self.can.send_frame(0x379, struct.pack('<I', b.capacity_ah))
+        if fw and b.module_counts is not False:
+            self.can.send_frame(0x372, struct.pack('<HHHH', *(b.module_counts or (b.modules, 0, 0, 0))))
 
 
 # (status word, flags byte 3, error code) of k4 in the reply to 0x4000000, one per module with

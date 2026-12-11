@@ -41,7 +41,7 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 | 35A | `AA AA AA 02 00 00 00 00` | alarms and warnings in the Victron style, 2 bits each: `10` = OK, `01` = active, `00` = not supported | **no** | vendor: only in the type detection (below) |
 | 35C | `C0 00` | request flags: charge and discharge enabled (bits 7, 6), force charge | yes | vendor, CE page 3 |
 | 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00`: its firmware version 2.3 | yes | vendor: type detection; CE: "Master battery" on page 3 (the version) |
-| 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | not used |
+| 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | CE: Stack Details page 1 (row 7 when a module is off), [Module State](#module-state) |
 | 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Stack Details page 2, cell limits |
 | 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage (group 01, module 05) | **no** | CE: page 2, shown as "module 5" |
 | 375 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the highest cell voltage | **no** | CE: page 2 |
@@ -131,6 +131,25 @@ OK: save list to SD card
 
 Source: `gcc/port/ce_menu.c` (section "CAN Monitor", everything inside `#ifdef CE_CAN_MONITOR`)
 and one call in `BmsCan_OnRx` (`src/app/bmscan.c`).
+
+## Module State
+
+*Stack Details* page 1, OK (also on the home screen): the counts of `0x372`, for every battery
+that sends it (Pylontech's newer firmware, in the extended set after a zero `0x305` and `0x307`). No
+request is sent; OK there opens [Per-Module Details](#per-module-details).
+
+- **Rows:** modules (0x359 byte 4, the most modules ever seen), online, charging off, discharging
+  off, offline or both off. Pylontech (V2.3) counts an offline module as blocking both: the CE takes
+  the offline count out of the two "off" counts (at least 0). Its "offline" is modules seen minus
+  online, so a module that still talks but has both MOSFETs off is counted there too.
+- **Row 7 of page 1** says it while a module is off: "Modules off 1 of 7" (first), "Chg off 1,
+  dischg off 1", "Charging off 1 of 7" or "Discharging off 1 of 7"; otherwise "Modules 7, 474 Ah".
+- **A note** on Module State says what it most likely means: charging off = a full cell, or too cold
+  or hot; discharging off = a low cell, or too cold or hot; both = too cold or hot, or a fault. A
+  module that turns charging off near full is normal: it opens its charge MOSFET at a cell of
+  3.650 V and closes it again at 3.380 V or on a discharge.
+- **No counts** ("--", "No module counts from the battery") while `0x372` is missing, older than 10
+  seconds, or a count is larger than the stack: older Pylontech firmware, a Pace BMS (EcoWorthy).
 
 ## Per-Module Details
 

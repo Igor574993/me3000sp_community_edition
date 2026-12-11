@@ -155,6 +155,11 @@ The Live data tab shows the work mode and the current command to the DSP.
   not answer** (left out of the replies: the list is shorter, a Modbus read ends "not every
   module answered"). `Battery.module_caps`, `faults_all`, `answers_module_requests`,
   `silent_modules` in scripts; `PylonCan.module_requests` lists the requests the inverter sent.
+* **Newer Pylontech firmware** (Pylontech tab, on by default): V2.3's frames, the cycle count in
+  0x355, the version in 0x35E, 0x379 and the module counts **0x372** (Module State). Off: an
+  older battery, without them. **Module State** chooses the counts: all online, one module with
+  charging or discharging off, one of each, one offline (Pylontech counts an offline module as
+  blocking both). `Battery.firmware`, `module_counts` (None = all online, False = no 0x372).
   `Battery.pace = True`: a Pace BMS on its PYLON protocol, as an EcoWorthy 48V 314Ah sends it
   (0x359 ending "pN", 0x355 padded with zeros, no 0x374..0x377, no module replies).
 * **RS485** (UART2, 115200): answers CID2 0x42 (analog values, 15 cells / 5 temperatures) and 0x92

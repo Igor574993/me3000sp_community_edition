@@ -95,11 +95,12 @@ inverter does not act on the battery's request to be recharged.
 | Screen | What you see | Why |
 |---|---|---|
 | *Stack Details*, page 1 | **SOH --** | The battery always reports 100 % here, so the number tells nothing. |
-| *Stack Details*, page 1 | **Cycles (average) --** | The battery does not send its cycle count. |
+| *Stack Details*, page 2 | **Cycles (average) --** | The battery does not send its cycle count. |
 | *Stack Details*, page 2 | lowest / highest cell without a module number | The battery does not say which pack holds them. |
 | *Stack Details*, page 3 | **Master battery pN** | "pN" is how a Pace BMS identifies itself (a Pylontech sends "PN"). |
 | *Stack Details*, page 3 | **Errors** / **Warnings** never show over-voltage | The battery does not report it; it simply stops charging. |
-| *Per-Module Details* (also OK on the cells page) | **"No answer from the battery"**, then "It looks like a Pace BMS" | The battery does not send per-pack details. The rest of the menu works. |
+| *Module State* (OK on *Stack Details* page 1) | counts **--**, "No module counts from the battery" | The battery does not send them (frame 0x372). |
+| *Per-Module Details* (also OK on *Module State*) | **"No answer from the battery"**, then "It looks like a Pace BMS" | The battery does not send per-pack details. The rest of the menu works. |
 | Inverter's own *System Information* | **50, 74 or 100 Ah** per pack (the *PYLON-AH* choice), even for a 314 Ah pack | The inverter knows only Pylontech sizes, so choose 100. Charging and discharging follow the limits the battery sends. *Stack Details* shows the real capacity. |
 
 ## More

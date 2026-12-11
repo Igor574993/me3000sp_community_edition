@@ -26,12 +26,31 @@ When the battery does not answer, the screen now says that only some batteries s
 data (newer Pylontech firmware) and most others do not. Reported with an EcoWorthy 314 Ah: it
 speaks Pylontech CAN and shows the min / max cell voltages, but sends no per-module data.
 
-*Stack Details* page 1 shows "Cycles (average) --" instead of 0 for batteries that do not report a
+*Stack Details* page 2 shows "Cycles (average) --" instead of 0 for batteries that do not report a
 cycle count, as this EcoWorthy, and "SOH --" when an EcoWorthy reports 100 % (its BMS always sends
 100, so the number means nothing). Page 3's last row is now **Master battery**: the two ID letters the
 battery sends and its firmware version, "PN, V2.3" on a recent Pylontech, "pN" on an EcoWorthy (a
 Pace BMS, whose firmware has no code to answer module requests). With "pN" the "No answer" screen
 says so.
+
+## Stack Details: modules that turned charging or discharging off
+
+A Pylontech module turns charging off by itself when a cell is full (3.650 V) or too cold or hot,
+and discharging off when a cell is low or too cold or hot. Until now the inverter's screen did not
+show it. Newer Pylontech firmware counts such modules in its frame 0x372, and the Community Edition
+now shows them:
+
+- *Stack Details* page 1, row 7 says it while it happens: "Charging off 1 of 7", "Discharging off
+  1 of 7", "Modules off 1 of 7" (offline), instead of the module count and capacity.
+- **OK on page 1** (also on the home screen) opens the new **Module State** page: the counts and
+  what they most likely mean. OK there opens *Per-Module Details*, which names the module, as
+  before.
+- A module with charging off near full is normal: it turns charging on again once the cell has
+  dropped or the battery discharges.
+- *Cycles (average)* moved to page 2, whose OK no longer opens *Per-Module Details* (that goes
+  through Module State now).
+
+Older Pylontech firmware and EcoWorthy (Pace) batteries do not send 0x372: Module State shows "--".
 
 New page for owners: [EcoWorthy batteries](ecoworthy-batteries.md): the settings to use, why
 Soft charge matters more on them, and the 24-hour sleep of a single pack.

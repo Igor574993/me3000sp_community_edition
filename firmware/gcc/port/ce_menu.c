@@ -564,16 +564,19 @@ static void CE_PwdMenu_Open(void)
  *          US2000C sends "0101" in both (probably stack 01, module 01); a 7-module stack "0105"
  *   0x376 / 0x377  text as 0x374: the module that holds the lowest / highest cell temperature
  *   0x379  bytes 0..1 capacity in Ah (extension, not every battery)
+ *   0x372  module counts, 16 bits each: online (a MOSFET on), blocking charge (charge MOSFET off,
+ *          or offline), blocking discharge (the same), offline (seen - online: also a module with
+ *          both MOSFETs off); Pylontech's extended set, not every battery (Module State)
  * A value whose frame has not arrived is shown as "--".
  */
 enum { PF_351, PF_355, PF_356, PF_359, PF_35C, PF_35E, PF_35F, PF_373, PF_374, PF_375, PF_376, PF_377,
-       PF_379, PF_COUNT };
+       PF_379, PF_372, PF_COUNT };
 static const uint16_t k_pylIds[PF_COUNT] = {
-	0x351, 0x355, 0x356, 0x359, 0x35C, 0x35E, 0x35F, 0x373, 0x374, 0x375, 0x376, 0x377, 0x379
+	0x351, 0x355, 0x356, 0x359, 0x35C, 0x35E, 0x35F, 0x373, 0x374, 0x375, 0x376, 0x377, 0x379, 0x372
 };
 
 #define PYL_PAGES   4
-#define PYL_PAGE_CELLS 1                     /* OK on this page opens Per-Module Details */
+#define PYL_PAGE_CELLS 1                     /* the cells page (Cycles in its row 8) */
 #define PYL_STALE   1000                     /* OS ticks (10 s) without a frame: no data */
 #define PYL_COLS    26                       /* full characters per LCD line */
 
@@ -590,6 +593,7 @@ static volatile uint8_t s_pylLen[PF_COUNT];  /* its length (DLC, at least 1); 0 
 static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
 static volatile uint32_t s_pyl351Tick;       /* OSTime of the last 0x351 (current limits) */
 static volatile uint32_t s_pyl373Tick;       /* OSTime of the last 0x373 (cell voltages; CAN 0x305 Values) */
+static volatile uint32_t s_pyl372Tick;       /* OSTime of the last 0x372 (module counts, Module State) */
 static volatile uint8_t s_pylAny;
 
 #define U16(b, i) ((uint16_t)((b)[i] | ((b)[(i) + 1] << 8)))
@@ -631,6 +635,8 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 	s_pylAny = 1;
 	if (i == PF_351)
 		s_pyl351Tick = s_pylTick;
+	if (i == PF_372)
+		s_pyl372Tick = s_pylTick;
 	if (i == PF_373)
 	{
 		s_pyl373Tick = s_pylTick;
@@ -749,6 +755,32 @@ static char *CE_DecW(char *p, int32_t v, uint8_t dec, uint8_t width)
 /* The label / value pages (Pylontech Details 2..4): the label from column 0, the value with its
  * unit right-aligned at the end of the line. Blanks at the end of the value do not count. A
  * label that would touch the value is cut, so one blank always separates the two. */
+/* The module counts of 0x372 (Module State, row 7 of Stack Details page 1), with the offline
+ * modules taken out of the two blocking counts (Pylontech counts an offline module as blocking
+ * both; clamped at 0, a module with both MOSFETs off may be in all three). 0 while the frame is
+ * missing, older than PYL_STALE, or a count is larger than the stack (0x359 byte 4, the most
+ * modules ever seen, else 16): such counts are not shown. */
+static int CE_Pyl_Counts(uint16_t *on, uint16_t *chg, uint16_t *dis, uint16_t *off)
+{
+	uint8_t b[8], c[8];
+	uint16_t lim = 16, bc, bd;
+	uint32_t tick = s_pyl372Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
+
+	if (!CE_Pyl_Get(PF_372, b) || s_pylLen[PF_372] < 8 || OSTime - tick > PYL_STALE)
+		return 0;
+	if (CE_Pyl_Get(PF_359, c) && c[4])
+		lim = c[4];
+	*on = U16(b, 0);
+	bc = U16(b, 2);
+	bd = U16(b, 4);
+	*off = U16(b, 6);
+	if (*on > lim || bc > lim || bd > lim || *off > lim || *on + *off == 0)
+		return 0;                            /* not counts of this stack (0xFFFF, all zero) */
+	*chg = (uint16_t)(bc > *off ? bc - *off : 0);
+	*dis = (uint16_t)(bd > *off ? bd - *off : 0);
+	return 1;
+}
+
 static void CE_Row(uint8_t row, const char *label, const char *val, const char *unit)
 {
 	char line[PYL_COLS + 1];
@@ -934,17 +966,18 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 *   Power                547 W
 		 *   Temperature         25.0 C
 		 *   Modules          7, 474 Ah    (capacity: 0x379, else 0x35F; not every battery)
-		 *   Cycles (average)       882    (0x355 bytes 4..5, Pylontech V2.3) */
+		 *   Press OK for module state     (OK: Module State, from the menu and the home screen)
+		 * Row 7 tells instead while 0x372 counts a module off (CE_Pyl_Counts), the first that applies:
+		 *   Modules off         1 of 7    offline (or both MOSFETs off)
+		 *   Chg off 2, dischg off 1       both sides
+		 *   Charging off        1 of 7    / Discharging off     1 of 7
+		 * "of 7": 0x359 byte 4, the most modules ever seen (offline ones too). */
 		have = CE_Pyl_Get(PF_355, b);
 		CE_RowNum(1, "SOC", have, U16(b, 0), 0, "%");
 		/* CE_MODIFIED: a Pace BMS (EcoWorthy, 0x359 "pN") sends a constant SOH of 100 (notes/ecoworthy-fw):
 		 * "--" instead; any other value from it is shown */
 		CE_RowNum(2, "SOH", have && !(U16(b, 2) == 100 && CE_Pyl_Id(id) && id[0] == 'p' && id[1] == 'N'),
 			U16(b, 2), 0, "%");
-		/* a battery that fills 0x355 up to 8 bytes with zeros (an EcoWorthy / Pace BMS) has no
-		 * cycle count in it: Pylontech's cell count (bytes 6..7) is never 0 */
-		have = have && s_pylLen[PF_355] >= 8 && (b[6] | b[7]);
-		CE_RowNum(8, "Cycles (average)", have, U16(b, 4), 0, "");
 		have = CE_Pyl_Get(PF_356, b);
 		CE_RowNum(3, "Voltage", have, U16(b, 0), 2, "V");
 		CE_RowNum(4, "Current", have, S16(b, 2), 1, "A");
@@ -958,7 +991,37 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		else if (CE_Pyl_Get(PF_35F, b))
 			p = CE_Str(CE_Dec(CE_Str(p, ", "), U16(b, 4), 0), " Ah");
 		*p = 0;
-		CE_Row(7, "Modules", val, "");
+		{
+			uint16_t on = 0, chg = 0, dis = 0, off = 0;
+			const char *label = "Modules";       /* all fine, or no counts: as before */
+			uint16_t k = 0;
+
+			if (CE_Pyl_Counts(&on, &chg, &dis, &off))
+			{
+				if (off)
+					label = "Modules off", k = off;
+				else if (chg && dis)
+					label = 0;
+				else if (chg)
+					label = "Charging off", k = chg;
+				else if (dis)
+					label = "Discharging off", k = dis;
+			}
+			if (!label)
+				CE_Line(7, line, CE_Dec(CE_Str(CE_Dec(CE_Str(line, "Chg off "), chg, 0), ", dischg off "), dis, 0));
+			else
+			{
+				if (k)
+				{
+					p = CE_Dec(val, k, 0);
+					if (CE_Pyl_Get(PF_359, b) && b[4])
+						p = CE_Dec(CE_Str(p, " of "), b[4], 0);
+					*p = 0;
+				}
+				CE_Row(7, label, val, "");
+			}
+		}
+		CE_Line(8, line, CE_Str(line, "Press OK for module state"));
 		break;
 	case PYL_PAGE_CELLS:
 		/* The cells: the lowest and the highest voltage and temperature of the stack (0x373) and
@@ -970,7 +1033,8 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 *    low       24 C  module  1
 		 *    high      26 C  module  3
 		 *
-		 *   Press OK for module info */
+		 *   Cycles (average)       882    (0x355 bytes 4..5, Pylontech V2.3; row 8: the "No cell
+		 *                                  data" text below takes rows 1..7) */
 		have = CE_Pyl_Get(PF_373, b);
 		if (!have)
 		{
@@ -1008,7 +1072,10 @@ static void CE_Pyl_DrawPage(uint8_t page)
 			}
 			CE_Line(7, line, line);
 		}
-		CE_Line(8, line, CE_Str(line, "Press OK for module info"));
+		/* a battery that fills 0x355 up to 8 bytes with zeros (an EcoWorthy / Pace BMS) has no
+		 * cycle count in it: Pylontech's cell count (bytes 6..7) is never 0 */
+		have = CE_Pyl_Get(PF_355, b) && s_pylLen[PF_355] >= 8 && (b[6] | b[7]);
+		CE_RowNum(8, "Cycles (average)", have, U16(b, 4), 0, "");
 		break;
 	case 3:
 		/* How the battery is charged right now (Soft charge, chapter further down), in words for
@@ -1242,6 +1309,7 @@ static void CE_Pyl_Draw(void)
 #define HOME_PAGES_ORIG 3
 
 static void CE_Mod_Open(uint8_t from);
+static void CE_Ms_Open(uint8_t from);
 static void CE_Pyl_HomeOk(void);
 
 #ifdef CE_CAN_MONITOR
@@ -1266,8 +1334,8 @@ int CE_Home_DrawPage(void)
 		for (i = HOME_PAGES_ORIG; i <= want; i++)
 			g_menu[i] = g_menu[0];           /* keys as on the first page: Back opens the main
 												menu on its first line */
-		if (want >= HOME_PAGES_ORIG + PYL_PAGE_CELLS)
-			g_menu[HOME_PAGES_ORIG + PYL_PAGE_CELLS].ok = CE_Pyl_HomeOk;   /* "Press OK for module info" */
+		if (want >= HOME_PAGES_ORIG)
+			g_menu[HOME_PAGES_ORIG].ok = CE_Pyl_HomeOk;   /* "Press OK for module state" */
 		g_menuLast = want;
 		if (g_menuSel > want)                /* the pages are gone: back to the first one */
 		{
@@ -1299,11 +1367,11 @@ static void CE_Pyl_Back(void)
 	CE_PylMenu();
 }
 
-/* OK: on the cells page Per-Module Details (Back there returns to this page) */
+/* OK: on page 1, while it shows the battery's values, Module State (Back there returns to page 1) */
 static void CE_Pyl_Ok(void)
 {
-	if (g_menuSel == PYL_PAGE_CELLS)
-		CE_Mod_Open(1);
+	if (g_menuSel == 0 && s_pylShown == 1)
+		CE_Ms_Open(1);
 	else
 		CE_Pyl_Draw();
 }
@@ -1376,8 +1444,7 @@ static uint8_t s_modView;                            /* 0 list, 1 a module */
 static uint8_t s_modSel;                             /* selected module - 1 */
 static uint8_t s_modPage;                            /* page of a module, 0 / 1 */
 static uint8_t s_modShown;                           /* what is on the screen, to clear on change */
-static uint8_t s_modFrom;                            /* opened from: 0 the list Pylontech Batteries, 1 the cells page
-                                                      * of Stack Details, 2 the same page on the home screen */
+static uint8_t s_modFrom;                            /* opened from: 0 the list Pylontech Batteries, 1 Module State */
 static volatile uint8_t s_modEver[MOD_MAX];          /* as s_modHave, never cleared (Modbus registers) */
 static volatile uint32_t s_modPollTick;              /* OSTime of the last CE_Mod_Request: the CAN poll runs */
 static uint32_t s_mod4Tick;                          /* poll task: OSTime of the last 0x4000000, screen or Modbus */
@@ -2166,17 +2233,7 @@ static void CE_Mod_Back(void)
 	g_uiPeriodicFn = 0;                          /* from here on no request is sent */
 	s_modOpen = 0;
 	if (s_modFrom == 1)
-		CE_Pyl_Install(PYL_PAGE_CELLS);          /* back on the page it was opened from */
-	else if (s_modFrom == 2)
-	{
-		Screen_Home();
-		if (g_sysFlags.b0.inHome)
-		{
-			g_menuSel = HOME_PAGES_ORIG + PYL_PAGE_CELLS;   /* CE_Home_DrawPage adds the pages again */
-			LCD_Clear();
-			Home_Draw();
-		}
-	}
+		CE_Ms_Open(0);                           /* back to Module State, which keeps where it came from */
 	else
 	{
 		NAV_POP_SEL();
@@ -2210,10 +2267,94 @@ static void CE_Mod_Show(void)
 	CE_Mod_Open(0);
 }
 
-/* OK on the cells page of the home screen */
+/* OK on Stack Details page 1 of the home screen, while it shows the battery's values */
 static void CE_Pyl_HomeOk(void)
 {
-	CE_Mod_Open(2);
+	if (s_pylShown == 1)
+		CE_Ms_Open(2);
+}
+
+/* ---- Module State ----
+ * CE_MODIFIED (added): the module counts of frame 0x372 (CE_Pyl_Counts), a page of its
+ * own because they need no module requests: OK on Stack Details page 1 (menu or home screen).
+ *   Module State
+ *   Modules                  7    0x359 byte 4, the most modules ever seen
+ *   Online                   7
+ *   Charging off             1    blocking charge - offline
+ *   Discharging off          0    blocking discharge - offline
+ *   Offline or both off      0    Pylontech: seen - online
+ *   Charging off: a cell is       rows 6-7: what the counts most likely mean, the first that
+ *   full, or too cold or hot.     applies: no counts, offline, both sides, charging, discharging
+ *   OK: per-module details        Per-Module Details (0x4000000; Back returns here)
+ * Counts "--" while 0x372 is missing or older than 10 s (older Pylontech firmware, a Pace BMS). */
+static uint8_t s_msFrom;                     /* 1 Stack Details in the menu, 2 the home screen */
+
+static void CE_Ms_Draw(void)
+{
+	static const char *const k_note[6][2] = {
+		{ "", "" },
+		{ "No module counts from the", "battery (frame 0x372)." },
+		{ "Offline: a module is", "switched off or faulty." },
+		{ "Charging, discharging off:", "too cold or hot, or fault." },
+		{ "Charging off: a cell is", "full, or too cold or hot." },
+		{ "Discharging off: a cell is", "low, or too cold or hot." },
+	};
+	char line[PYL_COLS + 1];
+	uint8_t b[8], i, note;
+	uint16_t on = 0, chg = 0, dis = 0, off = 0;
+	uint32_t tick = s_pylTick;
+	int have = g_bms.type == BATTYPE_PYLON && CE_Pyl_Counts(&on, &chg, &dis, &off);
+	int haveN = g_bms.type == BATTYPE_PYLON && OSTime - tick <= PYL_STALE && CE_Pyl_Get(PF_359, b);
+
+	note = (uint8_t)(!have ? 1 : off ? 2 : chg && dis ? 3 : chg ? 4 : dis ? 5 : 0);
+	CE_Line(0, line, CE_Str(line, "Module State"));
+	CE_RowNum(1, "Modules", haveN, haveN ? b[4] : 0, 0, "");
+	CE_RowNum(2, "Online", have, on, 0, "");
+	CE_RowNum(3, "Charging off", have, chg, 0, "");
+	CE_RowNum(4, "Discharging off", have, dis, 0, "");
+	CE_RowNum(5, "Offline or both off", have, off, 0, "");
+	for (i = 0; i < 2; i++)
+		CE_Line((uint8_t)(6 + i), line, CE_Str(line, k_note[note][i]));
+	CE_Line(8, line, CE_Str(line, "OK: per-module details"));
+}
+
+static void CE_Ms_Ok(void)
+{
+	CE_Mod_Open(1);
+}
+
+static void CE_Ms_Back(void)
+{
+	g_sysFlags.b2.liveScreen = 0;
+	g_uiPeriodicFn = 0;
+	if (s_msFrom == 2)
+	{
+		Screen_Home();
+		if (g_sysFlags.b0.inHome)
+		{
+			g_menuSel = HOME_PAGES_ORIG;     /* page 1 of Stack Details; CE_Home_DrawPage adds the pages again */
+			LCD_Clear();
+			Home_Draw();
+		}
+	}
+	else
+		CE_Pyl_Install(0);                   /* Stack Details page 1; its Back pops the menu as before */
+}
+
+/* from: 1 Stack Details, 2 the home screen; 0 = back from Per-Module Details, keep the origin */
+static void CE_Ms_Open(uint8_t from)
+{
+	if (from)
+		s_msFrom = from;
+	g_sysFlags.b0.inHome = 0;                /* from the home screen: its own drawing stops */
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = CE_Ms_Back;
+	g_menu[0].ok = CE_Ms_Ok;
+	g_menu[0].down = g_menu[0].up = CE_Ms_Draw;
+	LCD_Clear();
+	CE_Ms_Draw();
+	g_uiPeriodicFn = CE_Ms_Draw;             /* live, as the other pages (Task08, every second) */
+	g_sysFlags.b2.liveScreen = 1;
 }
 
 /* ---- Pylontech Protections ----

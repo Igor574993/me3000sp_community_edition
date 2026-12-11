@@ -15,6 +15,13 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   (`CE_WfLink`, `CE_Wifi_Cut`).
 - **docs/ecoworthy-batteries.md**: EcoWorthy (Pace BMS) batteries for users: settings, Soft
   charge, balancing, the 24-hour sleep of a single pack, several packs, what the screens show.
+- **Module State** (roadmap 26): *Stack Details* page 1, OK (menu and home screen), shows the
+  counts of CAN 0x372 (online, charging off, discharging off, offline or both off; offline taken
+  out of Pylontech's blocking counts) with a note on what they mean; OK there opens *Per-Module
+  Details*. Row 7 of page 1 says "Charging off / Discharging off / Modules off  k of N" or "Chg off
+  x, dischg off y" while 0x372 counts one; row 8 is now "Press OK for module state". *Cycles
+  (average)* moved to page 2 row 8; OK on page 2 does nothing now. Emulator: `Battery.module_counts`
+  (0x372 with newer firmware). `CE_Pyl_Counts`, `CE_Ms_*`.
 
 ### Changed
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
