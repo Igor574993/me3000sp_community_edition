@@ -92,6 +92,8 @@ int CE_InEps(void);
 /* 1 = row 1 shows a text of the Community Edition (see CE_Home_DrawProt): called by Sofar's Home_DrawStatus, ... */
 int CE_Row1InUse(void);
 int CE_Home_StatusText(void);
+/* 1 = the home screen names a protection of the battery (CE_BatMsg_Step): the red LED, Task11 */
+int CE_BatMsg_Shown(void);
 /* Hook in Menu_BatOverVProt (the vendor's "Over(V)Protection" setting of the battery, a limit on the stack ... */
 void CE_Prot_DrawHint(void);
 /* Timing Mode, three windows (gcc/port/ce_menu.c): EnergyMode_2 -> 1 charge, 2 discharge (*power set), 0 none */

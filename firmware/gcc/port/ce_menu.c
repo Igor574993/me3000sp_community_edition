@@ -4323,9 +4323,10 @@ static void CE_EpsCut_Log(void)
  * CE_MODIFIED (added). Frame 0x359 (battery type PYLON) says in bytes 0..1 that a module protects
  * itself. Sofar's firmware puts most of it on its Event List and the red LED, over voltage nowhere, and
  * the home screen says nothing. Here it is named on row 1 of the home screen and on Module State, and
+ * the red LED is on with it (CE_BatMsg_Shown);
  * one line goes to the event log of the SD card when it comes and one when it has ended, whatever
  * the setting "SD Card Event Log" says. Display and logging only: nothing that goes to the DSPs, and
- * nothing of Sofar's (Event List, LED, register 0x23D), depends on it.
+ * nothing of Sofar's but the LED (Event List, register 0x23D), depends on it.
  * The warnings (bytes 2..3) are left out: they come and go with every charge.
  * - A message stays on the screens until its bit has been clear for BATMSG_SHOW_TICKS, and for the log
  *   until BATMSG_CLEAR_TICKS: a Pylontech ends its over voltage with the first ampere of discharge, and
@@ -4365,6 +4366,12 @@ static struct {
 static volatile uint8_t s_batMsgOn;          /* bit n: message n is on, for the log (read by firmware/tools/releasetest.py) */
 static uint8_t s_batMsgLogged;               /* bit n: its first line is on the card, the second is not */
 static uint8_t s_batMsgLost;                 /* bit n: it ended because the battery went silent */
+
+/* Hook in Task11: the red LED is on while a message is on the home screen */
+int CE_BatMsg_Shown(void)
+{
+	return s_batMsgShow != 0;
+}
 
 /* the index of the message for the screens, BATMSG_N = none */
 static uint8_t CE_BatMsg_First(void)

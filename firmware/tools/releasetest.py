@@ -69,7 +69,7 @@ test looks for, the test must see the fault there, else the test itself is worth
            answer
   batmsg   the battery's own protection messages (0x359): home screen, Module State, Stack Details page 3, the two
            lines on the SD card, flapping and the hourly limit, a silent battery, another battery type, Pace;
-           Sofar's Event List, LED and register 0x23D unchanged
+           the red LED with the text; Sofar's Event List and register 0x23D unchanged
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
@@ -2910,14 +2910,14 @@ def batmsg(image):
         run(m, 5)
         ok = resume_text(m) == "Battery: " + text
         if text == "over voltage":
-            check("over voltage: nothing new in Sofar's places (Event List, LED, register 0x23D)", head() == e0 and led() == led0 and reg() == 0,
+            check("over voltage: the red LED is on; nothing new in Sofar's Event List and register 0x23D", head() == e0 and led0 == 1 and led() == 3 and reg() == 0,
                   (e0, head(), led0, led(), reg()))
             m.battery.alarm = [0, 0, 0, 0]
             run(m, 6)
             check("... the message stays 6 s after the bit went", resume_text(m) == "Battery: over voltage", resume_text(m))
             run(m, 9)
-            check("... and is gone after 15 s, for the log it is still on", "Battery:" not in resume_text(m) and sv(m, "s_batMsgOn") == 2,
-                  (resume_text(m), sv(m, "s_batMsgOn")))
+            check("... and is gone after 15 s, for the log it is still on", "Battery:" not in resume_text(m) and sv(m, "s_batMsgOn") == 2 and led() == 1,
+                  (resume_text(m), sv(m, "s_batMsgOn"), led()))
         if text == "under voltage":
             check("under voltage: Sofar's event and LED as before", head() != e0 and led() != led0, (e0, head(), led()))
         check("home screen: Battery: %s" % text, ok, resume_text(m))

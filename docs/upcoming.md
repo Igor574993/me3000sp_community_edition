@@ -70,6 +70,11 @@ and for over voltage not even that. Now the second line of the home screen names
 - If there is an SD card in the inverter, two lines go to the event log of the day, also when *SD Card Event Log* is off:
   one when it comes, with cell voltages, temperatures, current and SOC, and one with the time it ended. At most ten
   messages an hour.
+- **The red light is on as long as the message is there**, now also for over voltage. Over voltage does not mean that the
+  inverter is broken: the battery has switched charging off because a cell is too full. If it comes often, switch on *Soft Charge*
+  and *Cell Volt protections* (*Community Extras → Pylontech Batteries*).
+- A red light without a "Battery" message: look at the *Event List* or at *Stack Details* page 3. A temperature warning, for
+  example, switches the light on, as with Sofar's firmware.
 - **It only shows and records.** Charging and discharging work as before.
 - The battery's warnings are not shown here, because they can come and go with every charge. They are on *Stack Details* page 3.
 

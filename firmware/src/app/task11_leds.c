@@ -4,6 +4,7 @@
 #include "LPC17xx.h"
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
 #include "me3k/system.h"
 #include "me3k/sys_flags.h"
 #include "me3k/inv_status.h"
@@ -87,7 +88,10 @@ void Task11_Indicators(void *pdata)
 		}
 		if (g_invStatus.fault1.w || g_invStatus.fault2 || g_invStatus.fault3 ||
 		    g_invStatus.fault4 || g_invStatus.fault5 || (g_invStatus.alerts.byte & 0x0E) ||
-		    (g_invStatus.armFaults.w & 0xFF5F) || g_bms.alarms.w || !g_sysFlags.b0.dspReady)
+		    (g_invStatus.armFaults.w & 0xFF5F) || g_bms.alarms.w || !g_sysFlags.b0.dspReady
+		    /* CE_MODIFIED: also while the home screen names a protection of the battery: over voltage is
+		     * not in g_bms.alarms for PYLON, and the light goes off together with the text */
+		    || CE_BatMsg_Shown())
 		{
 			g_ledMode2 = LED_ON;
 		}

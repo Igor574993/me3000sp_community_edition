@@ -17,7 +17,8 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   from 0x37A..0x37F when the battery sends them, "Battery 5: too hot"): home screen row 1
   ("Battery: over voltage"), *Module State* with the time, two lines in the SD card event log whatever its setting (begin with
   values, end with time and duration; 10 an hour). The text goes 10 s after the bit, the end line is written after 30 s; both also end when the battery is silent. Display
-  and logging only; Sofar's Event List, LED and register 0x23D are unchanged. Release test group `batmsg`.
+  and logging only; the red LED is on with the text (new for over voltage), Sofar's Event List and register 0x23D are
+  unchanged. Release test group `batmsg`.
 
 ### Fixed
 - *Stack Details* page 3: a module's internal fault (0x359 bit 1.3, "SYS") and a module that does not answer the master
