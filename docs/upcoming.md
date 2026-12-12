@@ -81,4 +81,4 @@ and for over voltage not even that. Now the second line of the home screen names
 Also corrected: *Stack Details* page 3 said "Errors none" when a module had an internal fault (now SYS) and
 "Warnings none" when a module did not answer the master battery (now COM).
 
-Tested in the emulator only so far.
+The messages were tested in the emulator. A test build with them ran on one older and one newer inverter.
