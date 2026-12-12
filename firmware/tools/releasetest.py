@@ -67,6 +67,9 @@ test looks for, the test must see the fault there, else the test itself is worth
            module's pages, the status page of a module with a fault; the 29-bit requests only while the screen
            is open, 0x5000000 for the serials, never two within 2 s; "No answer" from a battery that does not
            answer
+  batmsg   the battery's own protection messages (0x359): home screen, Module State, Stack Details page 3, the two
+           lines on the SD card, flapping and the hourly limit, a silent battery, another battery type, Pace;
+           Sofar's Event List, LED and register 0x23D unchanged
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
@@ -76,6 +79,7 @@ Prints PASS / FAIL per check; exit code 1 if one failed. Guardrails: every case 
 emulated time and the whole run one of wall-clock time (WALL seconds).
 """
 import os
+import re
 import shutil
 import struct
 import sys
@@ -2841,6 +2845,177 @@ def eps(image):
           (md.eps_byte, [x for x in raw.split(bytes([10])) if b"CE EPS" in x][:4]))
 
 
+# ----------------------------------------------------------------------------------- batmsg
+def batmsg(image):
+    """the battery's own protection messages"""
+    ee, _, _ = base_eeprom(image)
+    card = lambda: dict(sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True)
+
+    def log(m):
+        m.sd.f.flush()
+        v = FatVolume(m.sd.path)
+        raw = b"".join(v.read_file(e) for n, e in v.walk() if "EV_" in n.upper() and n.upper().endswith(".CSV"))
+        v.close()
+        return [x[9:].decode("ascii", "replace").strip() for x in raw.split(b"\n") if x[8:19] == b",CE battery"]
+
+    def row1(m, secs=4):
+        """every text drawn on row 1 of the screen in that time"""
+        A, cpu, seen = m.syms.addr, m.cpu, set()
+        draw = A("LCD_DrawText") & ~1
+        prev = cpu.hooks.get(draw)
+
+        def hook(c):
+            if c.r[1] & 0xFF == 1:
+                seen.add(bytes(m.mem.read8(c.r[2] + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace").strip())
+            return prev(c) if prev else False
+        cpu.hooks[draw] = hook
+        cpu.cache.pop(draw, None)
+        run(m, secs)
+        if prev:
+            cpu.hooks[draw] = prev
+        else:
+            del cpu.hooks[draw]
+        cpu.cache.pop(draw, None)
+        return seen
+
+    def clear(m):
+        m.battery.alarm = [0, 0, 0, 0]
+        run(m, 34)
+
+    m = machine(image, ee, **card())
+    run(m, 70)
+    led = lambda: m.mem.read8(m.syms.addr("g_ledMode2"))
+    head = lambda: m.mem.read8(m.syms.addr("g_eventRingHead"))
+    reg = lambda: struct.unpack(">H", ask(m, 3, 0x23D, 1)[3:5])[0]
+    led0 = led()
+    check("no protection: no message, no line on the card", sv(m, "s_batMsgOn") == 0 and log(m) == [], log(m))
+    m.battery.alarm = [0x80 | 0x18 | 0x06, 0x09, 0, 0]
+    run(m, 5)
+    check("all seven at once: the internal fault is named", resume_text(m) == "Battery: internal fault" and sv(m, "s_batMsgOn") == 0x7F,
+          (resume_text(m), sv(m, "s_batMsgOn")))
+    run(m, 8)
+    got = log(m)
+    check("... one line each on the card, with the values", len(got) == 7 and got[0].startswith("CE battery internal fault: cells ")
+          and all("V, " in x and "C, " in x and "A, SOC " in x for x in got) and "discharge over current" in got[5] and "charge over current" in got[6],
+          got)
+    clear(m)
+    run(m, 8)
+    got = log(m)
+    check("... and one each when they have ended", len(got) == 14 and all(" ended " in x and " after " in x for x in got[7:])
+          and sv(m, "s_batMsgOn") == 0 and "Battery:" not in resume_text(m), (got[7:], resume_text(m)))
+    for bits, text in (((2, 0), "over voltage"), ((4, 0), "under voltage"), ((8, 0), "too hot"), ((0x10, 0), "too cold"),
+                       ((0x80, 0), "over current"), ((0, 1), "over current"), ((0, 8), "internal fault")):
+        m.battery.alarm = [bits[0], bits[1], 0, 0]
+        e0 = head()
+        run(m, 5)
+        ok = resume_text(m) == "Battery: " + text
+        if text == "over voltage":
+            check("over voltage: nothing new in Sofar's places (Event List, LED, register 0x23D)", head() == e0 and led() == led0 and reg() == 0,
+                  (e0, head(), led0, led(), reg()))
+            m.battery.alarm = [0, 0, 0, 0]
+            run(m, 20)
+            check("... the message stays 20 s after the bit went", resume_text(m) == "Battery: over voltage", resume_text(m))
+        if text == "under voltage":
+            check("under voltage: Sofar's event and LED as before", head() != e0 and led() != led0, (e0, head(), led()))
+        check("home screen: Battery: %s" % text, ok, resume_text(m))
+        clear(m)
+    got = log(m)
+    check("the hourly limit: ten messages, every one with its end, then one line \"more not logged\"",
+          len([x for x in got if ": cells" in x]) == 10 and len([x for x in got if " ended " in x]) == 10
+          and len([x for x in got if "more not logged" in x]) == 1, got)
+    m.battery.alarm = [0, 0, 0xFF, 0xFF]
+    run(m, 5)
+    check("warnings alone: no message", sv(m, "s_batMsgOn") == 0 and "Battery: " not in resume_text(m), resume_text(m))
+    clear(m)
+    # the states of the inverter; row 1 is drawn by nobody else
+    md = m.dsp.model
+    m.battery.alarm = [2, 0, 0, 0]
+    run(m, 5)
+    want = {"Battery: over voltage"}
+    check("row 1 shows only the message on the grid", row1(m) == want, row1(m))
+    m.mem.write8(m.syms.addr("s_pauseOn"), 1)
+    run(m, 2)
+    check("... before PAUSED", row1(m) == want, row1(m))
+    m.mem.write8(m.syms.addr("s_pauseOn"), 0)
+    alive(m, "with a message on")
+
+    # EPS, with and without
+    m = machine(image, put(ee, 0x35, b"U"), **card())
+    md = m.dsp.model
+    md.load_w = 600
+    run(m, 70)
+    md.outage = True
+    run(m, 15)
+    m.battery.alarm = [4, 0, 0, 0]
+    run(m, 5)
+    check("in EPS: the message on row 1", md.run_state(m.battery) == 5 and row1(m) == {"Battery: under voltage"}, (md.run_state(m.battery), row1(m)))
+    # a battery that goes silent
+    run(m, 10)
+    m.battery.online = False
+    run(m, 16)
+    got = log(m)
+    check("the battery goes silent: the message ends, the card says so", sv(m, "s_batMsgOn") == 0 and len(got) == 2
+          and "no data from battery since" in got[1], got)
+
+    # flapping every 4 s, then the type changes
+    m = machine(image, ee, **card())
+    run(m, 70)
+    for i in range(10):
+        m.battery.alarm = [2 * (i % 2 == 0), 0, 0, 0]
+        run(m, 4)
+    check("flapping for 40 s: one line, the text stays", len(log(m)) == 1 and resume_text(m) == "Battery: over voltage", (log(m), resume_text(m)))
+    run(m, 35)
+    got = log(m)
+    check("... and one end, the time counted to the last one", len(got) == 2 and 30 <= int(got[1].split(" after ")[1].split("s")[0]) <= 40, got)
+    m.battery.alarm = [2, 0, 0, 0]
+    run(m, 5)
+    check("another message after it", len(log(m)) == 3, log(m))
+    step = m.syms.addr("CE_Soft_Step") & ~1                       # the emulated battery makes the type PYLON again: set it at the step
+    m.cpu.hooks[step] = lambda c: (m.mem.write16(m.syms.addr("g_bms"), 5), False)[1]
+    m.cpu.cache.pop(step, None)
+    run(m, 4)
+    check("another battery type: the message is gone at once, no line", sv(m, "s_batMsgOn") == 0 and len(log(m)) == 3, (sv(m, "s_batMsgOn"), log(m)))
+    del m.cpu.hooks[step]
+    m.cpu.cache.pop(step, None)
+
+    # in the first minute, and over a restart
+    m = machine(image, ee, **card())
+    m.battery.alarm = [8, 0, 0, 0]
+    run(m, 40)
+    check("on at the start: shown, not yet on the card", resume_text(m) == "Battery: too hot" and log(m) == [], (resume_text(m), log(m)))
+    run(m, 30)
+    check("... after the first minute: \"(at start)\"", len(log(m)) == 1 and log(m)[0].startswith("CE battery too hot (at start): "), log(m))
+
+    # no card: nothing hangs; the menus
+    m = machine(image, ee)
+    run(m, 65)
+    m.battery.alarm = [2, 8, 0, 8]
+    run(m, 5)
+    alive(m, "no card")
+    check("the home screen", resume_text(m) == "Battery: internal fault", resume_text(m))
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Pyl_Show", 4)
+    _key(m, "ok", 1)
+    rows = _rows(m, lambda: (_key(m, "down", 2), run(m, 2)))
+    check("Stack Details 3 of 4: Errors \"OV SYS\", Warnings \"COM\"", found and rows.get(6, "").split() == ["Errors", "OV", "SYS"]
+          and rows.get(7, "").split() == ["Warnings", "COM"], rows)
+    m.battery.alarm = [2, 0x80, 0, 0x80]
+    run(m, 3)
+    rows = _rows(m, lambda: run(m, 3))
+    check("... bit 7 of the second byte is nothing", rows.get(6, "").split() == ["Errors", "OV"] and rows.get(7, "").split() == ["Warnings", "none"], rows)
+    _key(m, "up", 2)
+    run(m, 30)
+    rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    check("Module State: the message and since when", rows.get(0) == "Module State" and rows.get(6) == "Battery: over voltage"
+          and re.fullmatch(r"since \d\d:\d\d \(\d+ min\)", rows.get(7, "")) is not None and rows.get(8) == "OK: per-module details", rows)
+    m.battery.alarm = [0, 0, 0, 0]
+    rows = _rows(m, lambda: run(m, 34))
+    check("... afterwards its own notes again", "Battery:" not in rows.get(6, "") and "since" not in rows.get(7, ""), rows)
+    m.battery.pace = True                                        # EcoWorthy: the same bits, "pN", 8 bytes
+    m.battery.alarm = [4, 0, 4, 0]
+    rows = _rows(m, lambda: run(m, 6))
+    check("a Pace BMS: under voltage is named too", rows.get(6) == "Battery: under voltage", rows)
+
+
 # ----------------------------------------------------------------------------------- meter
 class FakeMeter:
     """An energy meter on UART3 (slave 1): model register 0x000B != 0xA6 (the controller's type 0x5A,
@@ -4133,12 +4308,12 @@ def lockstep(image):
 
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
-          "can305": can305, "wifi": wifi, "pylontech": pylontech, "modules": modules,
+          "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "modules": modules,
           "runonce": runonce, "lockstep": lockstep}
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
-SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "softend", "can305", "timing",
+SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "batmsg", "softend", "can305", "timing",
         "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "boot")
 
 

@@ -678,6 +678,7 @@ static volatile uint8_t s_pylData[PF_COUNT][8];   /* written by the CAN interrup
 static volatile uint8_t s_pylLen[PF_COUNT];  /* its length (DLC, at least 1); 0 = not received since power-on */
 static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
 static volatile uint32_t s_pyl351Tick;       /* OSTime of the last 0x351 (current limits) */
+static volatile uint32_t s_pyl359Tick;       /* OSTime of the last 0x359 (protection bits, CE_BatMsg_Step) */
 static volatile uint32_t s_pyl373Tick;       /* OSTime of the last 0x373 (cell voltages; CAN 0x305 Values) */
 static volatile uint32_t s_pyl372Tick;       /* OSTime of the last 0x372 (module counts, Module State) */
 static volatile uint8_t s_pylAny;
@@ -686,6 +687,8 @@ static volatile uint8_t s_pylAny;
 #define S16(b, i) ((int16_t)U16(b, i))
 
 static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv);
+static int CE_BatMsg_Line(char *line);       /* the battery's own protection messages, further down */
+static void CE_BatMsg_Since(char *line);
 
 /* Soft charge (its chapter is further down): what the pages, the home screen and the registers use */
 #define SOFT_HOLD_MIN 120                    /* Soft charge: minutes at the lowest level, at most */
@@ -721,6 +724,8 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 	s_pylAny = 1;
 	if (i == PF_351)
 		s_pyl351Tick = s_pylTick;
+	if (i == PF_359)
+		s_pyl359Tick = s_pylTick;
 	if (i == PF_372)
 		s_pyl372Tick = s_pylTick;
 	if (i == PF_373)
@@ -914,8 +919,9 @@ static void CE_RowNum(uint8_t row, const char *label, int have, int32_t v, uint8
 	CE_Row(row, label, val, have ? unit : "");
 }
 
-/* the set bits of an error / warning word as short names */
-static void CE_RowFlags(uint8_t row, const char *label, int have, uint8_t lo, uint8_t hi)
+/* the set bits of an error / warning word as short names; bit3: the name of bit 3 of the second byte,
+ * SYS (a fault inside a module) in the errors, COM (a module does not answer the master) in the warnings */
+static void CE_RowFlags(uint8_t row, const char *label, int have, uint8_t lo, uint8_t hi, const char *bit3)
 {
 	char val[40];
 	char *p = val;
@@ -930,7 +936,7 @@ static void CE_RowFlags(uint8_t row, const char *label, int have, uint8_t lo, ui
 		if (lo & 0x10) p = CE_Str(p, "UT ");      /* under-temperature */
 		if (lo & 0x80) p = CE_Str(p, "DOC ");     /* discharge over-current */
 		if (hi & 0x01) p = CE_Str(p, "COC ");     /* charge over-current */
-		if (hi & 0x80) p = CE_Str(p, "SYS ");     /* system */
+		if (hi & 0x08) p = CE_Str(p, bit3);
 		if (p == val)
 			p = CE_Str(p, "none");
 	}
@@ -1263,8 +1269,8 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		*p = 0;
 		CE_Row(5, "Requests", val, "");
 		have = CE_Pyl_Get(PF_359, b);
-		CE_RowFlags(6, "Errors", have, b[0], b[1]);
-		CE_RowFlags(7, "Warnings", have, b[2], b[3]);
+		CE_RowFlags(6, "Errors", have, b[0], b[1], "SYS");
+		CE_RowFlags(7, "Warnings", have, b[2], b[3], "COM");
 		/* The master's ID (0x359 bytes 5..6: "PN" Pylontech, "pN" a Pace BMS as in an EcoWorthy, "MR")
 		 * and firmware (0x35E bytes 5..6 binary, 02 03; the blanks of older firmware are no version):
 		 *   Master battery   PN, V2.3   /   Master battery   pN   /   Master battery   -- */
@@ -2383,6 +2389,9 @@ static void CE_Pyl_HomeOk(void)
  *   Charging off: a cell is       rows 6-7: what the counts most likely mean, the first that
  *   full, or too cold or hot.     applies: no counts, offline, both sides, charging, discharging
  *   OK: per-module details        Per-Module Details (0x4000000; Back returns here)
+ * While the battery reports a protection (CE_BatMsg_Step), rows 6-7 name that instead:
+ *   Battery: over voltage
+ *   since 14:05 (16 min)
  * Counts "--" while 0x372 is missing or older than 10 s (older Pylontech firmware, a Pace BMS). */
 static uint8_t s_msFrom;                     /* 1 Stack Details in the menu, 2 the home screen */
 
@@ -2396,7 +2405,7 @@ static void CE_Ms_Draw(void)
 		{ "Charging off: a cell is", "full, or too cold or hot." },
 		{ "Discharging off: a cell is", "low, or too cold or hot." },
 	};
-	char line[PYL_COLS + 1];
+	char line[PYL_COLS + 1], text[28];
 	uint8_t b[8], i, note;
 	uint16_t on = 0, chg = 0, dis = 0, off = 0;
 	uint32_t tick = s_pylTick;
@@ -2410,8 +2419,15 @@ static void CE_Ms_Draw(void)
 	CE_RowNum(3, "Charging off", have, chg, 0, "");
 	CE_RowNum(4, "Discharging off", have, dis, 0, "");
 	CE_RowNum(5, "Offline or both off", have, off, 0, "");
-	for (i = 0; i < 2; i++)
-		CE_Line((uint8_t)(6 + i), line, CE_Str(line, k_note[note][i]));
+	if (CE_BatMsg_Line(text))
+	{
+		CE_Line(6, line, CE_Str(line, text));
+		CE_BatMsg_Since(text);
+		CE_Line(7, line, CE_Str(line, text));
+	}
+	else
+		for (i = 0; i < 2; i++)
+			CE_Line((uint8_t)(6 + i), line, CE_Str(line, k_note[note][i]));
 	CE_Line(8, line, CE_Str(line, "OK: per-module details"));
 }
 
@@ -3905,12 +3921,14 @@ static void CE_Energy_Log(void)
 #endif
 
 static void CE_EpsCut_Log(void);
+static void CE_BatMsg_Step(void);
 
 /* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
 void CE_Soft_Step(void)
 {
 	CE_Soft_Run();
 	CE_EpsCut_Log();
+	CE_BatMsg_Step();
 #ifdef CE_SOFT_LOG
 	CE_Soft_Log();
 	CE_Energy_Log();
@@ -4290,6 +4308,204 @@ static void CE_EpsCut_Log(void)
 	s_ceForceLog = 0;
 }
 
+/* ---- the battery's own protection messages ----
+ *
+ * CE_MODIFIED (added). Frame 0x359 (battery type PYLON) says in bytes 0..1 that a module protects
+ * itself. Sofar's firmware puts most of it on its Event List and the red LED, over voltage nowhere, and
+ * the home screen says nothing. Here it is named on row 1 of the home screen and on Module State, and
+ * one line goes to the event log of the SD card when it comes and one when it has ended, whatever
+ * the setting "SD Card Event Log" says. Display and logging only: nothing that goes to the DSPs, and
+ * nothing of Sofar's (Event List, LED, register 0x23D), depends on it.
+ * The warnings (bytes 2..3) are left out: they come and go with every charge.
+ * - A message stays until its bit has been clear for BATMSG_CLEAR_TICKS: a Pylontech ends its over
+ *   voltage with the first ampere of discharge, and the text and the log would flap.
+ * - No 0x359 for PYL_STALE: the messages end ("no data from battery").
+ * - Another battery type (type 5 has other bits in 0x359): all forgotten, no line.
+ * - At most BATMSG_PER_HOUR messages an hour go to the card, then one line that says so.
+ * All of it is written by the calendar task only; the display reads. */
+#define BATMSG_N           7
+#define BATMSG_CLEAR_TICKS (30UL * OS_TICKS_PER_SEC)
+#define BATMSG_PER_HOUR    10
+
+/* in the order of importance: the first that is on is the one on the screens */
+static const struct { uint16_t bit; const char *text, *log; } k_batMsg[BATMSG_N] = {
+	{ 0x0800, "internal fault", "internal fault" },
+	{ 0x0002, "over voltage", "over voltage" },
+	{ 0x0004, "under voltage", "under voltage" },
+	{ 0x0008, "too hot", "too hot" },
+	{ 0x0010, "too cold", "too cold" },
+	{ 0x0080, "over current", "discharge over current" },
+	{ 0x0100, "over current", "charge over current" },
+};
+
+static struct {
+	uint32_t since, last;                    /* OSTime when the bit came / was last seen set */
+	uint8_t hour, min;                       /* the clock when it came, BCD */
+	uint8_t end[3];                          /* the clock when it was last seen set: h, m, s, BCD */
+} s_batMsg[BATMSG_N];
+static volatile uint8_t s_batMsgOn;          /* bit n: message n is on (read by firmware/tools/releasetest.py) */
+static uint8_t s_batMsgLogged;               /* bit n: its first line is on the card, the second is not */
+static uint8_t s_batMsgLost;                 /* bit n: it ended because the battery went silent */
+
+/* the index of the message for the screens, BATMSG_N = none */
+static uint8_t CE_BatMsg_First(void)
+{
+	uint8_t on = s_batMsgOn, i;              /* one read */
+
+	for (i = 0; i < BATMSG_N && !(on >> i & 1); i++)
+		;
+	return i;
+}
+
+/* "Battery: over voltage"; 0 = no message. line: 28 bytes */
+static int CE_BatMsg_Line(char *line)
+{
+	uint8_t i = CE_BatMsg_First();
+
+	if (i == BATMSG_N)
+		return 0;
+	*CE_Str(CE_Str(line, "Battery: "), k_batMsg[i].text) = 0;
+	return 1;
+}
+
+static char *CE_Bcd2(char *p, uint8_t v)
+{
+	*p++ = (char)('0' + (v >> 4));
+	*p++ = (char)('0' + (v & 15));
+	return p;
+}
+
+/* "since 14:05 (16 min)", from 100 minutes on "(2 h)"; empty when it has just ended */
+static void CE_BatMsg_Since(char *line)
+{
+	uint8_t i = CE_BatMsg_First();
+	uint32_t mins;
+	char *p = line;
+
+	if (i < BATMSG_N)
+	{
+		mins = (OSTime - s_batMsg[i].since) / (60UL * OS_TICKS_PER_SEC);
+		p = CE_Bcd2(CE_Str(p, "since "), s_batMsg[i].hour);
+		p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].min), " (");
+		p = CE_Str(CE_Dec(p, (int32_t)(mins < 100 ? mins : mins / 60), 0), mins < 100 ? " min)" : " h)");
+	}
+	*p = 0;
+}
+
+/* one line to the card, if there is one to write */
+static void CE_BatMsg_Log(void)
+{
+	static char line[128];                   /* static: not on the stack of the calendar task */
+	static uint32_t hourTick;                /* the start of the hour that is counted */
+	static uint8_t count, full;              /* messages in it; the line "more not logged" is written */
+	uint8_t b[8], i, on = s_batMsgOn;
+	uint8_t todo = on ^ s_batMsgLogged;
+	uint32_t now = OSTime;
+	char *p;
+
+	if (!todo || now < 60UL * OS_TICKS_PER_SEC || CE_EvLog_NoCard())   /* not in the first minute, see CE_Soft_Log */
+		return;
+	if (now - hourTick >= 3600UL * OS_TICKS_PER_SEC)
+	{
+		hourTick = now;
+		count = full = 0;
+	}
+	if (count >= BATMSG_PER_HOUR && !(todo & s_batMsgLogged))   /* only new ones are left */
+	{
+		if (full)
+			return;
+		full = 1;
+		p = CE_Str(line, "CE battery messages: more not logged for now");
+	}
+	else
+	{
+		/* an end first: it is always written, its beginning was counted */
+		if (todo & s_batMsgLogged)
+			todo &= s_batMsgLogged;
+		for (i = 0; !(todo >> i & 1); i++)
+			;
+		p = CE_Str(CE_Str(line, "CE battery "), k_batMsg[i].log);
+		if (on >> i & 1)
+		{
+			if (s_batMsg[i].since < 60UL * OS_TICKS_PER_SEC)
+				p = CE_Str(p, " (at start)");
+			p = CE_Str(p, ":");
+			if (CE_Pyl_Get(PF_373, b))
+			{
+				p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
+				p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V, ");
+				p = CE_Dec(p, (int32_t)U16(b, 4) - 273, 0);
+				p = CE_Str(CE_Dec(CE_Str(p, " "), (int32_t)U16(b, 6) - 273, 0), "C,");
+			}
+			if (CE_Pyl_Get(PF_356, b))
+				p = CE_Str(CE_Dec(CE_Str(p, " "), S16(b, 2), 1), "A,");
+			p = CE_Dec(CE_Str(p, " SOC "), CE_Pyl_Get(PF_355, b) ? U16(b, 0) : 0, 0);
+			s_batMsgLogged |= (uint8_t)(1 << i);
+			count++;
+		}
+		else
+		{
+			/* the line is written 30 s after the end: it names the time */
+			p = CE_Str(p, s_batMsgLost >> i & 1 ? ": no data from battery since " : " ended ");
+			p = CE_Bcd2(p, s_batMsg[i].end[0]);
+			p = CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].end[1]);
+			p = CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].end[2]);
+			p = CE_Dec(CE_Str(p, " after "), (int32_t)((s_batMsg[i].last - s_batMsg[i].since) / OS_TICKS_PER_SEC), 0);
+			p = CE_Str(p, "s");
+			s_batMsgLogged &= (uint8_t)~(1 << i);
+		}
+	}
+	s_ceForceLog = 1;
+	EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
+	s_ceForceLog = 0;
+}
+
+/* Task09, about once a second */
+static void CE_BatMsg_Step(void)
+{
+	uint8_t b[8], i, m, on = s_batMsgOn;
+	uint32_t tick = s_pyl359Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
+	uint32_t now = OSTime;
+	uint16_t bits = 0;
+	int fresh;
+
+	if (g_bms.type != BATTYPE_PYLON)
+	{
+		s_batMsgOn = s_batMsgLogged = 0;
+		return;
+	}
+	fresh = CE_Pyl_Get(PF_359, b) && now - tick <= PYL_STALE;
+	if (fresh)
+		bits = U16(b, 0);
+	for (i = 0; i < BATMSG_N; i++)
+	{
+		m = (uint8_t)(1 << i);
+		if (bits & k_batMsg[i].bit)
+		{
+			if (!(on & m))
+			{
+				s_batMsg[i].since = now;
+				s_batMsg[i].hour = g_clockBcd.hour;
+				s_batMsg[i].min = g_clockBcd.min;
+				s_batMsgLost &= (uint8_t)~m;
+				on |= m;
+			}
+			s_batMsg[i].last = now;
+			s_batMsg[i].end[0] = g_clockBcd.hour;
+			s_batMsg[i].end[1] = g_clockBcd.min;
+			s_batMsg[i].end[2] = g_clockBcd.sec;
+		}
+		else if ((on & m) && (!fresh || now - s_batMsg[i].last >= BATMSG_CLEAR_TICKS))
+		{
+			if (!fresh)
+				s_batMsgLost |= m;
+			on &= (uint8_t)~m;
+		}
+	}
+	s_batMsgOn = on;                         /* after the times: the display reads them by it */
+	CE_BatMsg_Log();
+}
+
 static void CE_LineCentered(uint8_t row, const char *s)
 {
 	char line[PYL_COLS + 1];
@@ -4522,6 +4738,12 @@ static void CE_Home_DrawProt(void)
 		shown = 1;
 		return;
 	}
+	if (CE_BatMsg_Line(line))                /* the battery protects itself: more exact than any text below */
+	{
+		CE_LineCentered(1, line);
+		shown = 1;
+		return;
+	}
 	if (s_pauseOn)                           /* Pause Battery Current comes first */
 	{
 		CE_LineCentered(1, "PAUSED (Comm.Extras)");   /* 20 characters: the row is shared with the icons */
@@ -4586,7 +4808,8 @@ static void CE_Home_DrawProt(void)
  *       to what the inverter does now; otherwise Sofar's own text, or with a reason (CE_Reason_Find)
  *       Sofar's state drawn here;
  *   row 1 (CE_Home_DrawProt, called from CE_Home_DrawCell): in this order "Run firmware update
- *       again" (no link to the DSPs), "PAUSED (Comm.Extras)", the "Resume: >3.255V, 12m" of that
+ *       again" (no link to the DSPs), "Low cell: EPS stops" / "Low cell: no EPS", "Battery: over
+ *       voltage" (a protection of the battery itself), "PAUSED (Comm.Extras)", the "Resume: >3.255V, 12m" of that
  *       block or "Recharge at SOC 95%" of a rest, "Soft charge: 5 A" while Soft charge holds the
  *       charge current down, a reason, "Run Once: 0:41 left" while a Run Once run is on; Sofar's
  *       status line leaves the row alone meanwhile (CE_Row1InUse);
@@ -4670,7 +4893,7 @@ int CE_Row1InUse(void)
 {
 	char now;
 
-	if (s_pauseOn || s_reason)
+	if (s_pauseOn || s_reason || s_batMsgOn || s_epsCut || s_epsCutHold)
 		return 1;
 	now = CE_BlockNow(0);
 	return now == 'L' || now == 'H' || now == 'R' || CE_Soft_HomeHint(0) || CE_RunOnce_HomeText(0);
