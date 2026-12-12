@@ -656,9 +656,10 @@ static void CE_PwdMenu_Open(void)
  * A value whose frame has not arrived is shown as "--".
  */
 enum { PF_351, PF_355, PF_356, PF_359, PF_35C, PF_35E, PF_35F, PF_373, PF_374, PF_375, PF_376, PF_377,
-       PF_379, PF_372, PF_COUNT };
+       PF_379, PF_372, PF_37A, PF_37B, PF_37C, PF_37D, PF_37E, PF_37F, PF_COUNT };
 static const uint16_t k_pylIds[PF_COUNT] = {
-	0x351, 0x355, 0x356, 0x359, 0x35C, 0x35E, 0x35F, 0x373, 0x374, 0x375, 0x376, 0x377, 0x379, 0x372
+	0x351, 0x355, 0x356, 0x359, 0x35C, 0x35E, 0x35F, 0x373, 0x374, 0x375, 0x376, 0x377, 0x379, 0x372,
+	0x37A, 0x37B, 0x37C, 0x37D, 0x37E, 0x37F /* modules with an alarm, see CE_BatMsg_Module */
 };
 
 #define PYL_PAGES   4
@@ -680,6 +681,7 @@ static volatile uint32_t s_pylTick;          /* OSTime of the last frame */
 static volatile uint32_t s_pyl351Tick;       /* OSTime of the last 0x351 (current limits) */
 static volatile uint32_t s_pyl359Tick;       /* OSTime of the last 0x359 (protection bits, CE_BatMsg_Step) */
 static volatile uint32_t s_pyl373Tick;       /* OSTime of the last 0x373 (cell voltages; CAN 0x305 Values) */
+static volatile uint32_t s_pyl37FTick;       /* OSTime of the last 0x37F (the end of the modules with an alarm) */
 static volatile uint32_t s_pyl372Tick;       /* OSTime of the last 0x372 (module counts, Module State) */
 static volatile uint8_t s_pylAny;
 
@@ -729,6 +731,8 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 		s_pyl359Tick = s_pylTick;
 	if (i == PF_372)
 		s_pyl372Tick = s_pylTick;
+	if (i == PF_37F)
+		s_pyl37FTick = s_pylTick;
 	if (i == PF_373)
 	{
 		s_pyl373Tick = s_pylTick;
@@ -4326,6 +4330,7 @@ static void CE_EpsCut_Log(void)
  * - A message stays on the screens until its bit has been clear for BATMSG_SHOW_TICKS, and for the log
  *   until BATMSG_CLEAR_TICKS: a Pylontech ends its over voltage with the first ampere of discharge, and
  *   the text would blink and the log fill up.
+ * - "Battery 5: over voltage": the module, when the battery names it (CE_BatMsg_Module).
  * - No 0x359 for PYL_STALE: the messages end ("no data from battery").
  * - Another battery type (type 5 has other bits in 0x359): all forgotten, no line.
  * - At most BATMSG_PER_HOUR messages an hour go to the card, then one line that says so.
@@ -4336,19 +4341,24 @@ static void CE_EpsCut_Log(void)
 #define BATMSG_PER_HOUR    10
 
 /* in the order of importance: the first that is on is the one on the screens */
-static const struct { uint16_t bit; const char *text, *log; } k_batMsg[BATMSG_N] = {
-	{ 0x0800, "internal fault", "internal fault" },
-	{ 0x0002, "over voltage", "over voltage" },
-	{ 0x0004, "under voltage", "under voltage" },
-	{ 0x0008, "too hot", "too hot" },
-	{ 0x0010, "too cold", "too cold" },
-	{ 0x0080, "over current", "discharge over current" },
-	{ 0x0100, "over current", "charge over current" },
+static const struct {
+	uint16_t bit;                            /* in 0x359 bytes 0..1 */
+	uint8_t pos[2];                          /* its 2-bit fields in a module's word, 0x37A / 37C / 37E */
+	const char *text, *log;
+} k_batMsg[BATMSG_N] = {
+	{ 0x0800, { 18, 22 }, "internal fault", "internal fault" },
+	{ 0x0002, { 2, 2 }, "over voltage", "over voltage" },
+	{ 0x0004, { 4, 4 }, "under voltage", "under voltage" },
+	{ 0x0008, { 6, 6 }, "too hot", "too hot" },
+	{ 0x0010, { 8, 8 }, "too cold", "too cold" },
+	{ 0x0080, { 14, 20 }, "over current", "discharge over current" },
+	{ 0x0100, { 16, 16 }, "over current", "charge over current" },
 };
 
 static struct {
 	uint32_t since, last;                    /* OSTime when the bit came / was last seen set */
 	uint8_t hour, min;                       /* the clock when it came, BCD */
+	uint8_t mod;                             /* the module, counted from 1 (the master); 0 = not known */
 	uint8_t end[3];                          /* the clock when it was last seen set: h, m, s, BCD */
 } s_batMsg[BATMSG_N];
 static volatile uint8_t s_batMsgOn;          /* bit n: message n is on, for the log (read by firmware/tools/releasetest.py) */
@@ -4365,14 +4375,55 @@ static uint8_t CE_BatMsg_First(void)
 	return i;
 }
 
-/* "Battery: over voltage"; returns its number (index + 1), 0 = no message. line: 28 bytes */
+/* The module that has message i, 0 = the battery does not say. Pylontech's extended set names up to three
+ * modules with an alarm or a protection (read from the US5000's V2.3, docs/batteries/pylontech-can-protocol.md):
+ * 0x37A, 0x37C, 0x37E the state, 2-bit fields, 1 = active; 0x37B, 0x37D, 0x37F where, text "GGMM" in hex
+ * (CE_Pyl_Where). The first one with this message; only of a single stack (group 01). Not from a
+ * Pace BMS or older Pylontech firmware. */
+static uint8_t CE_BatMsg_Module(uint8_t i)
+{
+	uint8_t b[8], k, n, m, c;
+	uint32_t w, tick = s_pyl37FTick;
+
+	if (!s_pylLen[PF_37F] || OSTime - tick > PYL_STALE)
+		return 0;
+	for (k = PF_37A; k < PF_37F; k += 2)
+	{
+		if (!CE_Pyl_Get(k, b))
+			continue;
+		w = U16(b, 0) | (uint32_t)U16(b, 2) << 16;
+		if ((w >> k_batMsg[i].pos[0] & 3) != 1 && (w >> k_batMsg[i].pos[1] & 3) != 1)
+			continue;
+		if (!CE_Pyl_Get((uint8_t)(k + 1), b) || b[0] != '0' || b[1] != '1')
+			continue;
+		for (n = 2, m = 0; n < 4; n++)
+		{
+			c = b[n];
+			c = c >= '0' && c <= '9' ? (uint8_t)(c - '0') : c >= 'A' && c <= 'F' ? (uint8_t)(c - 'A' + 10) : 0xFF;
+			if (c == 0xFF)
+				break;
+			m = (uint8_t)(m * 16 + c);
+		}
+		if (n == 4 && m >= 1 && m <= 99)
+			return m;
+	}
+	return 0;
+}
+
+/* "Battery: over voltage", "Battery 5: over voltage"; returns its number (index + 1), 0 = no message. line: 28 bytes */
 static int CE_BatMsg_Line(char *line)
 {
-	uint8_t i = CE_BatMsg_First();
+	uint8_t i = CE_BatMsg_First(), mod;
+	char *p;
 
 	if (i == BATMSG_N)
 		return 0;
-	*CE_Str(CE_Str(line, "Battery: "), k_batMsg[i].text) = 0;
+	p = CE_Str(line, "Battery");
+	mod = s_batMsg[i].mod;                   /* one read */
+	if (mod)
+		p = CE_Dec(CE_Str(p, " "), mod, 0);
+	/* with two digits "internal fault" would touch the pylon of the home screen */
+	*CE_Str(CE_Str(p, ": "), i == 0 && mod > 9 ? "module fault" : k_batMsg[i].text) = 0;
 	return i + 1;
 }
 
@@ -4408,6 +4459,12 @@ static void CE_BatMsg_Log(void)
 	char *p;
 
 	now = OSTime;
+	/* a battery that names the module does so a moment after 0x359: wait for it, 3 s at most */
+	tick = s_pyl37FTick;
+	if (s_pylLen[PF_37F] && now - tick <= PYL_STALE)
+		for (i = 0; i < BATMSG_N; i++)
+			if ((todo & on) >> i & 1 && !s_batMsg[i].mod && now - s_batMsg[i].since < 3UL * OS_TICKS_PER_SEC)
+				todo &= (uint8_t)~(1 << i);
 	if (!todo || now < 60UL * OS_TICKS_PER_SEC || CE_EvLog_NoCard())   /* not in the first minute, see CE_Soft_Log */
 		return;
 	if (now - hourTick >= 3600UL * OS_TICKS_PER_SEC)
@@ -4429,7 +4486,10 @@ static void CE_BatMsg_Log(void)
 			todo &= s_batMsgLogged;
 		for (i = 0; !(todo >> i & 1); i++)
 			;
-		p = CE_Str(CE_Str(line, "CE battery "), k_batMsg[i].log);
+		p = CE_Str(line, "CE battery ");
+		if (s_batMsg[i].mod)
+			p = CE_Str(CE_Dec(p, s_batMsg[i].mod, 0), " ");
+		p = CE_Str(p, k_batMsg[i].log);
 		if (on >> i & 1)
 		{
 			if (s_batMsg[i].since < 20UL * OS_TICKS_PER_SEC)   /* may have been on before the restart */
@@ -4475,7 +4535,7 @@ static void CE_BatMsg_Log(void)
 /* Task09, about once a second; wrote: CE_EpsCut_Log has written a line in this round */
 static void CE_BatMsg_Step(int wrote)
 {
-	uint8_t b[8], i, m, on = s_batMsgOn, show = 0;
+	uint8_t b[8], i, m, mod, on = s_batMsgOn, show = 0;
 	uint32_t tick = s_pyl359Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 	uint32_t now = OSTime;
 	uint16_t bits = 0;
@@ -4501,6 +4561,7 @@ static void CE_BatMsg_Step(int wrote)
 					s_batMsg[i].since = now;
 					s_batMsg[i].hour = g_clockBcd.hour;
 					s_batMsg[i].min = g_clockBcd.min;
+					s_batMsg[i].mod = 0;
 				}
 				s_batMsg[i].last = now;
 				s_batMsgLost &= (uint8_t)~m;
@@ -4512,6 +4573,9 @@ static void CE_BatMsg_Step(int wrote)
 				s_batMsg[i].end[0] = g_clockBcd.hour;
 				s_batMsg[i].end[1] = g_clockBcd.min;
 				s_batMsg[i].end[2] = g_clockBcd.sec;
+				mod = CE_BatMsg_Module(i);
+				if (mod)
+					s_batMsg[i].mod = mod;
 			}
 		}
 		else if ((on & m) && (!fresh || now - s_batMsg[i].last >= BATMSG_CLEAR_TICKS))

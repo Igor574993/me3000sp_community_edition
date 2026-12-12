@@ -48,8 +48,8 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 | 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | CE: page 2 |
 | 377 | `30 31 30 33 00 00 00 00` | text "0103": where the highest cell temperature is | **no** | CE: page 2 |
 | 379 | `DA 01 00 00` (4 bytes) | installed capacity 474 Ah (US2000B alone: `32 00` = 50 Ah) | **no** | CE: page 1 |
-| 37A, 37C, 37E | `AA AA AA 02 00 00 00 00` | the pattern of 0x35A again; meaning unknown | **no** | not used |
-| 37B, 37D, 37F | 8 zero bytes | unknown (US5000 only) | **no** | not used |
+| 37A, 37C, 37E | `AA AA AA 02 00 00 00 00` | up to three modules with an alarm or a protection: the state of each, as 0x35A | **no** | module number in the battery messages (after CE 1.8) |
+| 37B, 37D, 37F | 8 zero bytes | where that module is, text as 0x374; zeros = none (US5000 only) | **no** | the same |
 
 The meaning of 0x372 and 0x374..0x379 follows the Victron CAN-bus BMS protocol as described in
 public sources; Pylontech's CAN document V1.3 lists only 0x351..0x35E. Version 2.0 (2021) and the

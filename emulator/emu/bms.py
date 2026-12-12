@@ -261,6 +261,15 @@ _STATUS_359 = {8: (0, 1), 9: (0, 2), 10: (0, 3), 11: (0, 4), 13: (0, 7), 12: (1,
                3: (2, 3), 2: (2, 4), 5: (2, 7), 4: (3, 0)}
 
 
+def _word_35a(st):
+    """a module's state in the layout of 0x35A, bytes 0-3: 2-bit fields, 2 = OK, 1 = active"""
+    w = 0x02AAAAAA
+    for bit, pos in ((8, 2), (9, 4), (10, 6), (11, 8), (13, 14), (12, 16), (7, 22)):
+        if st & (1 << bit):
+            w ^= 3 << pos
+    return w
+
+
 def condition_bits(name):
     """(status, flags, error) of a condition name; unknown names read as OK"""
     if name.startswith('preset '):
@@ -404,7 +413,7 @@ class _Mod:
 class _View:
     """the stack as the frames need it, from the stack-level values or from the module table"""
     __slots__ = ('modules', 'soc', 'soh', 'v356', 'cells', 't373', 'where', 'alarm', 'capacity',
-                 'counts', 'limits', 'flags35c', 'mods')
+                 'counts', 'limits', 'flags35c', 'mods', 'alarmed')
 
 
 def _view(b):
@@ -421,6 +430,7 @@ def _legacy_view(b):
     v.t373 = (int(b.temp) - 1 + 273, int(b.temp) + 1 + 273)
     v.where = (b.cell_min_where, b.cell_max_where, b.temp_min_where, b.temp_max_where)
     v.alarm = bytes(b.alarm)
+    v.alarmed = None                                          # which module is not known: no 0x37A..0x37F
     v.capacity = b.capacity_ah
     v.counts = None if b.module_counts is False else (b.module_counts or (b.modules, 0, 0, 0))
     v.limits = (b.chg_limit_a, b.dischg_limit_a)
@@ -478,6 +488,12 @@ def _packs_view(b, packs):
         if fl & 0x80:
             alarm[3] |= 0x08                                  # internal communication fail
     v.alarm = bytes(alarm)
+    # 0x37A..0x37F: the first three modules with an alarm or a protection, (state word, where)
+    v.alarmed = []
+    for i, p in enumerate(packs):
+        st, fl, _ = p.bits
+        if (st & 0x3FBF or fl & 0x80) and len(v.alarmed) < 3:
+            v.alarmed.append((_word_35a(st), '01%02X' % (i + 1)))
     v.capacity = sum(p.ah for p in packs)
     online = sum(1 for p in packs if p.accepts(1) or p.accepts(-1))
     v.counts = (online, sum(1 for p in packs if not p.accepts(1)),
@@ -605,6 +621,11 @@ class PylonCan:
             self.can.send_frame(0x379, struct.pack('<I', v.capacity))
         if fw and v.counts is not None:
             self.can.send_frame(0x372, struct.pack('<HHHH', *v.counts))
+        if fw and v.alarmed is not None:
+            for k in range(3):
+                w, where = v.alarmed[k] if k < len(v.alarmed) else (0x02AAAAAA, '')
+                self.can.send_frame(0x37A + 2 * k, struct.pack('<II', w, 0))
+                self.can.send_frame(0x37B + 2 * k, where.encode('latin1').ljust(8, bytes(1)))
 
 
 def _module_frames(b, cid):
