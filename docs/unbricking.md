@@ -125,7 +125,8 @@ This project keeps Sofar's unchanged firmware with the missing `ARM.hex` added:
 ## The dark picture
 
 If the screen is almost black, look at it from a steep angle, with a torch if needed. If you can see
-text, shifted to the right, the inverter is **running**. It is a fault of Sofar's 3.x on some screens
+text, shifted to the right, the inverter is **running**. It is a fault of Sofar's 3.x, seen on the
+older inverter (built-in Wi-Fi)
 ([why](two-bugs-in-depth.md#the-dark-shifted-picture)). Install the Community Edition, or go back to
 Sofar's 2.x, [from the menu](flashing.md#from-sofar-2x-or-3x-to-the-community-edition) as usual.
 

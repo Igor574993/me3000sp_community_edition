@@ -151,10 +151,10 @@ enum {
 	PASSIVE_MODE_BAND_AUTO      = 7
 };
 
-/* The inverter's screen: the LCD panel the firmware detects at start-up from P0.6 (Gpio_Init),
- * g_lcdPanelType. There are two revisions, both "Hardware Version V1.00" for Sofar. The Community
- * Edition shows which one under Community Extras -> Build Information ("HW sub-revision"); Modbus
- * holding register 0x1264 has the value. */
+/* The screen setup the firmware chooses at start-up from P0.6 (Gpio_Init), g_lcdPanelType. Not the
+ * inverter's revision: both known revisions read v1 (docs/hardware.md). The Community Edition shows it
+ * under Community Extras -> Build Information ("Screen setup"); Modbus holding register 0x1264 has
+ * the value. */
 enum {
 	LCDPANEL_OLD_V1 = 0,   /* P0.6 high: column offset 0, contrast value 0x18, bias 2 */
 	LCDPANEL_NEW_V2 = 1    /* P0.6 low: column offset 24 (the picture starts further right),

@@ -82,6 +82,9 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   the older one drives P0.6 low, the likely reason for the dark picture there. flashing,
   flashing-details, limits, hardware, eeprom, wifi-interface, wifi-module, two-bugs-in-depth and
   gcc/README corrected to match.
+- **Documentation, the dark picture of Sofar's 3.x**: it belongs to the older board, not to "the v1
+  screen" (both boards use v1); the panel choice came with Sofar's 3.00 (2.90 has none); the older boot
+  loader drives P0.6 low after a reset, and neither changes it after a restart by jump.
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
   send per-module data (newer Pylontech firmware) and most others do not (an EcoWorthy 314 Ah on
   Pylontech CAN does not).

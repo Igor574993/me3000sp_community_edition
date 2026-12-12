@@ -12,12 +12,12 @@ comparison of screens, registers or frames.
 
 | | Short version |
 |---|---|
-| [The dark, shifted picture](#the-dark-shifted-picture) | a pin is read a few microseconds too early, and the wrong LCD panel is assumed |
+| [The dark, shifted picture](#the-dark-shifted-picture) | a pin is read a few microseconds too early, and the wrong LCD panel is assumed. It shows on the older inverter, most likely because its boot loader leaves that pin low |
 | [RS485 silent until a restart](#rs485-silent-until-a-restart) | an interrupt between a read and a write switches the bus driver back on; and the task scheduler could lose a task |
 
 ## The dark, shifted picture
 
-**What you see.** With Sofar's 3.x firmware the screen of some inverters is almost black: the
+**What you see.** With Sofar's 3.x firmware the screen of the older inverter (Wi-Fi built in) can be almost black: the
 text can only be read from a steep angle, sits about a third of the screen to the right, and
 its right part is cut off. The inverter itself works.
 
@@ -26,7 +26,8 @@ and v2 in this project. Sofar's menus show *Hardware Version V1.00* whatever the
 firmware chooses at start-up by one pin, P0.6, which is also the panel's read line: low means
 v2, high v1. (Both revisions of the inverter seen so far use v1, although their screens look
 different: [hardware.md](hardware.md#two-revisions-of-the-inverter). Which panel needs v2 is not
-known.) The result decides how the panel is set up
+known.) **The choice came with Sofar's 3.00:** 2.90 sets up every panel as v1 and cannot show this fault;
+3.00, 3.60 and 3.64 all choose. The result decides how the panel is set up
 (`LCD_InitController`, `firmware/src/app/lcd_init.c`):
 
 | | v1 (old) | v2 (new) |
@@ -51,15 +52,15 @@ else
 LPC_GPIO0->FIODIR |= 0x40;         /* output again, for the panel */
 ```
 
-On the v1 board nothing drives that line high. Only the weak pull-up inside the controller
+On an inverter that uses v1 nothing drives that line high. Only the weak pull-up inside the controller
 raises it, against everything that hangs on the line, and that takes longer than 3
 microseconds. The pin is read while it is still low, and a v1 panel is taken for a v2 panel.
-A panel that needs v2 holds the line low anyway, so the fault cannot show there. Whether a v1
-inverter shows it depends on how fast its line rises. **So far it was seen only on the older
+A panel that needs v2 holds the line low anyway, so the fault cannot show there. Whether an inverter
+with v1 shows it depends on the state of the line before the read. **So far it was seen only on the older
 board:** of two inverters with Sofar's 3.x, the older revision (Wi-Fi module inside) got the dark
 picture, the newer one (Wi-Fi stick port) never, although both use v1.
 
-**Why only the older board: the boot loader.** The two revisions carry different boot loaders
+**Why only the older board: most likely the boot loader.** The two revisions carry different boot loaders
 ([bootloader.md](bootloader.md)), and they leave P0.6 in different states when they start the
 application after power-on or a watchdog reset (read from both, and checked by running both on a PC):
 
@@ -70,11 +71,17 @@ application after power-on or a watchdog reset (read from both, and checked by r
 - **Newer board:** P0.6 is never touched. It has been an input with the pull-up on since the reset,
   long before the read, and the line is already high.
 
-That explains what was seen without any difference in the panels or the supply. It is not proven on
-the inverters: a stronger pull-up on the newer board, or a panel that is powered earlier, would give the
-same picture. After Sofar's daily restart, which jumps to the boot loader without a reset, the pin
-starts as the application left it on both boards. The 50 ms wait of the Community Edition covers all of
-these.
+So two things have to come together: Sofar's application reads too early (the fault, on both boards),
+and the older boot loader has just held the line low (the trigger). It is not proven on the inverters:
+a stronger pull-up on the newer board, or a panel that is powered earlier, would give the same picture.
+
+**A way to check it.** Sofar's daily restart and its link watchdog jump to the boot loader without a
+reset. The application has left P0.6 as an output at high then, and neither boot loader changes that
+(checked on a PC as well). The line is already high at the read, so an older inverter with Sofar's 3.x
+should show a *normal* picture after such a restart, and the dark one again after the next power-on. If
+you have seen the picture change by itself like that, please report it.
+
+The 50 ms wait of the Community Edition covers all of these cases.
 
 **The fix** is a pause before the read (`firmware/src/nxp/gpio_init.c`):
 
@@ -95,7 +102,7 @@ sub-revision v1 (old)" or "v2 (new)"), and Modbus register 0x1264 holds it (0 or
 **Why it was hard to find.** The first Community Edition build reproduced Sofar's image
 faithfully, so it had the fault too. Every check passed: the screens in the emulator, the
 register writes, the comparison with the original. An emulated pin has its level at once; it
-has no rise time. The fault was found by flashing a v1 inverter and looking at it. It is
+has no rise time. The fault was found by flashing an older inverter and looking at it. It is
 the reason the page on [verification](verification.md#what-is-not-proven) says that the
 emulator is not the device.
 

@@ -102,15 +102,13 @@ update. Update failures seen with the vendor's V3.60 package come from that pack
 `ARM.hex` (see "Use ARM.hex" below), not from the size of the jump. The package of this
 project contains it.
 
-**4. On V2.x: do not install Sofar's official 3.x firmware.** The inverter exists with two
-revisions of the screen, v1 and v2. On the v1 screen the vendor's 3.x firmware can start with an
-almost black picture ([below](#the-dark-shifted-picture-on-the-v1-screen)). The menu does not
-tell them apart: both are *Hardware Version V1.00* for Sofar, and the line is only a stored text
-(EEPROM 0x16, default `V100`). So go straight to the Community Edition, which is right for either
-screen. It shows which one it found under *Community Extras → Build Information*, line *Screen
-setup*: "v1" or "v2" (up to CE 1.6 "HW sub-revision v1 (old)" or "v2 (new)"). The
-screen setup is not the same thing as the inverter's revision: two inverters of different
-revisions both use v1 ([hardware.md](hardware.md#two-revisions-of-the-inverter)).
+**4. On V2.x: do not install Sofar's official 3.x firmware.** On the older board its V3.60 and V3.64
+packages cannot be installed at all ([Use ARM.hex](#use-armhex)), and the vendor's 3.x can start with an
+almost black picture ([below](#the-dark-shifted-picture)). V2.90 cannot. Go straight to the Community
+Edition. *Community Extras → Build Information* shows the revision (*Board*, from CE 1.7) and the screen
+setup it found (*Screen setup*, "v1" or "v2"; up to CE 1.6 "HW sub-revision v1 (old)" or "v2 (new)").
+The two are not the same thing: two inverters of different revisions both use v1
+([hardware.md](hardware.md#two-revisions-of-the-inverter)).
 
 ## The package
 
@@ -317,23 +315,24 @@ itself (seen in the emulator: V3.60 started with the pause setting in the memory
 battery's normal limits). The settings stay where they are, in a part of the settings memory
 the vendor's V3.60 does not use, and a later Community Edition finds them again.
 
-On the v1 screen the vendor's 3.x can show an almost black picture; go back to 2.x there.
+On the older board the vendor's 3.x can show an almost black picture; go back to 2.x there.
 
 Keep the vendor package on a second SD card before you start.
 
-## The dark, shifted picture on the v1 screen
+## The dark, shifted picture
 
-With the v1 screen the vendor's 3.x firmware can start with an almost black picture: the text is
-only visible from a steep angle, and it sits about a third of the screen to the right, with its
-right part cut off.
+The vendor's 3.x firmware can start with an almost black picture: the text is only visible from a
+steep angle, and it sits about a third of the screen to the right, with its right part cut off. Seen on
+the older board, never on the newer one, although both use the screen setup v1.
 
-The firmware supports two LCD panels and decides which one is fitted by reading one pin at
-start-up. It reads the pin a few microseconds after switching it to input, before the line has
-reached its level. With the v1 screen it then picks the wrong panel, the v2 screen's: a column
-offset of 72 pixels and a contrast voltage that is too high. (The v2 screen is the one whose picture
-starts further right; the pin reads low there for good.) The Community Edition waits 50 ms before it reads the
-pin. Confirmed on a real inverter: the same device shows a normal picture with the fixed image.
-The code before and after, and why no test found it: [two bugs in depth](two-bugs-in-depth.md#the-dark-shifted-picture).
+From V3.00 on the firmware supports two LCD panels and decides which one is fitted by reading one pin
+at start-up. It reads the pin a few microseconds after switching it to input. The older board's boot
+loader has just held that line low, the newer board's has not touched it: most likely that is why the
+line has not reached its level only on the older board. The firmware then picks the wrong setup, v2: a
+column offset of 72 pixels and a contrast voltage that is too high. The Community Edition waits 50 ms
+before it reads the pin. Confirmed on a real inverter: the same device shows a normal picture with the
+fixed image. The code before and after, the boot loader's part, and why no test found it:
+[two bugs in depth](two-bugs-in-depth.md#the-dark-shifted-picture).
 
 ## What the boot loader checks
 

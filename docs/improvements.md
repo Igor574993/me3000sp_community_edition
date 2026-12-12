@@ -49,7 +49,7 @@ CE 1.5).
 
 ## Fixes of Sofar's firmware
 
-- **Dark, shifted screen** on inverters with the older (v1) display: almost black, readable only
+- **Dark, shifted screen** on older inverters (built-in Wi-Fi): almost black, readable only
   from an angle, the picture moved to the right. Sofar's 3.x firmware reads the panel type too
   early. CE 1.0, [what was wrong](two-bugs-in-depth.md#the-dark-shifted-picture).
 - **RS485 (Modbus) going silent until a restart**, a few times a year: sofar2mqtt and other
@@ -58,7 +58,8 @@ CE 1.5).
   [what was wrong](two-bugs-in-depth.md#rs485-silent-until-a-restart).
 - **RS485 silent after an update from Sofar 3.40 or older** (a setting read from the wrong place).
   CE 1.2, [details](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older).
-- **Timing mode: the charge start jumped to minute 55** after every firmware update. CE 1.1,
+- **Timing mode: the charge start jumped to minute 55** after every firmware update
+  (older inverters, built-in Wi-Fi). CE 1.1,
   [details](whats-new-1.1.md#fixed).
 - **The "today" energy figures dropped** after the daily restart, Reboot Device or an update. CE 1.4
   and 1.5, [details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).

@@ -263,7 +263,7 @@ loader runs before this firmware; whether it listens on UART0 by itself is not k
   restarts into command mode had command mode saved. What sets it on our unit is still open — the
   Community Edition sends nothing on UART0 at start-up, and Sofar's factory test (`AT+`) does not
   send `+++`; the suspects are the saved byte itself or a provisioning step (Sofar's boot loader is
-  ruled out: the one read from an inverter has no serial port code). A one-line on-device check settles it: `AT+TMODE`
+  ruled out for the built-in module: the older board's has no serial port code). A one-line on-device check settles it: `AT+TMODE`
   reads the stored byte, and `AT+TMODE=throughput` would make it stick if the saved value is the
   cause. Either way, the `AT+ENTM` the Wi-Fi screen sends after every poll forces pass-through
   regardless.

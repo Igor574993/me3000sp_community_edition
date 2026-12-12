@@ -100,8 +100,8 @@ void Gpio_Init(void)
 	}
 	/* CE_MODIFIED (bug of the original fixed). P0.6 (LCD /RD) selects the LCD
 	 * panel variant. The original reads it about 3 us after switching it to input, with only
-	 * the internal pull-up raising the line. On the old (v1) screen the line is still low then
-	 * and the new screen's variant is chosen: the picture sits 72 pixels to the right and the
+	 * the internal pull-up raising the line. On the older board the line is still low then (its
+	 * boot loader has just driven it low, docs/two-bugs-in-depth.md) and the wrong variant, v2, is chosen: the picture sits 72 pixels to the right and the
 	 * contrast voltage is too high (screen almost black). Seen with the vendor's 3.x firmware and
 	 * with the first Community Edition build. Let the line settle first. */
 	{

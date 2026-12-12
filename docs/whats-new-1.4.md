@@ -159,9 +159,11 @@ protection keeps it at 0 W.
 The ME3000SP exists with two revisions of the screen. Sofar's menus show *Hardware Version V1.00*
 for both; the firmware tells them apart at start-up by one pin and drives each one differently.
 *Community Extras → Build Information* now shows which one it found: **HW sub-revision v1 (old)** or
-**v2 (new)**. It matters when you go back to Sofar's 3.x firmware: on the old (v1) screen that
-can leave an almost black picture ([details](flashing-details.md#the-dark-shifted-picture-on-the-v1-screen),
-[the cause in the code](two-bugs-in-depth.md#the-dark-shifted-picture)).
+**v2 (new)**. When you go back to Sofar's 3.x firmware, an inverter with v1
+can show an almost black picture ([details](flashing-details.md#the-dark-shifted-picture),
+[the cause in the code](two-bugs-in-depth.md#the-dark-shifted-picture)). (Found later: this line is not the
+inverter's revision, and only the older one, with built-in Wi-Fi, has shown that picture;
+[CE 1.7](whats-new-1.7.md#build-information-which-revision-of-the-inverter-a-tidier-page).)
 
 ![Build Information with the sub-revision](img/upcoming/build_info_hw.png)
 

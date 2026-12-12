@@ -121,8 +121,8 @@ port) are welcome.
 - **Display**: 240 x 160 pixels, 2 bits per pixel (4 grey levels), an ST7586-style controller on a
   parallel bus driven by GPIO. The firmware knows two setups, v1 and v2 (column offset and
   contrast), chosen by P0.6; both revisions seen so far use v1. Sofar's 3.x showed the dark,
-  shifted picture only on the older board. Sofar's firmware 3.x reads the version too early and shows a dark, shifted picture on v1;
-  fixed in the Community Edition ([what was wrong](two-bugs-in-depth.md#the-dark-shifted-picture)).
+  shifted picture only on the older board. Sofar's 3.x reads the pin too early, and only the older board's boot
+  loader leaves it low before that; fixed in the Community Edition ([what was wrong](two-bugs-in-depth.md#the-dark-shifted-picture)).
 - **Keys**: Back, OK, Up, Down. The two revisions put them on different pins.
 - **LEDs**: three, driven from the inverter state; the third (P0.9) is the fault LED.
 

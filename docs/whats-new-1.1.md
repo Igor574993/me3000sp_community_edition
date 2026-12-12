@@ -418,7 +418,8 @@ last digit discards the entries without a message, and so does the menu time-out
 ## Fixed
 
 - **Timing mode: the charge start time changes after every firmware update** (a bug of
-  Sofar's boot loader). If you use Timing mode, you may have seen "Charge Start" at minute 55
+  Sofar's boot loader on the older inverter, the one with built-in Wi-Fi). If you use Timing mode, you
+  may have seen "Charge Start" at minute 55
   although you set something else: 22:50 turns into 22:55, 06:00 into 06:55. With an end time
   just before that, the window then covers almost the whole day.
   After an update, the boot loader writes a marker into the inverter's settings memory, and

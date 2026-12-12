@@ -159,13 +159,14 @@ pre-flash review found, library and timing differences).
 - **LCD panel detection** (`Gpio_Init`, 0x572F8): P0.6 (LCD /RD) is switched to input and read
   about 3 us later, with only the internal pull-up raising the line; the result
   (`g_lcdPanelType`) selects the panel variant in `LCD_InitController` (column offset 0 or 24,
-  contrast voltage 0x118 or 0x137, bias 2 or 3). With the v1 screen the pin still reads low, so
+  contrast voltage 0x118 or 0x137, bias 2 or 3). On the older board the pin still reads low
+  (its boot loader has just driven it low; the newer board's leaves it an input with pull-up), so
   the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
   vendor's 3.x firmware and with the first GCC build. The GCC build waits 50 ms (`Delay1ms` x
   50; the first fixed build used 10 ms, which was enough on the inverter) before the read. Confirmed on
   the inverter. The value can be read over RS485: Modbus holding register 0x1264 (0 = old screen,
   v1; 1 = new screen, v2: `LCDPANEL_OLD_V1` / `LCDPANEL_NEW_V2` in `include/me3k_enums.h`).
-  Community Extras -> Build Information shows it as "HW sub-revision v1 (old)" / "v2 (new)".
+  Community Extras -> Build Information shows it as *Screen setup* v1 / v2 (up to CE 1.6 "HW sub-revision").
   In depth: [docs/two-bugs-in-depth.md](../../docs/two-bugs-in-depth.md#the-dark-shifted-picture).
 
 ## Before flashing

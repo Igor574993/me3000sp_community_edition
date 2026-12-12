@@ -39,7 +39,7 @@ cases were not tried on an inverter.
 | **Watchdog** | none | on, 10 seconds, just before it starts the application |
 | **Update over the serial port** (Wi-Fi) | not known to it | yes, XMODEM |
 | Timing Mode's start minute (EEPROM 0x2010) | overwritten by every update | left alone |
-| Pin P0.6 (screen setup) | driven low | input with pull-up: the likely reason why only the older board had [the dark picture](two-bugs-in-depth.md#the-dark-shifted-picture) |
+| Pin P0.6 (screen setup) after power-on or a reset | driven low | input with pull-up: the likely reason why only the older board had [the dark picture](two-bugs-in-depth.md#the-dark-shifted-picture) |
 | Screen | commands for a text display the ME3000SP does not have, only on failure | nothing at all |
 
 What they share: neither checks the application or the file as a whole, both stop on a read error,

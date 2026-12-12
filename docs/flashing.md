@@ -87,12 +87,11 @@ output: the inverter restarts during the update.
 You can go directly from any Sofar version. **No steps in between are needed**; updates straight
 from 2.90 and from 3.40 have been done on a real inverter.
 
-> **If you are on 2.x, do not install Sofar's official 3.x first.** There are two revisions of
-> the inverter's screen, v1 and v2. On the v1 screen Sofar's 3.x can leave you with an almost
-> black picture. Sofar's menus cannot tell you which one you have: both show *Hardware Version
-> V1.00*. The Community Edition works with both, and once it is installed, *Community Extras →
-> Build Information* shows it on the line *Screen setup*: **v1** or **v2** (up to CE 1.6:
-> "HW sub-revision v1 (old)" or "v2 (new)").
+> **If you are on 2.x, do not install Sofar's official 3.x first.** On an older inverter (built-in
+> Wi-Fi, only an antenna outside) it can go wrong in two ways: Sofar's 3.60 and 3.64 downloads lack the
+> file it needs and leave a [blank screen](unbricking.md#why-sofars-own-download-can-do-this), and
+> Sofar's 3.x can show an [almost black picture](unbricking.md#the-dark-picture). The Community Edition
+> has neither problem and fits both kinds of inverter.
 
 **1.** Press **Back** for the main menu and choose **4. Software Update**.
 
@@ -213,7 +212,8 @@ Keep in mind:
   [`reference/firmware_V364`](../reference/firmware_V364/ES3000firmware)) and not Sofar's own
   download, which has no `ARM.hex`: an older inverter (built-in Wi-Fi) is left with a blank screen
   without it ([why](unbricking.md#why-sofars-own-download-can-do-this)).
-- **On the v1 screen** Sofar's 3.x can show an almost black picture. Go back to 2.x instead.
+- **On an older inverter** (built-in Wi-Fi) Sofar's 3.x can show an almost black picture. Go back to
+  2.x instead.
 - **Timing Mode:** Sofar's firmware knows only two windows, and no types and no OFF: window 1
   charges and window 2 discharges, always. If you use Timing Mode, set window 1 to Charge and
   window 2 to Discharge before you go back, or choose another work mode. The same holds for a
@@ -233,7 +233,7 @@ Keep in mind:
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
 | After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |
-| The picture is almost black, or shifted to the right | you are running Sofar's 3.x on a v1 screen ([why](two-bugs-in-depth.md#the-dark-shifted-picture)): [install the Community Edition](#from-sofar-2x-or-3x-to-the-community-edition). The text can be read from a steep angle |
+| The picture is almost black, or shifted to the right | you are running Sofar's 3.x on an older inverter ([why](two-bugs-in-depth.md#the-dark-shifted-picture)): [install the Community Edition](#from-sofar-2x-or-3x-to-the-community-edition). The text can be read from a steep angle |
 | A logger or Home Assistant gets no answer on RS485 | [RS485 is silent](#if-rs485-is-silent) |
 
 ### If the screen is dead after the update
