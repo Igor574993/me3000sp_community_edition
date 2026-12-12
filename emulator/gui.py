@@ -19,9 +19,10 @@ from tkinter import ttk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from emu.machine import Machine, CCLK, G, check_image, hook_source, version_warning     # noqa: E402
+from emu.machine import Machine, BOOT_LOADERS, CCLK, G, check_image, hook_source, version_warning     # noqa: E402
 from emu import hookfind                                               # noqa: E402
-from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume   # noqa: E402
+from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume, \
+    arm_hex, make_update_card   # noqa: E402
 from emu import rs485client                                            # noqa: E402
 from emu import bms                                                    # noqa: E402
 from emu import pace                                                   # noqa: E402
@@ -30,6 +31,11 @@ DEFAULT_IMAGE = os.path.normpath(os.path.join(HERE, '..', 'reference', 'firmware
                                               'ES3000firmware', 'ARM.bin'))
 SETTINGS_FILE = os.path.join(HERE, 'settings.json')
 SCALE = 3
+
+
+# the "Update card" buttons (SD card tab): what comes into ES3000firmware (1 the file, 0 an empty file, None no file)
+UPDATE_CARDS = {'HEX and BIN': (1, 1), 'No HEX': (None, 1), 'No update files': (None, None),
+                'No BIN': (1, None), 'Empty HEX': (0, 1), 'Empty BIN': (1, 0)}
 
 
 def load_settings(path=SETTINGS_FILE):
@@ -510,21 +516,33 @@ class App:
         cb.set('ok - %s' % FAULTS['ok'])
         cb.grid(row=2, column=1, columnspan=3, sticky='w')
         cb.bind('<<ComboboxSelected>>', lambda e: self.sd_apply_fault())
-        ttk.Separator(f).grid(row=3, column=0, columnspan=4, sticky='we', pady=8)
-        ttk.Label(f, text='Damage the image\n(card is ejected first)').grid(row=4, column=0, sticky='w')
+        ttk.Label(f, text='Boot loader').grid(row=3, column=0, sticky='w')
+        self.boot_var = tk.StringVar(value='unknown')
+        cb = ttk.Combobox(f, textvariable=self.boot_var, width=34, state='readonly', values=list(BOOT_LOADERS))
+        cb.grid(row=3, column=1, sticky='w')
+        cb.bind('<<ComboboxSelected>>', lambda e: self.apply_boot())
+        ttk.Label(f, text='(a change restarts the board)').grid(row=3, column=2, columnspan=2, sticky='w')
+        ttk.Label(f, text='Update card').grid(row=4, column=0, sticky='w')
+        uf = ttk.Frame(f)
+        uf.grid(row=4, column=1, columnspan=3, sticky='w', pady=4)
+        for i, kind in enumerate(UPDATE_CARDS):
+            ttk.Button(uf, text=kind, width=18, command=lambda k=kind: self.sd_update_card(k)).grid(
+                row=i // 3, column=i % 3, padx=2, pady=1)
+        ttk.Separator(f).grid(row=5, column=0, columnspan=4, sticky='we', pady=8)
+        ttk.Label(f, text='Damage the image\n(card is ejected first)').grid(row=6, column=0, sticky='w')
         self.sd_corr = tk.StringVar()
         cc = ttk.Combobox(f, textvariable=self.sd_corr, width=60, state='readonly',
                           values=['%s - %s' % kv for kv in CORRUPTIONS.items()])
-        cc.grid(row=4, column=1, columnspan=3, sticky='w')
+        cc.grid(row=6, column=1, columnspan=3, sticky='w')
         bf = ttk.Frame(f)
-        bf.grid(row=5, column=0, columnspan=4, sticky='w', pady=4)
+        bf.grid(row=7, column=0, columnspan=4, sticky='w', pady=4)
         ttk.Button(bf, text='Apply damage', command=self.sd_corrupt).pack(side='left', padx=2)
         ttk.Button(bf, text='New blank card (FAT16 64 MB)', command=self.sd_new).pack(side='left', padx=2)
         ttk.Button(bf, text='List files', command=self.sd_list).pack(side='left', padx=2)
         ttk.Button(bf, text='Export files...', command=self.sd_export).pack(side='left', padx=2)
         self.sd_text = tk.Text(f, width=70, height=18, font=('Consolas', 9), bg='#111', fg='#ddd', relief='flat')
-        self.sd_text.grid(row=6, column=0, columnspan=4, sticky='nsew', pady=(6, 0))
-        f.rowconfigure(6, weight=1)
+        self.sd_text.grid(row=8, column=0, columnspan=4, sticky='nsew', pady=(6, 0))
+        f.rowconfigure(8, weight=1)
         f.columnconfigure(1, weight=1)
 
     def _sd_cmd(self, fn):
@@ -598,6 +616,37 @@ class App:
         make_fat16_image(p)
         self.sd_message('new formatted card: %s' % p)
 
+    def apply_boot(self):
+        crc = BOOT_LOADERS.get(self.boot_var.get())
+
+        def job(m):
+            m.set_boot(crc)
+            m.reboot('boot loader changed')   # the firmware looks at the boot loader once per start
+        self._sd_cmd(job)
+        self.save_settings_soon()
+
+    def sd_update_card(self, kind):
+        """a card of its own (update_card.img) with the running image as the update"""
+        image = self.machine.image
+        have_hex, have_bin = UPDATE_CARDS[kind]
+        files = {}
+        if have_hex is not None:
+            files['ARM.hex'] = arm_hex(image) if have_hex else b''
+        if have_bin is not None:
+            files['ARM.bin'] = image if have_bin else b''
+        self._sd_offline()
+        p = os.path.join(HERE, 'update_card.img')
+        try:
+            make_update_card(p, files or {'README.txt': b'no firmware here'})
+            self.sd_path.set(p)
+            self._sd_cmd(lambda m: m.sd.insert(p))
+            self.sd_in.set(True)
+        except Exception as e:
+            self.sd_message('could not make the card: %s' % e)
+            return
+        self.save_settings_soon()
+        self.sd_list()
+
     def sd_list(self):
         p = self.sd_path.get()
         try:
@@ -648,7 +697,7 @@ class App:
     # ------------------------------------------------------------------ settings (settings.json)
     BOOLS = ('dsp_online', 'grid_protect', 'dsp_flag39', 'b_online', 'b_can', 'b_485', 'sd_in',
              'rs_hb')
-    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var')     # the battery's firmware is in "stack"
+    STRS = ('state_var', 'fault_var', 'sd_fault', 'rs_addr', 'rs_chg_w', 'rs_dis_w', 'wifi_var', 'boot_var')     # the battery's firmware is in "stack"
     def _apply_settings_to_widgets(self):
         s = self.settings
         for name, val in s.get('sliders', {}).items():
@@ -829,6 +878,7 @@ class App:
                         sd_inserted=self.sd_in.get())
         m.speed = float(self.speed.get())
         m.sd.fault = self.sd_fault.get().split(' - ')[0]
+        m.set_boot(BOOT_LOADERS.get(self.boot_var.get()))
         self.machine = m
         m.set_wifi(self._wifi_mode())             # before the thread starts
         self.apply_plant()

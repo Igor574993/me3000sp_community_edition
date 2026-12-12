@@ -13,6 +13,7 @@ tries again at every start until the update is finished. It only needs a good ca
 
 | What you see | Is it bricked? | What to do |
 |---|---|---|
+| A **WARNING** on the screen before the update | No, nothing has been changed | [Cancel, and copy the missing file](#the-inverter-warned-me-before-an-update) |
 | The screen stays blank after the update | Probably not | [The rescue](#the-rescue), steps 1 to 5 |
 | Blank after installing **Sofar's 3.60 or 3.64** from Sofar's own download | Probably not. Typical for [older inverters](#which-inverter-do-you-have) | The card has [no `ARM.hex`](#why-sofars-own-download-can-do-this): [the rescue](#the-rescue), start with step 2 |
 | The power failed during the update | Probably not | Leave the card in and do [step 1](#the-rescue). It installs again by itself |
@@ -94,7 +95,7 @@ Sofar's packages up to 3.00 that we have seen contain the firmware twice, as `AR
 `ARM.bin`. **Sofar's 3.60 and 3.64 packages contain only `ARM.bin`.** That is fine for a newer
 inverter. On an older one this happens:
 
-1. The update menu accepts `ARM.bin`. Nothing warns you.
+1. The update menu accepts `ARM.bin`. Sofar's firmware does not warn you (the Community Edition after 1.7 does).
 2. The inverter restarts, and the boot loader erases the old firmware.
 3. It looks for `ARM.hex`, does not find it, and stops. The screen stays blank.
 
@@ -150,6 +151,22 @@ Before that, please open an [issue](../../../issues) and tell us:
 - the names and sizes of the files on the card;
 - what the screen and the LEDs show (a photo helps), and what you have tried.
 
+## The inverter warned me before an update
+
+Nothing has been changed yet. Choose **Cancel**. The Community Edition (after 1.7) shows this warning when
+the file your inverter needs is not on the card or is empty:
+
+- **"Boot loader 1.0 needs it. It is missing or empty":** put `ARM.hex` of the same version into the
+  folder `ES3000firmware` and start the update again. For Sofar's 3.60 and 3.64 take the files
+  [from here](#sofars-firmware-on-the-rescue-card); every package of this project has the file.
+- **"ARM.bin (or ARM.hex) on this card is empty":** the copy went wrong. Copy the files again.
+- **"No firmware file found":** check the name of the folder, `ES3000firmware`, and that the files are in it.
+- **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
+  [report](../../../issues) the CRC from *Community Extras → Build Information*, page 2.
+
+*Update anyway* goes on without the file. If the warning said BRICK, the screen then most likely stays blank
+until you follow [the rescue](#the-rescue).
+
 ## How to avoid it
 
 - Have **both** `ARM.hex` and `ARM.bin` on the card, of the same version. Every package of this project
@@ -157,7 +174,9 @@ Before that, please open an [issue](../../../issues) and tell us:
 - Use a freshly formatted FAT32 card with nothing but the one `ES3000firmware` folder. The inverter
   sometimes damages its card.
 - Prepare a **second card** with the same files before you start.
-- Do not switch anything off during the update, and leave the card in afterwards.
+- Do not switch anything off or take the card out until the new version is on the screen. The inverter may
+  be installing, also while the screen is blank or frozen: give it 10 minutes. If it is still blank then,
+  follow [the rescue](#the-rescue). Once the new version is on the screen, the card is no longer needed.
 
 *How we know: the 5-minute wait comes from a real inverter. What [the boot loaders](bootloader.md) do was read from
 their code and checked by running them on a PC; the failures were not provoked on an inverter on

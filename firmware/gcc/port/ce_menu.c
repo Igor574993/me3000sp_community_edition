@@ -136,7 +136,11 @@ static void CE_Reboot_Back(void)
  * invalid feed sequence, which resets the controller at once (a full chip reset, the boot
  * loader runs as after power-on).
  * In addition the EEPROM mutex is taken first and never given back, so the reset cannot fall
- * into an EEPROM write of another task. */
+ * into an EEPROM write of another task.
+ * An update that still waits for its 45 s of running is ended first: who gets to this menu has a
+ * firmware that runs, and boot loader 2.0 would otherwise install it again. */
+
+static void CE_UpdMark_EndNow(void);
 
 static void CE_Reboot_Do(void)
 {
@@ -149,6 +153,7 @@ static void CE_Reboot_Do(void)
 		OSTimeDly(1);
 	CE_BatteryIdleBeforeReset(1, 5);
 	EnergyStats_StampAll();
+	CE_UpdMark_EndNow();
 	OSMutexPend(g_mtx0, 0, &err);
 	Key_HoldAction();
 	for (;;)
@@ -343,7 +348,8 @@ void CE_DailyRestart_Task(void)
  *
  * Sofar's daily restart looks for the first time after 150 s, so it does not meet an open update. */
 #define UPDMARK_TICKS (45UL * OS_TICKS_PER_SEC)
-#define CE_BOOT_V2_CRC 0x632F017EUL          /* Sofar's boot loader of the newer board */
+#define CE_BOOT_V1_CRC 0x5B677999UL          /* Sofar's boot loader of the older board */
+#define CE_BOOT_V2_CRC 0x632F017EUL          /* ... of the newer board */
 
 static volatile uint8_t s_updOpen;           /* 1: an update is to be ended */
 static volatile uint8_t s_updNew;            /* the mark of an update that was started since, 0 = none */
@@ -363,6 +369,18 @@ void CE_UpdMark_Open(void)
 		s_updOpen = 1;
 	else
 		CE_UpdMark_End();
+}
+
+/* "Reboot Device" in the 45 s. g_armUpdateFlag and not s_updOpen: CE_UpdMark_Step (Task09, lower
+ * priority) may stand between its two writes, and only sets the flag after them.
+ * The restart by keys (Back + OK held, then Up; Key_Process) leaves the update open on purpose: it is
+ * the way out of a new firmware whose menus do not work, and 2.0 then installs again. */
+static void CE_UpdMark_EndNow(void)
+{
+	if (g_armUpdateFlag != 0xAA || s_updNew)
+		return;
+	s_updOpen = 0;
+	CE_UpdMark_End();
 }
 
 void CE_UpdMark_New(uint8_t mark)
@@ -1387,6 +1405,9 @@ static void CE_Pyl_HomeOk(void);
 static void CE_Can_Closed(void);
 #endif
 
+#define MENU_TICKS     6000                  /* the original's menu timeout */
+#define UPD_WARN_TICKS 30000                 /* the warning before an update: 5 minutes, time to type the address */
+
 /* Hook in Home_Draw: 1 = the selected page is one of the Pylontech pages and has been drawn.
  * The number of pages follows the battery type each time, because the type is not always
  * known when the home screen opens after power-on (and can be changed in the settings). */
@@ -1400,6 +1421,8 @@ int CE_Home_DrawPage(void)
 #ifdef CE_CAN_MONITOR
 	CE_Can_Closed();                         /* the CAN Monitor closed by the menu timeout */
 #endif
+	if (g_menuTimeout == UPD_WARN_TICKS)     /* the warning before an update, closed by its timeout */
+		g_menuTimeout = MENU_TICKS;
 	if (g_menuLast != want)
 	{
 		for (i = HOME_PAGES_ORIG; i <= want; i++)
@@ -6656,7 +6679,7 @@ static void CE_BuildInfo_Back(void)
  * The CRC-32 of the whole area gives the version (k_biBoot): the boot loaders' own text is
  * "V100" in both known ones. Worked out once (~70 ms; the watchdog is fed from Timer3). */
 static const struct { uint32_t crc; char ver[4]; } k_biBoot[] = {
-	{ 0x5B677999u, "1.0" },                  /* older board (Wi-Fi inside): ARM.hex only */
+	{ CE_BOOT_V1_CRC, "1.0" },                 /* older board (Wi-Fi inside): ARM.hex only */
 	{ CE_BOOT_V2_CRC, "2.0" },               /* newer board (Wi-Fi stick port): ARM.bin first */
 };
 static volatile uint32_t s_biBootBase;      /* 0 */
@@ -6765,8 +6788,8 @@ static void CE_BuildInfo_Draw(void)
  *
  * Every Community Edition image ends with a marker, "FWR_COMM_ED_v<version> DSP_<version>"
  * (gcc/version.h). When "Update(PCS)" is chosen and
- *   - the ARM file on the card (ARM.hex, else ARM.bin: the order of the update menu; the older board's boot loader reads only ARM.hex, the newer one's ARM.bin first) ends with
- *     that marker,
+ *   - the ARM file the boot loader will install (1.0: ARM.hex, 2.0: ARM.bin, else ARM.hex; an unknown
+ *     boot loader: both files, with the same marker) ends with that marker,
  *   - the card also holds a DSP file (otherwise there is nothing to leave out),
  *     and the card is there (looked for at this moment, see CE_Update_FindCard),
  *   - the DSPs answered the last exchange and both report the DSP version the marker names,
@@ -6885,21 +6908,17 @@ static int CE_ParseMarker(const uint8_t *m, char *ver, uint8_t *dsp)
 	return 1;
 }
 
-/* 1 = the ARM file the boot loader will take is a Community Edition image */
-static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
+/* 1 = the file ends with the Community Edition's marker */
+static int CE_Update_FileMarker(int isHex, char *ver, uint8_t *dsp)
 {
 	FIL_t fil;
 	uint8_t mark[ME3K_CE_MARK_LEN];
 	uint32_t size, ofs, br = 0, j;
-	int isHex = 1, ok;
+	int ok;
 
 	Sd_Mount();
-	if (f_open(&fil, k_pathArmHex, FA_READ) != 0)
-	{
-		isHex = 0;
-		if (f_open(&fil, k_pathArmBin, FA_READ) != 0)
-			return 0;
-	}
+	if (f_open(&fil, isHex ? k_pathArmHex : k_pathArmBin, FA_READ) != 0)
+		return 0;
 	size = fil.fsize;
 	ofs = size > UPD_TAIL ? size - UPD_TAIL : 0;
 	ok = f_lseek(&fil, ofs) == 0 && f_read(&fil, s_updTail, UPD_TAIL, &br) == 0 && br == size - ofs;
@@ -6921,6 +6940,87 @@ static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
 			mark[j] = s_updTail[br - ME3K_CE_MARK_LEN + j];
 	}
 	return CE_ParseMarker(mark, ver, dsp);
+}
+
+/* ---- Warning before an update that is likely to brick the inverter ----
+ *
+ * The boot loader erases the application and then installs the file from the card. The two known
+ * ones do not read the same file (docs/bootloader.md), and Sofar's update menu looks only whether
+ * ARM.hex or ARM.bin is there:
+ *   1.0 (older board)  erases first, reads only ARM.hex. Sofar's 3.60 and 3.64 packages have only
+ *                      ARM.bin: the screen stays blank until a card with ARM.hex is put in.
+ *   2.0 (newer board)  ARM.bin, else ARM.hex.
+ * So before anything is written or sent to the DSPs: is the file there that this boot loader
+ * installs (an unknown one: both)? If not, two pages say so. It only warns: "Update anyway" goes on
+ * as without the check. What is in the files is not looked at (the user's decision), only that they
+ * are not empty: the update takes an empty file, and both boot loaders then erase and install nothing. */
+
+#define UPD_URL        "tiny.cc/me3000sp"    /* -> docs/unbricking.md */
+
+enum { UPD_OK, UPD_NO_HEX, UPD_ONE_OF_TWO, UPD_EMPTY_BIN, UPD_EMPTY_HEX, UPD_NO_FILES };
+enum { FILE_NONE, FILE_EMPTY, FILE_THERE };
+
+static uint8_t s_updWarn;                    /* UPD_... of the warning on the screen */
+
+/* FILE_NONE = the card was read and the file is not there (4, 5: no such file, no such folder). Any
+ * other error counts as "there": no warning because of a bad read; the update itself then finds no file. */
+static uint8_t CE_Update_HasFile(const char *path)
+{
+	FIL_t fil;
+	uint8_t have = FILE_THERE;
+	int res = f_open(&fil, path, FA_READ);
+
+	if (res == 4 || res == 5)
+		return FILE_NONE;
+	if (res == 0)
+	{
+		if (fil.fsize == 0)
+			have = FILE_EMPTY;
+		f_close(&fil);
+	}
+	return have;
+}
+
+static uint8_t CE_Update_Check(void)
+{
+	uint32_t boot = CE_BootCrc();
+	uint8_t hex, bin;
+
+	Sd_Mount();
+	hex = CE_Update_HasFile(k_pathArmHex);
+	bin = CE_Update_HasFile(k_pathArmBin);
+	if (hex == FILE_NONE && bin == FILE_NONE)
+		return UPD_NO_FILES;                 /* not a brick: the DSPs at most, then "Update ARM Fail!" */
+	if (boot == CE_BOOT_V1_CRC)              /* ARM.hex only */
+		return hex == FILE_THERE ? UPD_OK : UPD_NO_HEX;
+	if (boot == CE_BOOT_V2_CRC)              /* ARM.bin when it is there, also an empty one; else ARM.hex */
+	{
+		if (bin != FILE_NONE)
+			return bin == FILE_THERE ? UPD_OK : UPD_EMPTY_BIN;
+		return hex == FILE_THERE ? UPD_OK : UPD_EMPTY_HEX;
+	}
+	return hex == FILE_THERE && bin == FILE_THERE ? UPD_OK : UPD_ONE_OF_TWO;
+}
+
+/* The marker of the image that will be installed */
+static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
+{
+	uint32_t boot = CE_BootCrc();
+	char ver2[ME3K_CE_MARK_LEN];
+	uint8_t dsp2[4], i;
+
+	if (boot == CE_BOOT_V1_CRC)
+		return CE_Update_FileMarker(1, ver, dsp);
+	if (boot == CE_BOOT_V2_CRC)
+	{
+		Sd_Mount();
+		return CE_Update_FileMarker(CE_Update_HasFile(k_pathArmBin) == FILE_NONE, ver, dsp);
+	}
+	if (!CE_Update_FileMarker(1, ver, dsp) || !CE_Update_FileMarker(0, ver2, dsp2) || MemCmp4(dsp, dsp2))
+		return 0;
+	for (i = 0; ver[i] && ver[i] == ver2[i]; i++)
+		;
+	return ver[i] == ver2[i];
 }
 
 static void CE_UpdAsk_Draw(void)
@@ -6999,13 +7099,11 @@ static void CE_Update_FindCard(void)
 	}
 }
 
-/* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
-void CE_Update_Start(void)
+/* The question about the DSPs, or the update */
+static void CE_Update_Go(void)
 {
 	uint8_t dsp[4];
 
-	s_updSkipDsp = 0;
-	CE_Update_FindCard();
 	if (!(g_invStatusNow.armFaults.w & ARMFAULT_SD)   /* card present (if not, the update says so) */
 		&& CE_Update_ReadMarker(s_updNewVer, dsp)
 		&& Dsp_AnyFileOnCard()
@@ -7016,6 +7114,98 @@ void CE_Update_Start(void)
 		return;
 	}
 	ArmUpdate_Start();
+}
+
+static void CE_UpdWarn_Back(void)
+{
+	g_menuTimeout = MENU_TICKS;
+	Menu_Update();
+}
+
+static void CE_UpdWarn_Choice(void)
+{
+	LCD_DrawText(0, 6, " Cancel                   ", g_menuSel == 0);
+	LCD_DrawText(0, 7, " Update anyway            ", g_menuSel == 1);
+}
+
+static void CE_UpdWarn_UpDown(void)
+{
+	g_menuSel = !g_menuSel;
+	CE_UpdWarn_Choice();
+}
+
+static void CE_UpdWarn_Ok(void)
+{
+	if (g_menuSel == 0)
+	{
+		CE_UpdWarn_Back();
+		return;
+	}
+	g_menuTimeout = MENU_TICKS;
+	CE_Update_Go();                          /* never asks about the DSPs here: the file with the marker is the missing one */
+}
+
+static void CE_UpdWarn_Page2(void)
+{
+	uint8_t i;
+
+	g_menuSel = 0;                           /* Cancel is the default */
+	g_menuLast = 1;
+	for (i = 0; i < 2; i++)
+	{
+		g_menu[i].ok = CE_UpdWarn_Ok;
+		g_menu[i].back = CE_UpdWarn_Back;
+		g_menu[i].down = g_menu[i].up = CE_UpdWarn_UpDown;
+	}
+	LCD_Clear();
+	CE_Row(0, "WARNING", "2 of 2", "");
+	LCD_DrawText(0, 1, s_updWarn == UPD_NO_HEX ? "Copy ARM.hex to the folder" : "Copy both files to folder", 0);
+	LCD_DrawText(0, 2, "ES3000firmware first.", 0);
+	LCD_DrawText(0, 3, "Files and help:", 0);
+	LCD_DrawText(0, 4, UPD_URL, 0);
+	CE_UpdWarn_Choice();
+	LCD_DrawText(0, 8, "OK: select    Back: cancel", 0);
+}
+
+static void CE_UpdWarn_Show(void)
+{
+	static const char brick[] = "This is likely to BRICK", blank[] = "the inverter: blank screen",
+		good[] = "until a card with a good", file[] = "file is put in.", empty[] = "empty.";
+	static const char *const text[5][7] =    /* UPD_NO_HEX .. */
+	{
+		{ brick, blank, "until a card with ARM.hex", "is put in.", "", "Boot loader 1.0 needs it.", "It is missing or empty." },
+		{ "This could BRICK the", "inverter.", "", "Boot loader not known. It", "may need both ARM.hex and", "ARM.bin. At least one is", "missing or empty." },
+		{ brick, blank, good, file, "", "ARM.bin on this card is", empty },
+		{ brick, blank, good, file, "", "ARM.hex on this card is", empty },
+		{ "No firmware file found:", "ARM.hex and ARM.bin are", "not on this card.", "", "The update will fail, the", "old version stays.", "" },
+	};
+	uint8_t i;
+
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = CE_UpdWarn_Back;
+	g_menu[0].ok = g_menu[0].down = g_menu[0].up = CE_UpdWarn_Page2;
+	g_menuTimeout = UPD_WARN_TICKS;          /* put back by every way out, and by CE_Home_DrawPage */
+	LCD_Clear();
+	CE_Row(0, "WARNING", "1 of 2", "");
+	for (i = 0; i < 7; i++)
+		LCD_DrawText(0, (uint8_t)(i + 1), text[s_updWarn - 1][i], 0);
+	if (s_updWarn == UPD_NO_FILES && Dsp_AnyFileOnCard())
+		LCD_DrawText(0, 7, "DSP files will be written.", 0);
+	LCD_DrawText(0, 8, "OK: next      Back: cancel", 0);
+}
+
+/* OK on "Update(PCS)" (src/app/menu_screens.c, Menu_Update) */
+void CE_Update_Start(void)
+{
+	s_updSkipDsp = 0;
+	CE_Update_FindCard();
+	if (!(g_invStatusNow.armFaults.w & ARMFAULT_SD)
+		&& (s_updWarn = CE_Update_Check()) != UPD_OK)
+	{
+		CE_UpdWarn_Show();
+		return;
+	}
+	CE_Update_Go();
 }
 
 #ifdef CE_CAN_MONITOR
@@ -7038,7 +7228,6 @@ void CE_Update_Start(void)
 #define CAN_ROWS       7
 #define CAN_PAGES      ((CAN_IDS + CAN_ROWS - 1) / CAN_ROWS)
 #define CAN_OPEN_TICKS 60000                 /* 10 minutes (the wait takes 16 bits) */
-#define MENU_TICKS     6000                  /* the original's menu timeout */
 #define CAN_EXT        0x80000000u           /* in id: 29-bit */
 #define CAN_RTR        0x40000000u           /* in id: remote frame (no data) */
 

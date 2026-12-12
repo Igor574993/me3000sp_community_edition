@@ -74,9 +74,40 @@ restarts in that time, the boot loader installs from the SD card again, so a goo
 repairs it. On older inverters nothing changes; their boot loader ends the update itself.
 Nothing changes either with a boot loader this project does not know ("?" in Build Information).
 
-**Leave the card in and the inverter on for a minute after an update.** If a newer inverter is
-switched off or restarted earlier, it installs what is on the card once more. With the same files
-that does no harm.
+**Do not switch off or take the card out until the new version is on the screen.** The inverter may be
+installing, also while the screen is blank or frozen: give it 10 minutes. If it is still blank then, see
+[the rescue](unbricking.md#the-rescue). Once the new version is on the screen, the card is no longer needed.
+If a newer inverter is switched off within the
+first 45 seconds, it installs from the card once more, which does no harm. *Community Extras → Reboot
+Device* ends the update first, so it is a normal restart at any time. (The restart by keys, Back + OK held and
+then Up, does not: use it when the menus of the new firmware do not work.)
+
+## A warning before an update that is likely to brick
+
+Sofar's 3.60 and 3.64 downloads have no `ARM.hex`, and an older inverter (boot loader 1.0) installs
+nothing else: it erases its firmware and the screen stays blank until a card with `ARM.hex` is put in.
+*Software Update → Update(This Inverter)* now looks at the card first, before anything is changed, and
+warns:
+
+| Page 1 | Page 2 |
+|---|---|
+| ![Warning, page 1](img/upcoming/update_warning_1.png) | ![Warning, page 2](img/upcoming/update_warning_2.png) |
+
+It is only a warning: **Update anyway** goes on with the update. *Cancel* and Back change nothing.
+
+| `ES3000firmware` on the card has | Older inverter (boot loader 1.0) | Newer inverter (boot loader 2.0) | Boot loader not known ("?") |
+|---|---|---|---|
+| `ARM.hex` and `ARM.bin` | no warning | no warning | no warning |
+| only `ARM.bin` (Sofar 3.60 / 3.64 as downloaded) | **warning**: `ARM.hex` is missing | no warning, it installs `ARM.bin` | **warning**: one of two is missing |
+| only `ARM.hex` | no warning, it installs `ARM.hex` | no warning, it installs `ARM.hex` | **warning**: one of two is missing |
+| neither | **warning**: no firmware file found; the update would fail and the old version stays | the same | the same |
+| `ARM.hex` empty (0 bytes), `ARM.bin` good | **warning**: `ARM.hex` is missing or empty | no warning, it installs `ARM.bin` | **warning**: one of two is missing or empty |
+| `ARM.bin` empty (0 bytes), `ARM.hex` good | no warning, it installs `ARM.hex` | **warning**: `ARM.bin` is empty | **warning**: one of two is missing or empty |
+| one empty, the other empty or missing | **warning** | **warning** | **warning** |
+| no card in the inverter | no warning; "SD Card Fault!", nothing is changed | the same | the same |
+
+It looks only at which files are there and that they are not empty, not at what is in them. And it can only
+warn when the update is started from this Community Edition or a later one: Sofar's firmware does not.
 
 ## Per-Module Details: clearer "No answer"
 

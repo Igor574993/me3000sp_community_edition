@@ -487,6 +487,12 @@ void LCD_Fill(uint8_t a, uint8_t b)
 
 /* ---- LCD_DrawText (0x2B410) ---- */
 
+/* CE_MODIFIED: Sofar's font has no '/' (it was drawn as '0'); no text of Sofar's has one on the screen */
+static const uint8_t k_glyphSlash[16] =
+{
+	0x00, 0x00, 0x02, 0x02, 0x04, 0x04, 0x08, 0x08, 0x10, 0x10, 0x20, 0x20, 0x40, 0x40, 0x00, 0x00
+};
+
 /* Text at text column col (< 28) and row (< 9); '\n' starts the next row; bytes >= 0x80 are GB2312
  * pairs drawn from the 16x16 font (2 columns wide, lead bytes 0xA6..0xA8 count as 1). Returns the
  * column after the text. */
@@ -496,6 +502,7 @@ uint8_t LCD_DrawText(uint8_t col, uint8_t row, const char *s, uint8_t inv)
 	uint8_t off = g_lcdColOffset;
 	uint16_t idx;
 	uint8_t j, x, y, yEnd;
+	const uint8_t *g8 = k_glyphSlash;   /* CE_MODIFIED */
 
 	if (col >= 28)
 		col = 27;
@@ -515,6 +522,7 @@ uint8_t LCD_DrawText(uint8_t col, uint8_t row, const char *s, uint8_t inv)
 			ascii = 0;
 		if (ascii) {
 			idx = g_asciiGlyphIdx[(uint8_t)*s];
+			g8 = *s == '/' ? k_glyphSlash : g_font8x16[idx].rows;   /* CE_MODIFIED: '/' (not in the font) */
 			off = g_lcdColOffset;
 		} else {
 			if (col % 2)
@@ -557,9 +565,9 @@ uint8_t LCD_DrawText(uint8_t col, uint8_t row, const char *s, uint8_t inv)
 			LCD_WriteCmd(0x2C);
 			if (ascii) {
 				if (inv)
-					LCD_Put8Inv(g_font8x16[idx].rows[j]);
+					LCD_Put8Inv(g8[j]);
 				else
-					LCD_Put8(g_font8x16[idx].rows[j]);
+					LCD_Put8(g8[j]);
 			} else {
 				if (inv)
 					LCD_Put16Inv(g_font16x16[idx][j * 2], g_font16x16[idx][1 + j * 2]);

@@ -267,6 +267,13 @@ raw dump of a real card works too), lists and exports its files, sets a card fau
 damages the file system. Hot-plugging works the way the firmware does it: every ~10 s Task09 sends
 CMD9; no answer sets status +0x46 bit 7 ("no card") and retries `SD_Init`. Task05 mounts at boot.
 
+**Trying the update menu.** The buttons next to "Update card" make a card of their own (`update_card.img`) with the
+running image as the update and insert it: *HEX and BIN*, *No HEX*, *No update files*, *No BIN*, *Empty HEX*,
+*Empty BIN*. "Boot loader" chooses which of Sofar's boot loaders the firmware finds: *1.0* (older board),
+*2.0* (newer board) or *unknown*; a change restarts the board. Then *Software Update* (password 0715) →
+*Update(This Inverter)*: a Community Edition after 1.7 warns when the file this boot loader needs is not there.
+The boot loader itself stays a stand-in: after the update the board only restarts.
+
 What the firmware writes (V360): `EnergyLog_Tick` (Task08, once a second) writes the daily
 CSV `/YYYY/Daily/YY-MM-DD_SF.csv` at minute%15 = 8 second 10, the monthly
 `/YYYY/Monthly/YYYY-MM_SF.csv` at minute%15 = 10 second 20 and the yearly `/YYYY/YYYY_SF.CSV` at

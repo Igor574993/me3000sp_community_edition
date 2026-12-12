@@ -196,7 +196,7 @@ same code in both, which checks none of the following (not even the ':' at the s
 byte.
 
 **Sofar's official V3.60 and V3.64 packages contain only `ARM.bin`.** They fit v2. On v1 the
-application's update menu accepts them, the boot loader then erases the application, finds no
+application's update menu accepts them (the Community Edition after 1.7 warns first), the boot loader then erases the application, finds no
 `ARM.hex` and stops. That is the trouble with `ARM.bin` in
 [flashing-details.md](flashing-details.md#use-armhex). `reference/` has an `ARM.hex` for both
 versions.

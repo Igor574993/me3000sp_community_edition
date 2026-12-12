@@ -473,3 +473,84 @@ def corrupt_image(path, mode):
             v.close()
         else:
             raise ValueError(mode)
+
+
+# ====================================================================== update card
+def make_update_card(path, files):
+    """New FAT16 card image with /ES3000firmware (long name) and 8.3 files in it: {name: bytes}."""
+    make_fat16_image(path)
+    v = FatVolume(path)
+    base, spc, fat0, nfats, fatsz, root0, data0 = v.base, v.spc, v.fat_start, v.nfats, v.fatsz, v.root_start, v.data_start
+    v.close()
+    with open(path, "r+b") as f:
+        def at(n):
+            f.seek((base + n) * SECTOR)
+
+        def sector(n):
+            at(n)
+            return bytearray(f.read(SECTOR))
+
+        def entry(short, attr, clus, size, ntres=0):
+            return short + bytes([attr, ntres]) + bytes(9) + struct.pack("<HHHI", 0, 0x5C21, clus, size)
+        at(fat0)
+        fat = bytearray(f.read(fatsz * SECTOR))
+        nxt = 2
+
+        def alloc(nbytes):
+            nonlocal nxt
+            n = max(1, (nbytes + spc * SECTOR - 1) // (spc * SECTOR))
+            for i in range(n):
+                struct.pack_into("<H", fat, 2 * (nxt + i), 0xFFFF if i == n - 1 else nxt + i + 1)
+            nxt += n
+            return nxt - n
+        long_name, short, cs = "ES3000firmware", b"ES3000~1   ", 0
+        for c in short:
+            cs = (((cs & 1) << 7) + (cs >> 1) + c) & 0xFF
+        u = [ord(ch) for ch in long_name] + [0]
+        u += [0xFFFF] * (-len(u) % 13)
+        parts, ents = len(u) // 13, []
+        for i in range(parts, 0, -1):
+            p = u[(i - 1) * 13:i * 13]
+            e = bytearray(32)
+            e[0], e[11], e[13] = i | (0x40 if i == parts else 0), 0x0F, cs
+            struct.pack_into("<5H", e, 1, *p[0:5])
+            struct.pack_into("<6H", e, 14, *p[5:11])
+            struct.pack_into("<2H", e, 28, *p[11:13])
+            ents.append(bytes(e))
+        dclus = alloc(1)
+        ents.append(entry(short, 0x10, dclus, 0))
+        root = sector(root0)
+        for i, e in enumerate(ents):
+            root[32 + 32 * i:64 + 32 * i] = e                    # after the volume label
+        at(root0)
+        f.write(root)
+        d = bytearray(spc * SECTOR)
+        d[0:32], d[32:64] = entry(b".          ", 0x10, dclus, 0), entry(b"..         ", 0x10, 0, 0)
+        for i, (name, data) in enumerate(files.items()):
+            c = alloc(len(data)) if data else 0             # an empty file has no cluster
+            b, _, x = name.upper().partition(".")
+            d[64 + 32 * i:96 + 32 * i] = entry((b.ljust(8) + x.ljust(3)).encode(), 0x20, c, len(data), 0x10)
+            if data:
+                at(data0 + (c - 2) * spc)
+                f.write(data)
+        at(data0 + (dclus - 2) * spc)
+        f.write(d)
+        for k in range(nfats):
+            at(fat0 + k * fatsz)
+            f.write(fat)
+
+
+def arm_hex(image, base=0x18000):
+    """the Intel hex form (ARM.hex) of an application image, as firmware/tools/bin2hex.py writes it"""
+    def record(typ, addr, data):
+        b = bytes([len(data), addr >> 8 & 0xFF, addr & 0xFF, typ]) + data
+        return b':' + (b + bytes([-sum(b) & 0xFF])).hex().upper().encode()
+    out, upper = [], None
+    for off in range(0, len(image), 16):
+        if (base + off) >> 16 != upper:
+            upper = (base + off) >> 16
+            out.append(record(4, 0, struct.pack('>H', upper)))
+        out.append(record(0, (base + off) & 0xFFFF, image[off:off + 16]))
+    out.append(record(5, 0, image[7:3:-1]))
+    out.append(b':00000001FF')
+    return b'\r\n'.join(out) + b'\r\n'

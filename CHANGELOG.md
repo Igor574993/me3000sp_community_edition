@@ -5,6 +5,14 @@
 Described in [docs/upcoming.md](docs/upcoming.md).
 
 ### Added
+- **Warning before an update that is likely to brick** (roadmap 43; `CE_Update_Start`): when the file
+  the boot loader needs is not on the card. Boot loader 1.0 (by CRC-32) without `ARM.hex`, an
+  unknown one with only one of `ARM.hex` / `ARM.bin`, an empty file (0 bytes) in place of the one
+  that will be installed, or neither file (any boot loader). Two pages with
+  tiny.cc/me3000sp (docs/unbricking.md), *Cancel* (default) / *Update anyway*; nothing is written or
+  sent to the DSPs before. The question about the DSPs now reads the marker of the file that
+  will be installed (2.0: `ARM.bin` first). `LCD_DrawText` draws "/". Release test group `updatewarn`.
+  Emulator: the SD card tab makes update cards (buttons) and chooses the boot loader the firmware finds.
 - **Run Once Mode** (roadmap 38; *Work Mode Set*, 6th line): work mode 5, charge or discharge at
   a set power (1..3000 W) for a set time (up to 24:00) from Start, optional stop SOC, then back to
   the previous work mode (default) or standby. Like Timing, `EnergyMode_0` runs first. The run is
@@ -73,7 +81,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   0xA5, 2.0 erases the application at every restart): a firmware that hangs or restarts before that is installed from
   the card again. With any other boot loader, also an unknown one, at once as before (1.0 writes the
   mark itself anyway). The state of the DSPs does not matter; the time is below the 60 s after which
-  Sofar's link watchdog restarts the controller when the DSPs are dead. An update started meanwhile keeps its own mark (`CE_UpdMark_New`).
+  Sofar's link watchdog restarts the controller when the DSPs are dead. An update started meanwhile keeps its own mark (`CE_UpdMark_New`). *Reboot Device*
+  before the 45 s ends the update first (`CE_UpdMark_EndNow`).
 - **Documentation**: new [docs/bootloader.md](docs/bootloader.md): Sofar's two boot loaders, read
   from one inverter of each hardware revision and compared. The older board's erases first, installs
   only `ARM.hex` and ends the update itself; the newer board's looks for the file first, prefers

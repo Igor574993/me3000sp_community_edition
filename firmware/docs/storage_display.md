@@ -96,7 +96,8 @@ Matched: `src\app\lcd.c` (one source file, although its functions are spread ove
 - **Characters of the text font.** `LCD_DrawText` maps a character to a glyph through the table
   at 0x5DFEC (128 bytes, index = ASCII code). It has: `0`-`9`, `A`-`Z`, `a`-`z`, space and
   `! " % ' ( ) * , - . : < > ?`. It has **no** `+ / = @ # _ $ & ; [ ] \ ^ { } | ~` and no
-  back-quote: they come out as the glyph of `0` (table entry 0). Text of the Community Edition is
+  back-quote: they come out as the glyph of `0` (table entry 0). (After CE 1.7 `LCD_DrawText` draws `/` from a
+  glyph of its own, `k_glyphSlash`; `LCD_DrawTextMask` and `LCD_PutChar` do not.) Text of the Community Edition is
   written without them (for example "Wi-Fi" but "1 of 2" instead of "1/2"); the Wi-Fi Module
   screen shows such characters of the module's answers as `<5F>` (the code in hex).
 - `LCD_DrawText` (51 callers) draws text: font tables at `0x5DFEC` / `0x5E06C` / `0x61856`, calls

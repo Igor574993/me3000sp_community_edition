@@ -5,6 +5,7 @@ import re
 import struct
 import threading
 import time
+import zlib
 from collections import deque
 
 from .cpu import Cpu, CpuFault
@@ -235,6 +236,9 @@ class Eeprom:
             self.dirty = False
 
 
+# CRC-32 of Sofar's boot loaders (docs/bootloader.md): None = not known
+BOOT_LOADERS = {'unknown': None, '1.0 (older board, ARM.hex only)': 0x5B677999,
+                '2.0 (newer board, ARM.bin first)': 0x632F017E}
 BOOT_RESET = 0x100     # reset handler of the stand-in bootloader (flash below 0x18000 is empty)
 
 
@@ -278,6 +282,7 @@ class Machine:
         self.key_hold = {}
         self.reboots = 0
         self.reboot_pending = None
+        self.boot_crc = None                  # the boot loader the stand-in passes for (set_boot)
         self._deadline = 0
         self.sd = SdCard(sd_image, self.log)
         if sd_inserted and sd_image:
@@ -304,11 +309,36 @@ class Machine:
         self.reboot_pending = None
         self._build(self.cpu.cycles)
 
+    def set_boot(self, crc):
+        """The Community Edition knows Sofar's boot loaders by the CRC-32 of flash 0x00000..0x17FFF. They are
+        not part of this project, so the stand-in gets four last bytes that give it the CRC-32 crc
+        (BOOT_LOADERS); None = left as it is, an unknown boot loader. Takes effect for a firmware
+        that has not looked yet: call it before running, or reboot after it."""
+        self.boot_crc = crc
+        self._fake_boot_crc()
+
+    def _fake_boot_crc(self):
+        self.mem.load(bytes([0xFF] * 4), 0x17FFC)
+        if self.boot_crc is None:
+            return
+        table = []
+        for i in range(256):
+            for _ in range(8):
+                i = i >> 1 ^ (0xEDB88320 if i & 1 else 0)
+            table.append(i)
+        have = zlib.crc32(bytes(self.mem.flash[:0x17FFC])) ^ 0xFFFFFFFF
+        want = self.boot_crc ^ 0xFFFFFFFF
+        for _ in range(4):                    # the CRC register four bytes back
+            i = next(k for k in range(256) if table[k] >> 24 == want >> 24)
+            want = (want ^ table[i]) << 8 & 0xFFFFFFFF | i
+        self.mem.load(struct.pack('<I', want ^ have), 0x17FFC)
+
     def _build(self, start_cycles):
         self.mem = Memory()
         self.mem.load(self.image, IMAGE_BASE)
         # stand-in bootloader: vector table at 0 whose reset handler restarts the board
         self.mem.load(struct.pack('<II', 0x10008000, BOOT_RESET | 1), 0)
+        self._fake_boot_crc()
         self.mem.log = self.log
         self.cpu = Cpu(self.mem)
         cpu = self.cpu
