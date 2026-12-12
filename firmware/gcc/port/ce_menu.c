@@ -687,6 +687,7 @@ static volatile uint8_t s_pylAny;
 #define S16(b, i) ((int16_t)U16(b, i))
 
 static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv);
+static volatile uint8_t s_batMsgShow;        /* bit n: battery message n is on the screens */
 static int CE_BatMsg_Line(char *line);       /* the battery's own protection messages, further down */
 static void CE_BatMsg_Since(char *line, int n);
 
@@ -4322,13 +4323,15 @@ static void CE_EpsCut_Log(void)
  * the setting "SD Card Event Log" says. Display and logging only: nothing that goes to the DSPs, and
  * nothing of Sofar's (Event List, LED, register 0x23D), depends on it.
  * The warnings (bytes 2..3) are left out: they come and go with every charge.
- * - A message stays until its bit has been clear for BATMSG_CLEAR_TICKS: a Pylontech ends its over
- *   voltage with the first ampere of discharge, and the text and the log would flap.
+ * - A message stays on the screens until its bit has been clear for BATMSG_SHOW_TICKS, and for the log
+ *   until BATMSG_CLEAR_TICKS: a Pylontech ends its over voltage with the first ampere of discharge, and
+ *   the text would blink and the log fill up.
  * - No 0x359 for PYL_STALE: the messages end ("no data from battery").
  * - Another battery type (type 5 has other bits in 0x359): all forgotten, no line.
  * - At most BATMSG_PER_HOUR messages an hour go to the card, then one line that says so.
  * All of it is written by the calendar task only; the display reads. */
 #define BATMSG_N           7
+#define BATMSG_SHOW_TICKS  (10UL * OS_TICKS_PER_SEC)
 #define BATMSG_CLEAR_TICKS (30UL * OS_TICKS_PER_SEC)
 #define BATMSG_PER_HOUR    10
 
@@ -4348,14 +4351,14 @@ static struct {
 	uint8_t hour, min;                       /* the clock when it came, BCD */
 	uint8_t end[3];                          /* the clock when it was last seen set: h, m, s, BCD */
 } s_batMsg[BATMSG_N];
-static volatile uint8_t s_batMsgOn;          /* bit n: message n is on (read by firmware/tools/releasetest.py) */
+static volatile uint8_t s_batMsgOn;          /* bit n: message n is on, for the log (read by firmware/tools/releasetest.py) */
 static uint8_t s_batMsgLogged;               /* bit n: its first line is on the card, the second is not */
 static uint8_t s_batMsgLost;                 /* bit n: it ended because the battery went silent */
 
 /* the index of the message for the screens, BATMSG_N = none */
 static uint8_t CE_BatMsg_First(void)
 {
-	uint8_t on = s_batMsgOn, i;              /* one read */
+	uint8_t on = s_batMsgShow, i;            /* one read */
 
 	for (i = 0; i < BATMSG_N && !(on >> i & 1); i++)
 		;
@@ -4472,7 +4475,7 @@ static void CE_BatMsg_Log(void)
 /* Task09, about once a second; wrote: CE_EpsCut_Log has written a line in this round */
 static void CE_BatMsg_Step(int wrote)
 {
-	uint8_t b[8], i, m, on = s_batMsgOn;
+	uint8_t b[8], i, m, on = s_batMsgOn, show = 0;
 	uint32_t tick = s_pyl359Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 	uint32_t now = OSTime;
 	uint16_t bits = 0;
@@ -4480,7 +4483,7 @@ static void CE_BatMsg_Step(int wrote)
 
 	if (g_bms.type != BATTYPE_PYLON)
 	{
-		s_batMsgOn = s_batMsgLogged = 0;
+		s_batMsgOn = s_batMsgShow = s_batMsgLogged = 0;
 		return;
 	}
 	fresh = CE_Pyl_Get(PF_359, b) && now - tick <= PYL_STALE;
@@ -4517,8 +4520,11 @@ static void CE_BatMsg_Step(int wrote)
 				s_batMsgLost |= m;
 			on &= (uint8_t)~m;
 		}
+		if ((on & m) && now - s_batMsg[i].last < BATMSG_SHOW_TICKS)
+			show |= m;
 	}
-	s_batMsgOn = on;                         /* after the times: the display reads them by it */
+	s_batMsgOn = on;
+	s_batMsgShow = show;                     /* after the times: the display reads them by it */
 	if (!wrote)                              /* one line to the card a round */
 		CE_BatMsg_Log();
 }
@@ -4910,7 +4916,7 @@ int CE_Row1InUse(void)
 {
 	char now;
 
-	if (s_pauseOn || s_reason || s_batMsgOn || s_epsCut || s_epsCutHold)
+	if (s_pauseOn || s_reason || s_batMsgShow || s_epsCut || s_epsCutHold)
 		return 1;
 	now = CE_BlockNow(0);
 	return now == 'L' || now == 'H' || now == 'R' || CE_Soft_HomeHint(0) || CE_RunOnce_HomeText(0);

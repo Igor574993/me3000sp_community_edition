@@ -15,7 +15,7 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   the three groups about updates.
 - **The battery's own protections in words** (`CE_BatMsg_Step`, frame 0x359 bytes 0-1, type PYLON): home screen row 1
   ("Battery: over voltage"), *Module State* with the time, two lines in the SD card event log whatever its setting (begin with
-  values, end with time and duration; 10 an hour). Ends after 30 s without the bit, or when the battery is silent. Display
+  values, end with time and duration; 10 an hour). The text goes 10 s after the bit, the end line is written after 30 s; both also end when the battery is silent. Display
   and logging only; Sofar's Event List, LED and register 0x23D are unchanged. Release test group `batmsg`.
 
 ### Fixed

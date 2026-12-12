@@ -2913,8 +2913,11 @@ def batmsg(image):
             check("over voltage: nothing new in Sofar's places (Event List, LED, register 0x23D)", head() == e0 and led() == led0 and reg() == 0,
                   (e0, head(), led0, led(), reg()))
             m.battery.alarm = [0, 0, 0, 0]
-            run(m, 20)
-            check("... the message stays 20 s after the bit went", resume_text(m) == "Battery: over voltage", resume_text(m))
+            run(m, 6)
+            check("... the message stays 6 s after the bit went", resume_text(m) == "Battery: over voltage", resume_text(m))
+            run(m, 9)
+            check("... and is gone after 15 s, for the log it is still on", "Battery:" not in resume_text(m) and sv(m, "s_batMsgOn") == 2,
+                  (resume_text(m), sv(m, "s_batMsgOn")))
         if text == "under voltage":
             check("under voltage: Sofar's event and LED as before", head() != e0 and led() != led0, (e0, head(), led()))
         check("home screen: Battery: %s" % text, ok, resume_text(m))

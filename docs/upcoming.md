@@ -63,7 +63,7 @@ and for over voltage not even that. Now the second line of the home screen names
 
 - It is for batteries set up as **type PYLON**: Pylontech, and others that use the same protocol (EcoWorthy; it does not
   report over voltage).
-- The message stays for 30 seconds after the battery is fine again. With several at once, the most important one is shown.
+- The message stays for 10 seconds after the battery is fine again. With several at once, the most important one is shown.
 - If there is an SD card in the inverter, two lines go to the event log of the day, also when *SD Card Event Log* is off:
   one when it comes, with cell voltages, temperatures, current and SOC, and one with the time it ended. At most ten
   messages an hour.
