@@ -3,6 +3,11 @@
 What is in the source on `main` and not yet in a release. Release CE 1.8: [what is new in CE 1.8](whats-new-1.8.md),
 [all changes](../CHANGELOG.md).
 
+**The next version will be CE 4.0, not 1.9.** Some users took CE 1.8 for something older than Sofar's 3.64. It is
+not: CE 1.8 is built from Sofar's V3.64 and adds to it. With 4.0 the number no longer looks smaller. It is only
+a new way of counting: CE 4.0 follows CE 1.8, is still made by this project and not by Sofar, and the
+update works as before.
+
 ## The firmware files are checked before an update
 
 *Software Update → Update(This Inverter)* now reads the firmware files on the SD card completely before anything is

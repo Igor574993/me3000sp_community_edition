@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+The next version will be CE 4.0 (after 1.8): the lower number was taken for something older than Sofar's 3.64.
+
 ### Added
 - **The firmware files are read completely before an update** (`CE_Update_Content`), warning only. The file the
   boot loader installs is checked by the rules of its parser: `ARM.hex` record by record (checksum, CR LF,
