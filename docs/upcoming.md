@@ -12,7 +12,7 @@ This matters most on older inverters (boot loader 1.0). If a line of `ARM.hex` i
 or an interrupted copy, that boot loader leaves the line out without a message and starts the broken firmware.
 After that it no longer looks at the card, so a good card may not repair it.
 
-| While it reads (about 5 seconds in the emulator) | A damaged file |
+| While it reads (5 to 6 seconds) | A damaged file |
 |---|---|
 | ![Checking the files](img/upcoming/update_checking.png) | ![Warning: ARM.hex is damaged](img/upcoming/update_file_damaged.png) |
 
