@@ -14,7 +14,7 @@ tries again at every start until the update is finished. It only needs a good ca
 | What you see | Is it bricked? | What to do |
 |---|---|---|
 | A **WARNING** on the screen before the update | No, nothing has been changed | [Cancel, and copy the missing file](#the-inverter-warned-me-before-an-update) |
-| Build Information says "You have an unknown boot loader" | No, the inverter is fine | [Share it with us](#share-an-unknown-boot-loader) |
+| Build Information says "You have an unknown boot loader" | No, the inverter is fine | [Share it with us](bootloader.md#share-an-unknown-boot-loader) |
 | The screen stays blank after the update | Probably not | [The rescue](#the-rescue), steps 1 to 5 |
 | Blank after installing **Sofar's 3.60 or 3.64** from Sofar's own download | Probably not. Typical for [older inverters](#which-inverter-do-you-have) | The card has [no `ARM.hex`](#why-sofars-own-download-can-do-this): [the rescue](#the-rescue), start with step 2 |
 | The power failed during the update | Probably not | Leave the card in and do [step 1](#the-rescue). It installs again by itself |
@@ -163,25 +163,10 @@ the file your inverter needs is not on the card or is empty:
 - **"ARM.bin (or ARM.hex) on this card is empty":** the copy went wrong. Copy the files again.
 - **"No firmware file found":** check the name of the folder, `ES3000firmware`, and that the files are in it.
 - **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
-  [share your boot loader](#share-an-unknown-boot-loader).
+  [share your boot loader](bootloader.md#share-an-unknown-boot-loader).
 
 *Update anyway* goes on without the file. If the warning said BRICK, the screen then most likely stays blank
 until you follow [the rescue](#the-rescue).
-
-## Share an unknown boot loader
-
-We know two versions of Sofar's boot loader. If *Community Extras → Build Information*, page 2, says that you
-have an unknown one, please help: it shows us what an update does on your inverter, and which files it needs.
-
-1. With an SD card in the inverter, press **OK** on that page. It saves a file `BOOT-<number>.BIN` (96 KB) to the
-   card. Nothing in the inverter is changed. The file holds only the boot loader; in the two we know
-   there are no settings and no serial number.
-2. Switch off safely before you take the card out (the note at the top of this page).
-3. Put the file into a **zip** (GitHub does not take `.BIN` files) and add it to a new
-   [issue](../../../issues). Please say what the inverter looks like: built-in Wi-Fi or a port for a Wi-Fi
-   stick, and the model and year on its label. **Leave out the serial number.**
-
-Until we know it, keep **both** `ARM.hex` and `ARM.bin` on every update card.
 
 ## How to avoid it
 

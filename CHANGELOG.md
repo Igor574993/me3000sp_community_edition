@@ -74,7 +74,7 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   "?"), the CRC itself, and the free heap. Worked out once with plain reads through a volatile
   base, `CE_BuildInfo_Boot`. The boot loaders' own text is "V100" in both.
   With an unknown one, OK on that page saves 0x00000..0x17FFF to the SD card as `BOOT-<CRC-32>.BIN`
-  (`CE_BootSave`; never offered with a known one) and asks to share it.
+  (`CE_BootSave`; never offered with a known one) and asks to share it: tiny.cc/me3000boot (docs/bootloader.md).
 
 ### Changed
 - **Emulator about twice as fast, same results** (`emulator/emu/blocks.py`): Thumb code is translated into

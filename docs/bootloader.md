@@ -3,7 +3,8 @@
 This page is for developers. It describes Sofar's boot loader in the first 96 KB of the
 controller's flash: the program that installs the firmware from the SD card and starts the
 application. **If you only want to install the firmware, use the [step-by-step guide](flashing.md);
-if the screen is dead after an update, see [unbricking.md](unbricking.md).**
+if the screen is dead after an update, see [unbricking.md](unbricking.md); if your inverter says that it has
+an unknown boot loader, go to [the end of this page](#share-an-unknown-boot-loader).**
 
 **There are two of them, and they behave very differently when an update goes wrong.** Each
 [revision of the inverter](hardware.md#two-revisions-of-the-inverter) that was read has its own:
@@ -19,7 +20,7 @@ if the screen is dead after an update, see [unbricking.md](unbricking.md).**
 *Community Extras → Build Information*, page 2 (Down), shows the version worked out from it, **1.0**
 or **2.0**, and the CRC itself (from the release after 1.7). One inverter of each revision has been read
 (December 2026), so others may exist: the version is then **?**. **If yours shows that,
-please [share it](unbricking.md#share-an-unknown-boot-loader)**: OK on that page saves it to the SD card.
+please [share it](#share-an-unknown-boot-loader)**: OK on that page saves it to the SD card.
 
 The boot loader is Sofar's code and is not part of this repository or of any package. What follows
 is its behaviour, read from copies of the flash made by a temporary test build that only read it.
@@ -207,3 +208,51 @@ Both boot loaders erase and write up to 0x7FFFF, so the application may be up to
 a longer file makes them hang. Sofar's longest (V3.00) and the Community Edition since 1.7 are
 383,224 bytes, and above that the flash was empty on both inverters. The Community Edition keeps to
 Sofar's longest length, because other boot loaders may exist.
+
+## Share an unknown boot loader
+
+**Does your inverter show "?" as the boot loader version? Then you have one that nobody here has seen, and you can
+help.** Only two are known, each from a single inverter. With yours we can find out which file it
+installs, what happens when an update goes wrong on it, and how to rescue it. The firmware can then give
+you, and everyone with the same inverter, the right warning before an update.
+
+It takes a few minutes and needs no tools. Nothing in the inverter is changed: the boot loader is only read.
+You need a Community Edition later than 1.7 and an SD card in the inverter.
+
+**1. Open *Community Extras → Build Information* and press Down.** With an unknown boot loader, page 2 looks
+like this. If it shows version 1.0 or 2.0, we already have yours and there is nothing to do.
+
+![Build Information, page 2, with an unknown boot loader](img/upcoming/boot_unknown.png)
+
+**2. Press OK** and wait a few seconds. The boot loader is now a file on the SD card:
+
+![The boot loader was saved to the SD card](img/upcoming/boot_saved.png)
+
+The file is in the **main folder of the card**, next to the folder `ES3000firmware`, not in it. Its name is
+`BOOT-`, the CRC from page 2 and `.BIN`; its size is 96 KB (98,304 bytes). If the screen says "The file was
+not saved", check that a card is in the inverter and press OK again.
+
+**3. Take the card out safely.** It is behind a cover of the inverter: switch off **both** the AC and the battery
+and wait 5 minutes first ([SAFETY.md](../SAFETY.md)). There is no hurry, the file stays on the card.
+
+**4. Put the file on a file host**, for example Google Drive, Dropbox or OneDrive, and make a link that
+**anyone with the link** can open.
+
+**5. [Open a new issue on GitHub](../../../issues/new?title=Unknown%20boot%20loader)** (a free account is needed) with:
+
+- the link to the file;
+- the CRC from page 2;
+- built-in Wi-Fi (only an antenna outside) or a port for a Wi-Fi stick;
+- the model and the year on the label, and the firmware it had before, if you know it.
+
+> **Please do not attach the file to the issue.** It is Sofar's program, so this project does not keep
+> copies of it on GitHub. If you cannot put it on a file host, open the issue without it: the CRC and
+> the description already help, and we can find another way.
+
+**What you share:** only the boot loader. The two we know contain no settings, passwords or serial number; those
+are stored elsewhere in the inverter. The issue and the link in it are public, and some file hosts show
+your name with the file. **Leave the serial number of the inverter out**, also on photos.
+
+Until your boot loader is known, keep **both** `ARM.hex` and `ARM.bin`, of the same version, on every update card.
+
+Thank you!

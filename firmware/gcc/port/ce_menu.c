@@ -1407,6 +1407,7 @@ static void CE_Can_Closed(void);
 
 #define MENU_TICKS     6000                  /* the original's menu timeout */
 #define CE_URL         "tiny.cc/me3000sp"    /* -> docs/unbricking.md */
+#define CE_BOOT_URL    "tiny.cc/me3000boot"  /* -> docs/bootloader.md, the section on sharing one */
 #define UPD_WARN_TICKS 30000                 /* the warning before an update: 5 minutes, time to type the address */
 
 /* Hook in Home_Draw: 1 = the selected page is one of the Pylontech pages and has been drawn.
@@ -6805,7 +6806,7 @@ static void CE_BootSave(void)
 		LCD_DrawText(0, 2, "on the SD card.", 0);
 		LCD_DrawText(0, 4, "Please share this file", 0);
 		LCD_DrawText(0, 5, "with us on GitHub:", 0);
-		LCD_DrawText(0, 6, CE_URL, 0);
+		LCD_DrawText(0, 6, CE_BOOT_URL, 0);
 		LCD_DrawText(0, 8, "Back: exit", 0);
 		return;
 	}

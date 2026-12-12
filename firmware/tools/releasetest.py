@@ -825,7 +825,7 @@ def display(image):
     files = saved(m)
     check("... an unknown one: it asks to share it; OK saves the 96 KB under their CRC-32 and says what to do; Back",
           {k: first.get(k) for k in ASK} == ASK and first.get(1, "").endswith("?") and rows.get(0) == "Thank you! Saved as" and rows.get(1) == name
-          and rows.get(6) == "tiny.cc/me3000sp" and list(files.values()) == [flash] and list(files)[0].endswith(name) and m.reboots == 0
+          and rows.get(6) == "tiny.cc/me3000boot" and list(files.values()) == [flash] and list(files)[0].endswith(name) and m.reboots == 0
           and (up, m.mem.read16(m.syms.addr("g_menuTimeout"))) == (30000, 6000), (first, rows, {k: len(v) for k, v in files.items()}, up))
     m, first, rows = page2(None, after="back")
     check("... Back instead of OK: no file", saved(m) == {}, rows)
