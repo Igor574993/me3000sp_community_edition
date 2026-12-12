@@ -64,6 +64,20 @@ the SD card, and the free memory (as on page 1). Two boot loaders are known:
 The numbers are this project's: both boot loaders call themselves "V100"
 ([how they work](bootloader.md)).
 
+## Updates: a second chance on newer inverters
+
+After an update from the SD card, the new firmware now has to run for **45 seconds** before the update counts as
+finished. Until now it counted within the first second.
+
+This helps inverters with boot loader 2.0 (port for a Wi-Fi stick): if the new firmware hangs or
+restarts in that time, the boot loader installs from the SD card again, so a good file on the card
+repairs it. On older inverters nothing changes; their boot loader ends the update itself.
+Nothing changes either with a boot loader this project does not know ("?" in Build Information).
+
+**Leave the card in and the inverter on for a minute after an update.** If a newer inverter is
+switched off or restarted earlier, it installs what is on the card once more. With the same files
+that does no harm.
+
 ## Per-Module Details: clearer "No answer"
 
 When the battery does not answer, the screen now says that only some batteries send per-module

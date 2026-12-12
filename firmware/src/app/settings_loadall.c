@@ -1,6 +1,7 @@
 /* Start-up: Settings_LoadAll clears the state blocks and loads every setting from the EEPROM. */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
 #include "me3k/battery.h"
 #include "me3k/clock.h"
 #include "me3k/eeprom.h"
@@ -95,11 +96,11 @@ void Settings_LoadAll(void)
 		}
 	}
 	Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
-	if (g_armUpdateFlag != 0x55) {
-		g_armUpdateFlag = 0x55;
-		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
-		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
-	}
+	/* CE_MODIFIED: with boot loader 2.0 an update from the card is not ended here but after 45 s
+	 * (CE_UpdMark_Step, gcc/port/ce_menu.c). The original always wrote 0x55 to 0x2000 and 0x6000
+	 * at this point; in all other cases CE_UpdMark_Open does the same. */
+	if (g_armUpdateFlag != 0x55)
+		CE_UpdMark_Open();
 	g_sysFlags.w = 0;
 	g_sysFlags.b2.inWizard = 1;
 	if (CountryValid_Load())

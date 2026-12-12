@@ -324,6 +324,72 @@ void CE_DailyRestart_Task(void)
 	s_drState = DR_IDLE;
 }
 
+/* ---- The end of an update ----
+ *
+ * EEPROM 0x2000 tells the boot loader what to do: 0x55 = start the application, 0xAA = install from
+ * the card. Boot loader 1.0 (older board) writes 0x55 itself; 2.0 (newer board) leaves it to the
+ * application. Sofar's writes it within the first second; here it is written when the firmware has
+ * run for 45 s (OSTime, counted from the start). A new firmware that hangs or restarts before that
+ * leaves the update open, and 2.0 installs from the card again: a good file on the card repairs it.
+ * It is only a test of being alive: the state of the DSPs does not matter.
+ * Only with boot loader 2.0 (known by its CRC-32): any other one, also one this project has not seen
+ * and that may want its answer soon, gets Sofar's way, 0x55 at once. And only for the mark 0xAA:
+ * after an update over the serial port (0xA5) 2.0 erases the application at every start before it
+ * waits for the file, so there a restart in the 45 s would cost a good firmware.
+ *
+ * Why 45 s: LinkWatchdog_Check restarts the controller after 60 s without a frame to the DSPs, and
+ * none is sent while their ready pin P2.11 is low. With DSPs that stay dead (a DSP update that
+ * failed) a longer time would never be reached, and 2.0 would install again every minute.
+ *
+ * Sofar's daily restart looks for the first time after 150 s, so it does not meet an open update. */
+#define UPDMARK_TICKS (45UL * OS_TICKS_PER_SEC)
+#define CE_BOOT_V2_CRC 0x632F017EUL          /* Sofar's boot loader of the newer board */
+
+static volatile uint8_t s_updOpen;           /* 1: an update is to be ended */
+static volatile uint8_t s_updNew;            /* the mark of an update that was started since, 0 = none */
+
+static uint32_t CE_BootCrc(void);            /* Build Information, page 2 */
+
+static void CE_UpdMark_End(void)
+{
+	g_armUpdateFlag = 0x55;
+	Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
+	Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
+}
+
+void CE_UpdMark_Open(void)
+{
+	if (g_armUpdateFlag == 0xAA && CE_BootCrc() == CE_BOOT_V2_CRC)
+		s_updOpen = 1;
+	else
+		CE_UpdMark_End();
+}
+
+void CE_UpdMark_New(uint8_t mark)
+{
+	s_updNew = mark;
+	s_updOpen = 0;
+}
+
+void CE_UpdMark_Step(void)
+{
+	uint8_t v = 0x55;
+
+	if (!s_updOpen || OSTime < UPDMARK_TICKS)
+		return;
+	s_updOpen = 0;
+	Eeprom_Write(&v, 0x2000, 1);
+	Eeprom_Write(&v, 0x6000, 1);
+	v = s_updNew;
+	if (v)                                   /* an update started during the writes: its mark again */
+	{
+		Eeprom_Write(&v, 0x2000, 1);
+		Eeprom_Write(&v, 0x6000, 1);
+	}
+	else
+		g_armUpdateFlag = 0x55;
+}
+
 /* ---- Remember Password ----
  *
  * The password is kept in the EEPROM at CE_PWD_ADDR and, like the settings of the original,
@@ -6591,7 +6657,7 @@ static void CE_BuildInfo_Back(void)
  * "V100" in both known ones. Worked out once (~70 ms; the watchdog is fed from Timer3). */
 static const struct { uint32_t crc; char ver[4]; } k_biBoot[] = {
 	{ 0x5B677999u, "1.0" },                  /* older board (Wi-Fi inside): ARM.hex only */
-	{ 0x632F017Eu, "2.0" },                  /* newer board (Wi-Fi stick port): ARM.bin first */
+	{ CE_BOOT_V2_CRC, "2.0" },               /* newer board (Wi-Fi stick port): ARM.bin first */
 };
 static volatile uint32_t s_biBootBase;      /* 0 */
 static uint32_t s_biBootCrc;
@@ -6613,6 +6679,12 @@ static void CE_BuildInfo_Boot(void)
 	}
 	s_biBootCrc = ~crc;
 	s_biBootDone = 1;
+}
+
+static uint32_t CE_BootCrc(void)
+{
+	CE_BuildInfo_Boot();
+	return s_biBootCrc;
 }
 
 static void CE_BuildInfo_Draw(void);

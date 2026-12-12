@@ -33,6 +33,7 @@ void Task09_PeriodicJobs(void)
 	 * with the EEPROM mutex before the interrupt jumps to the boot loader. Returns at once
 	 * without a request; does not return when the interrupt jumps. */
 	CE_DailyRestart_Task();
+	CE_UpdMark_Step();   /* CE_MODIFIED: ends an update once the firmware has run for 45 s (gcc/port/ce_menu.c) */
 	uint32_t x;         /* stack: rec@sp, x@sp+4 */
 	uint8_t  rec[4];
 	uint8_t  i;         /* registers r4..r11 in this order */

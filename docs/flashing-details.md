@@ -43,8 +43,9 @@ a battery and has nothing to do with this. The screen then shows "Start Update" 
    area, programs the file into it and starts it. The older board's boot loader writes the mark
    0x55 itself first, the newer board's leaves that to the new application (step 5)
    ([bootloader.md](bootloader.md)).
-5. A running application writes 0x55 to EEPROM 0x2000 (and 0x6000) early at start-up when it
-   holds anything else, and again before Sofar's daily restart.
+5. A running application writes 0x55 to EEPROM 0x2000 (and 0x6000) when it holds anything else:
+   Sofar's and the Community Edition up to 1.7 early at start-up, later ones with
+   the newer board's boot loader, after an update from the card, once they have run for 45 seconds; and again before Sofar's daily restart.
 
 While steps 1 to 4 run, the normal exchange with the DSPs is paused; it runs again in the
 last 5 seconds before the restart.
@@ -352,7 +353,8 @@ Read from its code ([bootloader.md](bootloader.md)):
   flash.
 - While the mark is 0xAA (an update that did not finish) it installs again at every start.
   Swapping the card and switching off completely is therefore a real way back, as described above.
-- On the newer board the mark stays 0xAA until the new application has started, and without a file
+- On the newer board the mark stays 0xAA until the new application has started (after CE 1.7: has run
+  for 45 seconds), and without a file
   on the card nothing is erased. A damaged file that faults at its start can be replaced on the card
   there; on the older board it cannot.
 

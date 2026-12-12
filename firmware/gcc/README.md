@@ -181,9 +181,10 @@ firmware package; its behaviour: [docs/bootloader.md](../../docs/bootloader.md))
   DSP update follows, the battery current is set to 0 A first, `CE_BatteryIdleBeforeReset`.)
 - Both boot loaders start the image without any check. The older board's writes 0x55 to EEPROM
   0x2000 (and 0x2010) before that; the newer board's leaves it to the application and starts a
-  10 s watchdog. **So the early 0x55 in `Settings_LoadAll` must stay**: without it the newer board
-  would install the card again at every start. It is written when 0x2000 holds anything else, and
-  before Sofar's daily restart. An update that does not finish leaves 0xAA and is repeated at every
+  10 s watchdog. **So the application must write 0x55**, else the newer board would install the card
+  again at every start. Sofar's does it at once in `Settings_LoadAll`; the Community Edition after
+  45 s of running (`CE_UpdMark_Step`) if the boot loader is 2.0 by its CRC-32 and the mark is
+  0xAA, else at once (with 0xA5 a restart makes 2.0 erase the application); and as Sofar's before the daily restart. An update that does not finish leaves 0xAA and is repeated at every
   start. An image that faults: on the older board it is started every time (way out: SWD or ISP); on
   the newer one the card is installed again, as long as it faults, or hangs before Timer3 feeds the
   watchdog, before that write.

@@ -28,7 +28,7 @@ test looks for, the test must see the fault there, else the test itself is worth
   display  the home screen while a cell protection or the pause holds; the pause in the Modbus replies
   eps      a low cell while EPS runs: SOC 0 to the DSPs, their stop, the block afterwards, the log lines
   update   the way to the boot loader: the update mark and the restart come in every case, without
-           a key; the question "skip DSP update" only when it belongs there
+           a key; the question "skip DSP update" only when it belongs there; the end of an update after 45 s
   timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
            that is OFF is standby; Sofar's Modbus registers with a window OFF
   runonce  the work mode Run Once with the keys: charge and discharge at the set power, the end by time,
@@ -71,6 +71,7 @@ import struct
 import sys
 import tempfile
 import time
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -862,6 +863,25 @@ def firmware_card(files):
     return path
 
 
+def fake_boot(m, crc):
+    """the emulator's stand-in boot loader gets four last bytes that make the CRC-32 of 0x00000..0x17FFF the given
+    one (Sofar's boot loaders are not part of this repository); None: left as it is, an unknown boot loader"""
+    if crc is None:
+        return
+    table = []
+    for i in range(256):
+        for _ in range(8):
+            i = i >> 1 ^ (0xEDB88320 if i & 1 else 0)
+        table.append(i)
+    have = zlib.crc32(bytes(m.mem.flash[:0x17FFC])) ^ 0xFFFFFFFF
+    want = crc ^ 0xFFFFFFFF
+    for _ in range(4):                                           # the CRC register four bytes back
+        i = next(k for k in range(256) if table[k] >> 24 == want >> 24)
+        want = (want ^ table[i]) << 8 & 0xFFFFFFFF | i
+    m.mem.load(struct.pack("<I", want ^ have), 0x17FFC)
+    assert zlib.crc32(bytes(m.mem.flash[:0x18000])) == crc
+
+
 def update(image):
     ee, _, _ = base_eeprom(image)
     with open(image, "rb") as f:
@@ -882,8 +902,8 @@ def update(image):
         write = m.eeprom.write
 
         def w(a, d):
-            if len(d) == 1 and d[0] == 0xAA and a in (0x2000, 0x6000):
-                r["marks"].add(a)
+            if len(d) == 1 and d[0] == 0xAA and a in (0x2000, 0x6000) and m.mem.read8(m.syms.addr("s_updNew")) == 0xAA:
+                r["marks"].add(a)                                # (announced: CE_UpdMark_New)
             return write(a, d)
         m.eeprom.write = w
         hooks = {"silent": "DspUpg_RxAnswer", "good": "DspUpg_SendFile"}
@@ -946,6 +966,80 @@ def update(image):
     check("no card: nothing is started and nothing is marked", not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
     r = case({"README.txt": b"nothing"}, secs=45)
     check("no ARM file on the card: no update mark", not r["marks"], same_version(r))
+
+
+    # the end of an update: the mark 0x55 after 45 s of running (boot loader 2.0 leaves it to the application)
+    marks = lambda m: (m.eeprom.read(0x2000, 1)[0], m.eeprom.read(0x6000, 1)[0])   # noqa: E731
+
+    def opened(mark=0xAA, pin=1, boot_crc=0x632F017E):
+        m = machine(image, put(ee, 0x2000, bytes([mark])))
+        build = m._build
+
+        def b(cycles):
+            build(cycles)
+            m.gpio.set_input(2, 11, pin)
+            fake_boot(m, boot_crc)
+        m._build = b
+        b(m.cpu.cycles)
+        return m
+    def writes(m):
+        log, write = [], m.eeprom.write
+        m.eeprom.write = lambda a, d: (log.append((a, bytes(d))) if a in (0x2000, 0x6000) else None, write(a, d))[1]
+        return log
+    m = opened()
+    log = writes(m)
+    run(m, 38)
+    early = marks(m), len(log)
+    run(m, 12)
+    check("an open update from the card: still open after 38 s, ended after 50 s (55, both copies, each written once)",
+          early == ((0xAA, 0xAA), 0) and log == [(0x2000, b"\x55"), (0x6000, b"\x55")] and m.reboots == 0, (early, log, m.reboots))
+    m = opened(0xA5)
+    run(m, 5)
+    check("... over the serial port (mark A5): ended at once, a restart would make boot loader 2.0 erase the application",
+          marks(m) == (0x55, 0x55), marks(m))
+    m = opened(0x55)
+    log = writes(m)
+    run(m, 50)
+    check("... no open update: the mark is not written", log == [] and marks(m) == (0x55, 0x55), (log, marks(m)))
+    for crc, what in ((0x5B677999, "boot loader 1.0"), (None, "an unknown boot loader")):
+        m = opened(boot_crc=crc)
+        run(m, 5)
+        check("... with %s: ended at once, as Sofar's firmware does" % what, marks(m) == (0x55, 0x55), marks(m))
+    m = opened()
+    run(m, 30)
+    m.reboot("test")
+    run(m, 38)
+    early = marks(m)
+    run(m, 12)
+    check("... a restart after 30 s: still open, the 45 s start again", early == (0xAA, 0xAA) and marks(m) == (0x55, 0x55), (early, marks(m)))
+    m = opened(pin=0)
+    run(m, 38)
+    early, r0 = marks(m), m.reboots
+    run(m, 12)
+    late = marks(m), m.reboots
+    run(m, 20)
+    check("... the DSPs dead (ready pin low): the update is ended before Sofar's 60 s restart comes",
+          early == (0xAA, 0xAA) and r0 == 0 and late == ((0x55, 0x55), 0) and m.reboots >= 1, (early, r0, late, m.reboots))
+    m = opened()
+    run(m, 5)
+    log, write = [], m.eeprom.write
+
+    def w2(a, d):
+        if a in (0x2000, 0x6000):
+            log.append((a, d[0]))
+            if len(log) == 1:                                    # an update starts right now: CE_UpdMark_New(0xAA)
+                m.mem.write8(m.syms.addr("s_updNew"), 0xAA)
+                m.mem.write8(m.syms.addr("s_updOpen"), 0)
+        return write(a, d)
+    m.eeprom.write = w2
+    run(m, 50)
+    check("... a new update that starts during the writes keeps its mark", marks(m) == (0xAA, 0xAA), (marks(m), log))
+    m = opened()
+    run(m, 5)
+    m.mem.write8(m.syms.addr("s_updNew"), 0xAA)
+    m.mem.write8(m.syms.addr("s_updOpen"), 0)
+    run(m, 50)
+    check("... a new update that started before the 45 s is not ended by them", marks(m) == (0xAA, 0xAA), marks(m))
 
 
 # --------------------------------------------------------------------------------- restart

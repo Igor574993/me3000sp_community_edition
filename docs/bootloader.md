@@ -71,7 +71,7 @@ Both act on one byte in the settings EEPROM, address 0x2000:
 
 | Mark | Written by | v1 | v2 |
 |---|---|---|---|
-| 0x55 | the application at every start when it differs, and before Sofar's daily restart; v1 after an installation | start the application | start the application |
+| 0x55 | the application when it differs (Sofar's and the Community Edition up to 1.7 early at every start, later ones after running for 45 seconds if the boot loader is v2 and the mark was 0xAA), and before Sofar's daily restart; v1 after an installation | start the application | start the application |
 | 0xAA | the application's update menu | install from the card | install from the card |
 | 0xA5 | the application, for an update over Wi-Fi | unknown: as "anything else" | receive the file on the serial port |
 | anything else | | use the copy at 0x2010; if that is no mark either, write 0x55 to both | the same |
@@ -115,10 +115,11 @@ With the mark 0xAA:
 3. It erases the whole application area and writes the file: `ARM.bin` as it is, `ARM.hex` with the
    same code as v1.
 4. It switches on the watchdog with 10 seconds and starts the new application, without any check.
-   **It does not change the mark.** The application does that early at its start.
+   **It does not change the mark.** Sofar's application and the Community
+   Edition up to 1.7 do that early at their start, later ones after they have run for 45 seconds.
 
-So an installation only counts when the new application has started. If it stops before that (a fault,
-or a hang before its timer interrupt runs), the watchdog restarts the controller and the boot loader
+So an installation only counts when the new application has got that far. If it stops before that (a
+fault, or a hang before its timer interrupt runs), the watchdog restarts the controller and the boot loader
 installs the card again. The application feeds the watchdog from that interrupt: a later hang in one
 of its tasks is not caught.
 

@@ -31,6 +31,12 @@ void CE_DailyRestart_SaveDoneLater(void);
 int CE_DailyRestart_Tick(void);
 /* Task09_PeriodicJobs, once a second (src/app/task09.c). */
 void CE_DailyRestart_Task(void);
+/* Settings_LoadAll: the update mark is not 0x55, an update is to be ended: after 45 s when it came from the card with boot loader 2.0, else at once */
+void CE_UpdMark_Open(void);
+/* Right before an update writes its mark (0xAA / 0xA5) */
+void CE_UpdMark_New(uint8_t mark);
+/* Task09_PeriodicJobs, once a second */
+void CE_UpdMark_Step(void);
 /* Hook in Menu_Password, after it has blanked the four digits and before it draws them */
 void CE_Pwd_Prefill(void);
 /* Hook in Password_Back: 1 = the stored password is shown, leave the screen (the original would start the ... */

@@ -67,6 +67,13 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   base, `CE_BuildInfo_Boot`. The boot loaders' own text is "V100" in both.
 
 ### Changed
+- **The end of an update** (roadmap 40): the mark 0x55 (EEPROM 0x2000, copy 0x6000) is written after
+  45 s of running (`CE_UpdMark_Step`, Task09), not at once in `Settings_LoadAll`, but only with boot
+  loader 2.0, known by its CRC-32, and only after an update from the card (0xAA; after a serial one,
+  0xA5, 2.0 erases the application at every restart): a firmware that hangs or restarts before that is installed from
+  the card again. With any other boot loader, also an unknown one, at once as before (1.0 writes the
+  mark itself anyway). The state of the DSPs does not matter; the time is below the 60 s after which
+  Sofar's link watchdog restarts the controller when the DSPs are dead. An update started meanwhile keeps its own mark (`CE_UpdMark_New`).
 - **Documentation**: new [docs/bootloader.md](docs/bootloader.md): Sofar's two boot loaders, read
   from one inverter of each hardware revision and compared. The older board's erases first, installs
   only `ARM.hex` and ends the update itself; the newer board's looks for the file first, prefers

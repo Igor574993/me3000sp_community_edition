@@ -68,6 +68,7 @@ void ArmUpdate_Start(void)
 	if (res == 0)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtUpdating[0][g_language], 0);
+		CE_UpdMark_New(0xAA);   /* CE_MODIFIED: the 45 s of an earlier update must not end this one */
 		g_armUpdateFlag = 0xAA;
 		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
