@@ -4359,6 +4359,7 @@ static struct {
 	uint32_t since, last;                    /* OSTime when the bit came / was last seen set */
 	uint8_t hour, min;                       /* the clock when it came, BCD */
 	uint8_t mod;                             /* the module, counted from 1 (the master); 0 = not known */
+	uint32_t modTick;                        /* OSTime when the battery last named it */
 	uint8_t end[3];                          /* the clock when it was last seen set: h, m, s, BCD */
 } s_batMsg[BATMSG_N];
 static volatile uint8_t s_batMsgOn;          /* bit n: message n is on, for the log (read by firmware/tools/releasetest.py) */
@@ -4379,14 +4380,30 @@ static uint8_t CE_BatMsg_First(void)
  * modules with an alarm or a protection (read from the US5000's V2.3, docs/batteries/pylontech-can-protocol.md):
  * 0x37A, 0x37C, 0x37E the state, 2-bit fields, 1 = active; 0x37B, 0x37D, 0x37F where, text "GGMM" in hex
  * (CE_Pyl_Where). The first one with this message; only of a single stack (group 01). Not from a
- * Pace BMS or older Pylontech firmware. */
+ * Pace BMS or older Pylontech firmware.
+ * BATMSG_WAIT while a burst is arriving (0x359 is its first frame, 0x37F its last): the state and the
+ * place of two bursts would name the wrong module. */
+#define BATMSG_WAIT 0xFF
+static uint8_t CE_BatMsg_Slots(uint8_t i);
+
 static uint8_t CE_BatMsg_Module(uint8_t i)
 {
-	uint8_t b[8], k, n, m, c;
-	uint32_t w, tick = s_pyl37FTick;
+	uint32_t first = s_pyl359Tick, last = s_pyl37FTick;
+	uint8_t m;
 
-	if (!s_pylLen[PF_37F] || OSTime - tick > PYL_STALE)
+	if (!s_pylLen[PF_37F] || OSTime - last > PYL_STALE)
 		return 0;
+	if ((int32_t)(last - first) < 0)
+		return BATMSG_WAIT;
+	m = CE_BatMsg_Slots(i);
+	return first == s_pyl359Tick && last == s_pyl37FTick ? m : BATMSG_WAIT;
+}
+
+static uint8_t CE_BatMsg_Slots(uint8_t i)
+{
+	uint8_t b[8], k, n, m, c;
+	uint32_t w;
+
 	for (k = PF_37A; k < PF_37F; k += 2)
 	{
 		if (!CE_Pyl_Get(k, b))
@@ -4455,12 +4472,13 @@ static void CE_BatMsg_Log(void)
 	static uint8_t count, full;              /* messages in it; the line "more not logged" is written */
 	uint8_t b[8], i, on = s_batMsgOn;
 	uint8_t todo = on ^ s_batMsgLogged;
-	uint32_t now, tick;
+	uint32_t now, tick, tickCells;
 	char *p;
 
+	tick = s_pyl37FTick;                     /* before OSTime, see CE_BatMsg_Step */
+	tickCells = s_pyl373Tick;
 	now = OSTime;
 	/* a battery that names the module does so a moment after 0x359: wait for it, 3 s at most */
-	tick = s_pyl37FTick;
 	if (s_pylLen[PF_37F] && now - tick <= PYL_STALE)
 		for (i = 0; i < BATMSG_N; i++)
 			if ((todo & on) >> i & 1 && !s_batMsg[i].mod && now - s_batMsg[i].since < 3UL * OS_TICKS_PER_SEC)
@@ -4500,8 +4518,7 @@ static void CE_BatMsg_Log(void)
 				p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].min), ")");
 			}
 			p = CE_Str(p, ":");
-			tick = s_pyl373Tick;
-			if (CE_Pyl_Get(PF_373, b) && now - tick <= PYL_STALE)
+			if (CE_Pyl_Get(PF_373, b) && now - tickCells <= PYL_STALE)
 			{
 				p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
 				p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V, ");
@@ -4535,7 +4552,7 @@ static void CE_BatMsg_Log(void)
 /* Task09, about once a second; wrote: CE_EpsCut_Log has written a line in this round */
 static void CE_BatMsg_Step(int wrote)
 {
-	uint8_t b[8], i, m, mod, on = s_batMsgOn, show = 0;
+	uint8_t b[8], i, m, mod, on = s_batMsgOn, show = 0, live = 0;
 	uint32_t tick = s_pyl359Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 	uint32_t now = OSTime;
 	uint16_t bits = 0;
@@ -4554,9 +4571,13 @@ static void CE_BatMsg_Step(int wrote)
 		m = (uint8_t)(1 << i);
 		if (bits & k_batMsg[i].bit)
 		{
+			live |= m;
 			if (!(on & m))
 			{
-				if (!(s_batMsgLogged & m))       /* else its end is not on the card yet: it goes on */
+				/* its end is not on the card yet: it goes on, unless that was long ago (the card is out) */
+				if ((s_batMsgLogged & m) && now - s_batMsg[i].last >= 120UL * OS_TICKS_PER_SEC)
+					s_batMsgLogged &= (uint8_t)~m;
+				if (!(s_batMsgLogged & m))
 				{
 					s_batMsg[i].since = now;
 					s_batMsg[i].hour = g_clockBcd.hour;
@@ -4564,6 +4585,9 @@ static void CE_BatMsg_Step(int wrote)
 					s_batMsg[i].mod = 0;
 				}
 				s_batMsg[i].last = now;
+				s_batMsg[i].end[0] = g_clockBcd.hour;
+				s_batMsg[i].end[1] = g_clockBcd.min;
+				s_batMsg[i].end[2] = g_clockBcd.sec;
 				s_batMsgLost &= (uint8_t)~m;
 				on |= m;
 			}
@@ -4574,8 +4598,13 @@ static void CE_BatMsg_Step(int wrote)
 				s_batMsg[i].end[1] = g_clockBcd.min;
 				s_batMsg[i].end[2] = g_clockBcd.sec;
 				mod = CE_BatMsg_Module(i);
-				if (mod)
+				if (mod && mod != BATMSG_WAIT)
+				{
 					s_batMsg[i].mod = mod;
+					s_batMsg[i].modTick = now;
+				}
+				else if (!mod && now - s_batMsg[i].modTick >= 5UL * OS_TICKS_PER_SEC)
+					s_batMsg[i].mod = 0;         /* it names another one, or none: no old number */
 			}
 		}
 		else if ((on & m) && (!fresh || now - s_batMsg[i].last >= BATMSG_CLEAR_TICKS))
@@ -4588,7 +4617,8 @@ static void CE_BatMsg_Step(int wrote)
 			show |= m;
 	}
 	s_batMsgOn = on;
-	s_batMsgShow = show;                     /* after the times: the display reads them by it */
+	s_batMsgShow = live ? live : show;       /* one that has ended does not hide one that is on */
+	                                         /* after the times: the display reads them by it */
 	if (!wrote)                              /* one line to the card a round */
 		CE_BatMsg_Log();
 }

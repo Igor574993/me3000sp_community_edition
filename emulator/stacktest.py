@@ -181,6 +181,13 @@ def packs_checks():
     a = frames(b)[0][0x359]
     check('packs: 0x359 = OR of the modules (over temp 0.3, under voltage 0.2, high temp alarm 2.3)',
           a[0] == 0x0C and a[2] == 0x08 and a[1] == 0 and a[3] == 0, a.hex())
+    f = frames(b)[0]
+    slots = [(f[i][:4].hex(), f[i + 1][:4]) for i in (0x37A, 0x37C, 0x37E)]
+    check('packs: 0x37A..0x37F = the modules with an alarm, state (1 = active) and where; a warning has no bit',
+          slots == [('6aaaaa02', b'0101'), ('9aaaaa02', b'0102'), ('aaaaaa02', b'0103')], slots)
+    f = frames(stack([P(), P()]))[0]
+    check('packs: 0x37A..0x37F with no alarm: AA AA AA 02 and zeros, as on a real US5000',
+          f[0x37A] == bytes.fromhex('aaaaaa0200000000') and f[0x37F] == bytes(8), (f[0x37A].hex(), f[0x37F].hex()))
 
     # all modules block charging: 0x351 charge 0, 0x35C charge enable off, no charging
     b = stack([P(soc=50, condition='Charging off'), P(soc=50, condition='Over voltage')])

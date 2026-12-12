@@ -3032,6 +3032,45 @@ def batmsg(image):
     rows = _rows(m, lambda: run(m, 6))
     check("a Pace BMS: under voltage is named too", rows.get(6) == "Battery: under voltage", rows)
 
+    # the number of the module, from 0x37A..0x37F
+    from emu.bms import Pack
+    m = machine(image, ee, **card())
+    b = m.battery
+    b.firmware = (2, 3)
+    b.packs = [Pack("US2000", 60) for _ in range(12)]
+    run(m, 70)
+    for n, cond, text in ((5, "Over temperature", "Battery 5: too hot"), (2, "Under temperature", "Battery 2: too cold"),
+                          (3, "Over voltage", "Battery 3: over voltage"), (4, "Under voltage", "Battery 4: under voltage"),
+                          (6, "Discharge over current", "Battery 6: over current"), (7, "Charge over current", "Battery 7: over current"),
+                          (1, "Fault (error code)", "Battery 1: internal fault"), (12, "Fault (error code)", "Battery 12: module fault")):
+        b.packs[n - 1].condition = cond
+        run(m, 8)
+        check("module %d, %s: \"%s\"" % (n, cond, text), resume_text(m) == text, resume_text(m))
+        b.packs[n - 1].condition = "OK"
+        run(m, 34)
+    got = log(m)
+    check("... the SD lines name it too, beginning and end", got[0].startswith("CE battery 5 too hot: cells ")
+          and got[1].startswith("CE battery 5 too hot ended ") and got[-1].startswith("CE battery 12 internal fault ended "), got)
+    b.packs[2].condition = b.packs[7].condition = "Over temperature"
+    run(m, 8)
+    one = resume_text(m)
+    b.packs[2].condition = "OK"
+    run(m, 5)
+    check("... the red LED stays on for the second one", m.mem.read8(m.syms.addr("g_ledMode2")) == 3, m.mem.read8(m.syms.addr("g_ledMode2")))
+    check("two modules: the first, then the other", (one, resume_text(m)) == ("Battery 3: too hot", "Battery 8: too hot"), (one, resume_text(m)))
+    b.packs[8].condition = "Under temperature"
+    run(m, 5)
+    b.packs[7].condition = "OK"
+    run(m, 5)
+    check("two kinds, the first is over: the other one at once, the red LED stays on", resume_text(m) == "Battery 9: too cold"
+          and m.mem.read8(m.syms.addr("g_ledMode2")) == 3, resume_text(m))
+    b.packs[8].condition, b.packs[7].condition = "OK", "Over temperature"
+    run(m, 3)
+    for n in range(3):                                           # three warnings fill the battery's three places
+        b.packs[n].condition = "High temperature alarm"
+    run(m, 9)
+    check("a module the battery no longer names: no old number", resume_text(m) == "Battery: too hot", resume_text(m))
+
 
 # ----------------------------------------------------------------------------------- meter
 class FakeMeter:

@@ -55,7 +55,7 @@ and for over voltage not even that. Now the second line of the home screen names
 
 | Message | What the battery reports |
 |---|---|
-| Battery: internal fault | a fault inside a module |
+| Battery: internal fault | a fault inside a module (with a module number above 9: "module fault") |
 | Battery: over voltage | a cell or the battery is too full; charging is switched off |
 | Battery: under voltage | a cell or the battery is too empty; discharging is switched off |
 | Battery: too hot / too cold | outside its temperature limits |
@@ -65,7 +65,7 @@ and for over voltage not even that. Now the second line of the home screen names
   report over voltage).
 - **With the module's number, if the battery sends it:** "Battery 5: too hot" is module 5, counted from the master (1).
   Pylontech's newer firmware does (read from the US5000's V2.3); EcoWorthy does not, then it is only "Battery: too hot".
-  With several modules in trouble it names one of them.
+  With several modules in trouble it names one of them. Without a number the battery did not say which module it is.
 - The message stays for 10 seconds after the battery is fine again. With several at once, the most important one is shown.
 - If there is an SD card in the inverter, two lines go to the event log of the day, also when *SD Card Event Log* is off:
   one when it comes, with cell voltages, temperatures, current and SOC, and one with the time it ended. At most ten
