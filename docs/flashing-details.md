@@ -180,11 +180,8 @@ The installed versions are shown in the inverter's system information menu.
    > bricked. The same device started normally after it had been without battery and AC for
    > 5 minutes. Do not conclude that the inverter is bricked before you have done this.
 
-2. If the screen is still dead: take the SD card out and format it as FAT32 on a PC.
-3. Copy the `ES3000firmware` folder to the card again, **with `ARM.hex` in it**, put the card
-   back and restart the inverter (off and on, battery and AC). If the files came from the
-   vendor's official V3.60 or V3.64 package, which have no `ARM.hex`, use the files of this
-   project instead (`reference/firmware_V360` / `firmware_V364`, see "Use ARM.hex" below).
+2. If the screen is still dead: switch off both again and prepare a fresh card with `ARM.hex` **and**
+   `ARM.bin`. Do not switch on without a card. All steps: [unbricking.md](unbricking.md).
 
 The inverter is known to corrupt the SD card now and then, and it does not start with a
 corrupted card: that is why a freshly formatted card is part of the recovery.
@@ -194,23 +191,19 @@ If neither helps, see "Recovery without the application" below.
 ## Use ARM.hex
 
 The ARM firmware can be on the card as `ARM.hex` (Intel hex text) or `ARM.bin` (raw binary).
-The inverter looks for `ARM.hex` first and only takes `ARM.bin` when there is no hex file.
+The application's update menu accepts either. What is installed after the restart is decided by the
+boot loader, and there are two (read from one inverter of each
+[revision](hardware.md#two-revisions-of-the-inverter)):
 
-**On a real inverter the update from `ARM.hex` proved much more reliable than from `ARM.bin`.**
-That is why every package of this project contains `ARM.hex` next to `ARM.bin`, and why the
-build writes both.
+- **Older board (Wi-Fi module inside): only `ARM.hex`.** It erases the application first. With `ARM.bin`
+  alone on the card it then finds no file and stops, at every start, until a card with `ARM.hex` is in.
+- **Newer board (port for a Wi-Fi stick): `ARM.bin`**, and `ARM.hex` only if there is no `ARM.bin`. It
+  erases after it has opened a file.
 
-What is known and what is not:
-
-- Known: the vendor's packages up to V3.00 hold every file as `.hex` and `.bin`, so on those
-  versions the boot loader has always been fed the hex file. The vendor's V3.60 package is the
-  first that has only `.bin` files (V3.64 too), and that is the one that gave trouble.
-- Known: the two files hold the same bytes. `firmware/tools/bin2hex.py` makes the hex from the
-  binary, and its recipe is proven: it rebuilds the vendor's own `ARM.hex` of V2.90 and V3.00
-  byte for byte.
-- Not known: why the boot loader copes better with the hex file. Its code is not available. A
-  hex file carries an address and a checksum with every 16 bytes, which a raw binary does not;
-  whether that is the reason is a guess.
+So both files must be on the card, and they must be **the same version**. Every package of this
+project has both, with the same bytes: `firmware/tools/bin2hex.py` makes the hex from the binary and
+rebuilds the vendor's own `ARM.hex` of V2.90 and V3.00 byte for byte. The vendor's packages up to V3.00
+have both as well; its V3.60 and V3.64 have only `.bin` files.
 
 **Use the V3.60 / V3.64 of this project, not the official download.** Take
 `reference/firmware_V360/ES3000firmware` or `reference/firmware_V364/ES3000firmware`: the
@@ -328,18 +321,15 @@ The code before and after, and why no test found it: [two bugs in depth](two-bug
 
 ## What is not known
 
-- What the boot loader checks in the file (size, checksum, version), and whether it verifies
-  the flash after programming.
-- What happens when the new application fails before it writes 0x55. The mark 0xAA would then
-  still be in the EEPROM, so the boot loader probably programs again from the card at the next
-  restart, which would allow recovery by swapping the file on the card. This is an inference.
+The boot loaders were read from one inverter of each revision, so others may exist. The failure
+cases were not tried on an inverter.
 
 ## Recovery without the application
 
 Have one of these ready before the first flash:
 
-- an SWD debug probe for the LPC1768 (also the way to read the boot loader out first, if code
-  read protection is not set: that would answer the open questions and give a full backup),
+- an SWD debug probe for the LPC1768 (also a way to make a full backup of the flash first, if code
+  read protection is not set),
 - the LPC1768 serial ISP loader (UART0 with the ISP pin held low at reset).
 
 ## What was checked instead of hardware

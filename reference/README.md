@@ -31,14 +31,14 @@ SHA-256 of the ARM images: V3.64 `e8870f1b…5ba4da6bf`, V3.60 `6ae23c9e…448d1
 
 ## The V3.64 and V3.60 `ARM.hex` are generated
 
-The vendor's V3.64 and V3.60 packages have no `.hex` files. Their `ARM.hex` here was made from
+The vendor's V3.64 and V3.60 packages have no `.hex` files ([what that does to an older
+inverter](../docs/unbricking.md#why-sofars-own-download-can-do-this)). Their `ARM.hex` here was made from
 the vendor's `ARM.bin` with `firmware/tools/bin2hex.py`; it holds the same bytes from 0x18000. The recipe is proven on the versions that come with both files:
 `bin2hex.py --check` rebuilds the vendor's `ARM.hex` of V2.90 and V3.00 byte for byte.
 
 The DSP files of V3.64 and V3.60 exist as `.bin` only. The vendor's DSP hex files are cut at the section
 ends of the DSP program, which cannot be recovered from a `.bin`.
 
-The inverter prefers `ARM.hex` over `ARM.bin` when both are on the card, and on a real
-inverter the update from the hex file proved much more reliable. For the vendor's V3.64 or V3.60,
-use these folders rather than the official downloads, which has no `ARM.hex` (see `docs/flashing-details.md`,
+The older inverter installs only `ARM.hex`, the newer one `ARM.bin` first. For the vendor's V3.64 or V3.60,
+use these folders rather than the official downloads, which have no `ARM.hex` (see `docs/flashing-details.md`,
 "Use ARM.hex").

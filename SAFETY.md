@@ -22,7 +22,7 @@
   battery that is charged or discharged outside its limits can be damaged, and a damaged cell can
   overheat. The battery's own protection (its BMS) is the last line of defence, and it is not
   meant to be relied on every day.
-- **It can brick the inverter** ([recovery](docs/flashing-details.md#recovery-without-the-application)).
+- **It can brick the inverter** ([how to bring it back](docs/unbricking.md)).
 - **It may break local rules.** Grid-connected inverters are certified with the firmware of their
   maker. An inverter with other firmware may no longer meet the grid code, the electrical
   regulations or the conditions of your insurance where you live, and it may void the warranty.

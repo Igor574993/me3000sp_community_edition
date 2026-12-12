@@ -8,6 +8,7 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | update an inverter that **already runs the Community Edition** | [Prepare](#prepare), then [From one Community Edition to the next](#from-one-community-edition-to-the-next) |
 | go **back to Sofar's firmware** | [Going back](#going-back-to-sofars-firmware) |
 | solve a problem | [Troubleshooting](#troubleshooting) |
+| rescue an inverter whose **screen stays dead** | [The inverter looks dead after an update](unbricking.md) |
 
 > **CE numbers are not Sofar numbers.** The Community Edition counts its own releases: CE 1.1,
 > 1.2 … CE 1.7. It is built from Sofar's V3.64 and installs over any Sofar firmware, 2.x or 3.x.
@@ -210,8 +211,8 @@ Keep in mind:
 - **Sofar 3.60 or 3.64:** use the files of this project
   ([`reference/firmware_V360`](../reference/firmware_V360/ES3000firmware),
   [`reference/firmware_V364`](../reference/firmware_V364/ES3000firmware)) and not Sofar's own
-  download, which has no `ARM.hex`. The update from the hex file is much more
-  reliable.
+  download, which has no `ARM.hex`: an older inverter (built-in Wi-Fi) is left with a blank screen
+  without it ([why](unbricking.md#why-sofars-own-download-can-do-this)).
 - **On the v1 screen** Sofar's 3.x can show an almost black picture. Go back to 2.x instead.
 - **Timing Mode:** Sofar's firmware knows only two windows, and no types and no OFF: window 1
   charges and window 2 discharges, always. If you use Timing Mode, set window 1 to Charge and
@@ -237,18 +238,15 @@ Keep in mind:
 
 ### If the screen is dead after the update
 
-1. Switch off **BOTH the AC and the battery**. Leave them off for a **full 5 minutes**. Then
-   switch on again.
+It is most likely not broken.
 
-   > **Wait the whole 5 minutes.** A short off-and-on does not help. An inverter that looked
-   > dead for good has started normally after 5 minutes without any power.
+- **Older inverter (built-in Wi-Fi), or the power failed during the update:** switch off **BOTH the AC
+  and the battery**, leave the card in, wait a **full 5 minutes** (a short off-and-on does not help) and
+  switch on again.
+- **Newer inverter (port for a Wi-Fi stick):** start with a fresh card, see the page below.
 
-2. Still dead? Take the card out, format it as FAT32 on a PC, copy the `ES3000firmware` folder
-   to it again (with `ARM.hex`), put it back and switch on. The inverter sometimes damages the
-   card, and it does not start with a damaged one.
-3. Still dead? Repeat both steps once, with another SD card. After that, see
-   [Recovery without the application](flashing-details.md#recovery-without-the-application);
-   this needs a hardware tool and someone who can use it.
+Still dead? Do not switch on without a good card. **[The inverter looks dead after an update](unbricking.md)**
+goes through the rescue step by step.
 
 ### If a DSP update fails
 
@@ -270,9 +268,9 @@ Check with *Community Extras → Build Information* (*Version* and *Built on*), 
 
 - Is the folder called exactly `ES3000firmware`, directly on the card and not inside another
   folder?
-- Are `ARM.hex` **and** `ARM.bin` in it? The inverter uses the hex file, and the update from it
-  is much more reliable.
-- Are there files of another version in it? Remove them.
+- Are `ARM.hex` **and** `ARM.bin` in it? An older inverter installs the hex file, a newer one the
+  bin file.
+- Are there files of another version in it? Remove them: the two files must be the same version.
 - Format the card as FAT32, copy the folder again and repeat the update.
 - If you were installing Sofar's 3.60 or 3.64: use the files of this project
   ([3.60](../reference/firmware_V360/ES3000firmware), [3.64](../reference/firmware_V364/ES3000firmware)),
