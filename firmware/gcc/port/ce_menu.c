@@ -7206,7 +7206,7 @@ static int CE_UpdFile_Char(uint8_t c)
 				return 0;
 			s_uf.last = (s_uf.len & 0xFF) != 0;
 			break;
-		default:
+		default:                             /* 2 too: the boot loaders ignore it, so its addresses do not count */
 			return 0;
 		}
 	}
@@ -7267,6 +7267,8 @@ static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
 					return CHK_READ;         /* another card */
 				size = fil.fsize;
 				known = 1;
+				if (size > (isHex ? 4 * UPD_IMAGE_MAX : UPD_IMAGE_MAX))   /* no need to read it */
+					return CHK_BAD;
 				if (ofs && f_lseek(&fil, ofs) != 0)
 					break;
 				opened = 1;
@@ -7298,7 +7300,7 @@ static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
 		}
 		if (size)
 		{
-			CE_Dec(line, (int32_t)(ofs / (size / 100 + 1)), 0);
+			*CE_Dec(line, (int32_t)(ofs / (size / 100 + 1)), 0) = 0;
 			CE_Row(4, isHex ? "ARM.hex" : "ARM.bin", line, "%");
 		}
 		OSTimeDly(1);

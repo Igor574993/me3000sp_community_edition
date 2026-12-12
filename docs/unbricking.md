@@ -13,7 +13,7 @@ tries again at every start until the update is finished. It only needs a good ca
 
 | What you see | Is it bricked? | What to do |
 |---|---|---|
-| A **WARNING** on the screen before the update | No, nothing has been changed | [Cancel, and copy the missing file](#the-inverter-warned-me-before-an-update) |
+| A **WARNING** on the screen before the update | No, nothing has been changed | [Cancel, and copy the missing or damaged file](#the-inverter-warned-me-before-an-update) |
 | Build Information says "You have an unknown boot loader" | No, the inverter is fine | [Share it with us](bootloader.md#share-an-unknown-boot-loader) |
 | The screen stays blank after the update | Probably not | [The rescue](#the-rescue), steps 1 to 5 |
 | Blank after installing **Sofar's 3.60 or 3.64** from Sofar's own download | Probably not. Typical for [older inverters](#which-inverter-do-you-have) | The card has [no `ARM.hex`](#why-sofars-own-download-can-do-this): [the rescue](#the-rescue), start with step 2 |
@@ -164,16 +164,17 @@ the file your inverter needs is not on the card or is empty; versions after 1.8 
 - **"No firmware file found":** check the name of the folder, `ES3000firmware`, and that the files are in it.
   Do not choose *Update anyway*: the old main firmware would stay, and DSP files on the card would be written.
 - **"damaged, or not for this inverter"** or **"cannot be read"** (after CE 1.8): copy the files from the ZIP to
-  the card again, or use another card. On an older inverter do not choose *Update anyway* with a damaged
-  `ARM.hex`: a good card may not repair that afterwards.
+  the card again, or use another card. Do not choose *Update anyway* with a damaged `ARM.hex`: a good card
+  may not repair that afterwards.
 - **"not the same firmware"** (after CE 1.8): the card has `ARM.hex` and `ARM.bin` of two versions, or one is
   damaged. Copy all files of one package.
-- **"could not be checked"** (after CE 1.8): the card is very slow. Use another one.
+- **"could not be checked"** (after CE 1.8): the card is very slow, or the inverter was busy. Try again, then use
+  another card.
 - **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
   [share your boot loader](bootloader.md#share-an-unknown-boot-loader).
 
 *Update anyway* goes on all the same. If the warning said BRICK, the screen then most likely stays blank
-until you follow [the rescue](#the-rescue).
+until you follow [the rescue](#the-rescue). After a damaged `ARM.hex` even the rescue may not work.
 
 ## How to avoid it
 
