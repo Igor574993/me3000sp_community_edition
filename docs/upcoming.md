@@ -53,16 +53,16 @@ power-on is not known, so only unplugging the module rules that out.
 
 *Community Extras → Build Information* has a second page: press Down (or Up). It shows the
 version and a checksum (CRC-32) of Sofar's boot loader, the program that installs firmware from
-the SD card, and the free memory (as on page 1). Two boot loaders are known. Both call themselves
-**V100**; the checksum tells them apart:
+the SD card, and the free memory (as on page 1). Two boot loaders are known:
 
-| Boot loader CRC | Inverter |
-|---|---|
-| **5B677999** | older, Wi-Fi module inside. Installs `ARM.hex` |
-| **632F017E** | newer, port for a Wi-Fi stick. Installs `ARM.bin`, and is safer when an update goes wrong |
+| Version shown | CRC | Inverter |
+|---|---|---|
+| **1.0** | 5B677999 | older, Wi-Fi module inside. Installs `ARM.hex` |
+| **2.0** | 632F017E | newer, port for a Wi-Fi stick. Installs `ARM.bin`, and is safer when an update goes wrong |
+| **?** | anything else | not known yet: please report the CRC and what the inverter looks like |
 
-If yours shows something else, please report it
-([how the boot loaders work](bootloader.md)).
+The numbers are this project's: both boot loaders call themselves "V100"
+([how they work](bootloader.md)).
 
 ## Per-Module Details: clearer "No answer"
 

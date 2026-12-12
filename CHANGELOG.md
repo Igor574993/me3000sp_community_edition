@@ -61,10 +61,10 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   until its button is pressed (the inverter then reports the lost BMS); RS485 0x42 with 16 cells.
   Protections and their release values from EcoWorthy's PowerMega 314 manual, alarm levels assumed (`emu/pace.py` `PACE_PARAMS`). `stacktest.py`: 108 checks.
 
-- **Build Information page 2** (Down / Up): Sofar's boot loader version text (the first "V" + 3
-  digits + NUL in 0x00000..0x17FFF) and CRC-32 of 0x00000..0x17FFF, worked out once with plain reads
-  through a volatile base; free heap. `CE_BuildInfo_Boot`. Both known boot loaders say "V100"; the
-  CRC tells them apart (`5B677999` older board, `632F017E` newer board).
+- **Build Information page 2** (Down / Up): the version of Sofar's boot loader, found by the CRC-32 of
+  0x00000..0x17FFF (`k_biBoot`: `5B677999` = 1.0, older board; `632F017E` = 2.0, newer board; else
+  "?"), the CRC itself, and the free heap. Worked out once with plain reads through a volatile
+  base, `CE_BuildInfo_Boot`. The boot loaders' own text is "V100" in both.
 
 ### Changed
 - **Documentation**: new [docs/bootloader.md](docs/bootloader.md): Sofar's two boot loaders, read

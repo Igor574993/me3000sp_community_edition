@@ -6586,12 +6586,15 @@ static void CE_BuildInfo_Back(void)
 }
 
 /* Page 2: Sofar's boot loader (flash 0x00000..0x17FFF, docs/bootloader.md), read with plain reads
- * through a volatile base so that GCC cannot treat the read of address 0 as a null pointer:
- * its version text (the first "V" + 3 digits + NUL; "V100" in both known ones, after a NUL in one and
- * after code in the other) and the CRC-32 of the whole area, which tells boot loaders apart. Worked out once (~50 ms). */
+ * through a volatile base so that GCC cannot treat the read of address 0 as a null pointer.
+ * The CRC-32 of the whole area gives the version (k_biBoot): the boot loaders' own text is
+ * "V100" in both known ones. Worked out once (~50 ms). */
+static const struct { uint32_t crc; char ver[4]; } k_biBoot[] = {
+	{ 0x5B677999u, "1.0" },                  /* older board (Wi-Fi inside): ARM.hex only */
+	{ 0x632F017Eu, "2.0" },                  /* newer board (Wi-Fi stick port): ARM.bin first */
+};
 static volatile uint32_t s_biBootBase;      /* 0 */
 static uint32_t s_biBootCrc;
-static char s_biBootVer[5];
 static uint8_t s_biBootDone, s_biPage;
 
 static void CE_BuildInfo_Boot(void)
@@ -6609,15 +6612,6 @@ static void CE_BuildInfo_Boot(void)
 			crc = crc & 1 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
 	}
 	s_biBootCrc = ~crc;
-	s_biBootVer[0] = '?';
-	for (a = 0; a + 4 < 0x18000u; a++)
-		if (b[a] == 'V' && b[a + 4] == 0 && b[a + 1] >= '0' && b[a + 1] <= '9'
-		    && b[a + 2] >= '0' && b[a + 2] <= '9' && b[a + 3] >= '0' && b[a + 3] <= '9')
-		{
-			for (k = 0; k < 4; k++)
-				s_biBootVer[k] = (char)b[a + k];
-			break;
-		}
 	s_biBootDone = 1;
 }
 
@@ -6649,7 +6643,15 @@ static void CE_BuildInfo_Draw(void)
 	{
 		CE_BuildInfo_Boot();
 		CE_Row(0, "Build Information", "2 of 2", "");   /* the font has no "/" */
-		CE_Row(1, "Boot loader version", s_biBootVer, "");
+		{
+			const char *ver = "?";               /* not a known one */
+			uint8_t i;
+
+			for (i = 0; i < sizeof k_biBoot / sizeof k_biBoot[0]; i++)
+				if (k_biBoot[i].crc == s_biBootCrc)
+					ver = k_biBoot[i].ver;
+			CE_Row(1, "Boot loader version", ver, "");
+		}
 		{
 			uint32_t v = s_biBootCrc;
 			int8_t i;

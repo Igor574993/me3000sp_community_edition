@@ -11,12 +11,14 @@ application. **If you only want to install the firmware, use the [step-by-step g
 |---|---|---|
 | Found on | the **older** board (Wi-Fi module inside) | the **newer** board (port for a Wi-Fi stick) |
 | CRC-32 of 0x00000..0x17FFF | `5B677999` | `632F017E` |
+| Shown in Build Information | 1.0 | 2.0 |
 | Its own version text | "V100" | "V100" as well |
 
-"v1" and "v2" are this project's names. The version text does not tell them apart, the CRC-32 does:
-*Community Extras → Build Information*, page 2 (Down), shows it (from the release after 1.7). One
-inverter of each revision has been read (December 2026), so other versions may exist. **If yours
-shows another CRC, please report it.**
+"v1" and "v2" are this project's names. The version text does not tell them apart, the CRC-32 does.
+*Community Extras → Build Information*, page 2 (Down), shows the version worked out from it, **1.0**
+or **2.0**, and the CRC itself (from the release after 1.7). One inverter of each revision has been read
+(December 2026), so others may exist: the version is then **?**. **If yours shows that, please
+report the CRC.**
 
 The boot loader is Sofar's code and is not part of this repository or of any package. What follows
 is its behaviour, read from copies of the flash made by a temporary test build that only read it.
