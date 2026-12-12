@@ -63,11 +63,14 @@ likely reasons, in the order they seem likely:
 1. **The line has a stronger pull-up on the newer board**, a resistor on the board or in the
    newer panel. A few microseconds are enough for a resistor of some kilo-ohms, never for the
    controller's own pull-up (a weak current, tens of kilo-ohms, against tens of picofarads of cable and panel).
-2. **The line starts low on the older board.** The pull-up has been on since the reset, long
-   before the read, so the line should already be high. That it is not points to something that
-   pulls it down first: the boot loader leaving P0.6 driven low, or the panel (or its reset,
-   P1.1, still low at that moment) loading the line until it is powered and out of reset. A
-   different panel on the newer board would load the line differently.
+2. **The line starts low.** The pull-up has been on since the reset, long before the read, so
+   the line should already be high. It is not, because **the boot loader drives P0.6 low**: its
+   pin set-up makes P0.6 an output and never sets it, so it outputs the reset level of its latch,
+   0, and the application switches it back to an
+   input only just before the read (read from the boot loader of one inverter,
+   [bootloader.md](bootloader.md)). So the line starts low on every board with that boot loader,
+   and what differs is how fast it rises (reason 1). The panel (or its reset, P1.1, still low at
+   that moment) loading the line may add to it.
 3. **Supply and timing:** the newer board may power the screen earlier or more strongly, so the
    panel is already up when the pin is read.
 

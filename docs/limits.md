@@ -12,7 +12,7 @@ page lists what people ask for that is not possible, why, and what to use instea
 | [Changes to the power stage](#changes-to-the-power-stage): faster switch-over to backup, more power, Victron-style PowerAssist, frequency shifting for off-grid PV | No | The power stage runs on two DSPs with Sofar's firmware, which the Community Edition does not change | - |
 | [Other rules of the DSPs](#rules-of-the-dsps): no charging at 100 % until below 96 %, the backup (EPS) discharge depth | No | These rules are inside the DSPs | The Community Edition changes what it gives them: current limits and SOC |
 | [A check of the battery cables](#a-check-of-the-battery-cables) by comparing two voltages | No | With a Pylontech battery the inverter knows only the battery's own voltage | Check lugs, fuse and breaker by hand |
-| [Telling why an update failed](#telling-why-an-update-failed) | No | The update is done by Sofar's boot loader, which is not available | Check the version in Build Information after every update |
+| [Telling why an update failed](#telling-why-an-update-failed) | No | The update is done by Sofar's boot loader, which shows nothing | Check the version in Build Information after every update |
 | [Balancing, calibrating the battery, all cell voltages](#balancing-calibrating-reading-every-cell) | No | The battery's own management system does this; over CAN only the lowest and highest cell are sent | Soft charge gives the battery time to balance; Pylontech's console port shows every cell |
 | [Other batteries and voltages](#other-batteries-and-voltages) | No | The battery protocols are Sofar's, the hardware is built for 48 V | The battery types the inverter already knows |
 
@@ -104,11 +104,18 @@ feel for warm connections after a long charge at high current.
 
 ## Telling why an update failed
 
-A firmware update is installed by Sofar's boot loader after a restart. Its code is not available,
-and it reports nothing. If it does not install the new firmware, the old version simply starts
-again.
+A firmware update is installed by Sofar's boot loader after a restart. It is Sofar's code, it
+cannot be replaced, and it shows nothing on the screen ([bootloader.md](bootloader.md)). Two
+outcomes are possible when something is wrong:
 
-**Instead:** after every update look at *Community Extras → Build Information* and compare the
+- The update menu found no ARM file: it says "Update ARM Fail!", nothing is erased, and the old
+  version starts again.
+- The boot loader started but could not finish (no `ARM.hex`, a card it cannot read): it has
+  already erased the old version, so the screen most likely stays blank. It tries again at every
+  start.
+
+**Instead:** after a blank screen follow [If the screen is dead after the
+update](flashing.md#if-the-screen-is-dead-after-the-update); after every update look at *Community Extras → Build Information* and compare the
 version and build date ([how](flashing.md#from-one-community-edition-to-the-next), and
 [if the old version is still there](flashing.md#if-the-old-version-is-still-there)).
 

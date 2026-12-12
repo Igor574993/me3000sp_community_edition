@@ -4,9 +4,9 @@ This page is for developers. **If you only want to install the firmware, use the
 [step-by-step guide](flashing.md).**
 
 > The firmware runs on a real inverter; updates from Sofar's firmware (directly from V2.90 and V3.40),
-> between Community Editions and back to Sofar's firmware have been done there. Everything below
-> about the boot loader is read from the application's side: the boot loader itself is not part
-> of any firmware package and has not been examined. Work on the inverter only as its manual
+> between Community Editions and back to Sofar's firmware have been done there. The boot loader
+> is not part of any firmware package; its behaviour was read from a copy of one inverter's flash
+> and is described in [bootloader.md](bootloader.md). Work on the inverter only as its manual
 > allows.
 
 ## How an update works
@@ -34,12 +34,15 @@ a battery and has nothing to do with this. The screen then shows "Start Update" 
    With no such file it sends nothing and shows the failure with code 3 ("file not found")
    for that DSP.
 3. Looks for `/ES3000firmware/ARM.hex`, then `/ES3000firmware/ARM.bin`. It only checks that one
-   of them can be opened; it does not look at the content.
+   of them can be opened; it does not look at the content. (The boot loader then reads only
+   `ARM.hex`: with `ARM.bin` alone the update fails, see [Use ARM.hex](#use-armhex).)
 4. If found: shows "Updating ARM..." and writes the byte 0xAA to EEPROM addresses 0x2000 and
    0x6000. If not: shows "Update ARM Fail!". In either case the device restarts about
-   5 seconds later. After the restart the boot loader sees the mark, reads the file and programs the
-   application area.
-5. A running application writes 0x55 to EEPROM 0x2000 early at start-up.
+   5 seconds later. After the restart the boot loader sees the mark, erases the whole application
+   area, programs `ARM.hex` into it and writes 0x55 to EEPROM 0x2000 when the whole file has been
+   read ([bootloader.md](bootloader.md)).
+5. A running application writes 0x55 to EEPROM 0x2000 (and 0x6000) early at start-up when it
+   holds anything else, and again before Sofar's daily restart.
 
 While steps 1 to 4 run, the normal exchange with the DSPs is paused; it runs again in the
 last 5 seconds before the restart.
@@ -170,6 +173,10 @@ The installed versions are shown in the inverter's system information menu.
 
 ## If the screen is dead after the update
 
+A blank screen after the restart most likely means that the boot loader stopped: it erases the old
+application first, so there is nothing to start until it has installed `ARM.hex`. It tries again
+at every start ([bootloader.md](bootloader.md#when-something-goes-wrong)).
+
 1. Switch the inverter off completely, **BOTH the AC and the battery** (with one of them
    still on, the controller may stay powered), and leave it off for a **full 5 minutes**,
    then switch it on again. This really helps: in practice it is the step that most often
@@ -194,23 +201,21 @@ If neither helps, see "Recovery without the application" below.
 ## Use ARM.hex
 
 The ARM firmware can be on the card as `ARM.hex` (Intel hex text) or `ARM.bin` (raw binary).
-The inverter looks for `ARM.hex` first and only takes `ARM.bin` when there is no hex file.
+The application's update menu accepts either: it looks for `ARM.hex` first, takes `ARM.bin` when
+there is no hex file, and sets the update mark in both cases. **The boot loader reads only
+`ARM.hex`.** With `ARM.bin` alone on the card it erases the application, finds no file and stops:
+the screen most likely stays blank at every start until a card with `ARM.hex` is put in
+([bootloader.md](bootloader.md)). This was read from the boot loader (version 1.00) of one
+inverter. Sofar ships V3.60 and V3.64 with only `ARM.bin`, which that boot loader cannot install,
+so a later boot loader that reads `ARM.bin` very likely exists; `ARM.hex` works with both.
 
-**On a real inverter the update from `ARM.hex` proved much more reliable than from `ARM.bin`.**
-That is why every package of this project contains `ARM.hex` next to `ARM.bin`, and why the
-build writes both.
+That is why every package of this project contains `ARM.hex` next to `ARM.bin`. The two files
+hold the same bytes: `firmware/tools/bin2hex.py` makes the hex from the binary and rebuilds the
+vendor's own `ARM.hex` of V2.90 and V3.00 byte for byte, in exactly the form the boot loader
+needs (CR LF, upper case, 16-byte records, nothing after the end record).
 
-What is known and what is not:
-
-- Known: the vendor's packages up to V3.00 hold every file as `.hex` and `.bin`, so on those
-  versions the boot loader has always been fed the hex file. The vendor's V3.60 package is the
-  first that has only `.bin` files (V3.64 too), and that is the one that gave trouble.
-- Known: the two files hold the same bytes. `firmware/tools/bin2hex.py` makes the hex from the
-  binary, and its recipe is proven: it rebuilds the vendor's own `ARM.hex` of V2.90 and V3.00
-  byte for byte.
-- Not known: why the boot loader copes better with the hex file. Its code is not available. A
-  hex file carries an address and a checksum with every 16 bytes, which a raw binary does not;
-  whether that is the reason is a guess.
+The vendor's packages up to V3.00 hold every file as `.hex` and `.bin`. The vendor's V3.60
+package is the first with only `.bin` files (V3.64 too), and that is the one that gave trouble.
 
 **Use the V3.60 / V3.64 of this project, not the official download.** Take
 `reference/firmware_V360/ES3000firmware` or `reference/firmware_V364/ES3000firmware`: the
@@ -326,20 +331,25 @@ starts further right; the pin reads low there for good.) The Community Edition w
 pin. Confirmed on a real inverter: the same device shows a normal picture with the fixed image.
 The code before and after, and why no test found it: [two bugs in depth](two-bugs-in-depth.md#the-dark-shifted-picture).
 
-## What is not known
+## What the boot loader checks
 
-- What the boot loader checks in the file (size, checksum, version), and whether it verifies
-  the flash after programming.
-- What happens when the new application fails before it writes 0x55. The mark 0xAA would then
-  still be in the EEPROM, so the boot loader probably programs again from the card at the next
-  restart, which would allow recovery by swapping the file on the card. This is an inference.
+Read from its code ([bootloader.md](bootloader.md)):
+
+- In the file: only the checksum of each hex record. A record with a wrong checksum is skipped
+  without a word, and the image after it is then shifted. Nothing checks the size, the version or
+  the whole image, and nothing is verified after programming.
+- Before it starts the application: nothing. Once the mark is 0x55 it starts whatever is in the
+  flash.
+- While the mark is 0xAA (an update that did not finish: power cut, no card, no `ARM.hex`, a read
+  error) it erases and programs again at every start. Swapping the card and switching off
+  completely is therefore a real way back, as described above.
 
 ## Recovery without the application
 
 Have one of these ready before the first flash:
 
-- an SWD debug probe for the LPC1768 (also the way to read the boot loader out first, if code
-  read protection is not set: that would answer the open questions and give a full backup),
+- an SWD debug probe for the LPC1768 (also a way to make a full backup of the flash first; the
+  inverter whose flash was read has no code read protection, [bootloader.md](bootloader.md)),
 - the LPC1768 serial ISP loader (UART0 with the ISP pin held low at reset).
 
 ## What was checked instead of hardware

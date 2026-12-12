@@ -16,6 +16,7 @@ inverter, the [front page](../README.md) and the [step-by-step guide](flashing.m
 | learn how the device works | [firmware/docs/](../firmware/docs/): architecture, menus, settings, EEPROM map, battery types, protocols |
 | know what Sofar's DSP firmware does with the controller's values | [firmware/docs/dsp.md](../firmware/docs/dsp.md): the refusal rules, alert bits, energy counters, link commands, parameter tables, and how to disassemble the DSP images yourself; grid limits per country code in [dsp_country_tables.md](../firmware/docs/dsp_country_tables.md) |
 | know how an update works inside, and how to recover a board | [flashing-details.md](flashing-details.md) |
+| know what Sofar's boot loader does, also when an update goes wrong | [bootloader.md](bootloader.md) |
 | publish a version | [releasing.md](releasing.md) |
 | find my way around the folders | [repository.md](repository.md) |
 

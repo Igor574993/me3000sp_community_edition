@@ -37,8 +37,8 @@ updates. It is the only part whose firmware the Community Edition replaces.
 
 | Address | Content | Written by |
 |---|---|---|
-| `0x00000..0x17FFF` (96 KB) | Sofar's boot loader | the factory; never part of an update |
-| `0x18000..0x7FFFF` (416 KB) | the application, `ARM.bin` | the boot loader, from the SD card |
+| `0x00000..0x17FFF` (96 KB) | Sofar's boot loader ([bootloader.md](bootloader.md)) | the factory; never part of an update |
+| `0x18000..0x7FFFF` (416 KB) | the application, `ARM.bin` | the boot loader, from `ARM.hex` on the SD card; it erases and writes the whole area |
 
 Sofar's V3.64 application is 355,112 bytes, its longest, V3.00, 383,224. The Community Edition's is as long as V3.00 (as V3.64 up to CE 1.6) and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
 
@@ -138,6 +138,7 @@ Rated power and limits: the vendor's [manual](../reference/manuals).
 - The parts without firmware: RS485 and CAN transceivers, the EEPROM and clock chip markings, the
   power stage components.
 - The type of the Wi-Fi module and of the stick, their pins, and the pinout of the stick port ([wifi-interface.md](wifi-interface.md#what-is-not-known)).
-- What Sofar's boot loader checks in an update file ([flashing-details.md](flashing-details.md#what-is-not-known)).
+- Whether every inverter carries the same boot loader: only one has been read
+  ([bootloader.md](bootloader.md)).
 
 Photos of the board or a schematic would close most of these gaps.

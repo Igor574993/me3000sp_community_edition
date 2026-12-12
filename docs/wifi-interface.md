@@ -140,9 +140,10 @@ Sofar's firmware has a second update path besides the SD card, all on UART0
    This sets `g_fwUpdatePending`.
 3. `Task06` sees the flag and runs `FwUpdate_Xmodem`:
    - **Controller (1):** writes 0xA5 to EEPROM 0x2000 and 0x6000 and jumps to the boot loader. The
-     SD card path writes 0xAA instead ([flashing-details.md](flashing-details.md)), so the boot
-     loader probably takes the file from UART0 when it sees 0xA5. The boot loader's code is not
-     available; this step is inferred.
+     SD card path writes 0xAA instead ([flashing-details.md](flashing-details.md)). The boot loader
+     read from one inverter does not know 0xA5 and has no serial port code: it falls back to its
+     copy of the mark at 0x2010 (normally 0x55) and starts the application again, so nothing is
+     installed ([bootloader.md](bootloader.md)). This path must be meant for another boot loader.
    - **DSPM (2) / DSPS (3):** puts the DSP into its updater (`Dsp_Update('M' / 'S')`; on failure
      it sends `C` three times, then CAN three times, and stops), then sends `C` three times and receives the file with
      XMODEM-1K (`xmodemReceive`, after Georges Menie's): only 1024-byte packets (STX) with CRC-16
@@ -258,14 +259,13 @@ loader runs before this firmware; whether it listens on UART0 by itself is not k
   ([wifi-module.md](wifi-module.md#why-the-module-can-come-up-in-command-mode)). So a module that
   restarts into command mode had command mode saved. What sets it on our unit is still open — the
   Community Edition sends nothing on UART0 at start-up, and Sofar's factory test (`AT+`) does not
-  send `+++`; the suspects are the saved byte itself, Sofar's boot loader (it runs first and has its
-  own UART0 update path), or a provisioning step. A one-line on-device check settles it: `AT+TMODE`
+  send `+++`; the suspects are the saved byte itself or a provisioning step (Sofar's boot loader is
+  ruled out: the one read from an inverter has no serial port code). A one-line on-device check settles it: `AT+TMODE`
   reads the stored byte, and `AT+TMODE=throughput` would make it stick if the saved value is the
   cause. Either way, the `AT+ENTM` the Wi-Fi screen sends after every poll forces pass-through
   regardless.
 - Which pins of the module carry UART0, and whether the controller can reset or power-cycle it
   (no GPIO for that has been found).
-- What the boot loader does with the 0xA5 mark.
 
 ## Names in the source
 

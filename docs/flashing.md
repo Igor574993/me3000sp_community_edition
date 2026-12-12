@@ -270,8 +270,7 @@ Check with *Community Extras → Build Information* (*Version* and *Built on*), 
 
 - Is the folder called exactly `ES3000firmware`, directly on the card and not inside another
   folder?
-- Are `ARM.hex` **and** `ARM.bin` in it? The inverter uses the hex file, and the update from it
-  is much more reliable.
+- Are `ARM.hex` **and** `ARM.bin` in it? The inverter installs only the hex file.
 - Are there files of another version in it? Remove them.
 - Format the card as FAT32, copy the folder again and repeat the update.
 - If you were installing Sofar's 3.60 or 3.64: use the files of this project

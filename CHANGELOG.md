@@ -62,6 +62,12 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   Protections and their release values from EcoWorthy's PowerMega 314 manual, alarm levels assumed (`emu/pace.py` `PACE_PARAMS`). `stacktest.py`: 108 checks.
 
 ### Changed
+- **Documentation**: new [docs/bootloader.md](docs/bootloader.md), Sofar's boot loader read from
+  a copy of one inverter's flash: it erases the whole application area first, reads only
+  `ARM.hex` (never `ARM.bin`), retries at every start while the mark is 0xAA, skips a hex record
+  with a bad checksum, starts the application without a check, may program up to 0x7FFFF, does not
+  know the XMODEM mark 0xA5, and drives P0.6 low. flashing-details, limits, hardware, eeprom,
+  wifi-interface, wifi-module, two-bugs-in-depth and gcc/README corrected to match.
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
   send per-module data (newer Pylontech firmware) and most others do not (an EcoWorthy 314 Ah on
   Pylontech CAN does not).

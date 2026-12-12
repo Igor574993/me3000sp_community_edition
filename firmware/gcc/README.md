@@ -40,7 +40,8 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   area. Behind the constants, from 0x6D238: the C library, the `.data` image and whatever code is
   left; the 32-byte Community Edition marker (`gcc/version.h`) is always at 0x758D8, so the image
   always ends at 0x758F8 (383,224 bytes, gaps 0xFF). That is where Sofar's longest image ends, V3.00 (its `ARM.hex` and ours have the same records: address, length, type; only the data differs),
-  so the boot loader programs no sector that Sofar's images did not use (V3.64 ends at 0x6EB28, and so did
+  so the image uses no flash beyond what Sofar's images used (the boot loader erases and writes up to 0x7FFFF either way,
+  [docs/bootloader.md](../../docs/bootloader.md); V3.64 ends at 0x6EB28, and so did
   the image from 2026-12-06 to CE 1.6). Up to CE 1.5 the image ended right after the constants (348,768 bytes;
   348,728 at CE 1.0, which has no marker).
 - **RAM**: every data symbol of `symbols.txt` keeps its original address (`gen\symbols.ld`), and
@@ -168,19 +169,22 @@ pre-flash review found, library and timing differences).
   In depth: [docs/two-bugs-in-depth.md](../../docs/two-bugs-in-depth.md#the-dark-shifted-picture).
 
 ## Before flashing
-What the application and the boot loader share (the boot loader itself is not in the firmware
-package, so what it checks is unknown):
+What the application and the boot loader share (the boot loader is Sofar's and not in the
+firmware package; its behaviour: [docs/bootloader.md](../../docs/bootloader.md)):
 - The application does not validate the update file. The update (menu "Software Update",
   "Update(PCS)"; it shows "Start Update") needs the SD card, looks for
-  `/ES3000firmware/ARM.hex` first and `ARM.bin` second (the packages therefore ship `ARM.hex` next to `ARM.bin`; no stale `ARM.hex` of another version on the card), writes
+  `/ES3000firmware/ARM.hex` first and `ARM.bin` second (the boot loader reads only `ARM.hex`, so the packages ship it next to `ARM.bin`; no stale `ARM.hex` of another version on the card), writes
   0xAA to EEPROM 0x2000 / 0x6000 and lets the watchdog reset the device; the boot loader does the
   rest. Before that it tries to update both DSPs from `DSPM` / `DSPS` `.hex` / `.bin` in the same
   folder. (From CE 1.1 a running Community Edition offers to skip them when the ARM file is a
   Community Edition image and both DSPs already run its DSP version, `CE_Update_Start`; when no
   DSP update follows, the battery current is set to 0 A first, `CE_BatteryIdleBeforeReset`.)
-- A running application writes 0x55 to EEPROM 0x2000 early at start-up ("image valid").
-  Presumably an image that never gets that far leaves 0xAA there and the boot loader flashes
-  again from the card at the next reset - not confirmed.
+- The boot loader writes 0x55 to EEPROM 0x2000 (and 0x2010) itself once it has read the whole
+  file, and then starts the image without any check. A running application also writes 0x55
+  early at start-up when 0x2000 holds anything else (`Settings_LoadAll`), and before Sofar's daily
+  restart. An update that does not finish leaves 0xAA, and the boot loader erases and programs
+  again at every start; an image that is installed but crashes is started every time (way out:
+  SWD or ISP).
 - Same in both images: vector table at 0x18000 (initial SP 0x10008000, handlers), `SCB->VTOR`
   set in SystemInit, the jump into the boot loader (`ldr sp,[r0]; ldr pc,[r0,#4]` with r0 = 0).
 - Different by construction: the reset handler (GCC start-up instead of armlib `__main`; it

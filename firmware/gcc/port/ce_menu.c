@@ -6623,7 +6623,7 @@ static void CE_BuildInfo(void)
  *
  * Every Community Edition image ends with a marker, "FWR_COMM_ED_v<version> DSP_<version>"
  * (gcc/version.h). When "Update(PCS)" is chosen and
- *   - the ARM file on the card (ARM.hex, else ARM.bin: the order of the boot loader) ends with
+ *   - the ARM file on the card (ARM.hex, else ARM.bin: the order of the update menu; the boot loader reads only ARM.hex) ends with
  *     that marker,
  *   - the card also holds a DSP file (otherwise there is nothing to leave out),
  *     and the card is there (looked for at this moment, see CE_Update_FindCard),
