@@ -2,7 +2,8 @@
 
 This page is for developers. It describes Sofar's boot loader in the first 96 KB of the
 controller's flash: the program that installs the firmware from the SD card and starts the
-application. **If you only want to install the firmware, use the [step-by-step guide](flashing.md).**
+application. **If you only want to install the firmware, use the [step-by-step guide](flashing.md);
+if the screen is dead after an update, see [unbricking.md](unbricking.md).**
 
 **There are two of them, and they behave very differently when an update goes wrong.** Each
 [revision of the inverter](hardware.md#two-revisions-of-the-inverter) that was read has its own:

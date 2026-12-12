@@ -79,6 +79,7 @@ That zip is not for the SD card.
 | [docs/improvements.md](docs/improvements.md) | Everything the Community Edition improves over Sofar's firmware, most important first, with links |
 | [docs/limits.md](docs/limits.md) | What the Community Edition cannot do (MQTT, the power stage, the DSPs' own rules, ...), why, and what to use instead |
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
+| [docs/unbricking.md](docs/unbricking.md) | The screen stays dead after an update: how to bring the inverter back, also after Sofar's own 3.60 / 3.64 |
 | [CHANGELOG.md](CHANGELOG.md) | All changes, release by release |
 | [docs/ecoworthy-batteries.md](docs/ecoworthy-batteries.md) | EcoWorthy (Pace BMS) batteries: settings, Soft charge, the 24-hour sleep of a single pack, what the screens show |
 | [docs/pylontech-charging.md](docs/pylontech-charging.md) | How a Pylontech battery is charged: Sofar's firmware, the Community Edition's Soft charge, and a comparison with Victron |

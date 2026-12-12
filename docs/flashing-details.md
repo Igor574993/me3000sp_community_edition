@@ -190,15 +190,8 @@ at every start ([bootloader.md](bootloader.md#the-differences)).
    > bricked. The same device started normally after it had been without battery and AC for
    > 5 minutes. Do not conclude that the inverter is bricked before you have done this.
 
-2. If the screen is still dead: switch off both again, take the SD card out and format it as FAT32 on
-   a PC. **Do not switch on without the card:** while an update is unfinished, the newer board's boot
-   loader starts whatever is in the flash when it cannot open a file, also a half-written application.
-   If that gets far enough to end the update, the card is no longer read
-   ([bootloader.md](bootloader.md#v2-the-newer-board)).
-3. Copy the `ES3000firmware` folder to the card again, **with `ARM.hex` and `ARM.bin` in it**, put the card
-   back and restart the inverter (off and on, battery and AC). If the files came from the
-   vendor's official V3.60 or V3.64 package, which have no `ARM.hex`, use the files of this
-   project instead (`reference/firmware_V360` / `firmware_V364`, see "Use ARM.hex" below).
+2. If the screen is still dead: switch off both again and prepare a fresh card with `ARM.hex` **and**
+   `ARM.bin`. Do not switch on without a card. All steps: [unbricking.md](unbricking.md).
 
 The inverter is known to corrupt the SD card now and then, and it does not start with a
 corrupted card: that is why a freshly formatted card is part of the recovery.

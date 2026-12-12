@@ -116,8 +116,8 @@ outcomes are possible when something is wrong:
 - The boot loader stops in the middle of the file (a card it cannot read): the old version is
   erased on both, and it tries again at every start.
 
-**Instead:** after a blank screen follow [If the screen is dead after the
-update](flashing.md#if-the-screen-is-dead-after-the-update); after every update look at *Community Extras → Build Information* and compare the
+**Instead:** after a blank screen follow [The inverter looks dead after an
+update](unbricking.md); after every update look at *Community Extras → Build Information* and compare the
 version and build date ([how](flashing.md#from-one-community-edition-to-the-next), and
 [if the old version is still there](flashing.md#if-the-old-version-is-still-there)).
 

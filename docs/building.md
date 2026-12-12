@@ -69,8 +69,8 @@ cmake --build gcc/build/cmake
 ```
 
 Every link writes the image twice: `ARM.bin` and `ARM.hex` (the same bytes as Intel hex, made
-by `tools/bin2hex.py`). The release packages contain both, because the inverter takes
-`ARM.hex` first and updates from it much more reliably (see [flashing-details.md](flashing-details.md#use-armhex)).
+by `tools/bin2hex.py`). The release packages contain both, because the older
+board installs only the hex file and the newer one the bin file (see [flashing-details.md](flashing-details.md#use-armhex)).
 `.\t bin2hex --check` proves the conversion against the vendor's own hex files.
 
 ## Layouts
