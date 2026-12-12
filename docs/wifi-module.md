@@ -174,9 +174,9 @@ same per-model server configuration that holds the Modbus poll templates. So the
 *mechanism* (cloud → logger → raw firmware stream into the inverter, gated only by a CRC-32) but
 does not contain the Sofar-specific frames. Whether it can drive *our* ME3000SP depends on the
 inverter accepting the block protocol and on the server actually serving a Sofar image. The
-boot loader read from an ME3000SP (version 1.00) cannot take it: it has no serial port code
-([bootloader.md](bootloader.md)); a later boot loader may. On that one only the running
-application's XMODEM path reads UART0.
+boot loader of the newer board (the one with the port for a stick) does take a file on UART0, but as
+XMODEM and after a Modbus command; that of the older board has no serial port code
+([bootloader.md](bootloader.md)).
 
 The capability is nonetheless real, generic and unauthenticated. The firm takeaway:
 
@@ -288,7 +288,7 @@ behaviour matched the real module on the inverter — the Wi-Fi icon returns and
   (a persisted mode byte, restored at boot — see
   [above](#why-the-module-can-come-up-in-command-mode)); what remains is an on-device question:
   read our module's saved byte with `AT+TMODE`, and whether Sofar's factory test writes it (the
-  boot loader does not touch the serial port). The Community Edition's `AT+ENTM` after every poll is the right lever regardless.
+  boot loader of the older board, the one with our module, does not touch the serial port). The Community Edition's `AT+ENTM` after every poll is the right lever regardless.
 - Which pins carry the serial link, and whether the controller can reset or power-cycle the module
   (no GPIO for that has been found).
 

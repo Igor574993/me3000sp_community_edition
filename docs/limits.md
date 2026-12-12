@@ -105,14 +105,16 @@ feel for warm connections after a long charge at high current.
 ## Telling why an update failed
 
 A firmware update is installed by Sofar's boot loader after a restart. It is Sofar's code, it
-cannot be replaced, and it shows nothing on the screen ([bootloader.md](bootloader.md)). Two
+cannot be replaced, and it shows nothing on the screen ([bootloader.md](bootloader.md)). These
 outcomes are possible when something is wrong:
 
 - The update menu found no ARM file: it says "Update ARM Fail!", nothing is erased, and the old
   version starts again.
-- The boot loader started but could not finish (no `ARM.hex`, a card it cannot read): it has
-  already erased the old version, so the screen most likely stays blank. It tries again at every
-  start.
+- The boot loader finds no usable file. The older board has already erased the old version by then,
+  so the screen most likely stays blank; it tries again at every start. The newer board starts the
+  old version again.
+- The boot loader stops in the middle of the file (a card it cannot read): the old version is
+  erased on both, and it tries again at every start.
 
 **Instead:** after a blank screen follow [If the screen is dead after the
 update](flashing.md#if-the-screen-is-dead-after-the-update); after every update look at *Community Extras → Build Information* and compare the
@@ -144,4 +146,4 @@ These may turn out to be possible; they are not tried yet.
 | Question | What is known |
 |---|---|
 | End a charge by voltage, as Victron does | Victron charges to a voltage limit and the current falls by itself near it. The DSPs seem to have the control needed (from reading their firmware), but it has never been tried on an inverter. Soft charge therefore works through the charge current, which is proven |
-| Update the firmware through the Wi-Fi module | Sofar's firmware has a second update path: a file sent over the module's serial port (XMODEM), started by a Modbus command ([details](wifi-interface.md#firmware-update-through-the-module)). It is probably how remote updates through the module work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |
+| Update the firmware through the Wi-Fi module | Sofar's firmware has a second update path: a file sent over the module's serial port (XMODEM), started by a Modbus command ([details](wifi-interface.md#firmware-update-through-the-module)). The boot loader of the newer board takes such a file, that of the older one does not ([bootloader.md](bootloader.md)). It is probably how remote updates through the module work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |

@@ -5,8 +5,8 @@ This page is for developers. **If you only want to install the firmware, use the
 
 > The firmware runs on a real inverter; updates from Sofar's firmware (directly from V2.90 and V3.40),
 > between Community Editions and back to Sofar's firmware have been done there. The boot loader
-> is not part of any firmware package; its behaviour was read from a copy of one inverter's flash
-> and is described in [bootloader.md](bootloader.md). Work on the inverter only as its manual
+> is not part of any firmware package; its behaviour was read from the flash of two inverters, one
+> of each hardware revision, and is described in [bootloader.md](bootloader.md). Work on the inverter only as its manual
 > allows.
 
 ## How an update works
@@ -34,13 +34,15 @@ a battery and has nothing to do with this. The screen then shows "Start Update" 
    With no such file it sends nothing and shows the failure with code 3 ("file not found")
    for that DSP.
 3. Looks for `/ES3000firmware/ARM.hex`, then `/ES3000firmware/ARM.bin`. It only checks that one
-   of them can be opened; it does not look at the content. (The boot loader then reads only
-   `ARM.hex`: with `ARM.bin` alone the update fails, see [Use ARM.hex](#use-armhex).)
+   of them can be opened; it does not look at the content. (Which
+   one is installed depends on the boot loader: the older board's reads only `ARM.hex`, the newer
+   board's takes `ARM.bin` first, see [Use ARM.hex](#use-armhex).)
 4. If found: shows "Updating ARM..." and writes the byte 0xAA to EEPROM addresses 0x2000 and
    0x6000. If not: shows "Update ARM Fail!". In either case the device restarts about
    5 seconds later. After the restart the boot loader sees the mark, erases the whole application
-   area, programs `ARM.hex` into it and writes 0x55 to EEPROM 0x2000 when the whole file has been
-   read ([bootloader.md](bootloader.md)).
+   area, programs the file into it and starts it. The older board's boot loader writes the mark
+   0x55 itself first, the newer board's leaves that to the new application (step 5)
+   ([bootloader.md](bootloader.md)).
 5. A running application writes 0x55 to EEPROM 0x2000 (and 0x6000) early at start-up when it
    holds anything else, and again before Sofar's daily restart.
 
@@ -142,8 +144,8 @@ The installed versions are shown in the inverter's system information menu.
 1. Take an SD card that the inverter already accepts.
 2. Unzip the package and copy its `ES3000firmware` folder with its four files to the root of
    the card. Nothing else in that folder:
-   - keep both `ARM.hex` and `ARM.bin` (the same image in two forms; the inverter takes the
-     hex, see "Use ARM.hex" below),
+   - keep both `ARM.hex` and `ARM.bin` (the same image in two forms; the older
+     board installs the hex, the newer one the bin, see "Use ARM.hex" below),
    - no `DSPM.hex` / `DSPS.hex` and no files of another version.
 3. Start the update on the inverter: Back opens the main menu; choose *Software Update*,
    enter the password **0715** (Up / Down set a digit, OK moves to the next), and press OK on
@@ -173,9 +175,9 @@ The installed versions are shown in the inverter's system information menu.
 
 ## If the screen is dead after the update
 
-A blank screen after the restart most likely means that the boot loader stopped: it erases the old
-application first, so there is nothing to start until it has installed `ARM.hex`. It tries again
-at every start ([bootloader.md](bootloader.md#when-something-goes-wrong)).
+A blank screen after the restart most likely means that the boot loader stopped: the old
+application is erased and there is nothing to start until it has installed the new one. It tries again
+at every start ([bootloader.md](bootloader.md#the-differences)).
 
 1. Switch the inverter off completely, **BOTH the AC and the battery** (with one of them
    still on, the controller may stay powered), and leave it off for a **full 5 minutes**,
@@ -188,7 +190,7 @@ at every start ([bootloader.md](bootloader.md#when-something-goes-wrong)).
    > 5 minutes. Do not conclude that the inverter is bricked before you have done this.
 
 2. If the screen is still dead: take the SD card out and format it as FAT32 on a PC.
-3. Copy the `ES3000firmware` folder to the card again, **with `ARM.hex` in it**, put the card
+3. Copy the `ES3000firmware` folder to the card again, **with `ARM.hex` and `ARM.bin` in it**, put the card
    back and restart the inverter (off and on, battery and AC). If the files came from the
    vendor's official V3.60 or V3.64 package, which have no `ARM.hex`, use the files of this
    project instead (`reference/firmware_V360` / `firmware_V364`, see "Use ARM.hex" below).
@@ -202,12 +204,15 @@ If neither helps, see "Recovery without the application" below.
 
 The ARM firmware can be on the card as `ARM.hex` (Intel hex text) or `ARM.bin` (raw binary).
 The application's update menu accepts either: it looks for `ARM.hex` first, takes `ARM.bin` when
-there is no hex file, and sets the update mark in both cases. **The boot loader reads only
-`ARM.hex`.** With `ARM.bin` alone on the card it erases the application, finds no file and stops:
-the screen most likely stays blank at every start until a card with `ARM.hex` is put in
-([bootloader.md](bootloader.md)). This was read from the boot loader (version 1.00) of one
-inverter. Sofar ships V3.60 and V3.64 with only `ARM.bin`, which that boot loader cannot install,
-so a later boot loader that reads `ARM.bin` very likely exists; `ARM.hex` works with both.
+there is no hex file, and sets the update mark in both cases. Then the two boot loaders differ ([bootloader.md](bootloader.md)):
+
+- **Older board (Wi-Fi module inside): only `ARM.hex`.** With `ARM.bin` alone on the card it erases
+  the application, finds no file and stops: the screen most likely stays blank at every start
+  until a card with `ARM.hex` is put in.
+- **Newer board (port for a Wi-Fi stick): `ARM.bin`**, and `ARM.hex` only if there is no `ARM.bin`.
+
+So the two files on a card must always be **the same version**: a leftover `ARM.bin` of another
+version is what the newer board would install, a leftover `ARM.hex` the older one.
 
 That is why every package of this project contains `ARM.hex` next to `ARM.bin`. The two files
 hold the same bytes: `firmware/tools/bin2hex.py` makes the hex from the binary and rebuilds the
@@ -215,7 +220,8 @@ vendor's own `ARM.hex` of V2.90 and V3.00 byte for byte, in exactly the form the
 needs (CR LF, upper case, 16-byte records, nothing after the end record).
 
 The vendor's packages up to V3.00 hold every file as `.hex` and `.bin`. The vendor's V3.60
-package is the first with only `.bin` files (V3.64 too), and that is the one that gave trouble.
+package is the first with only `.bin` files (V3.64 too), and that is the one that gave trouble: on the
+older board it cannot be installed.
 
 **Use the V3.60 / V3.64 of this project, not the official download.** Take
 `reference/firmware_V360/ES3000firmware` or `reference/firmware_V364/ES3000firmware`: the
@@ -336,20 +342,22 @@ The code before and after, and why no test found it: [two bugs in depth](two-bug
 Read from its code ([bootloader.md](bootloader.md)):
 
 - In the file: only the checksum of each hex record. A record with a wrong checksum is skipped
-  without a word, and the image after it is then shifted. Nothing checks the size, the version or
-  the whole image, and nothing is verified after programming.
+  without a word, and the image after it is then shifted. `ARM.bin` is not checked at all. Nothing
+  checks the size, the version or the whole image, and nothing is verified after programming.
 - Before it starts the application: nothing. Once the mark is 0x55 it starts whatever is in the
   flash.
-- While the mark is 0xAA (an update that did not finish: power cut, no card, no `ARM.hex`, a read
-  error) it erases and programs again at every start. Swapping the card and switching off
-  completely is therefore a real way back, as described above.
+- While the mark is 0xAA (an update that did not finish) it installs again at every start.
+  Swapping the card and switching off completely is therefore a real way back, as described above.
+- On the newer board the mark stays 0xAA until the new application has started, and without a file
+  on the card nothing is erased. A damaged file that crashes at its start can be replaced on the card
+  there; on the older board it cannot.
 
 ## Recovery without the application
 
 Have one of these ready before the first flash:
 
 - an SWD debug probe for the LPC1768 (also a way to make a full backup of the flash first; the
-  inverter whose flash was read has no code read protection, [bootloader.md](bootloader.md)),
+  two inverters that were read have no code read protection, [bootloader.md](bootloader.md)),
 - the LPC1768 serial ISP loader (UART0 with the ISP pin held low at reset).
 
 ## What was checked instead of hardware

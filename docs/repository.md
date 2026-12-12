@@ -9,7 +9,7 @@ prepare_release.cmd  .sh         the same with all tests: ZIP files ready for up
 docs/                            project documentation (this folder); developers.md is the entry
                                  point for developers, flashing.md the guide for users,
                                  flashing-details.md how an update works, bootloader.md
-                                 what Sofar's boot loader does
+                                 what Sofar's two boot loaders do
     initial_decompilation/       how the source was recovered from Sofar's image (up to 1.0)
 reference/
     firmware_V364/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (V364), plus a generated ARM.hex:

@@ -6587,8 +6587,8 @@ static void CE_BuildInfo_Back(void)
 
 /* Page 2: Sofar's boot loader (flash 0x00000..0x17FFF, docs/bootloader.md), read with plain reads
  * through a volatile base so that GCC cannot treat the read of address 0 as a null pointer:
- * its version text (the first "V" + 3 digits + NUL that follows a NUL; "V100" in version 1.00)
- * and the CRC-32 of the whole area, which tells boot loaders apart. Worked out once (~50 ms). */
+ * its version text (the first "V" + 3 digits + NUL; "V100" in both known ones, after a NUL in one and
+ * after code in the other) and the CRC-32 of the whole area, which tells boot loaders apart. Worked out once (~50 ms). */
 static volatile uint32_t s_biBootBase;      /* 0 */
 static uint32_t s_biBootCrc;
 static char s_biBootVer[5];
@@ -6610,8 +6610,8 @@ static void CE_BuildInfo_Boot(void)
 	}
 	s_biBootCrc = ~crc;
 	s_biBootVer[0] = '?';
-	for (a = 1; a + 4 < 0x18000u; a++)
-		if (b[a] == 'V' && b[a - 1] == 0 && b[a + 4] == 0 && b[a + 1] >= '0' && b[a + 1] <= '9'
+	for (a = 0; a + 4 < 0x18000u; a++)
+		if (b[a] == 'V' && b[a + 4] == 0 && b[a + 1] >= '0' && b[a + 1] <= '9'
 		    && b[a + 2] >= '0' && b[a + 2] <= '9' && b[a + 3] >= '0' && b[a + 3] <= '9')
 		{
 			for (k = 0; k < 4; k++)
@@ -6691,7 +6691,7 @@ static void CE_BuildInfo_Draw(void)
  *
  * Every Community Edition image ends with a marker, "FWR_COMM_ED_v<version> DSP_<version>"
  * (gcc/version.h). When "Update(PCS)" is chosen and
- *   - the ARM file on the card (ARM.hex, else ARM.bin: the order of the update menu; the boot loader reads only ARM.hex) ends with
+ *   - the ARM file on the card (ARM.hex, else ARM.bin: the order of the update menu; the older board's boot loader reads only ARM.hex, the newer one's ARM.bin first) ends with
  *     that marker,
  *   - the card also holds a DSP file (otherwise there is nothing to leave out),
  *     and the card is there (looked for at this moment, see CE_Update_FindCard),

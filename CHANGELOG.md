@@ -62,17 +62,19 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   Protections and their release values from EcoWorthy's PowerMega 314 manual, alarm levels assumed (`emu/pace.py` `PACE_PARAMS`). `stacktest.py`: 108 checks.
 
 - **Build Information page 2** (Down / Up): Sofar's boot loader version text (the first "V" + 3
-  digits after a NUL in 0x00000..0x17FFF; "V100") and CRC-32 of 0x00000..0x17FFF ("5B677999" on
-  the one unit read), worked out once with plain reads through a volatile base; free heap.
-  `CE_BuildInfo_Boot`. To tell boot loaders apart in the field.
+  digits + NUL in 0x00000..0x17FFF) and CRC-32 of 0x00000..0x17FFF, worked out once with plain reads
+  through a volatile base; free heap. `CE_BuildInfo_Boot`. Both known boot loaders say "V100"; the
+  CRC tells them apart (`5B677999` older board, `632F017E` newer board).
 
 ### Changed
-- **Documentation**: new [docs/bootloader.md](docs/bootloader.md), Sofar's boot loader read from
-  a copy of one inverter's flash: it erases the whole application area first, reads only
-  `ARM.hex` (never `ARM.bin`), retries at every start while the mark is 0xAA, skips a hex record
-  with a bad checksum, starts the application without a check, may program up to 0x7FFFF, does not
-  know the XMODEM mark 0xA5, and drives P0.6 low. flashing-details, limits, hardware, eeprom,
-  wifi-interface, wifi-module, two-bugs-in-depth and gcc/README corrected to match.
+- **Documentation**: new [docs/bootloader.md](docs/bootloader.md): Sofar's two boot loaders, read
+  from one inverter of each hardware revision and compared. The older board's erases first, installs
+  only `ARM.hex` and ends the update itself; the newer board's looks for the file first, prefers
+  `ARM.bin`, leaves the end of the update to the new application (so a crashing one is installed
+  again from the card), starts a watchdog and takes an update over UART0 (XMODEM, mark 0xA5). Only
+  the older one drives P0.6 low, the likely reason for the dark picture there. flashing,
+  flashing-details, limits, hardware, eeprom, wifi-interface, wifi-module, two-bugs-in-depth and
+  gcc/README corrected to match.
 - **Per-Module Details**, "No answer from the battery": the text now says only some batteries
   send per-module data (newer Pylontech firmware) and most others do not (an EcoWorthy 314 Ah on
   Pylontech CAN does not).

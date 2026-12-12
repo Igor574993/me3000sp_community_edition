@@ -57,26 +57,22 @@ microseconds. The pin is read while it is still low, and a v1 panel is taken for
 A panel that needs v2 holds the line low anyway, so the fault cannot show there. Whether a v1
 inverter shows it depends on how fast its line rises. **So far it was seen only on the older
 board:** of two inverters with Sofar's 3.x, the older revision (Wi-Fi module inside) got the dark
-picture, the newer one (Wi-Fi stick port) never, although both use v1. Why is not proven. The
-likely reasons, in the order they seem likely:
+picture, the newer one (Wi-Fi stick port) never, although both use v1.
 
-1. **The line has a stronger pull-up on the newer board**, a resistor on the board or in the
-   newer panel. A few microseconds are enough for a resistor of some kilo-ohms, never for the
-   controller's own pull-up (a weak current, tens of kilo-ohms, against tens of picofarads of cable and panel).
-2. **The line starts low.** The pull-up has been on since the reset, long before the read, so
-   the line should already be high. It is not, because **the boot loader drives P0.6 low**: its
-   pin set-up makes P0.6 an output and never sets it, so it outputs the reset level of its latch,
-   0, and the application switches it back to an
-   input only just before the read (read from the boot loader of one inverter,
-   [bootloader.md](bootloader.md)). So the line starts low on every board with that boot loader,
-   and what differs is how fast it rises (reason 1). The panel (or its reset, P1.1, still low at
-   that moment) loading the line may add to it.
-3. **Supply and timing:** the newer board may power the screen earlier or more strongly, so the
-   panel is already up when the pin is read.
+**Why only the older board: the boot loader.** The two revisions carry different boot loaders
+([bootloader.md](bootloader.md)), and they leave P0.6 in different states when they start the
+application (read from both, and checked by running both on a PC):
 
-A test build that reads P0.6 again and again after switching it to input, and shows how long it
-took to read high, would tell them apart. The 50 ms wait of the Community Edition covers all
-three cases.
+- **Older board:** its pin set-up makes P0.6 an output and never sets it, so it **drives the line
+  low**, the reset level. The application switches it to input 3 microseconds before the read. The
+  line has to rise from zero, with the controller's own pull-up only (a weak current, tens of
+  kilo-ohms, against tens of picofarads of cable and panel).
+- **Newer board:** P0.6 is never touched. It has been an input with the pull-up on since the reset,
+  long before the read, and the line is already high.
+
+That explains what was seen without any difference in the panels or the supply. It is not proven on
+the inverters: a stronger pull-up on the newer board, or a panel that is powered earlier, would give the
+same picture. The 50 ms wait of the Community Edition covers all of these.
 
 **The fix** is a pause before the read (`firmware/src/nxp/gpio_init.c`):
 

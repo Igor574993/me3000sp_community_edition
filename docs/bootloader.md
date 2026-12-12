@@ -1,105 +1,165 @@
-# The boot loader
+# The boot loaders
 
 This page is for developers. It describes Sofar's boot loader in the first 96 KB of the
-controller's flash: the program that installs `ARM.hex` from the SD card and starts the
+controller's flash: the program that installs the firmware from the SD card and starts the
 application. **If you only want to install the firmware, use the [step-by-step guide](flashing.md).**
 
-The boot loader is Sofar's code and is not part of this repository or of any package. What
-follows is its behaviour, read from a copy of the flash of one inverter (December 2026). The copy
-was made by a temporary test build that only read the flash and wrote it to the SD card. On that
-unit the boot loader area 0x00000..0x17FFF has the CRC-32 `5B677999`, and its only version text
-is "V100", which it writes to the EEPROM as its stamp: most likely version 1.00. From the
-Community Edition after 1.7, *Community Extras → Build Information*, page 2 (Down), shows both for
-any inverter.
+**There are two of them, and they behave very differently when an update goes wrong.** Each
+[revision of the inverter](hardware.md#two-revisions-of-the-inverter) that was read has its own:
 
-**A later boot loader very likely exists.** Sofar's application expects more than this one
-does: its update menu falls back to `ARM.bin` and starts the update for it, Sofar's V3.60 and
-V3.64 packages contain only `ARM.bin`, and the application's update over the Wi-Fi port (XMODEM)
-hands over with a mark this boot loader does not know. A later version may well read `ARM.bin`
-and take a file over the serial port. Which inverters carry which version is not known: inverters
-of two hardware revisions exist, and only one boot loader has been read. Everything below is true
-for version 1.00; `ARM.hex` works with it and, as far as anything suggests, with every other.
+| | v1 | v2 |
+|---|---|---|
+| Found on | the **older** board (Wi-Fi module inside) | the **newer** board (port for a Wi-Fi stick) |
+| CRC-32 of 0x00000..0x17FFF | `5B677999` | `632F017E` |
+| Its own version text | "V100" | "V100" as well |
+
+"v1" and "v2" are this project's names. The version text does not tell them apart, the CRC-32 does:
+*Community Extras → Build Information*, page 2 (Down), shows it (from the release after 1.7). One
+inverter of each revision has been read (December 2026), so other versions may exist. **If yours
+shows another CRC, please report it.**
+
+The boot loader is Sofar's code and is not part of this repository or of any package. What follows
+is its behaviour, read from copies of the flash made by a temporary test build that only read it.
+Most of it was also checked by running both original boot loaders on a PC, in the processor part
+of the emulator with the EEPROM, the file system and the flash programming simulated. The failure
+cases were not tried on an inverter.
+
+## The differences
+
+| | v1, older board | v2, newer board |
+|---|---|---|
+| **File it installs** | `ARM.hex` only | `ARM.bin`; `ARM.hex` only if there is no `ARM.bin` |
+| **Order** | erases the application, then looks for the file | looks for the file, then erases |
+| **No card or no file** | the application is gone, the boot loader stops | **nothing is erased, the old application starts** |
+| **Who ends the update** (mark 0x55) | the boot loader, before the first start | the new application, once it runs |
+| **New application crashes at its start** | started again and again; only a tool helps | **the card is installed again**: a good file on the card repairs it |
+| **Watchdog** | none | on, 10 seconds, just before it starts the application |
+| **Update over the serial port** (Wi-Fi) | not known to it | yes, XMODEM |
+| Timing Mode's start minute (EEPROM 0x2010) | overwritten by every update | left alone |
+| Pin P0.6 (screen setup) | driven low | input with pull-up: the likely reason why only the older board had [the dark picture](two-bugs-in-depth.md#the-dark-shifted-picture) |
+| Screen | commands for a text display the ME3000SP does not have, only on failure | nothing at all |
+
+What they share: neither checks the application or the file as a whole, both stop on a read error,
+both may write up to 0x7FFFF, both leave their own area alone, and on both inverters the flash had no
+code read protection.
+
+**For the card this means:** always have **both** `ARM.hex` and `ARM.bin` on it, **of the same
+version**. With two different versions the older board installs one and the newer board the other.
+Every package of this project has both.
 
 ## Layout
 
-| Flash | Content |
-|---|---|
-| 0x00000..0x13A4B | the boot loader: about 20 KB of code, the rest FAT file system tables (code page conversion, upper case) |
-| 0x13A4C..0x17FFF | empty |
-| 0x18000..0x7FFFF | the application (`ARM.bin`, 416 KB); the boot loader erases and writes all of it |
+| Flash | v1 | v2 |
+|---|---|---|
+| the boot loader | 0x00000..0x13A4B, about 20 KB of it code | 0x00000..0x168D3, about 25 KB of it code |
+| empty | up to 0x17FFF | up to 0x17FFF |
+| the application | 0x18000..0x7FFFF (416 KB), erased and written as a whole | the same |
 
-The boot loader has no watchdog, no serial port, no interrupts and does not read the keys. It
-acts on two things only: a mark in the settings EEPROM and the SD card.
+The rest of the boot loader is mostly tables of the FAT file system; v2 also holds fonts it
+never shows.
 
-## What it does at every start
+## The update mark
 
-1. Sets up the clock and the pins, then reads the **update mark**, EEPROM address 0x2000:
-   - **0x55**: start the application.
-   - **0xAA**: install from the SD card.
-   - anything else: it reads its own copy at 0x2010; if that is not 0x55 or 0xAA either, it
-     writes 0x55 to both and starts the application.
+Both act on one byte in the settings EEPROM, address 0x2000:
 
-   On a new board (no "V100" stamp at EEPROM 0x2001 and 0x2005) it writes the stamp and the
-   mark 0x55.
-2. **Mark 0x55:** it jumps to the application at 0x18000. It does not check the application in
-   any way: no checksum, no test of the vector table.
-3. **Mark 0xAA:**
-   1. It **erases the whole application area**, 0x18000..0x7FFFF. This happens first, before the
-      card or the file is looked at.
-   2. It mounts the card and opens `/ES3000firmware/ARM.hex`. **It never reads `ARM.bin`.**
-   3. It reads the file record by record and writes the data in 256-byte pages, one after
-      another from 0x18000.
-   4. When the whole file has been read, it writes the mark 0x55 (to 0x2000 and 0x2010) and
-      starts the new application.
-   5. If anything fails (no card, no `ARM.hex`, a read error), it stops. The mark stays 0xAA and
-      the application area stays erased.
+| Mark | Written by | v1 | v2 |
+|---|---|---|---|
+| 0x55 | the application at every start when it differs, and before Sofar's daily restart; v1 after an installation | start the application | start the application |
+| 0xAA | the application's update menu | install from the card | install from the card |
+| 0xA5 | the application, for an update over Wi-Fi | unknown: as "anything else" | receive the file on the serial port |
+| anything else | | use the copy at 0x2010; if that is no mark either, write 0x55 to both | the same |
 
-The application's own part is in [flashing-details.md](flashing-details.md): the menu writes
-0xAA to 0x2000 when it finds an ARM file, and the controller restarts.
+On a new board (no "V100" at EEPROM 0x2001 and 0x2005) both write that stamp and the mark 0x55. The
+application keeps Timing Mode at 0x2010; the Community Edition repairs what v1 writes there
+([eeprom.md](../firmware/docs/eeprom.md)). Neither reads the application's mirror at 0x6000.
 
-## When something goes wrong
+## v1, the older board
 
-**As long as the mark is 0xAA, every power-on starts the whole installation again from the
-erase.** The boot loader never touches its own area, so it is always there to try again.
+No watchdog, no serial port, no interrupts, no keys. With the mark 0xAA:
+
+1. It **erases the whole application area**. This happens first, before the card or the file is
+   looked at.
+2. It mounts the card and opens `/ES3000firmware/ARM.hex`. **It never reads `ARM.bin`.**
+3. It reads the file record by record and writes the data in 256-byte pages, one after another from
+   0x18000.
+4. When the whole file has been read, it writes the mark 0x55 (to 0x2000 and 0x2010) and starts the
+   new application, without any check.
+5. If anything fails, it stops. The mark stays 0xAA and the application stays erased.
+
+**As long as the mark is 0xAA, every power-on starts the whole installation again from the erase.**
 
 | What happens | Result | Way out |
 |---|---|---|
 | Power cut during the erase or the programming | the mark is still 0xAA | none needed: the next start installs again |
 | No card, a card it cannot mount, no `ARM.hex` (only `ARM.bin`), or an empty `ARM.hex` | application erased, the boot loader stops, the screen most likely blank | a card with `ARM.hex`, then switch off completely |
 | Read error in the middle of the file | same | same |
-| A card that never gets ready | the boot loader waits for it without limit | switch off completely, so that the card loses power too; then a good card |
-| `ARM.hex` with anything after its last record, or without the final line break | the boot loader waits for more data without limit | a correct file, then switch off completely |
-| A record whose checksum is wrong (for example a read error the card does not report) | the record is skipped; everything after it lands 16 bytes too low; the mark becomes 0x55 and the damaged application is started | not from the card: the boot loader does not try again once the mark is 0x55. SWD probe or the chip's serial ISP loader |
+| A card that never gets ready | waits for it without limit, application erased | switch off completely, so that the card loses power too; then a good card |
+| `ARM.hex` with anything after its last record, or without the final line break | waits for more data without limit | a correct file, then switch off completely |
+| A record whose checksum is wrong (for example a read error the card does not report) | the record is skipped and everything after it lands too low; the mark becomes 0x55 and the damaged application is started | not from the card: SWD probe or the chip's serial ISP loader |
 | An application that crashes before it can reach its update menu | started at every power-on | SWD probe or serial ISP |
 
-"Switch off completely" means **both the AC and the battery**. The boot loader cannot restart
-itself (there is no watchdog), and a stuck card only recovers when it loses power. The 5 minutes
-of the recovery in [flashing-details.md](flashing-details.md#if-the-screen-is-dead-after-the-update)
-come from experience on an inverter, not from the code: the controller and the card must really
-lose their supply.
+## v2, the newer board
 
-**Recovery with a tool is open.** The flash that was read has no code read protection (the word
-at 0x2FC is 0xFFFFFFFF), so an SWD probe and the chip's serial ISP loader can both read and write
-it. Whether every inverter is left like that is not known.
+With the mark 0xAA:
 
-**The screen.** The boot loader does not draw during an installation. When it stops, it clears
-the screen and sends "Check your SD...", using commands of a text display that the ME3000SP does
-not have. On the inverter the result is most likely a blank screen, so a blank screen after an
-update most likely means that the boot loader stopped. (Read from the code, not observed on
-purpose.)
+1. It mounts the card and opens `/ES3000firmware/ARM.bin`, and if there is none, `ARM.hex`.
+2. **If neither can be opened, it starts the old application.** Nothing has been erased.
+3. It erases the whole application area and writes the file: `ARM.bin` as it is, `ARM.hex` with the
+   same code as v1.
+4. It switches on the watchdog with 10 seconds and starts the new application, without any check.
+   **It does not change the mark.** The application does that early at its start.
 
-## Why `ARM.hex` matters
+So an installation only counts when the new application has started. If it crashes before that, the
+watchdog restarts the controller and the boot loader installs the card again.
 
-The application's update menu (Sofar's and the Community Edition's) accepts `ARM.hex` or
-`ARM.bin` and writes the mark 0xAA either way. This boot loader reads only `ARM.hex`. Sofar's
-official V3.60 and V3.64 packages contain only `ARM.bin`: installed from those, the application
-is erased and the boot loader stops, at every start, until a card with `ARM.hex` is put in. That
-is the "much less reliable" `ARM.bin` of [flashing-details.md](flashing-details.md#use-armhex).
-Every package of this project contains `ARM.hex`, and `reference/` has an `ARM.hex` for V3.60
-and V3.64.
+| What happens | Result | Way out |
+|---|---|---|
+| No card, no file, a card it cannot mount | the old application starts | none needed |
+| A card that never gets ready | waits for it without limit; nothing is erased | switch off completely and take the card out |
+| Power cut during the erase or the programming | the mark is still 0xAA | none needed: the next start installs again (leave the card in) |
+| Empty file, or a read error in the middle | the application is gone, the boot loader stops | a good card, then switch off completely |
+| `ARM.hex` with anything after its last record, or without the final line break (only used without `ARM.bin`) | waits for more data without limit | a correct file, then switch off completely |
+| A damaged or wrong file | it is started. If it crashes at once, the watchdog restarts and the card is installed again, without end | a good file on the card |
+| An application that gets as far as writing the mark 0x55 and then crashes | started again and again | SWD probe or serial ISP |
 
-What the boot loader needs in `ARM.hex` (it checks none of it; it does not even check the ':'
-at the start of a record):
+### The update over the serial port
+
+The mark 0xA5 comes from the application when it gets the Modbus command for a controller update
+([wifi-interface.md](wifi-interface.md#firmware-update-through-the-module)). v2 then **erases the
+application at once**, sends `C` on UART0 (9600 baud) and takes the file with XMODEM-1K, straight into
+the flash. It starts what it received.
+
+If no file comes, or it breaks off, the application is gone and v2 waits without limit; pin P0.9, the
+fault LED, switches slowly on and off. It goes on when
+
+- the same Modbus command (registers 0x0438 = 1, 0x0439 = 0x60) arrives on UART0: it starts again
+  from the erase;
+- or pin P0.24 reads high for a while: it then installs from the card. That pin is the OK key of
+  the *older* board. The newer board has OK on another pin, so whether a key there can do this is
+  not known.
+
+Switching off and on starts the same wait again, with a new erase. There is no password and no
+signature. **Use the SD card.** None of this has been tried on an inverter.
+
+## Both: switching off, tools, the screen
+
+"Switch off completely" means **both the AC and the battery**. A stopped boot loader cannot restart
+itself (v1 has no watchdog, v2 switches it on only for the application), and a stuck card only
+recovers when it loses power. The 5 minutes of the recovery in
+[flashing-details.md](flashing-details.md#if-the-screen-is-dead-after-the-update) come from experience on
+an inverter, not from the code.
+
+**Recovery with a tool is open.** Neither flash has code read protection (the word at 0x2FC is
+0xFFFFFFFF), so an SWD probe and the chip's serial ISP loader can read and write it. Whether every
+inverter is left like that is not known.
+
+**The screen.** No boot loader shows anything useful. A screen that stays blank after an update most
+likely means that the boot loader stopped or waits. (Read from the code, not observed on purpose.)
+
+## What has to be in the file
+
+`ARM.bin` is the plain image from 0x18000; v2 does not look at its content. `ARM.hex` is read by the
+same code in both, which checks none of the following (not even the ':' at the start of a record):
 
 - Intel hex with CR LF line ends and upper-case digits;
 - data records of 16 (or 32) bytes, at consecutive addresses with no gaps: the addresses do not
@@ -112,24 +172,15 @@ at the start of a record):
 `firmware/tools/bin2hex.py` writes exactly this; it rebuilds Sofar's own `ARM.hex` files byte for
 byte.
 
+**Sofar's official V3.60 and V3.64 packages contain only `ARM.bin`.** They fit v2. On v1 the
+application's update menu accepts them, the boot loader then erases the application, finds no
+`ARM.hex` and stops. That is the trouble with `ARM.bin` in
+[flashing-details.md](flashing-details.md#use-armhex). `reference/` has an `ARM.hex` for both
+versions.
+
 ## Size of the application
 
-The boot loader erases and writes up to 0x7FFFF, so the application may be up to 425,984 bytes
-long. Sofar's longest (V3.00) and the Community Edition since 1.7 are 383,224 bytes. On the
-unit that was read, everything above that was empty. Other units may carry another boot loader
-(Sofar's `ARM.bin`-only packages suggest so), which could set other limits; the Community
-Edition keeps to Sofar's longest length until more is known.
-
-## The EEPROM addresses the boot loader uses
-
-| EEPROM | Written by | Meaning |
-|---|---|---|
-| 0x2000 | the application (0x55 at every start when it differs, and before Sofar's daily restart; 0xAA before an update) and the boot loader (0x55 after an installation) | the update mark |
-| 0x2001..0x2008 | the boot loader | "V100" twice, its stamp |
-| 0x2010 | the boot loader (0x55 after every installation) | its copy of the mark. The application keeps Timing Mode at the same address; the Community Edition repairs it at start-up ([eeprom.md](../firmware/docs/eeprom.md)) |
-
-The application mirrors 0x2000 at 0x6000; the boot loader does not read 0x6000.
-
-The update over Wi-Fi (XMODEM on the serial port) writes 0xA5 to 0x2000. This boot loader does
-not know 0xA5: it reads its copy at 0x2010 and starts the application again, which sets 0x2000
-back to 0x55. That path belongs to another boot loader.
+Both boot loaders erase and write up to 0x7FFFF, so the application may be up to 425,984 bytes long;
+a longer file makes them hang. Sofar's longest (V3.00) and the Community Edition since 1.7 are
+383,224 bytes, and above that the flash was empty on both inverters. The Community Edition keeps to
+Sofar's longest length, because other boot loaders may exist.
