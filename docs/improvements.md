@@ -83,8 +83,7 @@ CE 1.5).
   own 3.60 and 3.64 downloads do not have it: the screen stays blank afterwards. The update menu now looks at the
   card first and says so. CE 1.8, [details](whats-new-1.8.md#a-warning-before-an-update-that-is-likely-to-brick).
 - **A second chance on newer inverters**: an update counts as finished only after the new firmware has run
-  for 45 seconds. If it crashes or restarts before that, it is installed again from the card (not yet tried on an
-  inverter). CE 1.8,
+  for 45 seconds. If it crashes or restarts before that, it is installed again from the card. CE 1.8,
   [details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters).
 
 ## The inverter says why

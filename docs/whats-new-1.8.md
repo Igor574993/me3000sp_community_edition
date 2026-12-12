@@ -22,10 +22,10 @@ Build Information, and for the first minute on the home screen.
 
 The list of all changes is in the [changelog](../CHANGELOG.md).
 
-> **Tried on a real inverter so far:** test builds of this version ran on an older inverter (boot loader 1.0): the
-> update, page 2 of Build Information, and saving the boot loader to the card. The warning before an update, the
-> 45 seconds on newer inverters, Run Once Mode, Module State and Wi-Fi Link were tested in the emulator only.
-> [Reports](../../../issues) are welcome.
+> **Tried on real inverters:** CE 1.8 was installed on one older and one newer inverter. Tried there: the warning
+> before an update, *Reboot Device* right after an update on the newer inverter, a Run Once run, and saving a
+> boot loader to the card. The second installation after a crash, Module State and Wi-Fi Link were tested in the
+> emulator only. [Reports](../../../issues) are welcome.
 
 ## A warning before an update that is likely to brick
 
@@ -62,8 +62,8 @@ finished. Until now it counted within the first second.
 This helps inverters with boot loader 2.0 (port for a Wi-Fi stick): if the new firmware crashes or
 restarts in that time, the boot loader installs from the SD card again, so a good file on the card
 repairs it. If it hangs without a restart, switch off both the AC and the battery and on again: the card is
-then installed again. (Read from the code of the boot loader and tested in parts in the emulator, not yet
-tried on an inverter.) On older inverters nothing changes; their boot loader ends the update itself.
+then installed again. (Read from the code of the boot loader and tested in parts in the emulator; a crash
+was not provoked on an inverter.) On older inverters nothing changes; their boot loader ends the update itself.
 Nothing changes either with a boot loader this project does not know ("?" in Build Information).
 
 **Do not switch off or take the card out until the new version is on the screen.** The inverter may be
