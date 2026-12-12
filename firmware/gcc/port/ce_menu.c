@@ -6648,7 +6648,7 @@ static void CE_BuildInfo_Draw(void)
 	if (s_biPage)
 	{
 		CE_BuildInfo_Boot();
-		CE_Row(0, "Build Information", "2/2", "");
+		CE_Row(0, "Build Information", "2 of 2", "");   /* the font has no "/" */
 		CE_Row(1, "Boot loader version", s_biBootVer, "");
 		{
 			uint32_t v = s_biBootCrc;
@@ -6663,7 +6663,7 @@ static void CE_BuildInfo_Draw(void)
 		CE_Row(3, "Free heap", line, "");
 		return;
 	}
-	CE_Row(0, "Build Information", "1/2", "");   /* Down / Up: page 2 */
+	CE_Row(0, "Build Information", "1 of 2", "");   /* Down / Up: page 2; the font has no "/" */
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
 	/* label on the left, value right-aligned (CE_Row, 26 columns) */
 	*CE_Str(CE_Str(line, "CE "), ME3K_CE_VERSION) = 0;
