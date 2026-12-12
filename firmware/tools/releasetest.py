@@ -2,9 +2,9 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest] [--interpreter]
-       groups: boot lockstep rs485 meter battery cells display update updatewarn timing runonce restart rs485dead softcharge softend
+       groups: boot lockstep rs485 meter battery cells display update updatewarn updatefile timing runonce restart rs485dead softcharge softend
                energy eps can305 wifi pylontech modules
-               (or: all)
+               (or: all; updates = update updatewarn updatefile)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
 the longest groups (SLOW) are started first. --jobs 1 runs them one after the
@@ -15,7 +15,7 @@ Sofar's V3.60, not IMAGE) as one more process in the same batch.
 (emulator/emu/blocks.py), about half as fast. The release scripts run "boot" this way for every image that
 is given out, so that no image depends on the translator alone.
 
-IMAGE is an ARM.bin with its ARM.sym next to it; for "update" and "updatewarn" also its ARM.hex. Nothing else is
+IMAGE is an ARM.bin with its ARM.sym next to it; for "update", "updatewarn" and "updatefile" also its ARM.hex. Nothing else is
 needed: the EEPROM the tests start from is made by the image itself (first start with an empty
 EEPROM, set-up wizard). Sofar's V3.60 (reference/) serves as the control: where it has the fault a
 test looks for, the test must see the fault there, else the test itself is worthless and fails.
@@ -36,6 +36,9 @@ test looks for, the test must see the fault there, else the test itself is worth
            a key; the question "skip DSP update" only when it belongs there; the end of an update after 45 s
   updatewarn  the warning before an update when the file this boot loader needs is missing or empty: every
            combination of ARM.hex / ARM.bin with boot loader 1.0, 2.0 and an unknown one, every way out
+  updatefile  the whole file read before an update: damaged, incomplete and wrong files warn, the packages and
+           every other file the boot loaders install right do not; a card that cannot be read, pulled out or is too
+           slow; another task's mount meanwhile; Back; the DSP exchange goes on
   timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
            that is OFF is standby; Sofar's Modbus registers with a window OFF
   runonce  the work mode Run Once with the keys: charge and discharge at the set power, the end by time,
@@ -923,7 +926,7 @@ def _warnings(case, same_version, to_menu, start, V364, OWN, DSP, BOOT1, BOOT2):
         m.eeprom.write(0x2000, b"\x55")
         m.click("ok")                                            # Update(This Inverter)
         t, mark = m.cpu.cycles, 0x55
-        while m.cpu.cycles - t < 12 * CCLK and m.reboots == 0 and m.mem.read16(a("g_menuTimeout")) != 30000:
+        while m.cpu.cycles - t < 20 * CCLK and m.reboots == 0 and m.mem.read16(a("g_menuTimeout")) != 30000:
             if m.eeprom.read(0x2000, 1)[0] == 0xAA:              # (before the restart: the new start may end the update at once)
                 mark = 0xAA
             run(m, 0.25)
@@ -982,13 +985,189 @@ def _warnings(case, same_version, to_menu, start, V364, OWN, DSP, BOOT1, BOOT2):
                                     (BOOT2, {"ARM.hex": own_hex, "ARM.bin": b}, 0, "ARM.hex of this package, ARM.bin of Sofar"),
                                     (BOOT1, {"ARM.hex": h, "ARM.bin": own_bin}, 0, "ARM.bin of this package, ARM.hex of Sofar"),
                                     (None, {"ARM.hex": own_hex, "ARM.bin": b}, 0, "ARM.hex of this package, ARM.bin of Sofar")):
-        r = case({**files, **DSP}, dsp="good", boot=boot, secs=1 if want else 20, up=10)
-        check("%s, %s: %s" % (names[boot], what, "it asks about the DSPs" if want else "no question, the DSPs are updated"),
-              r["warned"] == 0 and (r["asked"] and r["sent"] == 0 if want else r["sent"] >= 2 and r["mark"]), same_version(r))
+        r = case({**files, **DSP}, dsp="good", boot=boot, secs=1 if want else 20, up=10, then="" if want else "ok,down,ok")
+        check("%s, %s: %s" % (names[boot], what, "it asks about the DSPs" if want else
+                              "warning (not the same firmware); Update anyway: no question, the DSPs are updated"),
+              r["warned"] == (0 if want else 10) and (r["asked"] and r["sent"] == 0 if want else r["sent"] >= 2 and r["mark"]), {**same_version(r), "warned": r["warned"]})
+
+
+def hex_record(typ, addr, data):
+    b = bytes([len(data), addr >> 8 & 0xFF, addr & 0xFF, typ]) + data
+    return b":" + (b + bytes([-sum(b) & 0xFF])).hex().upper().encode() + b"\r\n"
+
+
+def hex_files():
+    """name -> (ARM.hex, its image or None). With an image: the boot loaders install exactly that, no warning. None:
+    they would install something else, hang or stop. (All of them were run through both original boot loaders.)"""
+    R = hex_record
+    img = struct.pack("<II", 0x10008000, 0x18101) + bytes((i * 7 + (i >> 8) * 3) & 0xFF for i in range(8, 3000))
+    big = img + bytes((i * 5 + (i >> 8)) & 0xFF for i in range(3000, 0x8000 + 700))
+
+    def mk(b, n=16, tail=None, start=0x18000):
+        out, up = [], None
+        for o in range(0, len(b), n):
+            if (start + o) >> 16 != up:
+                up = (start + o) >> 16
+                out.append(R(4, 0, struct.pack(">H", up)))
+            out.append(R(0, (start + o) & 0xFFFF, b[o:o + n]))
+        return out + ([R(5, 0, b[7:3:-1]), R(1, 0, b"")] if tail is None else tail)
+    L = mk(img)
+    j = b"".join
+    bad = bytearray(L[90])
+    bad[20] = ord("0") if bad[20] != ord("0") else ord("1")
+    page = [i for i, x in enumerate(L) if x[3:7] == b"8200"][0]      # the record at a page start
+    good = {"16 bytes a record, as bin2hex.py writes it": (j(L), img), "32 bytes a record": (j(mk(img, 32)), img), "8 bytes a record": (j(mk(img, 8)), img),
+            "no start address record": (j(mk(img, tail=[R(1, 0, b"")])), img), "a 3 record in place of the 5": (j(mk(img, tail=[R(3, 0, bytes(4)), R(1, 0, b"")])), img),
+            "across a 64 KB border": (j(mk(big)), big), "the same address record again at a page start": (j(L[:page] + [L[0]] + L[page:]), img)}
+    wrong = {"one wrong digit in the middle": j(L[:90] + [bytes(bad)] + L[91:]), "a line missing": j(L[:90] + L[91:]), "a line twice": j(L[:90] + [L[90]] + L[90:]),
+             "two lines swapped": j(L[:90] + [L[91], L[90]] + L[92:]), "a page missing, the addresses say so": j(L[:page] + L[page + 16:]),
+             "line ends LF only": j(L).replace(b"\r\n", b"\n"), "lower case": j(L).lower(), "cut off in a line": j(L)[:4321], "cut off after a line": j(L[:90]),
+             "no end record": j(L[:-1]), "no last CR LF": j(L)[:-2], "an empty line at the end": j(L) + b"\r\n", "text after the end": j(L) + b"hello\r\n", "twice in one file": j(L) * 2,
+             "an empty line at the start": b"\r\n" + j(L), "a UTF-8 mark at the start": b"\xef\xbb\xbf" + j(L), "no address record": j(L[1:]), "the wrong address": j(mk(img, start=0x10000)),
+             "33 bytes a record": j(mk(img, 33)), "records across a page border": j([L[0], R(0, 0x8000, img[:8])] + [R(0, 0x8008 + o, img[8 + o:24 + o]) for o in range(0, 2960, 16)] + L[-2:]),
+             "an address record in the middle of a page": j(L[:90] + [L[0]] + L[90:]), "a start record in the middle of a page": j(L[:90] + [L[-2]] + L[90:]),
+             "a record of type 2": j(L[:1] + [R(2, 0, bytes(2))] + L[1:]), "a record of type 6": j(L[:1] + [R(6, 0, bytes(2))] + L[1:]),
+             "an address record of 255 bytes": j([R(4, 0, b"\0\1" + bytes(253))] + L[1:]), "only an end record": R(1, 0, b""),
+             "the firmware itself (ARM.bin renamed)": img, "a web page": b"<!DOCTYPE html><html><body>404</body></html>\r\n" * 60,
+             "stack address of another controller": j(mk(struct.pack("<I", 0x20005000) + img[4:])), "start address outside": j(mk(img[:4] + struct.pack("<I", 0x08000101) + img[8:]))}
+    return {**good, **{k: (v, None) for k, v in wrong.items()}}
+
+
+def updatefile(image):
+    """the whole file read before an update (CE_Update_Content in ce_menu.c)"""
+    ee, _, _ = base_eeprom(image)
+    BAD_HEX, BAD_BIN, READ_HEX, READ_BIN, DIFFER, NOT, LEFT = range(6, 13)   # UPD_... in ce_menu.c
+    V1, V2 = 0x5B677999, 0x632F017E
+    names = {V1: "boot loader 1.0", V2: "boot loader 2.0", None: "an unknown boot loader"}
+    m = machine(image, ee, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True)
+    run(m, 10)
+    a = m.syms.addr
+    if not m.backlight:
+        keys(m, "back")
+    keys(m, "back,down,down,down,ok", 0.3)
+    keys(m, "up,ok," + "up," * 8 + "ok,up,up,ok," + "up," * 6 + "ok", 0.3)
+    started, crcs = [], {}
+
+    def no_update(c):                                            # the update itself is not run: back to the Update menu
+        started.append(m.mem.read16(m.mem.read32(a("g_semTask08")) + 2))   # seconds waiting for the supervisor task (OSEventCnt)
+        return True
+    m.cpu.hooks[a("ArmUpdate_Start") & ~1] = no_update
+    m.cpu.cache.pop(a("ArmUpdate_Start") & ~1, None)
+
+    def look(files, boot=V1, during=None, secs=45):
+        """OK on Update(This Inverter) with this card. Returns the warning (0: none, the update starts). during(m): called once,
+        when the first file is being read"""
+        started.clear()
+        m.sd.fault = None
+        m.sd.eject()
+        m.sd.insert(firmware_card(files))
+        m.mem.write8(a("g_invStatus") + 0x46, m.mem.read8(a("g_invStatus") + 0x46) | 0x80)
+        fake_boot(m, boot)
+        m.mem.write8(a("s_biBootDone"), boot in crcs)
+        m.mem.write32(a("s_biBootCrc"), crcs.get(boot, 0))
+        m.mem.write8(a("s_updWarn"), 0xEE)
+        m.mem.write32(a("s_uf"), 0)
+        m.click("ok")
+        t = m.cpu.cycles
+        while m.cpu.cycles - t < secs * CCLK and m.reboots == 0 and not started and m.mem.read8(a("s_updWarn")) == 0xEE:
+            run(m, 0.02 if during else 0.1)
+            if during and m.mem.read32(a("s_uf")) > 1500:
+                during(m)
+                during = None
+        look.secs = (m.cpu.cycles - t) / CCLK
+        run(m, 0.3)
+        crcs.setdefault(boot, m.mem.read32(a("s_biBootCrc")))
+        got = m.mem.read8(a("s_updWarn"))
+        if got and m.mem.read16(a("g_menuTimeout")) == 30000:
+            keys(m, "back", 0.4)
+        return None if during else got
+
+    files = hex_files()
+    img = files["16 bytes a record, as bin2hex.py writes it"][1]
+    H = files["16 bytes a record, as bin2hex.py writes it"][0]
+    for what, (h, data) in files.items():
+        got = look({"ARM.hex": h})
+        check("ARM.hex, %s: %s" % (what, "no warning" if data else "warning"), got == (0 if data else BAD_HEX) and bool(started) == bool(data), (got, started))
+    flip = bytearray(img)
+    flip[1234] ^= 4
+    other = img[:2000]
+    X = files["one wrong digit in the middle"][0]
+    web = files["a web page"][0]
+    for what, f, wants in (                                      # boot loader 1.0, 2.0, unknown
+            ("both good", {"ARM.hex": H, "ARM.bin": img}, (0, 0, 0)),
+            ("ARM.hex damaged, ARM.bin good", {"ARM.hex": X, "ARM.bin": img}, (BAD_HEX, 0, BAD_HEX)),
+            ("ARM.hex damaged, no ARM.bin", {"ARM.hex": X}, (BAD_HEX, BAD_HEX, 2)),
+            ("ARM.bin one bit wrong", {"ARM.hex": H, "ARM.bin": bytes(flip)}, (DIFFER, DIFFER, DIFFER)),
+            ("ARM.bin cut off", {"ARM.hex": H, "ARM.bin": other}, (DIFFER, DIFFER, DIFFER)),
+            ("ARM.bin with a byte more", {"ARM.hex": H, "ARM.bin": img + b"\xff"}, (DIFFER, DIFFER, DIFFER)),
+            ("ARM.bin a web page", {"ARM.hex": H, "ARM.bin": web}, (DIFFER, BAD_BIN, BAD_BIN)),
+            ("ARM.bin is ARM.hex renamed, alone", {"ARM.bin": H}, (1, BAD_BIN, 2)),
+            ("ARM.bin alone", {"ARM.bin": img}, (1, 0, 2)),
+            ("ARM.bin to the end of the flash", {"ARM.bin": img + b"\xff" * (425984 - len(img))}, (1, 0, 2)),
+            ("ARM.bin a byte longer than the flash", {"ARM.bin": img + b"\xff" * (425985 - len(img))}, (1, BAD_BIN, 2))):
+        for boot, want in zip((V1, V2, None), wants):
+            got = look(f, boot)
+            check("%s, %s: %s" % (names[boot], what, "warning %d" % want if want else "no warning"), got == want and bool(started) == (not want), (got, started))
+
+    d = os.path.dirname(os.path.abspath(image))
+    ref = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "reference", "firmware_")
+    for what, d in (("this package", d),) + tuple((v, os.path.join(ref + v, "ES3000firmware")) for v in ("v290", "v300", "V360", "V364")):
+        f = {n: open(os.path.join(d, n), "rb").read() for n in ("ARM.hex", "ARM.bin")}
+        n0, s0 = m.dsp.rx_frames, m.eeprom.read(0x2000, 1)
+        got = look(f, V2 if what == "V360" else V1)
+        frames = m.dsp.rx_frames - n0
+        check("%s: at most one second waits for the supervisor task afterwards" % what, started and started[0] <= 1, started)
+        check("%s: no warning; the exchange with the DSPs goes on meanwhile" % what, got == 0 and started and frames >= int(look.secs) - 1 and look.secs < 10
+              and m.reboots == 0 and m.eeprom.read(0x2000, 1) == s0, (got, frames, look.secs))
+        if what == "this package":
+            own = f
+
+    def at(fn):
+        return lambda m: fn()
+    both = {"ARM.hex": H, "ARM.bin": img}
+    big = files["across a 64 KB border"][0]
+    for boot, want in ((V1, READ_HEX), (V2, READ_HEX)):
+        got = look({"ARM.hex": big}, boot, at(lambda: setattr(m.sd, "fault", "read_error")))
+        check("%s, the card stops giving data: warning, cannot be read" % names[boot], got == want and not started, got)
+    got = look({"ARM.hex": big, "ARM.bin": files["across a 64 KB border"][1]}, V2, at(lambda: setattr(m.sd, "fault", "read_error")))
+    check("boot loader 2.0, the same with ARM.bin", got == READ_BIN and not started, got)
+    real, count = m.sd.read_sector, [0]
+
+    def once(n):                                                 # one sector not given, then given
+        count[0] += 1
+        return None if count[0] == 1 else real(n)
+    got = look({"ARM.hex": big}, V1, at(lambda: setattr(m.sd, "read_sector", once)))
+    m.sd.read_sector = real
+    check("one read that fails and works at the next try: no warning", got == 0 and started and count[0] > 1, (got, count))
+
+    def mount():                                                 # what f_mount of another task does to an open file: a new volume id
+        i = a("g_sdFatFs") + 6
+        m.mem.write16(i, (m.mem.read16(i) + 1) & 0xFFFF)
+    got = look({"ARM.hex": big}, V1, at(mount))
+    check("another task mounts the card meanwhile: no warning", got == 0 and started, got)
+    n0 = m.dsp.rx_frames
+    got = look(own, V1, at(m.sd.eject))
+    check("the card is pulled out meanwhile: warning, cannot be read, within 10 s", got == READ_HEX and not started and look.secs < 10, (got, look.secs))
+    got = look(own, V1, at(lambda: m.mem.write32(a("OSTime"), m.mem.read32(a("OSTime")) + 3100)))
+    check("a card too slow for the 30 s: warning, could not be checked", got == NOT and not started, got)
+    got = look(own, V1, at(lambda: m.click("back")))
+    check("Back during the check: ended, nothing is started, the Update menu again", got == LEFT and not started and look.secs < 3
+          and m.mem.read16(a("g_menuTimeout")) == 6000, (got, look.secs))
+    check("the Update menu works again", look(both) == 0 and bool(started), started)
+    check("nothing was marked, no restart", m.eeprom.read(0x2000, 1)[0] == 0x55 and m.reboots == 0, m.reboots)
 
 
 def updatewarn(image):
     update(image, warnings=True)
+
+
+def small_firmware(tail=b""):
+    """A firmware of 3 KB that only loops, for the cases in which the size does not matter: the files are read
+    as a whole before an update (5 s for a full package, updatefile does that). tail: the last bytes (marker)"""
+    b = bytearray(struct.pack("<II", 0x10008000, 0x18101) + b"\xfe\xe7" * 1500)   # every instruction: b .
+    b[len(b) - len(tail):] = tail
+    return {"ARM.hex": b"".join(hex_record(*r) for r in [(4, 0, b"\0\1")] + [(0, 0x8000 + o, bytes(b[o:o + 16])) for o in range(0, len(b), 16)]
+                                + [(5, 0, bytes(b[7:3:-1])), (1, 0, b"")]), "ARM.bin": bytes(b)}
 
 
 def update(image, warnings=False):
@@ -997,11 +1176,12 @@ def update(image, warnings=False):
         own_bin = f.read()
     with open(os.path.splitext(image)[0] + ".hex", "rb") as f:
         own_hex = f.read()
+    FULL = {"ARM.hex": own_hex, "ARM.bin": own_bin}
     def sofar(ver):
         d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "reference", "firmware_" + ver, "ES3000firmware")
         return {n: open(os.path.join(d, n), "rb").read() for n in ("ARM.hex", "ARM.bin")}
-    V364 = sofar("V364")
-    OWN, OTHER = {"ARM.hex": own_hex, "ARM.bin": own_bin}, {"ARM.bin": V364["ARM.bin"]}
+    V364 = small_firmware(sofar("V364")["ARM.bin"][-32:])         # "Sofar's" and "this package": by their last bytes
+    OWN, OTHER = small_firmware(own_bin[-32:]), {"ARM.bin": V364["ARM.bin"]}
     BOOT1, BOOT2 = 0x5B677999, 0x632F017E
     DSP = {"DSPM.bin": bytes(range(256)) * 8, "DSPS.bin": bytes(range(255, -1, -1)) * 8}
     HOOKED = ("DspUpg_SendFile", "DspUpg_RxAnswer")
@@ -1018,11 +1198,23 @@ def update(image, warnings=False):
         keys(m, "back,down,down,down,ok", gap)
         keys(m, "up,ok," + "up," * 8 + "ok,up,up,ok," + "up," * 6 + "ok", gap)
 
-    def case(files, dsp="silent", versions=None, then="", secs=45, card="in", boot=BOOT2, up=25):
+    waiting = []                                                 # an inverter on the Update menu that a case has left as it was
+
+    def case(files, dsp="silent", versions=None, then="", secs=45, card="in", boot=BOOT2, up=12):
         """Start the update from the menu, then press the given keys. Returns what happened.
         card: "in" from the start, "late" = put in right before the last OK, "none".
         boot: CRC of the boot loader (None: unknown); warned = the warning page is up; up: seconds of running before the keys."""
-        m = machine(image, ee, sd_image=firmware_card(files), sd_inserted=card == "in")
+        old = waiting.pop() if waiting and versions is None and card == "in" else None
+        if old:                                                  # its next card
+            m = old
+            m.sd.eject()
+            m.sd.insert(firmware_card(files))
+            f = m.syms.addr("g_invStatus") + 0x46
+            m.mem.write8(f, m.mem.read8(f) | 0x80)               # "no card" until it is looked for
+            m.mem.write8(m.syms.addr("s_biBootDone"), 0)
+            m.mem.write32(m.syms.addr("s_uf"), 0)
+        else:
+            m = machine(image, ee, sd_image=firmware_card(files), sd_inserted=card == "in")
         fake_boot(m, boot)
         if versions is not None:
             m.dsp.serial = versions
@@ -1041,18 +1233,25 @@ def update(image, warnings=False):
             c.r[0] = 0
             c.cycles += CCLK // 25
             return True
+        for n in HOOKED:
+            if m.syms.addr(n) in m.cpu.hooks:
+                del m.cpu.hooks[m.syms.addr(n)]
+            m.cpu.cache.pop(m.syms.addr(n), None)
         a = m.syms.addr(hooks[dsp])
         m.cpu.hooks[a] = hook
         m.cpu.cache.pop(a, None)
-        run(m, up)
-        to_menu(m)
+        if not old:
+            run(m, up)
+            to_menu(m)
         r["early"] = bool(m.reboots or r["marks"])
         if card == "late":
             m.sd.insert()
             m.mem.write8(m.syms.addr("g_stateFlags") + 0x13, 0)  # the firmware's own look at the card (every 10 s) is not due
             r["known"] = not (m.mem.read8(m.syms.addr("g_invStatus") + 0x46) & 0x80)
         m.click("ok")                                            # Update(This Inverter)
-        run(m, 4)
+        settle(m, lambda: m.mem.read32(m.syms.addr("s_uf")) or m.mem.read16(m.syms.addr("g_menuTimeout")) == 30000 or m.reboots, 4)
+        settle(m, lambda: r["sent"] or r["marks"] or m.reboots or m.mem.read16(m.syms.addr("g_menuTimeout")) == 30000,
+               4 if len(files.get("ARM.hex", b"")) < 100000 else 9)   # the files are read (a full package: 5 s)
         r["asked"] = m.reboots == 0 and not r["marks"] and r["sent"] == 0
         r["warned"] = m.mem.read8(m.syms.addr("s_updWarn")) if m.mem.read16(m.syms.addr("g_menuTimeout")) == 30000 else 0
         for k in then.split(",") if then else ():
@@ -1063,6 +1262,14 @@ def update(image, warnings=False):
             run(m, 0.5)
         r["restart"] = m.reboots
         r["mark"] = r["marks"] == {0x2000, 0x6000}
+        m.eeprom.write = write
+        if card == "in" and versions is None and not (m.reboots or r["marks"] or r["sent"] or r["early"]):
+            on_menu = lambda: m.mem.read32(m.syms.addr("g_menu")) & ~1 == m.syms.addr("CE_Update_Start") & ~1   # noqa: E731
+            for _ in range(2):
+                if not on_menu():
+                    keys(m, "back", 0.4)
+            if on_menu():
+                waiting[:] = [m]
         return r
 
     def same_version(r):
@@ -1079,7 +1286,7 @@ def update(image, warnings=False):
     r = case({**OWN, **DSP}, dsp="good", secs=20)
     dspv = own_bin[-32:].split(b"\0")[0].split(b"DSP_")[1]          # the DSP version this image wants (V364)
     check("this package, DSPs on %s (as the image wants): it asks, and nothing happens without a key" % dspv.decode(), r["asked"] and not r["marks"] and r["restart"] == 0 and r["sent"] == 0, same_version(r))
-    r = case({**OWN, **DSP}, dsp="good", then="ok")
+    r = case({**FULL, **DSP}, dsp="good", then="ok")             # the real package
     check("... OK (skip): no DSP update, mark, restart", r["asked"] and r["sent"] == 0 and r["mark"] and r["restart"] == 1, same_version(r))
     r = case({**OWN, **DSP}, dsp="good", then="down,ok")
     check("... Down, OK (force): the DSPs are updated, mark, restart", r["sent"] >= 2 and r["mark"] and r["restart"] == 1, same_version(r))
@@ -3867,14 +4074,14 @@ def lockstep(image):
     check("fast execution = interpreter: slices of random length", not d, d)
 
 
-GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update, "updatewarn": updatewarn,
+GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
           "can305": can305, "wifi": wifi, "pylontech": pylontech, "modules": modules,
           "runonce": runonce, "lockstep": lockstep}
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
-SLOW = ("update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "softend", "can305", "timing",
+SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "softend", "can305", "timing",
         "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "boot")
 
 
@@ -3884,6 +4091,7 @@ def slow_first(names):
     return [n for n in SLOW if n in names] + [n for n in names if n not in SLOW]
 
 
+UPDATES = ("update", "updatewarn", "updatefile")                 # "updates" on the command line: all about the firmware update
 SELFTEST = "emulator self-test"
 
 
@@ -3979,7 +4187,7 @@ def main():
     if len(av) < 2 or not os.path.exists(av[0]):
         raise SystemExit(__doc__)
     image = os.path.abspath(av[0])
-    names = list(GROUPS) if "all" in av[1:] else av[1:]
+    names = list(GROUPS) if "all" in av[1:] else [g for n in av[1:] for g in (UPDATES if n == "updates" else (n,))]
     unknown = [n for n in names if n not in GROUPS]
     if unknown:
         raise SystemExit("unknown group: %s (groups: %s)" % (" ".join(unknown), " ".join(GROUPS)))

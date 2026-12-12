@@ -48,6 +48,8 @@ Screen_Home (0x2B34C)
            and the DSPs already run its DSP version, else it calls ArmUpdate_Start at once)
           (Community Edition from 1.8 on: before that, two warning pages when the file the boot loader
            installs is missing or empty, CE_UpdWarn_Show)
+          (Community Edition after 1.8: and when the files, read completely by CE_Update_Content, are damaged,
+           cannot be read or differ; Back during the reading returns to the menu)
           (Community Edition: rows 0, 1 and 6..8 of the update screen carry its hints,
            CE_Update_DrawHint / CE_Update_DspFailNote in gcc/port/ce_menu.c)
     4 Energy Statistic   -> Menu_EnergyStat (0x2F740)

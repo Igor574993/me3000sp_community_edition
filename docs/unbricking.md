@@ -155,7 +155,7 @@ Before that, please open an [issue](../../../issues) and tell us:
 ## The inverter warned me before an update
 
 Nothing has been changed yet. Choose **Cancel**. The Community Edition (from CE 1.8) shows this warning when
-the file your inverter needs is not on the card or is empty:
+the file your inverter needs is not on the card or is empty; versions after 1.8 also when a file is damaged:
 
 - **"Boot loader 1.0 needs it. It is missing or empty":** put `ARM.hex` of the same version into the
   folder `ES3000firmware` and start the update again. For Sofar's 3.60 and 3.64 take the files
@@ -163,10 +163,16 @@ the file your inverter needs is not on the card or is empty:
 - **"ARM.bin (or ARM.hex) on this card is empty":** the copy went wrong. Copy the files again.
 - **"No firmware file found":** check the name of the folder, `ES3000firmware`, and that the files are in it.
   Do not choose *Update anyway*: the old main firmware would stay, and DSP files on the card would be written.
+- **"damaged, or not for this inverter"** or **"cannot be read"** (after CE 1.8): copy the files from the ZIP to
+  the card again, or use another card. On an older inverter do not choose *Update anyway* with a damaged
+  `ARM.hex`: a good card may not repair that afterwards.
+- **"not the same firmware"** (after CE 1.8): the card has `ARM.hex` and `ARM.bin` of two versions, or one is
+  damaged. Copy all files of one package.
+- **"could not be checked"** (after CE 1.8): the card is very slow. Use another one.
 - **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
   [share your boot loader](bootloader.md#share-an-unknown-boot-loader).
 
-*Update anyway* goes on without the file. If the warning said BRICK, the screen then most likely stays blank
+*Update anyway* goes on all the same. If the warning said BRICK, the screen then most likely stays blank
 until you follow [the rescue](#the-rescue).
 
 ## How to avoid it

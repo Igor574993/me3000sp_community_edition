@@ -59,7 +59,7 @@ from CE 1.1 on differs in the following places, none of them in the hand-over to
   The boot loader is known by its CRC-32. 1.0: `ARM.hex` missing or empty; 2.0: `ARM.bin` empty, or not
   there and `ARM.hex` empty; unknown: one of the two missing or empty; any: neither file there. Two pages; Cancel is the default, Back cancels,
   *Update anyway* goes on, and 5 minutes without a key close it. Nothing is written and the DSPs are
-  not touched before the choice. Beyond the size 0, what is in the files is not checked.
+  not touched before the choice. CE 1.8 does not look at what is in the files; the [next release](upcoming.md) reads them completely.
 - **Before step 1, a question** when all of this is true: the ARM file on the card is itself
   a Community Edition image (it ends with the marker `FWR_COMM_ED_v<version>
   DSP_<version>`), the card holds at least one DSP file, and both DSPs answer and already run

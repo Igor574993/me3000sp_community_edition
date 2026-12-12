@@ -237,7 +237,7 @@ Keep in mind:
 | "Update DSP1 Fail!" or "Update DSP2 Fail!" | [run the same update again](#if-a-dsp-update-fails) |
 | "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
 | "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in Build Information | [run the same update again](#if-a-dsp-update-fails) |
-| "WARNING" at the start of the update (from CE 1.8) | nothing has been changed. Choose *Cancel* and [copy the missing file](unbricking.md#the-inverter-warned-me-before-an-update) |
+| "WARNING" at the start of the update (from CE 1.8) | nothing has been changed. Choose *Cancel* and [copy the missing or damaged file](unbricking.md#the-inverter-warned-me-before-an-update) |
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
 | After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |

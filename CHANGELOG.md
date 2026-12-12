@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **The firmware files are read completely before an update** (`CE_Update_Content`), warning only. The file the
+  boot loader installs is checked by the rules of its parser: `ARM.hex` record by record (checksum, CR LF,
+  upper case, addresses without a gap, whole pages, end record last), `ARM.bin` by size; both: stack
+  and start address in the first 8 bytes. With both files on the card their contents are compared (length, CRC-32).
+  New warnings: damaged, cannot be read, not the same firmware, could not be checked (30 s). The
+  card is read in pieces of 8 KB, the other tasks run in between. Release test group `updatefile`; `updates` runs
+  the three groups about updates.
+
 ## CE 1.8 (2026-12-12)
 
 Described in [docs/whats-new-1.8.md](docs/whats-new-1.8.md).

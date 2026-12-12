@@ -18,6 +18,7 @@
  *        refresh by themselves. Includes the lowest / highest cell voltage and temperature
  *        (frame 0x373), which the original firmware receives and ignores.
  */
+#include <string.h>
 #include "menu.h"
 #include "ucos_ii.h"
 #include "../version.h"
@@ -6756,11 +6757,9 @@ static char *CE_Hex8(char *p, uint32_t v)
 
 static void CE_Update_FindCard(void);        /* Software Update, below */
 
-static int CE_BootSave_Write(const char *name)
+/* Wait until no task below the menu task is ready: none of them is in a card access then. 0 = never (2 s) */
+static int CE_Card_WaitFree(void)
 {
-	FIL_t fil;
-	uint32_t base = s_biBootBase, ofs, bw, t0;
-	int ok = 1;
 	uint8_t i;
 
 	for (i = 0; (OSRdyTbl[0] & 0x80) || OSRdyTbl[1]; i++)   /* tasks 7..15 */
@@ -6769,6 +6768,17 @@ static int CE_BootSave_Write(const char *name)
 			return 0;
 		OSTimeDly(1);
 	}
+	return 1;
+}
+
+static int CE_BootSave_Write(const char *name)
+{
+	FIL_t fil;
+	uint32_t base = s_biBootBase, ofs, bw, t0;
+	int ok = 1;
+
+	if (!CE_Card_WaitFree())
+		return 0;
 	t0 = OSTime;
 	CE_Update_FindCard();
 	if (g_invStatusNow.armFaults.w & ARMFAULT_SD)
@@ -6906,7 +6916,9 @@ static void CE_BuildInfo_Draw(void)
 
 #define UPD_TAIL 256                         /* bytes read from the end of the file */
 
-static uint8_t s_updTail[UPD_TAIL];
+#define UPD_BUF  512                         /* a sector: reading the whole file */
+
+static uint8_t s_updTail[UPD_BUF];           /* the first UPD_TAIL bytes for the marker, all for CE_UpdFile_Read */
 static char s_updNewVer[ME3K_CE_MARK_LEN];   /* version text from the marker of the file on the card */
 static uint8_t s_updSkipDsp;                 /* this update leaves the DSPs alone */
 
@@ -7055,17 +7067,19 @@ static int CE_Update_FileMarker(int isHex, char *ver, uint8_t *dsp)
  *   2.0 (newer board)  ARM.bin, else ARM.hex.
  * So before anything is written or sent to the DSPs: is the file there that this boot loader
  * installs (an unknown one: both)? If not, two pages say so. It only warns: "Update anyway" goes on
- * as without the check. What is in the files is not looked at (the user's decision), only that they
- * are not empty: the update takes an empty file, and both boot loaders then erase and install nothing. */
+ * as without the check. The update takes an empty file too, and both boot loaders then erase and
+ * install nothing. When the files are there, they are read as a whole (CE_Update_Content). */
 
 
-enum { UPD_OK, UPD_NO_HEX, UPD_ONE_OF_TWO, UPD_EMPTY_BIN, UPD_EMPTY_HEX, UPD_NO_FILES };
+enum { UPD_OK, UPD_NO_HEX, UPD_ONE_OF_TWO, UPD_EMPTY_BIN, UPD_EMPTY_HEX, UPD_NO_FILES,
+	UPD_BAD_HEX, UPD_BAD_BIN, UPD_READ_HEX, UPD_READ_BIN, UPD_DIFFER, UPD_NOT_CHECKED,
+	UPD_LEFT };                              /* Back during the check: no warning, back to the menu */
 enum { FILE_NONE, FILE_EMPTY, FILE_THERE };
 
 static uint8_t s_updWarn;                    /* UPD_... of the warning on the screen */
 
 /* FILE_NONE = the card was read and the file is not there (4, 5: no such file, no such folder). Any
- * other error counts as "there": no warning because of a bad read; the update itself then finds no file. */
+ * other error counts as "there": CE_Update_Content then tries again and says "cannot be read". */
 static uint8_t CE_Update_HasFile(const char *path)
 {
 	FIL_t fil;
@@ -7083,10 +7097,262 @@ static uint8_t CE_Update_HasFile(const char *path)
 	return have;
 }
 
+/* ---- Reading the whole file before an update ----
+ *
+ * Boot loader 1.0 (and 2.0 with ARM.hex) drops a record with a wrong checksum without a word, puts
+ * everything after it too low, ends the update and starts the result: the card cannot repair that.
+ * So the file is read here first, by the rules of their parser (CE_UpdFile_Char). ARM.bin has no
+ * checksum; a fault in it shows only against ARM.hex, when that is on the card too.
+ *
+ * FatFs has no lock: as in CE_BootSave_Write a piece starts only when no lower task is ready. After each
+ * piece (8 KB) the others run, so the exchange with the DSPs and the battery goes on. Another task may mount
+ * the card in between; the open file is then invalid, and it is opened again at the same place. */
+#define UPD_PIECE      16                    /* sectors read without a break */
+#define UPD_TICKS      (30UL * OS_TICKS_PER_SEC)   /* both files; a card slower than that: "could not be checked" */
+#define UPD_IMAGE      0x18000UL             /* where the image starts, and the most it can have (to 0x7FFFF) */
+#define UPD_IMAGE_MAX  0x68000UL
+
+enum { CHK_NONE, CHK_GOOD, CHK_BAD, CHK_READ, CHK_TIME, CHK_LEFT };
+enum { HEX_START, HEX_BYTES, HEX_CR, HEX_LF };
+
+static struct
+{
+	uint32_t len, crc;                       /* data bytes of the image so far, their CRC-32 */
+	uint8_t vec[8];                          /* the first 8: stack, reset */
+	uint16_t upper, addr;                    /* hex: address of the record */
+	uint8_t st, n, half, b, ll, type, sum;   /* hex: place in the record */
+	uint8_t last, end;                       /* hex: no more data may come; the end record was read */
+} s_uf;
+
+static void CE_UpdFile_Byte(uint8_t b)
+{
+	uint8_t k;
+
+	if (s_uf.len < sizeof s_uf.vec)
+		s_uf.vec[s_uf.len] = b;
+	s_uf.len++;
+	s_uf.crc ^= b;
+	for (k = 0; k < 8; k++)
+		s_uf.crc = s_uf.crc & 1 ? (s_uf.crc >> 1) ^ 0xEDB88320u : s_uf.crc >> 1;
+}
+
+/* One character of ARM.hex. 0 = the boot loaders would not install this file right. Their parser
+ * takes the records as they come and writes page after page, whatever the addresses say; a page
+ * must fill to exactly 256 bytes, and a record of type 3, 4, 5 fills it up. So: upper case, CR LF, sums
+ * right, addresses without a gap, and data after type 3, 4, 5 only when the page was full. */
+static int CE_UpdFile_Char(uint8_t c)
+{
+	int d;
+	uint8_t b;
+
+	switch (s_uf.st)
+	{
+	case HEX_START:
+		s_uf.n = s_uf.half = s_uf.sum = 0;
+		s_uf.st = HEX_BYTES;
+		return c == ':' && !s_uf.end;
+	case HEX_CR:
+		s_uf.st = HEX_LF;
+		return c == '\r';
+	case HEX_LF:
+		s_uf.st = HEX_START;
+		return c == '\n';
+	default:
+		break;
+	}
+	d = CE_HexDigit(c);
+	if (d < 0 || c >= 'a')
+		return 0;
+	if (!s_uf.half)
+	{
+		s_uf.half = 1;
+		s_uf.b = (uint8_t)(d << 4);
+		return 1;
+	}
+	s_uf.half = 0;
+	b = (uint8_t)(s_uf.b | d);
+	s_uf.sum = (uint8_t)(s_uf.sum + b);
+	if (s_uf.n == 0)
+	{
+		s_uf.ll = b;
+		if (b > 32)
+			return 0;
+	}
+	else if (s_uf.n < 3)
+		s_uf.addr = (uint16_t)(s_uf.addr << 8 | b);
+	else if (s_uf.n == 3)
+	{
+		s_uf.type = b;
+		switch (b)
+		{
+		case 0:                              /* data */
+			if (s_uf.ll == 0 || s_uf.last || (s_uf.addr & 0xFF) + s_uf.ll > 256
+				|| ((uint32_t)s_uf.upper << 16 | s_uf.addr) != UPD_IMAGE + s_uf.len)
+				return 0;
+			break;
+		case 1:                              /* the end */
+			if (s_uf.ll != 0)
+				return 0;
+			s_uf.end = 1;
+			break;
+		case 4:                              /* upper half of the address */
+			if (s_uf.ll != 2)
+				return 0;
+			s_uf.last = (s_uf.len & 0xFF) != 0;
+			break;
+		case 3:                              /* start address: not used */
+		case 5:
+			if (s_uf.ll != 4)
+				return 0;
+			s_uf.last = (s_uf.len & 0xFF) != 0;
+			break;
+		default:
+			return 0;
+		}
+	}
+	else if (s_uf.n < s_uf.ll + 4)
+	{
+		if (s_uf.type == 0)
+			CE_UpdFile_Byte(b);
+		else if (s_uf.type == 4)
+			s_uf.upper = (uint16_t)(s_uf.upper << 8 | b);
+	}
+	else
+	{
+		s_uf.st = HEX_CR;
+		return s_uf.sum == 0;
+	}
+	s_uf.n++;
+	return 1;
+}
+
+/* The whole file was read: complete, not too long, and it starts as a program for this controller */
+static int CE_UpdFile_End(int isHex)
+{
+	uint32_t sp = (uint32_t)s_uf.vec[3] << 24 | (uint32_t)s_uf.vec[2] << 16 | (uint32_t)s_uf.vec[1] << 8 | s_uf.vec[0];
+	uint32_t pc = (uint32_t)s_uf.vec[7] << 24 | (uint32_t)s_uf.vec[6] << 16 | (uint32_t)s_uf.vec[5] << 8 | s_uf.vec[4];
+
+	if (isHex && (!s_uf.end || s_uf.st != HEX_START))
+		return 0;
+	return s_uf.len >= sizeof s_uf.vec && s_uf.len <= UPD_IMAGE_MAX
+		&& sp >= 0x10000000u && sp <= 0x10008000u && (sp & 3) == 0
+		&& (pc & 1) && pc > UPD_IMAGE && pc < UPD_IMAGE + s_uf.len;
+}
+
+/* Read and check one file: CHK_... ; length and CRC-32 of its data are then in s_uf. t0 = start of the check */
+static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
+{
+	FIL_t fil;
+	char line[8];
+	uint32_t size = 0, ofs = 0, want, br, j;
+	uint8_t i, opened = 0, known = 0, tries = 0;
+
+	memset(&s_uf, 0, sizeof s_uf);
+	s_uf.crc = 0xFFFFFFFFu;
+	for (;;)
+	{
+		if (g_key == KEY_BACK)               /* Task05 sets it while this runs */
+			return CHK_LEFT;
+		if (OSTime - t0 > UPD_TICKS || !CE_Card_WaitFree())
+			return CHK_TIME;
+		if (g_invStatusNow.armFaults.w & ARMFAULT_SD)   /* pulled out: an access would hold everything up for 1 s */
+			return CHK_READ;
+		for (i = 0; i < UPD_PIECE; i++)
+		{
+			if (!opened)
+			{
+				if (f_open(&fil, isHex ? k_pathArmHex : k_pathArmBin, FA_READ) != 0)
+					break;
+				if (known && fil.fsize != size)
+					return CHK_READ;         /* another card */
+				size = fil.fsize;
+				known = 1;
+				if (ofs && f_lseek(&fil, ofs) != 0)
+					break;
+				opened = 1;
+			}
+			want = size - ofs < UPD_BUF ? size - ofs : UPD_BUF;
+			if (want == 0)
+			{
+				f_close(&fil);
+				return CE_UpdFile_End(isHex) ? CHK_GOOD : CHK_BAD;
+			}
+			if (f_read(&fil, s_updTail, want, &br) != 0 || br != want)
+				break;
+			for (j = 0; j < want; j++)
+			{
+				if (!isHex)
+					CE_UpdFile_Byte(s_updTail[j]);
+				else if (!CE_UpdFile_Char(s_updTail[j]))
+					return CHK_BAD;
+			}
+			ofs += want;
+			tries = 0;
+		}
+		if (i < UPD_PIECE)                   /* an error: twice more from the same place */
+		{
+			opened = 0;
+			if (++tries == 3)
+				return CHK_READ;
+			Sd_ReadCsd();                    /* sets the flag when the card is gone */
+		}
+		if (size)
+		{
+			CE_Dec(line, (int32_t)(ofs / (size / 100 + 1)), 0);
+			CE_Row(4, isHex ? "ARM.hex" : "ARM.bin", line, "%");
+		}
+		OSTimeDly(1);
+	}
+}
+
+/* Both files as far as they count for this boot loader: first the one it installs, then the other one,
+ * only to compare: a fault in that one alone does not matter. An unknown boot loader: both count. */
+static uint8_t CE_Update_Content(uint32_t boot, uint8_t hex, uint8_t bin)
+{
+	uint32_t t0 = OSTime, len = 0, crc = 0;
+	uint8_t k, r, res = UPD_OK, isHex = !(boot == CE_BOOT_V2_CRC && bin == FILE_THERE), err;
+
+	LCD_Clear();
+	LCD_DrawText(0, 2, "Checking the files on the", 0);
+	LCD_DrawText(0, 3, "SD card...", 0);
+	LCD_DrawText(0, 8, "Back: cancel", 0);
+	for (k = 0; k < 2 && res == UPD_OK; k++, isHex = !isHex)
+	{
+		if ((isHex ? hex : bin) != FILE_THERE)
+			continue;
+		r = CE_UpdFile_Read(isHex, t0);
+		if (r == CHK_BAD)                    /* once more: the card's data come without a check */
+			r = CE_UpdFile_Read(isHex, t0);
+		if (r == CHK_LEFT)
+			res = UPD_LEFT;
+		else if (k == 0 || (boot != CE_BOOT_V1_CRC && boot != CE_BOOT_V2_CRC))
+		{
+			if (r == CHK_BAD)
+				res = isHex ? UPD_BAD_HEX : UPD_BAD_BIN;
+			else if (r == CHK_READ)
+				res = isHex ? UPD_READ_HEX : UPD_READ_BIN;
+			else if (r == CHK_TIME)
+				res = UPD_NOT_CHECKED;
+		}
+		if (k == 0)
+		{
+			len = s_uf.len;
+			crc = s_uf.crc;
+		}
+		else if (res == UPD_OK && (r == CHK_GOOD || (r == CHK_BAD && !isHex)) && (len != s_uf.len || crc != s_uf.crc))
+			res = UPD_DIFFER;
+	}
+	/* The supervisor task waited for this one (g_mtx1) and has a second's tick for each second passed.
+	 * Run in one go, they could add the same quarter of an hour to the energy files more than once. */
+	if (g_semTask08->OSEventCnt > 1)
+		OSSemSet(g_semTask08, 1, &err);
+	return res;
+}
+
 static uint8_t CE_Update_Check(void)
 {
 	uint32_t boot = CE_BootCrc();
-	uint8_t hex, bin;
+	uint8_t hex, bin, res;
 
 	Sd_Mount();
 	hex = CE_Update_HasFile(k_pathArmHex);
@@ -7094,14 +7360,17 @@ static uint8_t CE_Update_Check(void)
 	if (hex == FILE_NONE && bin == FILE_NONE)
 		return UPD_NO_FILES;                 /* not a brick: the DSPs at most, then "Update ARM Fail!" */
 	if (boot == CE_BOOT_V1_CRC)              /* ARM.hex only */
-		return hex == FILE_THERE ? UPD_OK : UPD_NO_HEX;
-	if (boot == CE_BOOT_V2_CRC)              /* ARM.bin when it is there, also an empty one; else ARM.hex */
+		res = hex == FILE_THERE ? UPD_OK : UPD_NO_HEX;
+	else if (boot == CE_BOOT_V2_CRC)         /* ARM.bin when it is there, also an empty one; else ARM.hex */
 	{
 		if (bin != FILE_NONE)
-			return bin == FILE_THERE ? UPD_OK : UPD_EMPTY_BIN;
-		return hex == FILE_THERE ? UPD_OK : UPD_EMPTY_HEX;
+			res = bin == FILE_THERE ? UPD_OK : UPD_EMPTY_BIN;
+		else
+			res = hex == FILE_THERE ? UPD_OK : UPD_EMPTY_HEX;
 	}
-	return hex == FILE_THERE && bin == FILE_THERE ? UPD_OK : UPD_ONE_OF_TWO;
+	else
+		res = hex == FILE_THERE && bin == FILE_THERE ? UPD_OK : UPD_ONE_OF_TWO;
+	return res == UPD_OK ? CE_Update_Content(boot, hex, bin) : res;
 }
 
 /* The marker of the image that will be installed */
@@ -7245,7 +7514,7 @@ static void CE_UpdWarn_Ok(void)
 		return;
 	}
 	g_menuTimeout = MENU_TICKS;
-	CE_Update_Go();                          /* never asks about the DSPs here: the file with the marker is the missing one */
+	CE_Update_Go();                          /* may ask about the DSPs, when the marker of the file can be read */
 }
 
 static void CE_UpdWarn_Page2(void)
@@ -7262,8 +7531,16 @@ static void CE_UpdWarn_Page2(void)
 	}
 	LCD_Clear();
 	CE_Row(0, "WARNING", "2 of 2", "");
-	LCD_DrawText(0, 1, s_updWarn == UPD_NO_HEX ? "Copy ARM.hex to the folder" : "Copy both files to folder", 0);
-	LCD_DrawText(0, 2, "ES3000firmware first.", 0);
+	if (s_updWarn < UPD_BAD_HEX)
+	{
+		LCD_DrawText(0, 1, s_updWarn == UPD_NO_HEX ? "Copy ARM.hex to the folder" : "Copy both files to folder", 0);
+		LCD_DrawText(0, 2, "ES3000firmware first.", 0);
+	}
+	else
+	{
+		LCD_DrawText(0, 1, "Copy the files to the card", 0);
+		LCD_DrawText(0, 2, "again, or use another one.", 0);
+	}
 	LCD_DrawText(0, 3, "Files and help:", 0);
 	LCD_DrawText(0, 4, CE_URL, 0);
 	CE_UpdWarn_Choice();
@@ -7273,16 +7550,26 @@ static void CE_UpdWarn_Page2(void)
 static void CE_UpdWarn_Show(void)
 {
 	static const char brick[] = "This is likely to BRICK", blank[] = "the inverter: blank screen",
-		good[] = "until a card with a good", file[] = "file is put in.", empty[] = "empty.";
-	static const char *const text[5][7] =    /* UPD_NO_HEX .. */
+		good[] = "until a card with a good", file[] = "file is put in.", empty[] = "empty.",
+		hexOn[] = "ARM.hex on this card is", binOn[] = "ARM.bin on this card is", cannot[] = "cannot be read.",
+		wrong[] = "damaged, or not for this", inv[] = "inverter.";
+	static const char *const text[11][7] =   /* UPD_NO_HEX .. UPD_NOT_CHECKED */
 	{
 		{ brick, blank, "until a card with ARM.hex", "is put in.", "", "Boot loader 1.0 needs it.", "It is missing or empty." },
 		{ "This could BRICK the", "inverter.", "", "Boot loader not known. It", "may need both ARM.hex and", "ARM.bin. At least one is", "missing or empty." },
 		{ brick, blank, good, file, "", "ARM.bin on this card is", empty },
 		{ brick, blank, good, file, "", "ARM.hex on this card is", empty },
 		{ "No firmware file found:", "ARM.hex and ARM.bin are", "not on this card.", "", "The update will fail, the", "old version stays.", "" },
+		{ brick, "the inverter. A good card", "may NOT repair it.", "", hexOn, wrong, inv },
+		{ brick, blank, good, file, binOn, wrong, inv },
+		{ brick, blank, good, file, "", "ARM.hex on this card", cannot },
+		{ brick, blank, good, file, "", "ARM.bin on this card", cannot },
+		{ "ARM.hex and ARM.bin on", "this card are not the same", "firmware. One of them may", "be damaged or from another", "version.", "", "" },
+		{ "The files on this card", "could not be checked.", "", "If they are damaged, the", "update can BRICK the", inv, "" },
 	};
-	uint8_t i;
+	static const char *const unknown[4] = { "This could BRICK the", inv, "", "Boot loader not known." };
+	uint32_t boot = CE_BootCrc();
+	uint8_t i, known = boot == CE_BOOT_V1_CRC || boot == CE_BOOT_V2_CRC;
 
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = CE_UpdWarn_Back;
@@ -7291,7 +7578,10 @@ static void CE_UpdWarn_Show(void)
 	LCD_Clear();
 	CE_Row(0, "WARNING", "1 of 2", "");
 	for (i = 0; i < 7; i++)
-		LCD_DrawText(0, (uint8_t)(i + 1), text[s_updWarn - 1][i], 0);
+		LCD_DrawText(0, (uint8_t)(i + 1), !known && i < 4 && (s_updWarn == UPD_BAD_HEX || s_updWarn == UPD_BAD_BIN)
+			? unknown[i] : text[s_updWarn - 1][i], 0);
+	if (s_updWarn == UPD_DIFFER && known)    /* with both on the card */
+		LCD_DrawText(0, 7, boot == CE_BOOT_V1_CRC ? "This inverter uses ARM.hex" : "This inverter uses ARM.bin", 0);
 	if (s_updWarn == UPD_NO_FILES && Dsp_AnyFileOnCard())
 		LCD_DrawText(0, 7, "DSP files will be written.", 0);
 	LCD_DrawText(0, 8, "OK: next      Back: cancel", 0);
@@ -7305,7 +7595,10 @@ void CE_Update_Start(void)
 	if (!(g_invStatusNow.armFaults.w & ARMFAULT_SD)
 		&& (s_updWarn = CE_Update_Check()) != UPD_OK)
 	{
-		CE_UpdWarn_Show();
+		if (s_updWarn == UPD_LEFT)
+			Menu_Update();
+		else
+			CE_UpdWarn_Show();
 		return;
 	}
 	CE_Update_Go();
