@@ -3928,7 +3928,10 @@ static void CE_Energy_Log(void)
 
 static volatile uint8_t s_epsCutEv;          /* its chapter is further down */
 static void CE_EpsCut_Log(void);
-static void CE_BatMsg_Step(int wrote);
+static int CE_BatMsg_Step(int wrote);
+static void CE_Act_Step(int wrote);
+static char s_ceLine[128];                   /* the line being put together, for the three writers below, which
+                                              * run one after another in Task09; not on its stack */
 
 /* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
 void CE_Soft_Step(void)
@@ -3938,7 +3941,7 @@ void CE_Soft_Step(void)
 	CE_Soft_Run();
 	ev = s_epsCutEv;
 	CE_EpsCut_Log();
-	CE_BatMsg_Step(s_epsCutEv != ev);
+	CE_Act_Step(CE_BatMsg_Step(s_epsCutEv != ev));   /* one line to the card a round */
 #ifdef CE_SOFT_LOG
 	CE_Soft_Log();
 	CE_Energy_Log();
@@ -4274,7 +4277,7 @@ static int CE_EvLog_NoCard(void)
 /* Task09: the event log lines of "a low cell while EPS runs", one a round */
 static void CE_EpsCut_Log(void)
 {
-	static char line[64];                    /* static: not on the stack of the calendar task */
+	char *const line = s_ceLine;
 	uint8_t ev = s_epsCutEv, bit;
 	uint8_t b[8];
 	uint16_t cmin = 0;
@@ -4472,9 +4475,10 @@ static void CE_BatMsg_Since(char *line, int n)
 }
 
 /* one line to the card, if there is one to write */
-static void CE_BatMsg_Log(void)
+/* 1 = a line was written */
+static int CE_BatMsg_Log(void)
 {
-	static char line[128];                   /* static: not on the stack of the calendar task */
+	char *const line = s_ceLine;
 	static uint32_t hourTick;                /* the start of the hour that is counted */
 	static uint8_t count, full;              /* messages in it; the line "more not logged" is written */
 	uint8_t b[8], i, on = s_batMsgOn;
@@ -4491,7 +4495,7 @@ static void CE_BatMsg_Log(void)
 			if ((todo & on) >> i & 1 && !s_batMsg[i].mod && now - s_batMsg[i].since < 3UL * OS_TICKS_PER_SEC)
 				todo &= (uint8_t)~(1 << i);
 	if (!todo || now < 60UL * OS_TICKS_PER_SEC || CE_EvLog_NoCard())   /* not in the first minute, see CE_Soft_Log */
-		return;
+		return 0;
 	if (now - hourTick >= 3600UL * OS_TICKS_PER_SEC)
 	{
 		hourTick = now;
@@ -4500,7 +4504,7 @@ static void CE_BatMsg_Log(void)
 	if (count >= BATMSG_PER_HOUR && !(todo & s_batMsgLogged))   /* only new ones are left */
 	{
 		if (full)
-			return;
+			return 0;
 		full = 1;
 		p = CE_Str(line, "CE battery messages: more not logged for now");
 	}
@@ -4554,10 +4558,12 @@ static void CE_BatMsg_Log(void)
 	s_ceForceLog = 1;
 	EventCsv_Add((const uint8_t *)line, (uint8_t)(p - line));
 	s_ceForceLog = 0;
+	return 1;
 }
 
 /* Task09, about once a second; wrote: CE_EpsCut_Log has written a line in this round */
-static void CE_BatMsg_Step(int wrote)
+/* wrote = another line went to the card in this round; returns the same for the next writer */
+static int CE_BatMsg_Step(int wrote)
 {
 	uint8_t b[8], i, m, mod, on = s_batMsgOn, show = 0, live = 0;
 	uint32_t tick = s_pyl359Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
@@ -4568,7 +4574,7 @@ static void CE_BatMsg_Step(int wrote)
 	if (g_bms.type != BATTYPE_PYLON)
 	{
 		s_batMsgOn = s_batMsgShow = s_batMsgLogged = 0;
-		return;
+		return wrote;
 	}
 	fresh = CE_Pyl_Get(PF_359, b) && now - tick <= PYL_STALE;
 	if (fresh)
@@ -4626,8 +4632,7 @@ static void CE_BatMsg_Step(int wrote)
 	s_batMsgOn = on;
 	s_batMsgShow = live ? live : show;       /* one that has ended does not hide one that is on */
 	                                         /* after the times: the display reads them by it */
-	if (!wrote)                              /* one line to the card a round */
-		CE_BatMsg_Log();
+	return wrote || CE_BatMsg_Log();         /* one line to the card a round */
 }
 
 static void CE_LineCentered(uint8_t row, const char *s)
@@ -6587,6 +6592,279 @@ static char *CE_Ro_Hm(char *p, uint32_t t)
 	uint32_t s = t % 86400;
 
 	return CE_Tm_Time(p, (uint16_t)(CE_Bcd((uint8_t)(s / 3600)) << 8 | CE_Bcd((uint8_t)(s / 60 % 60))));
+}
+
+/* ---- what the Community Edition does by itself, on the SD card ----
+ *
+ * CE_MODIFIED (added). "Why did the battery stop last night": lines in the event log of the day when a cell
+ * limit, a rest of Soft charge, Run Once or Pause Battery Current begins and ends, when the RS485 bus guard
+ * had to act, and at the start. Only while "SD Card Event Log" is on, unlike the two writers above, whose
+ * lines are about faults.
+ * Read only: once a round in Task09 the states are compared with the ones of the round before; the code
+ * that acts knows nothing of it.
+ *   since, hour, min  when it began
+ *   key               the state while it is on, 0 = off; another value than before is an end and a new beginning
+ *   limit             cell limit in force when it began (a block ends at once when the limit is edited)
+ *   end...            of the last one whose beginning is on the card
+ * A beginning that has not been written when the action ends is dropped, its end too. An end is written
+ * before any beginning. The texts have no comma: the readings follow in columns of their own.
+ * A line that the writer drops (the card has just gone) counts as written. */
+enum { ACT_CHG, ACT_DIS, ACT_REST, ACT_RO, ACT_PAUSE, ACT_N };
+#define ACT_PER_HOUR 10                      /* beginnings an hour; the ends belong to them */
+
+static struct
+{
+	uint32_t since, key, endTick, endSecs;   /* endSecs 0: not known, it was on before the start */
+	uint16_t limit, endVal;
+	uint8_t hour, min, endHour, endMin;
+	const char *endWhy;                      /* 0 = the normal end */
+} s_act[ACT_N];
+static uint8_t s_actNew;                     /* bit n: the beginning is to be written */
+static uint8_t s_actLogged;                  /* ... is on the card, the action is still on */
+static uint8_t s_actEnd;                     /* ... the end is to be written */
+
+/* " after 34 min", and when the line is written late (the card was out) also " (14:05)" */
+static char *CE_Act_After(char *p, uint8_t i)
+{
+	uint32_t secs = s_act[i].endSecs;
+
+	if (secs)
+	{
+		p = CE_Str(p, " after ");
+		if (secs < 120)
+			p = CE_Str(CE_Dec(p, (int32_t)secs, 0), " s");
+		else if (secs < 120 * 60)
+			p = CE_Str(CE_Dec(p, (int32_t)(secs / 60), 0), " min");
+		else
+			p = CE_Str(CE_Dec(p, (int32_t)(secs / 3600), 0), " h");
+	}
+	if (OSTime - s_act[i].endTick > 15UL * OS_TICKS_PER_SEC)
+	{
+		p = CE_Bcd2(CE_Str(p, " (at "), s_act[i].endHour);
+		p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_act[i].endMin), ")");
+	}
+	return p;
+}
+
+/* the states now; 0 = the action is not on */
+static uint32_t CE_Act_Key(uint8_t i)
+{
+	uint8_t why;
+
+	switch (i)
+	{
+	case ACT_CHG:
+		return s_protChgBlock;
+	case ACT_DIS:
+		return (uint32_t)CE_DisBlockedByCell();      /* in EPS the block is there but does not act */
+	case ACT_REST:
+		/* a rest that came with the cell limit: told when the limit is over and the rest goes on */
+		why = CE_Soft_Reason();
+		return why == CE_SOFTREST_MAXCELL && s_protChgBlock && !s_act[ACT_REST].key ? 0 : why;
+	case ACT_RO:
+		return CE_Ro_Running() && !s_roStarting ? s_roEnd : 0;
+	default:
+		return s_pauseOn;
+	}
+}
+
+static void CE_Act_Ended(uint8_t i, uint32_t now, int stale)
+{
+	uint8_t b[8];
+	const char *why = 0;
+	uint16_t v = 0;
+
+	if (i == ACT_CHG || i == ACT_DIS)
+	{
+		if (i == ACT_DIS && s_protDisBlock)
+			why = "EPS";
+		else if (!s_protOn || g_bms.type != BATTYPE_PYLON)
+			why = "switched off";
+		else if (stale)
+			why = "no cell data";
+		else if (s_act[i].limit != (i == ACT_CHG ? s_protMax : s_protMin))
+			why = "limit changed";
+		else
+		{
+			CE_Pyl_Get(PF_373, b);
+			v = i == ACT_CHG ? U16(b, 2) : U16(b, 0);
+			/* not where CE_Prot_OnCells ends a block: the same limit saved again, or the data was gone for a moment */
+			if (i == ACT_CHG ? v + PROT_RELEASE_MV > s_protMax : v < s_protMin + PROT_RELEASE_MV)
+				why = "starts again";
+		}
+	}
+	else if (i == ACT_REST)
+	{
+		if (!CE_Soft_Active())
+			why = "switched off";
+		else if (CE_Pyl_Get(PF_355, b))
+			v = U16(b, 0);
+	}
+	else if (i == ACT_RO)
+		why = s_roState == CE_RO_DONE ? "time" : s_roState == CE_RO_SOC ? "SOC limit" : "stopped";
+	s_act[i].endWhy = why;
+	s_act[i].endVal = v;
+	s_act[i].endSecs = s_act[i].since < 20UL * OS_TICKS_PER_SEC ? 0 : (now - s_act[i].since) / OS_TICKS_PER_SEC;
+	s_act[i].endTick = now;
+	s_act[i].endHour = g_clockBcd.hour;
+	s_act[i].endMin = g_clockBcd.min;
+}
+
+static char *CE_Act_EndText(char *p, uint8_t i)
+{
+	const char *why = s_act[i].endWhy;
+
+	switch (i)
+	{
+	case ACT_CHG:
+	case ACT_DIS:
+		p = CE_Str(CE_Str(p, "CE cell limit: "), i == ACT_CHG ? "charging" : "discharging");
+		p = CE_Act_After(CE_Str(p, why ? " block ended" : " allowed again"), i);
+		if (!why)
+			return CE_Str(CE_Dec(CE_Str(p, " at cell "), s_act[i].endVal, 3), "V");
+		break;
+	case ACT_REST:
+		p = CE_Act_After(CE_Str(p, "CE Soft charge: rest over"), i);
+		if (!why)
+			return CE_Dec(CE_Str(p, " at SOC "), s_act[i].endVal, 0);
+		break;
+	case ACT_RO:
+		p = CE_Act_After(CE_Str(p, "CE Run Once: ended"), i);
+		break;
+	default:
+		return CE_Act_After(CE_Str(p, "CE battery current normal again"), i);
+	}
+	return CE_Str(CE_Str(CE_Str(p, " ("), why), ")");
+}
+
+static char *CE_Act_BeginText(char *p, uint8_t i, uint32_t now)
+{
+	uint8_t b[8], late = 1;
+
+	p = CE_Str(p, i == ACT_CHG ? "CE cell limit: charging off" : i == ACT_DIS ? "CE cell limit: discharging off"
+		: i == ACT_REST ? "CE Soft charge: rest" : i == ACT_RO ? "CE Run Once:" : "CE battery current paused");
+	if (s_act[i].since < 20UL * OS_TICKS_PER_SEC)    /* it was on before the restart, or may have been */
+		p = CE_Str(p, " (at start)");
+	else if (now - s_act[i].since > 15UL * OS_TICKS_PER_SEC)
+	{
+		p = CE_Bcd2(CE_Str(p, " (since "), s_act[i].hour);
+		p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_act[i].min), ")");
+	}
+	else
+		late = 0;
+	if (i == ACT_CHG || i == ACT_DIS)
+	{
+		p = CE_Dec(CE_Str(p, " at cell "), i == ACT_CHG ? s_protChgTripMv : s_protDisTripMv, 3);
+		p = CE_Str(CE_Dec(CE_Str(p, "V (limit "), s_act[i].limit, 3), "V)");
+	}
+	else if (i == ACT_REST)
+	{
+		p = CE_Str(CE_Str(CE_Str(p, " ("), CE_Soft_ReasonText((uint8_t)s_act[i].key)), ")");
+		if (!late && s_protCellSeen && now - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+		{
+			p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
+			p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V");
+		}
+	}
+	else if (i == ACT_RO)
+	{
+		p = CE_Dec(CE_Str(p, s_roDir ? " discharge " : " charge "), s_roPower, 0);
+		p = CE_Ro_Hm(CE_Str(p, "W until "), s_act[i].key);
+	}
+	return p;
+}
+
+/* wrote = another line went to the card in this round */
+static void CE_Act_Step(int wrote)
+{
+	static uint32_t hourTick, guardTick;
+	static uint16_t guardLogged;
+	static uint8_t count, full, started;
+	uint32_t tick = s_protCellTick;          /* before OSTime: a reading arriving meanwhile cannot wrap the age */
+	uint32_t now = OSTime, key;
+	uint16_t guard = CE_Rs485_GuardCount();
+	char *p = s_ceLine;
+	uint8_t i, m;
+
+	for (i = 0; i < ACT_N; i++)
+	{
+		m = (uint8_t)(1 << i);
+		key = CE_Act_Key(i);
+		if (key == s_act[i].key)
+			continue;
+		if (s_actLogged & m)
+		{
+			CE_Act_Ended(i, now, now - tick > PYL_STALE);
+			s_actEnd |= m;
+		}
+		s_actLogged &= (uint8_t)~m;
+		s_actNew &= (uint8_t)~m;
+		s_act[i].key = key;
+		if (key)
+		{
+			s_act[i].since = now;
+			s_act[i].hour = g_clockBcd.hour;
+			s_act[i].min = g_clockBcd.min;
+			s_act[i].limit = i == ACT_CHG ? s_protMax : s_protMin;
+			s_actNew |= m;
+		}
+	}
+	if (!s_evLogOn)
+	{
+		/* nothing is kept for later but what is still on: that gets its line when the log is switched on */
+		s_actNew |= s_actLogged;
+		s_actLogged = s_actEnd = 0;
+		guardLogged = guard;
+		if (now >= 60UL * OS_TICKS_PER_SEC)
+			started = 1;
+		return;
+	}
+	if (wrote || now < 60UL * OS_TICKS_PER_SEC || CE_EvLog_NoCard())   /* not in the first minute, see CE_Soft_Log */
+		return;
+	if (now - hourTick >= 3600UL * OS_TICKS_PER_SEC)
+	{
+		hourTick = now;
+		count = full = 0;
+	}
+	if (!started)
+	{
+		started = 1;
+		if (now < 300UL * OS_TICKS_PER_SEC)  /* else the card came later */
+			p = CE_Str(p, "CE log: inverter started");
+	}
+	if (p != s_ceLine)
+		;
+	else if (s_actEnd)
+	{
+		for (i = 0; !(s_actEnd >> i & 1); i++)
+			;
+		s_actEnd &= (uint8_t)~(1 << i);
+		p = CE_Act_EndText(p, i);
+	}
+	else if (guard != guardLogged && (!guardTick || now - guardTick >= 3600UL * OS_TICKS_PER_SEC))
+	{
+		/* its own limit, one an hour: it must not use up the others */
+		guardTick = now;
+		guardLogged = guard;
+		p = CE_Dec(CE_Str(p, "CE RS485 bus guard acted "), guard, 0);
+		p = CE_Str(p, guard == 1 ? " time since the start" : " times since the start");
+	}
+	else if (s_actNew && count < ACT_PER_HOUR)
+	{
+		for (i = 0; !(s_actNew >> i & 1); i++)
+			;
+		s_actNew &= (uint8_t)~(1 << i);
+		s_actLogged |= (uint8_t)(1 << i);
+		count++;
+		p = CE_Act_BeginText(p, i, now);
+	}
+	else if (s_actNew && !full)
+	{
+		full = 1;
+		p = CE_Str(p, "CE log: more not logged for now");
+	}
+	if (p != s_ceLine)
+		EventCsv_Add((const uint8_t *)s_ceLine, (uint8_t)(p - s_ceLine));
 }
 
 static char *CE_Ro_Dur(char *p, uint16_t m)   /* hh:mm, as the editor shows it */

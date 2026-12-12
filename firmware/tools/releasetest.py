@@ -70,6 +70,8 @@ test looks for, the test must see the fault there, else the test itself is worth
   batmsg   the battery's own protection messages (0x359): home screen, Module State, Stack Details page 3, the two
            lines on the SD card, flapping and the hourly limit, a silent battery, another battery type, Pace;
            the red LED with the text; Sofar's Event List and register 0x23D unchanged
+  celog    the lines on the SD card about what the Community Edition does by itself (cell limits, rest of Soft charge,
+           Run Once, pause, bus guard, start): beginning, end and its reason, only with SD Card Event Log on
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
@@ -3072,6 +3074,271 @@ def batmsg(image):
     check("a module the battery no longer names: no old number", resume_text(m) == "Battery: too hot", resume_text(m))
 
 
+# ----------------------------------------------------------------------------------- celog
+EVLOG = bytes([0x43, 0x45, 1, 0x34, 0, 0, 0, 0x35])                # EEPROM 0x3E20: SD Card Event Log on
+
+
+def celog(image):
+    """what the Community Edition does by itself, on the SD card"""
+    ee, _, _ = base_eeprom(image)
+    on = put(put(ee, 0x3E10, LIMITS), 0x3E20, EVLOG)               # cell limits 3.550 / 3.145 V, the log on
+    every = []
+
+    def cells_by_hand(m):
+        m.cell = [3300, 3320]
+        send = m.can2.send_frame
+        m.can2.send_frame = lambda cid, data, *a, **k: send(
+            cid, struct.pack("<HHHH", *m.cell, 297, 299) if cid == 0x373 else data, *a, **k)
+
+    def mk(e, secs=70):
+        m = machine(image, e, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True)
+        cells_by_hand(m)
+        run(m, secs)
+        return m
+
+    def log(m, what=b""):
+        m.sd.f.flush()
+        v = FatVolume(m.sd.path)
+        raw = b"".join(v.read_file(e) for n, e in v.walk() if "EV_" in n.upper() and n.upper().endswith(".CSV"))
+        v.close()
+        # the text only: the readings follow after the comma
+        got = [x[9:].split(b",")[0].decode("ascii", "replace") for x in raw.split(b"\n") if x[8:12] == b",CE " and what in x]
+        every.extend(x for x in raw.split(b"\n") if x[8:12] == b",CE ")
+        return got
+
+    def w8(m, name, v):
+        m.mem.write8(m.syms.addr(name), v)
+
+    def hold_over(m, name):
+        """the 30 minutes after the last reading over the limit are over"""
+        m.mem.write32(m.syms.addr(name), (sv(m, "OSTime", 4) - 30 * 60 * 100 - 1) & 0xFFFFFFFF)
+
+    # cell limits
+    m = mk(on, 55)
+    check("nothing in the first minute", log(m) == [], log(m))
+    run(m, 15)
+    check("an ordinary start: one line", log(m) == ["CE log: inverter started"], log(m))
+    m.cell[1] = 3560
+    run(m, 8)
+    m.cell[1] = 3400
+    run(m, 22)
+    hold_over(m, "s_protChgTick")
+    run(m, 4)
+    got = log(m)[1:]
+    check("cell limit, charging: off, allowed again", len(got) == 2 and got[0] == "CE cell limit: charging off at cell 3.560V (limit 3.550V)"
+          and re.fullmatch(r"CE cell limit: charging allowed again after \d+ s at cell 3\.400V", got[1]), got)
+    m.cell = [3140, 3320]
+    run(m, 8)
+    m.mem.write16(m.syms.addr("s_protMin"), 3100)                  # as the menu does
+    w8(m, "s_protDisBlock", 0)
+    run(m, 3)
+    got = log(m)[3:]
+    check("cell limit, discharging: off; the limit edited", len(got) == 2 and got[0] == "CE cell limit: discharging off at cell 3.140V (limit 3.145V)"
+          and re.fullmatch(r"CE cell limit: discharging block ended after \d+ s \(limit changed\)", got[1]), got)
+    m.cell = [3090, 3320]
+    run(m, 8)
+    w8(m, "s_protOn", 0)
+    run(m, 4)
+    w8(m, "s_protOn", 1)
+    run(m, 6)
+    m.battery.online = False
+    run(m, 16)
+    got = log(m, b"block ended")[1:]
+    check("... switched off; the battery silent", len(got) == 2 and got[0].endswith("(switched off)") and got[1].endswith("(no cell data)"), got)
+    m.battery.online = True
+    alive(m, "celog")
+    w8(m, "s_protOn", 0)
+    m.cell = [3300, 3320]
+    run(m, 5)
+    w8(m, "s_protOn", 1)
+    m.cell[1] = 3560
+    run(m, 8)
+    n = len(log(m))
+    w8(m, "s_protChgBlock", 0)                                     # the menu: the same limit saved again
+    w8(m, "s_protChgCount", 0)
+    run(m, 8)
+    got = log(m)[n:]
+    check("the same limit saved again while the cell is over it: not \"allowed again\"", len(got) == 2 and got[0].endswith("(starts again)")
+          and "charging off" in got[1], got)
+
+    # no card: what began and ended meanwhile is not told; an end while the card was out has its time
+    m = machine(image, on, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=False)
+    cells_by_hand(m)
+    run(m, 5)
+    w8(m, "s_pauseOn", 1)
+    run(m, 70)
+    w8(m, "s_pauseOn", 0)
+    run(m, 5)
+    m.cell[1] = 3560
+    run(m, 20)
+    path = firmware_card({"README.txt": b"x"})
+    m.sd.insert(path)
+    run(m, 12)
+    got = log(m)
+    check("card inserted later: the start, the limit with the time it began, nothing of the pause that is over",
+          len(got) == 2 and got[0] == "CE log: inverter started" and re.fullmatch(r"CE cell limit: charging off \(since \d\d:\d\d\) at cell 3\.560V \(limit 3\.550V\)", got[1]), got)
+    m.sd.eject()
+    run(m, 5)
+    w8(m, "s_protOn", 0)
+    run(m, 25)
+    m.sd.insert(path)
+    run(m, 12)
+    got = log(m)[2:]
+    check("... the end while the card was out: with its time", len(got) == 1
+          and re.fullmatch(r"CE cell limit: charging block ended after \d+ s \(at \d\d:\d\d\) \(switched off\)", got[0]), got)
+
+    # the log does not change what the DSPs are told
+    seen = []
+    for log_on in (0, 1):
+        m = mk(on if log_on else put(ee, 0x3E10, LIMITS))
+        md, t = m.dsp.model, []
+        for step in range(40):
+            m.cell = [3300, 3560] if 4 <= step < 12 else [3100, 3320] if 24 <= step < 32 else [3300, 3320]
+            w8(m, "s_pauseOn", 1 if 14 <= step < 20 else 0)
+            run(m, 1)
+            v = (md.arm_chg_a, md.arm_dis_a)
+            if not t or t[-1] != v:
+                t.append(v)
+        seen.append(t)
+    n = len(log(m))
+    check("the limits sent to the DSPs: the same with the log on and off", seen[0] == seen[1] and len(seen[0]) >= 3 and n >= 5, (seen, n))
+
+    # pause, the log switched off and on, the bus guard, the limit an hour
+    m = mk(on)
+    w8(m, "s_pauseOn", 1)
+    run(m, 4)
+    w8(m, "s_pauseOn", 0)
+    run(m, 3)
+    got = log(m)[1:]
+    check("pause: both lines", len(got) == 2 and got[0] == "CE battery current paused" and re.fullmatch(r"CE battery current normal again after [3-6] s", got[1]), got)
+    n = len(log(m))
+    w8(m, "s_evLogOn", 0)
+    w8(m, "s_pauseOn", 1)
+    m.mem.write16(_sym(m, "s_guardCount"), 2)
+    run(m, 20)
+    check("log off: no line", len(log(m)) == n, log(m)[n:])
+    w8(m, "s_evLogOn", 1)
+    run(m, 4)
+    got = log(m)[n:]
+    check("log switched on while it is paused: one line, with the time it began; nothing about the guard before",
+          len(got) == 1 and re.fullmatch(r"CE battery current paused \(since \d\d:\d\d\)", got[0]), got)
+    w8(m, "s_evLogOn", 0)
+    run(m, 3)
+    w8(m, "s_pauseOn", 0)
+    run(m, 3)
+    w8(m, "s_evLogOn", 1)
+    run(m, 3)
+    check("log switched off before the end: no end line", len(log(m)) == n + 1, log(m)[n:])
+    for c in (3, 4, 9):
+        m.mem.write16(_sym(m, "s_guardCount"), c)
+        run(m, 3)
+    for _ in range(12):
+        w8(m, "s_pauseOn", 1)
+        run(m, 3)
+        w8(m, "s_pauseOn", 0)
+        run(m, 3)
+    got = log(m)[n + 1:]
+    check("bus guard: one line an hour, not counted with the others", [x for x in got if "guard" in x] == ["CE RS485 bus guard acted 3 times since the start"], got)
+    check("ten beginnings an hour with their ends, then one line that says so",
+          got.count("CE battery current paused") == 8 and sum("normal again" in x for x in got) == 8
+          and got.count("CE log: more not logged for now") == 1 and got[-1] == "CE log: more not logged for now", got)
+
+    # a rest of Soft charge
+    m = mk(put(on, 0x3E50, SOFT))
+    w8(m, "s_softSocRef", int(m.battery.soc))
+    w8(m, "s_softRest", 1)
+    run(m, 4)
+    soc = int(m.battery.soc)
+    m.battery.soc = soc - 5.5                                      # it runs down a little while it rests
+    run(m, 12)
+    got = log(m)[1:]
+    check("Soft charge: the rest with its reason and the cells, the end with the SOC", len(got) == 2
+          and got[0] == "CE Soft charge: rest (all cells full) cells 3.300 3.320V"
+          and re.fullmatch(r"CE Soft charge: rest over after \d+ s at SOC %d" % (soc - 6), got[1]), got)
+    m.battery.soc = soc
+    m.cell[1] = 3560
+    run(m, 8)
+    a = (sv(m, "s_softRest"), log(m)[3:])
+    m.cell[1] = 3400
+    run(m, 3)
+    hold_over(m, "s_protChgTick")
+    run(m, 6)
+    got = log(m)[3:]
+    check("the cell limit also starts a rest: first only the limit, the rest when the limit is over and it goes on",
+          a[0] == 5 and len(a[1]) == 1 and len(got) == 3 and "charging allowed again" in got[1] and got[2].startswith("CE Soft charge: rest (Max cell volt.)"), (a, got))
+    m.cell[1] = 3560                                               # over the limit again while it rests
+    run(m, 8)
+    got = log(m)[6:]
+    check("... the limit again during that rest: the rest is not over", len(got) == 1 and "charging off" in got[0], got)
+    w8(m, "s_softOn", 0)
+    run(m, 4)
+    got = log(m)[7:]
+    check("... Soft charge switched off: the reason", len(got) == 1 and re.fullmatch(r"CE Soft charge: rest over after \d+ s \(switched off\)", got[0]), got)
+
+    # on before the start: a pause from the EEPROM
+    m = mk(put(on, 0x3E30, PAUSE))
+    run(m, 4)
+    check("a pause that was on before the restart: \"(at start)\"", log(m) == ["CE log: inverter started", "CE battery current paused (at start)"], log(m))
+    w8(m, "s_pauseOn", 0)
+    run(m, 3)
+    check("... its end: no duration, the beginning is not known", log(m)[2:] == ["CE battery current normal again"], log(m))
+
+    # a battery message, the pause and the cell limit in the same second: none is lost
+    n = len(log(m))
+    m.battery.alarm = [8, 0, 0, 0]
+    w8(m, "s_pauseOn", 1)
+    m.mem.write16(_sym(m, "s_guardCount"), 1)
+    run(m, 8)
+    got = log(m)[n:]
+    check("three lines due at once: all are written", len(got) == 3 and any("battery too hot" in x for x in got) and "CE battery current paused" in got
+          and "CE RS485 bus guard acted 1 time since the start" in got, got)
+
+    # a low cell in EPS: the block does not stop the battery there, and no line says so
+    m = mk(put(on, 0x35, b"U"))
+    md = m.dsp.model
+    md.depth_off = 80
+    md.outage = True
+    run(m, 10)
+    m.cell[0] = 3100
+    run(m, 10)
+    check("low cell in EPS: the EPS line, none that discharging is off", any("CE EPS low cell" in x for x in log(m)) and not any("cell limit" in x for x in log(m)), log(m))
+    md.outage = False
+    run(m, 25)
+    got = [x for x in log(m) if "cell limit" in x]
+    check("... the grid is back, the limit still holds: now discharging is off", len(got) == 1 and "discharging off at cell 3.100V" in got[0], (got, log(m)))
+
+    # Run Once: on the menu's own path; stopped, and the time is up
+    m = mk(on)
+    m.mem.write8(_sym(m, "s_roMin"), 60)
+    _ro_open(m)
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 4)
+    st = _ro(m)
+    got = log(m)[1:]
+    check("Run Once: power and end", st[:2] == (5, RO_RUNNING) and len(got) == 1 and re.fullmatch(r"CE Run Once: charge \d+W until \d\d:\d\d", got[0]), (st, got))
+    m.mem.write32(_sym(m, "s_roLeftS"), 1)
+    run(m, 5)
+    got = log(m)[2:]
+    check("... ended by the time", len(got) == 1 and re.fullmatch(r"CE Run Once: ended after \d+ s \(time\)", got[0]), (got, _ro(m)))
+    _ro_open(m)
+    _ro_line(m, 5)
+    _key(m, "ok")
+    run(m, 4)
+    m.mem.write32(_sym(m, "s_roEnd"), sv(m, "s_roEnd", 4) - 60)     # another run within a second
+    run(m, 4)
+    m.mem.write8(_sym(m, "s_roStopReq"), 1)
+    run(m, 4)
+    got = log(m)[3:]
+    check("... another run in place of the first, then stopped: end, beginning, end", _ro(m)[1] == RO_STOPPED and len(got) == 4
+          and ["until" in x for x in got] == [True, False, True, False] and got[3].endswith("(stopped)"), (got, _ro(m)))
+
+    ce = [x for x in every if b"CE battery " not in x or b"current" in x]
+    ce = [x for x in ce if b"CE EPS" not in x]
+    check("no comma in the new texts: the 14 readings follow the text; under 200 characters", ce and all(x.count(b",") == ce[0].count(b",") and len(x) < 200 for x in ce),
+          [x for x in ce if x.count(b",") != ce[0].count(b",")][:3])
+
+
 # ----------------------------------------------------------------------------------- meter
 class FakeMeter:
     """An energy meter on UART3 (slave 1): model register 0x000B != 0xA6 (the controller's type 0x5A,
@@ -4364,12 +4631,12 @@ def lockstep(image):
 
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
-          "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "modules": modules,
+          "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "modules": modules,
           "runonce": runonce, "lockstep": lockstep}
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
-SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "batmsg", "softend", "can305", "timing",
+SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "batmsg", "celog", "softend", "can305", "timing",
         "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "boot")
 
 

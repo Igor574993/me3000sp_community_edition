@@ -19,6 +19,10 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   values, end with time and duration; 10 an hour). The text goes 10 s after the bit, the end line is written after 30 s; both also end when the battery is silent. Display
   and logging only; the red LED is on with the text (new for over voltage), Sofar's Event List and register 0x23D are
   unchanged. Release test group `batmsg`.
+- **SD Card Event Log: lines about what the CE does by itself** (`CE_Act_Step`, Task09): cell limits, rest of Soft charge, Run Once,
+  Pause Battery Current, the RS485 bus guard, start of the controller; beginning, end, duration and reason. Only with the
+  setting on (the EPS and battery protection lines are still written always). Read only: the states are compared once a second.
+  10 beginnings an hour. Release test group `celog`.
 
 ### Fixed
 - *Stack Details* page 3: a module's internal fault (0x359 bit 1.3, "SYS") and a module that does not answer the master

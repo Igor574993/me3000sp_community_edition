@@ -82,3 +82,28 @@ Also corrected: *Stack Details* page 3 said "Errors none" when a module had an i
 "Warnings none" when a module did not answer the master battery (now COM).
 
 The messages were tested in the emulator. A test build with them ran on one older and one newer inverter.
+
+## The SD card log says what the Community Edition did
+
+"Why did the battery stop charging last night?" With **SD Card Event Log** on (*Community Extras*; it is off by default) the
+file of the day now also has a line when the Community Edition itself stops or changes something, and when that is over:
+
+| What | Examples |
+|---|---|
+| Cell Volt protections | `CE cell limit: charging off at cell 3.553V (limit 3.550V)`<br>`CE cell limit: charging allowed again after 34 min at cell 3.402V` |
+| Soft Charge, the rest after a charge | `CE Soft charge: rest (all cells full) cells 3.448 3.471V`<br>`CE Soft charge: rest over after 95 min at SOC 94` |
+| Run Once | `CE Run Once: charge 2000W until 14:05`<br>`CE Run Once: ended after 60 min (SOC limit)` |
+| Pause Battery Current | `CE battery current paused`<br>`CE battery current normal again after 3 h` |
+| RS485 bus guard | `CE RS485 bus guard acted 3 times since the start` |
+| Start of the inverter's controller | `CE log: inverter started` |
+
+- The file is `Event/Ev_yy-mm-dd.csv` in the folder of the year. Each line starts with the time; the usual readings follow the text.
+- "(at start)": it was already on when the controller started. "(since 14:05)": the line was written later than it began,
+  for example because the log was switched on later. "(at 14:05)" at an end: the card was out when it ended.
+- "Block ended (...)" instead of "allowed again": the cell limit ended for another reason, for example "(no cell data)",
+  "(limit changed)", "(switched off)" or "(EPS)": during EPS this limit does not switch the battery off.
+- "Allowed again" means that the cell limit no longer holds the battery. Soft Charge may still let it rest; then that line follows.
+- At most ten such actions an hour are written, and one line an hour about the RS485 bus guard. Nothing is written in the first minute.
+- It only records. **Faults are recorded also with the log off**: a low cell during EPS (backup) and the battery's own protection messages.
+
+Tested in the emulator only so far.
