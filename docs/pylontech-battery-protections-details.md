@@ -205,6 +205,9 @@ The protection and alarm flags of frame 0x359 are:
 - shown by the fault LED,
 - readable over Modbus.
 
+The Community Edition also names the protections, over voltage included, on the home screen and in the event log
+of the SD card (after CE 1.8, see [upcoming.md](upcoming.md#the-batterys-own-protection-messages)).
+
 They **do not stop or reduce charging or discharging** in the ARM firmware, and they are not
 sent to the DSPs. Over- and under-temperature are recorded for both the "error" and the
 "warning" flag of the battery; the over-voltage flag is not recorded for type PYLON.

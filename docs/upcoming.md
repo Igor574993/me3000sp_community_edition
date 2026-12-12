@@ -41,3 +41,36 @@ What it cannot see:
 - an update started from Sofar's firmware or from CE 1.8 or older: the check is in the firmware that is running.
 
 Tested in the emulator and, as a test build, on one older and one newer inverter.
+
+## The battery's own protection messages
+
+A battery protects itself when something is wrong, for example when a cell is too full or too cold. Until now the
+home screen did not say so: there was at most the red light and an entry such as "BMS Low Voltage" in the Event List,
+and for over voltage not even that. Now the second line of the home screen names it, and
+*Module State* (*Stack Details* page 1, then OK) says since when:
+
+| Home screen | Module State |
+|---|---|
+| ![Home screen, Battery: over voltage](img/upcoming/battery_message_home.png) | ![Module State with the message and its time](img/upcoming/battery_message_module_state.png) |
+
+| Message | What the battery reports |
+|---|---|
+| Battery: internal fault | a fault inside a module |
+| Battery: over voltage | a cell or the battery is too full; charging is switched off |
+| Battery: under voltage | a cell or the battery is too empty; discharging is switched off |
+| Battery: too hot / too cold | outside its temperature limits |
+| Battery: over current | charged or discharged with too much current |
+
+- It is for batteries set up as **type PYLON**: Pylontech, and others that use the same protocol (EcoWorthy; it does not
+  report over voltage).
+- The message stays for 30 seconds after the battery is fine again. With several at once, the most important one is shown.
+- If there is an SD card in the inverter, two lines go to the event log of the day, also when *SD Card Event Log* is off:
+  one when it comes, with cell voltages, temperatures, current and SOC, and one with the time it ended. At most ten
+  messages an hour.
+- **It only shows and records.** Charging and discharging work as before.
+- The battery's warnings are not shown here, because they can come and go with every charge. They are on *Stack Details* page 3.
+
+Also corrected: *Stack Details* page 3 said "Errors none" when a module had an internal fault (now SYS) and
+"Warnings none" when a module did not answer the master battery (now COM).
+
+Tested in the emulator only so far.

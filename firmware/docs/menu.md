@@ -60,7 +60,7 @@ Screen_Home (0x2B34C)
             1 Forget Password
         2 Pylontech Batteries -> CE_PylMenu (below the list: whether the cell protections and
           Soft charge are on)
-            0 Stack Details -> CE_Pyl_Show (4 pages, live; OK on page 1 -> CE_Ms_Open: Module State, 0x372 counts,
+            0 Stack Details -> CE_Pyl_Show (4 pages, live; OK on page 1 -> CE_Ms_Open: Module State, 0x372 counts and CE_BatMsg,
               live; OK there -> CE_Mod_Open(1), Back to Module State, Back to page 1; the same from the home screen)
             1 Per-Module Details -> CE_Mod_Show (list of the modules, OK -> 2 pages of a module, OK -> status;
               29-bit CAN requests only while open, or when a Modbus client asks: register 0x1300)
