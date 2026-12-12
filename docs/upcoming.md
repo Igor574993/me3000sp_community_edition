@@ -35,4 +35,4 @@ What it cannot see:
 - an intact file with a firmware that does not work, and damage in the DSP files;
 - an update started from Sofar's firmware or from CE 1.8 or older: the check is in the firmware that is running.
 
-Tested in the emulator, not yet on an inverter.
+Tested in the emulator and, as a test build, on one older and one newer inverter.
