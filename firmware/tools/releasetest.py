@@ -2432,8 +2432,10 @@ def energy(image):
         with open(m.ee_path, "rb") as f:
             ee2 = bytearray(f.read())
         # the DSPs start a new day (they clear when the day in the frames changes): the offsets end
+        new = 0x28 if day != 0x28 else 0x27                      # in the clock chip too: the firmware reads it once a minute
+        m.rtc.offset += 86400 * ((new >> 4) * 10 + (new & 15) - (day >> 4) * 10 - (day & 15))
         for i in range(6):                                       # the clock task may write the old day once more
-            m.mem.write8(m.syms.addr("g_clockBcd") + 4, 0x28 if day != 0x28 else 0x27)
+            m.mem.write8(m.syms.addr("g_clockBcd") + 4, new)
             run(m, 1)
             if not any(m.dsp.model.energy_counts()):
                 break
