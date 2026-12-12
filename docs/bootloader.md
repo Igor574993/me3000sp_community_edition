@@ -186,9 +186,9 @@ same code in both, which checks none of the following (not even the ':' at the s
 
 - Intel hex with CR LF line ends and upper-case digits;
 - data records of 16 (or 32) bytes, at consecutive addresses with no gaps: the addresses do not
-  place the data, the order does. The lengths must fill 256-byte pages exactly; a shorter record
-  is only allowed directly before a type 04, 05 or end record. Otherwise the page buffer
-  overflows and nothing more is written;
+  place the data, the order does. No record may cross a 256-byte page, and a type 04 or 05
+  record with data after it may only stand at the start of a page. Otherwise the page buffer overflows,
+  or the rest of the image is installed shifted. Records of 128 bytes and more are read wrongly;
 - a type 04 record with the upper address 0x0001 before the first data;
 - the end record `:00000001FF` with its CR LF as the very last bytes of the file.
 

@@ -40,15 +40,15 @@ a battery and has nothing to do with this. The screen then shows "Start Update" 
 4. If found: shows "Updating ARM..." and writes the byte 0xAA to EEPROM addresses 0x2000 and
    0x6000. If not: shows "Update ARM Fail!". In either case the device restarts about
    5 seconds later. After the restart the boot loader sees the mark, erases the whole application
-   area, programs the file into it and starts it. The older board's boot loader writes the mark
+   area, programs the file into it and starts it. The older board's erases before it looks for the
+   file, the newer board's only once it has opened it. The older board's boot loader writes the mark
    0x55 itself first, the newer board's leaves that to the new application (step 5)
    ([bootloader.md](bootloader.md)).
 5. A running application writes 0x55 to EEPROM 0x2000 (and 0x6000) when it holds anything else:
    Sofar's and the Community Edition up to 1.7 early at start-up, later ones with
    the newer board's boot loader, after an update from the card, once they have run for 45 seconds; and again before Sofar's daily restart.
 
-While steps 1 to 4 run, the normal exchange with the DSPs is paused; it runs again in the
-last 5 seconds before the restart.
+While steps 1 to 4 run, the normal exchange with the DSPs is paused.
 
 Release CE 1.0 of the Community Edition does steps 1 to 5 exactly like the original, so going
 back to the original firmware works the same way as installing this one. A Community Edition
@@ -89,6 +89,7 @@ has Community Extras, Build Information.
 
 **2. Get the firmware of that version first.** Download the vendor package of exactly the
 version the inverter runs now and put it on a second SD card, before you flash anything newer.
+On the older board the package must contain `ARM.hex` ([Use ARM.hex](#use-armhex)).
 Vendor packages of many versions are collected here:
 [firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR)
 (a collection kept by users, not an official source).
@@ -169,14 +170,17 @@ The installed versions are shown in the inverter's system information menu.
 
    If the ARM line shows a failure, no ARM file was found and the ARM firmware is unchanged.
 5. After the restart the boot screen shows "ME3000SP Community Edition" and the version.
-   **If the screen stays dead:** switch off both the AC and the battery, wait a full
-   5 minutes and switch on again (next section).
+   **If the screen stays dead:** see the next section.
 
 ## If the screen is dead after the update
 
 A blank screen after the restart most likely means that the boot loader stopped: the old
 application is erased and there is nothing to start until it has installed the new one. It tries again
 at every start ([bootloader.md](bootloader.md#the-differences)).
+
+On the newer board start with step 2 and a fresh card, unless the power failed during the update: after
+a read error the flash holds a half-written application, and if the same card cannot be opened at the next
+start, that application is started ([bootloader.md](bootloader.md#v2-the-newer-board)).
 
 1. Switch the inverter off completely, **BOTH the AC and the battery** (with one of them
    still on, the controller may stay powered), and leave it off for a **full 5 minutes**,
@@ -189,10 +193,10 @@ at every start ([bootloader.md](bootloader.md#the-differences)).
    > 5 minutes. Do not conclude that the inverter is bricked before you have done this.
 
 2. If the screen is still dead: switch off both again and prepare a fresh card with `ARM.hex` **and**
-   `ARM.bin`. Do not switch on without a card. All steps: [unbricking.md](unbricking.md).
+   `ARM.bin`. Do not switch on without a good card. All steps: [unbricking.md](unbricking.md).
 
-The inverter is known to corrupt the SD card now and then, and it does not start with a
-corrupted card: that is why a freshly formatted card is part of the recovery.
+The inverter is known to corrupt the SD card now and then, and during an
+unfinished update the older board does not start with a corrupted card: that is why a freshly formatted card is part of the recovery.
 
 If neither helps, see "Recovery without the application" below.
 
@@ -352,7 +356,10 @@ Read from its code ([bootloader.md](bootloader.md)):
 
 ## Recovery without the application
 
-Have one of these ready before the first flash:
+The card cannot help once the mark is 0x55 and the application does not run: a damaged `ARM.hex` on the
+older board (a record with a wrong checksum is skipped, the rest is installed shifted), or a half-written
+application that was started on the newer board. An update over Wi-Fi that broke off on the newer board
+waits for the file over the serial line and does not read the card. Have one of these ready before the first flash:
 
 - an SWD debug probe for the LPC1768 (also a way to make a full backup of the flash first; the
   two inverters that were read have no code read protection, [bootloader.md](bootloader.md)),

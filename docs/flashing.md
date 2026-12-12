@@ -53,6 +53,10 @@ keep it. Many versions are collected in this
 [firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR),
 which is kept by users.
 
+**Look into its `ES3000firmware` folder: is there an `ARM.hex`?** An older inverter (built-in Wi-Fi) needs
+that file, and Sofar's 3.60 and 3.64 downloads do not have it. Take
+[this project's copy](unbricking.md#sofars-firmware-on-the-rescue-card) of those two instead.
+
 (Not needed if you already run the Community Edition and kept the files from the first time.)
 
 ### 3. Download the Community Edition
@@ -77,6 +81,8 @@ package for every inverter. The file with `emulator` in its name is not for the 
      DSPM.bin
      DSPS.bin
    ```
+
+   Keep both ARM files: an older inverter installs `ARM.hex`, a newer one `ARM.bin`.
 6. Put the card back, switch on the battery, wait 5 seconds, then switch on the AC.
 
 Choose a moment when the grid is available and nothing important hangs on the backup (EPS)
@@ -132,8 +138,8 @@ and switch on the battery and, 5 seconds later, the AC.
   is broken: [run the same update again](#if-a-dsp-update-fails).
 - **The home screen says "Communicate Fail"** afterwards. It is the same case: run the update
   again.
-- **The screen stays dead** after the restart: [5 minutes without power](#if-the-screen-is-dead-after-the-update)
-  usually bring it back.
+- **The screen stays dead** after the restart: it is most likely not broken,
+  [what to do](#if-the-screen-is-dead-after-the-update).
 - **With a Pylontech battery the top of a charge is gentler, and a charge or discharge can stop
   by a single cell.** Soft charge and the cell protections are on by default
   ([what they do](pylontech-battery-protections.md)).
@@ -199,8 +205,9 @@ If it still shows the old version, run the update again (steps 1 to 5); see also
 Tested on a real inverter. It is the same procedure with Sofar's files:
 
 1. [Prepare the SD card](#4-prepare-the-sd-card) with the `ES3000firmware` folder of the Sofar
-   version **you came from**, complete: the ARM files and the DSP files of that version. Keep the
-   `.hex` files if the package has them.
+   version **you came from**, complete: the ARM files and the DSP files of that version. **On an older
+   inverter (built-in Wi-Fi) there must be an `ARM.hex`**, else the screen stays blank afterwards
+   ([why](unbricking.md#why-sofars-own-download-can-do-this)).
 2. *Software Update*, password **0715**, first line of the menu.
 3. Wait until the inverter has restarted. If a DSP fails,
    [run the update again](#if-a-dsp-update-fails).
@@ -226,7 +233,7 @@ Keep in mind:
 
 | What you see | What to do |
 |---|---|
-| The screen stays dead after the update | [5 minutes without power](#if-the-screen-is-dead-after-the-update) |
+| The screen stays dead after the update | [most likely not broken: what to do](#if-the-screen-is-dead-after-the-update) |
 | "Update DSP1 Fail!" or "Update DSP2 Fail!" | [run the same update again](#if-a-dsp-update-fails) |
 | "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
 | "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in Build Information | [run the same update again](#if-a-dsp-update-fails) |
@@ -274,7 +281,8 @@ Check with *Community Extras → Build Information* (*Version* and *Built on*), 
 - Format the card as FAT32, copy the folder again and repeat the update.
 - If you were installing Sofar's 3.60 or 3.64: use the files of this project
   ([3.60](../reference/firmware_V360/ES3000firmware), [3.64](../reference/firmware_V364/ES3000firmware)),
-  which have the `ARM.hex` that Sofar's download lacks and an older inverter needs.
+  which have the `ARM.hex` that Sofar's download lacks. An older inverter needs it: without it the
+  screen stays [blank](#if-the-screen-is-dead-after-the-update).
 
 ### If RS485 is silent
 
