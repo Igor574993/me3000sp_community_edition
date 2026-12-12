@@ -189,7 +189,11 @@ at every start ([bootloader.md](bootloader.md#the-differences)).
    > bricked. The same device started normally after it had been without battery and AC for
    > 5 minutes. Do not conclude that the inverter is bricked before you have done this.
 
-2. If the screen is still dead: take the SD card out and format it as FAT32 on a PC.
+2. If the screen is still dead: switch off both again, take the SD card out and format it as FAT32 on
+   a PC. **Do not switch on without the card:** while an update is unfinished, the newer board's boot
+   loader starts whatever is in the flash when it cannot open a file, also a half-written application.
+   If that gets far enough to end the update, the card is no longer read
+   ([bootloader.md](bootloader.md#v2-the-newer-board)).
 3. Copy the `ES3000firmware` folder to the card again, **with `ARM.hex` and `ARM.bin` in it**, put the card
    back and restart the inverter (off and on, battery and AC). If the files came from the
    vendor's official V3.60 or V3.64 package, which have no `ARM.hex`, use the files of this
@@ -349,7 +353,7 @@ Read from its code ([bootloader.md](bootloader.md)):
 - While the mark is 0xAA (an update that did not finish) it installs again at every start.
   Swapping the card and switching off completely is therefore a real way back, as described above.
 - On the newer board the mark stays 0xAA until the new application has started, and without a file
-  on the card nothing is erased. A damaged file that crashes at its start can be replaced on the card
+  on the card nothing is erased. A damaged file that faults at its start can be replaced on the card
   there; on the older board it cannot.
 
 ## Recovery without the application

@@ -210,8 +210,7 @@ Keep in mind:
 - **Sofar 3.60 or 3.64:** use the files of this project
   ([`reference/firmware_V360`](../reference/firmware_V360/ES3000firmware),
   [`reference/firmware_V364`](../reference/firmware_V364/ES3000firmware)) and not Sofar's own
-  download, which has no `ARM.hex`. The update from the hex file is much more
-  reliable.
+  download, which has no `ARM.hex`: an older inverter (Wi-Fi module inside) needs it.
 - **On the v1 screen** Sofar's 3.x can show an almost black picture. Go back to 2.x instead.
 - **Timing Mode:** Sofar's firmware knows only two windows, and no types and no OFF: window 1
   charges and window 2 discharges, always. If you use Timing Mode, set window 1 to Charge and
@@ -243,8 +242,10 @@ Keep in mind:
    > **Wait the whole 5 minutes.** A short off-and-on does not help. An inverter that looked
    > dead for good has started normally after 5 minutes without any power.
 
-2. Still dead? Take the card out, format it as FAT32 on a PC, copy the `ES3000firmware` folder
-   to it again (with `ARM.hex`), put it back and switch on. The inverter sometimes damages the
+2. Still dead? **Switch both off again**, take the card out, format it as FAT32 on a PC, copy the
+   `ES3000firmware` folder to it again (with `ARM.hex` and `ARM.bin`), put it back and only then switch
+   on. **Do not switch on without the card while the update is unfinished:** a newer inverter would
+   try to start a half-installed firmware. The inverter sometimes damages the
    card, and it does not start with a damaged one.
 3. Still dead? Repeat both steps once, with another SD card. After that, see
    [Recovery without the application](flashing-details.md#recovery-without-the-application);

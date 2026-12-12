@@ -6588,7 +6588,7 @@ static void CE_BuildInfo_Back(void)
 /* Page 2: Sofar's boot loader (flash 0x00000..0x17FFF, docs/bootloader.md), read with plain reads
  * through a volatile base so that GCC cannot treat the read of address 0 as a null pointer.
  * The CRC-32 of the whole area gives the version (k_biBoot): the boot loaders' own text is
- * "V100" in both known ones. Worked out once (~50 ms). */
+ * "V100" in both known ones. Worked out once (~70 ms; the watchdog is fed from Timer3). */
 static const struct { uint32_t crc; char ver[4]; } k_biBoot[] = {
 	{ 0x5B677999u, "1.0" },                  /* older board (Wi-Fi inside): ARM.hex only */
 	{ 0x632F017Eu, "2.0" },                  /* newer board (Wi-Fi stick port): ARM.bin first */

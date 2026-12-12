@@ -58,7 +58,7 @@ the SD card, and the free memory (as on page 1). Two boot loaders are known:
 | Version shown | CRC | Inverter |
 |---|---|---|
 | **1.0** | 5B677999 | older, Wi-Fi module inside. Installs `ARM.hex` |
-| **2.0** | 632F017E | newer, port for a Wi-Fi stick. Installs `ARM.bin`, and is safer when an update goes wrong |
+| **2.0** | 632F017E | newer, port for a Wi-Fi stick. Installs `ARM.bin`, and is safer in most cases when an update goes wrong |
 | **?** | anything else | not known yet: please report the CRC and what the inverter looks like |
 
 The numbers are this project's: both boot loaders call themselves "V100"

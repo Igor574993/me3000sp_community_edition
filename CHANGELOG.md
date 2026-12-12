@@ -70,8 +70,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
 - **Documentation**: new [docs/bootloader.md](docs/bootloader.md): Sofar's two boot loaders, read
   from one inverter of each hardware revision and compared. The older board's erases first, installs
   only `ARM.hex` and ends the update itself; the newer board's looks for the file first, prefers
-  `ARM.bin`, leaves the end of the update to the new application (so a crashing one is installed
-  again from the card), starts a watchdog and takes an update over UART0 (XMODEM, mark 0xA5). Only
+  `ARM.bin`, leaves the end of the update to the new application (so one that faults at its start
+  is installed again from the card, but a half-written one is started when the card cannot be read), starts a watchdog and takes an update over UART0 (XMODEM, mark 0xA5). Only
   the older one drives P0.6 low, the likely reason for the dark picture there. flashing,
   flashing-details, limits, hardware, eeprom, wifi-interface, wifi-module, two-bugs-in-depth and
   gcc/README corrected to match.

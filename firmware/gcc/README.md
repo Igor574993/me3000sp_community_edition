@@ -184,8 +184,9 @@ firmware package; its behaviour: [docs/bootloader.md](../../docs/bootloader.md))
   10 s watchdog. **So the early 0x55 in `Settings_LoadAll` must stay**: without it the newer board
   would install the card again at every start. It is written when 0x2000 holds anything else, and
   before Sofar's daily restart. An update that does not finish leaves 0xAA and is repeated at every
-  start. An image that crashes: on the older board it is started every time (way out: SWD or ISP); on
-  the newer one the card is installed again, as long as it crashes before that write.
+  start. An image that faults: on the older board it is started every time (way out: SWD or ISP); on
+  the newer one the card is installed again, as long as it faults, or hangs before Timer3 feeds the
+  watchdog, before that write.
 - Same in both images: vector table at 0x18000 (initial SP 0x10008000, handlers), `SCB->VTOR`
   set in SystemInit, the jump into the boot loader (`ldr sp,[r0]; ldr pc,[r0,#4]` with r0 = 0).
 - Different by construction: the reset handler (GCC start-up instead of armlib `__main`; it

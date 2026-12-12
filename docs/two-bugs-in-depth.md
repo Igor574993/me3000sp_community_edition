@@ -61,7 +61,7 @@ picture, the newer one (Wi-Fi stick port) never, although both use v1.
 
 **Why only the older board: the boot loader.** The two revisions carry different boot loaders
 ([bootloader.md](bootloader.md)), and they leave P0.6 in different states when they start the
-application (read from both, and checked by running both on a PC):
+application after power-on or a watchdog reset (read from both, and checked by running both on a PC):
 
 - **Older board:** its pin set-up makes P0.6 an output and never sets it, so it **drives the line
   low**, the reset level. The application switches it to input 3 microseconds before the read. The
@@ -72,7 +72,9 @@ application (read from both, and checked by running both on a PC):
 
 That explains what was seen without any difference in the panels or the supply. It is not proven on
 the inverters: a stronger pull-up on the newer board, or a panel that is powered earlier, would give the
-same picture. The 50 ms wait of the Community Edition covers all of these.
+same picture. After Sofar's daily restart, which jumps to the boot loader without a reset, the pin
+starts as the application left it on both boards. The 50 ms wait of the Community Edition covers all of
+these.
 
 **The fix** is a pause before the read (`firmware/src/nxp/gpio_init.c`):
 

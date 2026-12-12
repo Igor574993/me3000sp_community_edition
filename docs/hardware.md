@@ -92,7 +92,7 @@ V1.00* for both. What an owner sees from outside:
 | *Build Information* (from CE 1.7), *Board* | `old, Wi-Fi inside` | `new, Wi-Fi stick` |
 | Screen setup chosen by P0.6 | v1 | v1 |
 | Sofar's 3.x, dark shifted picture | seen | never seen |
-| Sofar's boot loader ([bootloader.md](bootloader.md)) | v1, CRC-32 `5B677999` | v2, CRC-32 `632F017E`: safer when an update goes wrong |
+| Sofar's boot loader ([bootloader.md](bootloader.md)) | v1, CRC-32 `5B677999` | v2, CRC-32 `632F017E`: safer in most cases when an update goes wrong |
 
 Sofar's manual of 2023 describes the newer one: "Remove WIFI/GPRS waterproof cover using screw
 driver. Install WIFI/GPRS module. Fasten WIFI/GPRS module using screws." The sticks sold for Sofar

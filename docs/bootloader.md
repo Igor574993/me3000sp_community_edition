@@ -32,9 +32,9 @@ cases were not tried on an inverter.
 |---|---|---|
 | **File it installs** | `ARM.hex` only | `ARM.bin`; `ARM.hex` only if there is no `ARM.bin` |
 | **Order** | erases the application, then looks for the file | looks for the file, then erases |
-| **No card or no file** | the application is gone, the boot loader stops | **nothing is erased, the old application starts** |
+| **No card or no file** | the application is gone, the boot loader stops | **nothing is erased, what is in the flash starts**: the old application, or a half-written one if an earlier try broke off |
 | **Who ends the update** (mark 0x55) | the boot loader, before the first start | the new application, once it runs |
-| **New application crashes at its start** | started again and again; only a tool helps | **the card is installed again**: a good file on the card repairs it |
+| **New application faults at its start** | started again and again; only a tool helps | **the card is installed again**: a good file on the card repairs it |
 | **Watchdog** | none | on, 10 seconds, just before it starts the application |
 | **Update over the serial port** (Wi-Fi) | not known to it | yes, XMODEM |
 | Timing Mode's start minute (EEPROM 0x2010) | overwritten by every update | left alone |
@@ -48,6 +48,11 @@ code read protection.
 **For the card this means:** always have **both** `ARM.hex` and `ARM.bin` on it, **of the same
 version**. With two different versions the older board installs one and the newer board the other.
 Every package of this project has both.
+
+**On the newer board, never switch on without a readable card while an update is unfinished.** v2
+then starts whatever is in the flash, also a half-written application. If that gets far enough to write
+the mark 0x55, the boot loader does not look at the card any more, and only a tool helps. v1 cannot do
+this, because it erases first.
 
 ## Layout
 
@@ -105,23 +110,27 @@ No watchdog, no serial port, no interrupts, no keys. With the mark 0xAA:
 With the mark 0xAA:
 
 1. It mounts the card and opens `/ES3000firmware/ARM.bin`, and if there is none, `ARM.hex`.
-2. **If neither can be opened, it starts the old application.** Nothing has been erased.
+2. **If neither can be opened, it starts the application that is in the flash.** Nothing has been
+   erased by this start. It does not check whether an earlier try left a half-written one there.
 3. It erases the whole application area and writes the file: `ARM.bin` as it is, `ARM.hex` with the
    same code as v1.
 4. It switches on the watchdog with 10 seconds and starts the new application, without any check.
    **It does not change the mark.** The application does that early at its start.
 
-So an installation only counts when the new application has started. If it crashes before that, the
-watchdog restarts the controller and the boot loader installs the card again.
+So an installation only counts when the new application has started. If it stops before that (a fault,
+or a hang before its timer interrupt runs), the watchdog restarts the controller and the boot loader
+installs the card again. The application feeds the watchdog from that interrupt: a later hang in one
+of its tasks is not caught.
 
 | What happens | Result | Way out |
 |---|---|---|
-| No card, no file, a card it cannot mount | the old application starts | none needed |
+| No card, no file, a card it cannot mount; the flash still holds the old application | the old application starts and ends the update | none needed |
+| The same, after an earlier try broke off in the middle | **a half-written application is started.** If it faults early, the watchdog restarts it every 10 seconds and the mark stays; if it gets far enough to write 0x55, the card is no longer read | put a good card in before switching on; in the second case SWD probe or serial ISP |
 | A card that never gets ready | waits for it without limit; nothing is erased | switch off completely and take the card out |
-| Power cut during the erase or the programming | the mark is still 0xAA | none needed: the next start installs again (leave the card in) |
+| Power cut during the erase or the programming | the mark is still 0xAA | **leave the card in**: the next start installs again |
 | Empty file, or a read error in the middle | the application is gone, the boot loader stops | a good card, then switch off completely |
 | `ARM.hex` with anything after its last record, or without the final line break (only used without `ARM.bin`) | waits for more data without limit | a correct file, then switch off completely |
-| A damaged or wrong file | it is started. If it crashes at once, the watchdog restarts and the card is installed again, without end | a good file on the card |
+| A damaged or wrong file (a damaged `ARM.bin` is used even if a good `ARM.hex` is next to it) | it is started. If it faults at once, the watchdog restarts and the card is installed again, without end | switch off, a good file on the card. Do not leave it running like this: every round erases the flash, which is made for about 10,000 times |
 | An application that gets as far as writing the mark 0x55 and then crashes | started again and again | SWD probe or serial ISP |
 
 ### The update over the serial port
@@ -129,19 +138,29 @@ watchdog restarts the controller and the boot loader installs the card again.
 The mark 0xA5 comes from the application when it gets the Modbus command for a controller update
 ([wifi-interface.md](wifi-interface.md#firmware-update-through-the-module)). v2 then **erases the
 application at once**, sends `C` on UART0 (9600 baud) and takes the file with XMODEM-1K, straight into
-the flash. It starts what it received.
+the flash. It starts what it received, without a check; a transfer that ends before its first packet
+also counts as received. The mark stays 0xA5 until the new application writes 0x55.
 
 If no file comes, or it breaks off, the application is gone and v2 waits without limit; pin P0.9, the
-fault LED, switches slowly on and off. It goes on when
+fault LED, blinks. It goes on when
 
 - the same Modbus command (registers 0x0438 = 1, 0x0439 = 0x60) arrives on UART0: it starts again
   from the erase;
 - or pin P0.24 reads high for a while: it then installs from the card. That pin is the OK key of
-  the *older* board. The newer board has OK on another pin, so whether a key there can do this is
-  not known.
+  the *older* board. The newer board has OK on another pin. If P0.24 is not connected there, its
+  pull-up makes it read high and the card is tried by itself after a moment; not known. Without a file
+  on the card the erased application is then "started", and the watchdog begins the round again.
 
 Switching off and on starts the same wait again, with a new erase. There is no password and no
 signature. **Use the SD card.** None of this has been tried on an inverter.
+
+### A weak point: the serial port during the erase
+
+v2 switches on the receive interrupt of UART0 at every start and leaves it on while it erases the
+application. NXP asks for interrupts to be off then, because the interrupt code is in the flash that
+is busy. A byte from the Wi-Fi stick in that moment could therefore stop the boot loader, with the
+application erased. The mark stays 0xAA, so switching off completely and on again (with the card in)
+starts the installation again. This is read from the code; it has not been seen.
 
 ## Both: switching off, tools, the screen
 
