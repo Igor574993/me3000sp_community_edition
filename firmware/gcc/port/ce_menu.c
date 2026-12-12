@@ -6711,15 +6711,9 @@ static uint32_t CE_BootCrc(void)
 	return s_biBootCrc;
 }
 
-/* the version text of the boot loader, 0 = not a known one. Test builds with CE_BOOT_UNKNOWN (never a
- * release): always 0 on this page, to try the saving on an inverter whose boot loader is known. The
- * decisions about updates use CE_BootCrc and are not changed by it. */
+/* the version text of the boot loader, 0 = not a known one */
 static const char *CE_BootVer(void)
 {
-#ifdef CE_BOOT_UNKNOWN
-	CE_BuildInfo_Boot();
-	return 0;
-#else
 	uint32_t crc = CE_BootCrc();
 	uint8_t i;
 
@@ -6727,7 +6721,6 @@ static const char *CE_BootVer(void)
 		if (k_biBoot[i].crc == crc)
 			return k_biBoot[i].ver;
 	return 0;
-#endif
 }
 
 /* 8 hex digits, returns the end of the text */
