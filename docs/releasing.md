@@ -18,7 +18,7 @@
    describes its own time and stays as it is.
 5. **Commit** all of it. The package must belong to a commit, so the next step refuses
    uncommitted changes.
-6. **Prepare the packages**, in about six minutes:
+6. **Prepare the packages**:
    ```
    prepare_release.cmd        or        ./prepare_release.sh
    ```
@@ -30,8 +30,8 @@
        ME3000SP_CE_v<version>_emulator.zip   the emulator with this image and its symbols, ready to start; not for the SD card
        SHA256SUMS.txt, REPORT.txt            checksums, and what was checked
    ```
-   `--quick` leaves the long tests out (compile, static checks and package checks only, about half a
-   minute); the report then says that they were not run.
+   `--quick` leaves the long tests out (only the compile, static checks, package checks and the start on the
+   emulator's plain interpreter, about a minute and a half); the report then says that they were not run.
 
    It commits, tags and publishes nothing. What it checks in detail, and its options, are at the top
    of `firmware/tools/mkrelease.py`.
@@ -79,6 +79,7 @@ python firmware/tools/releasetest.py <image> <groups>      the functional tests 
                                                            ARM.sym next to it: the build's, or the
                                                            emulator zip's firmware/ARM.bin)
 python firmware/tools/testrelease.py build <name>          packages: release/TEST_v<version>-<name>_<date>/
+                                                           (with the boot test on the plain interpreter)
 python firmware/tools/testrelease.py publish <name>        after commit and push: the pre-release
 python firmware/tools/testrelease.py publish <name> --source-local
                                                            the same, for a change whose source waits for
@@ -93,6 +94,9 @@ says "DBG" between the date and the time, as every build with a developer option
 releases page does list it, marked "Pre-release".
 
 Notes:
+- **Every image that is given out** (release, `--quick` release, test build, a card for one's own inverter)
+  must pass at least the boot test on the emulator's plain interpreter, because the other tests run on
+  translated code. The scripts do it; by hand: `releasetest.py <image> boot --interpreter`.
 - `release/` is not in git; the two zips are attached to the GitHub release.
 - The emulator zip holds `emulator/gui.py`, `headless.py`, `emu/` and the emulator's README,
   the image with its symbol file (`firmware/ARM.bin`, `ARM.sym`) and a start script (`run.cmd`,

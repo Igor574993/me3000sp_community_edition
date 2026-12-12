@@ -5,8 +5,8 @@ r"""Prepare a release: compile, test, and put the two ZIP files ready for upload
 usage: mkrelease.py [--quick] [--ref ARM.bin] [--accept-changes] [--allow-tagged] [--allow-dirty] [--jobs N]
        (prepare_release.cmd / prepare_release.sh in the repository root call it)
 
-  --quick            leave the long tests out (phases 5 and 6, about five of the six minutes): compile,
-                     static checks, contents of the packages, and the ZIPs. The report says so.
+  --quick            leave the long tests out (phases 5 and 6): compile, static checks, contents of the
+                     packages, the start on the plain interpreter, and the ZIPs. The report says so.
   --ref ARM.bin      the previous release's image to compare with (default: the one in the newest
                      release\PUBLISHED_v* folder that is not this version)
   --accept-changes   the comparison with the previous release shows differences, and they are the
@@ -24,7 +24,8 @@ What it does, in this order; the first failure of a phase stops everything after
                table, no personal data and no local files
   5 tests      of the files as they are in the ZIPs, not of the build: releasetest.py (boot, RS485,
                battery limits, cell protections, update path, Timing Mode menu,
-               daily restart), the emulator ZIP unpacked and run outside the repository
+               daily restart), the start also on the emulator's plain interpreter (with --quick: only that),
+               the emulator ZIP unpacked and run outside the repository
   6 compare    with the previous release: hardware registers, DSP frames, screens, EEPROM
   7 ready      the tested ZIPs, SHA256SUMS.txt and REPORT.txt in release\UPLOAD_v<version>\
 
@@ -361,6 +362,24 @@ def test_groups():
     return [n for n in slow if n in names] + [n for n in names if n not in slow]
 
 
+PLAIN = "boot, plain interpreter"
+
+
+def plain_boot(image):
+    """The boot group on the emulator's plain interpreter: part of every release, also with --quick. The
+    other tests run on translated code (emulator/emu/blocks.py); an image must not depend on that alone."""
+    return PLAIN, run([sys.executable, RE / "tools" / "releasetest.py", image, "boot", "--interpreter"], 1200)
+
+
+def results(done):
+    r = []
+    for g, (code, out) in done:
+        n, bad = len(re.findall(r"^PASS", out, re.M)), re.findall(r"^FAIL.*", out, re.M)
+        r.append(check("%s: %d checks" % (g, n + len(bad)), code == 0 and n and not bad, bad[:3] or "exit code %d: %s" % (code, out[-300:])))
+        report.extend("          " + l for l in out.splitlines() if l.startswith(("PASS", "FAIL")))
+    need(r, "tests")
+
+
 def tests(image, emu, jobs):
     def one(g):
         return g, run([sys.executable, RE / "tools" / "releasetest.py", image, g], 1200)
@@ -371,13 +390,8 @@ def tests(image, emu, jobs):
         ok = code == 0 and png.exists() and png.stat().st_size > 1500 and "reboots 0" in out
         return "emulator", (0 if ok else code or 1, "PASS  the emulator ZIP runs on its own\n" if ok else out + "\nFAIL  the emulator ZIP runs on its own\n")
     with cf.ThreadPoolExecutor(max(1, jobs)) as ex:
-        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in test_groups()]]
-    r = []
-    for g, (code, out) in done:
-        n, bad = len(re.findall(r"^PASS", out, re.M)), re.findall(r"^FAIL.*", out, re.M)
-        r.append(check("%s: %d checks" % (g, n + len(bad)), code == 0 and n and not bad, bad[:3] or "exit code %d: %s" % (code, out[-300:])))
-        report.extend("          " + l for l in out.splitlines() if l.startswith(("PASS", "FAIL")))
-    need(r, "tests")
+        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in test_groups()] + [ex.submit(plain_boot, image)]]
+    results(done)
 
 
 # ------------------------------------------------------------------------------------------- 6 compare
@@ -476,9 +490,10 @@ def main():
         phase(4, "packages")
         zf, ze, image, emu, arm = packages(ver, work)
         if quick:
-            phase(5, "tests of the packaged files: LEFT OUT (--quick)")
+            phase(5, "tests of the packaged files: only the start, on the plain interpreter (--quick)")
+            results([plain_boot(image)])
             phase(6, "comparison with the previous release: LEFT OUT (--quick)")
-            result = "QUICK BUILD: the functional tests and the comparison with the previous release were NOT run"
+            result = "QUICK BUILD: the functional tests (but the start) and the comparison with the previous release were NOT run"
         else:
             phase(5, "tests of the packaged files")
             tests(image, emu, jobs)

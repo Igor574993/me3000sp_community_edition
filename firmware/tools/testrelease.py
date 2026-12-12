@@ -13,7 +13,8 @@ build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck,
           packages to release\TEST_v<version>-<NAME>_<date>\, renamed
           ME3000SP_CE_v<version>-test-<NAME>.zip and ..._emulator.zip. README.txt in both starts
           with a TEST BUILD notice. The folder also holds ES3000firmware\ for an SD card.
-          It does not run the functional tests: run releasetest.py on the image first.
+          The packaged image must pass the boot test on the emulator's plain interpreter, else there
+          is no package. The other functional tests are not run: run releasetest.py on the image first.
           --define adds a further build option (for example CE_MODULE_LOG); it is named in the
           notice.
 publish   creates the GitHub release "test-v<version>-<NAME>" on the commit that is checked out
@@ -36,6 +37,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -110,6 +112,18 @@ def with_notice(zpath, top, notice):
             z.writestr(n, d)
 
 
+def plain_boot(zpath):
+    """releasetest.py boot --interpreter with the image of the emulator package"""
+    with tempfile.TemporaryDirectory(prefix="me3k_test_") as t:
+        with zipfile.ZipFile(zpath) as z:
+            for n in z.namelist():
+                if n.endswith(("firmware/ARM.bin", "firmware/ARM.sym")):
+                    (Path(t) / n.rsplit("/", 1)[1]).write_bytes(z.read(n))
+        r = subprocess.run([sys.executable, str(RE / "tools" / "releasetest.py"), str(Path(t) / "ARM.bin"), "boot", "--interpreter"],
+                           capture_output=True, text=True, timeout=1200)
+        return (r.returncode == 0, r.stdout + r.stderr, (Path(t) / "ARM.bin").read_bytes())
+
+
 def build(name, defines=()):
     check_name(name)
     ver = version()
@@ -135,6 +149,11 @@ def build(name, defines=()):
         shutil.copy2(src, out / dst)
         with_notice(out / dst, top, notice)
     (out / "NOTICE.txt").write_text(notice, encoding="utf-8")
+    ok, text, image = plain_boot(out / ("ME3000SP_CE_v%s-test-%s_emulator.zip" % (ver, name)))
+    if not ok or image != (out / "ES3000firmware" / "ARM.bin").read_bytes():
+        shutil.rmtree(out)
+        raise SystemExit("%s\ntestrelease: the boot test on the plain interpreter failed; no package" % text[-2000:])
+    print("boot test on the plain interpreter: %s" % text.strip().splitlines()[-1])
     for f in sorted(out.iterdir()):
         if f.is_file():
             print("%-48s %s" % (f.name, hashlib.sha256(f.read_bytes()).hexdigest()))

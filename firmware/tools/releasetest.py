@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
-usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest]
+usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest] [--interpreter]
        groups: boot lockstep rs485 meter battery cells display update updatewarn timing runonce restart rs485dead softcharge softend can305 wifi
                (or: all)
 
@@ -9,6 +9,10 @@ With several groups, they run as separate processes, N at a time (default: the c
 the longest groups (SLOW) are started first. --jobs 1 runs them one after the
 other in this process. --selftest adds the emulator's own self-test (emulator/selftest.py, which runs
 Sofar's V3.60, not IMAGE) as one more process in the same batch.
+
+--interpreter runs the groups on the emulator's plain interpreter instead of its faster translated code
+(emulator/emu/blocks.py), about half as fast. The release scripts run "boot" this way for every image that
+is given out, so that no image depends on the translator alone.
 
 IMAGE is an ARM.bin with its ARM.sym next to it; for "update" and "updatewarn" also its ARM.hex. Nothing else is
 needed: the EEPROM the tests start from is made by the image itself (first start with an empty
@@ -3946,7 +3950,10 @@ def main():
         jobs = max(1, int(av[i + 1]))
         del av[i:i + 2]
     selftest = "--selftest" in av
-    av = [a for a in av if a != "--selftest"]
+    plain = "--interpreter" in av
+    av = [a for a in av if a not in ("--selftest", "--interpreter")]
+    if plain:
+        os.environ["ME3K_INTERPRETER"] = "1"                      # also for the processes of the groups
     if len(av) < 2 or not os.path.exists(av[0]):
         raise SystemExit(__doc__)
     image = os.path.abspath(av[0])
@@ -3960,6 +3967,9 @@ def main():
         for n in names:
             print("--- %s" % n, flush=True)
             GROUPS[n](image)
+        if plain:
+            check("everything ran on the plain interpreter", machines and all(type(m.cpu).__name__ == "Cpu" for m in machines),
+                  {type(m.cpu).__name__ for m in machines})
     finally:
         cleanup()
     print("%d checks, %d failed" % (total, failed))
