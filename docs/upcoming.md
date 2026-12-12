@@ -49,6 +49,15 @@ The module stays powered and keeps asking; the screen shows when it was last hea
 loader is not part of the Community Edition: whether it listens to the module by itself at
 power-on is not known, so only unplugging the module rules that out.
 
+## Build Information: the boot loader
+
+*Community Extras → Build Information* has a second page: press Down (or Up). It shows the
+version and a checksum (CRC-32) of Sofar's boot loader, the program that installs firmware from
+the SD card, and the free memory (as on page 1). The one inverter
+whose boot loader has been read shows **V100** and **5B677999**; if yours shows something else,
+please report it: a later boot loader very likely exists and may behave differently
+([how the boot loader works](bootloader.md)).
+
 ## Per-Module Details: clearer "No answer"
 
 When the battery does not answer, the screen now says that only some batteries send per-module

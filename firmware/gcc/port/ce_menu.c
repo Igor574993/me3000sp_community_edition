@@ -6585,16 +6585,84 @@ static void CE_BuildInfo_Back(void)
 	CE_Extras();
 }
 
+/* Page 2: Sofar's boot loader (flash 0x00000..0x17FFF, docs/bootloader.md), read with plain reads
+ * through a volatile base so that GCC cannot treat the read of address 0 as a null pointer:
+ * its version text (the first "V" + 3 digits + NUL that follows a NUL; "V100" in version 1.00)
+ * and the CRC-32 of the whole area, which tells boot loaders apart. Worked out once (~50 ms). */
+static volatile uint32_t s_biBootBase;      /* 0 */
+static uint32_t s_biBootCrc;
+static char s_biBootVer[5];
+static uint8_t s_biBootDone, s_biPage;
+
+static void CE_BuildInfo_Boot(void)
+{
+	uint32_t base = s_biBootBase, a, crc = 0xFFFFFFFFu;
+	const volatile uint8_t *b = (const volatile uint8_t *)base;
+	uint8_t k;
+
+	if (s_biBootDone)
+		return;
+	for (a = 0; a < 0x18000u; a++)
+	{
+		crc ^= b[a];
+		for (k = 0; k < 8; k++)
+			crc = crc & 1 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+	}
+	s_biBootCrc = ~crc;
+	s_biBootVer[0] = '?';
+	for (a = 1; a + 4 < 0x18000u; a++)
+		if (b[a] == 'V' && b[a - 1] == 0 && b[a + 4] == 0 && b[a + 1] >= '0' && b[a + 1] <= '9'
+		    && b[a + 2] >= '0' && b[a + 2] <= '9' && b[a + 3] >= '0' && b[a + 3] <= '9')
+		{
+			for (k = 0; k < 4; k++)
+				s_biBootVer[k] = (char)b[a + k];
+			break;
+		}
+	s_biBootDone = 1;
+}
+
+static void CE_BuildInfo_Draw(void);
+
+static void CE_BuildInfo_Page(void)
+{
+	s_biPage = !s_biPage;
+	CE_BuildInfo_Draw();
+}
+
 static void CE_BuildInfo(void)
+{
+	NAV_PUSH_SEL();
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = g_menu[0].ok = CE_BuildInfo_Back;
+	g_menu[0].down = g_menu[0].up = CE_BuildInfo_Page;   /* page 2: the boot loader */
+	s_biPage = 0;
+	CE_BuildInfo_Draw();
+}
+
+static void CE_BuildInfo_Draw(void)
 {
 	char line[PYL_COLS + 2];
 	char date[12];
 
-	NAV_PUSH_SEL();
-	g_menuSel = g_menuLast = 0;
-	g_menu[0].back = g_menu[0].ok = CE_BuildInfo_Back;
-	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
+	if (s_biPage)
+	{
+		CE_BuildInfo_Boot();
+		CE_Row(0, "Build Information", "2/2", "");
+		CE_Row(1, "Boot loader version", s_biBootVer, "");
+		{
+			uint32_t v = s_biBootCrc;
+			int8_t i;
+
+			for (i = 7; i >= 0; i--, v >>= 4)
+				line[i] = "0123456789ABCDEF"[v & 15];
+			line[8] = 0;
+		}
+		CE_Row(2, "Boot loader CRC", line, "");
+		*CE_Dec(CE_Str(CE_Dec(line, (int32_t)Heap_NeverUsed(), 0), " of "), (int32_t)(__heap_end - __heap_start), 0) = 0;
+		CE_Row(3, "Free heap", line, "");
+		return;
+	}
 	LCD_DrawText(0, 0, "Build Information", 0);
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
 	/* label on the left, value right-aligned (CE_Row, 26 columns) */

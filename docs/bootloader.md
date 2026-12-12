@@ -8,7 +8,9 @@ The boot loader is Sofar's code and is not part of this repository or of any pac
 follows is its behaviour, read from a copy of the flash of one inverter (December 2026). The copy
 was made by a temporary test build that only read the flash and wrote it to the SD card. On that
 unit the boot loader area 0x00000..0x17FFF has the CRC-32 `5B677999`, and its only version text
-is "V100", which it writes to the EEPROM as its stamp: most likely version 1.00.
+is "V100", which it writes to the EEPROM as its stamp: most likely version 1.00. From the
+Community Edition after 1.7, *Community Extras → Build Information*, page 2 (Down), shows both for
+any inverter.
 
 **A later boot loader very likely exists.** Sofar's application expects more than this one
 does: its update menu falls back to `ARM.bin` and starts the update for it, Sofar's V3.60 and

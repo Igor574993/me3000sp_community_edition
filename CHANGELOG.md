@@ -61,6 +61,11 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   until its button is pressed (the inverter then reports the lost BMS); RS485 0x42 with 16 cells.
   Protections and their release values from EcoWorthy's PowerMega 314 manual, alarm levels assumed (`emu/pace.py` `PACE_PARAMS`). `stacktest.py`: 108 checks.
 
+- **Build Information page 2** (Down / Up): Sofar's boot loader version text (the first "V" + 3
+  digits after a NUL in 0x00000..0x17FFF; "V100") and CRC-32 of 0x00000..0x17FFF ("5B677999" on
+  the one unit read), worked out once with plain reads through a volatile base; free heap.
+  `CE_BuildInfo_Boot`. To tell boot loaders apart in the field.
+
 ### Changed
 - **Documentation**: new [docs/bootloader.md](docs/bootloader.md), Sofar's boot loader read from
   a copy of one inverter's flash: it erases the whole application area first, reads only

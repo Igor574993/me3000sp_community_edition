@@ -65,7 +65,8 @@ Screen_Home (0x2B34C)
             3 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
               Recharge after)
         3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
-        4 Build Information -> CE_BuildInfo
+        4 Build Information -> CE_BuildInfo (Down / Up: page 2, the boot loader's version text and
+              CRC-32 of 0x00000..0x17FFF, CE_BuildInfo_Boot; free heap)
         5 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
