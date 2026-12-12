@@ -77,6 +77,10 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   (`CE_BootSave`; never offered with a known one) and asks to share it.
 
 ### Changed
+- **Emulator about twice as fast, same results** (`emulator/emu/blocks.py`): Thumb code is translated into
+  Python functions, and a critical section no longer ends a slice when nothing is pending. Compared with the
+  plain interpreter by the new release test group `lockstep` (`ME3K_INTERPRETER=1` switches back). All
+  release tests: 7 minutes instead of 16.
 - **The end of an update** (roadmap 40): the mark 0x55 (EEPROM 0x2000, copy 0x6000) is written after
   45 s of running (`CE_UpdMark_Step`, Task09), not at once in `Settings_LoadAll`, but only with boot
   loader 2.0, known by its CRC-32, and only after an update from the card (0xAA; after a serial one,

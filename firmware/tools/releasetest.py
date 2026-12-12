@@ -2,11 +2,11 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest]
-       groups: boot rs485 meter battery cells display update updatewarn timing runonce restart rs485dead softcharge softend can305 wifi
+       groups: boot lockstep rs485 meter battery cells display update updatewarn timing runonce restart rs485dead softcharge softend can305 wifi
                (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
-the longest groups (updatewarn, softcharge, softend, cells) are started first. --jobs 1 runs them one after the
+the longest groups (SLOW) are started first. --jobs 1 runs them one after the
 other in this process. --selftest adds the emulator's own self-test (emulator/selftest.py, which runs
 Sofar's V3.60, not IMAGE) as one more process in the same batch.
 
@@ -798,7 +798,8 @@ def display(image):
         for k in after.split(","):
             rows.clear()
             _key(m, k)
-            run(m, secs)
+            settle(m, lambda: {"Thank you! Saved as", "The file was not saved."} & set(rows.values()), secs)
+            run(m, 3)                                          # ... and it stays, without a restart
         return m, first, rows
 
     def saved(m):
@@ -3821,13 +3822,34 @@ def runonce_eps(image):
 
 
 
+def lockstep(image):
+    """The emulator's fast execution against its plain interpreter (lockstep.py): every other group uses it."""
+    import random
+    import lockstep as ls
+    n, ins, d = ls.fuzz(800, 1, 300)
+    check("fast execution = interpreter: %d random programs" % n, n == 800 and not d, d or ins)
+    ee = base_eeprom(image)[0]
+    seq = "ok,down,ok,down,down,ok,back,back,down,ok,ok,up,ok,back,back,back,up,up,ok,down,ok,back,back".split(",")
+
+    def pair(data):
+        return lambda blocks: machine(image, data, blocks=blocks)
+    d = ls.machines(pair(b"\xff" * 0x8000), 10, [(3 + 0.6 * i, "ok") for i in range(11)])
+    check("fast execution = interpreter: first start and wizard", not d, d)
+    d = ls.machines(pair(ee), 20, [(2 + 0.7 * i, k) for i, k in enumerate(seq)])
+    check("fast execution = interpreter: start, screens and menus", not d, d)
+    d = ls.machines(pair(ee), 5, [(0.5 + 0.7 * i, k) for i, k in enumerate(seq[:6])], random.Random(7))
+    check("fast execution = interpreter: slices of random length", not d, d)
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update, "updatewarn": updatewarn,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
           "can305": can305, "wifi": wifi, "pylontech": pylontech, "modules": modules,
-          "runonce": runonce}
+          "runonce": runonce, "lockstep": lockstep}
 
 
-SLOW = ("updatewarn", "softcharge", "softend", "cells")      # the longest groups: they are started first
+# every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
+SLOW = ("update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "softend", "can305", "timing",
+        "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "boot")
 
 
 def slow_first(names):
@@ -3841,8 +3863,7 @@ SELFTEST = "emulator self-test"
 
 def parallel(image, names, jobs, selftest=False):
     """Each group in its own process, jobs at a time, the longest first; the output in the order of the
-    groups as they were asked for. selftest: emulator/selftest.py as one more process, started first
-    with the long groups."""
+    groups as they were asked for. selftest: emulator/selftest.py as one more process."""
     import concurrent.futures as cf
     import re
     import subprocess
@@ -3861,7 +3882,7 @@ def parallel(image, names, jobs, selftest=False):
     order = slow_first(names)
     if selftest:
         names.append(SELFTEST)
-        order.insert(0, SELFTEST)
+        order.insert(len(order) * 3 // 4, SELFTEST)             # a short one
     with cf.ThreadPoolExecutor(jobs) as ex:
         started = {n: ex.submit(one, n) for n in order}
         results = [started[n].result() for n in names]

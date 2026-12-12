@@ -8,7 +8,8 @@ import time
 import zlib
 from collections import deque
 
-from .cpu import Cpu, CpuFault
+from .blocks import BlockCpu
+from .cpu import SLICE, Cpu, CpuFault
 from .memory import Memory
 from . import periph
 from .periph import CCLK
@@ -244,7 +245,9 @@ BOOT_RESET = 0x100     # reset handler of the stand-in bootloader (flash below 0
 
 class Machine:
     def __init__(self, image_path, eeprom_path=None, symbols_path=None, log=print, sd_image=None,
-                 sd_inserted=False):
+                 sd_inserted=False, blocks=None):
+        # blocks: run translated code (blocks.py); False: the plain interpreter, the same result more slowly
+        self.cpu_class = BlockCpu if (not os.environ.get('ME3K_INTERPRETER') if blocks is None else blocks) else Cpu
         self.log_fn = log
         self.logs = deque(maxlen=400)
         with open(image_path, 'rb') as f:
@@ -283,7 +286,6 @@ class Machine:
         self.reboots = 0
         self.reboot_pending = None
         self.boot_crc = None                  # the boot loader the stand-in passes for (set_boot)
-        self._deadline = 0
         self.sd = SdCard(sd_image, self.log)
         if sd_inserted and sd_image:
             self.sd.insert()
@@ -293,7 +295,7 @@ class Machine:
         """Charge time spent by a peripheral transfer (SPI) to emulated time."""
         cpu = self.cpu
         cpu.cycles += cycles
-        if cpu.cycles >= self._deadline:
+        if cpu.cycles >= cpu.deadline:
             cpu.irq_dirty = True        # end the slice so timers/interrupts are serviced
 
     def _wdt_reset(self, reason):
@@ -340,7 +342,7 @@ class Machine:
         self.mem.load(struct.pack('<II', 0x10008000, BOOT_RESET | 1), 0)
         self._fake_boot_crc()
         self.mem.log = self.log
-        self.cpu = Cpu(self.mem)
+        self.cpu = self.cpu_class(self.mem)
         cpu = self.cpu
         cpu.cycles = start_cycles
         cpu.reset_request = False
@@ -609,16 +611,21 @@ class Machine:
             return True
         return False
 
-    def step_chunk(self, max_instr=20000):
+    def step_chunk(self, max_instr=SLICE, until=0):
+        """One slice. until: the caller does not need control back before this cycle (see Cpu.run)."""
         cpu = self.cpu
+        scs = self.scs
         self.service()
         while self.take_irq():
             pass
+        self.mem.io_seen = False
         nxt = self.next_event()
         n = max_instr
         if nxt is not None:
             n = max(1, min(n, nxt - cpu.cycles))
-        self._deadline = cpu.cycles + n
+        cpu.deadline = cpu.cycles + n
+        cpu.quiet = not (scs.pend & scs.enabled or scs.pendsv or scs.pendst)
+        cpu.quiet_until = until if nxt is None else min(until, nxt)
         try:
             done = cpu.run(n)
         except CpuFault as e:
@@ -635,7 +642,7 @@ class Machine:
         total = 0
         while self.cpu.cycles < end and not self.cpu.stop:
             self._process_cmds()
-            total += self.step_chunk()
+            total += self.step_chunk(until=end)
         return total
 
     def _process_cmds(self):
@@ -655,7 +662,7 @@ class Machine:
             with self.lock:
                 self._process_cmds()
                 for _ in range(20):
-                    instr += self.step_chunk()
+                    instr += self.step_chunk(until=self.cpu.cycles + SLICE)
             now = time.perf_counter()
             vt = (self.cpu.cycles - v0) / CCLK
             wt = (now - t0) * self.speed

@@ -25,6 +25,7 @@ class Memory:
         self.ram2 = bytearray(RAM2_SIZE)
         self.devs = {}           # (addr >> 14) -> device
         self.unmapped_log = set()
+        self.io_seen = True      # a peripheral was accessed (see Cpu.run)
         self.log = None
 
     def load(self, data, base):
@@ -55,6 +56,7 @@ class Memory:
         return None
 
     def io_read(self, a, size):
+        self.io_seen = True
         bb = self._bitband(a)
         if bb:
             return (self.read8(bb[0]) >> bb[1]) & 1
@@ -64,6 +66,7 @@ class Memory:
         return d.read(a - d.base, size)
 
     def io_write(self, a, v, size):
+        self.io_seen = True
         bb = self._bitband(a)
         if bb:
             old = self.read8(bb[0])

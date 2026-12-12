@@ -28,6 +28,7 @@ From CE 1.1 each change is compared with the previous build.
 | `equivimg` | each function of the image against Sofar's code on the same fuzzed inputs (`firmware/gcc/EQUIVIMG_STATUS.md`) |
 | `stackcheck` and a measured run | stack use per task |
 | `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, display, update, Timing Mode menu, daily restart, RS485 going dead (interrupts placed in the order that kills it in V3.60), Soft charge and its ends, energy counters, EPS, CAN 0x305 Values, the Wi-Fi Module screen against an emulated module, Stack Details and Per-Module Details, the per-module registers over Modbus (`releasetest.py` lists every group) |
+| `lockstep` | the emulator itself: its fast execution (code translated into Python) against its plain interpreter, side by side with the image under test, and with random programs. Also a group of `releasetest` |
 | `samebin` | for a change that must not alter the code (names, declarations, comments): is `ARM.bin` byte-identical to the build of a commit? |
 | `stateflags` | the declarations of the field blocks (`g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms`) against their documents in `firmware/docs/` |
 

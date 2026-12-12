@@ -66,7 +66,7 @@ def main():
         end = m.cpu.cycles + int(sec * CCLK)
         while m.cpu.cycles < end:
             m._process_cmds()
-            instr += m.step_chunk()
+            instr += m.step_chunk(until=0 if a.samples else end)
             if a.samples:
                 hist[m.syms.name(m.cpu.r[15]).split('+')[0]] += 1
 

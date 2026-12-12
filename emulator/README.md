@@ -369,6 +369,14 @@ The logic is `emu/wifi.py` (no GUI); `headless.py --wifi pass|cmd` and the relea
 This directory only reads files from `..\firmware` (`config\symbols.txt`: symbol names for
 traces) and `..\reference` (the V360 image); it does not modify them.
 
+## How it gets its speed
+
+The firmware's machine code is translated, block by block, into Python functions the first time it runs
+(`emu/blocks.py`); time in which the processor only waits is skipped. The result is the same,
+instruction for instruction, as that of the plain interpreter in `emu/cpu.py`. To run with the plain
+interpreter (half as fast), set the environment variable `ME3K_INTERPRETER=1`. In the project's source,
+`firmware/tools/lockstep.py` runs both side by side and compares them.
+
 ## Other firmware versions
 
 The emulator speeds the firmware up by replacing eleven functions with host code ("hooks": the

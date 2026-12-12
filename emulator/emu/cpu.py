@@ -78,6 +78,10 @@ def decode_imm_shift(typ, imm5):
     return 3, imm5
 
 
+SLICE = 20000             # most instructions in one slice
+MASK_ONLY = 2
+
+
 class Cpu:
     def __init__(self, mem, nvic=None):
         self.mem = mem
@@ -96,7 +100,10 @@ class Cpu:
         self.cache = {}
         self.hooks = {}
         self.stop = False
-        self.irq_dirty = True
+        self.irq_dirty = True     # True: end the slice; MASK_ONLY: only priorities changed (PRIMASK, SVC)
+        self.quiet = False        # set by the machine: no exception was pending at the start of the slice
+        self.quiet_until = 0      # ... and nothing is due before this cycle
+        self.deadline = 0         # where the slice ends at the latest
         self.vtor = 0
         self.active = []          # active exception numbers, innermost last
         self.on_wfi = None
@@ -203,13 +210,12 @@ class Cpu:
         self.active.append(num)
         self.itstate = 0
         r[15] = mem.read32(self.vtor + 4 * num) & ~1
-        self.irq_dirty = True
+        self.irq_dirty = MASK_ONLY
 
     def exception_return(self, exc):
         mem = self.mem
         r = self.r
-        if self.active:
-            self.active.pop()
+        num = self.active.pop() if self.active else 0
         mode = exc & 0xF
         if mode == 1:          # handler, MSP
             sp = r[13]
@@ -244,7 +250,8 @@ class Cpu:
         self.ipsr = xpsr & 0x1FF if mode == 1 else 0
         if mode != 1:
             self.ipsr = 0
-        self.irq_dirty = True
+        # back from a peripheral's interrupt: its line may still be active (NVIC select)
+        self.irq_dirty = True if num >= 16 else MASK_ONLY
 
     # ------------------------------------------------------------------ run loop
     def decode_at(self, pc):
@@ -262,7 +269,8 @@ class Cpu:
             orig = fn
             r = self.r
 
-            def fn(c, hook=hook, orig=orig):
+            def fn(c, hook=hook, orig=orig, mem=mem):
+                mem.io_seen = True          # a hook may change anything
                 if hook(c):
                     c.r[15] = c.r[14] & ~1
                 else:
@@ -273,7 +281,14 @@ class Cpu:
         return e
 
     def run(self, count):
-        """Execute up to count instructions (stops early on self.stop / irq_dirty)."""
+        """Execute up to count instructions (stops early on self.stop / irq_dirty).
+
+        The firmware switches interrupts off and on thousands of times a second. After such a CPS,
+        MSR or SVC instruction a new slice would find nothing to do if no exception was pending, no peripheral
+        was accessed and nothing is due yet: then the loop starts the new slice itself (the cycle
+        counter is brought up to date at the same instruction, so the result is the same)."""
+        total = 0
+        mem = self.mem
         r = self.r
         cache = self.cache
         cond = self.cond
@@ -302,10 +317,19 @@ class Cpu:
                 e[0](self)
             n += 1
             if self.irq_dirty or self.stop:
+                if (self.irq_dirty == MASK_ONLY and self.quiet and not mem.io_seen and not self.stop
+                        and self.cycles + n < self.quiet_until):
+                    self.cycles += n
+                    total += n
+                    n = 0
+                    count = min(SLICE, self.quiet_until - self.cycles)
+                    self.deadline = self.cycles + count
+                    self.irq_dirty = False
+                    continue
                 break
         self.cycles += n
         self.last_pc = r[15]
-        return n
+        return total + n
 
 
 # ---------------------------------------------------------------------- helpers for closures
@@ -777,7 +801,7 @@ def _misc16(cpu, pc, hw):
                     c.primask = dis
                 if hw & 1:
                     c.faultmask = dis
-                c.irq_dirty = True
+                c.irq_dirty = MASK_ONLY
             return f
         return _undef(pc, hw)
     if sub == 10:
@@ -1277,7 +1301,7 @@ def _branch_misc(cpu, pc, hw1, hw2):
                             c.psp = r[13]
                             r[13] = c.msp
                     c.control = nv
-                c.irq_dirty = True
+                c.irq_dirty = MASK_ONLY
             return f
         if op in (0x3E, 0x3F):   # MRS
             d = (hw2 >> 8) & 0xF
