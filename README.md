@@ -51,8 +51,8 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
 **CE numbers are not Sofar numbers.** The Community Edition counts its own releases (CE 1.1 …
-CE 1.8). It is built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x: CE 1.8 is
-newer than Sofar 3.20, not older.
+CE 1.8). CE 1.8 is Sofar's V3.64 with fixes and additions, not something older, and installs
+over any Sofar 2.x or 3.x. The next release will be [CE 4.0](docs/upcoming.md).
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
 > there is no warranty: you install it at your own risk, and it may void the warranty of the

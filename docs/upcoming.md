@@ -3,10 +3,10 @@
 What is in the source on `main` and not yet in a release. Release CE 1.8: [what is new in CE 1.8](whats-new-1.8.md),
 [all changes](../CHANGELOG.md).
 
-**The next version will be CE 4.0, not 1.9.** Some users took CE 1.8 for something older than Sofar's 3.64. It is
-not: CE 1.8 is built from Sofar's V3.64 and adds to it. With 4.0 the number no longer looks smaller. It is only
-a new way of counting: CE 4.0 follows CE 1.8, is still made by this project and not by Sofar, and the
-update works as before.
+**The next version will be called CE 4.0, not CE 1.9.** Only the number changes. Some owners read "1.8" as older than
+Sofar's 3.64. It is the other way round: every release since CE 1.6 is Sofar's V3.64 with fixes and additions.
+CE 4.0 is the release after CE 1.8; there is no CE 2 or 3. It is still the Community Edition, **not a Sofar
+version**, and it installs the same way as before.
 
 ## The firmware files are checked before an update
 

@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-The next version will be CE 4.0 (after 1.8): the lower number was taken for something older than Sofar's 3.64.
+The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2.x or 3.x). Only the numbering changes:
+"1.8" was read as older than Sofar's 3.64, which it is built from.
 
 ### Added
 - **The firmware files are read completely before an update** (`CE_Update_Content`), warning only. The file the

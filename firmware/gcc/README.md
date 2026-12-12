@@ -119,7 +119,7 @@ behaviour with the value the original produced, and check it as described in
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
 "ME3000SP Community Edition", the bottom-right corner for example "CE 1.6  2026-12-07" (version,
 build date), and text row 6 "based on Sofar V3.64".
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.6"`: edit this one line to release
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "1.8"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.
