@@ -53,7 +53,7 @@ HEAD = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.64) - firmware
 control board (ARM / LPC1768)
 
 CE version numbers are the Community Edition's own, not Sofar version numbers: CE {ver} is
-built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x.
+built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x. Not tested from Sofar 1.x.
 
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
 may void the warranty.

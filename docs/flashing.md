@@ -14,6 +14,9 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 > 1.2 … CE 1.8. It is built from Sofar's V3.64 and installs over any Sofar firmware, 2.x or 3.x.
 > CE 1.8 is Sofar's 3.64 with fixes and additions, not something older. The next release will be
 > [CE 4.0](upcoming.md).
+>
+> **Not tested from Sofar 1.x.** If your inverter still runs a Sofar 1.x version, we do not know whether this
+> update works. Please ask in an [issue](../../../issues) first.
 
 > **You can always go back.** Returning from the Community Edition to Sofar's official firmware
 > works the same way as installing it, and has been tested on a real inverter.
