@@ -2,7 +2,8 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest] [--interpreter]
-       groups: boot lockstep rs485 meter battery cells display update updatewarn timing runonce restart rs485dead softcharge softend can305 wifi
+       groups: boot lockstep rs485 meter battery cells display update updatewarn timing runonce restart rs485dead softcharge softend
+               energy eps can305 wifi pylontech modules
                (or: all)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
@@ -58,7 +59,7 @@ test looks for, the test must see the fault there, else the test itself is worth
            answered or sent, no Wi-Fi logo, no serial update also when RS485 starts it, the menu with the
            password, Restore / Cut stored, kept over a restart
   pylontech  Community Extras -> Pylontech Batteries: Stack Details pages 1 to 3 (values, the module of the lowest /
-           highest cell, right-aligned rows), OK on the cells page -> Per-Module Details and Back to it, also
+           highest cell, right-aligned rows), OK on page 1 -> Module State -> Per-Module Details and back, also
            from the home screen; Per-Module Details: the list (model by capacity, state, a second page), a
            module's pages, the status page of a module with a fault; the 29-bit requests only while the screen
            is open, 0x5000000 for the serials, never two within 2 s; "No answer" from a battery that does not
@@ -957,6 +958,25 @@ def _warnings(case, same_version, to_menu, start, V364, OWN, DSP, BOOT1, BOOT2):
     end = m.mem.read16(a("g_menuTimeout"))
     check("the warning, no key for 5 minutes: closed, nothing is started, the menu timeout is Sofar's again",
           29000 < left <= 30000 and up == 30000 and end == 6000 and m.reboots == 0 and m.eeprom.read(0x2000, 1)[0] != 0xAA, (left, up, end, m.reboots))
+    # a card that starts only at the 4th try, the last one ArmUpdate_Start makes: the warning must not be passed over
+    m = start({"ARM.bin": b}, 10)
+    fake_boot(m, BOOT1)
+    to_menu(m)
+    a, calls = m.syms.addr, []
+    m.sd.eject()
+    m.mem.write8(a("g_invStatus") + 0x46, m.mem.read8(a("g_invStatus") + 0x46) | 0x80)
+
+    def slow_card(cpu):
+        calls.append(m.cpu.r[14])
+        if len(calls) == 4:
+            m.sd.insert()
+        return False
+    m.cpu.hooks[a("SD_Init") & ~1] = slow_card
+    m.cpu.cache.pop(a("SD_Init") & ~1, None)
+    m.click("ok")
+    settle(m, lambda: m.mem.read16(a("g_menuTimeout")) == 30000 or m.reboots, 20)
+    check("a card that starts at the 4th try: still the warning, nothing is started", len(calls) >= 4 and m.mem.read8(a("s_updWarn")) == NO_HEX
+          and m.mem.read16(a("g_menuTimeout")) == 30000 and m.reboots == 0 and m.eeprom.read(0x2000, 1)[0] != 0xAA, ([m.syms.name(x) if hasattr(m.syms, "name") else hex(x) for x in calls], m.mem.read8(a("s_updWarn")), m.mem.read16(a("g_menuTimeout")), m.reboots))
     # the question about the DSPs looks at the file that will be installed
     for boot, files, want, what in ((BOOT1, OWN, 1, "this package"), (None, OWN, 1, "this package"),
                                     (BOOT2, {"ARM.hex": own_hex, "ARM.bin": b}, 0, "ARM.hex of this package, ARM.bin of Sofar"),

@@ -66,7 +66,7 @@ live. No warranty, no liability.
 READ FIRST: SAFETY.txt in this package
             (https://github.com/Igor574993/me3000sp_community_edition/blob/main/SAFETY.md)
 Step-by-step guide:  https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/flashing.md
-What is new:         https://github.com/Igor574993/me3000sp_community_edition/blob/main/CHANGELOG.md
+What is new:         https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/whats-new-{ver}.md
 What it cannot do:   https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/limits.md
 """
 
@@ -76,8 +76,9 @@ One package for every inverter, whatever firmware it runs now. No intermediate v
 Before you start
   Write down the firmware version the inverter runs now and keep the Sofar package of exactly
   that version: with it you can always go back.
-  If you are on Sofar 2.x, do not install Sofar's 3.x first: on the v1 revision of the screen it
-  can leave an almost black picture. This package is right for either screen.
+  If you are on Sofar 2.x, do not install Sofar's 3.x first: on an older inverter (built-in Wi-Fi)
+  its 3.60 and 3.64 downloads leave a blank screen (no ARM.hex), and its 3.x can show an almost
+  black picture. This package fits both kinds of inverter.
 
 Install
   1. Switch off AC and battery, wait 5 minutes, take the SD card out. Format it as FAT32 and copy
@@ -89,7 +90,9 @@ Install
      - A Community Edition 1.1 or later may say that no DSP update is needed (only when its DSPs
        already run V3.64): leave "Skip DSP update" selected and press OK. Coming from CE 1.5 or
        older there is no such question: the DSPs are updated too.
-  3. Do not switch off. Without "skip" it takes several minutes.
+  3. Do not switch off and leave the card in until the new version is on the screen. Without "skip"
+     it takes several minutes, and the screen can be blank while the new version is installed: give
+     it 10 minutes.
   4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
      "CE {ver}  <build date>" (up to CE 1.5: "v<version> <build date>"); for the first
      minute the home screen shows "CE{ver}" between the date and the time.
@@ -97,20 +100,32 @@ Install
 If something goes wrong
   - A DSP reports a failure, or the home screen shows "Communicate Fail": start the same update
     again, until both DSPs report success.
-  - The screen stays dead: switch off BOTH the AC and the battery, wait a full 5 minutes, then
-    switch on again. A short off-and-on does not help. Still dead: format the SD card (FAT32),
-    copy the folder again and restart the inverter.
+  - "WARNING" before the update (from CE 1.8): nothing has been changed. Choose "Cancel" and copy
+    the missing file to the card.
+  - The screen stays dead: it is most likely not broken.
+    Older inverter (built-in Wi-Fi), or the power failed during the update: switch off BOTH the AC
+    and the battery, leave the card in, wait a full 5 minutes, switch on again and wait 10 minutes.
+    A short off-and-on does not help.
+    Newer inverter (port for a Wi-Fi stick), or still dead: switch off both and wait 5 minutes,
+    prepare a freshly formatted card (FAT32) with the folder ES3000firmware on a PC, put it in while
+    everything is off, switch on and wait 10 minutes. Do not switch on without a good card.
+    All steps: https://github.com/Igor574993/me3000sp_community_edition/blob/main/docs/unbricking.md
 
 Go back
-  Do the same with Sofar's package of your old version, all four files. If you use Timing Mode,
-  set window 1 to Charge and window 2 to Discharge first: Sofar's firmware knows no window types.
+  Do the same with Sofar's package of your old version, all files. Look into its ES3000firmware
+  folder first: an older inverter (built-in Wi-Fi) needs ARM.hex, and Sofar's 3.60 and 3.64
+  downloads do not have it. Without it the screen stays blank. Take those two versions from this
+  project instead (on GitHub: reference/firmware_V360 and reference/firmware_V364).
+  If you use Timing Mode, set window 1 to Charge and window 2 to Discharge first: Sofar's firmware
+  knows no window types.
 """
 
 
 EMU_README = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.64) - emulator
 
 Runs the Community Edition firmware on a PC, without an inverter: the front panel (display,
-the four keys, the three LEDs), with a simulated power stage and a simulated Pylontech battery.
+the four keys, the three LEDs), with a simulated power stage and a simulated battery
+(Pylontech, or EcoWorthy 314 Ah).
 Nothing here goes onto the SD card of an inverter; the firmware package is the other zip.
 
 Needs Python 3 (standard library only; the window uses tkinter, which the Windows and macOS

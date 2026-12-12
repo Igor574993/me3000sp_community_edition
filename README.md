@@ -41,7 +41,7 @@ original are fixed, and it can do things the original cannot.
   password, reboot from the menu, pause charge/discharge, an optional event log on the SD card,
   lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real
-  inverter).
+  inverter). It warns you before an update that would leave the screen blank.
 
 ## Install it
 
@@ -51,7 +51,7 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
 **CE numbers are not Sofar numbers.** The Community Edition counts its own releases (CE 1.1 …
-CE 1.7). It is built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x: CE 1.7 is
+CE 1.8). It is built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x: CE 1.8 is
 newer than Sofar 3.20, not older.
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
@@ -60,13 +60,13 @@ newer than Sofar 3.20, not older.
 
 ## What is new
 
-[New in the latest, CE 1.7](docs/whats-new-1.7.md) ·
+[New in the latest, CE 1.8](docs/whats-new-1.8.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v1.7_emulator.zip`: the emulator of
-this project with the CE 1.7 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
+The [releases page](../../releases) also has `ME3000SP_CE_v1.8_emulator.zip`: the emulator of
+this project with the CE 1.8 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
 `sh run.sh`; it needs Python 3 and nothing else. It shows the front panel (display, keys, LEDs)
 with a simulated power stage and battery, so you can walk through the menus before you decide
 to flash. It is a model, not the inverter: do not judge from it how a real device behaves.

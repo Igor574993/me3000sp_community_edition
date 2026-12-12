@@ -46,6 +46,8 @@ Screen_Home (0x2B34C)
           (Community Edition: OK on Update(PCS) is CE_Update_Start; it shows the question
            "skip / force DSP update" when the file on the card is a Community Edition image
            and the DSPs already run its DSP version, else it calls ArmUpdate_Start at once)
+          (Community Edition from 1.8 on: before that, two warning pages when the file the boot loader
+           installs is missing or empty, CE_UpdWarn_Show)
           (Community Edition: rows 0, 1 and 6..8 of the update screen carry its hints,
            CE_Update_DrawHint / CE_Update_DspFailNote in gcc/port/ce_menu.c)
     4 Energy Statistic   -> Menu_EnergyStat (0x2F740)
@@ -65,9 +67,14 @@ Screen_Home (0x2B34C)
             3 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
               Recharge after)
         3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
-        4 Build Information -> CE_BuildInfo (Down / Up: page 2, the boot loader's version
-              (1.0 / 2.0 by its CRC-32, else ?) and CRC-32 of 0x00000..0x17FFF, CE_BuildInfo_Boot; free heap)
-        5 Reboot Device  -> confirm -> CE_Reboot_Do
+        4 CAN 0x305 Values -> CE_Can305Menu (Enable / Disable)
+        5 Wi-Fi Module -> CE_WifiMenu
+            0 Module Details -> CE_Wifi_Show (reads the module with AT commands; Down: passwords [pw])
+            1 Wi-Fi Link -> password -> CE_WfLink (Cut the Link / Restore the Link)
+        6 Build Information -> CE_BuildInfo (Down / Up: page 2, the boot loader's version
+              (1.0 / 2.0 by its CRC-32, else ?) and CRC-32 of 0x00000..0x17FFF, CE_BuildInfo_Boot; free heap;
+              with an unknown one OK -> CE_BootSave: the boot loader to the SD card)
+        7 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        Menu_Settings_OkBattery [pw] -> Menu_BatteryParam (0x29FCC, brand list)

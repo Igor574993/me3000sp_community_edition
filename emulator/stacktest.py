@@ -303,7 +303,7 @@ def packs_checks():
 
 
 def pace_checks():
-    """EcoWorthy (Pace BMS 2.10): what the real one sends and does (notes/ecoworthy-fw/README.md)"""
+    """EcoWorthy (Pace BMS 2.10): what the real one sends and does"""
     from emu import pace
     import struct
     E = pace.PacePack

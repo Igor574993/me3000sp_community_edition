@@ -108,7 +108,7 @@ A firmware update is installed by Sofar's boot loader after a restart. It is Sof
 cannot be replaced, and it shows nothing on the screen ([bootloader.md](bootloader.md)). These
 outcomes are possible when something is wrong:
 
-- The update menu found no ARM file: it says "Update ARM Fail!", nothing is erased, and the old
+- The update menu found no ARM file: it says "Update ARM Fail!" (from CE 1.8 a warning comes first), nothing is erased, and the old
   version starts again.
 - The boot loader finds no usable file. The older board has already erased the old version by then,
   so the screen most likely stays blank; it tries again at every start. The newer board starts the

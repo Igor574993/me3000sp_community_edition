@@ -96,7 +96,7 @@ Sofar's packages up to 3.00 that we have seen contain the firmware twice, as `AR
 `ARM.bin`. **Sofar's 3.60 and 3.64 packages contain only `ARM.bin`.** That is fine for a newer
 inverter. On an older one this happens:
 
-1. The update menu accepts `ARM.bin`. Sofar's firmware does not warn you (the Community Edition after 1.7 does).
+1. The update menu accepts `ARM.bin`. Sofar's firmware does not warn you (the Community Edition does, from CE 1.8).
 2. The inverter restarts, and the boot loader erases the old firmware.
 3. It looks for `ARM.hex`, does not find it, and stops. The screen stays blank.
 
@@ -154,7 +154,7 @@ Before that, please open an [issue](../../../issues) and tell us:
 
 ## The inverter warned me before an update
 
-Nothing has been changed yet. Choose **Cancel**. The Community Edition (after 1.7) shows this warning when
+Nothing has been changed yet. Choose **Cancel**. The Community Edition (from CE 1.8) shows this warning when
 the file your inverter needs is not on the card or is empty:
 
 - **"Boot loader 1.0 needs it. It is missing or empty":** put `ARM.hex` of the same version into the
@@ -162,6 +162,7 @@ the file your inverter needs is not on the card or is empty:
   [from here](#sofars-firmware-on-the-rescue-card); every package of this project has the file.
 - **"ARM.bin (or ARM.hex) on this card is empty":** the copy went wrong. Copy the files again.
 - **"No firmware file found":** check the name of the folder, `ES3000firmware`, and that the files are in it.
+  Do not choose *Update anyway*: the old main firmware would stay, and DSP files on the card would be written.
 - **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
   [share your boot loader](bootloader.md#share-an-unknown-boot-loader).
 

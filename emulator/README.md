@@ -189,7 +189,7 @@ The Live data tab shows the work mode and the current command to the DSP.
   *Pylontech, older firmware* none of them; *EcoWorthy 314 Ah (Pace BMS 2.10)* see below. Each
   type keeps its own table.
 * **EcoWorthy 314 Ah** (`emu/pace.py`, `Battery.pace_packs`): behaves as the battery's firmware does
-  (notes on its decompiled firmware, P21887 V130 2.10), so the Community Edition can be tested
+  (read from its decompiled firmware, P21887 V130 2.10), so the Community Edition can be tested
   against it. One row per pack (EW314, 314 Ah, 16 cells, at most 15); row 1 is the master (DIP
   address 1), the only one that talks to the inverter.
   - **CAN**: one frame every 200 ms, 0x359, 0x351, 0x355, 0x356, 0x35C, 0x35E, 0x373, 0x379 (a
@@ -217,7 +217,7 @@ The Live data tab shows the work mode and the current command to the DSP.
     fault) until **Press the battery button**; **Idle 24 h now** starts the last seconds of it; the
     checkbox is the battery's stored flag (on by default); "Idle 24 h now" says why it will not
     sleep (current, RS485, two packs). Two or more rows never sleep, even with every slave off the
-    link (whether polling an absent slave keeps the master awake is not settled by the notes). The
+    link (whether polling an absent slave keeps the master awake is not known). The
     timer runs on the battery's own clock; without power steps for 5 s (DSPs silent) it counts
     as no current. *Restore defaults* wakes it and clears its latches.
   - **RS485**: switched off when this type is chosen (the inverter would fall back to it and hide a
@@ -271,7 +271,7 @@ CMD9; no answer sets status +0x46 bit 7 ("no card") and retries `SD_Init`. Task0
 running image as the update and insert it: *HEX and BIN*, *No HEX*, *No update files*, *No BIN*, *Empty HEX*,
 *Empty BIN*. "Boot loader" chooses which of Sofar's boot loaders the firmware finds: *1.0* (older board),
 *2.0* (newer board) or *unknown*; a change restarts the board. Then *Software Update* (password 0715) →
-*Update(This Inverter)*: a Community Edition after 1.7 warns when the file this boot loader needs is not there.
+*Update(This Inverter)*: a Community Edition from 1.8 on warns when the file this boot loader needs is not there.
 The boot loader itself stays a stand-in: after the update the board only restarts.
 
 What the firmware writes (V360): `EnergyLog_Tick` (Task08, once a second) writes the daily

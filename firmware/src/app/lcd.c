@@ -565,9 +565,9 @@ uint8_t LCD_DrawText(uint8_t col, uint8_t row, const char *s, uint8_t inv)
 			LCD_WriteCmd(0x2C);
 			if (ascii) {
 				if (inv)
-					LCD_Put8Inv(g8[j]);
+					LCD_Put8Inv(g8[j]);   /* CE_MODIFIED (original: g_font8x16[idx].rows[j]) */
 				else
-					LCD_Put8(g8[j]);
+					LCD_Put8(g8[j]);      /* CE_MODIFIED (the same) */
 			} else {
 				if (inv)
 					LCD_Put16Inv(g_font16x16[idx][j * 2], g_font16x16[idx][1 + j * 2]);

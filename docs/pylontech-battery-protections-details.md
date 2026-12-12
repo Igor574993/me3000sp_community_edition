@@ -289,7 +289,7 @@ it first:
 | Mode | Protection |
 |---|---|
 | Auto (self consumption) | as described |
-| Timing, Passive, Peak Shaving | the low-battery floor is checked first and has priority over the mode's own charge and discharge commands; the Discharge Depth flag stays in force |
+| Timing, Run Once, Passive, Peak Shaving | the low-battery floor is checked first and has priority over the mode's own charge and discharge commands; the Discharge Depth flag stays in force |
 | Time-of-use | while a time-of-use rule is active the mode only charges or holds, and the checks are not run; outside the rules it behaves like Auto |
 
 ## The major weakness: cell drift with more than one battery

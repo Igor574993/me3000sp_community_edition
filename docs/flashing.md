@@ -11,8 +11,8 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | rescue an inverter whose **screen stays dead** | [The inverter looks dead after an update](unbricking.md) |
 
 > **CE numbers are not Sofar numbers.** The Community Edition counts its own releases: CE 1.1,
-> 1.2 … CE 1.7. It is built from Sofar's V3.64 and installs over any Sofar firmware, 2.x or 3.x.
-> CE 1.7 is Sofar's 3.64 with fixes and additions, so it is newer than Sofar 3.20, not older.
+> 1.2 … CE 1.8. It is built from Sofar's V3.64 and installs over any Sofar firmware, 2.x or 3.x.
+> CE 1.8 is Sofar's 3.64 with fixes and additions, so it is newer than Sofar 3.20, not older.
 
 > **You can always go back.** Returning from the Community Edition to Sofar's official firmware
 > works the same way as installing it, and has been tested on a real inverter.
@@ -36,7 +36,7 @@ On the inverter, press **Back** for the main menu and choose **3. System Informa
 - **Sofar 3.60 and 3.64:** the first page shows no software version. (*Safety Cert. Version* is
   something else.) Press **Down** to page 2, "Service Code: Press Enter to view!", press **OK**
   and enter the password **0715**.
-- **Community Edition:** the boot screen shows it ("CE 1.7"; from CE 1.6 on with "CE" in front, "v1.5" before). From CE 1.1 on, *Community Extras → Build
+- **Community Edition:** the boot screen shows it ("CE 1.8"; from CE 1.6 on with "CE" in front, "v1.5" before). From CE 1.1 on, *Community Extras → Build
   Information* does too.
 
 | Sofar 2.90 | Sofar 3.60, page 2 | Sofar 3.60, after the password |
@@ -175,14 +175,14 @@ inverter restarts.
 the new firmware, and nothing says so: the old version simply starts again.
 
 From CE 1.6 a look at the home screen is enough: for the first minute after the start it shows the
-version between the date and the time, for example **CE1.7**. Then that place is empty again, as
+version between the date and the time, for example **CE1.8**. Then that place is empty again, as
 in Sofar's firmware. If it shows the version you downloaded, you are done. (CE 1.5 and older do
 not show it there.)
 
 If it shows another version or nothing, or you missed that minute: press **Back** for the main
 menu, open **Community Extras → Build Information** and compare
 
-- **Version** with the version you downloaded (up to CE 1.5 it reads "1.5", from CE 1.6 with "CE" in front: "CE 1.7");
+- **Version** with the version you downloaded (up to CE 1.5 it reads "1.5", from CE 1.6 with "CE" in front: "CE 1.8");
 - **Built on** with the date of the release.
 
 ![Build Information: version and build date](img/flashing/build_info_version.png)
@@ -237,7 +237,7 @@ Keep in mind:
 | "Update DSP1 Fail!" or "Update DSP2 Fail!" | [run the same update again](#if-a-dsp-update-fails) |
 | "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
 | "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in Build Information | [run the same update again](#if-a-dsp-update-fails) |
-| "WARNING" at the start of the update (after CE 1.7) | nothing has been changed. Choose *Cancel* and [copy the missing file](unbricking.md#the-inverter-warned-me-before-an-update) |
+| "WARNING" at the start of the update (from CE 1.8) | nothing has been changed. Choose *Cancel* and [copy the missing file](unbricking.md#the-inverter-warned-me-before-an-update) |
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
 | After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |

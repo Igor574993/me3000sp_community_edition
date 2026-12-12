@@ -12,7 +12,7 @@
    first lines.
 4. **Docs pass**: read **all** documents in the repository once (README.md, SAFETY.md, CHANGELOG.md,
    everything in `docs/` and `firmware/docs/`, the READMEs of `firmware/gcc/`, `emulator/` and
-   `reference/`, the README.txt of the packages) and fix statements that are out of date or
+   `reference/`, the README.txt of both packages, whose text is in `firmware/tools/release.py`) and fix statements that are out of date or
    contradict each other: version numbers, defaults, "from CE x.y", sizes and addresses, screen
    texts and screenshots, links. The decompilation history (`docs/initial_decompilation/`)
    describes its own time and stays as it is.

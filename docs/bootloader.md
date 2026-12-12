@@ -18,7 +18,7 @@ an unknown boot loader, go to [the end of this page](#share-an-unknown-boot-load
 
 "v1" and "v2" are this project's names. The version text does not tell them apart, the CRC-32 does.
 *Community Extras → Build Information*, page 2 (Down), shows the version worked out from it, **1.0**
-or **2.0**, and the CRC itself (from the release after 1.7). One inverter of each revision has been read
+or **2.0**, and the CRC itself (from CE 1.8). One inverter of each revision has been read
 (December 2026), so others may exist: the version is then **?**. **If yours shows that,
 please [share it](#share-an-unknown-boot-loader)**: OK on that page saves it to the SD card.
 
@@ -73,7 +73,7 @@ Both act on one byte in the settings EEPROM, address 0x2000:
 
 | Mark | Written by | v1 | v2 |
 |---|---|---|---|
-| 0x55 | the application when it differs (Sofar's and the Community Edition up to 1.7 early at every start, later ones after running for 45 seconds if the boot loader is v2 and the mark was 0xAA), and before Sofar's daily restart; v1 after an installation | start the application | start the application |
+| 0x55 | the application when it differs (Sofar's and the Community Edition up to 1.7 early at every start, from 1.8 on after running for 45 seconds if the boot loader is v2 and the mark was 0xAA), and before Sofar's daily restart; v1 after an installation | start the application | start the application |
 | 0xAA | the application's update menu | install from the card | install from the card |
 | 0xA5 | the application, for an update over Wi-Fi | unknown: as "anything else" | receive the file on the serial port |
 | anything else | | use the copy at 0x2010; if that is no mark either, write 0x55 to both | the same |
@@ -118,7 +118,7 @@ With the mark 0xAA:
    same code as v1.
 4. It switches on the watchdog with 10 seconds and starts the new application, without any check.
    **It does not change the mark.** Sofar's application and the Community
-   Edition up to 1.7 do that early at their start, later ones after they have run for 45 seconds.
+   Edition up to 1.7 do that early at their start, from 1.8 on after they have run for 45 seconds.
 
 So an installation only counts when the new application has got that far. If it stops before that (a
 fault, or a hang before its timer interrupt runs), the watchdog restarts the controller and the boot loader
@@ -197,7 +197,7 @@ same code in both, which checks none of the following (not even the ':' at the s
 byte.
 
 **Sofar's official V3.60 and V3.64 packages contain only `ARM.bin`.** They fit v2. On v1 the
-application's update menu accepts them (the Community Edition after 1.7 warns first), the boot loader then erases the application, finds no
+application's update menu accepts them (the Community Edition warns first, from CE 1.8), the boot loader then erases the application, finds no
 `ARM.hex` and stops. That is the trouble with `ARM.bin` in
 [flashing-details.md](flashing-details.md#use-armhex). `reference/` has an `ARM.hex` for both
 versions.
@@ -216,8 +216,8 @@ help.** Only two are known, each from a single inverter. With yours we can find 
 installs, what happens when an update goes wrong on it, and how to rescue it. The firmware can then give
 you, and everyone with the same inverter, the right warning before an update.
 
-It takes a few minutes and needs no tools. Nothing in the inverter is changed: the boot loader is only read.
-You need a Community Edition later than 1.7 and an SD card in the inverter.
+It needs no tools and about 15 minutes; to take the card out, the inverter is off for part of that time. Nothing in the inverter is changed: the boot loader is only read.
+You need CE 1.8 or later and an SD card in the inverter.
 
 **1. Open *Community Extras → Build Information* and press Down.** With an unknown boot loader, page 2 looks
 like this. If it shows version 1.0 or 2.0, we already have yours and there is nothing to do.
@@ -230,7 +230,8 @@ like this. If it shows version 1.0 or 2.0, we already have yours and there is no
 
 The file is in the **main folder of the card**, next to the folder `ES3000firmware`, not in it. Its name is
 `BOOT-`, the CRC from page 2 and `.BIN`; its size is 96 KB (98,304 bytes). If the screen says "The file was
-not saved", check that a card is in the inverter and press OK again.
+not saved", there is no card in the inverter or it cannot be written. To check the card, switch everything off
+first, as in step 3.
 
 **3. Take the card out safely.** It is behind a cover of the inverter: switch off **both** the AC and the battery
 and wait 5 minutes first ([SAFETY.md](../SAFETY.md)). There is no hurry, the file stays on the card.

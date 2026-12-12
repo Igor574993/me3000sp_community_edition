@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## CE 1.8 (2026-12-12)
 
-Described in [docs/upcoming.md](docs/upcoming.md).
+Described in [docs/whats-new-1.8.md](docs/whats-new-1.8.md).
 
 ### Added
-- **Warning before an update that is likely to brick** (roadmap 43; `CE_Update_Start`): when the file
+- **Warning before an update that is likely to brick** (`CE_Update_Start`): when the file
   the boot loader needs is not on the card. Boot loader 1.0 (by CRC-32) without `ARM.hex`, an
   unknown one with only one of `ARM.hex` / `ARM.bin`, an empty file (0 bytes) in place of the one
   that will be installed, or neither file (any boot loader). Two pages with
@@ -13,7 +13,7 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   sent to the DSPs before. The question about the DSPs now reads the marker of the file that
   will be installed (2.0: `ARM.bin` first). `LCD_DrawText` draws "/". Release test group `updatewarn`.
   Emulator: the SD card tab makes update cards (buttons) and chooses the boot loader the firmware finds.
-- **Run Once Mode** (roadmap 38; *Work Mode Set*, 6th line): work mode 5, charge or discharge at
+- **Run Once Mode** (*Work Mode Set*, 6th line): work mode 5, charge or discharge at
   a set power (1..3000 W) for a set time (up to 24:00) from Start, optional stop SOC, then back to
   the previous work mode (default) or standby. Like Timing, `EnergyMode_0` runs first. The run is
   saved at EEPROM 0x3EA0 (copy 0x7EA0, 16 bytes, end as a clock time) and survives a restart; at
@@ -24,7 +24,7 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   Sofar's Passive timeout cannot return to it, and `WorkMode_Set(3)` from mode 5 records Auto as
   Passive's previous mode (`g_passive.unk00`); `WorkMode_Allowed` still refuses 5 over Modbus.
   Start writes the record before the work mode. Besides the clock, a count of the run's seconds
-  (+ 60 s) ends a run (a clock set back adds one minute at most). EPS first: in EPS the DSPs get
+  (+ 60 s) ends a run (a clock set back adds one minute at most, without a restart in the same run). EPS first: in EPS the DSPs get
   Auto (as Sofar's Auto, where EPS is proven), in a run and in the standby after it; Start is refused.
   Screen: values right-justified, the reason when no current flows ("Held: high cell", Sofar's
   reasons, "EPS first: Run Once waits"); home row 1 "Run Once: 0:41 left" at the lowest priority;
@@ -40,7 +40,7 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   (`CE_WfLink`, `CE_Wifi_Cut`).
 - **docs/ecoworthy-batteries.md**: EcoWorthy (Pace BMS) batteries for users: settings, Soft
   charge, balancing, the 24-hour sleep of a single pack, several packs, what the screens show.
-- **Module State** (roadmap 26): *Stack Details* page 1, OK (menu and home screen), shows the
+- **Module State**: *Stack Details* page 1, OK (menu and home screen), shows the
   counts of CAN 0x372 (online, charging off, discharging off, offline or both off; offline taken
   out of Pylontech's blocking counts) with a note on what they mean; OK there opens *Per-Module
   Details*. Row 7 of page 1 says "Charging off / Discharging off / Modules off  k of N" or "Chg off
@@ -81,7 +81,7 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   Python functions, and a critical section no longer ends a slice when nothing is pending. Compared with the
   plain interpreter by the new release test group `lockstep` (`ME3K_INTERPRETER=1` switches back). All
   release tests: 7 minutes instead of 16.
-- **The end of an update** (roadmap 40): the mark 0x55 (EEPROM 0x2000, copy 0x6000) is written after
+- **The end of an update**: the mark 0x55 (EEPROM 0x2000, copy 0x6000) is written after
   45 s of running (`CE_UpdMark_Step`, Task09), not at once in `Settings_LoadAll`, but only with boot
   loader 2.0, known by its CRC-32, and only after an update from the card (0xAA; after a serial one,
   0xA5, 2.0 erases the application at every restart): a firmware that hangs or restarts before that is installed from

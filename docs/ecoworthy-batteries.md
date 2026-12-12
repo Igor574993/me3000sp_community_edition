@@ -25,7 +25,7 @@ likely applies to them as well.
 | Battery | CAN protocol **Pylontech** (PYLON), in EcoWorthy's app or PC software if it is not set already. Use the battery's CAN port for the inverter cable. |
 | Battery | Address (DIP switches) **1**, also for a single battery: only the pack with address 1 talks to the inverter, so the inverter cable goes there. |
 | Battery, several packs | The other packs get addresses 2, 3, ... and are linked to pack 1 as EcoWorthy's manual shows. |
-| Inverter, *Settings → Battery Parameter* | Battery type **PYLON**, and *PYLON-AH* (the size of one pack) **100**. |
+| Inverter, *Enter Setting → Battery Parameter* | Battery type **PYLON**, and *PYLON-AH* (the size of one pack) **100**. |
 | Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults ([why](#the-batterys-own-limits-and-the-community-editions)). The menu shows "Cell Volt protections: ON" and "Soft charge: ON". |
 
 **Voltages.** This battery has 16 cells (51.2 V); a Pylontech has 15 (48 V). Nothing needs

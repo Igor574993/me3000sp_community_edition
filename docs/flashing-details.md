@@ -45,7 +45,7 @@ a battery and has nothing to do with this. The screen then shows "Start Update" 
    0x55 itself first, the newer board's leaves that to the new application (step 5)
    ([bootloader.md](bootloader.md)).
 5. A running application writes 0x55 to EEPROM 0x2000 (and 0x6000) when it holds anything else:
-   Sofar's and the Community Edition up to 1.7 early at start-up, later ones with
+   Sofar's and the Community Edition up to 1.7 early at start-up, from 1.8 on with
    the newer board's boot loader, after an update from the card, once they have run for 45 seconds; and again before Sofar's daily restart.
 
 While steps 1 to 4 run, the normal exchange with the DSPs is paused.
@@ -55,7 +55,7 @@ back to the original firmware works the same way as installing this one. A Commu
 from CE 1.1 on differs in the following places, none of them in the hand-over to the boot loader
 (steps 3 to 5):
 
-- **Before step 1, a warning** (after CE 1.7) when the file the boot loader needs is not on the card.
+- **Before step 1, a warning** (from CE 1.8) when the file the boot loader needs is not on the card.
   The boot loader is known by its CRC-32. 1.0: `ARM.hex` missing or empty; 2.0: `ARM.bin` empty, or not
   there and `ARM.hex` empty; unknown: one of the two missing or empty; any: neither file there. Two pages; Cancel is the default, Back cancels,
   *Update anyway* goes on, and 5 minutes without a key close it. Nothing is written and the DSPs are
@@ -66,7 +66,7 @@ from CE 1.1 on differs in the following places, none of them in the hand-over to
   the DSP version the marker names. (The application looks for a card only every 10 s. Up to
   1.3 a card put in less than that before the key press therefore counted as absent and the
   question was left out; later versions look for the card at the key press.) The screen offers to skip the DSP update (the default) or
-  to force it; Back returns to the menu with nothing started. After CE 1.7 the
+  to force it; Back returns to the menu with nothing started. From CE 1.8 the
   marker is read from the file that will be installed (2.0: `ARM.bin` first; unknown boot loader: both files
   must have it), before from `ARM.hex` first. A vendor image has no marker,
   so going back to the vendor's firmware is never shortened.
@@ -356,7 +356,7 @@ Read from its code ([bootloader.md](bootloader.md)):
   flash.
 - While the mark is 0xAA (an update that did not finish) it installs again at every start.
   Swapping the card and switching off completely is therefore a real way back, as described above.
-- On the newer board the mark stays 0xAA until the new application has started (after CE 1.7: has run
+- On the newer board the mark stays 0xAA until the new application has started (from CE 1.8: has run
   for 45 seconds), and without a file
   on the card nothing is erased. A damaged file that faults at its start can be replaced on the card
   there; on the older board it cannot.

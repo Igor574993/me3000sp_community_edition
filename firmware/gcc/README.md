@@ -58,7 +58,7 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
   end, before the marker); 13,233 bytes on 2026-12-06 (5,613 before the image went to the V3.64
   length), 11,265 at CE 1.6, 33,155 on 2026-12-09 with the image at the V3.00 length (28,888 of
-  them in one block at the end). **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  them in one block at the end), 20,171 at CE 1.8 (16,028 of them at the end). **Not all of it is usable:** ld leaves the ends of some regions between the islands
   empty (about 4.6 KB in five of them) even when it runs out of room. Measured by linking filler
   functions of 32 bytes until the link fails: 8,608 bytes of new code fit (1,056 before). The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When

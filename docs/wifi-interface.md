@@ -8,7 +8,8 @@ here is seen from the controller's side. For the module's own side — what it i
 full AT command set, and the fact that a logger can reflash the inverter — see
 [wifi-module.md](wifi-module.md). For the whole board see [hardware.md](hardware.md).
 
-All of this is in Sofar's code (V3.64) and unchanged in the Community Edition. Names refer to
+All of this is in Sofar's code (V3.64) and unchanged in the Community Edition, except the two
+*Community Extras* sections below. Names refer to
 `firmware/src/app/`.
 
 ## Summary
@@ -156,7 +157,7 @@ Sofar's firmware has a second update path besides the SD card, all on UART0
 The Community Edition keeps this path, adds only setting the battery current to 0 A before the
 jump to the boot loader, and has never tested it. **Use the SD card.** An update started from RS485
 still waits for the file on UART0. With the [Wi-Fi Link](#community-extras--wi-fi-module--wi-fi-link)
-cut (from the next release) this path is closed.
+cut (from CE 1.8) this path is closed.
 
 This is the path *the controller* offers. The module has a second, independent one: a reference
 Solarman logger firmware contains a complete routine to **reflash the inverter from the cloud**,
@@ -225,7 +226,7 @@ From CE 1.6 the Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wi
 - Characters the display font does not have are shown as their code in angle brackets:
   `my_net` is shown as `my<5F>net` (font: [storage_display.md](../firmware/docs/storage_display.md)).
 
-From the next release the screen is *Wi-Fi Module → Module Details*, next to the setting below.
+From CE 1.8 the screen is *Wi-Fi Module → Module Details*, next to the setting below.
 
 ## Community Extras → Wi-Fi Module → Wi-Fi Link
 
@@ -247,7 +248,10 @@ password, off by default. With the link cut:
   the first moment after power-on either.
 
 Not touched: RS485, the SD card update, the module's power (no GPIO for it is known). Sofar's boot
-loader runs before this firmware; whether it listens on UART0 by itself is not known.
+loader runs before this firmware and does not know this setting. The older board's has no serial port code. The
+newer board's takes a file on UART0 only after the firmware has written the mark 0xA5, which it does not do with
+the link cut ([bootloader.md](bootloader.md#the-update-over-the-serial-port)); it does switch on the UART0 receive
+interrupt at every start ([a weak point](bootloader.md#a-weak-point-the-serial-port-during-the-erase)).
 
 ## What is not known
 

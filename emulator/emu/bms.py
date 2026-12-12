@@ -60,8 +60,8 @@ class Battery:
         # 0x379 the installed capacity. None: 0x35E "PYLON" + three blanks, 0x355 with 4 bytes (as
         # a US2000B), no 0x379
         self.firmware = None
-        # a Pace BMS on its PYLON protocol (EcoWorthy 48V 314Ah, firmware 2.10,
-        # notes/ecoworthy-fw): 0x359 8 bytes ending "pN" + 0, 0x355 8 bytes with zeros after SOC
+        # a Pace BMS on its PYLON protocol (EcoWorthy 48V 314Ah, firmware 2.10, read from
+        # its decompiled firmware): 0x359 8 bytes ending "pN" + 0, 0x355 8 bytes with zeros after SOC
         # and SOH, 0x35E "PYLON" + three blanks, 0x373 and 0x379 always, no 0x374..0x377; it
         # listens to nothing (no module replies). Overrides firmware / ext_needs_305_307.
         self.pace = False
@@ -453,7 +453,7 @@ def _legacy_view(b):
 
 def _packs_view(b, packs):
     """derived from the module table the way a Pylontech V2.3 master does it
-    (notes/pylontech-fw/analysis-v23.md): counts, lowest / highest and where, ORed flags"""
+    (docs/batteries/pylontech-can-protocol.md): counts, lowest / highest and where, ORed flags"""
     b.sync()
     v = _View()
     n = len(packs)

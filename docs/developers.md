@@ -118,6 +118,7 @@ What these checks prove and what they do not: [verification.md](verification.md)
 | [repository.md](repository.md) | Layout in detail and where each kind of information lives |
 | [firmware/README.md](../firmware/README.md) | The firmware folder: layout, tools, names |
 | [firmware/gcc/README.md](../firmware/gcc/README.md) | The free-toolchain build in depth |
+| [bootloader.md](bootloader.md) | Sofar's two boot loaders: what each installs, what happens when an update goes wrong |
 | [two-bugs-in-depth.md](two-bugs-in-depth.md) | The dark, shifted picture and RS485 going silent until a restart: what was wrong in Sofar's code, how it was fixed and tested |
 | [rs485-modbus.md](rs485-modbus.md) | The RS485 Modbus protocol: functions, registers, remote control (passive mode), what the Community Edition adds |
 | [wifi-interface.md](wifi-interface.md) | How the controller talks to the Wi-Fi module on UART0: Modbus functions, the icon, the factory test, the serial update path |

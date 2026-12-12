@@ -1,7 +1,7 @@
 # What the Community Edition improves
 
 Everything the Community Edition does better than Sofar's firmware V3.64, from the most important
-to the least, up to release CE 1.7. Each line links to the full description. Release by release:
+to the least, up to release CE 1.8. Each line links to the full description. Release by release:
 [all changes](../CHANGELOG.md).
 
 ## Battery care (Pylontech)
@@ -44,6 +44,9 @@ CE 1.5).
   that identifies itself). CE 1.3, [details](whats-new-1.3.md#cell-voltages-from-newer-pylontech-batteries).
 - **Battery type Pylontech no longer switches itself to General Lithium** for a moment. CE 1.3,
   [details](whats-new-1.3.md#battery-type-stays-pylontech).
+- **EcoWorthy (Pace BMS) batteries**: values the battery does not really send show "--", and there is a
+  [page for owners](ecoworthy-batteries.md). CE 1.8,
+  [details](whats-new-1.8.md#per-module-details-clearer-no-answer).
 - **No short force charge after a restart** while the battery has not reported yet. CE 1.5,
   [details](whats-new-1.5.md#smaller-changes).
 
@@ -74,6 +77,16 @@ CE 1.5).
   the Community Edition, built on V3.64, leaves it alone. CE 1.6,
   [details](whats-new-1.6.md#built-on-sofar-v364).
 
+## Safer updates
+
+- **A warning before an update that is likely to brick.** An older inverter needs `ARM.hex`, and Sofar's
+  own 3.60 and 3.64 downloads do not have it: the screen stays blank afterwards. The update menu now looks at the
+  card first and says so. CE 1.8, [details](whats-new-1.8.md#a-warning-before-an-update-that-is-likely-to-brick).
+- **A second chance on newer inverters**: an update counts as finished only after the new firmware has run
+  for 45 seconds. If it crashes or restarts before that, it is installed again from the card (not yet tried on an
+  inverter). CE 1.8,
+  [details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters).
+
 ## The inverter says why
 
 ![Home screen: Standby with its reason](img/upcoming/standby_reason.png)
@@ -87,6 +100,9 @@ CE 1.5).
 - **Per-Module Details**: every module of a Pylontech stack: model, SOC, current, cells,
   temperatures, alarms, serial number; on the screen and over RS485 (Modbus). CE 1.7,
   [details](whats-new-1.7.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen).
+- **Module State**: how many modules of a Pylontech stack have turned charging or discharging off, or
+  are offline, and what that most likely means. CE 1.8,
+  [details](whats-new-1.8.md#stack-details-modules-that-turned-charging-or-discharging-off).
 - **RS485 registers of the Community Edition**: cell voltages, protection state, Soft charge,
   uptime, version, in one read. CE 1.4 and 1.5,
   [details](rs485-modbus.md#community-edition-registers).
@@ -104,6 +120,8 @@ CE 1.5).
 - **Timing Mode: three windows, each OFF, Charge or Discharge**: two charge windows, two
   discharge windows, or all three; a clear menu instead of 24 digits in a row. CE 1.4 and 1.6,
   [details](whats-new-1.6.md#timing-mode-three-windows-each-charge-or-discharge).
+- **Run Once Mode**: charge or discharge at a set power for a set time from now, then back to the
+  previous work mode (or standby). CE 1.8, [details](whats-new-1.8.md#run-once-mode-new-work-mode).
 - **Pause Battery Current**: 0 A in both directions, before you switch a breaker. CE 1.1,
   [details](whats-new-1.1.md#pause-battery-current).
 - **Updates**: one package for every inverter, from Sofar 2.x or 3.x; between Community Editions
@@ -112,6 +130,8 @@ CE 1.5).
 - **CAN 0x305 Values**: the battery's voltage, current, temperature and SOC on the CAN bus, for a
   logger, a display or another controller. CE 1.6,
   [details](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus).
+- **Wi-Fi Link**: cut the inverter off from its Wi-Fi module: no app, no cloud, no update over Wi-Fi.
+  CE 1.8, [details](whats-new-1.8.md#cut-the-wi-fi-link).
 - **Easy Password Entry**: the inverter remembers the password. CE 1.1,
   [details](whats-new-1.1.md#easy-password-entry).
 - **Reboot Device** from the menu. CE 1.1, [details](whats-new-1.1.md#reboot-device).
@@ -122,7 +142,8 @@ CE 1.5).
   [details](whats-new-1.5.md#smaller-changes).
 - **Build Information**: version, DSP versions, which revision the inverter is and how its
   screen is set up. CE 1.1 and 1.4, [details](whats-new-1.1.md#build-information); the revision
-  in [CE 1.7](whats-new-1.7.md#build-information-which-revision-of-the-inverter-a-tidier-page).
+  in [CE 1.7](whats-new-1.7.md#build-information-which-revision-of-the-inverter-a-tidier-page), the version
+  of Sofar's boot loader in [CE 1.8](whats-new-1.8.md#build-information-the-boot-loader).
 
 ## Try it on a PC
 

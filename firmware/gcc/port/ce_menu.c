@@ -754,7 +754,7 @@ static int CE_Pyl_Get(uint8_t f, uint8_t *b)
 }
 
 /* The master's two ID characters, 0x359 bytes 5..6 ("PN"; "pN" from a Pace BMS, as in an EcoWorthy
- * 48V 314Ah, notes/ecoworthy-fw), in id[0..1]; 0 while not received or not a letter or digit (the
+ * 48V 314Ah), in id[0..1]; 0 while not received or not a letter or digit (the
  * screen font has no glyph for most other characters) */
 static int CE_Pyl_Id(uint8_t *id)
 {
@@ -841,9 +841,6 @@ static char *CE_DecW(char *p, int32_t v, uint8_t dec, uint8_t width)
 	return p;
 }
 
-/* The label / value pages (Pylontech Details 2..4): the label from column 0, the value with its
- * unit right-aligned at the end of the line. Blanks at the end of the value do not count. A
- * label that would touch the value is cut, so one blank always separates the two. */
 /* The module counts of 0x372 (Module State, row 7 of Stack Details page 1), with the offline
  * modules taken out of the two blocking counts (Pylontech counts an offline module as blocking
  * both; clamped at 0, a module with both MOSFETs off may be in all three). 0 while the frame is
@@ -870,6 +867,9 @@ static int CE_Pyl_Counts(uint16_t *on, uint16_t *chg, uint16_t *dis, uint16_t *o
 	return 1;
 }
 
+/* The label / value pages (Pylontech Details 2..4): the label from column 0, the value with its
+ * unit right-aligned at the end of the line. Blanks at the end of the value do not count. A
+ * label that would touch the value is cut, so one blank always separates the two. */
 static void CE_Row(uint8_t row, const char *label, const char *val, const char *unit)
 {
 	char line[PYL_COLS + 1];
@@ -1063,7 +1063,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 * "of 7": 0x359 byte 4, the most modules ever seen (offline ones too). */
 		have = CE_Pyl_Get(PF_355, b);
 		CE_RowNum(1, "SOC", have, U16(b, 0), 0, "%");
-		/* CE_MODIFIED: a Pace BMS (EcoWorthy, 0x359 "pN") sends a constant SOH of 100 (notes/ecoworthy-fw):
+		/* CE_MODIFIED: a Pace BMS (EcoWorthy, 0x359 "pN") sends a constant SOH of 100:
 		 * "--" instead; any other value from it is shown */
 		CE_RowNum(2, "SOH", have && !(U16(b, 2) == 100 && CE_Pyl_Id(id) && id[0] == 'p' && id[1] == 'N'),
 			U16(b, 2), 0, "%");
@@ -2234,7 +2234,7 @@ static void CE_Mod_Draw(void)
 	}
 	else if (kind == 5)
 	{
-		/* a Pace BMS ("pN" in 0x359) has no CAN receive code at all (notes/ecoworthy-fw) */
+		/* a Pace BMS ("pN" in 0x359) has no CAN receive code at all */
 		static const char *const k_noAns[2][4] = {
 			{ "Only some batteries send", "per-module data (newer", "Pylontech firmware). Most", "other batteries do not." },
 			{ "It looks like a Pace BMS", "(EcoWorthy and others):", "these do not send", "per-module data." },
@@ -5950,7 +5950,7 @@ void CE_TimingMenu_Open(void)
  * the SOC limit is reached, or Stop) the inverter either goes back to the work mode it was in
  * before the run ("Then: Back to Auto", the default) or goes to standby and stays there until
  * another work mode is chosen ("Then: Standby"). Work Mode Set -> Run Once Mode opens the screen;
- * only Start makes it the work mode. Plan: notes, plan-run-once.md.
+ * only Start makes it the work mode.
  * Like Timing (EnergyMode_2): Sofar's EnergyMode_0 runs first (force charge at a low SOC or
  * voltage, the 24-hour rule, the discharge depth), and the Community Edition's holds (cell
  * limits, Soft charge, Pause) act on the current limits as in every mode.
@@ -5967,7 +5967,8 @@ void CE_TimingMenu_Open(void)
  * before the work mode: a power cut in between leaves the previous mode and a run that is over.
  * Besides the clock (g_clockBcd, the soft clock: it ticks with Task09 and is set from the chip now and
  * then), a count of the run's seconds plus one minute ends it: a clock set back can lengthen a run
- * by one minute at most.
+ * by one minute at most. (The count is not saved: after a restart it starts again from the saved end, so a
+ * clock set back and then a restart in the same run lengthen it by as much as the clock was set back.)
  * EPS has precedence: while the inverter supplies the backup output, Run Once leaves the DSPs to
  * Sofar's rules (Auto), and Start is refused; the run's time goes on meanwhile.
  *   EEPROM CE_RO_ADDR (+0x4000), 16 bytes: 'C' 'E'  state  dir  power(2)  minutes(2)  soc
@@ -6604,7 +6605,8 @@ static void CE_Ro_Back(void)
 	WorkModeMenu_UpDown();                       /* Back is no Up / Down: only redraws */
 }
 
-/* the keys of the layout that fits (set up or running), then draw; only from a key (Task06) */
+/* the keys of the layout that fits (set up or running), then draw; from a key (Task06), or from the
+ * refresh when a run has ended (Task08, CE_Ro_Draw); both hold g_mtx1 */
 static void CE_RoMenu(void)
 {
 	uint8_t i;
@@ -6846,7 +6848,7 @@ static void CE_BuildInfo_Draw(void)
 	{
 		const char *ver = CE_BootVer();
 
-		CE_Row(0, "Build Information", "2 of 2", "");   /* the font has no "/" */
+		CE_Row(0, "Build Information", "2 of 2", "");
 		CE_Row(1, "Boot loader version", ver ? ver : "?", "");
 		CE_Hex8(line, s_biBootCrc);
 		CE_Row(2, "Boot loader CRC", line, "");
@@ -6861,7 +6863,7 @@ static void CE_BuildInfo_Draw(void)
 		}
 		return;
 	}
-	CE_Row(0, "Build Information", "1 of 2", "");   /* Down / Up: page 2; the font has no "/" */
+	CE_Row(0, "Build Information", "1 of 2", "");   /* Down / Up: page 2 */
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
 	/* label on the left, value right-aligned (CE_Row, 26 columns) */
 	*CE_Str(CE_Str(line, "CE "), ME3K_CE_VERSION) = 0;
@@ -7185,13 +7187,14 @@ static int CE_Update_DspsAnswer(void)
  * the key is therefore still "not there", the question below was left out, and the update, which
  * starts the card itself, went on to program the DSPs (seen on an inverter: card in, straight to
  * the menu). So look for the card now, the way ArmUpdate_Start does, when the flag says there is
- * none. Two tries; if it is still not found, nothing changes: ArmUpdate_Start tries again itself
- * and says so when there is no card. */
+ * none. Four tries, as many as ArmUpdate_Start: a card that starts slowly must not get past the
+ * warning below. If it is still not found, nothing changes: ArmUpdate_Start tries again itself and
+ * says so when there is no card. */
 static void CE_Update_FindCard(void)
 {
 	uint8_t tries;
 
-	for (tries = 0; tries < 2 && (g_invStatusNow.armFaults.w & ARMFAULT_SD); tries++)
+	for (tries = 0; tries < 4 && (g_invStatusNow.armFaults.w & ARMFAULT_SD); tries++)
 	{
 		SD_Init();
 		SoftDelay(1);

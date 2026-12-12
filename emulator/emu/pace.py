@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 """EcoWorthy 48V 314Ah battery (Shenzhen Pace BMS, firmware P21887 V130 2.10) on its PYLON CAN setting.
 
-Behaviour from the decompiled firmware (notes/ecoworthy-fw/README.md): the master (DIP address 1)
+Behaviour from the decompiled firmware: the master (DIP address 1)
 sends one frame every 200 ms - 0x359, 0x351, 0x355, 0x356, 0x35C, 0x35E, 0x373, 0x379, all DLC 8,
 a cycle of 1.6 s - and listens to nothing (no CAN receive handler: 0x305 / 0x307 and the module
 requests change nothing). Limits, 0x35C flags and 0x359 bits follow bms_summary_update /

@@ -35,7 +35,7 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 | ID | Example (US5000 stack) | Content | Without 0x307 | Used |
 |---|---|---|---|---|
 | 351 | `10 02 D6 06 2A 0D C2 01` | charge voltage 52.8 V (0.1 V), charge limit 175.0 A, discharge limit 337.0 A (0.1 A), discharge voltage 45.0 V (0.1 V) | yes | vendor: limits; CE: Stack Details page 3 |
-| 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 % (a Pace BMS always sends 100: CE shows "--"); bytes 4..5 the modules' average cycle count (882), 6..7 the number of cells (105 = 7 × 15); the US2000B sends only 4 bytes | yes | vendor: SOC, SOH; CE: cycles on page 1 |
+| 355 | `46 00 5E 00 72 03 69 00` | SOC 70 %, SOH 94 % (a Pace BMS always sends 100: CE shows "--"); bytes 4..5 the modules' average cycle count (882), 6..7 the number of cells (105 = 7 × 15); the US2000B sends only 4 bytes | yes | vendor: SOC, SOH; CE: cycles on page 2 |
 | 356 | `92 13 39 01 BD 00` | 50.10 V (0.01 V), 31.3 A (0.1 A, signed), 18.9 °C (0.1 °C) | yes | vendor |
 | 359 | `00 00 00 00 07 50 4E` | protection and alarm bits (bytes 0..3), number of modules (byte 4), "PN" (a Pace BMS, as in an EcoWorthy: "pN") | yes | vendor: flags, module count, type detection; CE: "Master battery" on page 3 (the ID) |
 | 35A | `AA AA AA 02 00 00 00 00` | alarms and warnings in the Victron style, 2 bits each: `10` = OK, `01` = active, `00` = not supported | **no** | vendor: only in the type detection (below) |
@@ -56,8 +56,7 @@ public sources; Pylontech's CAN document V1.3 lists only 0x351..0x35E. Version 2
 battery's firmware confirm them: [batteries/pylontech-can-protocol.md](batteries/pylontech-can-protocol.md). The values fit
 what the battery shows (7 modules, cell voltages in the range of the stack voltage / 15).
 
-Not used yet, possibly interesting: **0x372** (a module that goes offline or blocks charging
-would be visible at once), 0x35A (the battery's alarms in one frame). The stack is mixed: two US5000 (one is the master), one US3000 and
+Not used yet, possibly interesting: 0x35A (the battery's alarms in one frame). The stack is mixed: two US5000 (one is the master), one US3000 and
 four US2000, 474 Ah by their nominal capacities, and that is what the battery reports: the master
 adds up the capacities the modules report ([Per-Module Details](#per-module-details)
 shows 100, 74, 4 × 50 and 100 Ah). The firmware's own capacity from 0x359 (module count × one
