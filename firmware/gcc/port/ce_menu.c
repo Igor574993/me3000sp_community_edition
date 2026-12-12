@@ -688,7 +688,7 @@ static volatile uint8_t s_pylAny;
 
 static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv);
 static int CE_BatMsg_Line(char *line);       /* the battery's own protection messages, further down */
-static void CE_BatMsg_Since(char *line);
+static void CE_BatMsg_Since(char *line, int n);
 
 /* Soft charge (its chapter is further down): what the pages, the home screen and the registers use */
 #define SOFT_HOLD_MIN 120                    /* Soft charge: minutes at the lowest level, at most */
@@ -2411,6 +2411,7 @@ static void CE_Ms_Draw(void)
 	uint32_t tick = s_pylTick;
 	int have = g_bms.type == BATTYPE_PYLON && CE_Pyl_Counts(&on, &chg, &dis, &off);
 	int haveN = g_bms.type == BATTYPE_PYLON && OSTime - tick <= PYL_STALE && CE_Pyl_Get(PF_359, b);
+	int msg = CE_BatMsg_Line(text);
 
 	note = (uint8_t)(!have ? 1 : off ? 2 : chg && dis ? 3 : chg ? 4 : dis ? 5 : 0);
 	CE_Line(0, line, CE_Str(line, "Module State"));
@@ -2419,10 +2420,10 @@ static void CE_Ms_Draw(void)
 	CE_RowNum(3, "Charging off", have, chg, 0, "");
 	CE_RowNum(4, "Discharging off", have, dis, 0, "");
 	CE_RowNum(5, "Offline or both off", have, off, 0, "");
-	if (CE_BatMsg_Line(text))
+	if (msg)
 	{
 		CE_Line(6, line, CE_Str(line, text));
-		CE_BatMsg_Since(text);
+		CE_BatMsg_Since(text, msg);
 		CE_Line(7, line, CE_Str(line, text));
 	}
 	else
@@ -3920,15 +3921,19 @@ static void CE_Energy_Log(void)
 }
 #endif
 
+static volatile uint8_t s_epsCutEv;          /* its chapter is further down */
 static void CE_EpsCut_Log(void);
-static void CE_BatMsg_Step(void);
+static void CE_BatMsg_Step(int wrote);
 
 /* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
 void CE_Soft_Step(void)
 {
+	uint8_t ev;
+
 	CE_Soft_Run();
+	ev = s_epsCutEv;
 	CE_EpsCut_Log();
-	CE_BatMsg_Step();
+	CE_BatMsg_Step(s_epsCutEv != ev);
 #ifdef CE_SOFT_LOG
 	CE_Soft_Log();
 	CE_Energy_Log();
@@ -4357,7 +4362,7 @@ static uint8_t CE_BatMsg_First(void)
 	return i;
 }
 
-/* "Battery: over voltage"; 0 = no message. line: 28 bytes */
+/* "Battery: over voltage"; returns its number (index + 1), 0 = no message. line: 28 bytes */
 static int CE_BatMsg_Line(char *line)
 {
 	uint8_t i = CE_BatMsg_First();
@@ -4365,7 +4370,7 @@ static int CE_BatMsg_Line(char *line)
 	if (i == BATMSG_N)
 		return 0;
 	*CE_Str(CE_Str(line, "Battery: "), k_batMsg[i].text) = 0;
-	return 1;
+	return i + 1;
 }
 
 static char *CE_Bcd2(char *p, uint8_t v)
@@ -4375,20 +4380,16 @@ static char *CE_Bcd2(char *p, uint8_t v)
 	return p;
 }
 
-/* "since 14:05 (16 min)", from 100 minutes on "(2 h)"; empty when it has just ended */
-static void CE_BatMsg_Since(char *line)
+/* "since 14:05 (16 min)", from 120 minutes on "(2 h)"; n: what CE_BatMsg_Line returned */
+static void CE_BatMsg_Since(char *line, int n)
 {
-	uint8_t i = CE_BatMsg_First();
-	uint32_t mins;
-	char *p = line;
+	uint8_t i = (uint8_t)(n - 1);
+	uint32_t mins = (OSTime - s_batMsg[i].since) / (60UL * OS_TICKS_PER_SEC);
+	char *p;
 
-	if (i < BATMSG_N)
-	{
-		mins = (OSTime - s_batMsg[i].since) / (60UL * OS_TICKS_PER_SEC);
-		p = CE_Bcd2(CE_Str(p, "since "), s_batMsg[i].hour);
-		p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].min), " (");
-		p = CE_Str(CE_Dec(p, (int32_t)(mins < 100 ? mins : mins / 60), 0), mins < 100 ? " min)" : " h)");
-	}
+	p = CE_Bcd2(CE_Str(line, "since "), s_batMsg[i].hour);
+	p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].min), " (");
+	p = CE_Str(CE_Dec(p, (int32_t)(mins < 120 ? mins : mins / 60), 0), mins < 120 ? " min)" : " h)");
 	*p = 0;
 }
 
@@ -4400,9 +4401,10 @@ static void CE_BatMsg_Log(void)
 	static uint8_t count, full;              /* messages in it; the line "more not logged" is written */
 	uint8_t b[8], i, on = s_batMsgOn;
 	uint8_t todo = on ^ s_batMsgLogged;
-	uint32_t now = OSTime;
+	uint32_t now, tick;
 	char *p;
 
+	now = OSTime;
 	if (!todo || now < 60UL * OS_TICKS_PER_SEC || CE_EvLog_NoCard())   /* not in the first minute, see CE_Soft_Log */
 		return;
 	if (now - hourTick >= 3600UL * OS_TICKS_PER_SEC)
@@ -4427,10 +4429,16 @@ static void CE_BatMsg_Log(void)
 		p = CE_Str(CE_Str(line, "CE battery "), k_batMsg[i].log);
 		if (on >> i & 1)
 		{
-			if (s_batMsg[i].since < 60UL * OS_TICKS_PER_SEC)
+			if (s_batMsg[i].since < 20UL * OS_TICKS_PER_SEC)   /* may have been on before the restart */
 				p = CE_Str(p, " (at start)");
+			else if (now - s_batMsg[i].since > 15UL * OS_TICKS_PER_SEC)   /* written late: first minute, no card, the limit */
+			{
+				p = CE_Bcd2(CE_Str(p, " (since "), s_batMsg[i].hour);
+				p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].min), ")");
+			}
 			p = CE_Str(p, ":");
-			if (CE_Pyl_Get(PF_373, b))
+			tick = s_pyl373Tick;
+			if (CE_Pyl_Get(PF_373, b) && now - tick <= PYL_STALE)
 			{
 				p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
 				p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V, ");
@@ -4439,7 +4447,8 @@ static void CE_BatMsg_Log(void)
 			}
 			if (CE_Pyl_Get(PF_356, b))
 				p = CE_Str(CE_Dec(CE_Str(p, " "), S16(b, 2), 1), "A,");
-			p = CE_Dec(CE_Str(p, " SOC "), CE_Pyl_Get(PF_355, b) ? U16(b, 0) : 0, 0);
+			if (CE_Pyl_Get(PF_355, b))
+				p = CE_Dec(CE_Str(p, " SOC "), U16(b, 0), 0);
 			s_batMsgLogged |= (uint8_t)(1 << i);
 			count++;
 		}
@@ -4460,8 +4469,8 @@ static void CE_BatMsg_Log(void)
 	s_ceForceLog = 0;
 }
 
-/* Task09, about once a second */
-static void CE_BatMsg_Step(void)
+/* Task09, about once a second; wrote: CE_EpsCut_Log has written a line in this round */
+static void CE_BatMsg_Step(int wrote)
 {
 	uint8_t b[8], i, m, on = s_batMsgOn;
 	uint32_t tick = s_pyl359Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
@@ -4484,26 +4493,34 @@ static void CE_BatMsg_Step(void)
 		{
 			if (!(on & m))
 			{
-				s_batMsg[i].since = now;
-				s_batMsg[i].hour = g_clockBcd.hour;
-				s_batMsg[i].min = g_clockBcd.min;
+				if (!(s_batMsgLogged & m))       /* else its end is not on the card yet: it goes on */
+				{
+					s_batMsg[i].since = now;
+					s_batMsg[i].hour = g_clockBcd.hour;
+					s_batMsg[i].min = g_clockBcd.min;
+				}
+				s_batMsg[i].last = now;
 				s_batMsgLost &= (uint8_t)~m;
 				on |= m;
 			}
-			s_batMsg[i].last = now;
-			s_batMsg[i].end[0] = g_clockBcd.hour;
-			s_batMsg[i].end[1] = g_clockBcd.min;
-			s_batMsg[i].end[2] = g_clockBcd.sec;
+			if (now - tick <= 3UL * OS_TICKS_PER_SEC)   /* not from an old frame of a battery gone silent */
+			{
+				s_batMsg[i].last = now;
+				s_batMsg[i].end[0] = g_clockBcd.hour;
+				s_batMsg[i].end[1] = g_clockBcd.min;
+				s_batMsg[i].end[2] = g_clockBcd.sec;
+			}
 		}
 		else if ((on & m) && (!fresh || now - s_batMsg[i].last >= BATMSG_CLEAR_TICKS))
 		{
-			if (!fresh)
+			if (!fresh && (U16(b, 0) & k_batMsg[i].bit))   /* it was on in the last frame */
 				s_batMsgLost |= m;
 			on &= (uint8_t)~m;
 		}
 	}
 	s_batMsgOn = on;                         /* after the times: the display reads them by it */
-	CE_BatMsg_Log();
+	if (!wrote)                              /* one line to the card a round */
+		CE_BatMsg_Log();
 }
 
 static void CE_LineCentered(uint8_t row, const char *s)

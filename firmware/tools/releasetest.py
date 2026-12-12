@@ -2955,7 +2955,11 @@ def batmsg(image):
     run(m, 16)
     got = log(m)
     check("the battery goes silent: the message ends, the card says so", sv(m, "s_batMsgOn") == 0 and len(got) == 2
-          and "no data from battery since" in got[1], got)
+          and "no data from battery since" in got[1] and 21 <= int(got[1].split(" after ")[1].split("s")[0]) <= 26, got)   # on for 23 s, not the 10 s of silence
+    m.battery.online = True
+    run(m, 10)
+    got = log(m)
+    check("... and back with the same protection: a new message", sv(m, "s_batMsgOn") == 4 and len(got) == 3 and ": cells" in got[2], got)
 
     # flapping every 4 s, then the type changes
     m = machine(image, ee, **card())
@@ -2985,6 +2989,16 @@ def batmsg(image):
     check("on at the start: shown, not yet on the card", resume_text(m) == "Battery: too hot" and log(m) == [], (resume_text(m), log(m)))
     run(m, 30)
     check("... after the first minute: \"(at start)\"", len(log(m)) == 1 and log(m)[0].startswith("CE battery too hot (at start): "), log(m))
+
+    # a card put in while a message is on
+    m = machine(image, ee, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=False)
+    run(m, 65)
+    m.battery.alarm = [8, 0, 0, 0]
+    run(m, 40)
+    m.sd.insert()
+    run(m, 20)
+    got = log(m)
+    check("a card put in later: the line says since when", len(got) == 1 and re.match(r"CE battery too hot \(since \d\d:\d\d\): cells", got[0]) is not None, got)
 
     # no card: nothing hangs; the menus
     m = machine(image, ee)
