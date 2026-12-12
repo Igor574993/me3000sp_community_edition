@@ -6663,7 +6663,7 @@ static void CE_BuildInfo_Draw(void)
 		CE_Row(3, "Free heap", line, "");
 		return;
 	}
-	LCD_DrawText(0, 0, "Build Information", 0);
+	CE_Row(0, "Build Information", "1/2", "");   /* Down / Up: page 2 */
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
 	/* label on the left, value right-aligned (CE_Row, 26 columns) */
 	*CE_Str(CE_Str(line, "CE "), ME3K_CE_VERSION) = 0;
