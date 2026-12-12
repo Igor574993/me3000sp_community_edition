@@ -73,6 +73,8 @@ Described in [docs/upcoming.md](docs/upcoming.md).
   0x00000..0x17FFF (`k_biBoot`: `5B677999` = 1.0, older board; `632F017E` = 2.0, newer board; else
   "?"), the CRC itself, and the free heap. Worked out once with plain reads through a volatile
   base, `CE_BuildInfo_Boot`. The boot loaders' own text is "V100" in both.
+  With an unknown one, OK on that page saves 0x00000..0x17FFF to the SD card as `BOOT-<CRC-32>.BIN`
+  (`CE_BootSave`; never offered with a known one) and asks to share it.
 
 ### Changed
 - **The end of an update** (roadmap 40): the mark 0x55 (EEPROM 0x2000, copy 0x6000) is written after

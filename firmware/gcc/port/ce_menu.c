@@ -1406,6 +1406,7 @@ static void CE_Can_Closed(void);
 #endif
 
 #define MENU_TICKS     6000                  /* the original's menu timeout */
+#define CE_URL         "tiny.cc/me3000sp"    /* -> docs/unbricking.md */
 #define UPD_WARN_TICKS 30000                 /* the warning before an update: 5 minutes, time to type the address */
 
 /* Hook in Home_Draw: 1 = the selected page is one of the Pylontech pages and has been drawn.
@@ -6710,6 +6711,118 @@ static uint32_t CE_BootCrc(void)
 	return s_biBootCrc;
 }
 
+/* the version text of the boot loader, 0 = not a known one. Test builds with CE_BOOT_UNKNOWN (never a
+ * release): always 0 on this page, to try the saving on an inverter whose boot loader is known. The
+ * decisions about updates use CE_BootCrc and are not changed by it. */
+static const char *CE_BootVer(void)
+{
+#ifdef CE_BOOT_UNKNOWN
+	CE_BuildInfo_Boot();
+	return 0;
+#else
+	uint32_t crc = CE_BootCrc();
+	uint8_t i;
+
+	for (i = 0; i < sizeof k_biBoot / sizeof k_biBoot[0]; i++)
+		if (k_biBoot[i].crc == crc)
+			return k_biBoot[i].ver;
+	return 0;
+#endif
+}
+
+/* 8 hex digits, returns the end of the text */
+static char *CE_Hex8(char *p, uint32_t v)
+{
+	int8_t i;
+
+	for (i = 7; i >= 0; i--, v >>= 4)
+		p[i] = "0123456789ABCDEF"[v & 15];
+	p[8] = 0;
+	return p + 8;
+}
+
+/* ---- Save an unknown boot loader to the SD card (page 2, OK) ----
+ *
+ * Offered only when the CRC-32 is not one of k_biBoot. Writes flash 0x00000..0x17FFF, read with plain
+ * reads, to BOOT-<CRC-32>.BIN in the card's root folder, so that the file can be checked against its
+ * name. Nothing is written to the flash. The two known boot loaders hold no settings and no
+ * serial number (those are in the EEPROM).
+ *
+ * FatFs has no lock here, and this task (6) can interrupt another one in the middle of a card access.
+ * So it starts only at a moment when no task below it is ready: card accesses poll and never wait, so
+ * a task that waits is not in one. From there to the end this task does not give the processor away.
+ * That takes a few seconds (no exchange with the DSPs meanwhile) and is given up after BOOTSAVE_TICKS,
+ * well before the 60 s of LinkWatchdog_Check. An energy log line due in these seconds is left out. The
+ * watchdog is fed from the Timer3 interrupt; a second feed from here could break its sequence. */
+#define BOOT_BYTES     0x18000UL
+#define BOOTSAVE_TICKS (15UL * OS_TICKS_PER_SEC)
+#define BOOTSAVE_MODE  0x0A                  /* FA_WRITE | FA_CREATE_ALWAYS (src/fatfs/ff.h) */
+
+static void CE_Update_FindCard(void);        /* Software Update, below */
+
+static int CE_BootSave_Write(const char *name)
+{
+	FIL_t fil;
+	uint32_t base = s_biBootBase, ofs, bw, t0;
+	int ok = 1;
+	uint8_t i;
+
+	for (i = 0; (OSRdyTbl[0] & 0x80) || OSRdyTbl[1]; i++)   /* tasks 7..15 */
+	{
+		if (i == 200)
+			return 0;
+		OSTimeDly(1);
+	}
+	t0 = OSTime;
+	CE_Update_FindCard();
+	if (g_invStatusNow.armFaults.w & ARMFAULT_SD)
+		return 0;
+	Sd_Mount();
+	if (f_open(&fil, name, BOOTSAVE_MODE) != 0)
+		return 0;
+	for (ofs = 0; ok && ofs < BOOT_BYTES; ofs += 512)
+		ok = f_write(&fil, (const void *)(base + ofs), 512, &bw) == 0 && bw == 512 && OSTime - t0 < BOOTSAVE_TICKS;
+	return f_close(&fil) == 0 && ok;
+}
+
+static void CE_BootSave_Back(void)
+{
+	g_menuTimeout = MENU_TICKS;
+	CE_BuildInfo_Back();
+}
+
+static void CE_BootSave(void)
+{
+	char name[20];
+	int ok;
+
+	*CE_Str(CE_Hex8(CE_Str(name, "BOOT-"), CE_BootCrc()), ".BIN") = 0;
+	LCD_Clear();
+	LCD_DrawText(0, 2, "Saving to the SD card...", 0);
+	ok = CE_BootSave_Write(name);
+	LCD_Clear();
+	g_menu[0].back = CE_BootSave_Back;
+	g_menu[0].ok = ok ? Menu_Nop : CE_BootSave;   /* not Back: OK held down would close the text at once */
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	g_menuTimeout = UPD_WARN_TICKS;          /* time to type the address; put back by Back and by CE_Home_DrawPage */
+	if (ok)
+	{
+		LCD_DrawText(0, 0, "Thank you! Saved as", 0);
+		LCD_DrawText(0, 1, name, 0);
+		LCD_DrawText(0, 2, "on the SD card.", 0);
+		LCD_DrawText(0, 4, "Please share this file", 0);
+		LCD_DrawText(0, 5, "with us on GitHub:", 0);
+		LCD_DrawText(0, 6, CE_URL, 0);
+		LCD_DrawText(0, 8, "Back: exit", 0);
+		return;
+	}
+	LCD_DrawText(0, 1, "The file was not saved.", 0);
+	LCD_DrawText(0, 3, "Is there an SD card in the", 0);
+	LCD_DrawText(0, 4, "inverter, and can it be", 0);
+	LCD_DrawText(0, 5, "written?", 0);
+	LCD_DrawText(0, 8, "OK: try again   Back: exit", 0);
+}
+
 static void CE_BuildInfo_Draw(void);
 
 static void CE_BuildInfo_Page(void)
@@ -6734,30 +6847,24 @@ static void CE_BuildInfo_Draw(void)
 	char date[12];
 
 	LCD_Clear();
+	g_menu[0].ok = CE_BuildInfo_Back;
 	if (s_biPage)
 	{
-		CE_BuildInfo_Boot();
+		const char *ver = CE_BootVer();
+
 		CE_Row(0, "Build Information", "2 of 2", "");   /* the font has no "/" */
-		{
-			const char *ver = "?";               /* not a known one */
-			uint8_t i;
-
-			for (i = 0; i < sizeof k_biBoot / sizeof k_biBoot[0]; i++)
-				if (k_biBoot[i].crc == s_biBootCrc)
-					ver = k_biBoot[i].ver;
-			CE_Row(1, "Boot loader version", ver, "");
-		}
-		{
-			uint32_t v = s_biBootCrc;
-			int8_t i;
-
-			for (i = 7; i >= 0; i--, v >>= 4)
-				line[i] = "0123456789ABCDEF"[v & 15];
-			line[8] = 0;
-		}
+		CE_Row(1, "Boot loader version", ver ? ver : "?", "");
+		CE_Hex8(line, s_biBootCrc);
 		CE_Row(2, "Boot loader CRC", line, "");
 		*CE_Dec(CE_Str(CE_Dec(line, (int32_t)Heap_NeverUsed(), 0), " of "), (int32_t)(__heap_end - __heap_start), 0) = 0;
 		CE_Row(3, "Free heap", line, "");
+		if (!ver)
+		{
+			g_menu[0].ok = CE_BootSave;
+			LCD_DrawText(0, 5, "You have an unknown boot", 0);
+			LCD_DrawText(0, 6, "loader. Press OK to share", 0);
+			LCD_DrawText(0, 7, "it with the community.", 0);
+		}
 		return;
 	}
 	CE_Row(0, "Build Information", "1 of 2", "");   /* Down / Up: page 2; the font has no "/" */
@@ -6955,7 +7062,6 @@ static int CE_Update_FileMarker(int isHex, char *ver, uint8_t *dsp)
  * as without the check. What is in the files is not looked at (the user's decision), only that they
  * are not empty: the update takes an empty file, and both boot loaders then erase and install nothing. */
 
-#define UPD_URL        "tiny.cc/me3000sp"    /* -> docs/unbricking.md */
 
 enum { UPD_OK, UPD_NO_HEX, UPD_ONE_OF_TWO, UPD_EMPTY_BIN, UPD_EMPTY_HEX, UPD_NO_FILES };
 enum { FILE_NONE, FILE_EMPTY, FILE_THERE };
@@ -7162,7 +7268,7 @@ static void CE_UpdWarn_Page2(void)
 	LCD_DrawText(0, 1, s_updWarn == UPD_NO_HEX ? "Copy ARM.hex to the folder" : "Copy both files to folder", 0);
 	LCD_DrawText(0, 2, "ES3000firmware first.", 0);
 	LCD_DrawText(0, 3, "Files and help:", 0);
-	LCD_DrawText(0, 4, UPD_URL, 0);
+	LCD_DrawText(0, 4, CE_URL, 0);
 	CE_UpdWarn_Choice();
 	LCD_DrawText(0, 8, "OK: select    Back: cancel", 0);
 }

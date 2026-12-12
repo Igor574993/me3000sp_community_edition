@@ -59,7 +59,10 @@ the SD card, and the free memory (as on page 1). Two boot loaders are known:
 |---|---|---|
 | **1.0** | 5B677999 | older, Wi-Fi module inside. Installs `ARM.hex` |
 | **2.0** | 632F017E | newer, port for a Wi-Fi stick. Installs `ARM.bin`, and is safer in most cases when an update goes wrong |
-| **?** | anything else | not known yet: please report the CRC and what the inverter looks like |
+| **?** | anything else | not known yet: please [share it](unbricking.md#share-an-unknown-boot-loader) |
+
+With an unknown boot loader this page says "You have an unknown boot loader. Press OK to share it with the
+community": **OK** saves it to the SD card, as `BOOT-<CRC>.BIN`. With a known one nothing is offered.
 
 The numbers are this project's: both boot loaders call themselves "V100"
 ([how they work](bootloader.md)).

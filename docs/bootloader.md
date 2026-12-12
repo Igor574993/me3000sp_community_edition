@@ -18,8 +18,8 @@ if the screen is dead after an update, see [unbricking.md](unbricking.md).**
 "v1" and "v2" are this project's names. The version text does not tell them apart, the CRC-32 does.
 *Community Extras → Build Information*, page 2 (Down), shows the version worked out from it, **1.0**
 or **2.0**, and the CRC itself (from the release after 1.7). One inverter of each revision has been read
-(December 2026), so others may exist: the version is then **?**. **If yours shows that, please
-report the CRC.**
+(December 2026), so others may exist: the version is then **?**. **If yours shows that,
+please [share it](unbricking.md#share-an-unknown-boot-loader)**: OK on that page saves it to the SD card.
 
 The boot loader is Sofar's code and is not part of this repository or of any package. What follows
 is its behaviour, read from copies of the flash made by a temporary test build that only read it.

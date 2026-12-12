@@ -79,7 +79,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "emulator"))
 from emu.machine import CCLK, Machine                            # noqa: E402
-from emu.sdcard import make_update_card                           # noqa: E402
+from emu.sdcard import FatVolume, make_update_card                           # noqa: E402
 
 V360 = os.path.join(ROOT, "reference", "firmware_V360", "ES3000firmware", "ARM.bin")
 WALL = 900
@@ -769,6 +769,74 @@ def display(image):
           and r3.get(6) == "Free heap 0 of %d" % size and r.get(0) == "Build Information 1 of 2" and r.get(2, "").startswith("Version CE ")
           and r.get(5) == "DSP versions V3.64 V3.64" and r.get(4) == "Based on Sofar V3.64"
           and r.get(7) == "Board old, Wi-Fi inside" and r.get(8, "").startswith("Screen setup v"), (r, r2.get(6), r3.get(6)))
+
+    # page 2: an unknown boot loader can be saved to the SD card, a known one is not offered
+    def page2(crc, fault="ok", card=True, after="ok", secs=8):
+        """Build Information page 2, then the keys; returns (machine, rows of page 2, rows after the keys)"""
+        m = machine(image, ee, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=card)
+        fake_boot(m, crc)
+        run(m, 15)
+        rows, draw, prev = {}, m.syms.addr("LCD_DrawText") & ~1, None
+        if not m.backlight:
+            _key(m, "back")
+        _key(m, "back")
+        _go_line(m, "CE_MainMenu_OkExtras", 8)
+        _key(m, "ok")
+        _go_line(m, "CE_BuildInfo", 12)
+        _key(m, "ok")
+        prev = m.cpu.hooks.get(draw)
+
+        def hook(c):
+            rows[c.r[1] & 0xFF] = bytes(m.mem.read8(c.r[2] + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace").rstrip()
+            return prev(c) if prev else False
+        m.cpu.hooks[draw] = hook
+        m.cpu.cache.pop(draw, None)
+        _key(m, "down")
+        first = dict(rows)
+        rows.clear()
+        m.sd.fault = fault
+        for k in after.split(","):
+            rows.clear()
+            _key(m, k)
+            run(m, secs)
+        return m, first, rows
+
+    def saved(m):
+        m.sd.eject()
+        v = FatVolume(m.sd.path)
+        got = {n: v.read_file(e) for n, e in v.walk() if "BOOT-" in n}
+        v.close()
+        return got
+    ASK = {5: "You have an unknown boot", 6: "loader. Press OK to share", 7: "it with the community."}
+    for crc, what in ((0x5B677999, "1.0"), (0x632F017E, "2.0")):
+        m, first, rows = page2(crc)
+        check("Build Information page 2, boot loader %s: nothing is offered, OK leaves, no file" % what,
+              first.get(1, "").endswith(what) and not set(ASK) & set(first) and rows.get(0) != "Thank you! Saved as" and saved(m) == {}, (first, rows))
+    m, first, rows = page2(None)
+    flash = bytes(m.mem.flash[:0x18000])
+    name = "BOOT-%08X.BIN" % zlib.crc32(flash)
+    rows, up = dict(rows), m.mem.read16(m.syms.addr("g_menuTimeout"))
+    _key(m, "back")
+    files = saved(m)
+    check("... an unknown one: it asks to share it; OK saves the 96 KB under their CRC-32 and says what to do; Back",
+          {k: first.get(k) for k in ASK} == ASK and first.get(1, "").endswith("?") and rows.get(0) == "Thank you! Saved as" and rows.get(1) == name
+          and rows.get(6) == "tiny.cc/me3000sp" and list(files.values()) == [flash] and list(files)[0].endswith(name) and m.reboots == 0
+          and (up, m.mem.read16(m.syms.addr("g_menuTimeout"))) == (30000, 6000), (first, rows, {k: len(v) for k, v in files.items()}, up))
+    m, first, rows = page2(None, after="back")
+    check("... Back instead of OK: no file", saved(m) == {}, rows)
+    m, first, rows = page2(None, card=False)
+    bad = rows.get(1)
+    m.sd.insert()
+    rows.clear()
+    _key(m, "ok")
+    run(m, 8)
+    check("... no card: it says so; card in, OK: saved", bad == "The file was not saved." and rows.get(0) == "Thank you! Saved as"
+          and list(saved(m).values()) == [flash], (bad, rows))
+    for fault in ("write_error", "write_busy", "read_error", "dead", "flaky"):
+        m, first, rows = page2(None, fault=fault, secs=40)
+        ok = rows.get(0) == "Thank you! Saved as"
+        check("... card fault %s: never a false \"Saved\", no restart" % fault, m.reboots == 0
+              and (ok or rows.get(1) == "The file was not saved.") and (not ok or list(saved(m).values()) == [flash]), (rows, m.reboots))
 
 
 def _build_info(m):
