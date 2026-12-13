@@ -2766,8 +2766,9 @@ def eps(image):
     run(m, 30)
     check("... EPS still runs 40 s later (the DSPs take 50 s)", md.run_state(m.battery) == 5, md.run_state(m.battery))
     run(m, 30)
-    check("... then the DSPs are in Standby, the limit is 0 A, EPS reported disabled, the battery's SOC is sent again",
-          md.run_state(m.battery) == 0 and md.arm_dis_a == 0 and md.eps_byte == 0xAA and abs(md.arm_soc - soc()) <= 1 and abs(reg() - soc()) <= 1,
+    check("... then the DSPs stop: Fault with GridUVP (no grid, EPS disabled; as on the inverter 2026-12-05), the limit is 0 A, "
+          "EPS reported disabled, the battery's SOC is sent again",
+          md.run_state(m.battery) == 6 and md.faults()[0] & 2 and md.arm_dis_a == 0 and md.eps_byte == 0xAA and abs(md.arm_soc - soc()) <= 1 and abs(reg() - soc()) <= 1,
           (md.run_state(m.battery), md.arm_dis_a, md.eps_byte, md.arm_soc, reg()))
     m.cell[0] = 3300                              # the cell recovers without the load
     run(m, 120)
@@ -2775,12 +2776,12 @@ def eps(image):
     up = (blk[0] << 16 | blk[1]) if blk else -1
     check("... and stay there while the block holds (the cell is back at 3.300 V); Sofar's daily restart, due at the first "
           "Standby of the day, does not come",
-          md.run_state(m.battery) == 0 and md.arm_dis_a == 0 and md.dis_refused and up > 200, (md.run_state(m.battery), md.arm_dis_a))
+          md.run_state(m.battery) == 6 and md.arm_dis_a == 0 and md.dis_refused and up > 200, (md.run_state(m.battery), md.arm_dis_a))
     check("... home screen: \"Low cell: no EPS\"", resume_text(m) == "Low cell: no EPS", resume_text(m))
     m.mem.write8(m.syms.addr("s_protDisBlock"), 0)    # the block ends (in fact 30 minutes after the last low reading)
     run(m, 60)
     check("the block is over, still no grid: the discharge limit is back, but EPS stays disabled and does not start again",
-          md.arm_dis_a > 10 and md.eps_byte == 0xAA and md.run_state(m.battery) == 0 and resume_text(m) == "Low cell: no EPS",
+          md.arm_dis_a > 10 and md.eps_byte == 0xAA and md.run_state(m.battery) == 6 and resume_text(m) == "Low cell: no EPS",
           (md.arm_dis_a, md.eps_byte, md.run_state(m.battery), resume_text(m)))
     md.outage = False
     run(m, 6)

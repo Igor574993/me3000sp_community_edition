@@ -51,10 +51,11 @@
 /* 1 while the inverter runs in EPS (backup) operation: state 5 of the DSPs. In that state
  * the house is supplied from the battery, and this firmware never forces the discharge
  * current to 0 A: on an inverter, EPS against a limit of 0 A ended in a permanent fault.
- * So in EPS operation: no pause, no 0 A before a reboot or update, no low-cell block, no
- * 0 A for a silent battery (it gets the configured maxima, as in the vendor's firmware).
- * Left as protection there: the battery's own current limit and its BMS. The off-grid discharge
- * depth is only stored in the DSPs; for a Pylontech battery this firmware does not use it.
+ * So in EPS operation: no pause, no 0 A before a reboot or update, no 0 A for the low-cell block
+ * (a low cell stops EPS through SOC 0 to the DSPs, CE_SocForDsp), no 0 A for a silent battery (it
+ * gets the configured maxima, as in the vendor's firmware, in the same frame as the fault the DSPs
+ * take as ID52: their EPS state checks faults first and stops, firmware/docs/dsp.md). The DSPs also
+ * stop EPS by the SOC and the off-grid discharge depth, and below the min discharge voltage.
  * (Defined below, after g_invStatus.) */
 
 

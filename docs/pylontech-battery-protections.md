@@ -37,7 +37,7 @@ It reads the cell voltages and acts on them:
 | **Soft charge** | the charge current is lowered in steps (20, 10, 5 A, then about 0.3 A), so the cells reach the top slowly and the battery can balance them. Then the battery rests until its SOC has dropped 5 points | the highest cell reaches 3.520 V |
 | **Max cell voltage** | charging stops | the highest cell reaches 3.550 V |
 | **Min cell voltage** | discharging stops, also in backup (EPS) operation | the lowest cell reaches 3.155 V |
-| **Silent battery** | no charging and no discharging until it answers again (not yet in backup operation) | the battery stops sending data |
+| **Silent battery** | no charging and no discharging until it answers again; in backup (EPS) operation the inverter's power part stops the backup output after about a minute | the battery stops sending data |
 
 Soft charge is the gentle part: in normal use it keeps the highest cell from ever getting near the
 limit. The two cell limits are the hard stops behind it. A stop holds for at least 30 minutes and

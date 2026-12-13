@@ -50,7 +50,7 @@ class PowerModel:
         self.pv_w = 0
         self.passive_w = None        # passive-mode battery power request (W, + charge)
         self.bms_fault = False       # ARM reports BMS communication lost
-        self.bms_fault_state = 6     # what the stub reports then (6 = Fault; assumption)
+        self.bms_fault_state = 6     # what the stub reports then: 6 = Fault (DSPS fault ID52, DSPM 3EBE4B, in every state)
         self.arm_chg_a = None        # current limits the ARM passes on (from the BMS)
         self.arm_dis_a = None
         self.arm_soc = None          # SOC the ARM got from the BMS; the DSP has no SOC of its own
@@ -124,6 +124,12 @@ class PowerModel:
         """Fault words as reported to the ARM: injected ones plus the grid protection bits."""
         f = list(self.fault)
         f[0] |= self.grid_trip
+        if self.outage and self.eps_byte != 0x55:
+            f[0] |= 2                  # no grid, EPS switched off: "EPS wanted" cleared, grid protection on: Fault
+                                       # with GridUVP (seen on inverters; DSPM 3EBE95, 3EB04C). A refusal in EPS
+                                       # keeps "EPS wanted": Standby, no fault (seen 2026-12-05)
+        if self.bms_fault:
+            f[3] |= 1 << 3             # ID52: DSPS takes the controller's armFaults bit 6 (3ED21C), no gate
         return f
 
     def grid_down(self):
@@ -145,10 +151,12 @@ class PowerModel:
         if self.outage:
             # no grid. EPS (state 5) runs from the battery when the controller's EPS byte is 0x55 and
             # discharging is not refused (DSPM 3EBE95, 3E8E4C, 3EBABF); the load decides the power.
-            # A refusal, or EPS switched off, ends it in Standby. Not modelled: the changeover time,
-            # and the fault a real inverter ended in when EPS started against a 0 A limit.
+            # A refusal, or EPS switched off, ends it. The controller's "battery does not answer" (ID52)
+            # puts DSPM in Fault before anything else (3EBABF -> 3EBE4B -> 3EBDF9): the output stops.
+            # Not modelled: the changeover time, the country's wait after a fault, and the fault a real
+            # inverter ended in when EPS started against a 0 A limit.
             pv = 0
-            if self.eps_byte != 0x55 or self.dis_refused or not battery.present():
+            if self.eps_byte != 0x55 or self.dis_refused or self.bms_fault or not battery.present():
                 self.eps_run = False
             else:
                 self.eps_run = True

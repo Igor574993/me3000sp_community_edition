@@ -36,6 +36,11 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
 - *Stack Details* page 3: a module's internal fault (0x359 bit 1.3, "SYS") and a module that does not answer the master
   (bit 3.3, "COM") were shown as "none"; the code tested bit 7.
 - Home screen: "Low cell: EPS stops" / "Low cell: no EPS" no longer lose their middle character at a refresh.
+- Docs and emulator: a battery that stops talking during backup (EPS) operation. The DSPs' EPS state checks for faults
+  first, so the controller's "battery does not answer" (their ID52) stops the backup output about a minute after the
+  battery's last frame (read in the DSP firmware). The pages said this was not covered; the emulator's DSP model kept
+  EPS running and is corrected (ID52 in the fault words, Fault in EPS; Fault with GridUVP while EPS is disabled without
+  grid, as seen on an inverter).
 
 ## CE 1.8 (2026-12-12)
 

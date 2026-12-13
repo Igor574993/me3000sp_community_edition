@@ -271,18 +271,20 @@ that *Max cell voltage* closes at 3.550 V
   it raises the **BMS communication fault** and reports it to the DSPs.
 - With that fault set, the current limits sent to the DSPs are the *Max Charge (A)* /
   *Max Discharge (A)* settings, no longer the battery's values. The DSPs take the reported fault
-  as their own fault (ID52) and go to the state Fault, so in normal operation the battery is not
-  run (read from the DSP firmware V3.60, not tested; what their EPS state does with it was not
-  read). In the emulator: a
-  battery that reported 10 A and then went silent was offered 65 A after 60 seconds.
+  as their own fault (ID52) and go to the state Fault, so the battery is not run (read from the
+  DSP firmware V3.60, not tested on an inverter). Their EPS state checks for faults before
+  anything else, so **backup operation stops too**, about 62 to 67 seconds after the battery's
+  last frame: the output is switched off. Until then the battery's last limits apply, and the
+  DSPs work with its last voltage and SOC.
 - **Community Edition 1.1:** with the fault set, 0 A is sent for charging and discharging
   until the battery answers again (battery types with a BMS). Together with the 0 A the DSPs
   are told that EPS is disabled, because EPS against a limit of 0 A ended in a permanent fault
   on an inverter; so without the grid the inverter waits and does not start backup operation
   on a battery it cannot hear.
   **Exception: backup (EPS) operation that is already running.** There the 0 A is not sent
-  and the limits are handled as in Sofar's firmware (the configured maxima), so that the
-  house is not cut off.
+  and the limits are handled as in Sofar's firmware (the configured maxima). They are sent in the
+  same frame as the fault, which stops the DSPs, so they drive no current. Whether backup starts
+  again by itself when the battery answers was not tested on an inverter.
 
 ## Work modes
 
@@ -428,8 +430,9 @@ protections are on and where to set them.
   a last resort.
 - **From CE 1.5: a low cell stops running EPS.** The discharge limit is still left
   alone in EPS (0 A there ended in a permanent fault). Instead the DSPs are sent an SOC of 0 while
-  the block is on, and their own depth rule (next lines) stops EPS: Standby after about 50
-  seconds, no fault; Sofar's event list shows "BatLowVoltage". Home screen "Low cell: EPS stops".
+  the block is on, and their own depth rule (next lines) stops EPS after about 50 seconds;
+  Sofar's event list shows "BatLowVoltage", then "GridUVP" / "GridUFP", because EPS is now reported
+  as disabled and the inverter has no grid. Home screen "Low cell: EPS stops".
   From then on EPS is reported as disabled **until the grid has been back for 10 seconds**
   (150 V or more), also when the block has ended before: a cell recovers quickly without load
   and EPS would otherwise start and stop again and again. Home screen "Low cell: no EPS". The

@@ -157,7 +157,7 @@ are for the BMS types.
 | | Set after 5 s (250 passes; bit 7: 50 s, 2500 passes) of | Cleared after 0.4 s (20 passes) of |
 |---|---|---|
 | Bit 6, charging refused | V at or above the over-voltage protection, **or SOC = 100**, or the charge limit is 0 A while charging is asked | V more than 1.5 V under the over-voltage protection **and SOC below 96** and charge limit above 0 A |
-| Bit 7, discharging refused | V at or below the min discharge voltage, or SOC + off-grid depth below 101, or the discharge limit is 0 A while discharging is asked, or fault ID52 | V more than 1.5 V above the min discharge voltage and SOC + off-grid depth above 102 and discharge limit above 0 A |
+| Bit 7, discharging refused | V at or below the min discharge voltage, or SOC + off-grid depth below 101, or the discharge limit is 0 A while discharging is asked; not while fault ID52 is set (3E911E: the count is reset) | V more than 1.5 V above the min discharge voltage and SOC + off-grid depth above 102 and discharge limit above 0 A |
 
 Measured on an inverter: bit 6 came within 10 seconds after a charge limit of 0 A (the log had a
 line every 5 seconds, and the limit reaches the DSPs in every third frame).
@@ -225,11 +225,16 @@ The controller's Passive-mode replies carry bits 4..7 as their status bits
 
 ### The EPS state (DSPM, state 5)
 
-Read from the disassembly; the stop by the refusal was then seen on an inverter (51 s, Standby, no fault).
+Read from the disassembly; the stop by the refusal was then seen on an inverter (51 s; then GridUVP / GridUFP, because the Community Edition reports EPS disabled after the stop).
 
 - "EPS wanted" is a flag of DSPM: set when the grid voltage is under 150.0 V for 50 passes and the
   EPS byte from the controller is 0x55; cleared when the grid voltage is back for 250 passes, and
   at once when the EPS byte is 0xAA.
+- The EPS state handler (3EBABF; dispatch at 3EBFB7) first looks for faults: states 8, 7, then any bit in
+  the fault words (DSPM's own and DSPS's, 3EBE4B) -> state Fault, all PWM outputs off (3ED1AE). So the
+  controller's "battery does not answer" (ID52, taken by DSPS from the controller's fault byte in every
+  frame, 3ED21C) stops a running EPS. From Fault, when no fault is left, DSPM goes to Standby and waits the
+  country's reconnect time.
 - The state Check discharge enters EPS. The EPS state leaves to Standby, without a fault, when
   "EPS wanted" is clear or when alert bit 7 ("discharging refused") is set.
 - Alert bit 7 is set after 2501 passes of 20 ms (50 s) unless the battery voltage is over the min
