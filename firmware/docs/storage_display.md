@@ -114,5 +114,5 @@ Matched: `src\app\lcd.c` (one source file, although its functions are spread ove
 - The LCD panel variant (`g_lcdPanelType`, read from P0.6 in `Gpio_Init`) selects the column
   offset (`g_lcdColOffset` 0 or 24) and the contrast settings in `LCD_InitController`:
   0 = v1 (P0.6 high, offset 0; both known revisions of the inverter), 1 = v2 (P0.6 low, offset 24;
-  `LCDPANEL_OLD_V1` / `LCDPANEL_NEW_V2`). The Community Edition shows it under Build Information. The
+  `LCDPANEL_OLD_V1` / `LCDPANEL_NEW_V2`). The Community Edition shows it under System Information. The
   original reads the pin too early; see [two bugs in depth](../../docs/two-bugs-in-depth.md#the-dark-shifted-picture).

@@ -12,7 +12,7 @@ page lists what people ask for that is not possible, why, and what to use instea
 | [Changes to the power stage](#changes-to-the-power-stage): faster switch-over to backup, more power, Victron-style PowerAssist, frequency shifting for off-grid PV | No | The power stage runs on two DSPs with Sofar's firmware, which the Community Edition does not change | - |
 | [Other rules of the DSPs](#rules-of-the-dsps): no charging at 100 % until below 96 %, the backup (EPS) discharge depth | No | These rules are inside the DSPs | The Community Edition changes what it gives them: current limits and SOC |
 | [A check of the battery cables](#a-check-of-the-battery-cables) by comparing two voltages | No | With a Pylontech battery the inverter knows only the battery's own voltage | Check lugs, fuse and breaker by hand |
-| [Telling why an update failed](#telling-why-an-update-failed) | No | The update is done by Sofar's boot loader, which shows nothing | Check the version in Build Information after every update |
+| [Telling why an update failed](#telling-why-an-update-failed) | No | The update is done by Sofar's boot loader, which shows nothing | Check the version in System Information after every update |
 | [Balancing, calibrating the battery, all cell voltages](#balancing-calibrating-reading-every-cell) | No | The battery's own management system does this; over CAN only the lowest and highest cell are sent | Soft charge gives the battery time to balance; Pylontech's console port shows every cell |
 | [Other batteries and voltages](#other-batteries-and-voltages) | No | The battery protocols are Sofar's, the hardware is built for 48 V | The battery types the inverter already knows |
 
@@ -117,7 +117,7 @@ outcomes are possible when something is wrong:
   erased on both, and it tries again at every start.
 
 **Instead:** after a blank screen follow [The inverter looks dead after an
-update](unbricking.md); after every update look at *Community Extras → Build Information* and compare the
+update](unbricking.md); after every update look at *Community Extras → System Information* and compare the
 version and build date ([how](flashing.md#from-one-community-edition-to-the-next), and
 [if the old version is still there](flashing.md#if-the-old-version-is-still-there)).
 

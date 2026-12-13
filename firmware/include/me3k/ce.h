@@ -151,4 +151,22 @@ void CE_Wifi_PollSeen(void);
  * on UART0, no serial update; Task06, Uart0_AtPoll) */
 int CE_Wifi_Cut(void);
 
+/* Why did it restart (gcc/port/ce_menu.c, CE_Rr_Step). Before a restart that it makes on purpose the firmware
+ * leaves a note in the RTC's general purpose register GPREG0, which keeps its value through every reset and
+ * jump; GPREG1 holds the minutes running, GPREG2 their complement. One store at each place, nothing else:
+ * no wait, no call, the restart itself as before. main() only keeps RSID (g_ceRsid). */
+#define CE_GPREG0 (*(volatile uint32_t *)0x40024044UL)
+#define CE_GPREG1 (*(volatile uint32_t *)0x40024048UL)
+#define CE_GPREG2 (*(volatile uint32_t *)0x4002404CUL)
+enum
+{
+	CE_RR_UNKNOWN, CE_RR_POWER, CE_RR_DIP, CE_RR_REBOOT, CE_RR_UPDATE, CE_RR_DAILY, CE_RR_LINK, CE_RR_KEYS,
+	CE_RR_WATCHDOG, CE_RR_CRASH, CE_RR_PIN, CE_RR_SERIAL, CE_RR_COUNT
+};
+#define CE_RR_NOTE(code) (0xCE5E0000UL | (uint32_t)(~(code) & 0xFF) << 8 | (uint32_t)(code))
+#define CE_RESTART_NOTE(code) (CE_GPREG0 = CE_RR_NOTE(code))
+/* the fault handlers: only when no note is there (a jump's start that fails keeps its reason) */
+#define CE_RESTART_NOTE_IF_NONE(code) do { if ((CE_GPREG0 >> 16) != 0xCE5EUL) CE_RESTART_NOTE(code); } while (0)
+extern uint8_t g_ceRsid;   /* RSID as main() found it */
+
 #endif

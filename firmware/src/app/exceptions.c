@@ -2,17 +2,20 @@
  * faults loop forever; NMI_Handler is also the default for every unused interrupt. */
 #include <stdint.h>
 #include "me3k/system.h"
+#include "me3k/ce.h"
 
 
 /* 0x53C20 */
 void NMI_Handler(void)
 {
+	CE_RESTART_NOTE_IF_NONE(CE_RR_CRASH);   /* CE_MODIFIED: one store, see me3k/ce.h */
 	Sys_Reset(1);
 }
 
 /* 0x56B0C */
 void HardFault_Handler(void)
 {
+	CE_RESTART_NOTE_IF_NONE(CE_RR_CRASH);   /* CE_MODIFIED: one store, then the watchdog as before (me3k/ce.h) */
 	while (1);
 }
 

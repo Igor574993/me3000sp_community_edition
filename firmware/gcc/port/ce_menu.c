@@ -156,6 +156,7 @@ static void CE_Reboot_Do(void)
 	EnergyStats_StampAll();
 	CE_UpdMark_EndNow();
 	OSMutexPend(g_mtx0, 0, &err);
+	CE_RESTART_NOTE(CE_RR_REBOOT);           /* "Last restart" */
 	Key_HoldAction();
 	for (;;)
 		;
@@ -269,7 +270,10 @@ int CE_DailyRestart_Tick(void)
 		return 0;
 	case DR_GO:
 		if (!DailyRestart_Held() && DailyRestart_StateOk())
+		{
+			CE_RESTART_NOTE(CE_RR_DAILY);        /* "Last restart" */
 			JumpToImage(0);                      /* the task has saved everything */
+		}
 		s_drState = DR_REFUSED;                  /* an update started or no longer idle: no jump */
 		return 1;
 	case DR_REFUSED:
@@ -290,6 +294,7 @@ int CE_DailyRestart_Tick(void)
 			return 0;
 		}
 		DailyRestart_SaveFlags();                /* the task did not finish: the original's way */
+		CE_RESTART_NOTE(CE_RR_DAILY);
 		JumpToImage(0);
 	}
 	return 1;
@@ -364,8 +369,14 @@ static void CE_UpdMark_End(void)
 	Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
 }
 
+static uint8_t s_rrMark;                      /* the update mark at the start when it was not 0x55 (CE_Rr_Step) */
+static volatile uint8_t s_ceInitDone;        /* CE_Init has run (Task06, after Settings_LoadAll) */
+static uint16_t CE_Rr_Why(void);             /* why did it restart, further down */
+static uint16_t CE_Rr_Before(void);
+
 void CE_UpdMark_Open(void)
 {
+	s_rrMark = g_armUpdateFlag;
 	if (g_armUpdateFlag == 0xAA && CE_BootCrc() == CE_BOOT_V2_CRC)
 		s_updOpen = 1;
 	else
@@ -2597,6 +2608,12 @@ uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 	case CE_REG_RS485_GUARD:
 		*val = CE_Rs485_GuardCount();
 		break;
+	case CE_REG_RESTART_WHY:
+		*val = CE_Rr_Why();
+		break;
+	case CE_REG_RESTART_BEFORE_MIN:
+		*val = CE_Rr_Before();
+		break;
 	case CE_REG_VERSION:
 		*val = CE_VersionWord();
 		break;
@@ -3116,6 +3133,7 @@ void CE_Init(void)
 	CE_RunOnce_Load();
 	CE_Soft_Load();
 	CE_Can305_Load();
+	s_ceInitDone = 1;                        /* the update mark is read: CE_Rr_Step may decide */
 	for (k = 0; k < 2; k++)
 	{
 		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
@@ -3930,6 +3948,8 @@ static volatile uint8_t s_epsCutEv;          /* its chapter is further down */
 static void CE_EpsCut_Log(void);
 static int CE_BatMsg_Step(int wrote);
 static void CE_Act_Step(int wrote);
+static void CE_Rr_Step(void);
+static char *CE_Rr_LogText(char *p);
 static char s_ceLine[128];                   /* the line being put together, for the three writers below, which
                                               * run one after another in Task09; not on its stack */
 
@@ -3938,6 +3958,7 @@ void CE_Soft_Step(void)
 {
 	uint8_t ev;
 
+	CE_Rr_Step();
 	CE_Soft_Run();
 	ev = s_epsCutEv;
 	CE_EpsCut_Log();
@@ -6830,7 +6851,7 @@ static void CE_Act_Step(int wrote)
 	{
 		started = 1;
 		if (now < 300UL * OS_TICKS_PER_SEC)  /* else the card came later */
-			p = CE_Str(p, "CE log: inverter started");
+			p = CE_Rr_LogText(CE_Str(p, "CE log: inverter started"));
 	}
 	if (p != s_ceLine)
 		;
@@ -7279,6 +7300,128 @@ void CE_RunOnceMenu_Open(void)
 	CE_RoMenu();
 }
 
+/* ---- why did it restart ----
+ *
+ * CE_MODIFIED (added). Build Information page 3 (Restarts), register CE_REG_RESTART_WHY / _BEFORE_MIN and the start line of
+ * the SD card log say why the controller last started and how long it had run before. The chip's reset source
+ * (RSID, kept by main()) tells power-on, a power dip, the watchdog and the reset pin apart; everything that
+ * restarts on purpose ends in the watchdog (Reboot Device, after an update, Back + OK + Up) or in a jump to
+ * the boot loader without any reset (the daily restart, the link watchdog, a serial update). So each of these
+ * leaves a note in GPREG0 just before (CE_RESTART_NOTE, me3k/ce.h), and the fault handlers leave "crash" when
+ * there is none. GPREG1 counts the minutes running, GPREG2 = ~GPREG1.
+ * Decided at the first round of Task09 after CE_Init (the update mark is read by then), not in main(): a jump
+ * from the TIMER3 interrupt starts the new firmware in handler mode, and that start most likely ends in a
+ * watchdog reset a moment later; the note is cleared only after 5 s, so the second start still finds it.
+ * Display and records only: nothing here can delay or stop a restart. */
+uint8_t g_ceRsid;                            /* RSID as main() read it: 1 POR, 2 EXTR, 4 WDTR, 8 BODR */
+static uint8_t s_rrWhy = CE_RR_UNKNOWN;
+static uint16_t s_rrBefore = 0xFFFF;         /* minutes it ran before; 0xFFFF = not known (or more) */
+static uint8_t s_rrState;                    /* 0 not decided, 1 decided, 2 the note cleared */
+static uint32_t s_rrMinute;                  /* the minutes last written to GPREG1 */
+
+static uint16_t CE_Rr_Why(void)
+{
+	return s_rrWhy;
+}
+
+static uint16_t CE_Rr_Before(void)
+{
+	return s_rrBefore;
+}
+
+static const char *CE_Rr_Text(uint8_t why)
+{
+	static const char *const k_rr[CE_RR_COUNT] = { "unknown", "power on", "power dip", "Reboot Device", "update",
+		"daily restart", "DSP link lost", "Back+OK+Up", "watchdog", "crash", "reset pin", "serial update" };
+
+	return s_rrState ? k_rr[why < CE_RR_COUNT ? why : 0] : "--";
+}
+
+/* "45 min", "13h 20min", "3d 04h"; "--" when not known */
+static char *CE_Rr_Duration(char *p, uint32_t min, int known)
+{
+	if (!known || !s_rrState)
+		p = CE_Str(p, "--");
+	else if (min < 60)
+		p = CE_Str(CE_Dec(p, min, 0), " min");
+	else if (min < 24 * 60)
+	{
+		p = CE_Str(CE_Dec(p, min / 60, 0), "h ");
+		p = CE_Str(CE_Dec(p, min % 60, 0), "min");
+	}
+	else
+	{
+		p = CE_Str(CE_Dec(p, min / (24 * 60), 0), "d ");
+		if (min / 60 % 24 < 10)
+			*p++ = '0';
+		p = CE_Str(CE_Dec(p, min / 60 % 24, 0), "h");
+	}
+	*p = 0;
+	return p;
+}
+
+/* the start line of the SD card log: " (DSP link lost after 3d 04h)", no comma */
+static char *CE_Rr_LogText(char *p)
+{
+	if (!s_rrState)
+		return p;
+	p = CE_Str(CE_Str(p, " ("), CE_Rr_Text(s_rrWhy));
+	if (s_rrBefore != 0xFFFF)
+		p = CE_Rr_Duration(CE_Str(p, " after "), s_rrBefore, 1);
+	return CE_Str(p, ")");
+}
+
+/* Task09, every round (CE_Soft_Step) */
+static void CE_Rr_Step(void)
+{
+	uint32_t now = OSTime, note, m;
+	uint8_t r = g_ceRsid, code;
+
+	if (!s_rrState)
+	{
+		if (!s_ceInitDone)
+			return;
+		note = CE_GPREG0;
+		m = CE_GPREG1;
+		code = (uint8_t)note;
+		if (m == ~CE_GPREG2)
+			s_rrBefore = m > 0xFFFE ? 0xFFFF : (uint16_t)m;
+		if (r & 1)
+			s_rrWhy = CE_RR_POWER;               /* what GPREG holds is from before: only the minutes, if a cell kept them */
+		else if (r & 8)
+			s_rrWhy = CE_RR_DIP;
+		else if (s_rrMark == 0xAA)               /* also an update from an older firmware, which leaves no note */
+			s_rrWhy = CE_RR_UPDATE;
+		else if (s_rrMark == 0xA5)
+			s_rrWhy = CE_RR_SERIAL;
+		else if (note >> 16 == 0xCE5EUL && (uint8_t)(note >> 8) == (uint8_t)~code && code && code < CE_RR_COUNT)
+			s_rrWhy = code;
+		else if (r & 4)
+			s_rrWhy = CE_RR_WATCHDOG;
+		else if (r & 2)
+			s_rrWhy = CE_RR_PIN;
+		else
+			s_rrWhy = CE_RR_UNKNOWN;
+		s_rrMinute = 0;
+		CE_GPREG1 = 0;
+		CE_GPREG2 = ~0UL;
+		s_rrState = 1;
+		return;
+	}
+	if (s_rrState == 1 && now >= 5UL * OS_TICKS_PER_SEC)
+	{
+		CE_GPREG0 = 0;
+		s_rrState = 2;
+	}
+	m = now / (60UL * OS_TICKS_PER_SEC);
+	if (m != s_rrMinute)
+	{
+		s_rrMinute = m;
+		CE_GPREG2 = ~m;                          /* a restart between the two: they disagree, "--" */
+		CE_GPREG1 = m;
+	}
+}
+
 /* ---- Build Information ---- */
 
 
@@ -7456,9 +7599,15 @@ static void CE_BootSave(void)
 
 static void CE_BuildInfo_Draw(void);
 
-static void CE_BuildInfo_Page(void)
+static void CE_BuildInfo_Down(void)
 {
-	s_biPage = !s_biPage;
+	s_biPage = (uint8_t)((s_biPage + 1) % 3);
+	CE_BuildInfo_Draw();
+}
+
+static void CE_BuildInfo_Up(void)
+{
+	s_biPage = (uint8_t)((s_biPage + 2) % 3);
 	CE_BuildInfo_Draw();
 }
 
@@ -7467,7 +7616,8 @@ static void CE_BuildInfo(void)
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = g_menu[0].ok = CE_BuildInfo_Back;
-	g_menu[0].down = g_menu[0].up = CE_BuildInfo_Page;   /* page 2: the boot loader */
+	g_menu[0].down = CE_BuildInfo_Down;        /* page 2: the boot loader, page 3: restarts */
+	g_menu[0].up = CE_BuildInfo_Up;
 	s_biPage = 0;
 	CE_BuildInfo_Draw();
 }
@@ -7479,11 +7629,25 @@ static void CE_BuildInfo_Draw(void)
 
 	LCD_Clear();
 	g_menu[0].ok = CE_BuildInfo_Back;
+	if (s_biPage == 2)
+	{
+		/* CE_MODIFIED (added): why it restarted (CE_Rr_Step); the running time and the bus guard count are
+		 * also registers 0x1270..0x1272. Drawn when the page is opened. */
+		CE_Row(0, "Restarts", "3 of 3", "");
+		CE_Rr_Duration(line, OSTime / (60UL * OS_TICKS_PER_SEC), 1);
+		CE_Row(1, "Running for", line, "");
+		CE_Row(2, "Last restart", CE_Rr_Text(CE_Rr_Why()), "");
+		CE_Rr_Duration(line, CE_Rr_Before(), CE_Rr_Before() != 0xFFFF);
+		CE_Row(3, "Uptime before", line, "");
+		*CE_Dec(line, CE_Rs485_GuardCount(), 0) = 0;
+		CE_Row(5, "RS485 bus guard", line, "");
+		return;
+	}
 	if (s_biPage)
 	{
 		const char *ver = CE_BootVer();
 
-		CE_Row(0, "Build Information", "2 of 2", "");
+		CE_Row(0, "Boot Loader", "2 of 3", "");
 		CE_Row(1, "Boot loader version", ver ? ver : "?", "");
 		CE_Hex8(line, s_biBootCrc);
 		CE_Row(2, "Boot loader CRC", line, "");
@@ -7498,7 +7662,7 @@ static void CE_BuildInfo_Draw(void)
 		}
 		return;
 	}
-	CE_Row(0, "Build Information", "1 of 2", "");   /* Down / Up: page 2 */
+	CE_Row(0, "Build Information", "1 of 3", "");   /* Down / Up: pages 2 and 3 */
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
 	/* label on the left, value right-aligned (CE_Row, 26 columns) */
 	*CE_Str(CE_Str(line, "CE "), ME3K_CE_VERSION) = 0;
@@ -9101,7 +9265,7 @@ static void CE_Extras(void)
 		{ "CAN Monitor", CE_Can_Show },
 #endif
 		{ "Wi-Fi Module", CE_WifiMenu_Open },
-		{ "Build Information", CE_BuildInfo },
+		{ "System Information", CE_BuildInfo },   /* up to CE 1.8 "Build Information" */
 		{ "Reboot Device", CE_Reboot_Ask },
 	};
 

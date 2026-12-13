@@ -126,6 +126,7 @@ void LinkWatchdog_Check(void)
 	if (g_stateFlags.linkIdle > 240) {
 		g_stateFlags.linkIdle = 0;
 		g_sysFlags.b2.inWizard = 0;
+		CE_RESTART_NOTE(CE_RR_LINK);   /* CE_MODIFIED: "Last restart" (me3k/ce.h) */
 		JumpToImage(0);
 	}
 }

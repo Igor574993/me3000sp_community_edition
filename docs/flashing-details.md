@@ -92,7 +92,7 @@ Everything else depends on it. V2.90 shows the software version on System Inform
 V3.60 and V3.64 show it, with the DSP1 and DSP2 versions, only behind the "Service Code" line: System
 Information page 2, OK, password 0715. The *Safety Cert. Version* on its page 1 follows from the
 country setting and has nothing to do with the firmware. A Community Edition from 1.1 on also
-has Community Extras, Build Information.
+has Community Extras, System Information.
 
 **2. Get the firmware of that version first.** Download the vendor package of exactly the
 version the inverter runs now and put it on a second SD card, before you flash anything newer.
@@ -113,7 +113,7 @@ project contains it.
 **4. On V2.x: do not install Sofar's official 3.x firmware.** On the older board its V3.60 and V3.64
 packages cannot be installed at all ([Use ARM.hex](#use-armhex)), and the vendor's 3.x can start with an
 almost black picture ([below](#the-dark-shifted-picture)). V2.90 cannot. Go straight to the Community
-Edition. *Community Extras → Build Information* shows the revision (*Board*, from CE 1.7) and the screen
+Edition. *Community Extras → System Information* shows the revision (*Board*, from CE 1.7) and the screen
 setup it found (*Screen setup*, "v1" or "v2"; up to CE 1.6 "HW sub-revision v1 (old)" or "v2 (new)").
 The two are not the same thing: two inverters of different revisions both use v1
 ([hardware.md](hardware.md#two-revisions-of-the-inverter)).

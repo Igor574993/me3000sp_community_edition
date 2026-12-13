@@ -13,11 +13,11 @@ an unknown boot loader, go to [the end of this page](#share-an-unknown-boot-load
 |---|---|---|
 | Found on | the **older** board (Wi-Fi module inside) | the **newer** board (port for a Wi-Fi stick) |
 | CRC-32 of 0x00000..0x17FFF | `5B677999` | `632F017E` |
-| Shown in Build Information | 1.0 | 2.0 |
+| Shown in System Information | 1.0 | 2.0 |
 | Its own version text | "V100" | "V100" as well |
 
 "v1" and "v2" are this project's names. The version text does not tell them apart, the CRC-32 does.
-*Community Extras → Build Information*, page 2 (Down), shows the version worked out from it, **1.0**
+*Community Extras → System Information*, page 2 (Down), shows the version worked out from it, **1.0**
 or **2.0**, and the CRC itself (from CE 1.8). One inverter of each revision has been read
 (December 2026), so others may exist: the version is then **?**. **If yours shows that,
 please [share it](#share-an-unknown-boot-loader)**: OK on that page saves it to the SD card.
@@ -219,10 +219,10 @@ you, and everyone with the same inverter, the right warning before an update.
 It needs no tools and about 15 minutes; to take the card out, the inverter is off for part of that time. Nothing in the inverter is changed: the boot loader is only read.
 You need CE 1.8 or later and an SD card in the inverter.
 
-**1. Open *Community Extras → Build Information* and press Down.** With an unknown boot loader, page 2 looks
-like this. If it shows version 1.0 or 2.0, we already have yours and there is nothing to do.
+**1. Open *Community Extras → System Information* and press Down.** With an unknown
+boot loader, page 2 looks like this. If it shows version 1.0 or 2.0, we already have yours and there is nothing to do.
 
-![Build Information, page 2, with an unknown boot loader](img/upcoming/boot_unknown.png)
+![System Information, page 2, with an unknown boot loader](img/upcoming/boot_unknown.png)
 
 **2. Press OK** and wait a few seconds. The boot loader is now a file on the SD card:
 

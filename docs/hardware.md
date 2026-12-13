@@ -58,8 +58,8 @@ Sofar's V3.64 application is 355,112 bytes, its longest, V3.00, 383,224. The Com
 | GPIO P0.27 / P0.28 | I2C, bit-banged: clock chip and settings EEPROM | |
 | GPIO, 8-bit parallel bus | display, bit-banged | |
 | GPIO | 4 keys (Back, OK, Up, Down), 3 LEDs (P0.8, P0.22, P0.9 = fault) | [front_panel.md](../firmware/docs/front_panel.md) |
-| GPIO P0.6 | screen setup: high = v1, low = v2 | Build Information, *Screen setup* |
-| GPIO P0.19..21 | board straps: P0.19 / P0.20 the revision (key pins, logic interface), P0.21 the clock chip type | Build Information, *Board* (from CE 1.7) |
+| GPIO P0.6 | screen setup: high = v1, low = v2 | System Information, *Screen setup* |
+| GPIO P0.19..21 | board straps: P0.19 / P0.20 the revision (key pins, logic interface), P0.21 the clock chip type | System Information, *Board* (from CE 1.7) |
 | SWD | debug probe | with the serial ISP loader, the way back when no application starts ([recovery](flashing-details.md#recovery-without-the-application)) |
 
 ## The DSPs
@@ -89,7 +89,7 @@ V1.00* for both. What an owner sees from outside:
 | Screen | the old panel | the new panel |
 | Wi-Fi | a module **inside** the case; only a pull-out antenna is outside | a **port for a Wi-Fi stick** under a screwed waterproof cover; the connector is a 9-pin D-sub (it looks like an old VGA plug) |
 | Board straps P0.19 / P0.20 (`g_keyPinsAlt`) | 0: keys on P0.23..26 | 1: keys on P1.18..21, ADC *Logic interface* |
-| *Build Information* (from CE 1.7), *Board* | `old, Wi-Fi inside` | `new, Wi-Fi stick` |
+| *System Information* (from CE 1.7), *Board* | `old, Wi-Fi inside` | `new, Wi-Fi stick` |
 | Screen setup chosen by P0.6 | v1 | v1 |
 | Sofar's 3.x, dark shifted picture | seen | never seen |
 | Sofar's boot loader ([bootloader.md](bootloader.md)) | v1, CRC-32 `5B677999` | v2, CRC-32 `632F017E`: safer in most cases when an update goes wrong |

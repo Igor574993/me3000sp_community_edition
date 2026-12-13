@@ -201,6 +201,10 @@ enum {
  * - CE_REG_SOFT_TOP_MIN: minutes since the lowest level was first reached in this charge; 0 = not yet.
  * - CE_REG_SOFT_REST_REASON: CE_SOFTREST_, why the battery rests; 0 = it does not.
  * - CE_REG_SOFT_RESUME_SOC: during a rest, the SOC (%) at which charging is allowed again; else 0.
+ * - CE_REG_RESTART_WHY: why the controller last started, CE_RR_ (me3k/ce.h): 0 unknown, 1 power on, 2 power dip,
+ *   3 Reboot Device, 4 update, 5 daily restart, 6 DSP link lost, 7 Back + OK + Up, 8 watchdog, 9 crash,
+ *   10 reset pin, 11 serial update.
+ * - CE_REG_RESTART_BEFORE_MIN: minutes it ran before that start; 0xFFFF = not known, or more.
  * - CE_REG_TM_ON .. CE_REG_TM_APPLY: Timing Mode, read and write (the rest of the block is read
  *   only): windows ON (bit n = window n + 1), types (bit n set = window n + 1 discharges), window
  *   3 start, end (hh << 8 | mm) and power (W). Written values take effect with 1 written to
@@ -232,6 +236,8 @@ enum {
 	CE_REG_TM3_END = 0x1285,
 	CE_REG_TM3_POWER = 0x1286,
 	CE_REG_TM_APPLY = 0x1287,
+	CE_REG_RESTART_WHY = 0x1288,
+	CE_REG_RESTART_BEFORE_MIN = 0x1289,
 	CE_REG_LAST = 0x128F
 };
 

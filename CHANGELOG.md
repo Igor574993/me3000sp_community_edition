@@ -23,6 +23,13 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   Pause Battery Current, the RS485 bus guard, start of the controller; beginning, end, duration and reason. Only with the
   setting on (the EPS and battery protection lines are still written always). Read only: the states are compared once a second.
   10 beginnings an hour. Release test group `celog`.
+- **Why the controller last restarted** (`CE_Rr_Step`): *Community Extras → Build Information* renamed **System Information**,
+  page 2 titled "Boot Loader", new page 3 "Restarts" (running for, "Last restart", "Uptime before", RS485 bus guard count);
+  registers 0x1288 (reason) and 0x1289 (minutes before), and the start line of the SD card log. From RSID (kept by
+  `main()`) and a note in the RTC register GPREG0 that each deliberate restart stores just before it happens (Reboot Device,
+  end of an update, daily restart, link watchdog, keys, serial update; the fault handlers store "crash" when there is
+  none); GPREG1/2 count the minutes. One store per restart, no other change to any restart path. The emulator keeps the
+  RTC registers through a reset and sets RSID by the kind of restart. Release test group `rstwhy`.
 
 ### Fixed
 - *Stack Details* page 3: a module's internal fault (0x359 bit 1.3, "SYS") and a module that does not answer the master

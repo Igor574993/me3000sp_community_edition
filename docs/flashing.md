@@ -127,7 +127,7 @@ line for each DSP, then "Updating ARM...".
 **5.** A few seconds later the inverter restarts by itself. You are done when the boot screen
 shows **ME3000SP Community Edition**.
 
-**6.** Now check the two DSPs: *Community Extras → Build Information* must show **V3.64** for
+**6.** Now check the two DSPs: *Community Extras → System Information* must show **V3.64** for
 DSP1 and DSP2, and the line must say *DSP versions*, not *DSP DIFFERS!* (up to CE 1.6:
 without "DSP version differs!" at the bottom).
 
@@ -184,7 +184,7 @@ in Sofar's firmware. If it shows the version you downloaded, you are done. (CE 1
 not show it there.)
 
 If it shows another version or nothing, or you missed that minute: press **Back** for the main
-menu, open **Community Extras → Build Information** and compare
+menu, open **Community Extras → System Information** and compare
 
 - **Version** with the version you downloaded (up to CE 1.5 it reads "1.5", from CE 1.6 with "CE" in front: "CE 1.8");
 - **Built on** with the date of the release.
@@ -240,7 +240,7 @@ Keep in mind:
 | The screen stays dead after the update | [most likely not broken: what to do](#if-the-screen-is-dead-after-the-update) |
 | "Update DSP1 Fail!" or "Update DSP2 Fail!" | [run the same update again](#if-a-dsp-update-fails) |
 | "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
-| "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in Build Information | [run the same update again](#if-a-dsp-update-fails) |
+| "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in System Information | [run the same update again](#if-a-dsp-update-fails) |
 | "WARNING" at the start of the update (from CE 1.8) | nothing has been changed. Choose *Cancel* and [copy the missing or damaged file](unbricking.md#the-inverter-warned-me-before-an-update) |
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
@@ -267,7 +267,7 @@ run also writes the ARM part again, which does no harm.
 
 ![Update with a DSP failure](img/upcoming/update_dsp_fail.png)
 
-Afterwards check *Community Extras → Build Information*: DSP1 and DSP2 must both show V3.64. Do
+Afterwards check *Community Extras → System Information*: DSP1 and DSP2 must both show V3.64. Do
 not leave the inverter running with two different DSP versions.
 
 If the same DSP keeps failing after several tries, update them
@@ -275,7 +275,7 @@ If the same DSP keeps failing after several tries, update them
 
 ### If the old version is still there
 
-Check with *Community Extras → Build Information* (*Version* and *Built on*), see
+Check with *Community Extras → System Information* (*Version* and *Built on*), see
 [step 6](#from-one-community-edition-to-the-next) of the update. Then:
 
 - Is the folder called exactly `ES3000firmware`, directly on the card and not inside another

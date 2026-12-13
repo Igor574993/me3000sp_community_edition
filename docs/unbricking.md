@@ -14,7 +14,7 @@ tries again at every start until the update is finished. It only needs a good ca
 | What you see | Is it bricked? | What to do |
 |---|---|---|
 | A **WARNING** on the screen before the update | No, nothing has been changed | [Cancel, and copy the missing or damaged file](#the-inverter-warned-me-before-an-update) |
-| Build Information says "You have an unknown boot loader" | No, the inverter is fine | [Share it with us](bootloader.md#share-an-unknown-boot-loader) |
+| System Information says "You have an unknown boot loader" | No, the inverter is fine | [Share it with us](bootloader.md#share-an-unknown-boot-loader) |
 | The screen stays blank after the update | Probably not | [The rescue](#the-rescue), steps 1 to 5 |
 | Blank after installing **Sofar's 3.60 or 3.64** from Sofar's own download | Probably not. Typical for [older inverters](#which-inverter-do-you-have) | The card has [no `ARM.hex`](#why-sofars-own-download-can-do-this): [the rescue](#the-rescue), start with step 2 |
 | The power failed during the update | Probably not | Leave the card in and do [step 1](#the-rescue). It installs again by itself |
@@ -64,7 +64,7 @@ firmware is being installed. **Wait 10 minutes and do not switch off.**
 **Step 5. When it starts, check the DSPs.** The rescue installs only the main firmware. The two power
 processors (DSP1 and DSP2) may still have another version.
 
-- **Community Edition:** open *Community Extras → Build Information*. If DSP1 and DSP2 both show
+- **Community Edition:** open *Community Extras → System Information*. If DSP1 and DSP2 both show
   V3.64, you are done.
 - **If they do not, or with Sofar's firmware:** run the update once more from the menu (*Software Update*,
   password **0715**, first line if there is a menu). Repeat it until both DSPs report success

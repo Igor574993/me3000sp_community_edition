@@ -95,7 +95,7 @@ file of the day now also has a line when the Community Edition itself stops or c
 | Run Once | `CE Run Once: charge 2000W until 14:05`<br>`CE Run Once: ended after 60 min (SOC limit)` |
 | Pause Battery Current | `CE battery current paused`<br>`CE battery current normal again after 3 h` |
 | RS485 bus guard | `CE RS485 bus guard acted 3 times since the start` |
-| Start of the inverter's controller | `CE log: inverter started` |
+| Start of the inverter's controller | `CE log: inverter started (DSP link lost after 3d 04h)`: why, see below |
 
 - The file is `Event/Ev_yy-mm-dd.csv` in the folder of the year. Each line starts with the time; the usual readings follow the text.
 - "(at start)": it was already on when the controller started. "(since 14:05)": the line was written later than it began,
@@ -107,3 +107,33 @@ file of the day now also has a line when the Community Edition itself stops or c
 - It only records. **Faults are recorded also with the log off**: a low cell during EPS (backup) and the battery's own protection messages.
 
 Tested in the emulator only so far.
+
+## Why did the inverter restart?
+
+*Community Extras → Build Information* is now called **System Information** and has a third page, **Restarts** (press
+Down twice, or Up once). It says how long the controller has run, why it last started and how long it had run before,
+and how often the RS485 bus guard had to free the bus since the start. Page 2 is now called "Boot Loader".
+
+![System Information, page 3: Restarts](img/upcoming/build_info_restart.png)
+
+| Last restart | Meaning |
+|---|---|
+| power on | the inverter was switched on (or had no power at all) |
+| power dip | the supply of the controller dropped for a moment |
+| Reboot Device | *Community Extras → Reboot Device* |
+| update | the first start after a firmware update from the SD card |
+| serial update | the first start after an update over the serial port |
+| daily restart | Sofar's own restart once a day, in Wait at night |
+| DSP link lost | Sofar's restart after 60 seconds without contact to the power part (DSPs) |
+| Back+OK+Up | the restart with the keys: Back and OK held, then Up |
+| watchdog | the controller hung and its watchdog restarted it |
+| crash | a fault of the controller; the watchdog restarted it |
+| reset pin | the reset line of the controller |
+| unknown | none of these could be told |
+
+"Running for" and "Uptime before" are `45 min`, `13h 20min` or `3d 04h`; `--` when it is not known, for example after the power was
+off. The same two values are RS485 registers [0x1288 and 0x1289](rs485-modbus.md#why-it-restarted-0x1288-0x1289), and
+with *SD Card Event Log* on the start line in the log says it too.
+
+This only shows what happened: it does not change any restart. Sofar's daily restart and the restart after a lost DSP
+link work as before. Tested in the emulator only so far.

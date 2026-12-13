@@ -11,6 +11,7 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 #include "LPC17xx.h"
+#include "me3k/ce.h"
 
 
 int main(void)
@@ -18,7 +19,7 @@ int main(void)
 	uint8_t err;
 	uint8_t rsid;
 	rsid = LPC_SC->RSID;
-	rsid = rsid;
+	g_ceRsid = rsid;   /* CE_MODIFIED: kept for "Last restart" (original: rsid = rsid, the value unused) */
 	LPC_SC->RSID = LPC_SC->RSID & 0xF;
 	SoftDelay(50);
 	SystemInit();

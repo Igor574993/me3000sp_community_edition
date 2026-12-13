@@ -314,7 +314,7 @@ three and answers a longer read with exception 2.
 | 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
 | 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
 | 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400) | `CE_REG_VERSION` |
-| 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of Build Information) | `CE_REG_FREE_HEAP` |
+| 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of System Information) | `CE_REG_FREE_HEAP` |
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |
 | 0x1277 | seconds since the cell voltages last arrived; 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
@@ -333,7 +333,9 @@ three and answers a longer read with exception 2.
 | 0x1284, 0x1285 | Timing Mode: window 3 start and end, `hh << 8 \| mm` (as 0x1201). **Writable** | `CE_REG_TM3_START`, `CE_REG_TM3_END` |
 | 0x1286 | Timing Mode: window 3 power, W, 0..3000. **Writable** | `CE_REG_TM3_POWER` |
 | 0x1287 | Timing Mode: write 1 to take over what was written to 0x1282..0x1286; reads 0. **Writable** | `CE_REG_TM_APPLY` |
-| 0x1288..0x128F | not used yet: 0 | |
+| 0x1288 | why the controller last started (from CE 4.0), see [below](#why-it-restarted-0x1288-0x1289): 0 unknown, 1 power on, 2 power dip, 3 Reboot Device, 4 update, 5 daily restart, 6 DSP link lost, 7 keys Back + OK + Up, 8 watchdog, 9 crash, 10 reset pin, 11 serial update | `CE_REG_RESTART_WHY` |
+| 0x1289 | minutes the controller had run before that start; 0xFFFF = not known (or 45 days and more) | `CE_REG_RESTART_BEFORE_MIN` |
+| 0x128A..0x128F | not used yet: 0 | |
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
 read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
@@ -355,6 +357,20 @@ Sofar's check); nothing is then changed, and the written values are dropped. Out
 with exception 7 while the Work Mode menu is open on the display. Reading gives the saved values. A
 window that is OFF keeps its type bit; it has no effect until the window is ON again.
 The energy manager takes the new windows at its next run, within a minute.
+
+#### Why it restarted (0x1288, 0x1289)
+
+The same as *Community Extras → System Information*, page 3 "Restarts", "Last restart" and "Uptime before". The chip itself tells a
+power-on, a power dip, a watchdog reset and the reset pin apart. A restart the firmware makes on purpose (Reboot Device,
+the end of an update, Sofar's daily restart, the restart after 60 s without the DSPs, the keys Back + OK + Up, a serial
+update) leaves a note in a register of the chip's clock, which keeps its value through a reset. "crash" is a fault
+of the controller (after which the watchdog restarts it); "watchdog" is a restart nobody announced, for example a
+task that hung. The values are decided once, a moment after the start, and stay until the next restart. Release CE 1.8
+and older read 0 here.
+
+"Uptime before" is counted in minutes; after a power-on it is only known when the clock kept running on its backup
+cell (0xFFFF without one). The first start after an update reads "update" also when the update came from an older
+firmware.
 
 The Soft charge registers are described with the function in
 [pylontech-charging.md](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell).
@@ -643,10 +659,10 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Function 0x38 with more than 100 bytes | stored past the end of the block | refused, no reply |
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since CE 1.2) |
-| Register 0x1264 | the panel type | the same value; shown on the *Build Information* screen as *Screen setup* v1 / v2 (up to CE 1.6 "HW sub-revision v1 (old) / v2 (new)") |
+| Register 0x1264 | the panel type | the same value; shown on the *System Information* screen as *Screen setup* v1 / v2 (up to CE 1.6 "HW sub-revision v1 (old) / v2 (new)") |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
-| Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; from CE 1.6 Timing Mode (0x1282..0x1287, writable); unused ones 0 |
+| Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; from CE 1.6 Timing Mode (0x1282..0x1287, writable); from CE 4.0 why it restarted (0x1288, 0x1289); unused ones 0 |
 | Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | from CE 1.7: per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |

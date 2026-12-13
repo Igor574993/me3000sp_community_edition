@@ -285,6 +285,11 @@ class Machine:
         self.key_hold = {}
         self.reboots = 0
         self.reboot_pending = None
+        # the RTC's registers keep their value through every reset and jump (GPREG0..4: the firmware's note
+        # of why it restarts); RSID of the next start: 1 power-on, 4 watchdog, 0 a jump (main() cleared it)
+        self.rtc_regs = {}
+        self.next_rsid = 1
+        self.jump_rsid = 0                    # a jump to the boot loader: 0, or 4 when it ends in a watchdog reset
         self.boot_crc = None                  # the boot loader the stand-in passes for (set_boot)
         self.sd = SdCard(sd_image, self.log)
         if sd_inserted and sd_image:
@@ -299,6 +304,7 @@ class Machine:
             cpu.irq_dirty = True        # end the slice so timers/interrupts are serviced
 
     def _wdt_reset(self, reason):
+        self.next_rsid = 4
         self.reboot_pending = reason
         self.cpu.irq_dirty = True       # end the slice: step_chunk does the reboot
 
@@ -306,10 +312,22 @@ class Machine:
         """Restart the control board (bootloader jump / SYSRESETREQ): new CPU and peripherals,
         same EEPROM, RTC, LCD glass, battery and plant settings; emulated time continues."""
         self.reboots += 1
+        if reason == 'SYSRESETREQ':
+            self.next_rsid = 0
         self.log('REBOOT (%s)' % reason)
         self.eeprom.save()
         self.reboot_pending = None
         self._build(self.cpu.cycles)
+
+    def power_cycle(self, cell=True, rsid=1):
+        """Switch the control board off and on: RSID power-on (rsid=9: with a brown-out); without a backup
+        cell the RTC's registers hold anything afterwards."""
+        if not cell:
+            import random
+            for o in range(0x44, 0x58, 4):
+                self.rtc_regs[o] = random.getrandbits(32)
+        self.next_rsid = rsid
+        self.reboot('power cycle')
 
     def set_boot(self, crc):
         """The Community Edition knows Sofar's boot loaders by the CRC-32 of flash 0x00000..0x17FFF. They are
@@ -335,6 +353,11 @@ class Machine:
             want = (want ^ table[i]) << 8 & 0xFFFFFFFF | i
         self.mem.load(struct.pack('<I', want ^ have), 0x17FFC)
 
+    def _rtc_dev(self):
+        d = periph.Device(0x40024000, name='RTC')
+        d.regs = self.rtc_regs
+        return d
+
     def _build(self, start_cycles):
         self.mem = Memory()
         self.mem.load(self.image, IMAGE_BASE)
@@ -349,6 +372,8 @@ class Machine:
         clock = lambda: cpu.cycles
 
         self.syscon = periph.SysCon()
+        self.syscon.regs[0x180] = self.next_rsid
+        self.next_rsid = 4                    # until told otherwise: a reset the firmware does not announce
         self.gpio = periph.Gpio()
         self.scs = periph.Scs(lambda: cpu, clock)
         self.uart = [
@@ -372,7 +397,7 @@ class Machine:
                 periph.SspSd(0x40088000, self.sd, self.gpio, self.syscon, self._advance),
                 periph.Ssp(0x40030000, 'SSP1'),
                 periph.Device(0x4002C000, name='PINCON'), periph.Device(0x40020000, name='SPI'),
-                periph.Device(0x40024000, name='RTC'), periph.Device(0x40028000, name='GPIOINT'),
+                self._rtc_dev(), periph.Device(0x40028000, name='GPIOINT'),
                 periph.Device(0x40038000, name='CANAFRAM'), periph.Device(0x4003C000, name='CANAF'),
                 periph.Device(0x40040000, name='CANCOMMON'), periph.Device(0x4001C000, name='I2C0'),
                 periph.Device(0x4005C000, name='I2C1'), periph.Device(0x400A0000, name='I2C2'),
@@ -514,6 +539,7 @@ class Machine:
             # the firmware jumped to the bootloader (DailyRestart_Check / LinkWatchdog_Check);
             # the real one checks for updates and starts the application again
             self.reboot_pending = 'jump to bootloader from %s' % self.syms.name((r[14] & ~1) - 4)
+            self.next_rsid = self.jump_rsid
             c.stop = True
             return True
         h[BOOT_RESET] = bootloader

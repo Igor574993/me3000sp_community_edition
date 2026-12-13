@@ -9,6 +9,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+#include "me3k/ce.h"
 
 
 
@@ -34,6 +35,7 @@ void Key_Process(uint32_t back, uint32_t ok, uint32_t up, uint32_t down)
 	}
 	if ((g_keyHoldCnt >= 200) && (g_stateFlags.code & 4))
 	{
+		CE_RESTART_NOTE(CE_RR_KEYS);   /* CE_MODIFIED: "Last restart" (me3k/ce.h) */
 		Key_HoldAction();
 	}
 	if ((g_stateFlags.code == 4) || (g_stateFlags.code == 8) ||

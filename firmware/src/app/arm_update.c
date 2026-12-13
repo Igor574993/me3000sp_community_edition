@@ -80,5 +80,6 @@ void ArmUpdate_Start(void)
 		g_stateFlags.b5.serviceHold = 0;
 	}
 	SoftDelay(5000);
+	CE_RESTART_NOTE(CE_RR_UPDATE);   /* CE_MODIFIED: "Last restart" (me3k/ce.h) */
 	Key_HoldAction();
 }

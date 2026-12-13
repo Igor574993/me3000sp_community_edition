@@ -72,6 +72,9 @@ test looks for, the test must see the fault there, else the test itself is worth
            the red LED with the text; Sofar's Event List and register 0x23D unchanged
   celog    the lines on the SD card about what the Community Edition does by itself (cell limits, rest of Soft charge,
            Run Once, pause, bus guard, start): beginning, end and its reason, only with SD Card Event Log on
+  rstwhy   why it restarted: System Information page 3, registers 0x1288 / 0x1289, the start line of the SD card log;
+           power on (with and without a backup cell), power dip, Reboot Device, update, daily restart, DSP link lost
+           (also when the jump ends in a watchdog reset), watchdog, crash
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
@@ -780,7 +783,7 @@ def display(image):
     r3 = {k: " ".join(v.split()) for k, v in _build_info(m).items()}
     check("Build Information: \"Free heap\" is the heap never handed to malloc, of its size; the other lines are there",
           first == "Free heap %d of %d" % (size, size) and r2.get(6) == "Free heap %d of %d" % (size - 1000, size)
-          and r3.get(6) == "Free heap 0 of %d" % size and r.get(0) == "Build Information 1 of 2" and r.get(2, "").startswith("Version CE ")
+          and r3.get(6) == "Free heap 0 of %d" % size and r.get(0) == "Build Information 1 of 3" and r.get(2, "").startswith("Version CE ")
           and r.get(5) == "DSP versions V3.64 V3.64" and r.get(4) == "Based on Sofar V3.64"
           and r.get(7) == "Board old, Wi-Fi inside" and r.get(8, "").startswith("Screen setup v"), (r, r2.get(6), r3.get(6)))
 
@@ -3117,7 +3120,7 @@ def celog(image):
     m = mk(on, 55)
     check("nothing in the first minute", log(m) == [], log(m))
     run(m, 15)
-    check("an ordinary start: one line", log(m) == ["CE log: inverter started"], log(m))
+    check("an ordinary start: one line, with the reason", log(m) == ["CE log: inverter started (power on)"], log(m))
     m.cell[1] = 3560
     run(m, 8)
     m.cell[1] = 3400
@@ -3176,7 +3179,7 @@ def celog(image):
     run(m, 12)
     got = log(m)
     check("card inserted later: the start, the limit with the time it began, nothing of the pause that is over",
-          len(got) == 2 and got[0] == "CE log: inverter started" and re.fullmatch(r"CE cell limit: charging off \(since \d\d:\d\d\) at cell 3\.560V \(limit 3\.550V\)", got[1]), got)
+          len(got) == 2 and got[0] == "CE log: inverter started (power on)" and re.fullmatch(r"CE cell limit: charging off \(since \d\d:\d\d\) at cell 3\.560V \(limit 3\.550V\)", got[1]), got)
     m.sd.eject()
     run(m, 5)
     w8(m, "s_protOn", 0)
@@ -3278,7 +3281,7 @@ def celog(image):
     # on before the start: a pause from the EEPROM
     m = mk(put(on, 0x3E30, PAUSE))
     run(m, 4)
-    check("a pause that was on before the restart: \"(at start)\"", log(m) == ["CE log: inverter started", "CE battery current paused (at start)"], log(m))
+    check("a pause that was on before the restart: \"(at start)\"", log(m) == ["CE log: inverter started (power on)", "CE battery current paused (at start)"], log(m))
     w8(m, "s_pauseOn", 0)
     run(m, 3)
     check("... its end: no duration, the beginning is not known", log(m)[2:] == ["CE battery current normal again"], log(m))
@@ -3337,6 +3340,119 @@ def celog(image):
     ce = [x for x in ce if b"CE EPS" not in x]
     check("no comma in the new texts: the 14 readings follow the text; under 200 characters", ce and all(x.count(b",") == ce[0].count(b",") and len(x) < 200 for x in ce),
           [x for x in ce if x.count(b",") != ce[0].count(b",")][:3])
+
+
+# ----------------------------------------------------------------------------------- rstwhy
+def rstwhy(image):
+    """why did it restart (gcc/port/ce_menu.c, CE_Rr_Step)"""
+    ee, _, _ = base_eeprom(image)
+
+    def regs(m):
+        r = ask(m, 3, 0x1288, 2)
+        return struct.unpack(">HH", r[3:7]) if r and len(r) >= 9 else r
+
+    def page3(m, full=False):
+        """Community Extras -> Build Information, page 3 (Down twice; Up from page 1 too): last restart, uptime before"""
+        _extras(m, "CE_BuildInfo")
+        _key(m, "down")
+        rows = _rows(m, lambda: _key(m, "down"))
+        _key(m, "down")                                           # page 1 again
+        up = _rows(m, lambda: _key(m, "up"))                      # Up from page 1: page 3
+        _back_to(m, "CE_Extras")
+        _ro_to_home(m)
+        return rows if full else (rows.get(2, ""), rows.get(3, ""), rows == up)
+
+    def note(code):
+        return 0xCE5E0000 | (~code & 0xFF) << 8 | code
+
+    m = machine(image, put(ee, 0x3E20, EVLOG), sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True)
+    run(m, 20)
+    check("first start: power on, uptime before not known", regs(m) == (1, 0xFFFF), regs(m))
+    rows = page3(m, True)
+    check("Build Information page 3 \"Restarts\": running for, last restart power on, uptime before --, the bus guard; right-justified",
+          rows == {0: "Restarts            3 of 3", 1: "Running for          0 min", 2: "Last restart      power on",
+                   3: "Uptime before           --", 5: "RS485 bus guard          0"}, rows)
+    run(m, 130)
+    check("... GPREG1 counts the minutes running, GPREG2 its complement", m.rtc_regs.get(0x48) == 2 and m.rtc_regs.get(0x4C) == 0xFFFFFFFD,
+          (m.rtc_regs.get(0x48), m.rtc_regs.get(0x4C)))
+    check("Reboot Device from the menu", _ro_reboot(m))
+    run(m, 20)
+    check("... reads Reboot Device (3), 2 min before", regs(m) == (3, 2), regs(m))
+    check("... the note is cleared after 5 s", not m.rtc_regs.get(0x44), m.rtc_regs.get(0x44))
+    run(m, 60)
+    m.sd.f.flush()
+    raw = open(m.sd.path, "rb").read()
+    check("SD card log: \"CE log: inverter started (Reboot Device after 2 min)\"", b"CE log: inverter started (Reboot Device after 2 min)," in raw,
+          [x for x in raw.split(b"\n") if b"started" in x][-2:])
+
+    # the link watchdog: a jump to the boot loader, no reset; and the same jump when it ends in a watchdog reset
+    for jump_rsid in (0, 4):
+        m.jump_rsid = jump_rsid
+        flags = m.syms.addr("g_stateFlags")
+        r0 = m.reboots
+        for _ in range(40):                                       # until the next quarter second finds it (a frame to the DSPs resets it)
+            if m.reboots != r0:
+                break
+            m.mem.write8(flags + 0x16, 240)
+            run(m, 0.1)
+        run(m, 20)
+        check("DSP link lost (jump, RSID %d)" % jump_rsid, regs(m)[0] == 6, regs(m))
+    rows = page3(m)
+    check("... \"Last restart DSP link lost\", \"Uptime before 0 min\"; Up from page 1 shows page 3",
+          rows == ("Last restart DSP link lost", "Uptime before        0 min", True), rows)
+
+    # a watchdog reset nobody announced, a crash, the reset pin
+    m.reboot("watchdog")
+    run(m, 10)
+    check("watchdog without a note: watchdog (8)", regs(m)[0] == 8, regs(m))
+    m.rtc_regs[0x44] = note(9)
+    m.reboot("watchdog")
+    run(m, 10)
+    check("the fault handler's note: crash (9)", regs(m)[0] == 9, regs(m))
+    m.rtc_regs[0x44] = 0xCE5E0003                               # complement wrong
+    m.reboot("watchdog")
+    run(m, 10)
+    check("a note with a wrong check byte is not taken: watchdog", regs(m)[0] == 8, regs(m))
+    m.next_rsid = 2
+    m.reboot("pin")
+    run(m, 10)
+    check("reset pin (10)", regs(m)[0] == 10, regs(m))
+
+    # power cycles: with a backup cell the minutes are kept; without, anything: not shown; a power dip
+    run(m, 65)
+    m.rtc_regs[0x44] = note(5)                                   # an old note: ignored at power-on
+    m.power_cycle(cell=True)
+    run(m, 10)
+    check("power on with a backup cell: power on (1), the minutes before kept, an old note ignored", regs(m) == (1, 1), regs(m))
+    ok = True
+    for _ in range(3):
+        m.power_cycle(cell=False)
+        run(m, 10)
+        ok = ok and regs(m)[0] == 1 and regs(m)[1] in (0xFFFF,) + tuple(range(0, 0xFFFF))
+    check("power on without a cell (random registers): power on", ok, regs(m))
+    m.power_cycle(rsid=8)
+    run(m, 10)
+    check("power dip (BOD without POR): 2", regs(m)[0] == 2, regs(m))
+
+    # an update: the mark at 0x2000 (also from an older firmware, which leaves no note)
+    m.eeprom.write(0x2000, bytes([0xAA]))
+    m.reboot("watchdog")
+    run(m, 10)
+    check("update mark 0xAA: update (4)", regs(m)[0] == 4, regs(m))
+    m.eeprom.write(0x2000, bytes([0xA5]))
+    m.reboot("watchdog")
+    run(m, 10)
+    check("update mark 0xA5: serial update (11)", regs(m)[0] == 11, regs(m))
+    m.eeprom.write(0x2000, bytes([0x55]))
+    m.eeprom.write(0x6000, bytes([0x55]))
+
+    # Sofar's daily restart
+    m = _dr_setup(image, ee)
+    _dr_trigger(m)
+    took = _dr_wait(m, 6)
+    run(m, 15)
+    check("daily restart (5)", took is not None and regs(m)[0] == 5, (took, regs(m)))
+    alive(m, "rstwhy")
 
 
 # ----------------------------------------------------------------------------------- meter
@@ -4631,12 +4747,12 @@ def lockstep(image):
 
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
-          "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "modules": modules,
+          "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "rstwhy": rstwhy, "modules": modules,
           "runonce": runonce, "lockstep": lockstep}
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
-SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "batmsg", "celog", "softend", "can305", "timing",
+SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
         "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "boot")
 
 
