@@ -158,6 +158,8 @@ int CE_Wifi_Cut(void);
 #define CE_GPREG0 (*(volatile uint32_t *)0x40024044UL)
 #define CE_GPREG1 (*(volatile uint32_t *)0x40024048UL)
 #define CE_GPREG2 (*(volatile uint32_t *)0x4002404CUL)
+/* GPREG3: 0xCE5E0000 | the version word of the firmware that last ran (an older one leaves no note at its update) */
+#define CE_GPREG3 (*(volatile uint32_t *)0x40024050UL)
 enum
 {
 	CE_RR_UNKNOWN, CE_RR_POWER, CE_RR_DIP, CE_RR_REBOOT, CE_RR_UPDATE, CE_RR_DAILY, CE_RR_LINK, CE_RR_KEYS,

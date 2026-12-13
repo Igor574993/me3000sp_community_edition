@@ -7302,7 +7302,7 @@ void CE_RunOnceMenu_Open(void)
 
 /* ---- why did it restart ----
  *
- * CE_MODIFIED (added). Build Information page 3 (Restarts), register CE_REG_RESTART_WHY / _BEFORE_MIN and the start line of
+ * CE_MODIFIED (added). System Information page 3 (Restarts), register CE_REG_RESTART_WHY / _BEFORE_MIN and the start line of
  * the SD card log say why the controller last started and how long it had run before. The chip's reset source
  * (RSID, kept by main()) tells power-on, a power dip, the watchdog and the reset pin apart; everything that
  * restarts on purpose ends in the watchdog (Reboot Device, after an update, Back + OK + Up) or in a jump to
@@ -7315,7 +7315,8 @@ void CE_RunOnceMenu_Open(void)
  * Display and records only: nothing here can delay or stop a restart. */
 uint8_t g_ceRsid;                            /* RSID as main() read it: 1 POR, 2 EXTR, 4 WDTR, 8 BODR */
 static uint8_t s_rrWhy = CE_RR_UNKNOWN;
-static uint16_t s_rrBefore = 0xFFFF;         /* minutes it ran before; 0xFFFF = not known (or more) */
+static uint32_t s_rrBefore = 0xFFFFFFFFUL;   /* minutes it ran before; 0xFFFFFFFF = not known */
+static uint32_t s_rrNote;                    /* GPREG0 as found: cleared after 5 s only if it is still that */
 static uint8_t s_rrState;                    /* 0 not decided, 1 decided, 2 the note cleared */
 static uint32_t s_rrMinute;                  /* the minutes last written to GPREG1 */
 
@@ -7324,9 +7325,10 @@ static uint16_t CE_Rr_Why(void)
 	return s_rrWhy;
 }
 
+/* register 0x1289: 0xFFFF = not known, or 45.5 days and more */
 static uint16_t CE_Rr_Before(void)
 {
-	return s_rrBefore;
+	return s_rrBefore > 0xFFFE ? 0xFFFF : (uint16_t)s_rrBefore;
 }
 
 static const char *CE_Rr_Text(uint8_t why)
@@ -7347,6 +7349,8 @@ static char *CE_Rr_Duration(char *p, uint32_t min, int known)
 	else if (min < 24 * 60)
 	{
 		p = CE_Str(CE_Dec(p, min / 60, 0), "h ");
+		if (min % 60 < 10)
+			*p++ = '0';
 		p = CE_Str(CE_Dec(p, min % 60, 0), "min");
 	}
 	else
@@ -7366,7 +7370,7 @@ static char *CE_Rr_LogText(char *p)
 	if (!s_rrState)
 		return p;
 	p = CE_Str(CE_Str(p, " ("), CE_Rr_Text(s_rrWhy));
-	if (s_rrBefore != 0xFFFF)
+	if (s_rrBefore != 0xFFFFFFFFUL)
 		p = CE_Rr_Duration(CE_Str(p, " after "), s_rrBefore, 1);
 	return CE_Str(p, ")");
 }
@@ -7374,8 +7378,8 @@ static char *CE_Rr_LogText(char *p)
 /* Task09, every round (CE_Soft_Step) */
 static void CE_Rr_Step(void)
 {
-	uint32_t now = OSTime, note, m;
-	uint8_t r = g_ceRsid, code;
+	uint32_t now = OSTime, note, m, stamp = 0xCE5E0000UL | CE_VersionWord();
+	uint8_t r = g_ceRsid, code, valid, other;
 
 	if (!s_rrState)
 	{
@@ -7384,18 +7388,23 @@ static void CE_Rr_Step(void)
 		note = CE_GPREG0;
 		m = CE_GPREG1;
 		code = (uint8_t)note;
-		if (m == ~CE_GPREG2)
-			s_rrBefore = m > 0xFFFE ? 0xFFFF : (uint16_t)m;
+		valid = note >> 16 == 0xCE5EUL && (uint8_t)(note >> 8) == (uint8_t)~code && code && code < CE_RR_COUNT;
+		other = CE_GPREG3 != stamp;              /* another firmware ran before: an update that left no note */
+		if (m == ~CE_GPREG2 && !other)           /* the minutes of another firmware are not ours */
+			s_rrBefore = m;
+		s_rrNote = note;
 		if (r & 1)
 			s_rrWhy = CE_RR_POWER;               /* what GPREG holds is from before: only the minutes, if a cell kept them */
 		else if (r & 8)
 			s_rrWhy = CE_RR_DIP;
-		else if (s_rrMark == 0xAA)               /* also an update from an older firmware, which leaves no note */
+		else if (s_rrMark == 0xAA)               /* boot loader 2.0 keeps the mark open for 45 s: also an older firmware's update */
 			s_rrWhy = CE_RR_UPDATE;
 		else if (s_rrMark == 0xA5)
 			s_rrWhy = CE_RR_SERIAL;
-		else if (note >> 16 == 0xCE5EUL && (uint8_t)(note >> 8) == (uint8_t)~code && code && code < CE_RR_COUNT)
+		else if (valid)
 			s_rrWhy = code;
+		else if (other)                          /* e.g. from CE 1.8 with boot loader 1.0, which writes 0x55 itself */
+			s_rrWhy = CE_RR_UPDATE;
 		else if (r & 4)
 			s_rrWhy = CE_RR_WATCHDOG;
 		else if (r & 2)
@@ -7405,12 +7414,14 @@ static void CE_Rr_Step(void)
 		s_rrMinute = 0;
 		CE_GPREG1 = 0;
 		CE_GPREG2 = ~0UL;
+		CE_GPREG3 = stamp;
 		s_rrState = 1;
 		return;
 	}
 	if (s_rrState == 1 && now >= 5UL * OS_TICKS_PER_SEC)
 	{
-		CE_GPREG0 = 0;
+		if (CE_GPREG0 == s_rrNote)               /* not a note of a restart that is just under way (Back+OK+Up) */
+			CE_GPREG0 = 0;
 		s_rrState = 2;
 	}
 	m = now / (60UL * OS_TICKS_PER_SEC);
@@ -7422,7 +7433,7 @@ static void CE_Rr_Step(void)
 	}
 }
 
-/* ---- Build Information ---- */
+/* ---- System Information: page 1 Build Information, page 2 Boot Loader, page 3 Restarts ---- */
 
 
 /* "V360" -> "V3.60"; anything that is not such a text -> "--" (no answer from the DSP yet) */
@@ -7632,12 +7643,12 @@ static void CE_BuildInfo_Draw(void)
 	if (s_biPage == 2)
 	{
 		/* CE_MODIFIED (added): why it restarted (CE_Rr_Step); the running time and the bus guard count are
-		 * also registers 0x1270..0x1272. Drawn when the page is opened. */
+		 * also registers 0x1270..0x1272. Drawn when the page is opened (and on Down / Up), not live. */
 		CE_Row(0, "Restarts", "3 of 3", "");
 		CE_Rr_Duration(line, OSTime / (60UL * OS_TICKS_PER_SEC), 1);
 		CE_Row(1, "Running for", line, "");
 		CE_Row(2, "Last restart", CE_Rr_Text(CE_Rr_Why()), "");
-		CE_Rr_Duration(line, CE_Rr_Before(), CE_Rr_Before() != 0xFFFF);
+		CE_Rr_Duration(line, s_rrBefore, s_rrBefore != 0xFFFFFFFFUL);
 		CE_Row(3, "Uptime before", line, "");
 		*CE_Dec(line, CE_Rs485_GuardCount(), 0) = 0;
 		CE_Row(5, "RS485 bus guard", line, "");
@@ -9265,7 +9276,7 @@ static void CE_Extras(void)
 		{ "CAN Monitor", CE_Can_Show },
 #endif
 		{ "Wi-Fi Module", CE_WifiMenu_Open },
-		{ "System Information", CE_BuildInfo },   /* up to CE 1.8 "Build Information" */
+		{ "System Information", CE_BuildInfo },
 		{ "Reboot Device", CE_Reboot_Ask },
 	};
 

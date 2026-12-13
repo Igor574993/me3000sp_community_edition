@@ -3352,7 +3352,7 @@ def rstwhy(image):
         return struct.unpack(">HH", r[3:7]) if r and len(r) >= 9 else r
 
     def page3(m, full=False):
-        """Community Extras -> Build Information, page 3 (Down twice; Up from page 1 too): last restart, uptime before"""
+        """Community Extras -> System Information, page 3 (Down twice; Up from page 1 too): last restart, uptime before"""
         _extras(m, "CE_BuildInfo")
         _key(m, "down")
         rows = _rows(m, lambda: _key(m, "down"))
@@ -3369,7 +3369,7 @@ def rstwhy(image):
     run(m, 20)
     check("first start: power on, uptime before not known", regs(m) == (1, 0xFFFF), regs(m))
     rows = page3(m, True)
-    check("Build Information page 3 \"Restarts\": running for, last restart power on, uptime before --, the bus guard; right-justified",
+    check("System Information page 3 \"Restarts\": running for, last restart power on, uptime before --, the bus guard; right-justified",
           rows == {0: "Restarts            3 of 3", 1: "Running for          0 min", 2: "Last restart      power on",
                    3: "Uptime before           --", 5: "RS485 bus guard          0"}, rows)
     run(m, 130)
@@ -3405,10 +3405,15 @@ def rstwhy(image):
     m.reboot("watchdog")
     run(m, 10)
     check("watchdog without a note: watchdog (8)", regs(m)[0] == 8, regs(m))
-    m.rtc_regs[0x44] = note(9)
-    m.reboot("watchdog")
-    run(m, 10)
-    check("the fault handler's note: crash (9)", regs(m)[0] == 9, regs(m))
+    r0 = m.reboots
+    m.cpu.exception_entry(3)                                     # a real HardFault: the handler, then the watchdog
+    run(m, 15)
+    check("a HardFault: the handler's note, the watchdog restarts it: crash (9)", m.reboots == r0 + 1 and regs(m)[0] == 9, (m.reboots - r0, regs(m)))
+    run(m, 3)
+    m.rtc_regs[0x44] = note(3)                                   # a restart under way (Reboot Device) that then faults
+    m.cpu.exception_entry(3)
+    run(m, 15)
+    check("... a fault after a note keeps the note (Reboot Device, 3)", regs(m)[0] == 3, regs(m))
     m.rtc_regs[0x44] = 0xCE5E0003                               # complement wrong
     m.reboot("watchdog")
     run(m, 10)
@@ -3428,13 +3433,64 @@ def rstwhy(image):
     for _ in range(3):
         m.power_cycle(cell=False)
         run(m, 10)
-        ok = ok and regs(m)[0] == 1 and regs(m)[1] in (0xFFFF,) + tuple(range(0, 0xFFFF))
-    check("power on without a cell (random registers): power on", ok, regs(m))
+        ok = ok and regs(m) == (1, 0xFFFF)
+    check("power on without a cell (random registers): power on, uptime before not known", ok, regs(m))
     m.power_cycle(rsid=8)
     run(m, 10)
     check("power dip (BOD without POR): 2", regs(m)[0] == 2, regs(m))
 
-    # an update: the mark at 0x2000 (also from an older firmware, which leaves no note)
+    # the time formats, the 5 s clear, the double start after a jump
+    def restart_after(mins, how):
+        m.mem.write32(m.syms.addr("OSTime"), 100 * 60 * (mins - 1) + 100 * 30)   # + the 61 s below
+        run(m, 61)
+        how()
+        run(m, 10)
+
+    restart_after(800, lambda: m.reboot("watchdog"))
+    rows = page3(m, True)
+    check("13 h 20 min before: \"Uptime before 13h 20min\"", regs(m) == (8, 800) and rows.get(3) == "Uptime before    13h 20min", (regs(m), rows))
+    restart_after(65, lambda: m.reboot("watchdog"))
+    check("... 1 h 5 min: \"1h 05min\"", page3(m, True).get(3) == "Uptime before     1h 05min", page3(m, True))
+    restart_after(70000, lambda: m.reboot("watchdog"))
+    rows = page3(m, True)
+    check("... 48 days: register 0xFFFF (more than it holds), the screen \"48d 14h\"", regs(m) == (8, 0xFFFF) and rows.get(3) == "Uptime before      48d 14h",
+          (regs(m), rows))
+    m.rtc_regs[0x4C] = 0x12345678                                # the pair torn
+    m.reboot("watchdog")
+    run(m, 10)
+    check("minutes and complement disagree: not known", regs(m) == (8, 0xFFFF), regs(m))
+    run(m, 2)
+    m.rtc_regs[0x44] = note(7)                                   # Back+OK+Up in the first 5 s: its note is not wiped
+    run(m, 6)
+    check("a note written in the first 5 s survives the clear", m.rtc_regs.get(0x44) == note(7), hex(m.rtc_regs.get(0x44, 0)))
+    m.reboot("watchdog")
+    run(m, 10)
+    check("... and is the reason (Back+OK+Up, 7)", regs(m)[0] == 7, regs(m))
+
+    m.mem.write32(m.syms.addr("OSTime"), 100 * 60 * 800 + 100 * 30)
+    run(m, 61)
+    m.jump_rsid = 0
+    r0 = m.reboots
+    for _ in range(40):
+        if m.reboots != r0:
+            break
+        m.mem.write8(m.syms.addr("g_stateFlags") + 0x16, 240)
+        run(m, 0.1)
+    run(m, 2)
+    m.reboot("watchdog")                                         # the second start, 2 s after the jump
+    run(m, 10)
+    check("DSP link lost, then a watchdog reset 2 s later: still DSP link lost", regs(m)[0] == 6, regs(m))
+
+    # an update: from an older firmware with boot loader 1.0 (mark 0x55 already, no note): another firmware ran
+    m.rtc_regs[0x50] = 0                                         # CE 1.8 does not write GPREG3
+    m.reboot("watchdog")
+    run(m, 10)
+    check("update from an older firmware (boot loader 1.0: mark 0x55, no note): update (4), minutes not ours", regs(m) == (4, 0xFFFF), regs(m))
+    m.eeprom.write(0x2000, bytes([0xAA]))
+    m.rtc_regs[0x44] = note(9)
+    m.reboot("watchdog")
+    run(m, 10)
+    check("update mark 0xAA (boot loader 2.0) outranks a crash note: update (4)", regs(m)[0] == 4, regs(m))
     m.eeprom.write(0x2000, bytes([0xAA]))
     m.reboot("watchdog")
     run(m, 10)

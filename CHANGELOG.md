@@ -28,7 +28,8 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   registers 0x1288 (reason) and 0x1289 (minutes before), and the start line of the SD card log. From RSID (kept by
   `main()`) and a note in the RTC register GPREG0 that each deliberate restart stores just before it happens (Reboot Device,
   end of an update, daily restart, link watchdog, keys, serial update; the fault handlers store "crash" when there is
-  none); GPREG1/2 count the minutes. One store per restart, no other change to any restart path. The emulator keeps the
+  none); GPREG1/2 count the minutes; GPREG3 holds the version that ran last, so the first start after an update from an
+  older firmware (which leaves no note) reads "update". One store per restart, no other change to any restart path. The emulator keeps the
   RTC registers through a reset and sets RSID by the kind of restart. Release test group `rstwhy`.
 
 ### Fixed

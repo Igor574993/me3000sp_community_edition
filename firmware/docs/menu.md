@@ -77,7 +77,7 @@ Screen_Home (0x2B34C)
               page 1 Build Information; page 2 Boot Loader: its version (1.0 / 2.0 by its CRC-32, else ?) and
               CRC-32 of 0x00000..0x17FFF, CE_BuildInfo_Boot; free heap; with an unknown one OK -> CE_BootSave:
               the boot loader to the SD card; page 3 Restarts: running for, last restart and uptime before it
-              (CE_Rr_Step, from GPREG0..2 and RSID), RS485 bus guard count)
+              (CE_Rr_Step, from GPREG0..3 and RSID), RS485 bus guard count; drawn on opening, not live)
         7 Reboot Device  -> confirm -> CE_Reboot_Do
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)

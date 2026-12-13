@@ -365,12 +365,12 @@ power-on, a power dip, a watchdog reset and the reset pin apart. A restart the f
 the end of an update, Sofar's daily restart, the restart after 60 s without the DSPs, the keys Back + OK + Up, a serial
 update) leaves a note in a register of the chip's clock, which keeps its value through a reset. "crash" is a fault
 of the controller (after which the watchdog restarts it); "watchdog" is a restart nobody announced, for example a
-task that hung. The values are decided once, a moment after the start, and stay until the next restart. Release CE 1.8
-and older read 0 here.
+task that hung. The values are decided once, a few seconds after the start, and stay until the next restart; before
+that they read 0 and 0xFFFF. A restart within the first 5 seconds after a start repeats the reason of that start.
 
 "Uptime before" is counted in minutes; after a power-on it is only known when the clock kept running on its backup
-cell (0xFFFF without one). The first start after an update reads "update" also when the update came from an older
-firmware.
+cell (0xFFFF without one). The first start after an update reads "update", also when the update came from an older
+firmware; the uptime before is then not known.
 
 The Soft charge registers are described with the function in
 [pylontech-charging.md](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell).
