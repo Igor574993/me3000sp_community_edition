@@ -46,6 +46,12 @@ Two generations are relevant, and **they are not the same hardware or firmware**
 | Web / portal version | `Ver:1.0.65` | `LSW3_15_FFFF_1.0.96` |
 | Generation | older HF-LPB100 / HF-A11 line (likely) | HF-LPBX300 family, chip **RDA5981** (ARM Cortex-M, mbed-os) |
 
+Inverters with the module built in do not all have the same generation: one ME3000SP with built-in
+Wi-Fi was reported running a Sofar build of the newer line (`MW3_15_2701_1.19`, SDK `4.13`, RDA5981).
+The **SDK version on the Wi-Fi screen** tells them apart: `4.01.x` is the older generation, `4.13.x` the
+RDA5981 one. The web / portal number does not: the same application number (for example `1.0.65`)
+exists as builds for both generations. Firmware for one generation must never be put on the other.
+
 So the firmware that was decompiled for insight is a *cousin* of what is in our inverters, not the
 same build. Command sets and formats mostly carry across, but **not always** — see the cautions
 below. Treat everything derived from the later firmware as "likely also true on ours, confirm by
