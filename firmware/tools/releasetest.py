@@ -101,7 +101,70 @@ from emu.sdcard import FatVolume, make_update_card                           # n
 V360 = os.path.join(ROOT, "reference", "firmware_V360", "ES3000firmware", "ARM.bin")
 WALL = 900
 T0 = time.time()
-TMP = tempfile.mkdtemp(prefix="me3k_reltest_")
+TMP_PREFIX, TMP_OWNER = "me3k_reltest_", "owner.pid"
+
+
+def _alive(pid):
+    """Whether process pid still runs (a reused pid only keeps a folder until a later run)."""
+    if os.name == "nt":                                           # os.kill(pid, 0) would end it on Windows
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        h = k32.OpenProcess(0x1000, False, pid)                   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ctypes.get_last_error() == 5                   # access denied: it exists
+        code = ctypes.c_ulong()
+        ok = k32.GetExitCodeProcess(h, ctypes.byref(code))
+        k32.CloseHandle(h)
+        return not ok or code.value == 259                        # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def clean_old_tmp():
+    """Folders of earlier runs that were stopped before their own cleanup (their SD card images can take
+    gigabytes). A folder is removed only when the run that made it has ended: its owner.pid names a process
+    that is gone, or it has no owner.pid and is older than a day (made before owner.pid existed). Runs in
+    parallel (mkrelease.py) keep theirs."""
+    base, freed, n = tempfile.gettempdir(), 0, 0
+    try:
+        names = [d for d in os.listdir(base) if d.startswith(TMP_PREFIX)]
+    except OSError:
+        return
+    for d in names:
+        path = os.path.join(base, d)
+        try:
+            with open(os.path.join(path, TMP_OWNER)) as f:
+                if _alive(int(f.read().strip())):
+                    continue
+        except (OSError, ValueError):
+            try:
+                if time.time() - os.path.getmtime(path) < 86400:
+                    continue
+            except OSError:
+                continue
+        size = 0
+        for root, _, files in os.walk(path):
+            for fn in files:
+                try:
+                    size += os.path.getsize(os.path.join(root, fn))
+                except OSError:
+                    pass
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.exists(path):
+            freed, n = freed + size, n + 1
+    if n:
+        print("removed %d temp folder%s of earlier runs (%.1f MB)" % (n, "" if n == 1 else "s", freed / 1e6), flush=True)
+
+
+clean_old_tmp()
+TMP = tempfile.mkdtemp(prefix=TMP_PREFIX)
+with open(os.path.join(TMP, TMP_OWNER), "w") as _f:
+    _f.write(str(os.getpid()))
 failed = total = 0
 
 
@@ -4946,4 +5009,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    finally:
+        cleanup()                                                 # also after a usage message and in the parent of parallel runs
