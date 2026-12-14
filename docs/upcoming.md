@@ -3,6 +3,12 @@
 What is in the source on `main` and not yet in a release. Release CE 4.0: [what is new in CE 4.0](whats-new-4.0.md),
 [all changes](../CHANGELOG.md).
 
+## Keep the SD card in after an update
+
+For its first 45 seconds after an update from the card (newer inverters) the home screen shows *Keep SD card in:
+37 s*, counting down. A restart in that time installs from the card again: a card put back too early with old
+files on it can put an old version on the controller, fault ID 94 (the likely cause of GitHub issue 5).
+
 ## Updates by Wi-Fi: off
 
 *Community Extras → Wi-Fi Module → Updates by Wi-Fi*, behind the password, **off unless you switch it on**.
@@ -13,7 +19,7 @@ from the SD card ([details](wifi-interface.md#community-extras--wi-fi-module--up
 ## Cell Temp protections
 
 *Community Extras → Pylontech Batteries → Cell Temp protections*, **off until you switch it on**:
-charging stops when the coldest cell is at or below *Min charge temp* (5 °C) or the hottest at or above
+charging stops when the coldest cell is below *Min charge temp* (5 °C) or the hottest above
 *Max charge temp* (45 °C). For a battery in an unheated room. Discharging is never stopped, so the house
 and backup keep their power; when the battery itself asks to be charged, it is charged
 ([details](pylontech-battery-protections.md#cell-temperatures)). Over RS485: register 0x1278 bits

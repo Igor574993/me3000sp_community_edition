@@ -85,7 +85,8 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
   own 3.60 and 3.64 downloads do not have it: the screen stays blank afterwards. The update menu now looks at the
   card first and says so. [Details](whats-new-1.8.md#a-warning-before-an-update-that-is-likely-to-brick).
 - **A second chance on newer inverters**: an update counts as finished only after the new firmware has run
-  for 45 seconds. If it crashes or restarts before that, it is installed again from the card.
+  for 45 seconds (the home screen counts them down: *Keep SD card in*). If it crashes or restarts
+  before that, it is installed again from the card.
   [Details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters).
 
 ## The inverter says why

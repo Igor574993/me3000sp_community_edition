@@ -184,7 +184,7 @@ firmware package; its behaviour: [docs/bootloader.md](../../docs/bootloader.md))
   0x2000 (and 0x2010) before that; v2 leaves it to the application and starts a
   10 s watchdog. **So the application must write 0x55**, else v2 would install the card
   again at every start. Sofar's does it at once in `Settings_LoadAll`; the Community Edition after
-  45 s of running (`CE_UpdMark_Step`) if the boot loader is 2.0 by its CRC-32 (`CE_BootKind`: three builds) and the mark is
+  45 s of running (`CE_UpdMark_Step`; the home screen counts down "Keep SD card in") if the boot loader is 2.0 by its CRC-32 (`CE_BootKind`: three builds) and the mark is
   0xAA, else at once (with 0xA5 a restart makes 2.0 erase the application); and as Sofar's before the daily restart. An update that does not finish leaves 0xAA and is repeated at every
   start. An image that faults: with v1 it is started every time (way out: SWD or ISP); with
   v2 the card is installed again, as long as it faults, or hangs before Timer3 feeds the

@@ -3,13 +3,17 @@
 ## Unreleased
 
 ### Added
+- **Update: "Keep SD card in: N s"** on row 1 of the home screen while an update from the card is still open
+  (boot loader 2.0), first in row 1's order (`CE_UpdMark_Left`, also in `CE_Row1InUse`), counting down the
+  45 s (`UPDMARK_TICKS`): a restart in them installs from the card in the slot again, also from a card
+  put back with an old ARM.bin (fault ID 94; the likely cause of GitHub issue 5). Release test group `update`.
 - **Updates by Wi-Fi** (Community Extras -> Wi-Fi Module, behind the password; **off by default**): Sofar's serial
   update registers 0x0438 / 0x0439 are refused with exception 7 on both Modbus ports (RS485 and the Wi-Fi
   module), nothing stored; Task06 drops a pending update as with the Wi-Fi Link cut. On = Sofar's behaviour.
   The Wi-Fi Link page (link on) now says "app, cloud. Updates: own menu entry." EEPROM 0x3EC0. Release test
   group `wifi`.
 - **Cell Temp protections** (Pylontech Batteries menu, behind the password; **off by default**): charging held at
-  0 A when the coldest cell (0x373) is at or below Min charge temp (5 °C, 0..25) or the hottest at or above Max
+  0 A when the coldest cell (0x373) is below Min charge temp (5 °C, 0..25) or the hottest above Max
   charge temp (45 °C, 20..50), after 10 readings in a row; released 3 °C back inside and 10 min after the last
   reading at the limit, at once when switched off or a limit is changed. Charging only. The hold gives way while
   the battery asks for a force charge (0x35C) and to Sofar's charge after 24 h of standby (which counts down only

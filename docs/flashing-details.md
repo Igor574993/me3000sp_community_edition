@@ -46,7 +46,8 @@ a battery and has nothing to do with this. The screen then shows "Start Update" 
    ([bootloader.md](bootloader.md)).
 5. A running application writes 0x55 to EEPROM 0x2000 (and 0x6000) when it holds anything else:
    Sofar's and the Community Edition up to 1.7 early at start-up, from 1.8 on with
-   boot loader v2, after an update from the card, once they have run for 45 seconds; and again before Sofar's daily restart.
+   boot loader v2, after an update from the card, once they have run for 45 seconds; and again
+   before Sofar's daily restart.
 
 While steps 1 to 4 run, the normal exchange with the DSPs is paused.
 
@@ -303,6 +304,10 @@ Community Edition can still fail on DSP2 once; then run it again, as described a
   vendor's older version on the first run, the Community Edition on a repeated run. The update
   code is the same in both, with one exception from CE 1.1: a DSP file that ends too early gives
   a failure where the original hangs.
+- The update sends `DSPx.hex` when it is there and `DSPx.bin` only without it (Sofar's order).
+  Sofar's 2.90 and 3.00 packages have both, with the same data; 3.60, 3.64 and the Community
+  Edition only the `.bin`. A package copied over an old folder leaves the old `.hex` behind: the DSPs
+  get the old version, fault ID 94 after the restart. Format the card before copying the folder.
 - The emulated DSPs do not implement the update protocol, so a DSP update cannot be run in the
   emulator. What was compared there is its start: with DSP files on the card, the bytes sent
   to the DSPs after the update is started are identical for Sofar's V3.60 image and the

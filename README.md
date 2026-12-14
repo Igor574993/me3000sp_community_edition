@@ -59,6 +59,7 @@ Edition's own and do not compare with Sofar's. CE 4.0 is the release after CE 1.
 ## What is new
 
 [New in the latest, CE 4.0](docs/whats-new-4.0.md) ·
+[Coming in the next release](docs/upcoming.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter

@@ -122,15 +122,16 @@ stays off after the update.
 
 ## Cell temperatures
 
-**Cell Temp protections** stops charging when the coldest cell is at or below *Min charge temp*, or
-the hottest at or above *Max charge temp*. Charging a cold lithium battery wears it; Pylontech allows
+**Cell Temp protections** stops charging when the coldest cell is below *Min charge temp*, or
+the hottest above *Max charge temp*. Charging a cold lithium battery wears it; Pylontech allows
 charging from 0 °C, Victron's own batteries from 5 °C. Switch it on if the battery stands in an
 unheated room, a garage or a shed.
 
 - **Charging only.** Discharging goes on, so the house and backup (EPS) keep their power in a cold
   winter. The battery stops discharging by itself at its own limits.
 - It acts after 10 readings in a row (about 10 s). Charging resumes when the temperature is 3 °C
-  back inside the limit and 10 minutes have passed since it was last at the limit; at once when you
+  inside the limit (8 °C with *Min charge temp* 5 °C) and 10 minutes have passed since it was last
+  beyond it; at once when you
   switch it off or change a limit. *Max charge temp* stays at least 7 °C above *Min charge temp*.
 - **The battery comes first:** when it asks to be charged (a nearly empty battery), it is charged,
   at the small current it allows itself in the cold. After 24 hours in standby, Sofar's firmware

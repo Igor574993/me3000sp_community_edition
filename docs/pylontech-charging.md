@@ -41,6 +41,10 @@ is about the charge itself.
 - **Victron's systems do something similar with a different handle and without the rest**: they
   lower the charge *voltage* so that the highest cell stays near 3.52 V, and hold it there for as
   long as power is available.
+- **Let the battery reach 100 % about once a week.** The cells are balanced only near the top of a
+  charge. A battery that is always stopped short, by a Time-of-use rule at 80 % or by a winter without
+  enough sun, drifts apart over time; a weekly full charge (from the grid if need be) lets the
+  balancer catch up ([details](pylontech-battery-protections-details.md#the-major-weakness-cell-drift-with-more-than-one-battery)).
 
 | | Sofar V3.64 | Community Edition with Soft charge | Victron (DVCC) with Pylontech |
 |---|---|---|---|

@@ -2,6 +2,7 @@
 """Line endings of changed files against HEAD: report, or --fix them back.
 
     eol [--fix] [--new lf|crlf] [path ...]
+    eol --check                 every tracked text file of the repository is CRLF (exceptions below)
 
 Without paths: every file git reports as changed or new in the repository of the current folder.
 A path may be a file or a folder, in any git repository (the public repo, notes\\, Z:\\Arduino).
@@ -11,6 +12,11 @@ Report: one line per file whose endings are not as in HEAD ("ok" files are only 
 when HEAD uses one style, else the ending of the HEAD line just before them (mixed files keep
 their mix). A file not in HEAD is only reported, unless --new lf|crlf says what it should be.
 A missing newline at the very end stays missing. Binary files are skipped.
+
+--check (the public repository's rule since 2026-12-14): text files are CRLF, except shell scripts
+(LF, or the shell fails), git's own files, images (.svg), Intel HEX, Sofar's original files in
+reference/, the inverter's logs in docs/logs/ (kept byte for byte) and emulator/stack_golden.json
+(generated). Exit code 1 if any is not.
 """
 import argparse
 import difflib
@@ -109,12 +115,45 @@ def files_of(arg_paths):
     return todo
 
 
+NOT_CRLF = (".sh", ".hex", ".svg")
+NOT_CRLF_NAMES = ("tb", ".gitignore", ".gitattributes")
+NOT_CRLF_DIRS = ("reference/", "docs/logs/")
+NOT_CRLF_FILES = ("emulator/stack_golden.json",)   # written by stacktest.py --record
+
+
+def check(cwd):
+    rc, top = git(cwd, "rev-parse", "--show-toplevel")
+    root = Path(top.decode().strip())
+    rc, out = git(root, "ls-files", "-z")
+    bad = n = 0
+    for rel in out.decode("utf-8", "replace").split("\0"):
+        if not rel or rel.endswith(NOT_CRLF) or rel.split("/")[-1] in NOT_CRLF_NAMES or rel.startswith(NOT_CRLF_DIRS) \
+                or rel in NOT_CRLF_FILES:
+            continue
+        f = root / rel
+        if not f.is_file():
+            continue
+        b = f.read_bytes()
+        if b"\0" in b[:8192]:
+            continue
+        n += 1
+        lf = b.count(LF) - b.count(CRLF)
+        if lf:
+            bad += 1
+            print("%-60s %d LF line endings" % (rel, lf))
+    print("%d text files, %d not CRLF%s" % (n, bad, " (fix: eol --fix --new crlf <file>, or convert)" if bad else ""))
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--new", choices=("lf", "crlf"), help="with --fix: the style of files not in HEAD")
+    ap.add_argument("--check", action="store_true", help="every tracked text file is CRLF (exceptions in the doc)")
     ap.add_argument("paths", nargs="*")
     a = ap.parse_args()
+    if a.check:
+        return check(Path(a.paths[0]) if a.paths else Path("."))
     ok = bad = 0
     for root, rel, f in files_of(a.paths):
         b = f.read_bytes()

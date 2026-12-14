@@ -352,6 +352,11 @@ void CE_DailyRestart_Task(void)
  * Why 45 s: LinkWatchdog_Check restarts the controller after 60 s without a frame to the DSPs, and
  * none is sent while their ready pin P2.11 is low. With DSPs that stay dead (a DSP update that
  * failed) a longer time would never be reached, and 2.0 would install again every minute.
+ * Any restart in that time installs again from the card in the slot, also from one put back after the
+ * update: with an old ARM.bin there, the controller can be back on an old version next to the V3.64
+ * DSPs, fault ID 94 (the likely cause of GitHub issue 5, not confirmed; the install steps switch the
+ * inverter off to take the card out, and a card pushed in may reset the controller). So the home
+ * screen counts the time down on row 1 (CE_UpdMark_Left): "Keep SD card in: 37 s".
  *
  * Sofar's daily restart looks for the first time after 150 s, so it does not meet an open update. */
 #define UPDMARK_TICKS (45UL * OS_TICKS_PER_SEC)
@@ -376,6 +381,20 @@ static volatile uint8_t s_updOpen;           /* 1: an update is to be ended */
 static volatile uint8_t s_updNew;            /* the mark of an update that was started since, 0 = none */
 
 static uint32_t CE_BootCrc(void);            /* Build Information, page 2 */
+
+/* the seconds the open update has left (the home screen: "Keep SD card in: 37 s"), 0 = none open.
+ * 1 from the 45 s until CE_UpdMark_Step (Task09, once a second) has written the mark: the line going
+ * away is the go signal, it must not come before the mark is closed. */
+static uint32_t CE_UpdMark_Left(void)
+{
+	uint32_t t = OSTime;
+
+	if (!s_updOpen)
+		return 0;
+	if (t >= UPDMARK_TICKS)
+		return 1;
+	return (UPDMARK_TICKS - t + OS_TICKS_PER_SEC - 1) / OS_TICKS_PER_SEC;
+}
 
 static void CE_UpdMark_End(void)
 {
@@ -422,7 +441,6 @@ void CE_UpdMark_Step(void)
 
 	if (!s_updOpen || OSTime < UPDMARK_TICKS)
 		return;
-	s_updOpen = 0;
 	Eeprom_Write(&v, 0x2000, 1);
 	Eeprom_Write(&v, 0x6000, 1);
 	v = s_updNew;
@@ -433,6 +451,7 @@ void CE_UpdMark_Step(void)
 	}
 	else
 		g_armUpdateFlag = 0x55;
+	s_updOpen = 0;                           /* after the writes: the "Keep SD card in" line goes with it (CE_UpdMark_Left) */
 }
 
 /* ---- Remember Password ----
@@ -3288,8 +3307,9 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
  * limit in the cold (V2.3: full current only from 17 C, 2 A at -9..0 C). This keeps a margin, the
  * way Victron does for its own batteries (no charging below 5 C):
  *
- *   lowest cell temperature  <= "Min charge temp"  ->  charging is held at 0 A ("cold")
- *   highest cell temperature >= "Max charge temp"  ->  charging is held at 0 A ("hot")
+ *   lowest cell temperature  below "Min charge temp"  ->  charging is held at 0 A ("cold")
+ *   highest cell temperature above "Max charge temp"  ->  charging is held at 0 A ("hot")
+ *   (the limits themselves are allowed, as the menu shows them: "Min 5 C   Max 45 C")
  *
  * Discharging is never limited by temperature (the battery stops itself at -9 and 60 C; Victron
  * does not cut loads for temperature either; it would cut EPS in a winter power cut). 0 A is the
@@ -3382,7 +3402,7 @@ static void CE_Temp_OnCells(uint16_t minK, uint16_t maxK)
 		s_tempChg = s_tempCount = 0;
 		return;
 	}
-	at = (uint8_t)((lo <= s_tempMin ? CE_TEMP_COLD : 0) | (hi >= s_tempMax ? CE_TEMP_HOT : 0));
+	at = (uint8_t)((lo < s_tempMin ? CE_TEMP_COLD : 0) | (hi > s_tempMax ? CE_TEMP_HOT : 0));
 	if (at)
 	{
 		if (s_tempChg || ++s_tempCount >= TEMP_CONFIRM)
@@ -5069,6 +5089,21 @@ static void CE_Home_DrawProt(void)
 	{
 		if (linkDownTick == 0)
 			linkDownTick = OSTime | 1;
+	}
+	else
+		linkDownTick = 0;
+	/* An update that is still open (the first 45 s after one from the card, boot loader 2.0): a restart
+	 * now installs from the card in the slot again, so it must stay in. First of all: it is short. */
+	left = CE_UpdMark_Left();
+	if (left)
+	{
+		*CE_Str(CE_Dec(CE_Str(line, "Keep SD card in: "), (int32_t)left, 0), " s") = 0;   /* 21 characters at most */
+		CE_LineCentered(1, line);
+		shown = 1;
+		return;
+	}
+	if (linkDownTick)
+	{
 		if (OSTime - linkDownTick >= 5UL * OS_TICKS_PER_SEC)
 		{
 			*CE_Str(line, "Run firmware update again") = 0;
@@ -5077,8 +5112,6 @@ static void CE_Home_DrawProt(void)
 			return;
 		}
 	}
-	else
-		linkDownTick = 0;
 	if (s_epsCut || s_epsCutHold)            /* a low cell while EPS runs: the DSPs are about to stop; then: no EPS until the grid is back */
 	{
 		*CE_Str(line, s_epsCut ? "Low cell: EPS stops" : "Low cell: no EPS") = 0;
@@ -5168,8 +5201,9 @@ static void CE_Home_DrawProt(void)
  *       "Charge (high cell)", "Disch. (low cell)", "Standby (paused)", "Charge (full)" ... for the block that applies
  *       to what the inverter does now; otherwise Sofar's own text, or with a reason (CE_Reason_Find)
  *       Sofar's state drawn here;
- *   row 1 (CE_Home_DrawProt, called from CE_Home_DrawCell): in this order "Run firmware update
- *       again" (no link to the DSPs), "Low cell: EPS stops" / "Low cell: no EPS", "Battery: over
+ *   row 1 (CE_Home_DrawProt, called from CE_Home_DrawCell): in this order "Keep SD card in: 37 s"
+ *       (an update still open, CE_UpdMark_Left), "Run firmware update again" (no link to the DSPs),
+ *       "Low cell: EPS stops" / "Low cell: no EPS", "Battery: over
  *       voltage" (a protection of the battery itself), "PAUSED (Comm.Extras)", the "Resume: >3.255V, 12m" of that
  *       block or "Recharge at SOC 95%" of a rest, "Soft charge: 5 A" while Soft charge holds the
  *       charge current down, a reason, "Run Once: 0:41 left" while a Run Once run is on; Sofar's
@@ -5256,7 +5290,7 @@ int CE_Row1InUse(void)
 {
 	char now;
 
-	if (s_pauseOn || s_reason || s_batMsgShow || s_epsCut || s_epsCutHold)
+	if (s_pauseOn || s_reason || s_batMsgShow || s_epsCut || s_epsCutHold || CE_UpdMark_Left())
 		return 1;
 	now = CE_BlockNow(0);
 	return now == 'L' || now == 'H' || now == 'R' || now == 'C' || now == 'T' || CE_Soft_HomeHint(0) || CE_RunOnce_HomeText(0);
@@ -5687,7 +5721,7 @@ static void CE_TempEdit_Open(uint8_t isMax)
 	g_menu[0].down = g_menu[0].up = CE_TempEdit_UpDown;
 	LCD_Clear();
 	LCD_DrawText(0, 0, isMax ? "Max charge temp" : "Min charge temp", 0);
-	LCD_DrawText(0, 1, isMax ? "No charging at or above it" : "No charging at or below it", 0);
+	LCD_DrawText(0, 1, isMax ? "No charging above it" : "No charging below it", 0);
 	LCD_DrawText(0, 4, "Up, Down: 1 C", 0);
 	LCD_DrawText(0, 5, "OK: save   Back: cancel", 0);
 	CE_Line(7, line, CE_Str(CE_DecW(CE_Str(line, "Default      "), isMax ? TEMP_MAX_DEFAULT : TEMP_MIN_DEFAULT, 0, 5), " C"));
@@ -5714,8 +5748,8 @@ static void CE_TempMenu(void)
 
 	CE_List_Show(CE_TempMenu, s_tempOn ? itemsOn : itemsOff, 3, Menu_Back);
 	CE_Line(4, line, CE_Str(line, s_tempOn ? "Protections are ON" : "Protections are OFF"));
-	p = CE_Str(CE_Dec(CE_Str(line, "Charge from "), s_tempMin + 1, 0), " to ");
-	CE_Line(5, line, CE_Str(CE_Dec(p, s_tempMax - 1, 0), " C"));
+	p = CE_Str(CE_Dec(CE_Str(line, "Min "), s_tempMin, 0), " C   Max ");   /* the settings, as Cell Volt */
+	CE_Line(5, line, CE_Str(CE_Dec(p, s_tempMax, 0), " C"));
 	if (g_bms.type != BATTYPE_PYLON)
 		CE_Line(7, line, CE_Str(line, "Battery type is not PYLON"));
 	else if (!s_tempSeen || OSTime - s_tempTick > PYL_STALE)

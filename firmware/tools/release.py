@@ -84,6 +84,8 @@ Before you start
 Install
   1. Switch off AC and battery, wait 5 minutes, take the SD card out. Format it as FAT32 and copy
      the folder ES3000firmware with its four files to it, nothing else. Put it back, switch on.
+     Do not copy it over an old folder: old DSP files left in it (often Sofar's DSPM.hex / DSPS.hex)
+     are installed on the DSPs first, and the inverter stops with fault ID 94.
   2. On the inverter: Back, "Software Update", password 0715.
      - Sofar 2.90, 3.00 and 3.40: the OK after the last digit starts the update at once.
      - Sofar 3.60, 3.64 and Community Edition: choose the first line, "Update(PCS)" or
@@ -91,9 +93,9 @@ Install
      - Coming from CE 1.6 or later it says that no DSP update is needed: leave "Skip DSP update"
        selected and press OK. From CE 1.5 or older there is no such question: the DSPs are
        updated too.
-  3. Do not switch off and leave the card in until the new version is on the screen. Without "skip"
-     it takes several minutes, and the screen can be blank while the new version is installed: give
-     it 10 minutes.
+  3. Do not switch off and leave the card in until the new version is on the screen and the home
+     screen no longer shows "Keep SD card in: .. s" (the first 45 seconds). Without "skip" it takes
+     several minutes, and the screen can be blank while the new version is installed: give it 10 minutes.
   4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
      "CE {ver}  <build date>"; for the first minute the home screen shows "CE{ver}" between
      the date and the time.

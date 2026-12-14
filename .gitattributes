@@ -1,4 +1,6 @@
-# keep every file byte for byte (mixed line endings are intended; binaries are references)
+# keep every file byte for byte, no conversion. Text files are CRLF (check: firmware\tools\eol.py --check);
+# exceptions: shell scripts, git's own files, .svg, .hex, reference/ and docs/logs/ (originals),
+# emulator/stack_golden.json (generated)
 * -text
 *.bin binary
 *.pdf binary

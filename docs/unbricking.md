@@ -187,7 +187,8 @@ stays blank until you follow [the rescue](#the-rescue). After a damaged `ARM.hex
 - Prepare a **second card** with the same files before you start.
 - Do not switch anything off or take the card out until the new version is on the screen. The inverter may
   be installing, also while the screen is blank or frozen: give it 10 minutes. If it is still blank then,
-  follow [the rescue](#the-rescue). Once the new version is on the screen, the card is no longer needed.
+  follow [the rescue](#the-rescue). Once the new version is on the screen and the home screen no longer shows
+  *Keep SD card in*, the card is no longer needed.
 
 *How we know: the 5-minute wait comes from a real inverter. What [the boot loaders](bootloader.md) do was read from
 their code and checked by running them on a PC; the failures were not provoked on an inverter on

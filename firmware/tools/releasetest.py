@@ -33,7 +33,7 @@ test looks for, the test must see the fault there, else the test itself is worth
   display  the home screen while a cell protection or the pause holds; the pause in the Modbus replies
   eps      a low cell while EPS runs: SOC 0 to the DSPs, their stop, the block afterwards, the log lines
   update   the way to the boot loader: the update mark and the restart come in every case, without
-           a key; the question "skip DSP update" only when it belongs there; the end of an update after 45 s
+           a key; the question "skip DSP update" only when it belongs there; the end of an update after 45 s (row 1 counts down)
   updatewarn  the warning before an update when the file this boot loader needs is missing or empty: every
            combination of ARM.hex / ARM.bin with boot loader 1.0, 2.0 and an unknown one, every way out
   updatefile  the whole file read before an update: damaged, incomplete and wrong files warn, the packages and
@@ -595,6 +595,9 @@ def temps(image):
     check("Cell Temp protections off (no record): a cell at 0 C changes nothing",
           m.mem.read8(m.syms.addr("s_tempOn")) == 0 and lim(m) == (50.0, 50.0), lim(m))
     m = go(put(ee, 0x3EB0, TEMPS_ON))
+    m.temp[:] = 278, 318                                         # 5 C and 45 C: the limits themselves are allowed
+    run(m, 15)
+    check("on, coldest cell 5 C = Min, hottest 45 C = Max: no hold (below / above only)", lim(m) == (50.0, 50.0), lim(m))
     m.temp[:] = 276, 280                                         # 3 C
     run(m, 15)
     b = ce_block(m)
@@ -1513,45 +1516,79 @@ def update(image, warnings=False):
         fake_boot(m, boot_crc)
         b(m.cpu.cycles)
         return m
+    def drawn(m, secs):
+        """run; every text drawn on rows 0 and 1 meanwhile: (row, text, the update mark at that moment)"""
+        out, draw = [], m.syms.addr("LCD_DrawText") & ~1
+
+        def hook(c):
+            if c.r[1] & 0xFF in (0, 1):
+                s = bytes(m.mem.read8(c.r[2] + i) for i in range(30)).split(b"\0")[0].decode("latin-1").strip()
+                out.append((c.r[1] & 0xFF, s, m.eeprom.read(0x2000, 1)[0]))
+            return False
+        m.cpu.hooks[draw] = hook
+        m.cpu.cache.pop(draw, None)
+        run(m, secs)
+        del m.cpu.hooks[draw]
+        m.cpu.cache.pop(draw, None)
+        return out
+
+    def no_countdown(seen):
+        """the home screen was up (a state text on row 0) and row 1 never said 'Keep SD'"""
+        return any(r == 0 and s for r, s, _ in seen) and not any(r == 1 and s.startswith("Keep SD") for r, s, _ in seen)
+
     def writes(m):
         log, write = [], m.eeprom.write
         m.eeprom.write = lambda a, d: (log.append((a, bytes(d))) if a in (0x2000, 0x6000) else None, write(a, d))[1]
         return log
     m = opened()
     log = writes(m)
-    run(m, 38)
+    run(m, 10.5)
+    row1 = _rows(m, lambda: run(m, 1)).get(1, "").strip()   # the screen is drawn at whole seconds: 11 s
+    run(m, 30.5)
     early = marks(m), len(log)
-    run(m, 12)
-    check("an open update from the card: still open after 38 s, ended after 50 s (55, both copies, each written once)",
+    seen = [(s, mk) for r, s, mk in drawn(m, 7) if r == 1]      # every row-1 text from 42 s to 49 s, with the mark
+    run(m, 1)
+    gone = [x for x in seen if x[0] == ""]
+    keep = [i for i, x in enumerate(seen) if x[0].startswith("Keep SD")]
+    check("an open update from the card: still open after 42 s, ended after 50 s (55, both copies, each written once)",
           early == ((0xAA, 0xAA), 0) and log == [(0x2000, b"\x55"), (0x6000, b"\x55")] and m.reboots == 0, (early, log, m.reboots))
+    check("... the home screen counts it down on row 1 (\"Keep SD card in: 34 s\" at 11 s); the line is cleared, only "
+          "after the mark is 0x55, and the last row-1 text is blank",
+          row1 in ("Keep SD card in: 34 s", "Keep SD card in: 35 s") and keep and gone and seen[-1][0] == ""
+          and ("Keep SD card in: 1 s", 0xAA) in seen and max(keep) < seen.index(gone[0])
+          and all(mk == 0x55 for s, mk in gone) and all(seen[i][1] == 0xAA for i in keep),
+          (row1, seen[-5:]))
     for crc in (0xFFE9C95E, 0xE31D6B26):
         m = opened(boot_crc=crc)
-        run(m, 38)
+        run(m, 42)
         early = marks(m)
-        run(m, 12)
+        run(m, 8)
         check("... the same with the v2 build %08X (2.0)" % crc,
               early == (0xAA, 0xAA) and marks(m) == (0x55, 0x55) and m.reboots == 0, (early, marks(m), m.reboots))
     m = opened(0xA5)
-    run(m, 5)
-    check("... over the serial port (mark A5): ended at once, a restart would make boot loader 2.0 erase the application",
-          marks(m) == (0x55, 0x55), marks(m))
+    seen = drawn(m, 15)
+    check("... over the serial port (mark A5): ended at once, a restart would make boot loader 2.0 erase the application; "
+          "no countdown (home screen up)", marks(m) == (0x55, 0x55) and no_countdown(seen), (marks(m), seen[-4:]))
     m = opened(0x55)
     log = writes(m)
-    run(m, 50)
-    check("... no open update: the mark is not written", log == [] and marks(m) == (0x55, 0x55), (log, marks(m)))
+    seen = drawn(m, 15)
+    run(m, 35)
+    check("... no open update: the mark is not written, no countdown (home screen up)", log == [] and marks(m) == (0x55, 0x55)
+          and no_countdown(seen), (log, marks(m), seen[-4:]))
     for crc, what in ((0x5B677999, "boot loader 1.0"), (None, "an unknown boot loader")):
         m = opened(boot_crc=crc)
-        run(m, 5)
-        check("... with %s: ended at once, as Sofar's firmware does" % what, marks(m) == (0x55, 0x55), marks(m))
+        seen = drawn(m, 15)
+        check("... with %s: ended at once, as Sofar's firmware does; no countdown (home screen up)" % what,
+              marks(m) == (0x55, 0x55) and no_countdown(seen), (marks(m), seen[-4:]))
     m = opened()
-    run(m, 30)
-    m.reboot("test")
-    run(m, 38)
-    early = marks(m)
     run(m, 12)
-    check("... a restart after 30 s: still open, the 45 s start again", early == (0xAA, 0xAA) and marks(m) == (0x55, 0x55), (early, marks(m)))
-    m = opened()                                                 # Community Extras -> Reboot Device before the 45 s
+    m.reboot("test")
+    run(m, 42)
+    early = marks(m)
     run(m, 8)
+    check("... a restart after 12 s: still open, the 45 s start again", early == (0xAA, 0xAA) and marks(m) == (0x55, 0x55), (early, marks(m)))
+    m = opened()                                                 # Community Extras -> Reboot Device before the 45 s
+    run(m, 5)
     if not m.backlight:
         keys(m, "back")
     keys(m, "back", 0.4)
@@ -1567,9 +1604,9 @@ def update(image, warnings=False):
     check("... Reboot Device before the 45 s: the update is ended, then the restart (nothing is installed again)",
           found and early == (0xAA, 0xAA) and m.reboots == 1 and secs < 44 and marks(m) == (0x55, 0x55), (found, early, m.reboots, round(secs), marks(m)))
     m = opened(pin=0)
-    run(m, 38)
+    run(m, 42)
     early, r0 = marks(m), m.reboots
-    run(m, 12)
+    run(m, 8)
     late = marks(m), m.reboots
     run(m, 20)
     check("... the DSPs dead (ready pin low): the update is ended before Sofar's 60 s restart comes",

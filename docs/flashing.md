@@ -76,7 +76,9 @@ package for every inverter. The file with `emulator` in its name is not for the 
      DSPS.bin
    ```
 
-   Keep both ARM files: an older inverter installs `ARM.hex`, a newer one `ARM.bin`.
+   Keep both ARM files: an older inverter installs `ARM.hex`, a newer one `ARM.bin`. Do not copy the
+   folder over an old one: old DSP files left in it (often Sofar's `DSPM.hex` / `DSPS.hex` from 2.90 or
+   3.00) are sent to the DSPs first, and the inverter stops with fault ID 94 after the update.
 6. Put the card back, switch on the battery, wait 5 seconds, then switch on the AC.
 
 Choose a moment when the grid is available and nothing important hangs on the backup (EPS)
@@ -114,8 +116,10 @@ from 2.90 and from 3.40 have been done on a real inverter.
 the other: DSP1, DSP2 and ARM. The two DSPs take several minutes. The screen shows a result
 line for each DSP, then "Updating ARM...".
 
-**5.** A few seconds later the inverter restarts by itself. You are done when the boot screen
-shows **ME3000SP Community Edition**.
+**5.** A few seconds later the inverter restarts by itself, and the boot screen shows **ME3000SP
+Community Edition**. Leave the card in and the power on until the home screen no longer shows *Keep SD card
+in: … s* (newer inverters, up to 45 seconds): a restart in that time installs again from whatever card is in
+the slot. Then you are done.
 
 **6.** Now check the two DSPs: *Community Extras → System Information* must show **V3.64** for
 DSP1 and DSP2, and the line must say *DSP versions*, not *DSP DIFFERS!*.
@@ -158,7 +162,8 @@ inverter restarts.
 
 ![After choosing skip](img/upcoming/update_skipped.png)
 
-**5.** The boot screen shows the new version. Your settings are kept.
+**5.** The boot screen shows the new version. Your settings are kept. Leave the card in until *Keep SD card
+in* is gone from the home screen ([step 5 above](#from-sofar-2x-or-3x-to-the-community-edition)).
 
 **6. Check that the new version is really installed.** Rarely the update ends without installing
 the new firmware, and nothing says so: the old version simply starts again.
@@ -214,6 +219,7 @@ Keep in mind:
 | "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
 | "DSP DIFFERS!" in *Community Extras → System Information* | [run the same update again](#if-a-dsp-update-fails) |
 | "WARNING" at the start of the update (CE 1.8 or later installed) | nothing has been changed. Choose *Cancel* and [copy the missing or damaged file](unbricking.md#the-inverter-warned-me-before-an-update) |
+| Fault ID 94 after the update (DSP version not consistent) | an old file was installed: old `DSPM.hex` / `DSPS.hex` left in the folder, or a card with an old folder was in the slot at a restart while *Keep SD card in* still showed. Format the card, copy the folder again, run the update again |
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
 | After the restart the old version is still there | [check the card](#if-the-old-version-is-still-there) |

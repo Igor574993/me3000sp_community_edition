@@ -86,7 +86,11 @@ Saturday and Sunday only, early in the morning, gives you a full battery for the
 
 **Tips**
 
-- Do not aim for 100 %: leave some room for the morning sun. 70 to 90 % is a good start in winter.
+- With a LiFePO4 battery (Pylontech and most home batteries), let it reach 100 % about once a week. Its
+  cells are balanced only near the top; a battery that is always stopped at 80 % drifts apart over time
+  ([why](pylontech-battery-protections-details.md#the-major-weakness-cell-drift-with-more-than-one-battery)).
+  In winter, a rule with 100 % for one night of the week does that; give it a lower number than the
+  everyday rule, so it counts first. On the other nights 80 to 90 % leaves room for the morning sun.
 - The charge power is shared with the house: at 2000 W from the grid plus a 1500 W house, your
   meter shows 3500 W. Choose a lower power if your main fuse is small.
 - The inverter uses its own clock. Check it under *Enter Setting → Set Time*, also after a summer or
