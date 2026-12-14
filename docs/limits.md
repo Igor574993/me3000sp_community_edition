@@ -43,7 +43,7 @@ backup output. Most rows of the table above come from this split.
 
 The controller has no Wi-Fi, no Ethernet and no network software, so the Community Edition cannot publish MQTT or
 talk to a cloud. The Wi-Fi module has a network, but it is a separate device with its own firmware
-([details](wifi-interface.md)), which this project does not have. A replacement firmware for it could publish MQTT;
+([details](wifi-interface.md)); this project has no source for it. A replacement firmware for it could publish MQTT;
 that is a maybe, not a plan.
 
 **Instead, today:** a bridge on the RS485 port, such as sofar2mqtt or a Home Assistant Modbus setup. The

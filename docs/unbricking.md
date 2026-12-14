@@ -89,8 +89,8 @@ Two kinds of ME3000SP are known, and their boot loaders behave very differently.
 
 **You do not need to know which one you have.** A card with **both files**, of the **same version**, works
 on every ME3000SP we know. The outside is only a rough guide: at least one inverter with built-in Wi-Fi behaves like
-the newer ones. If the inverter runs CE 4.0, *Community Extras → System
-Information*, page 2, says it for certain: boot loader 1.0 installs only `ARM.hex`, 2.0 `ARM.bin` first.
+the newer ones. If the inverter runs CE 4.0, *Community Extras → System Information*, page 2, says it for certain:
+boot loader 1.0 installs only `ARM.hex`, 2.0 `ARM.bin` first.
 
 ## Why Sofar's own download can do this
 
@@ -175,8 +175,8 @@ needs is missing, empty or damaged (CE 1.8 or later must be installed; damage is
 - **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
   [share your boot loader](bootloader.md#share-an-unknown-boot-loader).
 
-*Update anyway* starts the update in spite of the warning. If the warning said BRICK, the screen then most likely stays blank
-until you follow [the rescue](#the-rescue). After a damaged `ARM.hex` even the rescue may not work.
+*Update anyway* starts the update in spite of the warning. If the warning said BRICK, the screen then most likely
+stays blank until you follow [the rescue](#the-rescue). After a damaged `ARM.hex` even the rescue may not work.
 
 ## How to avoid it
 

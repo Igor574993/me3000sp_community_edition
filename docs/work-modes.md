@@ -122,8 +122,8 @@ to look: choose your usual mode again afterwards if you do not want Timing.
 **Up** / **Down** choose a window, **OK** opens it. In a window, *Window* switches between OFF, Charge and Discharge;
 *Start*, *End* and *Power* (up to 3000 W) are edited digit by digit; *Save* stores the window.
 
-- If the stored windows are not valid (a new inverter has 10:30 to 10:30 in both), the overview says "(not active)"
-  and Timing starts when you save a correct window.
+If the stored windows are not valid (a new inverter has 10:30 to 10:30 in both), the overview says "(not active)" and
+Timing starts when you save a correct window.
 
 Windows that are ON must not overlap. The end minute belongs to the window, so a window that ends at
 15:00 and one that starts at 15:00 overlap: start the second at 15:01.

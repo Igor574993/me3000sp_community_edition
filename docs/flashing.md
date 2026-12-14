@@ -11,7 +11,7 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | rescue an inverter whose **screen stays dead** | [The inverter looks dead after an update](unbricking.md) |
 
 > **CE 4.0 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
-> Edition's own and do not compare with Sofar's.
+> Edition's own and do not compare with Sofar's. CE 4.0 is the release after CE 1.8.
 >
 > **Please read this once.** The firmware is unofficial and comes without any warranty; you install it at your own
 > risk, and it may void the warranty of the inverter. The SD card is behind a cover of the inverter: if you are not
@@ -131,7 +131,7 @@ and switch on the battery and, 5 seconds later, the AC.
   is broken: [run the same update again](#if-a-dsp-update-fails).
 - **The home screen says "Communicate Fail"** afterwards. It is the same case: run the update
   again.
-- **The screen stays dead** after the restart: most likely not broken:
+- **The screen stays dead** after the restart: it is most likely not broken,
   [what to do](#if-the-screen-is-dead-after-the-update).
 - **With a Pylontech battery the top of a charge is gentler, and a charge or discharge can stop
   by a single cell.** Soft charge and the cell protections are on by default
@@ -255,8 +255,9 @@ Check with *Community Extras → System Information* (*Version* and *Built on*),
   bin file.
 - Are there files of another version in it? Remove them: the two files must be the same version.
 - Format the card as FAT32, copy the folder again and repeat the update.
-- If you were installing Sofar's 3.60 or 3.64: [use this project's copies](unbricking.md#sofars-firmware-on-the-rescue-card),
-  which have the `ARM.hex` an older inverter needs.
+- If you were installing Sofar's 3.60 or 3.64:
+  [use this project's copies](unbricking.md#sofars-firmware-on-the-rescue-card), which have the `ARM.hex` an older
+  inverter needs.
 
 ### If RS485 is silent
 

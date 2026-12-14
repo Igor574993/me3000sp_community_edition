@@ -6,8 +6,8 @@ compares with the way Victron's systems charge the same battery.
 
 The page has two layers. Everything up to [Soft charge](#soft-charge-the-top-of-a-charge-by-the-highest-cell)
 describes **Sofar's behaviour (V3.64), which the Community Edition shares** unless a
-paragraph says otherwise. *Soft charge* is the Community Edition's. It is on by default; switched
-off, everything is as before.
+paragraph says otherwise. *Soft charge* is the Community Edition's addition. It is on by default;
+switched off, the top of the charge is as in Sofar's firmware.
 
 For the limits that stop a charge or a discharge (Discharge Depth, the cell limits, a battery that
 falls silent) see [pylontech-battery-protections-details.md](pylontech-battery-protections-details.md); this page

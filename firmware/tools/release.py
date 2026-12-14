@@ -95,8 +95,8 @@ Install
      it takes several minutes, and the screen can be blank while the new version is installed: give
      it 10 minutes.
   4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
-     "CE {ver}  <build date>"; for the first
-     minute the home screen shows "CE{ver}" between the date and the time.
+     "CE {ver}  <build date>"; for the first minute the home screen shows "CE{ver}" between
+     the date and the time.
      Then open Community Extras -> System Information: DSP1 and DSP2 must both show V3.64; if
      not, run the same update again.
 

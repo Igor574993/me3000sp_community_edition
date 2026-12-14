@@ -3,8 +3,8 @@
 How the ME3000SP decides when to stop charging and discharging a Pylontech battery. The short
 version for users, with screenshots: [pylontech-battery-protections.md](pylontech-battery-protections.md).
 
-Most of this page describes **Sofar's behaviour (V3.64)**, which the Community Edition shares. Where it differs,
-the text is marked "Community Edition":
+Most of this page describes **Sofar's behaviour (V3.64)**, which the Community Edition shares. The Community
+Edition differs in three things, each marked "Community Edition" where it applies:
 
 - it shows what the battery sends, including the cell voltages (*Stack Details*),
 - [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt protections*, on by default):
@@ -394,8 +394,8 @@ it away.
 ### What the Community Edition does about it
 
 ***Community Extras → Pylontech Batteries → Cell Volt protections*** (behind the password), on by default. For
-users, with screenshots: [pylontech-battery-protections.md](pylontech-battery-protections.md). The *Over(V)Protection* screen in the
-battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
+users, with screenshots: [pylontech-battery-protections.md](pylontech-battery-protections.md). The
+*Over(V)Protection* screen in the battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
 protections are on and where to set them.
 
 | Setting | Default | Effect |

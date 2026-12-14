@@ -62,14 +62,15 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 - **Timing mode: the charge start jumped to minute 55** after every firmware update
   (older inverters, built-in Wi-Fi).
   [Details](whats-new-1.1.md#fixed).
-- **The "today" energy figures dropped** after the daily restart, Reboot Device or an update. [Details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).
+- **The "today" energy figures dropped** after the daily restart, Reboot Device or an update.
+  [Details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).
 - **Two Modbus frames could stop RS485**, and reading a log file over RS485 emptied it.
   [Details](whats-new-1.1.md#fixed).
-- **A cut-off update file hung the update.** [details](whats-new-1.1.md#fixed).
+- **A cut-off update file hung the update.** [Details](whats-new-1.1.md#fixed).
 - **DSP2 failed on the first update run** ("Update DSP2 Fail!(8)"): an answer of DSP1 was left
   over and taken for DSP2's.
   [Details](whats-new-1.7.md#dsp-update-dsp2-no-longer-fails-on-the-first-run).
-- **SD card files with a wrong time stamp.** [details](whats-new-1.5.md#smaller-changes).
+- **SD card files with a wrong time stamp.** [Details](whats-new-1.5.md#smaller-changes).
 - **Meter Control stays as you set it.** Sofar's V3.64 switches it off once, at its first start;
   the Community Edition, built on V3.64, leaves it alone.
   [Details](whats-new-1.6.md#built-on-sofar-v364).
@@ -132,7 +133,8 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 - **Pause Battery Current**: 0 A in both directions, before you switch a breaker.
   [Details](whats-new-1.1.md#pause-battery-current).
 - **Updates**: one package for every inverter, from Sofar 2.x or 3.x; between Community Editions
-  the DSP update can be skipped, and the home screen shows the new version for a minute. [Details](whats-new-1.1.md#software-update).
+  the DSP update can be skipped, and the home screen shows the new version for a minute.
+  [Details](whats-new-1.1.md#software-update).
 - **CAN 0x305 Values**: the battery's voltage, current, temperature and SOC on the CAN bus, for a
   logger, a display or another controller.
   [Details](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus).

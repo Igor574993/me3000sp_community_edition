@@ -28,9 +28,9 @@ original are fixed, and it can do things the original cannot.
   (both on by default; [why this matters](docs/pylontech-battery-protections.md)).
 - **Bug fixes:**
   - Dark, shifted screen on some inverters ([what was wrong](docs/two-bugs-in-depth.md#the-dark-shifted-picture)).
-  - RS485 going silent until a restart, which sofar2mqtt users know
+  - RS485 going silent until a restart, the fault that stops sofar2mqtt
     ([what was wrong](docs/two-bugs-in-depth.md#rs485-silent-until-a-restart)).
-  - A battery that stops answering was offered the full current; now 0 A.
+  - A battery that stops answering gets 0 A, not the full current.
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
   for.
 - **Everyday comfort.** Three Timing Mode windows, each OFF, Charge or Discharge; Run Once Mode
@@ -50,7 +50,7 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
 **CE 4.0 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
-Edition's own and do not compare with Sofar's.
+Edition's own and do not compare with Sofar's. CE 4.0 is the release after CE 1.8.
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
 > there is no warranty: you install it at your own risk, and it may void the warranty of the
@@ -79,9 +79,9 @@ only Python 3. It is a model: do not judge from it how a real inverter behaves. 
 | [CHANGELOG.md](CHANGELOG.md) | All changes, release by release |
 | [docs/ecoworthy-batteries.md](docs/ecoworthy-batteries.md) | EcoWorthy (Pace BMS) batteries: settings and what the screens show |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | Pylontech battery protections in plain words |
-| [reference/manuals](reference/manuals) | The vendor's user manual |
 | [docs/pylontech-charging.md](docs/pylontech-charging.md) | In depth: how a Pylontech battery is charged, Soft charge in full, compared with Victron |
 | [docs/pylontech-battery-protections-details.md](docs/pylontech-battery-protections-details.md) | In depth: every rule and number of the battery protections |
+| [reference/manuals](reference/manuals) | The vendor's user manual |
 
 ## For developers
 

@@ -101,8 +101,8 @@ two are the settings, behind the same password as Sofar's battery settings (0001
 
 *Stack Details* names the **module** that holds the
 lowest / highest cell, not the cell: *module 1* is the master, the one the inverter's cable goes
-to, and the others are counted from there. With a single module it is always *module 1*. OK on page 1 opens *Module State* (how many modules have turned
-charging or discharging off), and OK there *Per-Module Details*, with the cells of every module.
+to, and the others are counted from there. With a single module it is always *module 1*.
+OK on page 1 opens *Module State* (how many modules have turned charging or discharging off), and OK there *Per-Module Details*, with the cells of every module.
 
 | Setting | Default | Range |
 |---|---|---|
