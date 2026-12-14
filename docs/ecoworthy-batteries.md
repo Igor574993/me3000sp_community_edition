@@ -28,15 +28,10 @@ likely applies to them as well.
 | Inverter, *Enter Setting → Battery Parameter* | Battery type **PYLON**, and *PYLON-AH* (the size of one pack) **100**. |
 | Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults ([why](#the-batterys-own-limits-and-the-community-editions)). The menu shows "Cell Volt protections: ON" and "Soft charge: ON". |
 
-**Voltages.** This battery has 16 cells (51.2 V); a Pylontech has 15 (48 V). Nothing needs
-setting for that. With battery type PYLON the inverter charges to the voltage the battery asks
-for (shown on *Stack Details*, page 3); what the full *Battery Parameter* list holds for
-*Max Charge(V)* and *Over(V)Protection* is replaced while the battery talks. Only
-*Min Discharge(V)* (47.0 .. 52.0 V) comes from the menu; on 16 cells 47 V is nearly empty, so
-the discharge depth (SOC) normally stops discharging first. Do not pick a lead-acid or
-user-defined battery type and type voltages in: the inverter would then ignore the battery's
-limits. EcoWorthy's manual gives 58.4 V as the highest charge voltage and 40 V as the discharge
-cut-off; the battery's own request should stay below that.
+**Voltages.** This battery has 16 cells (51.2 V); nothing needs setting for that. With battery type PYLON the
+inverter charges to the voltage the battery asks for (*Stack Details*, page 3). Only *Min Discharge(V)* comes from
+the menu, and the discharge depth normally stops discharging first. Do not pick a lead-acid or user-defined battery
+type: the inverter would then ignore the battery's limits.
 
 If *Community Extras → Pylontech Batteries → Stack Details* shows SOC, voltage and cell voltages,
 the connection is right. If it says "No data from the battery", check the cable, the Pylontech
@@ -99,10 +94,8 @@ The balancing happens during the 20, 10 and 5 A steps. In Soft charge's last ste
 shows *Balancing*, but the current (about 0.3 A) is too small for this battery: it does not
 balance then. A full charge now and then is still good for it.
 
-The PowerMega 314 manual describes the balancer as active, 2 A, working while charging when a
-cell is above 3.400 V and more than 40 mV above the others. In the firmware we looked at (version
-2.10) it looked passive; the hardware may differ between versions. Either way it works only
-while charging, near the top, and Soft charge makes that part longer.
+(EcoWorthy's manual calls the balancer active, 2 A; in firmware 2.10 it looked passive. Either way it works only
+while charging, near the top, and Soft charge makes that part longer.)
 
 ### After a full charge, charging pauses
 

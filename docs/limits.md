@@ -41,20 +41,10 @@ backup output. Most rows of the table above come from this split.
 
 ## MQTT, Home Assistant, cloud
 
-The controller has serial ports (RS485, the battery link, the link to the DSPs), CAN for the
-battery, the display and the SD card. It has no Wi-Fi, no Ethernet and no network software, so the
-Community Edition cannot publish MQTT or talk to a cloud.
-
-The Wi-Fi module (built in on older units, a plug-in stick on newer ones) is a device of its own, with
-its own processor and firmware. It reads the inverter over a serial Modbus link
-(UART0, [details](wifi-interface.md)) like any other logger and sends the data to Sofar's portal.
-
-So the one part that *does* have a network is the module, not the controller. That leaves a door
-open: a replacement firmware for the module could read the inverter over the same serial link and
-publish MQTT or talk to Home Assistant directly, with no extra hardware. This is a *maybe*, not a
-plan. It needs the module's own firmware, which this project does not have, and it would run on the
-module, not in the Community Edition. It may become possible if a firmware update (or a buildable
-firmware) for the Wi-Fi module can be obtained.
+The controller has no Wi-Fi, no Ethernet and no network software, so the Community Edition cannot publish MQTT or
+talk to a cloud. The Wi-Fi module has a network, but it is a separate device with its own firmware
+([details](wifi-interface.md)), which this project does not have. A replacement firmware for it could publish MQTT;
+that is a maybe, not a plan.
 
 **Instead, today:** a bridge on the RS485 port, such as sofar2mqtt or a Home Assistant Modbus setup. The
 Community Edition works on that side: it fixed the RS485 port going silent
@@ -104,17 +94,9 @@ feel for warm connections after a long charge at high current.
 
 ## Telling why an update failed
 
-A firmware update is installed by Sofar's boot loader after a restart. It is Sofar's code, it
-cannot be replaced, and it shows nothing on the screen ([bootloader.md](bootloader.md)). These
-outcomes are possible when something is wrong:
-
-- The update menu found no ARM file: it says "Update ARM Fail!" (from CE 1.8 a warning comes first), nothing is erased, and the old
-  version starts again.
-- The boot loader finds no usable file. Boot loader v1 (most older boards) has already erased the old version by then,
-  so the screen most likely stays blank; it tries again at every start. v2 starts the
-  old version again.
-- The boot loader stops in the middle of the file (a card it cannot read): the old version is
-  erased on both, and it tries again at every start.
+A firmware update is installed by Sofar's boot loader after a restart. It is Sofar's code, it cannot be replaced,
+and it shows nothing on the screen ([bootloader.md](bootloader.md)). When something is wrong, the old version starts
+again, or the screen stays blank.
 
 **Instead:** after a blank screen follow [The inverter looks dead after an
 update](unbricking.md); after every update look at *Community Extras → System Information* and compare the
@@ -146,4 +128,4 @@ These may turn out to be possible; they are not tried yet.
 | Question | What is known |
 |---|---|
 | End a charge by voltage, as Victron does | Victron charges to a voltage limit and the current falls by itself near it. The DSPs seem to have the control needed (from reading their firmware), but it has never been tried on an inverter. Soft charge therefore works through the charge current, which is proven |
-| Update the firmware through the Wi-Fi module | Sofar's firmware has a second update path: a file sent over the module's serial port (XMODEM), started by a Modbus command ([details](wifi-interface.md#firmware-update-through-the-module)). Boot loader v2 takes such a file, v1 does not ([bootloader.md](bootloader.md)). It is probably how remote updates through the module work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |
+| Update the firmware through the Wi-Fi module | Sofar's firmware has a second update path: a file sent over the module's serial port (XMODEM), started by a Modbus command ([details](wifi-interface.md#firmware-update-through-the-module)). Boot loader 2.0 takes such a file, 1.0 does not ([bootloader.md](bootloader.md)). It is probably how remote updates through the module work. The Community Edition keeps it unchanged but has never tested it. Use the SD card |

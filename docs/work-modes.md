@@ -97,8 +97,9 @@ Saturday and Sunday only, early in the morning, gives you a full battery for the
 **Fixed times and fixed powers: the battery does what the clock says.** Inside a **charge window**
 the battery charges at the set power, from the grid if needed. Inside a **discharge window** it
 discharges at the set power, whatever the house uses: anything the house does not need goes to the
-grid. It stops at the *Discharge Depth*, as in every mode. **Outside the windows, the battery waits** (standby): it does not store solar power and does
-not supply the house.
+grid. It stops at the *Discharge Depth*, as in every mode.
+
+**Outside the windows, the battery waits** (standby): it does not store solar power and does not supply the house.
 
 Sofar's manual calls Timing a mode "for testing purposes only". The Community Edition makes it a
 practical mode:
@@ -115,12 +116,14 @@ practical mode:
 |---|---|
 | ![Timing Mode: three windows](img/upcoming/timing3_overview.png) | ![Window 3](img/upcoming/timing3_window.png) |
 
-*Work Mode Set → Timing Mode* opens the overview and **at once makes Timing the work mode**, also
-if you only wanted to look: choose your usual mode again afterwards if you do not want Timing. If the
-stored windows are not valid (a new inverter has 10:30 to 10:30 in both), the overview says "(not active)"
-and Timing starts when you save a correct window. **Up** / **Down**
-choose a window, **OK** opens it. In a window, *Window* switches between OFF, Charge and Discharge;
+*Work Mode Set → Timing Mode* opens the overview and **at once makes Timing the work mode**, also if you only wanted
+to look: choose your usual mode again afterwards if you do not want Timing.
+
+**Up** / **Down** choose a window, **OK** opens it. In a window, *Window* switches between OFF, Charge and Discharge;
 *Start*, *End* and *Power* (up to 3000 W) are edited digit by digit; *Save* stores the window.
+
+- If the stored windows are not valid (a new inverter has 10:30 to 10:30 in both), the overview says "(not active)"
+  and Timing starts when you save a correct window.
 
 Windows that are ON must not overlap. The end minute belongs to the window, so a window that ends at
 15:00 and one that starts at 15:00 overlap: start the second at 15:01.
@@ -187,8 +190,9 @@ does nothing: until the first order comes, the battery waits.
 **Community Edition:** when an order cannot be carried out, the answer says why: a cell
 protection, *Pause Battery Current*, or the rest after Soft charge. The home screen shows "Passive:
 standby command" when the order is to wait, and also when no order has come: before the first one,
-after a restart, or when the other device has gone quiet. If it stays there, check the other device. The details for whoever sets up the other
-device are in [rs485-modbus.md](rs485-modbus.md#remote-control-functions-0x42-and-0x49).
+after a restart, or when the other device has gone quiet. If it stays there, check the other device.
+
+For whoever sets up the other device: [rs485-modbus.md](rs485-modbus.md#remote-control-functions-0x42-and-0x49).
 
 ## Peak Shaving
 

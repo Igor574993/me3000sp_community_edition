@@ -1,8 +1,7 @@
 # What the Community Edition improves
 
-Everything the Community Edition does better than Sofar's firmware V3.64, from the most important
-to the least, up to release CE 4.0 (the release after CE 1.8). Each line links to the full description. Release by release:
-[all changes](../CHANGELOG.md).
+Everything the Community Edition does better than Sofar's firmware V3.64, most important first. Each line links to
+the full description. Release by release: [all changes](../CHANGELOG.md); [new in CE 4.0](whats-new-4.0.md).
 
 ## Battery care (Pylontech)
 
@@ -12,7 +11,7 @@ Sofar's firmware charges at the full current the battery allows right up to the 
 stack was still taking 48 A, and the last 30 mV to a cell's limit go in under a minute. Soft charge
 watches the highest cell and lowers the current in steps (20, 10, 5 A, then about 0.3 A), so the
 battery's balancer can bring the other cells up. Then the battery rests until its SOC has dropped
-5 points. On by default (CE 1.5).
+5 points. On by default.
 
 | Soft charge at work | Stack Details, Soft charge |
 |---|---|
@@ -24,8 +23,7 @@ battery's balancer can bring the other cells up. Then the battery rests until it
 
 Sofar's firmware never looks at the cell voltages the battery sends. The Community Edition stops
 charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, also in backup
-(EPS) operation, and the home screen says why. On by default (from CE 1.1 as an option, on since
-CE 1.5).
+(EPS) operation, and the home screen says why. On by default.
 
 | Charging stopped by a high cell | Discharging stopped by a low cell |
 |---|---|
@@ -36,126 +34,120 @@ CE 1.5).
 ### More for the battery
 
 - **A silent battery gets 0 A**, not the full configured current (Sofar's firmware offers 65 A to a
-  battery that asked for 10 A the moment it stops answering). CE 1.1,
-  [details](whats-new-1.1.md#fixed).
-- **A low cell stops backup (EPS) operation**, where Sofar's firmware discharges on. CE 1.5,
-  [details](whats-new-1.5.md#a-low-cell-now-stops-backup-eps-operation).
+  battery that asked for 10 A the moment it stops answering).
+  [Details](whats-new-1.1.md#fixed).
+- **A low cell stops backup (EPS) operation**, where Sofar's firmware discharges on.
+  [Details](whats-new-1.5.md#a-low-cell-now-stops-backup-eps-operation).
 - **Cell voltages from newer Pylontech batteries** (US5000 and others send them only to an inverter
-  that identifies itself). CE 1.3, [details](whats-new-1.3.md#cell-voltages-from-newer-pylontech-batteries).
-- **Battery type Pylontech no longer switches itself to General Lithium** for a moment. CE 1.3,
-  [details](whats-new-1.3.md#battery-type-stays-pylontech).
+  that identifies itself). [Details](whats-new-1.3.md#cell-voltages-from-newer-pylontech-batteries).
+- **Battery type Pylontech no longer switches itself to General Lithium** for a moment.
+  [Details](whats-new-1.3.md#battery-type-stays-pylontech).
 - **EcoWorthy (Pace BMS) batteries**: values the battery does not really send show "--", and there is a
-  [page for owners](ecoworthy-batteries.md). CE 1.8,
-  [details](whats-new-1.8.md#per-module-details-clearer-no-answer).
-- **No short force charge after a restart** while the battery has not reported yet. CE 1.5,
-  [details](whats-new-1.5.md#smaller-changes).
+  [page for owners](ecoworthy-batteries.md).
+  [Details](whats-new-1.8.md#per-module-details-clearer-no-answer).
+- **No short force charge after a restart** while the battery has not reported yet.
+  [Details](whats-new-1.5.md#smaller-changes).
 
 ## Fixes of Sofar's firmware
 
 - **Dark, shifted screen** on older inverters (built-in Wi-Fi): almost black, readable only
   from an angle, the picture moved to the right. Sofar's 3.x firmware reads the panel type too
-  early. CE 1.0, [what was wrong](two-bugs-in-depth.md#the-dark-shifted-picture).
+  early. [What was wrong](two-bugs-in-depth.md#the-dark-shifted-picture).
 - **RS485 (Modbus) going silent until a restart**, a few times a year: sofar2mqtt and other
   controllers lose the inverter until it is switched off and on. Two causes fixed, and a guard
-  frees the bus if it ever happens again. CE 1.4,
-  [what was wrong](two-bugs-in-depth.md#rs485-silent-until-a-restart).
+  frees the bus if it ever happens again.
+  [What was wrong](two-bugs-in-depth.md#rs485-silent-until-a-restart).
 - **RS485 silent after an update from Sofar 3.40 or older** (a setting read from the wrong place).
-  CE 1.2, [details](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older).
+  [Details](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older).
 - **Timing mode: the charge start jumped to minute 55** after every firmware update
-  (older inverters, built-in Wi-Fi). CE 1.1,
-  [details](whats-new-1.1.md#fixed).
-- **The "today" energy figures dropped** after the daily restart, Reboot Device or an update. CE 1.4
-  and 1.5, [details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).
-- **Two Modbus frames could stop RS485**, and reading a log file over RS485 emptied it. CE 1.1,
-  [details](whats-new-1.1.md#fixed).
-- **A cut-off update file hung the update.** CE 1.1, [details](whats-new-1.1.md#fixed).
+  (older inverters, built-in Wi-Fi).
+  [Details](whats-new-1.1.md#fixed).
+- **The "today" energy figures dropped** after the daily restart, Reboot Device or an update. [Details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).
+- **Two Modbus frames could stop RS485**, and reading a log file over RS485 emptied it.
+  [Details](whats-new-1.1.md#fixed).
+- **A cut-off update file hung the update.** [details](whats-new-1.1.md#fixed).
 - **DSP2 failed on the first update run** ("Update DSP2 Fail!(8)"): an answer of DSP1 was left
-  over and taken for DSP2's. CE 1.7,
-  [details](whats-new-1.7.md#dsp-update-dsp2-no-longer-fails-on-the-first-run).
-- **SD card files with a wrong time stamp.** CE 1.5, [details](whats-new-1.5.md#smaller-changes).
+  over and taken for DSP2's.
+  [Details](whats-new-1.7.md#dsp-update-dsp2-no-longer-fails-on-the-first-run).
+- **SD card files with a wrong time stamp.** [details](whats-new-1.5.md#smaller-changes).
 - **Meter Control stays as you set it.** Sofar's V3.64 switches it off once, at its first start;
-  the Community Edition, built on V3.64, leaves it alone. CE 1.6,
-  [details](whats-new-1.6.md#built-on-sofar-v364).
+  the Community Edition, built on V3.64, leaves it alone.
+  [Details](whats-new-1.6.md#built-on-sofar-v364).
 
 ## Safer updates
 
 - **The update files are read completely before an update.** A damaged `ARM.hex` (a bad card, an interrupted copy)
   is installed by an older inverter without a word and may not be repaired by a good card afterwards. The update
   menu now reads both files to the end, compares them, and warns when one is damaged, unreadable or from another
-  version. CE 4.0, [details](whats-new-4.0.md#the-firmware-files-are-checked-before-an-update).
+  version. [Details](whats-new-4.0.md#the-firmware-files-are-checked-before-an-update).
 - **A warning before an update that is likely to brick.** An older inverter needs `ARM.hex`, and Sofar's
   own 3.60 and 3.64 downloads do not have it: the screen stays blank afterwards. The update menu now looks at the
-  card first and says so. CE 1.8, [details](whats-new-1.8.md#a-warning-before-an-update-that-is-likely-to-brick).
+  card first and says so. [Details](whats-new-1.8.md#a-warning-before-an-update-that-is-likely-to-brick).
 - **A second chance on newer inverters**: an update counts as finished only after the new firmware has run
-  for 45 seconds. If it crashes or restarts before that, it is installed again from the card. CE 1.8,
-  [details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters). Since CE 4.0 also on inverters with the two
-  other builds of boot loader 2.0, [details](whats-new-4.0.md#two-more-boot-loaders-known).
+  for 45 seconds. If it crashes or restarts before that, it is installed again from the card.
+  [Details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters).
 
 ## The inverter says why
 
 ![Home screen: Standby with its reason](img/upcoming/standby_reason.png)
 
 - **The reason for a standby** on the home screen: battery silent, start-up, a cell protection, a
-  Timing window that is off, and more. CE 1.2, [details](whats-new-1.2.md#why-it-is-in-standby).
+  Timing window that is off, and more. [Details](whats-new-1.2.md#why-it-is-in-standby).
 - **The battery's own protections in words**: "Battery: over voltage", "Battery 5: too hot" on the home screen,
-  since when on Module State, and on the SD card; the red light with it. CE 4.0,
-  [details](whats-new-4.0.md#the-batterys-own-protection-messages).
+  since when on Module State, and on the SD card; the red light with it.
+  [Details](whats-new-4.0.md#the-batterys-own-protection-messages).
 - **Why the controller last restarted**: power cut, update, Sofar's daily restart, a hang, and how long it had run.
-  CE 4.0, [details](whats-new-4.0.md#why-did-the-inverter-restart).
+  [Details](whats-new-4.0.md#why-did-the-inverter-restart).
 - **The SD card log says what the Community Edition did by itself**: cell limits, Soft charge's rest, Run Once,
-  Pause, with the time it ended. CE 4.0,
-  [details](whats-new-4.0.md#the-sd-card-log-says-what-the-community-edition-did).
+  Pause, with the time it ended.
+  [Details](whats-new-4.0.md#the-sd-card-log-says-what-the-community-edition-did).
 - **Stack Details**: lowest and highest cell and the module each
-  is in, temperatures, limits, alarms and Soft charge, on the inverter's own screen. CE 1.1,
-  [details](whats-new-1.1.md#pylontech-details); re-arranged in
-  [CE 1.7](whats-new-1.7.md#stack-details-the-pylontech-pages-put-in-order).
+  is in, temperatures, limits, alarms and Soft charge, on the inverter's own screen.
+  [Details](whats-new-1.7.md#stack-details-the-pylontech-pages-put-in-order).
 - **Per-Module Details**: every module of a Pylontech stack: model, SOC, current, cells,
-  temperatures, alarms, serial number; on the screen and over RS485 (Modbus). CE 1.7,
-  [details](whats-new-1.7.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen).
+  temperatures, alarms, serial number; on the screen and over RS485 (Modbus).
+  [Details](whats-new-1.7.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen).
 - **Module State**: how many modules of a Pylontech stack have turned charging or discharging off, or
-  are offline, and what that most likely means. CE 1.8,
-  [details](whats-new-1.8.md#stack-details-modules-that-turned-charging-or-discharging-off).
+  are offline, and what that most likely means.
+  [Details](whats-new-1.8.md#stack-details-modules-that-turned-charging-or-discharging-off).
 - **RS485 registers of the Community Edition**: cell voltages, protection state, Soft charge,
-  uptime, version, in one read. CE 1.4 and 1.5,
-  [details](rs485-modbus.md#community-edition-registers).
-- **Passive-mode commands say why they are refused** (a cell protection, Pause). CE 1.4,
-  [details](whats-new-1.4.md#rs485-cell-protections-and-pause-in-the-reply-to-passive-mode-commands).
+  uptime, version, in one read.
+  [Details](rs485-modbus.md#community-edition-registers).
+- **Passive-mode commands say why they are refused** (a cell protection, Pause).
+  [Details](whats-new-1.4.md#rs485-cell-protections-and-pause-in-the-reply-to-passive-mode-commands).
 - **Wi-Fi Module**: router, IP, mode, module ID and firmware of the Wi-Fi module, and a
-  module stuck in its command mode is set free. CE 1.6,
-  [details](whats-new-1.6.md#community-extras--wi-fi-module).
+  module stuck in its command mode is set free.
+  [Details](whats-new-1.6.md#community-extras--wi-fi-module).
 - **No arrows when nothing flows**: the battery line on the home screen is drawn plain in
-  standby and while the battery is held. CE 1.6,
-  [details](whats-new-1.6.md#home-screen-no-arrows-when-the-battery-is-idle).
+  standby and while the battery is held.
+  [Details](whats-new-1.6.md#home-screen-no-arrows-when-the-battery-is-idle).
 
 ## Everyday use
 
 - **Timing Mode: three windows, each OFF, Charge or Discharge**: two charge windows, two
-  discharge windows, or all three; a clear menu instead of 24 digits in a row. CE 1.4 and 1.6,
-  [details](whats-new-1.6.md#timing-mode-three-windows-each-charge-or-discharge).
+  discharge windows, or all three; a clear menu instead of 24 digits in a row.
+  [Details](whats-new-1.6.md#timing-mode-three-windows-each-charge-or-discharge).
 - **Run Once Mode**: charge or discharge at a set power for a set time from now, then back to the
-  previous work mode (or standby). CE 1.8, [details](whats-new-1.8.md#run-once-mode-new-work-mode).
-- **Pause Battery Current**: 0 A in both directions, before you switch a breaker. CE 1.1,
-  [details](whats-new-1.1.md#pause-battery-current).
+  previous work mode (or standby). [Details](whats-new-1.8.md#run-once-mode-new-work-mode).
+- **Pause Battery Current**: 0 A in both directions, before you switch a breaker.
+  [Details](whats-new-1.1.md#pause-battery-current).
 - **Updates**: one package for every inverter, from Sofar 2.x or 3.x; between Community Editions
-  the DSP update can be skipped, and the home screen shows the new version for a minute. CE 1.1
-  and 1.6, [details](whats-new-1.1.md#software-update).
+  the DSP update can be skipped, and the home screen shows the new version for a minute. [Details](whats-new-1.1.md#software-update).
 - **CAN 0x305 Values**: the battery's voltage, current, temperature and SOC on the CAN bus, for a
-  logger, a display or another controller. CE 1.6,
-  [details](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus).
+  logger, a display or another controller.
+  [Details](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus).
 - **Wi-Fi Link**: cut the inverter off from its Wi-Fi module: no app, no cloud, no update over Wi-Fi.
-  CE 1.8, [details](whats-new-1.8.md#cut-the-wi-fi-link).
-- **Easy Password Entry**: the inverter remembers the password. CE 1.1,
-  [details](whats-new-1.1.md#easy-password-entry).
-- **Reboot Device** from the menu. CE 1.1, [details](whats-new-1.1.md#reboot-device).
-- **SD Card Event Log**: events and state changes on the card, one file per day. CE 1.1,
-  [details](whats-new-1.1.md#sd-card-event-log).
+  [Details](whats-new-1.8.md#cut-the-wi-fi-link).
+- **Easy Password Entry**: the inverter remembers the password.
+  [Details](whats-new-1.1.md#easy-password-entry).
+- **Reboot Device** from the menu. [Details](whats-new-1.1.md#reboot-device).
+- **SD Card Event Log**: events and state changes on the card, one file per day.
+  [Details](whats-new-1.1.md#sd-card-event-log).
 - **Smaller things**: lists wrap around, Clear Events asks first, Work Mode Set is the second line
-  of Enter Setting, every message closes with OK or Back. CE 1.1 and 1.5,
-  [details](whats-new-1.5.md#smaller-changes).
-- **System Information** (*Community Extras*): version, DSP versions, which revision the inverter is and how its
-  screen is set up. CE 1.1 and 1.4, [details](whats-new-1.1.md#build-information); the revision
-  in [CE 1.7](whats-new-1.7.md#build-information-which-revision-of-the-inverter-a-tidier-page), the version
-  of Sofar's boot loader in [CE 1.8](whats-new-1.8.md#build-information-the-boot-loader).
+  of Enter Setting, every message closes with OK or Back.
+  [Details](whats-new-1.5.md#smaller-changes).
+- **System Information** (*Community Extras*): version, DSP versions, the inverter's revision, Sofar's boot loader,
+  and why it last restarted. [Details](whats-new-4.0.md#why-did-the-inverter-restart).
 - **The work modes explained** in plain words, with examples: [work-modes.md](work-modes.md).
 
 ## Try it on a PC

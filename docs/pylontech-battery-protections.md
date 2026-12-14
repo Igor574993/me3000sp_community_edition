@@ -1,7 +1,7 @@
 # Pylontech battery protections
 
 What the Community Edition does to keep the cells of a Pylontech battery inside their safe
-voltage range, in plain words. Everything here is **on by default from release 1.5** and needs no
+voltage range, in plain words. Everything here is **on by default** and needs no
 set-up.
 
 The full story, with every rule, number and measurement:
@@ -44,13 +44,9 @@ limit. The two cell limits are the hard stops behind it. A stop holds for at lea
 until the cell is 0.100 V back inside the limit, so the inverter does not switch on and off at the
 edge.
 
-The battery's own protection (its BMS) is still there as the last line of defence. The aim is
-that it never has to act, because it acts late. Up to 3.55 V per cell the battery only *asks* for
-less current; the inverter has to follow, and Sofar's firmware follows only one value for the whole
-stack. The battery switches charging off by itself only when a cell reaches **3.65 V** (a US5000,
-read from its firmware), the very top of what such a cell is made for, and switches it back on as
-soon as a little current is taken out. Soft charge and *Max cell voltage* keep the cells 100 mV and
-more below that point. [More](pylontech-battery-protections-details.md#the-batterys-own-protection).
+The battery's own protection (its BMS) is still the last line of defence, but it acts late: a US5000 switches
+charging off only when a cell reaches **3.65 V**. Below that it only *asks* for less current. Soft charge and *Max
+cell voltage* keep the cells 100 mV and more below that point. [More](pylontech-battery-protections-details.md#the-batterys-own-protection).
 
 ## What you see on the inverter
 
@@ -105,9 +101,7 @@ two are the settings, behind the same password as Sofar's battery settings (0001
 
 *Stack Details* names the **module** that holds the
 lowest / highest cell, not the cell: *module 1* is the master, the one the inverter's cable goes
-to, and the others are counted from there. With a single module it is always *module 1*. (The
-battery sends this as a text such as `0105`: battery group 01, module 05. Up to CE 1.6 the screen
-showed that text as it came.) OK on page 1 opens *Module State* (how many modules have turned
+to, and the others are counted from there. With a single module it is always *module 1*. OK on page 1 opens *Module State* (how many modules have turned
 charging or discharging off), and OK there *Per-Module Details*, with the cells of every module.
 
 | Setting | Default | Range |
@@ -143,4 +137,3 @@ stays off after the update.
   cell limits, what was tested.
 - [How a Pylontech battery is charged](pylontech-charging.md): Soft charge in full, the
   measurements, a comparison with Victron.
-- [New in CE 1.5](whats-new-1.5.md).

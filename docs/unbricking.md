@@ -89,7 +89,7 @@ Two kinds of ME3000SP are known, and their boot loaders behave very differently.
 
 **You do not need to know which one you have.** A card with **both files**, of the **same version**, works
 on every ME3000SP we know. The outside is only a rough guide: at least one inverter with built-in Wi-Fi behaves like
-the newer ones. If the inverter still runs a Community Edition (CE 1.8 or later), *Community Extras → System
+the newer ones. If the inverter runs CE 4.0, *Community Extras → System
 Information*, page 2, says it for certain: boot loader 1.0 installs only `ARM.hex`, 2.0 `ARM.bin` first.
 
 ## Why Sofar's own download can do this
@@ -156,8 +156,8 @@ Before that, please open an [issue](../../../issues) and tell us:
 
 ## The inverter warned me before an update
 
-Nothing has been changed yet. Choose **Cancel**. The Community Edition (from CE 1.8) shows this warning when
-the file your inverter needs is not on the card or is empty; from CE 4.0 also when a file is damaged:
+Nothing has been changed yet. Choose **Cancel**. The Community Edition shows this warning when a file your inverter
+needs is missing, empty or damaged (CE 1.8 or later must be installed; damage is found from CE 4.0 on):
 
 - **"Boot loader 1.0 needs it. It is missing or empty":** put `ARM.hex` of the same version into the
   folder `ES3000firmware` and start the update again. For Sofar's 3.60 and 3.64 take the files
@@ -165,17 +165,17 @@ the file your inverter needs is not on the card or is empty; from CE 4.0 also wh
 - **"ARM.bin (or ARM.hex) on this card is empty":** the copy went wrong. Copy the files again.
 - **"No firmware file found":** check the name of the folder, `ES3000firmware`, and that the files are in it.
   Do not choose *Update anyway*: the old main firmware would stay, and DSP files on the card would be written.
-- **"damaged, or not for this inverter"** or **"cannot be read"** (from CE 4.0): copy the files from the ZIP to
+- **"damaged, or not for this inverter"** or **"cannot be read"**: copy the files from the ZIP to
   the card again, or use another card. Do not choose *Update anyway* with a damaged `ARM.hex`: a good card
   may not repair that afterwards.
-- **"not the same firmware"** (from CE 4.0): the card has `ARM.hex` and `ARM.bin` of two versions, or one is
+- **"not the same firmware"**: the card has `ARM.hex` and `ARM.bin` of two versions, or one is
   damaged. Copy all files of one package.
-- **"could not be checked"** (from CE 4.0): the card is very slow, or the inverter was busy. Try again, then use
+- **"could not be checked"**: the card is very slow, or the inverter was busy. Try again, then use
   another card.
 - **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
   [share your boot loader](bootloader.md#share-an-unknown-boot-loader).
 
-*Update anyway* goes on all the same. If the warning said BRICK, the screen then most likely stays blank
+*Update anyway* starts the update in spite of the warning. If the warning said BRICK, the screen then most likely stays blank
 until you follow [the rescue](#the-rescue). After a damaged `ARM.hex` even the rescue may not work.
 
 ## How to avoid it

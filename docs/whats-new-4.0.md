@@ -6,8 +6,7 @@ What release CE 4.0 adds to [release CE 1.8](whats-new-1.8.md). How to install i
 
 > **CE 4.0 is the release after CE 1.8.** Only the number changes: some owners read "1.8" as older than Sofar's
 > 3.64, and it is the other way round. There is no CE 1.9, 2 or 3. CE 4.0 is still the Community Edition, built
-> from Sofar's V3.64, **not a Sofar version**, and it installs the same way as before. Everything marked
-> "from CE 1.x" in the documents is in it.
+> from Sofar's V3.64, **not a Sofar version**, and it installs the same way as before.
 
 > **Coming from CE 1.6, 1.7 or 1.8, the DSPs stay as they are.** CE 4.0 carries the same V3.64 DSP files, so
 > the update offers *Skip DSP update*: leave it selected
@@ -34,9 +33,8 @@ The list of all changes is in the [changelog](../CHANGELOG.md).
 *Software Update → Update(This Inverter)* now reads the firmware files on the SD card completely before anything is
 changed, and warns when something is wrong with them. Before, it only looked whether the right file is there.
 
-This matters most on older inverters (boot loader 1.0). If a line of `ARM.hex` is damaged, for example by a bad card
-or an interrupted copy, that boot loader leaves the line out without a message and starts the broken firmware.
-After that it no longer looks at the card, so a good card may not repair it.
+This matters most on older inverters (boot loader 1.0): they install a damaged `ARM.hex` without a message, and a
+good card may not repair that afterwards.
 
 | While it reads (5 to 6 seconds) | A damaged file |
 |---|---|
@@ -60,8 +58,6 @@ What it cannot see:
 - a card that fails later, while the boot loader reads it;
 - an intact file with a firmware that does not work, and damage in the DSP files;
 - an update started from Sofar's firmware or from CE 1.8 or older: the check is in the firmware that is running.
-
-Tested in the emulator and, as a test build, on one older and one newer inverter.
 
 ## The battery's own protection messages
 
@@ -102,8 +98,6 @@ and for over voltage not even that. Now the second line of the home screen names
 Also corrected: *Stack Details* page 3 said "Errors none" when a module had an internal fault (now SYS) and
 "Warnings none" when a module did not answer the master battery (now COM).
 
-The messages were tested in the emulator. A test build with them ran on one older and one newer inverter.
-
 ## The SD card log says what the Community Edition did
 
 "Why did the battery stop charging last night?" With **SD Card Event Log** on (*Community Extras*; it is off by default) the
@@ -126,8 +120,6 @@ file of the day now also has a line when the Community Edition itself stops or c
 - "Allowed again" means that the cell limit no longer holds the battery. Soft charge may still let it rest; then that line follows.
 - At most ten such actions an hour are written, and one line an hour about the RS485 bus guard. Nothing is written in the first minute.
 - It only records. **Faults are recorded also with the log off**: a low cell during EPS (backup) and the battery's own protection messages.
-
-Tested in the emulator only so far.
 
 ## Two more boot loaders known
 
@@ -171,4 +163,4 @@ off. "Last restart" and "Uptime before" can also be read over RS485, registers
 the log says it too.
 
 This only shows what happened: it does not change any restart. Sofar's daily restart and the restart after a lost DSP
-link work as before. Tested in the emulator only so far.
+link work as before.

@@ -52,10 +52,9 @@ DSP_SHA256 = {"DSPM.bin": "75d3df5817e40c8df288c393d976fc2eabe9f942c0e621ddb41f9
 HEAD = """ME3000SP Community Edition, CE {ver} (based on Sofar V3.64) - firmware for the Sofar ME3000SP
 control board (ARM / LPC1768)
 
-CE version numbers are the Community Edition's own, not Sofar version numbers: CE {ver} is
-built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x. Not tested from Sofar 1.x.
-The numbers jumped from CE 1.8 to CE 4.0: CE 4.0 is the release after CE 1.8, so everything
-marked "from CE 1.x" in the documents is in it.
+CE {ver} is Community Edition firmware built on Sofar's V3.64. Numbers with "CE" in front are the
+Community Edition's own and do not compare with Sofar's. It installs over any Sofar 2.x or 3.x;
+not tested from Sofar 1.x. CE 4.0 is the release after CE 1.8; there is no CE 1.9, 2 or 3.
 
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
 may void the warranty.
@@ -89,14 +88,14 @@ Install
      - Sofar 2.90, 3.00 and 3.40: the OK after the last digit starts the update at once.
      - Sofar 3.60, 3.64 and Community Edition: choose the first line, "Update(PCS)" or
        "Update(This Inverter)".
-     - A Community Edition 1.1 or later may say that no DSP update is needed (only when its DSPs
-       already run V3.64): leave "Skip DSP update" selected and press OK. Coming from CE 1.5 or
-       older there is no such question: the DSPs are updated too.
+     - Coming from CE 1.6 or later it says that no DSP update is needed: leave "Skip DSP update"
+       selected and press OK. From CE 1.5 or older there is no such question: the DSPs are
+       updated too.
   3. Do not switch off and leave the card in until the new version is on the screen. Without "skip"
      it takes several minutes, and the screen can be blank while the new version is installed: give
      it 10 minutes.
   4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
-     "CE {ver}  <build date>" (up to CE 1.5: "v<version> <build date>"); for the first
+     "CE {ver}  <build date>"; for the first
      minute the home screen shows "CE{ver}" between the date and the time.
      Then open Community Extras -> System Information: DSP1 and DSP2 must both show V3.64; if
      not, run the same update again.
@@ -104,8 +103,8 @@ Install
 If something goes wrong
   - A DSP reports a failure, or the home screen shows "Communicate Fail": start the same update
     again, until both DSPs report success.
-  - "WARNING" before the update (from CE 1.8; from CE 4.0 also for a damaged file): nothing has
-    been changed. Choose "Cancel" and copy the missing or damaged file to the card again.
+  - "WARNING" before the update: nothing has been changed. Choose "Cancel" and copy the missing
+    or damaged file to the card again.
   - The screen stays dead: it is most likely not broken.
     Older inverter (built-in Wi-Fi), or the power failed during the update: switch off BOTH the AC
     and the battery, leave the card in, wait a full 5 minutes, switch on again and wait 10 minutes.

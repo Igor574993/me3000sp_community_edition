@@ -6,7 +6,7 @@ compares with the way Victron's systems charge the same battery.
 
 The page has two layers. Everything up to [Soft charge](#soft-charge-the-top-of-a-charge-by-the-highest-cell)
 describes **Sofar's behaviour (V3.64), which the Community Edition shares** unless a
-paragraph says otherwise. *Soft charge* itself is **new in 1.5**. It is on by default; switched
+paragraph says otherwise. *Soft charge* is the Community Edition's. It is on by default; switched
 off, everything is as before.
 
 For the limits that stop a charge or a discharge (Discharge Depth, the cell limits, a battery that
@@ -31,9 +31,9 @@ is about the charge itself.
   inverter; at 3.650 V per cell, the top of the cell's specified range, a US5000 opens its charge
   switch (read from its firmware, [details](#what-stands-behind-it-the-batterys-own-limits)).
 - **The Community Edition can stop a charge by the highest cell** (*Max cell voltage* of
-  *Cell Volt protections*, since CE 1.1, on by default from CE 1.5). That is a hard stop: 0 A for at
+  *Cell Volt protections*, on by default). That is a hard stop: 0 A for at
   least 30 minutes.
-- **Soft charge (from CE 1.5) shapes the top of the charge by the highest cell.** It lowers the
+- **Soft charge shapes the top of the charge by the highest cell.** It lowers the
   current in steps when that cell reaches 3.520 V (*Reduce current at*), holds the cell there with the
   smallest current the inverter can regulate (about 0.3 A) so that the battery's balancer can
   work, then ends the charge and **lets the battery rest** until its SOC has dropped by 5 points.
@@ -51,7 +51,7 @@ is about the charge itself.
 | Smallest current | the battery's last step (5 A per module) | about 0.3 A | what the cells take at that voltage |
 | Time at the top | until the battery or the DSPs stop | until balanced, at most 2 hours | unlimited |
 | After the charge | charges again when allowed | rest until the SOC is 5 points down | keeps holding the voltage |
-| Hard limit per cell | none; only the battery's own switch (3.650 V on a US5000) | Max cell voltage, 3.550 V (on by default from CE 1.5) | none in the system; the battery's BMS |
+| Hard limit per cell | none; only the battery's own switch (3.650 V on a US5000) | Max cell voltage, 3.550 V (on by default) | none in the system; the battery's BMS |
 
 ## Who decides what
 
@@ -71,12 +71,12 @@ are sent, what they report, and what was measured on an inverter.
 | Charge voltage (frame 0x351), typically 53.2 V | limited to 46.0 .. 58.9 V and given to the DSPs as the voltage to charge to | the same |
 | Charge current limit (0x351) | followed; a change reaches the DSPs in steps of 10 A a second; never more than *Max Charge (A)* | the same; Soft charge and the cell limits can lower it further, nothing raises it |
 | SOC (0x355) | passed to the DSPs; drives the discharge rules | the same; Soft charge uses it to end a rest |
-| Lowest / highest cell voltage (0x373) | ignored | shown; Max / Min cell voltage (since CE 1.1); Soft charge (from CE 1.5) |
+| Lowest / highest cell voltage (0x373) | ignored | shown; used by Max / Min cell voltage and Soft charge |
 | "Charge enable" flag (0x35C) | ignored (the current limit of 0 A does the work) | shown on Stack Details |
 | Request for a forced charge (0x35C) | ignored (the inverter has its own low-battery rule) | shown; ends a rest of Soft charge |
 | Request for a full charge (0x35C) | ignored | shown |
 | Alarms and protection flags (0x359) | event list and fault LED only | the same |
-| Silence (no frames) | the configured *Max Charge (A)* is used | 0 A until the battery answers again (since CE 1.1) |
+| Silence (no frames) | the configured *Max Charge (A)* is used | 0 A until the battery answers again |
 
 So the battery's wishes about current and voltage are obeyed, and always were. What Sofar's
 firmware does not use is everything the battery says about its *cells*.
@@ -141,7 +141,7 @@ Pylontech batteries ([below](#compared-with-victron)). Newer Pylontech firmware 
 cell frames only to an inverter that introduces itself the way a Victron does (frame 0x307, see
 [pylontech-can.md](pylontech-can.md#0x307)). Sofar's firmware never sends that frame and never
 uses the answer; it leaves the top of the charge to the battery's own limit, as described above.
-The Community Edition sends the frame since CE 1.3, shows the cell voltages since CE 1.1, and with Soft
+The Community Edition sends the frame, shows the cell voltages, and with Soft
 charge uses them for what they were made for.
 
 ## When Sofar's firmware calls the battery full
@@ -165,13 +165,13 @@ charge uses them for what they were made for.
 - They do not look at the battery's charge voltage (0x351) for this, and not at cell voltages,
   which they never get.
 
-## What the Community Edition already does
+## What else the Community Edition does to a charge
 
-| Function | Since | What it does to a charge |
-|---|---|---|
-| Max cell voltage ([Cell Volt protections](pylontech-battery-protections-details.md#what-the-community-edition-does-about-it); on by default from CE 1.5, optional before) | CE 1.1 | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
-| Silent battery | CE 1.1 | no frames from the battery: 0 A in both directions |
-| Pause Battery Current | CE 1.2 | 0 A in both directions until switched off |
+| Function | What it does to a charge |
+|---|---|
+| Max cell voltage ([Cell Volt protections](pylontech-battery-protections-details.md#what-the-community-edition-does-about-it); on by default) | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
+| Silent battery | no frames from the battery: 0 A in both directions |
+| Pause Battery Current | 0 A in both directions until switched off |
 
 All three act on the same value: the current limit that goes to the DSPs with every exchange,
 about once a second. They can only lower it. Soft charge uses the same value.
