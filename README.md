@@ -78,6 +78,7 @@ That zip is not for the SD card.
 |---|---|
 | [docs/improvements.md](docs/improvements.md) | Everything the Community Edition improves over Sofar's firmware, most important first, with links |
 | [docs/limits.md](docs/limits.md) | What the Community Edition cannot do (MQTT, the power stage, the DSPs' own rules, ...), why, and what to use instead |
+| [docs/work-modes.md](docs/work-modes.md) | The work modes (Auto, Time-of-use, Timing, Run Once, Passive, Peak Shaving) in plain words: what each does, when to use it, examples |
 | [docs/flashing.md](docs/flashing.md) | Installing, updating, going back to Sofar's firmware, troubleshooting: step by step |
 | [docs/unbricking.md](docs/unbricking.md) | The screen stays dead after an update: how to bring the inverter back, also after Sofar's own 3.60 / 3.64 |
 | [CHANGELOG.md](CHANGELOG.md) | All changes, release by release |
