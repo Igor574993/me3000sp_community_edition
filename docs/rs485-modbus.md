@@ -53,8 +53,12 @@ receive task. Functions that need the internal link to the DSPs are answered lat
 once-a-second task (see [Function codes](#function-codes)). A client should therefore wait up to
 about 2 s for those replies and leave a gap between requests.
 
-A second Modbus port (UART0, 9600 8N1, addresses 1 and 0x88 only) runs the same handlers with a
-smaller function set. It is internal and not described further here.
+A second Modbus port (UART0, 9600 8N1, addresses 1 and 0x88 only) is the line to the Wi-Fi module. It uses
+a different handler table, `Modbus_SlaveDispatchFull`, the one RS485 uses for its deferred replies: it
+answers 0x01, 0x04, 0x07, 0x13, 0x31 and 0x32 itself, but has no 0x39 (address), 0x41 (EPS) or 0x42..0x49
+(remote control, heartbeat, the other Sofar functions). Register reads and writes (0x03, 0x10) are the same
+on both ports, so every writable register, also the firmware update registers 0x0438 / 0x0439, can be written
+from the Wi-Fi module as well. It is not described further here.
 
 ## Addresses
 
