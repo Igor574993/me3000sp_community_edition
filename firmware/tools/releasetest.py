@@ -383,9 +383,10 @@ def uptime(m):
         mark = f.read()[-32:].split(b"\0")[0].decode()          # FWR_COMM_ED_v1.4 DSP_V360
     major, minor = mark.split("_v")[1].split(" ")[0].split(".")[:2]
     heap = 0x20084000 - m.syms.addr("__heap_start")
-    check("the whole block 0x1270..0x128F in one request: version %s.%s, free heap, the unused registers 0"
+    check("the whole block 0x1270..0x128F in one request: version %s.%s, free heap, restart reason power on "
+          "(0x1288 = 1, 0x1289 = 0xFFFF not known), the unused registers 0"
           % (major, minor), len(b) == 32 and b[3] == int(major) << 8 | int(minor) and b[4] == heap and not any(b[13:18])
-          and not any(b[23:]),
+          and b[23] == 0 and b[24] == 1 and b[25] == 0xFFFF and not any(b[26:]),
           b)
     check("... the uptime in it is the same as read alone", abs((b[0] << 16 | b[1]) - secs()) <= 3, b[:2])
     r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 33))
