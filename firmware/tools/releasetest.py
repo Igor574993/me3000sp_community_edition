@@ -4143,8 +4143,8 @@ def pylontech(image):
     ]
     for counts, row7, ms_row, note, what in cases:
         m.battery.module_counts = counts
-        run(m, 12 if counts is False else 3)
-        p1 = _rows(m, lambda: run(m, 2))
+        p1 = _rows(m, lambda: run(m, 14 if counts is False else 5))   # the whole wait: the last text of a row wins
+                                                                      # (a row is drawn when it changes)
         rows = _rows(m, lambda: (_key(m, "ok"), run(m, 2)))
         _key(m, "back")
         run(m, 1)
