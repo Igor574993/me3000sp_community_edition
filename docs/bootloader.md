@@ -223,8 +223,8 @@ Sofar's longest length, because other boot loaders may exist.
 ## Share an unknown boot loader
 
 **Does your inverter show "?" as the boot loader version? Then you have one that nobody here has seen, and you can
-help.** Two are known, v1 and v2, and v2 in three builds. CE 1.8 shows **?** also for `FFE9C95E` and
-`E31D6B26`: those two are known, they are v2. With yours we can find out which file it
+help.** Two are known, v1 and v2, and v2 in three builds. Up to CE 1.8 the inverter shows **?** also for
+`FFE9C95E` and `E31D6B26`: those two are known, they are v2. With yours we can find out which file it
 installs, what happens when an update goes wrong on it, and how to rescue it. The firmware can then give
 you, and everyone with the same inverter, the right warning before an update.
 

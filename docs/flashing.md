@@ -11,9 +11,9 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | rescue an inverter whose **screen stays dead** | [The inverter looks dead after an update](unbricking.md) |
 
 > **CE numbers are not Sofar numbers.** The Community Edition counts its own releases: CE 1.1,
-> 1.2 … CE 1.8. It is built from Sofar's V3.64 and installs over any Sofar firmware, 2.x or 3.x.
-> CE 1.8 is Sofar's 3.64 with fixes and additions, not something older. The next release will be
-> [CE 4.0](upcoming.md).
+> 1.2 … CE 1.8, then CE 4.0. CE 4.0 comes right after CE 1.8: only the number jumped, so that nobody takes it
+> for older than Sofar's 3.64. It is built from Sofar's V3.64, with fixes and additions, and installs over any
+> Sofar firmware, 2.x or 3.x. Everything marked "from CE 1.x" on this page is in CE 4.0.
 >
 > **Not tested from Sofar 1.x.** If your inverter still runs a Sofar 1.x version, we do not know whether this
 > update works. Please ask in an [issue](../../../issues) first.
@@ -40,8 +40,8 @@ On the inverter, press **Back** for the main menu and choose **3. System Informa
 - **Sofar 3.60 and 3.64:** the first page shows no software version. (*Safety Cert. Version* is
   something else.) Press **Down** to page 2, "Service Code: Press Enter to view!", press **OK**
   and enter the password **0715**.
-- **Community Edition:** the boot screen shows it ("CE 1.8"; from CE 1.6 on with "CE" in front, "v1.5" before). From CE 1.1 on, *Community Extras → Build
-  Information* does too.
+- **Community Edition:** the boot screen shows it ("CE 4.0"; from CE 1.6 on with "CE" in front, "v1.5" before). From CE 1.1 on,
+  *Community Extras → System Information* does too.
 
 | Sofar 2.90 | Sofar 3.60, page 2 | Sofar 3.60, after the password |
 |---|---|---|
@@ -131,7 +131,7 @@ shows **ME3000SP Community Edition**.
 DSP1 and DSP2, and the line must say *DSP versions*, not *DSP DIFFERS!* (up to CE 1.6:
 without "DSP version differs!" at the bottom).
 
-![Build Information](img/upcoming/build_info_ce.png)
+![System Information](img/upcoming/build_info_ce.png)
 
 **7.** Compare your settings with the photos. Then switch off AC and battery, close the cover,
 and switch on the battery and, 5 seconds later, the AC.
@@ -179,17 +179,17 @@ inverter restarts.
 the new firmware, and nothing says so: the old version simply starts again.
 
 From CE 1.6 a look at the home screen is enough: for the first minute after the start it shows the
-version between the date and the time, for example **CE1.8**. Then that place is empty again, as
+version between the date and the time, for example **CE4.0**. Then that place is empty again, as
 in Sofar's firmware. If it shows the version you downloaded, you are done. (CE 1.5 and older do
 not show it there.)
 
 If it shows another version or nothing, or you missed that minute: press **Back** for the main
 menu, open **Community Extras → System Information** and compare
 
-- **Version** with the version you downloaded (up to CE 1.5 it reads "1.5", from CE 1.6 with "CE" in front: "CE 1.8");
+- **Version** with the version you downloaded (up to CE 1.5 it reads "1.5", from CE 1.6 with "CE" in front: "CE 4.0");
 - **Built on** with the date of the release.
 
-![Build Information: version and build date](img/flashing/build_info_version.png)
+![System Information: version and build date](img/flashing/build_info_version.png)
 
 If it still shows the old version, run the update again (steps 1 to 5); see also
 [If the old version is still there](#if-the-old-version-is-still-there).
@@ -240,7 +240,7 @@ Keep in mind:
 | The screen stays dead after the update | [most likely not broken: what to do](#if-the-screen-is-dead-after-the-update) |
 | "Update DSP1 Fail!" or "Update DSP2 Fail!" | [run the same update again](#if-a-dsp-update-fails) |
 | "Communicate Fail" on the home screen | [run the same update again](#if-a-dsp-update-fails) |
-| "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in System Information | [run the same update again](#if-a-dsp-update-fails) |
+| "DSP DIFFERS!" (up to CE 1.6 "DSP version differs!") in *Community Extras → System Information* | [run the same update again](#if-a-dsp-update-fails) |
 | "WARNING" at the start of the update (from CE 1.8) | nothing has been changed. Choose *Cancel* and [copy the missing or damaged file](unbricking.md#the-inverter-warned-me-before-an-update) |
 | "SD Card Fault!" | nothing has been changed. Format the card as FAT32, copy the folder again, try again; or try another card |
 | "Update ARM Fail!" | [the ARM files were not found](#if-the-old-version-is-still-there) |
@@ -253,8 +253,8 @@ Keep in mind:
 It is most likely not broken.
 
 - **Older inverter (built-in Wi-Fi), or the power failed during the update:** switch off **BOTH the AC
-  and the battery**, leave the card in, wait a **full 5 minutes** (a short off-and-on does not help) and
-  switch on again.
+  and the battery**, leave the card in, wait a **full 5 minutes** (a short off-and-on does not help),
+  switch on again and give it 10 minutes.
 - **Newer inverter (port for a Wi-Fi stick):** start with a fresh card, see the page below.
 
 Still dead? Do not switch on without a good card. **[The inverter looks dead after an update](unbricking.md)**

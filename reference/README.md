@@ -39,6 +39,6 @@ the vendor's `ARM.bin` with `firmware/tools/bin2hex.py`; it holds the same bytes
 The DSP files of V3.64 and V3.60 exist as `.bin` only. The vendor's DSP hex files are cut at the section
 ends of the DSP program, which cannot be recovered from a `.bin`.
 
-The older inverter installs only `ARM.hex`, the newer one `ARM.bin` first. For the vendor's V3.64 or V3.60,
+Boot loader v1 (most older inverters) installs only `ARM.hex`, v2 `ARM.bin` first. For the vendor's V3.64 or V3.60,
 use these folders rather than the official downloads, which have no `ARM.hex` (see `docs/flashing-details.md`,
 "Use ARM.hex").

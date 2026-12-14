@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## CE 4.0 (2026-12-14)
 
-The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2.x or 3.x). Only the numbering changes:
-"1.8" was read as older than Sofar's 3.64, which it is built from.
+CE 4.0 follows CE 1.8; there is no CE 1.9, 2.x or 3.x. Only the numbering changes: "1.8" was read as older than
+Sofar's 3.64, which it is built from. Still based on Sofar's V3.64, with its DSP files.
+Described in [docs/whats-new-4.0.md](docs/whats-new-4.0.md).
 
 ### Added
 - **The firmware files are read completely before an update** (`CE_Update_Content`), warning only. The file the
@@ -31,6 +32,8 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   none); GPREG1/2 count the minutes; GPREG3 holds the version that ran last, so the first start after an update from an
   older firmware (which leaves no note) reads "update". One store per restart, no other change to any restart path. The emulator keeps the
   RTC registers through a reset and sets RSID by the kind of restart. Release test group `rstwhy`.
+- **Docs: the work modes for users** (`docs/work-modes.md`): Auto, Time-of-use, Timing, Run Once, Passive, Peak
+  Shaving in plain words, when to use which, examples, the Community Edition's changes.
 
 ### Fixed
 - **Boot loaders `FFE9C95E` and `E31D6B26` are 2.0** (shared by owners; v2 compiled again, the same behaviour when run on
@@ -47,6 +50,12 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   battery's last frame (read in the DSP firmware). The pages said this was not covered; the emulator's DSP model kept
   EPS running and is corrected (ID52 in the fault words, Fault in EPS; Fault with GridUVP while EPS is disabled without
   grid, as seen on an inverter).
+- Docs: the Wi-Fi module's Modbus port has a different function set from RS485, not a smaller one; register writes,
+  also 0x0438 / 0x0439, work on both.
+
+### For developers
+- `releasetest.py` removes the temp folders of earlier runs that were stopped (owner.pid; folders of running parallel
+  groups are kept), and cleans its own folder also after a usage message.
 
 ## CE 1.8 (2026-12-12)
 

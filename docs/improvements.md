@@ -1,7 +1,7 @@
 # What the Community Edition improves
 
 Everything the Community Edition does better than Sofar's firmware V3.64, from the most important
-to the least, up to release CE 1.8. Each line links to the full description. Release by release:
+to the least, up to release CE 4.0 (the release after CE 1.8). Each line links to the full description. Release by release:
 [all changes](../CHANGELOG.md).
 
 ## Battery care (Pylontech)
@@ -79,12 +79,17 @@ CE 1.5).
 
 ## Safer updates
 
+- **The update files are read completely before an update.** A damaged `ARM.hex` (a bad card, an interrupted copy)
+  is installed by an older inverter without a word and may not be repaired by a good card afterwards. The update
+  menu now reads both files to the end, compares them, and warns when one is damaged, unreadable or from another
+  version. CE 4.0, [details](whats-new-4.0.md#the-firmware-files-are-checked-before-an-update).
 - **A warning before an update that is likely to brick.** An older inverter needs `ARM.hex`, and Sofar's
   own 3.60 and 3.64 downloads do not have it: the screen stays blank afterwards. The update menu now looks at the
   card first and says so. CE 1.8, [details](whats-new-1.8.md#a-warning-before-an-update-that-is-likely-to-brick).
 - **A second chance on newer inverters**: an update counts as finished only after the new firmware has run
   for 45 seconds. If it crashes or restarts before that, it is installed again from the card. CE 1.8,
-  [details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters).
+  [details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters). Since CE 4.0 also on inverters with the two
+  other builds of boot loader 2.0, [details](whats-new-4.0.md#two-more-boot-loaders-known).
 
 ## The inverter says why
 
@@ -92,9 +97,17 @@ CE 1.5).
 
 - **The reason for a standby** on the home screen: battery silent, start-up, a cell protection, a
   Timing window that is off, and more. CE 1.2, [details](whats-new-1.2.md#why-it-is-in-standby).
+- **The battery's own protections in words**: "Battery: over voltage", "Battery 5: too hot" on the home screen,
+  since when on Module State, and on the SD card; the red light with it. CE 4.0,
+  [details](whats-new-4.0.md#the-batterys-own-protection-messages).
+- **Why the controller last restarted**: power cut, update, Sofar's daily restart, a hang, and how long it had run.
+  CE 4.0, [details](whats-new-4.0.md#why-did-the-inverter-restart).
+- **The SD card log says what the Community Edition did by itself**: cell limits, Soft charge's rest, Run Once,
+  Pause, with the time it ended. CE 4.0,
+  [details](whats-new-4.0.md#the-sd-card-log-says-what-the-community-edition-did).
 - **Stack Details**: lowest and highest cell and the module each
   is in, temperatures, limits, alarms and Soft charge, on the inverter's own screen. CE 1.1,
-  [details](whats-new-1.1.md#pylontech-details); re-arranged in the
+  [details](whats-new-1.1.md#pylontech-details); re-arranged in
   [CE 1.7](whats-new-1.7.md#stack-details-the-pylontech-pages-put-in-order).
 - **Per-Module Details**: every module of a Pylontech stack: model, SOC, current, cells,
   temperatures, alarms, serial number; on the screen and over RS485 (Modbus). CE 1.7,
@@ -139,10 +152,11 @@ CE 1.5).
 - **Smaller things**: lists wrap around, Clear Events asks first, Work Mode Set is the second line
   of Enter Setting, every message closes with OK or Back. CE 1.1 and 1.5,
   [details](whats-new-1.5.md#smaller-changes).
-- **Build Information**: version, DSP versions, which revision the inverter is and how its
+- **System Information** (*Community Extras*): version, DSP versions, which revision the inverter is and how its
   screen is set up. CE 1.1 and 1.4, [details](whats-new-1.1.md#build-information); the revision
   in [CE 1.7](whats-new-1.7.md#build-information-which-revision-of-the-inverter-a-tidier-page), the version
   of Sofar's boot loader in [CE 1.8](whats-new-1.8.md#build-information-the-boot-loader).
+- **The work modes explained** in plain words, with examples: [work-modes.md](work-modes.md).
 
 ## Try it on a PC
 

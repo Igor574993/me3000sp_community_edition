@@ -28,7 +28,7 @@ On the inverter, press **Back** to reach the main menu, then *Enter Setting → 
 Community Edition it is the **second line** of *Enter Setting*, right after *Battery Parameter*. Move
 to a mode with **Up** / **Down** and press **OK**. Some modes then open their own settings first.
 
-The mode in use is shown in *System Information*. It stays chosen after a restart or a power cut.
+The mode in use is shown in the main menu under *System Information*. It stays chosen after a restart or a power cut.
 
 ## Auto
 

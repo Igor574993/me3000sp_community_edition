@@ -51,8 +51,9 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
 **CE numbers are not Sofar numbers.** The Community Edition counts its own releases (CE 1.1 …
-CE 1.8). CE 1.8 is Sofar's V3.64 with fixes and additions, not something older, and installs
-over any Sofar 2.x or 3.x (not tested from Sofar 1.x). The next release will be [CE 4.0](docs/upcoming.md).
+CE 1.8, then CE 4.0). CE 4.0 follows CE 1.8: only the number jumped, so that nobody takes it for older than Sofar's
+3.64. It is Sofar's V3.64 with fixes and additions, and installs over any Sofar 2.x or 3.x (not tested from Sofar 1.x).
+Everything marked "from CE 1.x" in the documents is in CE 4.0.
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
 > there is no warranty: you install it at your own risk, and it may void the warranty of the
@@ -60,13 +61,13 @@ over any Sofar 2.x or 3.x (not tested from Sofar 1.x). The next release will be 
 
 ## What is new
 
-[New in the latest, CE 1.8](docs/whats-new-1.8.md) ·
+[New in the latest, CE 4.0](docs/whats-new-4.0.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v1.8_emulator.zip`: the emulator of
-this project with the CE 1.8 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
+The [releases page](../../releases) also has `ME3000SP_CE_v4.0_emulator.zip`: the emulator of
+this project with the CE 4.0 firmware in it. Unzip it anywhere and start `run.cmd` (Windows) or
 `sh run.sh`; it needs Python 3 and nothing else. It shows the front panel (display, keys, LEDs)
 with a simulated power stage and battery, so you can walk through the menus before you decide
 to flash. It is a model, not the inverter: do not judge from it how a real device behaves.

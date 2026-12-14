@@ -143,10 +143,10 @@ Sofar's firmware has a second update path besides the SD card, all on UART0
    - **Controller (1):** writes 0xA5 to EEPROM 0x2000 and 0x6000 and jumps to the boot loader. The
      SD card path writes 0xAA instead ([flashing-details.md](flashing-details.md)). What
      happens next depends on the boot loader ([bootloader.md](bootloader.md#the-update-over-the-serial-port)):
-     - *Newer board (Wi-Fi stick port):* it **erases the application at once**, then receives the
+     - *Boot loader v2 (the newer board, and at least one older one):* it **erases the application at once**, then receives the
        file with XMODEM-1K on UART0. If the file does not come or breaks off, the inverter has no
        application any more and waits for a new attempt.
-     - *Older board (Wi-Fi module inside):* it does not know 0xA5 and has no serial port code. It
+     - *Boot loader v1:* it does not know 0xA5 and has no serial port code. It
        starts the application again; nothing is installed.
    - **DSPM (2) / DSPS (3):** puts the DSP into its updater (`Dsp_Update('M' / 'S')`; on failure
      it sends `C` three times, then CAN three times, and stops), then sends `C` three times and receives the file with

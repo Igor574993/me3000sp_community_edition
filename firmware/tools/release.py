@@ -54,6 +54,8 @@ control board (ARM / LPC1768)
 
 CE version numbers are the Community Edition's own, not Sofar version numbers: CE {ver} is
 built from Sofar's V3.64 and installs over any Sofar 2.x or 3.x. Not tested from Sofar 1.x.
+The numbers jumped from CE 1.8 to CE 4.0: CE 4.0 is the release after CE 1.8, so everything
+marked "from CE 1.x" in the documents is in it.
 
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
 may void the warranty.
@@ -96,12 +98,14 @@ Install
   4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
      "CE {ver}  <build date>" (up to CE 1.5: "v<version> <build date>"); for the first
      minute the home screen shows "CE{ver}" between the date and the time.
+     Then open Community Extras -> System Information: DSP1 and DSP2 must both show V3.64; if
+     not, run the same update again.
 
 If something goes wrong
   - A DSP reports a failure, or the home screen shows "Communicate Fail": start the same update
     again, until both DSPs report success.
-  - "WARNING" before the update (from CE 1.8): nothing has been changed. Choose "Cancel" and copy
-    the missing file to the card.
+  - "WARNING" before the update (from CE 1.8; from CE 4.0 also for a damaged file): nothing has
+    been changed. Choose "Cancel" and copy the missing or damaged file to the card again.
   - The screen stays dead: it is most likely not broken.
     Older inverter (built-in Wi-Fi), or the power failed during the update: switch off BOTH the AC
     and the battery, leave the card in, wait a full 5 minutes, switch on again and wait 10 minutes.

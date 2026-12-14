@@ -14,7 +14,7 @@ tries again at every start until the update is finished. It only needs a good ca
 | What you see | Is it bricked? | What to do |
 |---|---|---|
 | A **WARNING** on the screen before the update | No, nothing has been changed | [Cancel, and copy the missing or damaged file](#the-inverter-warned-me-before-an-update) |
-| System Information says "You have an unknown boot loader" | No, the inverter is fine | [Share it with us](bootloader.md#share-an-unknown-boot-loader) |
+| *Community Extras → System Information*, page 2, says "You have an unknown boot loader" | No, the inverter is fine | [Share it with us](bootloader.md#share-an-unknown-boot-loader) |
 | The screen stays blank after the update | Probably not | [The rescue](#the-rescue), steps 1 to 5 |
 | Blank after installing **Sofar's 3.60 or 3.64** from Sofar's own download | Probably not. Typical for [older inverters](#which-inverter-do-you-have) | The card has [no `ARM.hex`](#why-sofars-own-download-can-do-this): [the rescue](#the-rescue), start with step 2 |
 | The power failed during the update | Probably not | Leave the card in and do [step 1](#the-rescue). It installs again by itself |
@@ -89,7 +89,8 @@ Two kinds of ME3000SP are known, and their boot loaders behave very differently.
 
 **You do not need to know which one you have.** A card with **both files**, of the **same version**, works
 on every ME3000SP we know. The outside is only a rough guide: at least one inverter with built-in Wi-Fi behaves like
-the newer ones.
+the newer ones. If the inverter still runs a Community Edition (CE 1.8 or later), *Community Extras → System
+Information*, page 2, says it for certain: boot loader 1.0 installs only `ARM.hex`, 2.0 `ARM.bin` first.
 
 ## Why Sofar's own download can do this
 
@@ -156,7 +157,7 @@ Before that, please open an [issue](../../../issues) and tell us:
 ## The inverter warned me before an update
 
 Nothing has been changed yet. Choose **Cancel**. The Community Edition (from CE 1.8) shows this warning when
-the file your inverter needs is not on the card or is empty; versions after 1.8 also when a file is damaged:
+the file your inverter needs is not on the card or is empty; from CE 4.0 also when a file is damaged:
 
 - **"Boot loader 1.0 needs it. It is missing or empty":** put `ARM.hex` of the same version into the
   folder `ES3000firmware` and start the update again. For Sofar's 3.60 and 3.64 take the files
@@ -164,12 +165,12 @@ the file your inverter needs is not on the card or is empty; versions after 1.8 
 - **"ARM.bin (or ARM.hex) on this card is empty":** the copy went wrong. Copy the files again.
 - **"No firmware file found":** check the name of the folder, `ES3000firmware`, and that the files are in it.
   Do not choose *Update anyway*: the old main firmware would stay, and DSP files on the card would be written.
-- **"damaged, or not for this inverter"** or **"cannot be read"** (after CE 1.8): copy the files from the ZIP to
+- **"damaged, or not for this inverter"** or **"cannot be read"** (from CE 4.0): copy the files from the ZIP to
   the card again, or use another card. Do not choose *Update anyway* with a damaged `ARM.hex`: a good card
   may not repair that afterwards.
-- **"not the same firmware"** (after CE 1.8): the card has `ARM.hex` and `ARM.bin` of two versions, or one is
+- **"not the same firmware"** (from CE 4.0): the card has `ARM.hex` and `ARM.bin` of two versions, or one is
   damaged. Copy all files of one package.
-- **"could not be checked"** (after CE 1.8): the card is very slow, or the inverter was busy. Try again, then use
+- **"could not be checked"** (from CE 4.0): the card is very slow, or the inverter was busy. Try again, then use
   another card.
 - **"Boot loader not known":** copy both `ARM.hex` and `ARM.bin` of the same version. Please also
   [share your boot loader](bootloader.md#share-an-unknown-boot-loader).

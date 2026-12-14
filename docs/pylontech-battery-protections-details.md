@@ -206,7 +206,7 @@ The protection and alarm flags of frame 0x359 are:
 - readable over Modbus.
 
 The Community Edition also names the protections, over voltage included, on the home screen and in the event log
-of the SD card (after CE 1.8, see [upcoming.md](upcoming.md#the-batterys-own-protection-messages)).
+of the SD card (from CE 4.0, see [whats-new-4.0.md](whats-new-4.0.md#the-batterys-own-protection-messages)).
 
 They **do not stop or reduce charging or discharging** in the ARM firmware, and they are not
 sent to the DSPs. Over- and under-temperature are recorded for both the "error" and the
