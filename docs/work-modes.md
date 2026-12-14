@@ -15,7 +15,7 @@ and what the Community Edition changes or adds. Those parts are marked **Communi
 |---|---|---|
 | Solar panels, one electricity price all day | [Auto](#auto) | Stores your spare solar power, uses it when the sun is not enough. Nothing to set. |
 | Cheap electricity at night, and you want a full battery in winter mornings | [Time-of-use](#time-of-use) | Tops the battery up at the cheap rate, behaves like Auto the rest of the time. |
-| You want fixed times: charge at night, discharge in the evening at a set power | [Timing](#timing) | Does exactly what the clock says, at the power you set. |
+| You want fixed times: charge at night, discharge in the evening at a set power | [Timing](#timing) | Does exactly what the clock says, at the power you set; Auto in the windows you choose. |
 | Charge or discharge once, right now, for a while | [Run Once](#run-once) (Community Edition) | Starts at once, ends by itself, then goes back to your normal mode. |
 | Home Assistant or another system controls the battery | [Passive](#passive) | The other system decides, over the RS485 cable. |
 | Small loads from the grid, battery only for big ones | [Peak Shaving](#peak-shaving) | Keeps the battery for power peaks, for example a kettle or an oven. Needs solar power to recharge. |
@@ -97,15 +97,18 @@ Saturday and Sunday only, early in the morning, gives you a full battery for the
 **Fixed times and fixed powers: the battery does what the clock says.** Inside a **charge window**
 the battery charges at the set power, from the grid if needed. Inside a **discharge window** it
 discharges at the set power, whatever the house uses: anything the house does not need goes to the
-grid. It stops at the *Discharge Depth*, as in every mode.
+grid. Inside an **Auto window** it works as in [Auto](#auto): it stores spare solar power and supplies
+the house. It stops at the *Discharge Depth*, as in every mode.
 
 **Outside the windows, the battery waits** (standby): it does not store solar power and does not supply the house.
+Cover that time with Auto windows if you do not want this.
 
 Sofar's manual calls Timing a mode "for testing purposes only". The Community Edition makes it a
 practical mode:
 
-- **Three windows** instead of one charge and one discharge window, and **each one can be Charge or
-  Discharge**: two charge windows (night and noon), two discharge windows, or all three in use.
+- **Three windows** instead of one charge and one discharge window, and **each one can be Charge,
+  Discharge or Auto**: two charge windows (night and noon), two discharge windows, Auto for the day,
+  or all three in use.
 - **A window can be switched OFF.** In Sofar's firmware the only way was 0 W, which keeps the power part
   running and still takes some 60 W from the battery.
 - **A clear menu:** an overview of the three windows, and one screen per window. If a window is
@@ -119,8 +122,9 @@ practical mode:
 *Work Mode Set → Timing Mode* opens the overview and **at once makes Timing the work mode**, also if you only wanted
 to look: choose your usual mode again afterwards if you do not want Timing.
 
-**Up** / **Down** choose a window, **OK** opens it. In a window, *Window* switches between OFF, Charge and Discharge;
-*Start*, *End* and *Power* (up to 3000 W) are edited digit by digit; *Save* stores the window.
+**Up** / **Down** choose a window, **OK** opens it. In a window, *Window* switches between OFF, Charge, Discharge and Auto;
+*Start*, *End* and *Power* (up to 3000 W) are edited digit by digit; *Save* stores the window. A window that is
+OFF or Auto uses no power: *Power* shows "--".
 
 If the stored windows are not valid (a new inverter has 10:30 to 10:30 in both), the overview says "(not active)" and
 Timing starts when you save a correct window.
@@ -137,6 +141,19 @@ between 16:00 and 19:00, and electricity is cheap at night:
 
 Before you send battery power to the grid, check that your supplier and grid operator allow it, and pay
 for it.
+
+**Example: charge at night, export at the peak, Auto the rest of the day:**
+
+- window 1: Charge, 01:00 to 04:59, 2500 W;
+- window 2: Discharge, 16:00 to 18:59, 2500 W;
+- window 3: Auto, 05:00 to 15:59.
+
+From 19:00 to 00:59 no window is set, so the battery waits. To use it in the evening as well, give that time to
+window 3 instead (Auto, 19:00 to 00:59) and let the day go without a window.
+
+**Going back to Sofar's firmware, or to a Community Edition before Auto:** they know fewer windows and types,
+so set up Timing Mode again after the change. Sofar's firmware runs window 1 as a charge and window 2 as a
+discharge, at their stored times and powers, whatever they were here (OFF and Auto included).
 
 **Good for:** tariffs with set cheap and expensive hours, when you want the same plan every day.
 
@@ -228,8 +245,11 @@ the Community Edition does not change it.
   there. 80 % means: discharging stops at 20 % SOC. A separate setting, *EPS Discharge Depth*, applies
   during a power cut.
 - **The battery's own limits come first.** A power you set (in Time-of-use, Timing, Run Once) is the
-  most the inverter asks for. The battery's limit and *Max Charge (A)* / *Max Discharge (A)* in
-  *Battery Parameter* can make it less, for example with a single small battery module.
+  most the inverter asks for; the battery can allow less.
+- **Your own current limits:** *Max Charge (A)* and *Max Discharge (A)* in *Battery Parameter* cap the
+  battery current in every work mode, below what the battery allows if you want. 1 A is about 50 W:
+  20 A is about 1000 W. Use them to charge or discharge more gently, for example with a small battery.
+  0 A stops charging or discharging completely.
 - **A battery that is almost empty is charged a little from the grid**, in any mode. With a Pylontech
   battery: at 15 % or less, at 500 W, until 19 %.
 - **After 24 hours of standby without a break**, a Pylontech battery is charged or discharged gently

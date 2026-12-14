@@ -64,7 +64,7 @@ MEM_MB = 4096                                                    # per started p
 TAIL = "a jump to another function; in the object file the linker has not filled in its target yet"
 LOOPS = {
     "CE_PwdMenu_Back": TAIL, "CE_EvLogMenu_Back": TAIL, "CE_PauseMenu_Back": TAIL, "CE_BuildInfo_Back": TAIL,
-    "CE_ProtEdit_Min": TAIL, "CE_ProtEdit_Max": TAIL, "CE_PylMenu_Back": TAIL,
+    "CE_ProtEdit_Min": TAIL, "CE_ProtEdit_Max": TAIL, "CE_TempEdit_Min": TAIL, "CE_TempEdit_Max": TAIL, "CE_PylMenu_Back": TAIL,
     "CE_SoftEdit_Target": TAIL, "CE_SoftEdit_Drop": TAIL, "CE_Can305Menu_Back": TAIL,
     "CE_Mod_Show": TAIL, "CE_Pyl_HomeOk": TAIL, "CE_WifiMenu_Back": TAIL, "CE_Ms_Ok": TAIL,
     "CE_Reboot_Do": "waits for the watchdog", "Sys_Reset": "waits for the watchdog", "OS_TaskEntry": "end of a task",

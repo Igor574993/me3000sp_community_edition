@@ -1,8 +1,9 @@
 # Pylontech battery protections
 
 What the Community Edition does to keep the cells of a Pylontech battery inside their safe
-voltage range, in plain words. Everything here is **on by default** and needs no
-set-up.
+voltage range, and charging inside a safe temperature range, in plain words. The voltage
+protections are **on by default** and need no set-up; the temperature protection is off until you
+switch it on.
 
 The full story, with every rule, number and measurement:
 [Pylontech battery protections in detail](pylontech-battery-protections-details.md) and
@@ -88,8 +89,8 @@ minutes, and the charge ended at 100 % without any alarm.
 ## Settings
 
 *Main menu -> Community Extras -> Pylontech Batteries*. The first two entries show what the
-battery reports (*Stack Details* for the stack, *Per-Module Details* for each module); the other
-two are the settings, behind the same password as Sofar's battery settings (0001).
+battery reports (*Stack Details* for the stack, *Per-Module Details* for each module); the others
+are the settings, behind the same password as Sofar's battery settings (0001).
 
 | Pylontech Batteries | Cell Volt protections |
 |---|---|
@@ -109,12 +110,36 @@ OK on page 1 opens *Module State* (how many modules have turned charging or disc
 | Cell Volt protections | on | on / off |
 | Max cell voltage | 3.550 V | 3.400 .. 3.650 V |
 | Min cell voltage | 3.155 V | 2.900 .. 3.300 V |
+| Cell Temp protections | **off** | on / off |
+| Min charge temp | 5 °C | 0 .. 25 °C |
+| Max charge temp | 45 °C | 20 .. 50 °C |
 | Soft charge | on | on / off |
 | Soft charge: Reduce current at | 3.520 V | 3.450 .. 3.540 V |
 | Soft charge: Recharge after | 5 % | 2 .. 20 |
 
 The defaults are chosen for Pylontech's 15-cell modules and were tried on US2000C. If you switched a setting off in an earlier release, it
 stays off after the update.
+
+## Cell temperatures
+
+**Cell Temp protections** stops charging when the coldest cell is at or below *Min charge temp*, or
+the hottest at or above *Max charge temp*. Charging a cold lithium battery wears it; Pylontech allows
+charging from 0 °C, Victron's own batteries from 5 °C. Switch it on if the battery stands in an
+unheated room, a garage or a shed.
+
+- **Charging only.** Discharging goes on, so the house and backup (EPS) keep their power in a cold
+  winter. The battery stops discharging by itself at its own limits.
+- It acts after 10 readings in a row (about 10 s). Charging resumes when the temperature is 3 °C
+  back inside the limit and 10 minutes have passed since it was last at the limit; at once when you
+  switch it off or change a limit. *Max charge temp* stays at least 7 °C above *Min charge temp*.
+- **The battery comes first:** when it asks to be charged (a nearly empty battery), it is charged,
+  at the small current it allows itself in the cold. After 24 hours in standby, Sofar's firmware
+  charges about 200 W for 5 minutes; that runs too (not in Passive mode).
+- On the home screen: "Charge (cold)" or "Charge (hot)", and below it when charging resumes.
+- The ranges reach room temperature, so you can try it: set *Min charge temp* above the room
+  temperature while the battery charges.
+- After a restart of the controller (one comes every day) charging may run for some seconds until the
+  protection holds it again.
 
 ## Good to know
 

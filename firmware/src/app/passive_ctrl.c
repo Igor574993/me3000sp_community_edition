@@ -67,7 +67,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		if (g_sysFlags.b2.forcedCharge)
 		{
-			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
+			ret = src ? MB_EX_LOCKED : SOFAR_LO_BYTE_BUSY;
 			return ret;
 		}
 	}
@@ -83,7 +83,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		else
 		{
-			ret = src ? 3 : SOFAR_LO_BYTE_INVALID_DATA;
+			ret = src ? MB_EX_BAD_VALUE : SOFAR_LO_BYTE_INVALID_DATA;
 		}
 		break;
 	case SOFAR_FN_DISCHARGE:     /* discharge; BUSY while it is not possible, the mode is taken over anyway */
@@ -91,7 +91,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_LOW
 		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED)))   /* CE_MODIFIED: also BUSY while the Community Edition holds this direction */
 		{
-			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
+			ret = src ? MB_EX_LOCKED : SOFAR_LO_BYTE_BUSY;
 		}
 		g_passive.mode = PASSIVE_MODE_DISCHARGE;
 		g_passive.ctrlState = 3;
@@ -108,9 +108,10 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		if (g_invStatus.alerts.chargeBlocked
 		    || (CE_BlockReasonBits() & (SOFAR_BUSY_HI_BYTE_REASON_BAT_CELL_PROTECT_HIGH
 		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_PAUSED
-		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST)))   /* CE_MODIFIED: also BUSY while the Community Edition holds this direction */
+		                                | SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST))
+		    || CE_ChgHeldByTemp())   /* CE_MODIFIED: also BUSY while the Community Edition holds this direction (Cell Temp protections: no reason bit, register 0x1278) */
 		{
-			ret = src ? 7 : SOFAR_LO_BYTE_BUSY;
+			ret = src ? MB_EX_LOCKED : SOFAR_LO_BYTE_BUSY;
 		}
 		g_passive.mode = PASSIVE_MODE_CHARGE;
 		g_passive.ctrlState = 3;
@@ -140,7 +141,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		else
 		{
-			ret = src ? 3 : 4;
+			ret = src ? MB_EX_BAD_VALUE : SOFAR_LO_BYTE_INVALID_DATA;
 		}
 		break;
 	case SOFAR_FN_REMOTE_TIMEOUT:
@@ -151,7 +152,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		else
 		{
-			ret = src ? 3 : 4;
+			ret = src ? MB_EX_BAD_VALUE : SOFAR_LO_BYTE_INVALID_DATA;
 		}
 		break;
 	case SOFAR_FN_BAND_OFFSET_HI:
@@ -345,11 +346,11 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		}
 		else
 		{
-			ret = src ? 3 : 4;
+			ret = src ? MB_EX_BAD_VALUE : SOFAR_LO_BYTE_INVALID_DATA;
 		}
 		break;
 	default:
-		ret = src ? 2 : 4;
+		ret = src ? MB_EX_BAD_REG : SOFAR_LO_BYTE_INVALID_DATA;
 		break;
 	}
 

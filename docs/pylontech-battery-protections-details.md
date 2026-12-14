@@ -57,7 +57,7 @@ what the data it receives is evidently for, not something read from its code.
 | 0x359 | protection and alarm flags, number of modules | logged as events and shown on the fault LED. **No effect on charging or discharging.** Module count gives the capacity |
 | 0x35C | charge enable, discharge enable, force charge request I and II, full charge request | **ignored completely** |
 | 0x35E | manufacturer name "PYLON" | battery type detection |
-| 0x373 | lowest / highest cell voltage and temperature | **ignored**. Community Edition: displayed, and used by the cell voltage protections (*Cell Volt protections*) |
+| 0x373 | lowest / highest cell voltage and temperature | **ignored**. Community Edition: displayed, and used by the cell voltage protections (*Cell Volt protections*) and the temperature ones (*Cell Temp protections*) |
 
 A frame 0x351 whose charge voltage is outside 30.0 .. 62.0 V is discarded as invalid.
 

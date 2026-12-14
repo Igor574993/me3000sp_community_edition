@@ -1,6 +1,7 @@
 /* 0x34AE4 - read one holding register of the extended map (0x1200.., 0x1400.., 0x1600) into *val;
  * 2 = illegal data address. Counterpart of Modbus_WriteHoldingReg. */
 #include <stdint.h>
+#include "me3k_enums.h"
 #include "me3k/ce.h"
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
@@ -14,124 +15,124 @@ uint8_t Modbus_ReadHoldingReg(uint16_t *val, uint16_t reg)
 	uint8_t r = 0;
 
 	switch (reg) {
-	case 0x1200:
+	case REG_WORK_MODE:
 		*val = g_storageMode;
 		break;
-	case 0x1201:
+	case REG_TIMING_CHG_START:
 		*val = TimingCfg_GetValue(0);
 		break;
-	case 0x1202:
+	case REG_TIMING_CHG_END:
 		*val = TimingCfg_GetValue(1);
 		break;
-	case 0x1203:
+	case REG_TIMING_DIS_START:
 		*val = TimingCfg_GetValue(3);
 		break;
-	case 0x1204:
+	case REG_TIMING_DIS_END:
 		*val = TimingCfg_GetValue(4);
 		break;
-	case 0x1205:
+	case REG_TIMING_CHG_POWER:
 		*val = TimingCfg_GetValue(2);
 		break;
-	case 0x1206:
+	case REG_TIMING_DIS_POWER:
 		*val = TimingCfg_GetValue(5);
 		break;
-	case 0x1207:
+	case REG_TOU_RULE:
 		*val = TouEdit_FieldToReg(0);
 		break;
-	case 0x1208:
+	case REG_TOU_START:
 		*val = TouEdit_FieldToReg(2);
 		break;
-	case 0x1209:
+	case REG_TOU_END:
 		*val = TouEdit_FieldToReg(3);
 		break;
-	case 0x120A:
+	case REG_TOU_SOC:
 		*val = TouEdit_FieldToReg(4);
 		break;
-	case 0x120B:
+	case REG_TOU_POWER:
 		*val = TouEdit_FieldToReg(5);
 		break;
-	case 0x120C:
+	case REG_TOU_FROM_DATE:
 		*val = TouEdit_FieldToReg(6);
 		break;
-	case 0x120D:
+	case REG_TOU_TO_DATE:
 		*val = TouEdit_FieldToReg(7);
 		break;
-	case 0x120E:
+	case REG_TOU_WEEKDAYS:
 		*val = TouEdit_FieldToReg(8);
 		break;
-	case 0x120F:
+	case REG_TOU_ENABLE:
 		*val = TouEdit_FieldToReg(1);
 		break;
-	case 0x1219:
+	case REG_PASSIVE_BAND_OFFSET_HI:
 		*val = g_passive.sp106 >> 16;
 		break;
-	case 0x121A:
+	case REG_PASSIVE_BAND_OFFSET_LO:
 		*val = g_passive.sp106;
 		break;
-	case 0x121B:
+	case REG_PASSIVE_BAND_MIN_HI:
 		*val = g_passive.sp108 >> 16;
 		break;
-	case 0x121C:
+	case REG_PASSIVE_BAND_MIN_LO:
 		*val = g_passive.sp108;
 		break;
-	case 0x121D:
+	case REG_PASSIVE_BAND_MAX_HI:
 		*val = g_passive.sp10A >> 16;
 		break;
-	case 0x121E:
+	case REG_PASSIVE_BAND_MAX_LO:
 		*val = g_passive.sp10A;
 		break;
-	case 0x121F:
+	case REG_PASSIVE_BEFORE_OFFSET_HI:
 		*val = g_passive.sp10C >> 16;
 		break;
-	case 0x1220:
+	case REG_PASSIVE_BEFORE_OFFSET_LO:
 		*val = g_passive.sp10C;
 		break;
-	case 0x1221:
+	case REG_PASSIVE_BEFORE_MIN_HI:
 		*val = g_passive.sp10E >> 16;
 		break;
-	case 0x1222:
+	case REG_PASSIVE_BEFORE_MIN_LO:
 		*val = g_passive.sp10E;
 		break;
-	case 0x1223:
+	case REG_PASSIVE_BEFORE_MAX_HI:
 		*val = g_passive.sp110 >> 16;
 		break;
-	case 0x1224:
+	case REG_PASSIVE_BEFORE_MAX_LO:
 		*val = g_passive.sp110;
 		break;
-	case 0x1225:
+	case REG_PASSIVE_DURING_OFFSET_HI:
 		*val = g_passive.sp112 >> 16;
 		break;
-	case 0x1226:
+	case REG_PASSIVE_DURING_OFFSET_LO:
 		*val = g_passive.sp112;
 		break;
-	case 0x1227:
+	case REG_PASSIVE_DURING_MIN_HI:
 		*val = g_passive.sp114 >> 16;
 		break;
-	case 0x1228:
+	case REG_PASSIVE_DURING_MIN_LO:
 		*val = g_passive.sp114;
 		break;
-	case 0x1229:
+	case REG_PASSIVE_DURING_MAX_HI:
 		*val = g_passive.sp116 >> 16;
 		break;
-	case 0x122A:
+	case REG_PASSIVE_DURING_MAX_LO:
 		*val = g_passive.sp116;
 		break;
-	case 0x122B:
+	case REG_PASSIVE_WINDOW_START_HI:
 		*val = (uint32_t)g_passive.sp118 >> 16;
 		break;
-	case 0x122C:
+	case REG_PASSIVE_WINDOW_START_LO:
 		*val = (uint32_t)g_passive.sp118;
 		break;
-	case 0x122D:
+	case REG_PASSIVE_WINDOW_LENGTH_HI:
 		*val = (uint32_t)g_passive.sp11A >> 16;
 		break;
-	case 0x122E:
+	case REG_PASSIVE_WINDOW_LENGTH_LO:
 		*val = (uint32_t)g_passive.sp11A;
 		break;
-	case 0x122F:
+	case REG_PASSIVE_CTRL_STATE:
 		*val = g_passive.ctrlState;
 		break;
-	case 0x1240:
+	case REG_EPS_MODE:
 		*val = g_epsMode;
 		break;
 	case 0x1241:
@@ -144,48 +145,48 @@ uint8_t Modbus_ReadHoldingReg(uint16_t *val, uint16_t reg)
 		break;
 	case 0x1245:
 		break;
-	case 0x1246:
+	case REG_LOGIC_IF:
 		*val = g_logicIf;
 		break;
-	case 0x1247:
+	case REG_CT_DIRECTION:
 		*val = g_ctDirection;
 		break;
-	case 0x1248:
+	case REG_CT_CALIB:
 		*val = g_ctCalib;
 		break;
-	case 0x1250:
-	case 0x1251:
-	case 0x1252:
-	case 0x1253:
-	case 0x1254:
-	case 0x1255:
-	case 0x1256:
-	case 0x1257:
-		*val = g_energyCalib[(reg - 0x1200) - 0x50];
+	case REG_ENERGY_CALIB_FIRST:
+	case REG_ENERGY_CALIB_FIRST + 1:
+	case REG_ENERGY_CALIB_FIRST + 2:
+	case REG_ENERGY_CALIB_FIRST + 3:
+	case REG_ENERGY_CALIB_FIRST + 4:
+	case REG_ENERGY_CALIB_FIRST + 5:
+	case REG_ENERGY_CALIB_FIRST + 6:
+	case REG_ENERGY_CALIB_FIRST + 7:
+		*val = g_energyCalib[reg - REG_ENERGY_CALIB_FIRST];
 		break;
-	case 0x1261:
+	case REG_FORCE_CHG_EN:
 		*val = g_forceChargeEn;
 		break;
-	case 0x1262:
+	case REG_FORCE_CHG_START:
 		*val = g_forceChargeTimeEe.start;
 		break;
-	case 0x1263:
+	case REG_FORCE_CHG_END:
 		*val = g_forceChargeTimeEe.end;
 		break;
-	case 0x1264:
+	case REG_SCREEN_SETUP:
 		*val = g_lcdPanelType;
 		break;
 	case 0x1400:
 	case 0x1401:
 		*val = g_mbInfoRegs[0x256 - 0x200];
 		break;
-	case 0x1402:
+	case REG_BMS_DIS_LIMIT:
 		*val = g_bmsDischgLimitActive;
 		break;
-	case 0x1403:
+	case REG_BMS_CHG_LIMIT:
 		*val = g_bmsChgLimitActive;
 		break;
-	case 0x1600:
+	case REG_REACTIVE_MODE:
 		break;
 	default:
 		r = CE_ReadHoldingReg(val, reg);   /* CE_MODIFIED: the Community Edition's registers 0x1270..0x128F and the per-module data 0x1300.., else 2 */

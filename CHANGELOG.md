@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Updates by Wi-Fi** (Community Extras -> Wi-Fi Module, behind the password; **off by default**): Sofar's serial
+  update registers 0x0438 / 0x0439 are refused with exception 7 on both Modbus ports (RS485 and the Wi-Fi
+  module), nothing stored; Task06 drops a pending update as with the Wi-Fi Link cut. On = Sofar's behaviour.
+  The Wi-Fi Link page (link on) now says "app, cloud. Updates: own menu entry." EEPROM 0x3EC0. Release test
+  group `wifi`.
+- **Cell Temp protections** (Pylontech Batteries menu, behind the password; **off by default**): charging held at
+  0 A when the coldest cell (0x373) is at or below Min charge temp (5 °C, 0..25) or the hottest at or above Max
+  charge temp (45 °C, 20..50), after 10 readings in a row; released 3 °C back inside and 10 min after the last
+  reading at the limit, at once when switched off or a limit is changed. Charging only. The hold gives way while
+  the battery asks for a force charge (0x35C) and to Sofar's charge after 24 h of standby (which counts down only
+  outside Standby). Readings of -40 °C or less, above 80 °C, or stale ones: the function stands aside. Home screen
+  "Charge (cold)" / "Charge (hot)" with a Resume line; CE log lines (begin / end); Passive: BUSY to a charge
+  command; registers 0x1278 bits 0x40 / 0x80 / 0x100 and 0x128A (max << 8 | min). EEPROM 0x3EB0. Release test
+  group `temps`.
+- **Timing Mode: a window can be Auto** (OFF -> Charge -> Discharge -> Auto). In an Auto window the energy manager
+  keeps what Auto decides (`EnergyMode_0`, run first by `EnergyMode_2` anyway) and sends both powers 0 when the
+  command is Auto (no power left over from a charge or discharge window). The Power line shows "--" for OFF and
+  Auto windows and cannot be edited; the value is kept (a value above 3000 W, which Save refuses,
+  stays shown and editable). Stored in byte 6 of the ON/OFF record (0x3E40:
+  `0xA0 | Auto windows`), and an Auto window is written OFF in the old bits, so CE 4.0 and older keep it OFF.
+  Modbus 0x1283 bits 4..6; a write of 0..7 clears Auto; Auto on a window that is OFF is dropped. Docs:
+  work-modes.md (Auto windows, an example, setting Timing up again after going back), flashing.md, rs485-modbus.md.
+  Release test group `timing`.
+
 ## CE 4.0 (2026-12-14)
 
 CE 4.0 follows CE 1.8; there is no CE 1.9, 2.x or 3.x. Only the numbering changes: "1.8" was read as older than

@@ -1,6 +1,7 @@
 /* 0x36750 - run the queued DSP commands (g_dspCmdQueue: 20 entries {cmd, value}, count at
  * +0x50, taken from the top): 0x1200 work mode, 0x1600 on/off, 0x1601 value * 10 / 3. */
 #include <stdint.h>
+#include "me3k_enums.h"
 #include "me3k/dsplink.h"
 #include "me3k/energy.h"
 
@@ -18,15 +19,15 @@ void DspCmdQueue_Run(void)
 	while (g_dspCmdQueue.count != 0) {
 		QUEUE_POP(g_dspCmdQueue, e);
 		switch (e.cmd) {
-		case 0x1200:
+		case REG_WORK_MODE:
 			WorkMode_Set(e.val);
 			break;
-		case 0x1600:
+		case REG_REACTIVE_MODE:
 			*(uint32_t *)b = 0;
 			b[1] = e.val ? 3 : 0;
 			ILink_SetReactiveModeLocked(b);
 			break;
-		case 0x1601: {
+		case REG_REACTIVE_POWER: {
 			int16_t v = e.val;
 			int x;
 			*(uint32_t *)b = 0;

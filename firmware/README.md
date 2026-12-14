@@ -38,6 +38,7 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `samebin [--base REV]` | is `ARM.bin` byte-identical to the image of a commit (default `HEAD`)? Builds both now; for changes that must not change the code (declarations, names, comments) |
 | `externs` | the `extern` declarations left in the C files (all declarations are in `include/me3k/*.h`; only the NXP library and uC/OS-II keep a few), by symbol: how many files declare each one and whether their declarations differ |
 | `uninitcheck`, `protomismatch`, `protocheck`, `gccloops`, `stackcheck` | locals read before they are written, declarations that differ between files, loops the optimiser broke, stack depth per task |
+| `eol` | line endings of changed files against HEAD; `--fix` puts them back (unchanged lines as in HEAD, new lines in the file's style) |
 | `iocompare IMAGE --ref OTHER`, `emucompare IMAGE --ref OTHER` | two images in the emulator: every hardware register write and DSP frame; screens, LEDs, traffic, EEPROM |
 | `equivimg ELF [FUNC] --jobs 4` | each function of the image against Sofar's code on fuzzed inputs (long; [gcc/EQUIVIMG_STATUS.md](gcc/EQUIVIMG_STATUS.md)) |
 | `canmontest IMAGE` | the tests of the CAN Monitor build option ([pylontech-can.md](../docs/pylontech-can.md)) |

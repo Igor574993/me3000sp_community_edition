@@ -58,6 +58,8 @@ void CE_Rs485_BusGuard(void);
 uint16_t CE_Rs485_GuardCount(void);
 /* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and for a BUSY ... */
 uint8_t CE_BlockReasonBits(void);
+/* Cell Temp protections hold charging now (gcc/port/ce_menu.c) */
+int CE_ChgHeldByTemp(void);
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
 int CE_EventLog_Enter(void);
 void CE_EventLog_Leave(void);
@@ -150,6 +152,9 @@ void CE_Wifi_PollSeen(void);
 /* Community Extras -> Wi-Fi Module -> Wi-Fi Link: 1 = the link is cut (nothing answered or sent
  * on UART0, no serial update; Task06, Uart0_AtPoll) */
 int CE_Wifi_Cut(void);
+/* 1 = Updates by Wi-Fi on: Sofar's serial update (0x0438 / 0x0439) may be started; 0 also before CE_Init
+ * (Modbus_WriteHoldingReg, Task06) */
+int CE_Wifi_UpdateAllowed(void);
 
 /* Why did it restart (gcc/port/ce_menu.c, CE_Rr_Step). Before a restart that it makes on purpose the firmware
  * leaves a note in the RTC's general purpose register GPREG0, which keeps its value through every reset and

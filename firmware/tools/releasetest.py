@@ -60,7 +60,9 @@ test looks for, the test must see the fault there, else the test itself is worth
   wifi     Community Extras -> Wi-Fi Module with the emulated module on UART0: Module Details (normal mode,
            command mode, no module; only read-only queries, always AT+ENTM); Wi-Fi Link cut: nothing
            answered or sent, no Wi-Fi logo, no serial update also when RS485 starts it, the menu with the
-           password, Restore / Cut stored, kept over a restart
+           password, Restore / Cut stored, kept over a restart; Updates by Wi-Fi: off by default (0x0438 /
+           0x0439 refused with exception 7, no update), on (accepted, the update runs, stubbed), the menu
+           with the password, stored in both copies
   pylontech  Community Extras -> Pylontech Batteries: Stack Details pages 1 to 3 (values, the module of the lowest /
            highest cell, right-aligned rows), OK on page 1 -> Module State -> Per-Module Details and back, also
            from the home screen; Per-Module Details: the list (model by capacity, state, a second page), a
@@ -384,9 +386,9 @@ def uptime(m):
     major, minor = mark.split("_v")[1].split(" ")[0].split(".")[:2]
     heap = 0x20084000 - m.syms.addr("__heap_start")
     check("the whole block 0x1270..0x128F in one request: version %s.%s, free heap, restart reason power on "
-          "(0x1288 = 1, 0x1289 = 0xFFFF not known), the unused registers 0"
+          "(0x1288 = 1, 0x1289 = 0xFFFF not known), Cell Temp limits 0x128A = 45 << 8 | 5, the unused registers 0"
           % (major, minor), len(b) == 32 and b[3] == int(major) << 8 | int(minor) and b[4] == heap and not any(b[13:18])
-          and b[23] == 0 and b[24] == 1 and b[25] == 0xFFFF and not any(b[26:]),
+          and b[23] == 0 and b[24] == 1 and b[25] == 0xFFFF and b[26] == 45 << 8 | 5 and not any(b[27:]),
           b)
     check("... the uptime in it is the same as read alone", abs((b[0] << 16 | b[1]) - secs()) <= 3, b[:2])
     r = raw(m, struct.pack(">BBHH", a, 3, 0x1270, 33))
@@ -563,6 +565,61 @@ def passive(m, fc, cmd, val):
     result 0 accepted, 1 not in Passive, 3 busy; reasons 0x10 / 0x20 / 0x40 = high cell / low cell / pause"""
     r = ask(m, fc, cmd, val)
     return (r[3], r[4]) if len(r) == 7 else None
+
+
+# Cell Temp protections on, 5 / 45 C (CE_Temp_Save)
+TEMPS_ON = bytes([0x43, 0x45, 1, 0x05, 0x45, 0, 0, 0x51])
+
+
+def temps(image):
+    """Cell Temp protections: OFF by default; a cold cell holds charging only; the battery's charge request wins"""
+    ee, _, _ = base_eeprom(image)
+
+    def go(e):
+        m = machine(image, e)
+        m.temp, m.force = [297, 299], 0
+        send = m.can2.send_frame
+
+        def frame(cid, data, *a, **k):
+            if cid == 0x373:
+                data = bytes(data[:4]) + struct.pack("<HH", *m.temp)
+            elif cid == 0x35C and m.force:
+                data = bytes([data[0] | 0x20]) + bytes(data[1:])
+            return send(cid, data, *a, **k)
+        m.can2.send_frame = frame
+        run(m, 40)
+        return m
+    m = go(ee)
+    m.temp[:] = 273, 275                                         # 0 C
+    run(m, 15)
+    check("Cell Temp protections off (no record): a cell at 0 C changes nothing",
+          m.mem.read8(m.syms.addr("s_tempOn")) == 0 and lim(m) == (50.0, 50.0), lim(m))
+    m = go(put(ee, 0x3EB0, TEMPS_ON))
+    m.temp[:] = 276, 280                                         # 3 C
+    run(m, 15)
+    b = ce_block(m)
+    check("on, coldest cell 3 C (min 5 C): charging held at 0 A, discharging stays; 0x1278 = on + cold, 0x128A = 45 << 8 | 5",
+          lim(m) == (0.0, 50.0) and b[8] == 0x40 | 0x80 and b[26] == 45 << 8 | 5, (lim(m), b[8:9], b[26:27]))
+    m.force = 1
+    run(m, 6)
+    forced = lim(m)
+    m.force = 0
+    run(m, 6)
+    again = lim(m)
+    check("the battery asks to be charged (0x35C force charge I): the hold gives way; held again after",
+          forced[0] > 0 and again == (0.0, 50.0), (forced, again))
+    m.mem.write16(m.syms.addr("g_forceChargeTimers") + 2, 5)    # Sofar's charge after 24 h of standby
+    run(m, 6)
+    wake = lim(m)
+    m.mem.write16(m.syms.addr("g_forceChargeTimers") + 2, 0)
+    run(m, 6)
+    check("Sofar's charge after 24 h of standby: the hold gives way (else it would never end); held again after",
+          wake[0] > 0 and lim(m) == (0.0, 50.0), (wake, lim(m)))
+    m.mem.write8(m.syms.addr("s_tempOn"), 0)
+    run(m, 6)
+    b = ce_block(m)
+    check("switched off: charging at once, 0x1278 without the temperature bits", lim(m) == (50.0, 50.0) and b[8] == 0, (lim(m), b[8:9]))
+    check("no restart", m.reboots == 0, m.reboots)
 
 
 def cells(image):
@@ -1830,7 +1887,7 @@ def timing(image):
     check("Timing: values are only edited, not stored, before Save", _tm(m)[0][0] == 0x1030
           and m.mem.read16(_sym(m, "s_tmEdit")) == 0x0530, _tm(m))
     _key(m, "up", 3)
-    _key(m, "ok", 2)                                             # Window: Charge -> Discharge -> OFF
+    _key(m, "ok", 3)                                             # Window: Charge -> Discharge -> Auto -> OFF
     _tm_save(m)                                                  # refused: window 2 is 10:30 - 10:30
     _key(m, "ok")
     check("Timing: Save refused because of the other window; OK opens it on the line to fix, entries kept",
@@ -1925,6 +1982,12 @@ def timing(image):
     three = m.mem.read8(_sym(m, "g_dspCmdMode")), m.mem.read16(_sym(m, "g_dspDischargePowerW"))
     check("Timing: window 2 set to Charge: the DSPs are told to charge with its power (800 W)", two == (DSPCMD_CHARGE, 800), two)
     check("Timing: window 3 alone, Discharge: the DSPs are told to discharge with its power (700 W)", three == (DSPCMD_DISCHARGE, 700), three)
+    # window 3 Auto (type bit 6), right after the discharge window: Auto, no power left over
+    m.mem.write8(_sym(m, "s_tmType"), 0x46)
+    run(m, 65)
+    aut = (m.mem.read8(_sym(m, "g_dspCmdMode")), m.mem.read16(_sym(m, "g_dspChargePowerW")),
+           m.mem.read16(_sym(m, "g_dspDischargePowerW")))
+    check("Timing: window 3 Auto after it discharged: the DSPs are told Auto, both powers 0", aut == (DSPCMD_AUTO, 0, 0), aut)
     for i, v in enumerate((0, 0, 0)):
         m.mem.write16(_sym(m, "s_tm3") + 2 * i, v)
     # Modbus (Sofar's registers 0x1201..0x1206, 0x1200 = 2): overlapping windows refused, unless one is OFF
@@ -1955,6 +2018,23 @@ def timing(image):
           and after2[3:13] == struct.pack(">5H", 5, 6, 0x1200, 0x1400, 900) and _tm(m)[4] == [0x1800, 0x2000, 900],
           (r2.hex(), after2.hex(), _tm(m)))
     check("Timing: CE registers, a time 24:00 and apply 2: exception 3", r3 == r4 == b"\x90\x03", (r3.hex(), r4.hex()))
+    # window 3 Auto over Modbus (0x1283 bit 6): read back; the record keeps it OFF for older versions (byte 6 = 0xA4);
+    # a write of 0..7 clears Auto; Auto on a window that is OFF is dropped
+    r5 = wr_tm(5, 0x46, 0x1200, 0x1400, 900)
+    rb5 = ask(m, 3, 0x1282, 2)
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    r6 = wr_tm(5, 6, 0x1200, 0x1400, 900)
+    rb6 = ask(m, 3, 0x1283, 1)
+    r7 = wr_tm(1, 0x46, 0x1200, 0x1400, 900)
+    rb7 = ask(m, 3, 0x1282, 2)
+    check("Timing: CE registers, window 3 Auto: read back as 0x46, saved as OFF with byte 6 = 0xA4 (both copies); "
+          "types 6 clear Auto; Auto on a window that is OFF is dropped",
+          r5[:1] == r6[:1] == r7[:1] == b"\x10" and rb5[3:7] == struct.pack(">2H", 5, 0x46)
+          and e[0x3E40:0x3E48] == e[0x7E40:0x7E48] == bytes([0x43, 0x45, 1, 0x36, 0x06, 0x3C, 0xA4, 0x37])
+          and rb6[3:5] == b"\x00\x06" and rb7[3:7] == struct.pack(">2H", 1, 6),
+          (r5.hex(), rb5.hex(), e[0x3E40:0x3E48].hex(), rb6.hex(), r7.hex(), rb7.hex()))
     check("Timing: no unexpected restart", m.reboots == 1, m.reboots)
     # an earlier version's ON/OFF record (CE 1.4 / 1.5: window 1 OFF, window 2 ON) carries over
     rec = bytes([0x43, 0x45, 2, 0x36, 0, 0, 0, 0x38])
@@ -1964,6 +2044,15 @@ def timing(image):
     run(m2, 20)
     check("Timing: the record of CE 1.5 (window 1 OFF, 2 ON) carries over: types Charge, Discharge, Discharge, window 3 OFF",
           _tm(m2)[1] == 2 and _tm(m2)[3] == 6 and _tm(m2)[4] == [0, 0, 0], _tm(m2))
+    # the record with window 3 Auto (as saved above) is read back as Auto, ON; a byte 6 without the 0xA0 tag is no Auto
+    got = []
+    for b6 in (0xA4, 0x5C):
+        ee2[0x3E40:0x3E48] = ee2[0x7E40:0x7E48] = bytes([0x43, 0x45, 1, 0x36, 0x06, 0x3C, b6, 0x37])
+        m3 = machine(image, bytes(ee2))
+        run(m3, 20)
+        got.append((_tm(m3)[1], _tm(m3)[3]))
+    check("Timing: a saved Auto window 3 loads as Auto and ON; byte 6 without the tag loads no Auto",
+          got == [(5, 0x46), (1, 6)], got)
 
 
 # ------------------------------------------------------------------------------- rs485dead
@@ -3858,6 +3947,40 @@ def _wifi_link(m):
 
 
 WFCUT = bytes([0x43, 0x45, 1, 0x40, 0, 0, 0, 0x41])               # EEPROM 0x3E90: the Wi-Fi Link cut
+WFUPD = bytes([0x43, 0x45, 1, 0x41, 0, 0, 0, 0x42])               # EEPROM 0x3EC0: Updates by Wi-Fi on
+
+
+def _xmodem_stub(m):
+    """FwUpdate_Xmodem is not run: it returns 0 at once; the list of calls"""
+    calls, adr = [], _sym(m, "FwUpdate_Xmodem") & ~1
+
+    def stub(c):
+        calls.append(1)
+        m.cpu.r[0] = 0
+        return True
+    m.cpu.hooks[adr] = stub
+    m.cpu.cache.pop(adr, None)
+    return calls
+
+
+def _wifi_upd(m):
+    """Community Extras -> Wi-Fi Module -> Updates by Wi-Fi, the password; (found, the menu's rows, the page's rows)"""
+    for _ in range(6):                                         # to the home screen first (alive() leaves it)
+        if m.backlight and _ok_fn(m) == _sym(m, "Menu_Nop") & ~1:
+            break
+        _key(m, "back")
+    found = _extras(m, "CE_WifiMenu_Open")
+    menu = []
+    for i in range(m.mem.read8(_sym(m, "g_menuLast")) + 1):  # the list's lines (MenuLine_t: text at +16)
+        p, s = m.mem.read32(_sym(m, "g_menu") + 20 * i + 16), b""
+        while p and len(s) < 30 and m.mem.read8(p + len(s)):
+            s += bytes([m.mem.read8(p + len(s))])
+        menu.append(s.decode("latin-1"))
+    found = found and _go_line(m, "CE_WfUpd_Open", 4)
+    _key(m, "ok")
+    for k in PASSWORD:
+        rows = _rows(m, lambda: _key(m, k))
+    return found and _screen(m) == _sym(m, "CE_WfUpd") & ~1, menu, rows
 
 
 def wifi(image):
@@ -3915,8 +4038,58 @@ def wifi(image):
     check("after a restart of the control board the module's polls are answered again",
           m.wifi.stats["replies"] >= 4 and m.wifi.mode == "pass", m.wifi.stats)
 
+    # Updates by Wi-Fi off (the default): Sofar's serial update refused, in one request and in two
+    m = machine(image, ee)
+    run(m, 15)
+    xm = _xmodem_stub(m)
+    a = m.mem.read8(m.syms.addr("g_modbusAddr"))
+    req = sv(m, "g_fwUpdateReq", 4)
+    q1 = raw(m, struct.pack(">BBHHBHH", a, 0x10, 0x0438, 2, 4, 1, 0x60))
+    q2 = raw(m, struct.pack(">BBHHBH", a, 0x10, 0x0438, 1, 2, 2))
+    q3 = raw(m, struct.pack(">BBHHBH", a, 0x10, 0x0439, 1, 2, 0))
+    run(m, 5)
+    check("Updates by Wi-Fi off (default): 0x0438 / 0x0439 refused with exception 7 (one request, two), nothing stored, no update",
+          q1[1:3] == q2[1:3] == q3[1:3] == b"\x90\x07" and sv(m, "g_fwUpdatePending") == 0
+          and sv(m, "g_fwUpdateReq", 4) == req and not xm, (q1.hex(), q2.hex(), q3.hex(), xm))
+    m.mem.write8(m.syms.addr("g_fwUpdatePending"), 1)            # as if set some other way: Task06 drops it
+    run(m, 3)
+    check("Updates by Wi-Fi off: a pending update is dropped by Task06, not run",
+          sv(m, "g_fwUpdatePending") == 0 and not xm, xm)
+    alive(m, "Updates by Wi-Fi off, after the update requests")
+    found, menu, rows = _wifi_upd(m)
+    check("menu: Wi-Fi Module lists \"Updates by Wi-Fi: Off\"; its page (password) says OFF, \"Use the SD card.\"",
+          found and menu[2:] == ["Updates by Wi-Fi: Off"]
+          and rows.get(2) == "Updates by Wi-Fi are OFF" and rows.get(7) == "Use the SD card."
+          and not rows.get(8), (menu, rows))
+    rows = _rows(m, lambda: _key(m, "ok"))                     # Allow updates
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    check("Allow updates: ON, stored in both copies",
+          rows.get(2) == "Updates by Wi-Fi are ON" and e[0x3EC0:0x3EC8] == e[0x7EC0:0x7EC8] == WFUPD,
+          (rows, e[0x3EC0:0x3EC8].hex()))
+    m.reboot("test")
+    run(m, 15)
+    xm = _xmodem_stub(m)
+    q = raw(m, struct.pack(">BBHHBHH", a, 0x10, 0x0438, 2, 4, 2, 0x60))
+    req = m.mem.read8(m.syms.addr("g_fwUpdateReq"))
+    run(m, 5)
+    check("Updates by Wi-Fi on (kept over a restart): 0x0438 = 2, 0x0439 = 0x60 accepted (DSPM), the update runs (stubbed)",
+          q[1:2] == b"\x10" and req == 2 and xm and sv(m, "g_fwUpdatePending") == 0, (q.hex(), req, xm))
+    alive(m, "Updates by Wi-Fi on, after the (stubbed) update")
+    found, menu, rows = _wifi_upd(m)
+    rows = _rows(m, lambda: _key(m, "ok"))                     # Block updates
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        e = f.read()
+    check("menu shows \"Updates by Wi-Fi: On\"; Block updates: OFF, stored in both copies",
+          found and menu[2:] == ["Updates by Wi-Fi: On"]
+          and rows.get(2) == "Updates by Wi-Fi are OFF" and e[0x3EC2] == 0 and e[0x7EC2] == 0,
+          (menu, rows, e[0x3EC0:0x3EC8].hex()))
+
     # Wi-Fi Link cut (stored): the module asks, nothing is answered or sent on UART0, from the start
-    m = machine(image, put(ee, 0x3E90, WFCUT))
+    # (Updates by Wi-Fi on, so that only the cut stops the update below)
+    m = machine(image, put(put(ee, 0x3E90, WFCUT), 0x3EC0, WFUPD))
     m.set_wifi("pass")
     run(m, 25)
     w = m.wifi
@@ -4877,7 +5050,7 @@ def lockstep(image):
     check("fast execution = interpreter: slices of random length", not d, d)
 
 
-GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
+GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
           "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "rstwhy": rstwhy, "modules": modules,
           "runonce": runonce, "lockstep": lockstep}

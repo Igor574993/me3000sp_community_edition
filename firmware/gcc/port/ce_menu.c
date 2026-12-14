@@ -715,6 +715,7 @@ static volatile uint8_t s_pylAny;
 #define S16(b, i) ((int16_t)U16(b, i))
 
 static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv);
+static void CE_Temp_OnCells(uint16_t minK, uint16_t maxK);   /* Cell Temp protections, further down */
 static volatile uint8_t s_batMsgShow;        /* bit n: battery message n is on the screens */
 static int CE_BatMsg_Line(char *line);       /* the battery's own protection messages, further down */
 static void CE_BatMsg_Since(char *line, int n);
@@ -763,6 +764,7 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 	{
 		s_pyl373Tick = s_pylTick;
 		CE_Prot_OnCells(U16(b, 0), U16(b, 2));
+		CE_Temp_OnCells(U16(b, 4), U16(b, 6));
 	}
 }
 
@@ -1344,9 +1346,46 @@ static int CE_DisBlockedByCell(void)
 	return s_protDisBlock && !CE_InEps();
 }
 
+/* Cell Temp protections (chapter "Cell Temp protections" further down): what the blocks, the
+ * registers and the clamp need here already */
+#define TEMP_MIN_DEFAULT  5                  /* C: charging held at or below (Victron's own batteries: 5 C) */
+#define TEMP_MAX_DEFAULT  45                 /* C: charging held at or above */
+#define CE_TEMP_COLD      1                  /* s_tempChg bits */
+#define CE_TEMP_HOT       2
+static volatile uint8_t s_tempOn;            /* OFF until the user switches it on (CE_TEMP_ADDR) */
+static volatile uint8_t s_tempMin = TEMP_MIN_DEFAULT, s_tempMax = TEMP_MAX_DEFAULT;   /* C */
+static volatile uint8_t s_tempChg;           /* CE_TEMP_COLD / CE_TEMP_HOT: the temperature holds charging */
+static volatile uint8_t s_tempCount;         /* readings at a limit in a row */
+static volatile int16_t s_tempLo, s_tempHi;  /* the last plausible lowest / highest cell temperature, C */
+static volatile int16_t s_tempTripC;         /* the reading that started the hold */
+static volatile uint8_t s_tempTripCold;      /* ... and it was the cold limit (the CE log's texts) */
+static volatile uint8_t s_tempSeen;          /* s_tempLo / s_tempHi have been set since the start */
+static volatile uint32_t s_tempTick;         /* OSTime of that reading */
+static volatile uint32_t s_tempHitTick;      /* OSTime of the last reading at a limit while held */
+
+/* The hold gives way while the battery asks to be charged (0x35C force charge I / II; its own limit
+ * still applies, e.g. 2 A below 0 C) and while Sofar's energy manager runs its charge after 24 h of
+ * standby (g_forceChargeTimers[1]): that one counts down only outside Standby, so a hold at 0 A would
+ * keep it, with discharging blocked, for as long as the hold lasts. */
+static int CE_Temp_GivesWay(void)
+{
+	uint8_t b[8];
+
+	if (*(volatile uint16_t *)&g_forceChargeTimers[1] && g_storageMode != WORKMODE_PASSIVE)
+		return 1;                            /* Passive does not run it: a charge command stays held */
+	return s_pylAny && OSTime - s_pylTick <= PYL_STALE && CE_Pyl_Get(PF_35C, b) && (b[0] & 0x30);
+}
+
+/* the temperature holds charging now; also Passive mode (src/app/passive_ctrl.c): BUSY to a charge
+ * command (no reason bit: 0x1278 has it) */
+int CE_ChgHeldByTemp(void)
+{
+	return s_tempChg && !CE_Temp_GivesWay();
+}
+
 static int CE_AnyBlock(void)
 {
-	return s_pauseOn || CE_ChgBlockedByCell() || CE_DisBlockedByCell() || CE_Soft_Resting();
+	return s_pauseOn || CE_ChgBlockedByCell() || CE_DisBlockedByCell() || CE_ChgHeldByTemp() || CE_Soft_Resting();
 }
 
 /* the block that applies to what the inverter does now, see below */
@@ -1940,7 +1979,7 @@ static uint8_t CE_Mb_ReadReg(uint16_t *val, uint16_t reg)
 		}
 	}
 	else
-		return 2;
+		return MB_EX_BAD_REG;
 	*val = v;
 	return 0;
 }
@@ -1951,9 +1990,9 @@ static uint8_t CE_Mb_ReadReg(uint16_t *val, uint16_t reg)
 static uint8_t CE_Mb_WriteReg(uint16_t reg, uint16_t val)
 {
 	if (reg != CE_REG_MOD_CMD)
-		return 2;
+		return MB_EX_BAD_REG;
 	if (val != 1 && val != 2)
-		return 3;
+		return MB_EX_BAD_VALUE;
 	if (val == 2)
 		s_mbAskSer = 1;
 	s_mbWriteTick = OSTime;
@@ -2608,7 +2647,7 @@ uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 	if (reg >= CE_REG_MOD_CMD)
 		return CE_Mb_ReadReg(val, reg);          /* per-module data, 0x1300.. */
 	if (reg < CE_REG_FIRST || reg > CE_REG_LAST)
-		return 2;
+		return MB_EX_BAD_REG;
 	*val = 0;
 	switch (reg)
 	{
@@ -2647,7 +2686,12 @@ uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 	case CE_REG_PROT_STATE:
 		*val = (uint16_t)((s_protOn ? CE_PROTSTATE_ON : 0) | (CE_ChgBlockedByCell() ? CE_PROTSTATE_CHG_BLOCKED : 0)
 			| (CE_DisBlockedByCell() ? CE_PROTSTATE_DIS_BLOCKED : 0) | (s_pauseOn ? CE_PROTSTATE_PAUSED : 0)
-			| (CE_Soft_Phase() != CE_SOFTPHASE_OFF ? CE_PROTSTATE_SOFT_ON : 0) | (CE_Soft_Resting() ? CE_PROTSTATE_SOFT_REST : 0));
+			| (CE_Soft_Phase() != CE_SOFTPHASE_OFF ? CE_PROTSTATE_SOFT_ON : 0) | (CE_Soft_Resting() ? CE_PROTSTATE_SOFT_REST : 0)
+			| (s_tempOn ? CE_PROTSTATE_TEMP_ON : 0)
+			| (CE_ChgHeldByTemp() ? ((s_tempChg & CE_TEMP_COLD) ? CE_PROTSTATE_TEMP_COLD : CE_PROTSTATE_TEMP_HOT) : 0));
+		break;
+	case CE_REG_TEMP_LIMITS:
+		*val = (uint16_t)(s_tempMax << 8 | s_tempMin);
 		break;
 	case CE_REG_PROT_MAX_MV:
 		*val = s_protMax;
@@ -2972,6 +3016,7 @@ static void CE_PauseMenu_Open(void)
 static void CE_TmOn_Load(void);             /* Timing Mode windows ON/OFF, further down */
 static void CE_RunOnce_Load(void);          /* Run Once, further down */
 static void CE_WfCut_Load(void);            /* Wi-Fi Link, further down */
+static void CE_WfUpd_Load(void);            /* Updates by Wi-Fi, further down */
 
 /* ---- CAN 0x305 Values: the battery's values in the inverter's CAN frame 0x305 ----
  *
@@ -3134,6 +3179,8 @@ static void CE_Can305Menu_Open(void)
 }
 
 /* Called once by Task06 after the settings are loaded */
+static void CE_Temp_Load(void);             /* Cell Temp protections, below */
+
 void CE_Init(void)
 {
 	uint8_t r[8];
@@ -3143,11 +3190,13 @@ void CE_Init(void)
 	CE_Timing_RepairAfterUpdate();
 	CE_EvLog_Load();
 	CE_WfCut_Load();
+	CE_WfUpd_Load();
 	CE_Pause_Load();
 	CE_TmOn_Load();
 	CE_RunOnce_Load();
 	CE_Soft_Load();
 	CE_Can305_Load();
+	CE_Temp_Load();
 	s_ceInitDone = 1;                        /* the update mark is read: CE_Rr_Step may decide */
 	for (k = 0; k < 2; k++)
 	{
@@ -3228,6 +3277,134 @@ static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 		s_protDisCount = 0;
 		if (s_protDisBlock && minMv >= s_protMin + PROT_RELEASE_MV && now - s_protDisTick >= PROT_HOLD_TICKS)
 			s_protDisBlock = 0;
+	}
+}
+
+/* ---- Cell Temp protections ----
+ *
+ * CE_MODIFIED (added). A last-resort stop for charging by cell temperature, for battery type PYLON
+ * with frame 0x373 (bytes 4..7: lowest / highest cell temperature in K, of the whole stack). OFF until
+ * the user switches it on. Pylontech allows charging from 0 to 50 C and lowers its own charge
+ * limit in the cold (V2.3: full current only from 17 C, 2 A at -9..0 C). This keeps a margin, the
+ * way Victron does for its own batteries (no charging below 5 C):
+ *
+ *   lowest cell temperature  <= "Min charge temp"  ->  charging is held at 0 A ("cold")
+ *   highest cell temperature >= "Max charge temp"  ->  charging is held at 0 A ("hot")
+ *
+ * Discharging is never limited by temperature (the battery stops itself at -9 and 60 C; Victron
+ * does not cut loads for temperature either; it would cut EPS in a winter power cut). 0 A is the
+ * path of the high-cell block (CE_Prot_Clamp): the DSPs go to Standby, no fault. The hold gives way
+ * when the battery asks to be charged and to Sofar's charge after 24 h of standby (CE_Temp_GivesWay).
+ * Max charge temp stays TEMP_GAP_C above Min charge temp, and each limit releases on its own.
+ * A hold starts after TEMP_CONFIRM readings in a row at a limit (one a second; whole degrees, so the
+ * last one can flicker), and ends when every limit that holds is TEMP_RELEASE_C back inside and
+ * TEMP_HOLD_TICKS have passed since the last reading at it; at once when the function is switched
+ * off or a limit is changed. A reading that cannot be a temperature (older battery firmware sends
+ * 0; a broken sensor -40 C or less) is ignored; without a plausible reading for PYL_STALE ticks the
+ * function stands aside. The hold lives in RAM: a restart (the daily one happens in Standby) starts
+ * over. Never s_protChgBlock: Soft charge would take it for a full cell.
+ *
+ * Settings in the EEPROM at CE_TEMP_ADDR and 0x4000 higher, 8 bytes, all valid BCD:
+ *   'C' 'E'  on (0/1)  min C  max C  0 0  check     check = (sum of bytes 2..6) % 100, as BCD.
+ * No record: OFF, 5 C, 45 C. */
+#define CE_TEMP_ADDR      0x3EB0
+#define TEMP_MIN_LO       0                  /* setting ranges, C; they reach room temperature so */
+#define TEMP_MIN_HI       25                 /* that the function can be tried without a freezer */
+#define TEMP_MAX_LO       20
+#define TEMP_MAX_HI       50
+#define TEMP_RELEASE_C    3
+#define TEMP_GAP_C        7                  /* Max charge temp at least this above Min charge temp: each limit
+                                                can release (TEMP_RELEASE_C) without reaching the other */
+#define TEMP_CONFIRM      10
+#define TEMP_HOLD_TICKS   (10UL * 60 * OS_TICKS_PER_SEC)
+#define TEMP_PLAUSIBLE_LO 234                /* K: above -40 C */
+#define TEMP_PLAUSIBLE_HI 353                /* K: 80 C */
+
+static void CE_Temp_Save(void)
+{
+	uint8_t r[8];
+	uint8_t i, sum = 0;
+
+	r[0] = 'C';
+	r[1] = 'E';
+	r[2] = s_tempOn;
+	r[3] = CE_Bcd(s_tempMin);
+	r[4] = CE_Bcd(s_tempMax);
+	r[5] = 0;
+	r[6] = 0;
+	for (i = 2; i < 7; i++)
+		sum = (uint8_t)((sum + CE_Bin(r[i])) % 100);
+	r[7] = CE_Bcd(sum);
+	Eeprom_Write(r, CE_TEMP_ADDR, 8);
+	Eeprom_Write(r, CE_TEMP_ADDR + 0x4000, 8);
+}
+
+static void CE_Temp_Load(void)
+{
+	uint8_t r[8];
+	uint8_t i, k, sum, mn, mx;
+
+	for (k = 0; k < 2; k++)
+	{
+		if (Eeprom_Read(r, CE_TEMP_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
+			continue;
+		sum = 0;
+		for (i = 2; i < 7; i++)
+			sum = (uint8_t)((sum + CE_Bin(r[i])) % 100);
+		mn = CE_Bin(r[3]);
+		mx = CE_Bin(r[4]);
+		if (r[7] != CE_Bcd(sum) || r[5] || r[6] || mn > TEMP_MIN_HI || mx < TEMP_MAX_LO || mx > TEMP_MAX_HI || mx < mn + TEMP_GAP_C)
+			continue;
+		s_tempMin = mn;
+		s_tempMax = mx;
+		s_tempOn = r[2];
+		return;
+	}
+}
+
+/* CAN interrupt, on every frame 0x373: start or end the hold (CE_Prot_Clamp applies it) */
+static void CE_Temp_OnCells(uint16_t minK, uint16_t maxK)
+{
+	uint32_t now = OSTime;
+	int16_t lo, hi;
+	uint8_t at;
+
+	if (minK < TEMP_PLAUSIBLE_LO || maxK > TEMP_PLAUSIBLE_HI || minK > maxK)
+		return;                              /* not a temperature */
+	lo = (int16_t)(minK - 273);
+	hi = (int16_t)(maxK - 273);
+	s_tempLo = lo;
+	s_tempHi = hi;
+	s_tempTick = now;
+	s_tempSeen = 1;
+	if (!s_tempOn || g_bms.type != BATTYPE_PYLON)
+	{
+		s_tempChg = s_tempCount = 0;
+		return;
+	}
+	at = (uint8_t)((lo <= s_tempMin ? CE_TEMP_COLD : 0) | (hi >= s_tempMax ? CE_TEMP_HOT : 0));
+	if (at)
+	{
+		if (s_tempChg || ++s_tempCount >= TEMP_CONFIRM)
+		{
+			if (!s_tempChg)
+			{
+				g_ilinkSetIdx = 0;           /* the next exchange carries the charge limit */
+				s_tempTripC = (at & CE_TEMP_COLD) ? lo : hi;
+				s_tempTripCold = (uint8_t)(at & CE_TEMP_COLD);
+			}
+			s_tempChg |= at;
+			s_tempHitTick = now;
+		}
+	}
+	else
+		s_tempCount = 0;
+	if (s_tempChg && now - s_tempHitTick >= TEMP_HOLD_TICKS)   /* each limit on its own */
+	{
+		if ((s_tempChg & CE_TEMP_COLD) && lo >= s_tempMin + TEMP_RELEASE_C)
+			s_tempChg &= (uint8_t)~CE_TEMP_COLD;
+		if ((s_tempChg & CE_TEMP_HOT) && hi <= s_tempMax - TEMP_RELEASE_C)
+			s_tempChg &= (uint8_t)~CE_TEMP_HOT;
 	}
 }
 
@@ -4285,6 +4462,12 @@ void CE_Prot_Clamp(void)
 		s_disZeroTick = OSTime;
 		s_disZeroSeen = 1;
 	}
+	/* Cell Temp protections: charging only, also in EPS operation; outside the chain above (its own
+	 * switch, its own data) */
+	if (!s_tempOn || g_bms.type != BATTYPE_PYLON || !s_tempSeen || OSTime - s_tempTick > PYL_STALE)
+		s_tempChg = s_tempCount = 0;            /* no temperatures: the function stands aside */
+	else if (CE_ChgHeldByTemp())
+		g_bmsChgLimitActive = 0;
 	s_disZeroNow = forced;
 	s_softNonZero = CE_Soft_Count(s_softNonZero, g_bmsChgLimitActive != 0);
 	CE_EpsCut_Update(eps);
@@ -4915,6 +5098,19 @@ static void CE_Home_DrawProt(void)
 		shown = 1;
 		return;
 	}
+	if (now == 'C' || now == 'T')            /* Cell Temp protections hold charging */
+	{
+		since = OSTime - s_tempHitTick;
+		left = since < TEMP_HOLD_TICKS ? (TEMP_HOLD_TICKS - since + 60UL * OS_TICKS_PER_SEC - 1) / (60UL * OS_TICKS_PER_SEC) : 0;
+		p = CE_Str(line, now == 'C' ? "Resume: >" : "Resume: <");
+		p = CE_Str(CE_Dec(p, now == 'C' ? s_tempMin + TEMP_RELEASE_C - 1 : s_tempMax - TEMP_RELEASE_C + 1, 0), "C");
+		if (left)
+			p = CE_Str(CE_Dec(CE_Str(p, ", "), (int32_t)left, 0), "m");
+		*p = 0;
+		CE_LineCentered(1, line);
+		shown = 1;
+		return;
+	}
 	if (now == 'R')                          /* Soft charge: the battery rests */
 	{
 		p = CE_Str(CE_Dec(CE_Str(line, "Recharge at SOC "), CE_Soft_ResumeSoc(), 0), "%");
@@ -5002,7 +5198,8 @@ static void CE_Home_DrawProt(void)
  * clears ("Discharge (low cell)" would be 20, hence "Disch."). */
 static char CE_BlockNow(char *line)
 {
-	char chg = s_pauseOn ? 'P' : CE_ChgBlockedByCell() ? 'H' : CE_Soft_Resting() ? 'R' : 0;
+	char chg = s_pauseOn ? 'P' : CE_ChgBlockedByCell() ? 'H'
+		: CE_ChgHeldByTemp() ? ((s_tempChg & CE_TEMP_COLD) ? 'C' : 'T') : CE_Soft_Resting() ? 'R' : 0;
 	char dis = s_pauseOn ? 'P' : CE_DisBlockedByCell() ? 'L' : 0;
 	const char *state;
 	char now;
@@ -5043,7 +5240,8 @@ static char CE_BlockNow(char *line)
 	if (now && line)
 	{
 		p = CE_Str(CE_Str(line, state), " (");
-		p = CE_Str(CE_Str(p, now == 'P' ? "paused" : now == 'H' ? "high cell" : now == 'R' ? "full" : "low cell"), ")");
+		p = CE_Str(CE_Str(p, now == 'P' ? "paused" : now == 'H' ? "high cell" : now == 'R' ? "full"
+			: now == 'C' ? "cold" : now == 'T' ? "hot" : "low cell"), ")");
 		p = CE_Pad(line, p, 19);             /* covers a longer text drawn before */
 		*p = 0;
 	}
@@ -5061,7 +5259,7 @@ int CE_Row1InUse(void)
 	if (s_pauseOn || s_reason || s_batMsgShow || s_epsCut || s_epsCutHold)
 		return 1;
 	now = CE_BlockNow(0);
-	return now == 'L' || now == 'H' || now == 'R' || CE_Soft_HomeHint(0) || CE_RunOnce_HomeText(0);
+	return now == 'L' || now == 'H' || now == 'R' || now == 'C' || now == 'T' || CE_Soft_HomeHint(0) || CE_RunOnce_HomeText(0);
 }
 
 static char s_stateText[20];             /* the blocked state text on the screen, "" = none (read by
@@ -5417,6 +5615,120 @@ static void CE_ProtMenu(void)
 	}
 }
 
+/* -- Cell Temp protections: its list and its editor (whole degrees) -- */
+
+static uint8_t s_tempEditMax;                /* the editor shows: 1 Max charge temp, 0 Min charge temp */
+static uint8_t s_tempEditVal;
+static void CE_TempMenu(void);
+
+static void CE_Temp_Toggle(void)
+{
+	s_tempOn = !s_tempOn;
+	s_tempChg = s_tempCount = 0;
+	CE_Temp_Save();
+	CE_TempMenu();
+}
+
+static void CE_TempEdit_Draw(void)
+{
+	char line[PYL_COLS + 1];
+	char *p;
+
+	CE_Line(3, line, CE_Str(CE_DecW(CE_Str(line, "        "), s_tempEditVal, 0, 5), " C"));
+	p = CE_Str(line, "Battery now  ");      /* the lowest cell for the min, the highest for the max */
+	if (s_tempSeen && OSTime - s_tempTick <= PYL_STALE)
+		p = CE_Str(CE_DecW(p, s_tempEditMax ? s_tempHi : s_tempLo, 0, 5), " C");
+	else
+		p = CE_Str(p, "   --");
+	CE_Line(8, line, p);
+}
+
+static void CE_TempEdit_UpDown(void)
+{
+	/* the other limit stays TEMP_GAP_C away */
+	uint8_t lo = s_tempEditMax ? (s_tempMin + TEMP_GAP_C > TEMP_MAX_LO ? s_tempMin + TEMP_GAP_C : TEMP_MAX_LO) : TEMP_MIN_LO;
+	uint8_t hi = s_tempEditMax ? TEMP_MAX_HI : (s_tempMax - TEMP_GAP_C < TEMP_MIN_HI ? s_tempMax - TEMP_GAP_C : TEMP_MIN_HI);
+
+	if (g_key == KEY_UP && s_tempEditVal < hi)
+		s_tempEditVal++;
+	else if (g_key == KEY_DOWN && s_tempEditVal > lo)
+		s_tempEditVal--;
+	CE_TempEdit_Draw();
+}
+
+static void CE_TempEdit_Back(void)
+{
+	NAV_POP_SEL();
+	CE_TempMenu();
+}
+
+/* a new limit starts from scratch: a hold the old limit caused ends at once */
+static void CE_TempEdit_Ok(void)
+{
+	if (s_tempEditMax)
+		s_tempMax = s_tempEditVal;
+	else
+		s_tempMin = s_tempEditVal;
+	s_tempChg = s_tempCount = 0;
+	CE_Temp_Save();
+	CE_TempEdit_Back();
+}
+
+static void CE_TempEdit_Open(uint8_t isMax)
+{
+	char line[PYL_COLS + 1];
+
+	NAV_PUSH_SEL();
+	s_tempEditMax = isMax;
+	s_tempEditVal = isMax ? s_tempMax : s_tempMin;
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = CE_TempEdit_Back;
+	g_menu[0].ok = CE_TempEdit_Ok;
+	g_menu[0].down = g_menu[0].up = CE_TempEdit_UpDown;
+	LCD_Clear();
+	LCD_DrawText(0, 0, isMax ? "Max charge temp" : "Min charge temp", 0);
+	LCD_DrawText(0, 1, isMax ? "No charging at or above it" : "No charging at or below it", 0);
+	LCD_DrawText(0, 4, "Up, Down: 1 C", 0);
+	LCD_DrawText(0, 5, "OK: save   Back: cancel", 0);
+	CE_Line(7, line, CE_Str(CE_DecW(CE_Str(line, "Default      "), isMax ? TEMP_MAX_DEFAULT : TEMP_MIN_DEFAULT, 0, 5), " C"));
+	CE_TempEdit_Draw();
+}
+
+static void CE_TempEdit_Max(void) { CE_TempEdit_Open(1); }
+static void CE_TempEdit_Min(void) { CE_TempEdit_Open(0); }
+
+static void CE_TempMenu(void)
+{
+	static const CeItem_t itemsOff[] = {
+		{ "Enable", CE_Temp_Toggle },
+		{ "Min charge temp", CE_TempEdit_Min },
+		{ "Max charge temp", CE_TempEdit_Max },
+	};
+	static const CeItem_t itemsOn[] = {
+		{ "Disable", CE_Temp_Toggle },
+		{ "Min charge temp", CE_TempEdit_Min },
+		{ "Max charge temp", CE_TempEdit_Max },
+	};
+	char line[PYL_COLS + 1];
+	char *p;
+
+	CE_List_Show(CE_TempMenu, s_tempOn ? itemsOn : itemsOff, 3, Menu_Back);
+	CE_Line(4, line, CE_Str(line, s_tempOn ? "Protections are ON" : "Protections are OFF"));
+	p = CE_Str(CE_Dec(CE_Str(line, "Charge from "), s_tempMin + 1, 0), " to ");
+	CE_Line(5, line, CE_Str(CE_Dec(p, s_tempMax - 1, 0), " C"));
+	if (g_bms.type != BATTYPE_PYLON)
+		CE_Line(7, line, CE_Str(line, "Battery type is not PYLON"));
+	else if (!s_tempSeen || OSTime - s_tempTick > PYL_STALE)
+		CE_Line(7, line, CE_Str(line, "No cell data: not active"));
+	else
+	{
+		if (CE_ChgHeldByTemp())
+			CE_Line(7, line, CE_Str(line, (s_tempChg & CE_TEMP_COLD) ? "Charging held: cold" : "Charging held: hot"));
+		p = CE_Str(CE_Dec(CE_Str(line, "Cells now "), s_tempLo, 0), " to ");
+		CE_Line(8, line, CE_Str(CE_Dec(p, s_tempHi, 0), " C"));
+	}
+}
+
 /* Hook in Menu_BatOverVProt (the vendor's "Over(V)Protection" setting of the battery, a limit
  * on the stack voltage): for type PYLON say that per-cell limits exist and where they are */
 void CE_Prot_DrawHint(void)
@@ -5432,6 +5744,12 @@ static void CE_ProtMenu_AfterPassword(void)
 {
 	g_menuSel = 0;
 	CE_ProtMenu();
+}
+
+static void CE_TempMenu_AfterPassword(void)
+{
+	g_menuSel = 0;
+	CE_TempMenu();
 }
 
 static void CE_SoftMenu_AfterPassword(void)
@@ -5454,8 +5772,9 @@ static void CE_PylMenu_Password(Fn_t after)
 
 static void CE_ProtMenu_Open(void) { CE_PylMenu_Password(CE_ProtMenu_AfterPassword); }
 static void CE_SoftMenu_Open(void) { CE_PylMenu_Password(CE_SoftMenu_AfterPassword); }
+static void CE_TempMenu_Open(void) { CE_PylMenu_Password(CE_TempMenu_AfterPassword); }
 
-/* -- Community Extras -> Pylontech Batteries: the pages, and the two settings behind the password -- */
+/* -- Community Extras -> Pylontech Batteries: the pages, and the settings behind the password -- */
 
 static void CE_PylMenu_Back(void)
 {
@@ -5469,13 +5788,15 @@ static void CE_PylMenu(void)
 		{ "Stack Details", CE_Pyl_Show },
 		{ "Per-Module Details", CE_Mod_Show },
 		{ "Cell Volt protections", CE_ProtMenu_Open },
+		{ "Cell Temp protections", CE_TempMenu_Open },
 		{ "Soft Charge settings", CE_SoftMenu_Open },
 	};
 	char line[PYL_COLS + 1];
 
 	CE_List_Show(CE_PylMenu, items, sizeof items / sizeof items[0], CE_PylMenu_Back);
 	CE_Line(5, line, CE_Str(line, s_protOn ? "Cell Volt protections: ON" : "Cell Volt protections: OFF"));
-	CE_Line(6, line, CE_Str(line, s_softOn ? "Soft charge: ON" : "Soft charge: OFF"));
+	CE_Line(6, line, CE_Str(line, s_tempOn ? "Cell Temp protections: ON" : "Cell Temp protections: OFF"));
+	CE_Line(7, line, CE_Str(line, s_softOn ? "Soft charge: ON" : "Soft charge: OFF"));
 	if (g_bms.type != BATTYPE_PYLON)
 		CE_Line(8, line, CE_Str(line, "Battery type is not PYLON"));
 }
@@ -5494,14 +5815,15 @@ static int CE_BcdTimeBad(uint16_t hhmm)
 	return (hhmm >> 8) > 0x23 || (hhmm & 0xFF) > 0x59 || (hhmm & 0x0F) > 9 || ((hhmm >> 8) & 0x0F) > 9;
 }
 
-/* ---- Timing Mode: three windows, each one Charge or Discharge ----
+/* ---- Timing Mode: three windows, each one Charge, Discharge or Auto ----
  *
  * Replaces the original editor (all six values on one screen, 24 digits in a row, OK to the
  * next digit) behind Work Mode Set -> Timing Mode:
  *   Overview: the three windows with type, ON/OFF, times and power, and what the inverter does
  *     now; OK opens a window. Selecting Timing Mode makes it the work mode at once (if the saved
  *     windows are refused, the reason is shown; saving a window activates it).
- *   Window: Window OFF / Charge / Discharge (OK steps through them), Start, End, Power. OK on a
+ *   Window: Window OFF / Charge / Discharge / Auto (OK steps through them), Start, End, Power
+ *     (not used by OFF and Auto: shown "--", OK does nothing on it, the value is kept). OK on a
  *     value starts the digit editor for that value only (Up/Down: digit, OK: next digit, Back:
  *     previous digit, Back on the first: cancel). "Save" stores the window after the checks;
  *     Back on the window drops its changes.
@@ -5511,14 +5833,18 @@ static int CE_BcdTimeBad(uint16_t hhmm)
  * carry over as they were. Window 3 is the Community Edition's own (CE_TM3_ADDR): Discharge,
  * OFF until switched ON.
  * A window that is OFF counts as no window: in its time the inverter is in standby (Sofar's
- * 0 W discharge still runs the power stage). Windows that are ON must not overlap, whatever
- * their types. The overlap rule is the original's: the end minute belongs to the window, so
+ * 0 W discharge still runs the power stage). An Auto window does what work mode Auto does
+ * (EnergyMode_0, which EnergyMode_2 runs first anyway), with both powers to the DSPs 0.
+ * Windows that are ON must not overlap, whatever their types. The overlap rule is the original's: the end minute belongs to the window, so
  * 06:00-15:00 and 15:00-17:00 overlap.
  * Hooks: EnergyMode_2 (CE_Timing_Command), Timing_CheckWindows (CE_Timing_WindowsOk), the
  * home screen's reason (CE_Tm_OffNow), Modbus CE_REG_TM_* (CE_ReadHoldingReg, CE_WriteHoldingReg).
  *   EEPROM CE_TMON_ADDR (+0x4000): 'C' 'E'  on  0x36  ext  0x36 + ext  0  0x36 + on
  *     on: bit 0 window 1 ON, bit 1 window 2 ON (CE 1.4 and 1.5 read this byte alone);
  *     ext: bits 0..2 the types of windows 1..3 (1 = discharge), bit 3 window 3 ON.
+ *     byte 6 (after CE 4.0; not read before): 0xA0 | bits 0..2 the windows that are Auto. An Auto
+ *     window is written OFF in on / ext, so a version that does not know Auto keeps it OFF. No
+ *     check sum covers byte 6; the 0xA0 tag guards it.
  *     No record: windows 1 and 2 ON, as in the original. ext not valid (a record of CE 1.4 or
  *     1.5): the types Charge, Discharge, Discharge, window 3 OFF.
  *   EEPROM CE_TM3_ADDR (+0x4000): 'C' 'E'  start hh mm  end hh mm (BCD)  power in W (high
@@ -5531,7 +5857,12 @@ static int CE_BcdTimeBad(uint16_t hhmm)
 /* g_timingCfg (TimingCfg_t): start, end, power of window 1; the same of window 2 */
 
 static uint8_t s_tmOn = 3;                   /* bit n: window n + 1 is ON */
-static uint8_t s_tmType = CE_TM_TYPES;       /* bit n: window n + 1 discharges, else it charges */
+static uint8_t s_tmType = CE_TM_TYPES;       /* bit n: window n + 1 discharges, else it charges;
+                                              * bit n + 4: window n + 1 is Auto (then it is ON) */
+#define CE_TM_AUTO(t, w) ((t) >> ((w) + 4) & 1)
+/* window w uses no power: OFF or Auto; its power p is shown "--" and kept, unless it is above 3000 W,
+ * which Save refuses (it then stays shown and editable) */
+#define CE_TM_NOPOWER(on, t, w, p) ((!((on) >> (w) & 1) || CE_TM_AUTO(t, w)) && (p) <= 3000)
 static uint16_t s_tm3[3];                    /* window 3: start, end (BCD hh << 8 | mm), power (W) */
 static uint16_t s_tmEdit[3 * CE_TM_WINS];    /* the values being edited: start, end, power per window */
 static uint8_t s_tmEditOn, s_tmEditType;
@@ -5573,6 +5904,11 @@ static void CE_TmOn_Load(void)
 			{
 				s_tmType = r[4] & 7;
 				s_tmOn |= (uint8_t)((r[4] >> 1) & 4);
+				if ((r[6] & 0xF8) == 0xA0)       /* the Auto windows: ON */
+				{
+					s_tmType |= (uint8_t)((r[6] & 7) << 4);
+					s_tmOn |= (uint8_t)(r[6] & 7);
+				}
 			}
 			break;
 		}
@@ -5596,9 +5932,13 @@ static void CE_TmOn_Load(void)
 static void CE_TmOn_Save(void)
 {
 	uint8_t r[8] = { 'C', 'E', 0, 0x36, 0, 0, 0, 0 };
+	uint8_t aut = (uint8_t)(s_tmType >> 4 & 7);
+	uint8_t on = (uint8_t)(s_tmOn & ~aut);   /* Auto windows OFF for a version without Auto */
 
-	r[2] = s_tmOn & 3;
-	r[4] = (uint8_t)((s_tmType & 7) | (s_tmOn & 4) << 1);
+	r[2] = on & 3;
+	r[4] = (uint8_t)((s_tmType & 7) | (on & 4) << 1);
+	if (aut)
+		r[6] = (uint8_t)(0xA0 | aut);
 	r[5] = (uint8_t)(0x36 + r[4]);
 	r[7] = (uint8_t)(0x36 + r[2]);
 	Eeprom_Write(r, CE_TMON_ADDR, 8);
@@ -5676,7 +6016,7 @@ static uint16_t CE_Tm_Now(void)
 }
 
 /* EnergyMode_2 (src/app/energy_mode1.c): the first window that is ON and holds the time;
- * 1 charge, 2 discharge (*power set), 0 none (standby) */
+ * 1 charge, 2 discharge (*power set), 3 Auto, 0 none (standby) */
 int CE_Timing_Command(uint16_t *power)
 {
 	uint16_t now = CE_Tm_Now();
@@ -5685,6 +6025,8 @@ int CE_Timing_Command(uint16_t *power)
 	for (w = 0; w < CE_TM_WINS; w++)
 		if ((s_tmOn >> w & 1) && CE_Tm_In(CE_TmVal(w, 0), CE_TmVal(w, 1), now))
 		{
+			if (CE_TM_AUTO(s_tmType, w))
+				return 3;
 			*power = CE_TmVal(w, 2);
 			return (s_tmType >> w & 1) ? 2 : 1;
 		}
@@ -5733,6 +6075,7 @@ static int CE_TmReg_Apply(void)
 	uint16_t v[3 * CE_TM_WINS];
 	uint8_t i, changed = 0;
 
+	s_tmRegType &= (uint8_t)~((~s_tmRegOn & 7) << 4);   /* Auto only on a window that is ON */
 	for (i = 0; i < 6; i++)
 		v[i] = g_timingCfg[i].val;
 	for (i = 0; i < 3; i++)
@@ -5770,15 +6113,15 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 	if (reg >= CE_REG_MOD_CMD)
 		return CE_Mb_WriteReg(reg, val);         /* per-module data, 0x1300.. */
 	if (reg < CE_REG_TM_ON || reg > CE_REG_TM_APPLY)
-		return 2;
+		return MB_EX_BAD_REG;
 	if (g_sysFlags.b3.inWorkMode)
-		return 7;
+		return MB_EX_LOCKED;
 	switch (reg)
 	{
 	case CE_REG_TM_ON:
 	case CE_REG_TM_TYPE:
-		if (val > 7)
-			return 3;
+		if (reg == CE_REG_TM_ON ? val > 7 : (val & ~0x77) != 0)   /* types: bits 0..2, Auto bits 4..6 */
+			return MB_EX_BAD_VALUE;
 		if (reg == CE_REG_TM_ON)
 			s_tmRegOn = (uint8_t)val;
 		else
@@ -5787,17 +6130,17 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 	case CE_REG_TM3_START:
 	case CE_REG_TM3_END:
 		if (h > 23 || m > 59)
-			return 3;
+			return MB_EX_BAD_VALUE;
 		s_tmReg3[reg - CE_REG_TM3_START] = (uint16_t)((h / 10) << 12 | (h % 10) << 8 | (m / 10) << 4 | (m % 10));
 		break;
 	case CE_REG_TM3_POWER:
 		if (val > 3000)
-			return 3;
+			return MB_EX_BAD_VALUE;
 		s_tmReg3[2] = val;
 		break;
 	default:                                     /* CE_REG_TM_APPLY */
 		if (val != 1 || !CE_TmReg_Apply())
-			return 3;
+			return MB_EX_BAD_VALUE;
 		break;
 	}
 	return 0;
@@ -5813,10 +6156,10 @@ static char *CE_Tm_Time(char *p, uint16_t v)
 	return p;
 }
 
-/* what window w does: "OFF", "Charge" or "Discharge" */
+/* what window w does: "OFF", "Charge", "Discharge" or "Auto" */
 static const char *CE_Tm_Mode(uint8_t on, uint8_t types, uint8_t w)
 {
-	return !(on >> w & 1) ? "OFF" : (types >> w & 1) ? "Discharge" : "Charge";
+	return !(on >> w & 1) ? "OFF" : CE_TM_AUTO(types, w) ? "Auto" : (types >> w & 1) ? "Discharge" : "Charge";
 }
 
 static void CE_TmMenu(void);
@@ -6014,6 +6357,8 @@ static void CE_TmWin_Draw(void)
 		}
 		else if (f < 3)
 			p = CE_Tm_Time(p, v);
+		else if (CE_TM_NOPOWER(s_tmEditOn, s_tmEditType, s_tmWin, v))
+			p = CE_Str(p, "--");                 /* OFF or Auto: no power */
 		else
 			p = CE_Str(CE_Dec(p, v, 0), " W");
 		p = CE_Pad(line, p, PYL_COLS);
@@ -6093,20 +6438,27 @@ static void CE_TmWin_Ok(void)
 	}
 	if (s_tmDigit == 0xFF)
 	{
-		if (f == 0)                                  /* OFF -> Charge -> Discharge -> OFF, at once */
+		if (f == 0)                                  /* OFF -> Charge -> Discharge -> Auto -> OFF, at once */
 		{
 			uint8_t b = (uint8_t)(1 << s_tmWin);
 
 			if (!(s_tmEditOn & b))
 			{
 				s_tmEditOn |= b;
-				s_tmEditType &= (uint8_t)~b;
+				s_tmEditType &= (uint8_t)~(b | b << 4);
+			}
+			else if (s_tmEditType & b << 4)
+			{
+				s_tmEditOn &= (uint8_t)~b;      /* the type stays Discharge while OFF */
+				s_tmEditType &= (uint8_t)~(b << 4);
 			}
 			else if (!(s_tmEditType & b))
 				s_tmEditType |= b;
 			else
-				s_tmEditOn &= (uint8_t)~b;      /* the type stays Discharge while OFF */
+				s_tmEditType |= (uint8_t)(b << 4);
 		}
+		else if (f == 3 && CE_TM_NOPOWER(s_tmEditOn, s_tmEditType, s_tmWin, s_tmEdit[s_tmWin * 3 + 2]))
+			;                                        /* OFF or Auto: no power to edit */
 		else
 		{
 			v = s_tmEdit[s_tmWin * 3 + f - 1];
@@ -6223,7 +6575,8 @@ static void CE_TmMenu_Draw(void)
 		LCD_DrawText(0, (uint8_t)(1 + w * 2), line, g_menuSel == w);
 		p = CE_Tm_Time(CE_Str(line, "  "), CE_TmVal(w, 0));
 		p = CE_Tm_Time(CE_Str(p, " - "), CE_TmVal(w, 1));
-		p = CE_Str(CE_Dec(CE_Pad(line, p, 18), CE_TmVal(w, 2), 0), " W");
+		p = CE_TM_NOPOWER(s_tmOn, s_tmType, w, CE_TmVal(w, 2)) ? CE_Str(CE_Pad(line, p, 18), "--")
+			: CE_Str(CE_Dec(CE_Pad(line, p, 18), CE_TmVal(w, 2), 0), " W");
 		CE_Line((uint8_t)(2 + w * 2), line, p);
 	}
 	CE_Line(7, line, CE_Str(line, ""));
@@ -6234,6 +6587,8 @@ static void CE_TmMenu_Draw(void)
 		p = CE_Str(CE_Dec(CE_Str(line, "Now: charge, "), pw, 0), " W");
 	else if (now == 2)
 		p = CE_Str(CE_Dec(CE_Str(line, "Now: discharge, "), pw, 0), " W");
+	else if (now == 3)
+		p = CE_Str(line, "Now: Auto");                  /* the overview shows which window */
 	else
 		p = CE_Str(line, CE_Tm_OffNow() ? "Now: standby (window OFF)" : "Now: standby (no window)");
 	CE_Line(8, line, p);
@@ -6645,7 +7000,7 @@ static char *CE_Ro_Hm(char *p, uint32_t t)
  * A beginning that has not been written when the action ends is dropped, its end too. An end is written
  * before any beginning. The texts have no comma: the readings follow in columns of their own.
  * A line that the writer drops (the card has just gone) counts as written. */
-enum { ACT_CHG, ACT_DIS, ACT_REST, ACT_RO, ACT_PAUSE, ACT_N };
+enum { ACT_CHG, ACT_DIS, ACT_REST, ACT_RO, ACT_PAUSE, ACT_TEMP, ACT_N };
 #define ACT_PER_HOUR 10                      /* beginnings an hour; the ends belong to them */
 
 static struct
@@ -6699,6 +7054,8 @@ static uint32_t CE_Act_Key(uint8_t i)
 		return why == CE_SOFTREST_MAXCELL && s_protChgBlock && !s_act[ACT_REST].key ? 0 : why;
 	case ACT_RO:
 		return CE_Ro_Running() && !s_roStarting ? s_roEnd : 0;
+	case ACT_TEMP:
+		return s_tempChg != 0;               /* also while it gives way: the hold is there */
 	default:
 		return s_pauseOn;
 	}
@@ -6738,6 +7095,17 @@ static void CE_Act_Ended(uint8_t i, uint32_t now, int stale)
 	}
 	else if (i == ACT_RO)
 		why = s_roState == CE_RO_DONE ? "time" : s_roState == CE_RO_SOC ? "SOC limit" : "stopped";
+	else if (i == ACT_TEMP)
+	{
+		if (!s_tempOn || g_bms.type != BATTYPE_PYLON)
+			why = "switched off";
+		else if (!s_tempSeen || now - s_tempTick > PYL_STALE)
+			why = "no cell data";
+		else if (s_act[i].limit != (uint16_t)(s_tempMax << 8 | s_tempMin))
+			why = "limit changed";
+		else
+			v = (uint16_t)(s_tempTripCold ? s_tempLo : s_tempHi);
+	}
 	s_act[i].endWhy = why;
 	s_act[i].endVal = v;
 	s_act[i].endSecs = s_act[i].since < 20UL * OS_TICKS_PER_SEC ? 0 : (now - s_act[i].since) / OS_TICKS_PER_SEC;
@@ -6767,6 +7135,11 @@ static char *CE_Act_EndText(char *p, uint8_t i)
 	case ACT_RO:
 		p = CE_Act_After(CE_Str(p, "CE Run Once: ended"), i);
 		break;
+	case ACT_TEMP:
+		p = CE_Act_After(CE_Str(p, why ? "CE cell temp: charging hold ended" : "CE cell temp: charging allowed again"), i);
+		if (!why)
+			return CE_Str(CE_Dec(CE_Str(p, " at "), (int16_t)s_act[i].endVal, 0), "C");
+		break;
 	default:
 		return CE_Act_After(CE_Str(p, "CE battery current normal again"), i);
 	}
@@ -6778,7 +7151,8 @@ static char *CE_Act_BeginText(char *p, uint8_t i, uint32_t now)
 	uint8_t b[8], late = 1;
 
 	p = CE_Str(p, i == ACT_CHG ? "CE cell limit: charging off" : i == ACT_DIS ? "CE cell limit: discharging off"
-		: i == ACT_REST ? "CE Soft charge: rest" : i == ACT_RO ? "CE Run Once:" : "CE battery current paused");
+		: i == ACT_REST ? "CE Soft charge: rest" : i == ACT_RO ? "CE Run Once:"
+		: i == ACT_TEMP ? "CE cell temp: charging off" : "CE battery current paused");
 	if (s_act[i].since < 20UL * OS_TICKS_PER_SEC)    /* it was on before the restart, or may have been */
 		p = CE_Str(p, " (at start)");
 	else if (now - s_act[i].since > 15UL * OS_TICKS_PER_SEC)
@@ -6801,6 +7175,12 @@ static char *CE_Act_BeginText(char *p, uint8_t i, uint32_t now)
 			p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
 			p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V");
 		}
+	}
+	else if (i == ACT_TEMP)
+	{
+		p = CE_Dec(CE_Str(p, " at "), s_tempTripC, 0);
+		p = CE_Str(p, s_tempTripCold ? "C (min " : "C (max ");
+		p = CE_Str(CE_Dec(p, s_tempTripCold ? s_tempMin : s_tempMax, 0), "C)");
 	}
 	else if (i == ACT_RO)
 	{
@@ -6841,7 +7221,7 @@ static void CE_Act_Step(int wrote)
 			s_act[i].since = now;
 			s_act[i].hour = g_clockBcd.hour;
 			s_act[i].min = g_clockBcd.min;
-			s_act[i].limit = i == ACT_CHG ? s_protMax : s_protMin;
+			s_act[i].limit = i == ACT_CHG ? s_protMax : i == ACT_TEMP ? (uint16_t)(s_tempMax << 8 | s_tempMin) : s_protMin;
 			s_actNew |= m;
 		}
 	}
@@ -6998,7 +7378,8 @@ static void CE_Ro_DrawRunning(void)
 
 		if (b)
 			p = CE_Str(line, b == 'P' ? "Held: Pause Battery" : b == 'H' ? "Held: high cell"
-			           : b == 'R' ? "Held: full (Soft charge)" : "Held: low cell");
+			           : b == 'R' ? "Held: full (Soft charge)" : b == 'C' ? "Held: cold cell" : b == 'T' ? "Held: hot cell"
+			           : "Held: low cell");
 		else
 		{
 			CE_Reason_Update(CE_AnyBlock());
@@ -8732,33 +9113,52 @@ static void CE_Wifi_Draw(void);
 #define CE_WFCUT_ADDR  0x3E90
 #define WF_CUT_UNKNOWN 2
 
+/* ---- Updates by Wi-Fi (Community Extras -> Wi-Fi Module -> Updates by Wi-Fi) ----
+ * Sofar's serial update (0x0438 = 1 controller / 2 DSPM / 3 DSPS, then 0x0439) can be started by a
+ * Modbus write on either port, so from the app, the cloud or RS485; its image comes in on UART0 and
+ * boot loader v2 erases the application first. Off (the default, also before CE_Init has read it):
+ * Modbus_WriteHoldingReg refuses both registers with exception 7 and Task06 drops a pending update.
+ * Behind the installer password. Kept in the EEPROM (default: off):
+ *   'C' 'E'  on  0x41  0 0 0  0x41 + on          (every byte valid BCD) */
+#define CE_WFUPD_ADDR  0x3EC0
+
 static uint8_t s_wfCut = WF_CUT_UNKNOWN;
+static uint8_t s_wfUpd;                     /* 1 = updates by Wi-Fi allowed */
 static uint8_t s_wfHeard;
 static uint32_t s_wfHeardAt;
 
-static void CE_WfCut_Load(void)
+/* a one-byte switch record (Wi-Fi Link, Updates by Wi-Fi): 0 / 1, or 0 when no copy is valid */
+static uint8_t CE_Switch_Load(uint16_t addr, uint8_t tag)
 {
 	uint8_t r[8];
 	uint8_t k;
 
-	s_wfCut = 0;
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_WFCUT_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
-			&& r[2] <= 1 && r[3] == 0x40 && r[7] == 0x40 + r[2])
-		{
-			s_wfCut = r[2];
-			return;
-		}
+		if (Eeprom_Read(r, addr + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+			&& r[2] <= 1 && r[3] == tag && r[7] == tag + r[2])
+			return r[2];
+	return 0;
 }
 
-static void CE_WfCut_Save(void)
+static void CE_Switch_Save(uint16_t addr, uint8_t tag, uint8_t on)
 {
-	uint8_t r[8] = { 'C', 'E', 0, 0x40, 0, 0, 0, 0 };
+	uint8_t r[8] = { 'C', 'E', 0, 0, 0, 0, 0, 0 };
 
-	r[2] = s_wfCut;
-	r[7] = 0x40 + s_wfCut;
-	Eeprom_Write(r, CE_WFCUT_ADDR, 8);
-	Eeprom_Write(r, CE_WFCUT_ADDR + 0x4000, 8);
+	r[2] = on;
+	r[3] = tag;
+	r[7] = tag + on;
+	Eeprom_Write(r, addr, 8);
+	Eeprom_Write(r, addr + 0x4000, 8);
+}
+
+static void CE_WfCut_Load(void) { s_wfCut = CE_Switch_Load(CE_WFCUT_ADDR, 0x40); }
+static void CE_WfCut_Save(void) { CE_Switch_Save(CE_WFCUT_ADDR, 0x40, s_wfCut); }
+static void CE_WfUpd_Load(void) { s_wfUpd = CE_Switch_Load(CE_WFUPD_ADDR, 0x41); }
+
+/* 1 = Sofar's serial update may be started (registers 0x0438 / 0x0439) */
+int CE_Wifi_UpdateAllowed(void)
+{
+	return s_wfUpd;
 }
 
 /* 1 = the link to the Wi-Fi module is cut (or the setting not read yet) */
@@ -9218,8 +9618,8 @@ static void CE_WfLink(void)
 	if (!s_wfCut)
 	{
 		CE_Line(5, line, CE_Str(line, "The inverter answers the"));
-		CE_Line(6, line, CE_Str(line, "Wi-Fi module: app, cloud"));
-		CE_Line(7, line, CE_Str(line, "and updates by Wi-Fi."));
+		CE_Line(6, line, CE_Str(line, "Wi-Fi module: app, cloud."));
+		CE_Line(7, line, CE_Str(line, "Updates: own menu entry."));
 		return;
 	}
 	CE_Line(5, line, CE_Str(line, "The inverter ignores the"));
@@ -9239,6 +9639,42 @@ static void CE_WfLink_AfterPassword(void)
 
 static void CE_WfLink_Open(void) { CE_PylMenu_Password(CE_WfLink_AfterPassword); }
 
+static void CE_WfUpd(void);
+
+static void CE_WfUpd_Toggle(void)
+{
+	s_wfUpd = !s_wfUpd;
+	CE_Switch_Save(CE_WFUPD_ADDR, 0x41, s_wfUpd);
+	CE_WfUpd();
+}
+
+static void CE_WfUpd(void)
+{
+	static const CeItem_t itemsOff[] = { { "Allow updates", CE_WfUpd_Toggle } };
+	static const CeItem_t itemsOn[] = { { "Block updates", CE_WfUpd_Toggle } };
+	static const char *const textOff[] = {
+		"The inverter refuses a", "firmware update from the", "app, the cloud or RS485.", "Use the SD card." };
+	static const char *const textOn[] = {
+		"The app, the cloud or", "RS485 can start a firmware", "update (Sofar's way, never", "tested with this firmware)" };
+	char line[PYL_COLS + 1];
+	uint8_t i;
+
+	CE_List_Show(CE_WfUpd, s_wfUpd ? itemsOn : itemsOff, 1, Menu_Back);
+	CE_Line(2, line, CE_Str(line, s_wfUpd ? "Updates by Wi-Fi are ON" : "Updates by Wi-Fi are OFF"));
+	for (i = 0; i < 4; i++)
+		CE_Line(4 + i, line, CE_Str(line, (s_wfUpd ? textOn : textOff)[i]));
+	if (s_wfCut)
+		CE_Line(8, line, CE_Str(line, s_wfUpd ? "Link cut: blocked anyway" : "Wi-Fi Link is cut too"));
+}
+
+static void CE_WfUpd_AfterPassword(void)
+{
+	g_menuSel = 0;
+	CE_WfUpd();
+}
+
+static void CE_WfUpd_Open(void) { CE_PylMenu_Password(CE_WfUpd_AfterPassword); }
+
 static void CE_WifiMenu_Back(void)
 {
 	NAV_POP_SEL();
@@ -9247,16 +9683,15 @@ static void CE_WifiMenu_Back(void)
 
 static void CE_WifiMenu(void)
 {
-	static const CeItem_t itemsOn[] = {
+	static CeItem_t items[] = {
 		{ "Module Details", CE_Wifi_Show },
-		{ "Wi-Fi Link: On", CE_WfLink_Open },
-	};
-	static const CeItem_t itemsCut[] = {
-		{ "Module Details", CE_Wifi_Show },
-		{ "Wi-Fi Link: Cut", CE_WfLink_Open },
+		{ 0, CE_WfLink_Open },
+		{ 0, CE_WfUpd_Open },
 	};
 
-	CE_List_Show(CE_WifiMenu, s_wfCut ? itemsCut : itemsOn, 2, CE_WifiMenu_Back);
+	items[1].text = s_wfCut ? "Wi-Fi Link: Cut" : "Wi-Fi Link: On";
+	items[2].text = s_wfUpd ? "Updates by Wi-Fi: On" : "Updates by Wi-Fi: Off";
+	CE_List_Show(CE_WifiMenu, items, 3, CE_WifiMenu_Back);
 }
 
 static void CE_WifiMenu_Open(void)

@@ -31,6 +31,7 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 | -> Timing Mode, window 3 (Community Edition) | `s_tm3` (start, end BCD; power W) | 0x3E80 (8 B record) | OFF until switched on |
 | -> Run Once Mode (Community Edition) | `s_roDir`, `s_roPower`, `s_roMin`, `s_roSoc`, `s_roThen`, `s_roPrev`, the run's state and end | 0x3EA0 (16 B record) | Charge, 500 W, 1:00, no stop SOC, Then back to the previous mode |
 | Community Extras -> Wi-Fi Module -> Wi-Fi Link (Community Edition) | `s_wfCut` | 0x3E90 (8 B record) | not cut; cut = nothing answered or sent on UART0, no serial update |
+| Community Extras -> Wi-Fi Module -> Updates by Wi-Fi (Community Edition) | `s_wfUpd` | 0x3EC0 (8 B record) | off; off = 0x0438 / 0x0439 refused (exception 7), no serial update |
 | -> Peak Shaving: Charge / Discharge Threshold | `g_peakShave` {u16 chargeThresh, dischargeThresh} | 0x130D (4 B) | 100..2500 W; then WorkMode_Set(4) |
 | Set ForceCharge Enable / Time | `g_forceChargeEn` (0x55 on, 0xAA off); `g_forceChargeTime` u16[4] (editor table `g_forceChargeTimeEdit`) | 0x13BB; time 0x2020.. | |
 | CTpv Scale Factor | `g_ctpvScale` (x100) | 0x130B | 1.00..5.00 |

@@ -62,6 +62,8 @@ Found 2026-11-27 (session 4). The full generated table is **`docs\eeprom_map.md`
 | 0x3E80 (copy 0x7E80) | 8 | Timing Mode window 3: 'C' 'E', start hh mm, end hh mm (BCD), power in W (high byte first). Not valid = 00:00 - 00:00, 0 W. Written by the Timing Mode menu and register 0x1287 |
 | 0x3EA0 (copy 0x7EA0) | 16 | Run Once Mode: 'C' 'E', state (1 running, 2 done, 3 SOC reached, 4 stopped), direction (0 charge, 1 discharge), power W (2, high byte first), minutes (2), stop SOC (0 = none, 5..100), end (4, seconds of `Clock_ToTimeT`, high byte first), previous work mode (0..4), Then (0 standby, 1 back to the previous mode), sum of bytes 0..14. Anything else = never ran. Written at Start and at the end of a run (`CE_Ro_Save`) |
 | 0x3E90 (copy 0x7E90) | 8 | Wi-Fi Link: 'C' 'E', cut (0/1), 0x40, 0, 0, 0, 0x40 + cut. Anything else = not cut. Written by Community Extras, Wi-Fi Module, Wi-Fi Link |
+| 0x3EB0 (copy 0x7EB0) | 8 | Cell Temp protections: 'C' 'E', on (0/1), min °C (BCD), max °C (BCD), 0, 0, check = sum of bytes 2..6 (as two-digit numbers) % 100 in BCD. Anything else = off, 5 / 45 °C. Written by Community Extras, Pylontech Batteries, Cell Temp protections |
+| 0x3EC0 (copy 0x7EC0) | 8 | Updates by Wi-Fi: 'C' 'E', on (0/1), 0x41, 0, 0, 0, 0x41 + on. Anything else = off (0x0438 / 0x0439 refused). Written by Community Extras, Wi-Fi Module, Updates by Wi-Fi |
 | 0x3E60 (copy 0x7E60) | 8 | Soft charge, the rest: 'C' 'E', reason (0 = no rest, 1..6 = `CE_SOFTREST_*`), SOC reference as 4 BCD digits, 0, 0x38, check as above. Written when a rest begins, ends, or its SOC reference rises (`CE_Soft_SaveState`) |
 
 ## Open

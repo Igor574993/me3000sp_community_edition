@@ -174,6 +174,88 @@ enum {
 	MODBUS_ADDR_SOFAR     = 0x88
 };
 
+/* Modbus exception codes of a register write or read (reply addr 0x90 / 0x83, code); 0 = done.
+ * docs/rs485-modbus.md */
+enum {
+	MB_EX_OK           = 0,
+	MB_EX_BAD_REG      = 2,   /* unknown or read-only register; the low half of a 32-bit value without its
+	                           * high half just before; a request too long */
+	MB_EX_BAD_VALUE    = 3,   /* bad value, or a bad CRC of the request */
+	MB_EX_DSP_REFUSED  = 4,   /* the DSPs refused the setting */
+	MB_EX_LOCKED       = 7,   /* the Work Mode menu is open, a remote-control command is held [CE], or the
+	                           * firmware update while Updates by Wi-Fi is off [CE] */
+	MB_EX_BAD_FW_VALUE = 8    /* bad value of the firmware update request */
+};
+
+/* Sofar's holding registers of the extended map (Modbus_WriteHoldingReg, Modbus_ReadHoldingReg,
+ * DspCmdQueue_Run), the ones whose meaning is known; the others stay numbers. docs/rs485-modbus.md */
+enum {
+	REG_FW_UPDATE_TARGET = 0x0438,   /* 1 controller, 2 DSPM, 3 DSPS */
+	REG_FW_UPDATE_START  = 0x0439,   /* 0x60 (9600 baud) or 0: starts it, right after REG_FW_UPDATE_TARGET */
+	REG_REMOTE_SWITCH    = 0x1042,   /* DSP link request 0x80 with 0x55 or 0x66 */
+	REG_WORK_MODE        = 0x1200,   /* 3 = Passive; [CE] 5 = Run Once */
+	REG_TIMING_CHG_START = 0x1201,   /* Timing Mode window 1 / 2: hh << 8 | mm, or W */
+	REG_TIMING_CHG_END   = 0x1202,
+	REG_TIMING_DIS_START = 0x1203,
+	REG_TIMING_DIS_END   = 0x1204,
+	REG_TIMING_CHG_POWER = 0x1205,
+	REG_TIMING_DIS_POWER = 0x1206,
+	REG_TOU_RULE         = 0x1207,   /* time of use: the rule to edit, 0..3 (loads it) */
+	REG_TOU_START        = 0x1208,   /* hh << 8 | mm */
+	REG_TOU_END          = 0x1209,
+	REG_TOU_SOC          = 0x120A,   /* 0..100 % */
+	REG_TOU_POWER        = 0x120B,   /* 0..3000 W */
+	REG_TOU_FROM_DATE    = 0x120C,   /* month << 8 | day */
+	REG_TOU_TO_DATE      = 0x120D,
+	REG_TOU_WEEKDAYS     = 0x120E,   /* bit n = day n */
+	REG_TOU_ENABLE       = 0x120F,   /* 0 / 1, stores the rule */
+	REG_MENU_LOCK_LAST   = 0x1210,   /* REG_WORK_MODE..this: locked while the Work Mode menu is open */
+	REG_PASSIVE_HEARTBEAT = 0x1211,  /* 0x1211..0x122F: the remote-control commands (SOFAR_FN_*) */
+	REG_PASSIVE_STANDBY  = 0x1212,
+	REG_PASSIVE_DISCHARGE = 0x1213,
+	REG_PASSIVE_CHARGE   = 0x1214,
+	REG_PASSIVE_AUTO     = 0x1215,
+	REG_PASSIVE_REMOTE_TIMEOUT = 0x1216,
+	REG_BATTERY_TYPE     = 0x1218,   /* sent to the DSPs */
+	REG_PASSIVE_BAND_OFFSET_HI = 0x1219,   /* _HI then _LO: a 32-bit value */
+	REG_PASSIVE_BAND_OFFSET_LO = 0x121A,
+	REG_PASSIVE_BAND_MIN_HI = 0x121B,
+	REG_PASSIVE_BAND_MIN_LO = 0x121C,
+	REG_PASSIVE_BAND_MAX_HI = 0x121D,
+	REG_PASSIVE_BAND_MAX_LO = 0x121E,
+	REG_PASSIVE_BEFORE_OFFSET_HI = 0x121F,
+	REG_PASSIVE_BEFORE_OFFSET_LO = 0x1220,
+	REG_PASSIVE_BEFORE_MIN_HI = 0x1221,
+	REG_PASSIVE_BEFORE_MIN_LO = 0x1222,
+	REG_PASSIVE_BEFORE_MAX_HI = 0x1223,
+	REG_PASSIVE_BEFORE_MAX_LO = 0x1224,
+	REG_PASSIVE_DURING_OFFSET_HI = 0x1225,
+	REG_PASSIVE_DURING_OFFSET_LO = 0x1226,
+	REG_PASSIVE_DURING_MIN_HI = 0x1227,
+	REG_PASSIVE_DURING_MIN_LO = 0x1228,
+	REG_PASSIVE_DURING_MAX_HI = 0x1229,
+	REG_PASSIVE_DURING_MAX_LO = 0x122A,
+	REG_PASSIVE_WINDOW_START_HI = 0x122B,
+	REG_PASSIVE_WINDOW_START_LO = 0x122C,
+	REG_PASSIVE_WINDOW_LENGTH_HI = 0x122D,
+	REG_PASSIVE_WINDOW_LENGTH_LO = 0x122E,
+	REG_PASSIVE_CTRL_STATE = 0x122F,
+	REG_EPS_MODE         = 0x1240,   /* 0x55 on, 0xAA off */
+	REG_LOGIC_IF         = 0x1246,   /* logic interface: 0x55 on, 0xAA off */
+	REG_CT_DIRECTION     = 0x1247,   /* 0 / 1 */
+	REG_CT_CALIB         = 0x1248,   /* -300..300 */
+	REG_ENERGY_CALIB_FIRST = 0x1250, /* 0x1250..0x1257: energy calibration factors, 50..150 % */
+	REG_FORCE_CHG_EN     = 0x1261,   /* forced charge: 0x55 on, 0xAA off */
+	REG_FORCE_CHG_START  = 0x1262,   /* hh << 8 | mm */
+	REG_FORCE_CHG_END    = 0x1263,
+	REG_SCREEN_SETUP     = 0x1264,   /* read only: P0.6, 0 = v1, 1 = v2 */
+	REG_BMS_DIS_LIMIT    = 0x1402,   /* read only: the active discharge current limit of the BMS */
+	REG_BMS_CHG_LIMIT    = 0x1403,   /* read only: the active charge current limit */
+	REG_REACTIVE_MODE    = 0x1600,   /* DSP command: reactive power mode on / off */
+	REG_REACTIVE_POWER   = 0x1601,   /* DSP command: -1450..1450 */
+	REG_COUNTRY_INVALID  = 0x1F00    /* write 0: mark the country setting invalid */
+};
+
 /* CE_MODIFIED (added): the Community Edition's block of holding registers, CE_REG_FIRST..CE_REG_LAST
  * (32 registers, read only, function 0x03 from the own address: `01 03 12 70 00 20` reads all of
  * it). Sofar's firmware answers them with exception 0x83, code 2. A register of the block that
@@ -190,7 +272,8 @@ enum {
  * - CE_REG_CELL_MIN_MV / _MAX_MV: lowest / highest cell voltage the Pylontech battery reports, mV;
  *   0 = no cell data (never received, or older than 10 s).
  * - CE_REG_CELL_AGE_S: seconds since the last cell voltages arrived; 0xFFFF = never.
- * - CE_REG_PROT_STATE: CE_PROTSTATE_ bits.
+ * - CE_REG_PROT_STATE: CE_PROTSTATE_ bits (more may be added).
+ * - CE_REG_TEMP_LIMITS: Cell Temp protections, Max charge temp << 8 | Min charge temp (C).
  * - CE_REG_PROT_MAX_MV / _MIN_MV: the limits of Pylontech Protections, mV (also while it is off).
  * - CE_REG_CHG_BLOCK_LEFT_S / _DIS_: seconds left of the hold time of the high-cell / low-cell
  *   block (30 minutes after the last reading at the limit); 0 = no block, or the time is over
@@ -206,7 +289,8 @@ enum {
  *   10 reset pin, 11 serial update.
  * - CE_REG_RESTART_BEFORE_MIN: minutes it ran before that start; 0xFFFF = not known, or more.
  * - CE_REG_TM_ON .. CE_REG_TM_APPLY: Timing Mode, read and write (the rest of the block is read
- *   only): windows ON (bit n = window n + 1), types (bit n set = window n + 1 discharges), window
+ *   only): windows ON (bit n = window n + 1), types (bit n set = window n + 1 discharges; bit n + 4
+ *   set = window n + 1 is Auto, only on a window that is ON; a write of 0..7 clears Auto), window
  *   3 start, end (hh << 8 | mm) and power (W). Written values take effect with 1 written to
  *   CE_REG_TM_APPLY (refused with code 3 when two windows that are ON overlap); reads give the
  *   saved values. Windows 1 and 2 themselves are Sofar's 0x1201..0x1206. */
@@ -238,6 +322,7 @@ enum {
 	CE_REG_TM_APPLY = 0x1287,
 	CE_REG_RESTART_WHY = 0x1288,
 	CE_REG_RESTART_BEFORE_MIN = 0x1289,
+	CE_REG_TEMP_LIMITS = 0x128A,
 	CE_REG_LAST = 0x128F
 };
 
@@ -311,7 +396,10 @@ enum {
 	CE_PROTSTATE_DIS_BLOCKED = 0x0004,   /* a low cell holds discharging at 0 A (not in EPS operation) */
 	CE_PROTSTATE_PAUSED      = 0x0008,   /* Pause Battery Current is on */
 	CE_PROTSTATE_SOFT_ON     = 0x0010,   /* Soft charge is switched on */
-	CE_PROTSTATE_SOFT_REST   = 0x0020    /* Soft charge: the battery rests, charging is held at 0 A */
+	CE_PROTSTATE_SOFT_REST   = 0x0020,   /* Soft charge: the battery rests, charging is held at 0 A */
+	CE_PROTSTATE_TEMP_ON     = 0x0040,   /* Cell Temp protections is switched on */
+	CE_PROTSTATE_TEMP_COLD   = 0x0080,   /* the coldest cell holds charging at 0 A */
+	CE_PROTSTATE_TEMP_HOT    = 0x0100    /* the hottest cell holds charging at 0 A */
 };
 
 /* Reply to Sofar's Modbus functions 0x42 ("passive mode" command) and 0x49 (heartbeat):

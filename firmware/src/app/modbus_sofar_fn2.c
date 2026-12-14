@@ -1,5 +1,6 @@
 /* Sofar Modbus read handlers (0x3560C FC 0x48, 0x35E34 FC 0x45). */
 #include <stdint.h>
+#include "me3k_enums.h"
 #include "me3k/modbus.h"
 
 
@@ -90,7 +91,7 @@ uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt)
 	 * registers was that long. Exception 3 (illegal data value) for a longer request. */
 	if (cnt > 97)
 	{
-		err = 3;
+		err = MB_EX_BAD_VALUE;
 		goto fail;
 	}
 	for (i = 0; i < cnt; i++)

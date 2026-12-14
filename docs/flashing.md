@@ -198,9 +198,10 @@ Keep in mind:
 
 - **On an older inverter** (built-in Wi-Fi) Sofar's 3.x can show an almost black picture. Go back to
   2.x instead.
-- **Timing Mode:** Sofar's firmware knows only two windows, and no types and no OFF: window 1
-  charges and window 2 discharges, always. If you use Timing Mode, set window 1 to Charge and
-  window 2 to Discharge before you go back, or choose another work mode.
+- **Timing Mode:** Sofar's firmware knows only two windows, and no types, no OFF and no Auto: window 1
+  charges and window 2 discharges, always, at their stored times and powers. If you use Timing Mode, set
+  window 1 to Charge and window 2 to Discharge, both with the power you want, before you go back, or choose
+  another work mode; check Timing Mode again afterwards.
 - **The Community Edition's additions are gone**: a pause ends, and there are no cell protections.
 - If you return to the Community Edition later, it finds its own settings again.
 

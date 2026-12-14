@@ -30,218 +30,218 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 	uint32_t t;
 	uint8_t r = 0;
 
-	if (reg >= 0x1200 && reg <= 0x1210 && g_sysFlags.b3.inWorkMode)
-		return 7;
+	if (reg >= REG_WORK_MODE && reg <= REG_MENU_LOCK_LAST && g_sysFlags.b3.inWorkMode)
+		return MB_EX_LOCKED;
 	switch (reg) {
-	case 0x1042:
+	case REG_REMOTE_SWITCH:
 		if (val == 0x55 || val == 0x66) {
 			t = (uint8_t)val;
 			ILink_SetRemoteSwitchLocked((uint8_t *)&t);
 		} else {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		}
 		break;
-	case 0x1200:
+	case REG_WORK_MODE:
 		if (WorkMode_Allowed((uint8_t)val)) {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		} else {
 			cmd.cmd = reg;
 			cmd.val = val;
 			QUEUE_PUSH(g_dspCmdQueue, cmd);
 		}
 		break;
-	case 0x1201:
+	case REG_TIMING_CHG_START:
 		if (TouEdit_SplitValue_u16(0, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1202:
+	case REG_TIMING_CHG_END:
 		if (TouEdit_SplitValue_u16(1, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1203:
+	case REG_TIMING_DIS_START:
 		if (TouEdit_SplitValue_u16(3, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1204:
+	case REG_TIMING_DIS_END:
 		if (TouEdit_SplitValue_u16(4, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1205:
+	case REG_TIMING_CHG_POWER:
 		if (TouEdit_SplitValue_u16(2, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1206:
+	case REG_TIMING_DIS_POWER:
 		if (TouEdit_SplitValue_u16(5, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1207:
+	case REG_TOU_RULE:
 		if (TouEdit_WriteReg(0, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1208:
+	case REG_TOU_START:
 		if (TouEdit_WriteReg(2, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1209:
+	case REG_TOU_END:
 		if (TouEdit_WriteReg(3, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x120A:
+	case REG_TOU_SOC:
 		if (TouEdit_WriteReg(4, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x120B:
+	case REG_TOU_POWER:
 		if (TouEdit_WriteReg(5, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x120C:
+	case REG_TOU_FROM_DATE:
 		if (TouEdit_WriteReg(6, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x120D:
+	case REG_TOU_TO_DATE:
 		if (TouEdit_WriteReg(7, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x120E:
+	case REG_TOU_WEEKDAYS:
 		if (TouEdit_WriteReg(8, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x120F:
+	case REG_TOU_ENABLE:
 		if (TouEdit_WriteReg(1, val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		break;
-	case 0x1211:
+	case REG_PASSIVE_HEARTBEAT:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_HEARTBEAT, (int16_t)val, 1);
 		break;
-	case 0x1212:
+	case REG_PASSIVE_STANDBY:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_STANDBY, (int16_t)val, 1);
 		break;
-	case 0x1213:
+	case REG_PASSIVE_DISCHARGE:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_DISCHARGE, (int16_t)val, 1);
 		break;
-	case 0x1214:
+	case REG_PASSIVE_CHARGE:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_CHARGE, (int16_t)val, 1);
 		break;
-	case 0x1215:
+	case REG_PASSIVE_AUTO:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_AUTO, (int16_t)val, 1);
 		break;
-	case 0x1216:
+	case REG_PASSIVE_REMOTE_TIMEOUT:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_REMOTE_TIMEOUT, (int16_t)val, 1);
 		break;
-	case 0x1218:
+	case REG_BATTERY_TYPE:
 		if (BatType_Set(val))
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		else if (BatSet_SendToDsp())
-			r = 4;
+			r = MB_EX_DSP_REFUSED;
 		break;
-	case 0x1219:
+	case REG_PASSIVE_BAND_OFFSET_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_OFFSET_HI, (int16_t)val, 1);
 		break;
-	case 0x121A:
+	case REG_PASSIVE_BAND_OFFSET_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_OFFSET_LO, (int16_t)val, 1);
 		break;
-	case 0x121B:
+	case REG_PASSIVE_BAND_MIN_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MIN_HI, (int16_t)val, 1);
 		break;
-	case 0x121C:
+	case REG_PASSIVE_BAND_MIN_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MIN_LO, (int16_t)val, 1);
 		break;
-	case 0x121D:
+	case REG_PASSIVE_BAND_MAX_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MAX_HI, (int16_t)val, 1);
 		break;
-	case 0x121E:
+	case REG_PASSIVE_BAND_MAX_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_BAND_MAX_LO, (int16_t)val, 1);
 		break;
-	case 0x121F:
+	case REG_PASSIVE_BEFORE_OFFSET_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_OFFSET_HI, (int16_t)val, 1);
 		break;
-	case 0x1220:
+	case REG_PASSIVE_BEFORE_OFFSET_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_OFFSET_LO, (int16_t)val, 1);
 		break;
-	case 0x1221:
+	case REG_PASSIVE_BEFORE_MIN_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MIN_HI, (int16_t)val, 1);
 		break;
-	case 0x1222:
+	case REG_PASSIVE_BEFORE_MIN_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MIN_LO, (int16_t)val, 1);
 		break;
-	case 0x1223:
+	case REG_PASSIVE_BEFORE_MAX_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MAX_HI, (int16_t)val, 1);
 		break;
-	case 0x1224:
+	case REG_PASSIVE_BEFORE_MAX_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_BEFORE_MAX_LO, (int16_t)val, 1);
 		break;
-	case 0x1225:
+	case REG_PASSIVE_DURING_OFFSET_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_OFFSET_HI, (int16_t)val, 1);
 		break;
-	case 0x1226:
+	case REG_PASSIVE_DURING_OFFSET_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_OFFSET_LO, (int16_t)val, 1);
 		break;
-	case 0x1227:
+	case REG_PASSIVE_DURING_MIN_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MIN_HI, (int16_t)val, 1);
 		break;
-	case 0x1228:
+	case REG_PASSIVE_DURING_MIN_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MIN_LO, (int16_t)val, 1);
 		break;
-	case 0x1229:
+	case REG_PASSIVE_DURING_MAX_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MAX_HI, (int16_t)val, 1);
 		break;
-	case 0x122A:
+	case REG_PASSIVE_DURING_MAX_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_DURING_MAX_LO, (int16_t)val, 1);
 		break;
-	case 0x122B:
+	case REG_PASSIVE_WINDOW_START_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_START_HI, (int16_t)val, 1);
 		break;
-	case 0x122C:
+	case REG_PASSIVE_WINDOW_START_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_START_LO, (int16_t)val, 1);
 		break;
-	case 0x122D:
+	case REG_PASSIVE_WINDOW_LENGTH_HI:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_LENGTH_HI, (int16_t)val, 1);
 		break;
-	case 0x122E:
+	case REG_PASSIVE_WINDOW_LENGTH_LO:
 		if (reg - 1 != g_mbLastWriteReg)
-			r = 2;
+			r = MB_EX_BAD_REG;
 		else
 			r = Sofar_ExecPassiveCmd(SOFAR_FN_WINDOW_LENGTH_LO, (int16_t)val, 1);
 		break;
-	case 0x122F:
+	case REG_PASSIVE_CTRL_STATE:
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_CTRL_STATE, (int16_t)val, 1);
 		break;
-	case 0x1240:
+	case REG_EPS_MODE:
 		if (val == 0x55 || val == 0xAA) {
 			g_epsMode = val;
 			EpsMode_Save();
 		} else {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		}
 		break;
 	case 0x1241:
@@ -254,74 +254,74 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		break;
 	case 0x1245:
 		break;
-	case 0x1246:
+	case REG_LOGIC_IF:
 		if (val == 0x55 || val == 0xAA) {
 			g_logicIf = val;
 			LogicIf_Save();
 		} else {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		}
 		break;
-	case 0x1247:
+	case REG_CT_DIRECTION:
 		if (val == 0 || val == 1) {
 			g_ctDirection = val;
 			CtDirection_Save();
 		} else {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		}
 		break;
-	case 0x1248:
+	case REG_CT_CALIB:
 		if ((int16_t)val <= 300 && (int16_t)val >= -300) {
 			g_ctCalib = (int16_t)val;
 			CtCalib_Save();
 		} else {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		}
 		break;
-	case 0x1250:
-	case 0x1251:
-	case 0x1252:
-	case 0x1253:
-	case 0x1254:
-	case 0x1255:
-	case 0x1256:
-	case 0x1257:
+	case REG_ENERGY_CALIB_FIRST:
+	case REG_ENERGY_CALIB_FIRST + 1:
+	case REG_ENERGY_CALIB_FIRST + 2:
+	case REG_ENERGY_CALIB_FIRST + 3:
+	case REG_ENERGY_CALIB_FIRST + 4:
+	case REG_ENERGY_CALIB_FIRST + 5:
+	case REG_ENERGY_CALIB_FIRST + 6:
+	case REG_ENERGY_CALIB_FIRST + 7:
 		if (val >= 50 && val <= 150) {
-			g_energyCalib[(reg - 0x1200) - 0x50] = val;
+			g_energyCalib[reg - REG_ENERGY_CALIB_FIRST] = val;
 			EnergyCalib_Save();
 		} else {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		}
 		break;
-	case 0x1261:
+	case REG_FORCE_CHG_EN:
 		if (val == 0x55 || val == 0xAA) {
 			g_forceChargeEn = val;
 			ForceChargeEn_Save();
 		} else {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		}
 		break;
-	case 0x1262:
+	case REG_FORCE_CHG_START:
 		if ((val >> 8) > 23 || (uint8_t)val > 59)
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		else
 			g_forceChargeTimeEe.start = val;
 		break;
-	case 0x1263:
+	case REG_FORCE_CHG_END:
 		if ((val >> 8) > 23 || (uint8_t)val > 59)
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		else
 			g_forceChargeTimeEe.end = val;
 		break;
-	case 0x1600:
+	case REG_REACTIVE_MODE:
 		cmd.cmd = reg;
 		cmd.val = val;
 		QUEUE_PUSH(g_dspCmdQueue, cmd);
 		break;
-	case 0x1601: {
+	case REG_REACTIVE_POWER: {
 		int16_t v = val;
 		if (v > 1450 || v < -1450) {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		} else {
 			cmd.cmd = reg;
 			cmd.val = val;
@@ -329,25 +329,29 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		}
 		break;
 	}
-	case 0x1F00:
+	case REG_COUNTRY_INVALID:
 		if (val != 0) {
-			r = 3;
+			r = MB_EX_BAD_VALUE;
 		} else {
 			g_sysFlags.b2.inWizard = 0;
 			CountryValid_Save();
 		}
 		break;
-	case 0x438:
-		if (val != 1 && val != 2 && val != 3)
-			r = 7;
+	case REG_FW_UPDATE_TARGET:
+		if (!CE_Wifi_UpdateAllowed())   /* CE_MODIFIED: Updates by Wi-Fi off (the default): refused, nothing stored */
+			r = MB_EX_LOCKED;
+		else if (val != 1 && val != 2 && val != 3)
+			r = MB_EX_LOCKED;
 		else
 			g_fwUpdateReq.mode = val;
 		break;
-	case 0x439:
-		if (reg - 1 != g_mbLastWriteReg) {
-			r = 2;
+	case REG_FW_UPDATE_START:
+		if (!CE_Wifi_UpdateAllowed()) {   /* CE_MODIFIED: Updates by Wi-Fi off: refused, no update */
+			r = MB_EX_LOCKED;
+		} else if (reg - 1 != g_mbLastWriteReg) {
+			r = MB_EX_BAD_REG;
 		} else if (val != 0x60 && val != 0) {
-			r = 8;
+			r = MB_EX_BAD_FW_VALUE;
 		} else {
 			g_fwUpdateReq.baud = 100 * val;
 			g_fwUpdatePending = 1;

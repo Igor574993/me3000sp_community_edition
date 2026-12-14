@@ -8,7 +8,7 @@ here is seen from the controller's side. For the module's own side — what it i
 full AT command set, and the fact that a logger can reflash the inverter — see
 [wifi-module.md](wifi-module.md). For the whole board see [hardware.md](hardware.md).
 
-All of this is in Sofar's code (V3.64) and unchanged in the Community Edition, except the two
+All of this is in Sofar's code (V3.64) and unchanged in the Community Edition, except the three
 *Community Extras* sections below. Names refer to
 `firmware/src/app/`.
 
@@ -22,7 +22,7 @@ All of this is in Sofar's code (V3.64) and unchanged in the Community Edition, e
 | Addresses accepted | 1 and 0x88 only, whatever the Modbus address set in the menu |
 | Functions | the full set of the deferred RS485 replies (`Modbus_SlaveDispatchFull`), see below |
 | Shown on the display | the Wi-Fi logo on the status line, for a while after each request |
-| Firmware update | XMODEM-1K on this port, started by registers 0x0438 / 0x0439 |
+| Firmware update | XMODEM-1K on this port, started by registers 0x0438 / 0x0439; refused unless [Updates by Wi-Fi](#community-extras--wi-fi-module--updates-by-wi-fi) is on |
 | Factory test | "AT+" sent to the module every 4 s while DSP parameter 0x39 bit 7 is set |
 | Task | `Task10_Uart0` (priority 10), woken every 160 ms by TIMER1 |
 
@@ -86,7 +86,7 @@ functions it answers later from Task09 ("deferred" in [rs485-modbus.md](rs485-mo
 | Function | Handler | Note |
 |---|---|---|
 | 0x03, 0x04 | read registers | the whole register map, including the [CE registers](rs485-modbus.md#community-edition-registers) |
-| 0x10 | write registers | settings, the passive-mode registers 0x1211..0x122F, the update request 0x0438 / 0x0439 |
+| 0x10 | write registers | settings, the passive-mode registers 0x1211..0x122F, the update request 0x0438 / 0x0439 (refused unless Updates by Wi-Fi is on) |
 | 0x01, 0x02 | DSP link commands, set the clock | |
 | 0x07, 0x13 | write DSP parameters | |
 | 0x21 | write the serial number | |
@@ -156,8 +156,9 @@ Sofar's firmware has a second update path besides the SD card, all on UART0
 
 The Community Edition keeps this path, adds only setting the battery current to 0 A before the
 jump to the boot loader, and has never tested it. **Use the SD card.** An update started from RS485
-still waits for the file on UART0. With the [Wi-Fi Link](#community-extras--wi-fi-module--wi-fi-link)
-cut (from CE 1.8) this path is closed.
+still waits for the file on UART0. The path is closed unless
+[Updates by Wi-Fi](#community-extras--wi-fi-module--updates-by-wi-fi) is on (it is off by default), and
+always with the [Wi-Fi Link](#community-extras--wi-fi-module--wi-fi-link) cut.
 
 This is the path *the controller* offers. The module has a second, independent one: a reference
 Solarman logger firmware contains a complete routine to **reflash the inverter from the cloud**,
@@ -240,8 +241,8 @@ password, off by default. With the link cut:
 - Nothing is sent: no Modbus reply, no Wi-Fi Module read (the screen says "Wi-Fi link is cut"), no
   factory-test `AT+` (`Uart0_AtPoll`).
 - `Task06` clears `g_fwUpdatePending` instead of running `FwUpdate_Xmodem`, so a serial update
-  started over RS485 does not start either (its file would come in on UART0). The RS485 write itself
-  is answered as before.
+  started over RS485 does not start either (its file would come in on UART0). With Updates by Wi-Fi
+  on, the RS485 write itself is answered as before; off, it is refused.
 - A Module Details read that is still running (it goes on after its screen closes) would send its
   remaining queries: "Cut the Link" waits for its end and says "Reading the module: wait".
 - Until `CE_Init` has read the setting the link counts as cut, so a cut link is not answered in
@@ -252,6 +253,27 @@ loader runs before this firmware and does not know this setting. v1 has no seria
 at least one older one) takes a file on UART0 only after the firmware has written the mark 0xA5, which it does not do with
 the link cut ([bootloader.md](bootloader.md#the-update-over-the-serial-port)); it does switch on the UART0 receive
 interrupt at every start ([a weak point](bootloader.md#a-weak-point-the-serial-port-during-the-erase)).
+
+## Community Extras → Wi-Fi Module → Updates by Wi-Fi
+
+Keeps the app and the cloud but not Sofar's serial update (`CE_WfUpd`, `CE_Wifi_UpdateAllowed`,
+EEPROM 0x3EC0 and 0x7EC0), behind the installer password, **off by default**. Off:
+
+- `Modbus_WriteHoldingReg` refuses 0x0438 and 0x0439 with exception 7, from RS485 and from the
+  module alike: nothing is stored, `g_fwUpdatePending` is not set.
+- `Task06` drops a pending update as it does with the link cut.
+- Before `CE_Init` has read the setting it counts as off.
+
+On: Sofar's behaviour (above); the link cut still closes the path. The page says so ("Link cut:
+blocked anyway").
+
+Closed: the logger firmware's own reflash routine ([wifi-module.md](wifi-module.md)) needs the boot
+loader to take a file, which v2 does only after the firmware wrote the mark 0xA5, so this setting
+closes the only known way in.
+
+Still open: boot loader v2 waits for a file on UART0 by itself when the mark is already in the
+EEPROM (an update that did not end), and has the
+[weak point](bootloader.md#a-weak-point-the-serial-port-during-the-erase) during an erase.
 
 ## What is not known
 

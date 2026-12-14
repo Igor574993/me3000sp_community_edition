@@ -57,8 +57,9 @@ A second Modbus port (UART0, 9600 8N1, addresses 1 and 0x88 only) is the line to
 a different handler table, `Modbus_SlaveDispatchFull`, the one RS485 uses for its deferred replies: it
 answers 0x01, 0x04, 0x07, 0x13, 0x31 and 0x32 itself, but has no 0x39 (address), 0x41 (EPS) or 0x42..0x49
 (remote control, heartbeat, the other Sofar functions). Register reads and writes (0x03, 0x10) are the same
-on both ports, so every writable register, also the firmware update registers 0x0438 / 0x0439, can be written
-from the Wi-Fi module as well. It is not described further here.
+on both ports, so every writable register can be written from the Wi-Fi module as well. The firmware
+update registers 0x0438 / 0x0439 are refused on both ports unless *Updates by Wi-Fi* is on **[CE]**.
+It is not described further here.
 
 ## Addresses
 
@@ -264,7 +265,7 @@ exception `addr 90 code CRC`:
 | 2 | unknown register; also the low half of a 32-bit value without its high half in the same request just before; or the frame is too long |
 | 3 | bad value (or bad CRC of the request) |
 | 4 | the DSPs refused the setting |
-| 7 | locked (0x1200..0x1210 while the Work Mode menu is open on the display), or a remote-control command is held **[CE]** |
+| 7 | locked (0x1200..0x1210 while the Work Mode menu is open on the display), or a remote-control command is held **[CE]**, or the firmware update registers 0x0438 / 0x0439 while *Updates by Wi-Fi* is off **[CE]** |
 | 8 | bad value (firmware update request) |
 
 Not answered for addresses 0 and 0x88 (but carried out).
@@ -300,7 +301,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1700..0x177F | **[CE]** (from CE 1.7) the serial numbers of the modules, 8 registers each; read only | exception 2 |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
 | 0x1F00 | 0: mark the country setting invalid | |
-| 0x0438, 0x0439 | firmware update over the Wi-Fi module's port: 0x0438 = 1 controller, 2 DSPM, 3 DSPS; then 0x0439 = 0x60 (9600 baud) or 0 starts it. See [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module) | |
+| 0x0438, 0x0439 | firmware update over the Wi-Fi module's port: 0x0438 = 1 controller, 2 DSPM, 3 DSPS; then 0x0439 = 0x60 (9600 baud) or 0 starts it. See [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module). **[CE]** Refused unless *Community Extras → Wi-Fi Module → Updates by Wi-Fi* is on (off by default) | exception 7 |
 
 ### Community Edition registers
 
@@ -322,7 +323,7 @@ three and answers a longer read with exception 2.
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |
 | 0x1277 | seconds since the cell voltages last arrived; 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
-| 0x1278 | state bits: 1 Cell Volt protections are on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on, 0x10 Soft charge is on, 0x20 Soft charge: the battery rests (charging held at 0 A) | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
+| 0x1278 | state bits: 1 Cell Volt protections are on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on, 0x10 Soft charge is on, 0x20 Soft charge: the battery rests (charging held at 0 A), 0x40 Cell Temp protections are on, 0x80 charging held by a cold cell, 0x100 charging held by a hot cell. More bits may be added: test single bits | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
 | 0x1279 | Max cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MAX_MV` |
 | 0x127A | Min cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MIN_MV` |
 | 0x127B | seconds left of the hold time of the high-cell block | `CE_REG_CHG_BLOCK_LEFT_S` |
@@ -333,13 +334,14 @@ three and answers a longer read with exception 2.
 | 0x1280 | Soft charge, why the battery rests: 0 it does not, 1 balanced, 2 two hours at the top, 3 a cell is full, 4 the battery set 0 A, 5 Max cell voltage tripped, 6 the DSPs refused to charge | `CE_REG_SOFT_REST_REASON`, `CE_SOFTREST_*` |
 | 0x1281 | Soft charge, during a rest: the SOC (%) at which charging is allowed again; else 0 | `CE_REG_SOFT_RESUME_SOC` |
 | 0x1282 | Timing Mode: windows ON, bit 0 window 1, bit 1 window 2, bit 2 window 3. **Writable** | `CE_REG_TM_ON` |
-| 0x1283 | Timing Mode: window types, bit set = the window discharges, clear = it charges; bit 0 window 1, bit 1 window 2, bit 2 window 3. Until changed 6 (Charge, Discharge, Discharge). **Writable** | `CE_REG_TM_TYPE` |
+| 0x1283 | Timing Mode: window types, bit set = the window discharges, clear = it charges; bit 0 window 1, bit 1 window 2, bit 2 window 3. Until changed 6 (Charge, Discharge, Discharge). Bits 4..6: the window is **Auto** (bit 4 window 1 .. bit 6 window 3), only on a window that is ON; mask with 7 for the types. A write of 0..7 clears Auto. **Writable** | `CE_REG_TM_TYPE` |
 | 0x1284, 0x1285 | Timing Mode: window 3 start and end, `hh << 8 \| mm` (as 0x1201). **Writable** | `CE_REG_TM3_START`, `CE_REG_TM3_END` |
 | 0x1286 | Timing Mode: window 3 power, W, 0..3000. **Writable** | `CE_REG_TM3_POWER` |
 | 0x1287 | Timing Mode: write 1 to take over what was written to 0x1282..0x1286; reads 0. **Writable** | `CE_REG_TM_APPLY` |
 | 0x1288 | why the controller last started (from CE 4.0), see [below](#why-it-restarted-0x1288-0x1289): 0 unknown, 1 power on, 2 power dip, 3 Reboot Device, 4 update, 5 daily restart, 6 DSP link lost, 7 keys Back + OK + Up, 8 watchdog, 9 crash, 10 reset pin, 11 serial update | `CE_REG_RESTART_WHY` |
 | 0x1289 | minutes the controller had run before that start; 0xFFFF = not known (or 45 days and more) | `CE_REG_RESTART_BEFORE_MIN` |
-| 0x128A..0x128F | not used yet: 0 | |
+| 0x128A | Cell Temp protections: Max charge temp << 8 \| Min charge temp, °C (default 45, 5: 0x2D05) | `CE_REG_TEMP_LIMITS` |
+| 0x128B..0x128F | not used yet: 0 | |
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
 read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
@@ -357,7 +359,7 @@ write them in one request, for example window 3 on 18:00 - 20:00 discharging 900
 1 and 3 ON: `01 10 12 82 00 06 0C 00 05 00 06 12 00 14 00 03 84 00 01 CRC`. 0x1287 is refused with
 exception 3 when two windows that are ON would overlap (the end minute belongs to a window, as in
 Sofar's check); nothing is then changed, and the written values are dropped. Out of range values
-(a type above 7, 24:00, more than 3000 W) are refused at once with exception 3, and all of them
+(a type with bit 3 or 7 set, an ON value above 7, 24:00, more than 3000 W) are refused at once with exception 3, and all of them
 with exception 7 while the Work Mode menu is open on the display. Reading gives the saved values. A
 window that is OFF keeps its type bit; it has no effect until the window is ON again.
 The energy manager takes the new windows at its next run, within a minute.
@@ -671,7 +673,7 @@ Everything else on this port behaves as in Sofar's V3.64.
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one of them is switched OFF; window 3 counts too; a window that is OFF is standby in its time |
-| Timing windows 1 and 2 (0x1201..0x1206) | always a charge and a discharge window | Charge or Discharge each (0x1283); a third window (0x1284..0x1286) |
+| Timing windows 1 and 2 (0x1201..0x1206) | always a charge and a discharge window | Charge, Discharge or Auto each (0x1283); a third window (0x1284..0x1286) |
 
 The cell protections and the pause hold the battery current at 0 A through the battery limits;
 they are not a work mode and do not change the work mode register 0x1200. While the Community
