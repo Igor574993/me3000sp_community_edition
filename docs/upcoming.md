@@ -108,6 +108,17 @@ file of the day now also has a line when the Community Edition itself stops or c
 
 Tested in the emulator only so far.
 
+## Two more boot loaders known
+
+Owners shared two boot loaders that CE 1.8 showed as unknown (**?**): `FFE9C95E` and `E31D6B26`. Both turned out to be
+Sofar's boot loader 2.0 built again: they install the same file and behave the same when an update goes wrong.
+*System Information*, page 2, now shows **2.0** for them, the update check knows that they install `ARM.bin`, and the
+end of an update after 45 seconds works as on other 2.0 inverters: if a new firmware fails at its start, the
+inverter installs it from the card again. With CE 1.8 the update was ended at once on them.
+
+One of them came from an older inverter with built-in Wi-Fi: the outside of the inverter does not tell the boot
+loader. Page 2 does. Thank you for sharing them! [More](bootloader.md#the-builds-of-v2)
+
 ## Why did the inverter restart?
 
 *Community Extras → Build Information* is now called **System Information** and has a third page, **Restarts** (press

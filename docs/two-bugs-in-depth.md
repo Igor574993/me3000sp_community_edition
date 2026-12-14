@@ -60,8 +60,9 @@ with v1 shows it depends on the state of the line before the read. **So far it w
 board:** of two inverters with Sofar's 3.x, the older revision (Wi-Fi module inside) got the dark
 picture, the newer one (Wi-Fi stick port) never, although both use v1.
 
-**Why only the older board: most likely the boot loader.** The two revisions carry different boot loaders
-([bootloader.md](bootloader.md)), and they leave P0.6 in different states when they start the
+**Why only the older board: most likely the boot loader.** The two inverters seen carry different boot loaders,
+v1 on the older one and v2 on the newer one ([bootloader.md](bootloader.md); at least one older board has v2,
+which by this reasoning should not show the dark picture: not tested), and they leave P0.6 in different states when they start the
 application after power-on or a watchdog reset (read from both, and checked by running both on a PC):
 
 - **Older board:** its pin set-up makes P0.6 an output and never sets it, so it **drives the line

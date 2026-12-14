@@ -38,7 +38,7 @@ updates. It is the only part whose firmware the Community Edition replaces.
 | Address | Content | Written by |
 |---|---|---|
 | `0x00000..0x17FFF` (96 KB) | Sofar's boot loader ([bootloader.md](bootloader.md)) | the factory; never part of an update |
-| `0x18000..0x7FFFF` (416 KB) | the application, `ARM.bin` | the boot loader, from the SD card (`ARM.hex` on the older board, `ARM.bin` first on the newer one); it erases and writes the whole area |
+| `0x18000..0x7FFFF` (416 KB) | the application, `ARM.bin` | the boot loader, from the SD card (`ARM.hex` with v1, `ARM.bin` first with v2); it erases and writes the whole area |
 
 Sofar's V3.64 application is 355,112 bytes, its longest, V3.00, 383,224. The Community Edition's is as long as V3.00 (as V3.64 up to CE 1.6) and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
 
@@ -92,7 +92,7 @@ V1.00* for both. What an owner sees from outside:
 | *System Information* (from CE 1.7), *Board* | `old, Wi-Fi inside` | `new, Wi-Fi stick` |
 | Screen setup chosen by P0.6 | v1 | v1 |
 | Sofar's 3.x, dark shifted picture | seen | never seen |
-| Sofar's boot loader ([bootloader.md](bootloader.md)) | v1, CRC-32 `5B677999` | v2, CRC-32 `632F017E`: safer in most cases when an update goes wrong |
+| Sofar's boot loader ([bootloader.md](bootloader.md)) | v1, CRC-32 `5B677999`; **one older inverter (2019) has v2** (`FFE9C95E`) | v2, CRC-32 `632F017E`: safer in most cases when an update goes wrong |
 
 Sofar's manual of 2023 describes the newer one: "Remove WIFI/GPRS waterproof cover using screw
 driver. Install WIFI/GPRS module. Fasten WIFI/GPRS module using screws." The sticks sold for Sofar
@@ -121,8 +121,8 @@ port) are welcome.
 - **Display**: 240 x 160 pixels, 2 bits per pixel (4 grey levels), an ST7586-style controller on a
   parallel bus driven by GPIO. The firmware knows two setups, v1 and v2 (column offset and
   contrast), chosen by P0.6; both revisions seen so far use v1. Sofar's 3.x showed the dark,
-  shifted picture only on the older board. Sofar's 3.x reads the pin too early, and only the older board's boot
-  loader leaves it low before that; fixed in the Community Edition ([what was wrong](two-bugs-in-depth.md#the-dark-shifted-picture)).
+  shifted picture only on the older board. Sofar's 3.x reads the pin too early, and only boot loader v1, seen on the
+  older board, leaves it low before that; fixed in the Community Edition ([what was wrong](two-bugs-in-depth.md#the-dark-shifted-picture)).
 - **Keys**: Back, OK, Up, Down. The two revisions put them on different pins.
 - **LEDs**: three, driven from the inverter state; the third (P0.9) is the fault LED.
 
@@ -139,7 +139,7 @@ Rated power and limits: the vendor's [manual](../reference/manuals).
 - The parts without firmware: RS485 and CAN transceivers, the EEPROM and clock chip markings, the
   power stage components.
 - The type of the Wi-Fi module and of the stick, their pins, and the pinout of the stick port ([wifi-interface.md](wifi-interface.md#what-is-not-known)).
-- Whether there are more boot loaders than the two that were read, one per revision
+- Whether there are more boot loaders than v1 and the three builds of v2, and which revisions have which
   ([bootloader.md](bootloader.md)).
 
 Photos of the board or a schematic would close most of these gaps.

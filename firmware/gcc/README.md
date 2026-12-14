@@ -159,8 +159,8 @@ pre-flash review found, library and timing differences).
 - **LCD panel detection** (`Gpio_Init`, 0x572F8): P0.6 (LCD /RD) is switched to input and read
   about 3 us later, with only the internal pull-up raising the line; the result
   (`g_lcdPanelType`) selects the panel variant in `LCD_InitController` (column offset 0 or 24,
-  contrast voltage 0x118 or 0x137, bias 2 or 3). On the older board the pin still reads low
-  (its boot loader has just driven it low; the newer board's leaves it an input with pull-up), so
+  contrast voltage 0x118 or 0x137, bias 2 or 3). On the older board seen the pin still reads low
+  (its boot loader v1 has just driven it low; v2 leaves it an input with pull-up), so
   the wrong variant is used: picture 72 pixels to the right, screen almost black. Seen with the
   vendor's 3.x firmware and with the first GCC build. The GCC build waits 50 ms (`Delay1ms` x
   50; the first fixed build used 10 ms, which was enough on the inverter) before the read. Confirmed on
@@ -174,20 +174,20 @@ What the application and the boot loader share (the boot loader is Sofar's and n
 firmware package; its behaviour: [docs/bootloader.md](../../docs/bootloader.md)):
 - The application does not validate the update file. The update (menu "Software Update",
   "Update(PCS)"; it shows "Start Update") needs the SD card, looks for
-  `/ES3000firmware/ARM.hex` first and `ARM.bin` second (the older board's boot loader reads only `ARM.hex`, the newer one's `ARM.bin` first, so the packages ship both; no stale file of another version on the card), writes
+  `/ES3000firmware/ARM.hex` first and `ARM.bin` second (boot loader v1 reads only `ARM.hex`, v2 `ARM.bin` first, so the packages ship both; no stale file of another version on the card), writes
   0xAA to EEPROM 0x2000 / 0x6000 and lets the watchdog reset the device; the boot loader does the
   rest. Before that it tries to update both DSPs from `DSPM` / `DSPS` `.hex` / `.bin` in the same
   folder. (From CE 1.1 a running Community Edition offers to skip them when the ARM file is a
   Community Edition image and both DSPs already run its DSP version, `CE_Update_Start`; when no
   DSP update follows, the battery current is set to 0 A first, `CE_BatteryIdleBeforeReset`.)
-- Both boot loaders start the image without any check. The older board's writes 0x55 to EEPROM
-  0x2000 (and 0x2010) before that; the newer board's leaves it to the application and starts a
-  10 s watchdog. **So the application must write 0x55**, else the newer board would install the card
+- Both boot loaders start the image without any check. v1 writes 0x55 to EEPROM
+  0x2000 (and 0x2010) before that; v2 leaves it to the application and starts a
+  10 s watchdog. **So the application must write 0x55**, else v2 would install the card
   again at every start. Sofar's does it at once in `Settings_LoadAll`; the Community Edition after
-  45 s of running (`CE_UpdMark_Step`) if the boot loader is 2.0 by its CRC-32 and the mark is
+  45 s of running (`CE_UpdMark_Step`) if the boot loader is 2.0 by its CRC-32 (`CE_BootKind`: three builds) and the mark is
   0xAA, else at once (with 0xA5 a restart makes 2.0 erase the application); and as Sofar's before the daily restart. An update that does not finish leaves 0xAA and is repeated at every
-  start. An image that faults: on the older board it is started every time (way out: SWD or ISP); on
-  the newer one the card is installed again, as long as it faults, or hangs before Timer3 feeds the
+  start. An image that faults: with v1 it is started every time (way out: SWD or ISP); with
+  v2 the card is installed again, as long as it faults, or hangs before Timer3 feeds the
   watchdog, before that write.
 - Same in both images: vector table at 0x18000 (initial SP 0x10008000, handlers), `SCB->VTOR`
   set in SystemInit, the jump into the boot loader (`ldr sp,[r0]; ldr pc,[r0,#4]` with r0 = 0).

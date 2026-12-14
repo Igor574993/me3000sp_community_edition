@@ -239,7 +239,9 @@ class Eeprom:
 
 # CRC-32 of Sofar's boot loaders (docs/bootloader.md): None = not known
 BOOT_LOADERS = {'unknown': None, '1.0 (older board, ARM.hex only)': 0x5B677999,
-                '2.0 (newer board, ARM.bin first)': 0x632F017E}
+                '2.0 (newer board, ARM.bin first)': 0x632F017E,      # labels kept: saved GUI states use them
+                '2.0 (build FFE9C95E)': 0xFFE9C95E,
+                '2.0 (build E31D6B26)': 0xE31D6B26}
 BOOT_RESET = 0x100     # reset handler of the stand-in bootloader (flash below 0x18000 is empty)
 
 

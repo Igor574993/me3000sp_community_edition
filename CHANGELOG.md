@@ -33,6 +33,12 @@ The next version will be called CE 4.0 (it follows CE 1.8; there is no CE 1.9, 2
   RTC registers through a reset and sets RSID by the kind of restart. Release test group `rstwhy`.
 
 ### Fixed
+- **Boot loaders `FFE9C95E` and `E31D6B26` are 2.0** (shared by owners; v2 compiled again, the same behaviour when run on
+  the PC): `CE_BootKind` in `ce_menu.c`. CE 1.8 took them for unknown: page 2 showed "?", the update check asked for both
+  files, and the update mark was ended at once instead of after 45 s, so v2's second installation after a failing new
+  firmware did not happen on them. `FFE9C95E` came from an older board: the docs name the boot loaders by behaviour
+  (v1 / v2) instead of by board. Emulator: both in the boot loader list; release test groups `display` (page 2),
+  `updatewarn` (the update check) and `update` (the end of an update) cover them.
 - *Stack Details* page 3: a module's internal fault (0x359 bit 1.3, "SYS") and a module that does not answer the master
   (bit 3.3, "COM") were shown as "none"; the code tested bit 7.
 - Home screen: "Low cell: EPS stops" / "Low cell: no EPS" no longer lose their middle character at a refresh.

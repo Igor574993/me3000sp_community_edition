@@ -826,9 +826,9 @@ def display(image):
         v.close()
         return got
     ASK = {5: "You have an unknown boot", 6: "loader. Press OK to share", 7: "it with the community."}
-    for crc, what in ((0x5B677999, "1.0"), (0x632F017E, "2.0")):
+    for crc, what in ((0x5B677999, "1.0"), (0x632F017E, "2.0"), (0xFFE9C95E, "2.0"), (0xE31D6B26, "2.0")):
         m, first, rows = page2(crc)
-        check("Build Information page 2, boot loader %s: nothing is offered, OK leaves, no file" % what,
+        check("Build Information page 2, boot loader %s (%08X): nothing is offered, OK leaves, no file" % (what, crc),
               first.get(1, "").endswith(what) and not set(ASK) & set(first) and rows.get(0) != "Thank you! Saved as" and saved(m) == {}, (first, rows))
     m, first, rows = page2(None)
     flash = bytes(m.mem.flash[:0x18000])
@@ -904,7 +904,9 @@ def _warnings(case, same_version, to_menu, start, V364, OWN, FULL, DSP, BOOT1, B
     # the warning before an update that is likely to brick (it only warns)
     NO_HEX, ONE, NO_BIN, NO_HEX2, NONE = 1, 2, 3, 4, 5           # UPD_... in ce_menu.c
     h, b = V364["ARM.hex"], V364["ARM.bin"]
-    names = {BOOT1: "boot loader 1.0", BOOT2: "boot loader 2.0", None: "an unknown boot loader"}
+    V2B, V2C = 0xFFE9C95E, 0xE31D6B26                            # the other builds of 2.0: handled as 2.0
+    names = {BOOT1: "boot loader 1.0", BOOT2: "boot loader 2.0", None: "an unknown boot loader",
+             V2B: "boot loader 2.0 (FFE9C95E)", V2C: "boot loader 2.0 (E31D6B26)"}
     expect = {                                                   # (ARM.hex, ARM.bin): boot loader 1.0, 2.0, unknown
         ("none", "none"): (NONE, NONE, NONE), ("none", "empty"): (NO_HEX, NO_BIN, ONE), ("none", "good"): (NO_HEX, 0, ONE),
         ("empty", "none"): (NO_HEX, NO_HEX2, ONE), ("empty", "empty"): (NO_HEX, NO_BIN, ONE), ("empty", "good"): (NO_HEX, 0, ONE),
@@ -917,6 +919,8 @@ def _warnings(case, same_version, to_menu, start, V364, OWN, FULL, DSP, BOOT1, B
         if bn != "none":
             files["ARM.bin"] = b if bn == "good" else b""
         cases += [(boot, files, want, "ARM.hex %s, ARM.bin %s" % (hx, bn)) for boot, want in zip((BOOT1, BOOT2, None), wants)]
+        if (hx, bn) in (("none", "good"), ("empty", "none"), ("good", "empty")):
+            cases += [(boot, files, wants[1], "ARM.hex %s, ARM.bin %s" % (hx, bn)) for boot in (V2B, V2C)]
     # One inverter stands on the Update menu; each case gives it a card and a boot loader and presses OK. Only
     # a case in which the update runs (and restarts) needs a new one.
     m, crcs = None, {}
@@ -1399,6 +1403,13 @@ def update(image, warnings=False):
     run(m, 12)
     check("an open update from the card: still open after 38 s, ended after 50 s (55, both copies, each written once)",
           early == ((0xAA, 0xAA), 0) and log == [(0x2000, b"\x55"), (0x6000, b"\x55")] and m.reboots == 0, (early, log, m.reboots))
+    for crc in (0xFFE9C95E, 0xE31D6B26):
+        m = opened(boot_crc=crc)
+        run(m, 38)
+        early = marks(m)
+        run(m, 12)
+        check("... the same with the v2 build %08X (2.0)" % crc,
+              early == (0xAA, 0xAA) and marks(m) == (0x55, 0x55) and m.reboots == 0, (early, marks(m), m.reboots))
     m = opened(0xA5)
     run(m, 5)
     check("... over the serial port (mark A5): ended at once, a restart would make boot loader 2.0 erase the application",

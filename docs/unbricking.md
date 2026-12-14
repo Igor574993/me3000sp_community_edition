@@ -87,8 +87,9 @@ Two kinds of ME3000SP are known, and their boot loaders behave very differently.
 | No file, or the card cannot be read at all | has **already erased** the old firmware: blank screen | starts what is installed, normally the old firmware |
 | Risk of a blank screen | **higher** | lower |
 
-This was found by examining one inverter of each kind, so others may exist. With **both files** on the
-card, of the **same version**, you do not need to know which one you have.
+**You do not need to know which one you have.** A card with **both files**, of the **same version**, works
+on every ME3000SP we know. The outside is only a rough guide: at least one inverter with built-in Wi-Fi behaves like
+the newer ones.
 
 ## Why Sofar's own download can do this
 

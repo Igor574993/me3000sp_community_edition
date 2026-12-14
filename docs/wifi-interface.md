@@ -248,8 +248,8 @@ password, off by default. With the link cut:
   the first moment after power-on either.
 
 Not touched: RS485, the SD card update, the module's power (no GPIO for it is known). Sofar's boot
-loader runs before this firmware and does not know this setting. The older board's has no serial port code. The
-newer board's takes a file on UART0 only after the firmware has written the mark 0xA5, which it does not do with
+loader runs before this firmware and does not know this setting. v1 has no serial port code. v2 (the newer board, and
+at least one older one) takes a file on UART0 only after the firmware has written the mark 0xA5, which it does not do with
 the link cut ([bootloader.md](bootloader.md#the-update-over-the-serial-port)); it does switch on the UART0 receive
 interrupt at every start ([a weak point](bootloader.md#a-weak-point-the-serial-port-during-the-erase)).
 
@@ -267,7 +267,8 @@ interrupt at every start ([a weak point](bootloader.md#a-weak-point-the-serial-p
   restarts into command mode had command mode saved. What sets it on our unit is still open — the
   Community Edition sends nothing on UART0 at start-up, and Sofar's factory test (`AT+`) does not
   send `+++`; the suspects are the saved byte itself or a provisioning step (Sofar's boot loader is
-  ruled out for the built-in module: the older board's has no serial port code). A one-line on-device check settles it: `AT+TMODE`
+  ruled out on the inverter where this was seen: its v1 has no serial port code; v2, also found on one older board,
+  only receives after a Modbus command). A one-line on-device check settles it: `AT+TMODE`
   reads the stored byte, and `AT+TMODE=throughput` would make it stick if the saved value is the
   cause. Either way, the `AT+ENTM` the Wi-Fi screen sends after every poll forces pass-through
   regardless.

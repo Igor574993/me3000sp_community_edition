@@ -110,8 +110,8 @@ outcomes are possible when something is wrong:
 
 - The update menu found no ARM file: it says "Update ARM Fail!" (from CE 1.8 a warning comes first), nothing is erased, and the old
   version starts again.
-- The boot loader finds no usable file. The older board has already erased the old version by then,
-  so the screen most likely stays blank; it tries again at every start. The newer board starts the
+- The boot loader finds no usable file. Boot loader v1 (most older boards) has already erased the old version by then,
+  so the screen most likely stays blank; it tries again at every start. v2 starts the
   old version again.
 - The boot loader stops in the middle of the file (a card it cannot read): the old version is
   erased on both, and it tries again at every start.

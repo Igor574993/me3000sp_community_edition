@@ -108,7 +108,8 @@ functions 0x62 / 0x63 identical; 664 hardware registers written with identical v
   islands layout), the XMODEM byte wait (56 ms against 62 ms). Interrupt latency and task timing
   differ slightly because the code is different.
 - **The boot loader** is not emulated (the emulator has a stand-in that only restarts). Its
-  behaviour was read from the flash of two inverters, one of each revision: [bootloader.md](bootloader.md).
+  behaviour was read from the flash of two inverters, one of each revision, and from two more builds that owners
+  shared: [bootloader.md](bootloader.md).
 - **Paths the emulator does not reach**: fault handling of the real power stage, rare DSP
   errors, CAN batteries other than the simulated Pylontech, the firmware update of the DSPs.
 - The differential tests are tests, not proofs.

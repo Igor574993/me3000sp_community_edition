@@ -339,7 +339,7 @@ void CE_DailyRestart_Task(void)
 /* ---- The end of an update ----
  *
  * EEPROM 0x2000 tells the boot loader what to do: 0x55 = start the application, 0xAA = install from
- * the card. Boot loader 1.0 (older board) writes 0x55 itself; 2.0 (newer board) leaves it to the
+ * the card. Boot loader 1.0 (v1) writes 0x55 itself; 2.0 (v2, all its builds) leaves it to the
  * application. Sofar's writes it within the first second; here it is written when the firmware has
  * run for 45 s (OSTime, counted from the start). A new firmware that hangs or restarts before that
  * leaves the update open, and 2.0 installs from the card again: a good file on the card repairs it.
@@ -355,8 +355,22 @@ void CE_DailyRestart_Task(void)
  *
  * Sofar's daily restart looks for the first time after 150 s, so it does not meet an open update. */
 #define UPDMARK_TICKS (45UL * OS_TICKS_PER_SEC)
-#define CE_BOOT_V1_CRC 0x5B677999UL          /* Sofar's boot loader of the older board */
-#define CE_BOOT_V2_CRC 0x632F017EUL          /* ... of the newer board */
+/* Sofar's boot loaders by the CRC-32 of 0x00000..0x17FFF (docs/bootloader.md). Two behaviours, v1 and v2;
+ * the board does not tell which one an inverter has (a v2 build came from an older board, issue #4). */
+#define CE_BOOT_V1_CRC 0x5B677999UL          /* v1: ARM.hex only (read from an older board) */
+#define CE_BOOT_V2_CRC 0x632F017EUL          /* v2: ARM.bin first (read from a newer board) */
+#define CE_BOOT_V2_CRC_B 0xFFE9C95EUL        /* v2 compiled again (an older board, 2019) */
+#define CE_BOOT_V2_CRC_C 0xE31D6B26UL        /* v2 compiled again (SD sectors read faster) */
+
+/* 1 = v1, 2 = v2, 0 = not known */
+static uint8_t CE_BootKind(uint32_t crc)
+{
+	if (crc == CE_BOOT_V1_CRC)
+		return 1;
+	if (crc == CE_BOOT_V2_CRC || crc == CE_BOOT_V2_CRC_B || crc == CE_BOOT_V2_CRC_C)
+		return 2;
+	return 0;
+}
 
 static volatile uint8_t s_updOpen;           /* 1: an update is to be ended */
 static volatile uint8_t s_updNew;            /* the mark of an update that was started since, 0 = none */
@@ -378,7 +392,7 @@ static uint16_t CE_Rr_Before(void);
 void CE_UpdMark_Open(void)
 {
 	s_rrMark = g_armUpdateFlag;
-	if (g_armUpdateFlag == 0xAA && CE_BootCrc() == CE_BOOT_V2_CRC)
+	if (g_armUpdateFlag == 0xAA && CE_BootKind(CE_BootCrc()) == 2)
 		s_updOpen = 1;
 	else
 		CE_UpdMark_End();
@@ -7461,12 +7475,9 @@ static void CE_BuildInfo_Back(void)
 
 /* Page 2: Sofar's boot loader (flash 0x00000..0x17FFF, docs/bootloader.md), read with plain reads
  * through a volatile base so that GCC cannot treat the read of address 0 as a null pointer.
- * The CRC-32 of the whole area gives the version (k_biBoot): the boot loaders' own text is
- * "V100" in both known ones. Worked out once (~70 ms; the watchdog is fed from Timer3). */
-static const struct { uint32_t crc; char ver[4]; } k_biBoot[] = {
-	{ CE_BOOT_V1_CRC, "1.0" },                 /* older board (Wi-Fi inside): ARM.hex only */
-	{ CE_BOOT_V2_CRC, "2.0" },               /* newer board (Wi-Fi stick port): ARM.bin first */
-};
+ * The CRC-32 of the whole area gives the version (CE_BootKind): the boot loaders' own text is
+ * "V100" in all known ones. Worked out once (~70 ms; the watchdog is fed from Timer3). All v2 builds
+ * show 2.0: they behave the same; the CRC beside it tells the build. */
 static volatile uint32_t s_biBootBase;      /* 0 */
 static uint32_t s_biBootCrc;
 static uint8_t s_biBootDone, s_biPage;
@@ -7498,13 +7509,10 @@ static uint32_t CE_BootCrc(void)
 /* the version text of the boot loader, 0 = not a known one */
 static const char *CE_BootVer(void)
 {
-	uint32_t crc = CE_BootCrc();
-	uint8_t i;
+	static const char ver[2][4] = { "1.0", "2.0" };
+	uint8_t kind = CE_BootKind(CE_BootCrc());
 
-	for (i = 0; i < sizeof k_biBoot / sizeof k_biBoot[0]; i++)
-		if (k_biBoot[i].crc == crc)
-			return k_biBoot[i].ver;
-	return 0;
+	return kind ? ver[kind - 1] : 0;
 }
 
 /* 8 hex digits, returns the end of the text */
@@ -7520,7 +7528,7 @@ static char *CE_Hex8(char *p, uint32_t v)
 
 /* ---- Save an unknown boot loader to the SD card (page 2, OK) ----
  *
- * Offered only when the CRC-32 is not one of k_biBoot. Writes flash 0x00000..0x17FFF, read with plain
+ * Offered only when the CRC-32 is not a known one (CE_BootKind). Writes flash 0x00000..0x17FFF, read with plain
  * reads, to BOOT-<CRC-32>.BIN in the card's root folder, so that the file can be checked against its
  * name. Nothing is written to the flash. The two known boot loaders hold no settings and no
  * serial number (those are in the EEPROM).
@@ -7863,9 +7871,9 @@ static int CE_Update_FileMarker(int isHex, char *ver, uint8_t *dsp)
  * The boot loader erases the application and then installs the file from the card. The two known
  * ones do not read the same file (docs/bootloader.md), and Sofar's update menu looks only whether
  * ARM.hex or ARM.bin is there:
- *   1.0 (older board)  erases first, reads only ARM.hex. Sofar's 3.60 and 3.64 packages have only
+ *   1.0 (v1)           erases first, reads only ARM.hex. Sofar's 3.60 and 3.64 packages have only
  *                      ARM.bin: the screen stays blank until a card with ARM.hex is put in.
- *   2.0 (newer board)  ARM.bin, else ARM.hex.
+ *   2.0 (v2)           ARM.bin, else ARM.hex.
  * So before anything is written or sent to the DSPs: is the file there that this boot loader
  * installs (an unknown one: both)? If not, two pages say so. It only warns: "Update anyway" goes on
  * as without the check. The update takes an empty file too, and both boot loaders then erase and
@@ -8113,7 +8121,8 @@ static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
 static uint8_t CE_Update_Content(uint32_t boot, uint8_t hex, uint8_t bin)
 {
 	uint32_t t0 = OSTime, len = 0, crc = 0;
-	uint8_t k, r, res = UPD_OK, isHex = !(boot == CE_BOOT_V2_CRC && bin == FILE_THERE), err;
+	uint8_t kind = CE_BootKind(boot);
+	uint8_t k, r, res = UPD_OK, isHex = !(kind == 2 && bin == FILE_THERE), err;
 
 	LCD_Clear();
 	LCD_DrawText(0, 2, "Checking the files on the", 0);
@@ -8128,7 +8137,7 @@ static uint8_t CE_Update_Content(uint32_t boot, uint8_t hex, uint8_t bin)
 			r = CE_UpdFile_Read(isHex, t0);
 		if (r == CHK_LEFT)
 			res = UPD_LEFT;
-		else if (k == 0 || (boot != CE_BOOT_V1_CRC && boot != CE_BOOT_V2_CRC))
+		else if (k == 0 || kind == 0)
 		{
 			if (r == CHK_BAD)
 				res = isHex ? UPD_BAD_HEX : UPD_BAD_BIN;
@@ -8162,9 +8171,9 @@ static uint8_t CE_Update_Check(void)
 	bin = CE_Update_HasFile(k_pathArmBin);
 	if (hex == FILE_NONE && bin == FILE_NONE)
 		return UPD_NO_FILES;                 /* not a brick: the DSPs at most, then "Update ARM Fail!" */
-	if (boot == CE_BOOT_V1_CRC)              /* ARM.hex only */
+	if (CE_BootKind(boot) == 1)              /* ARM.hex only */
 		res = hex == FILE_THERE ? UPD_OK : UPD_NO_HEX;
-	else if (boot == CE_BOOT_V2_CRC)         /* ARM.bin when it is there, also an empty one; else ARM.hex */
+	else if (CE_BootKind(boot) == 2)         /* ARM.bin when it is there, also an empty one; else ARM.hex */
 	{
 		if (bin != FILE_NONE)
 			res = bin == FILE_THERE ? UPD_OK : UPD_EMPTY_BIN;
@@ -8183,9 +8192,9 @@ static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
 	char ver2[ME3K_CE_MARK_LEN];
 	uint8_t dsp2[4], i;
 
-	if (boot == CE_BOOT_V1_CRC)
+	if (CE_BootKind(boot) == 1)
 		return CE_Update_FileMarker(1, ver, dsp);
-	if (boot == CE_BOOT_V2_CRC)
+	if (CE_BootKind(boot) == 2)
 	{
 		Sd_Mount();
 		return CE_Update_FileMarker(CE_Update_HasFile(k_pathArmBin) == FILE_NONE, ver, dsp);
@@ -8372,7 +8381,7 @@ static void CE_UpdWarn_Show(void)
 	};
 	static const char *const unknown[4] = { "This could BRICK the", inv, "", "Boot loader not known." };
 	uint32_t boot = CE_BootCrc();
-	uint8_t i, known = boot == CE_BOOT_V1_CRC || boot == CE_BOOT_V2_CRC;
+	uint8_t i, kind = CE_BootKind(boot), known = kind != 0;
 
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = CE_UpdWarn_Back;
@@ -8384,7 +8393,7 @@ static void CE_UpdWarn_Show(void)
 		LCD_DrawText(0, (uint8_t)(i + 1), !known && i < 4 && (s_updWarn == UPD_BAD_HEX || s_updWarn == UPD_BAD_BIN)
 			? unknown[i] : text[s_updWarn - 1][i], 0);
 	if (s_updWarn == UPD_DIFFER && known)    /* with both on the card */
-		LCD_DrawText(0, 7, boot == CE_BOOT_V1_CRC ? "This inverter uses ARM.hex" : "This inverter uses ARM.bin", 0);
+		LCD_DrawText(0, 7, kind == 1 ? "This inverter uses ARM.hex" : "This inverter uses ARM.bin", 0);
 	if (s_updWarn == UPD_NO_FILES && Dsp_AnyFileOnCard())
 		LCD_DrawText(0, 7, "DSP files will be written.", 0);
 	LCD_DrawText(0, 8, "OK: next      Back: cancel", 0);

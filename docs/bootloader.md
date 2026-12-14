@@ -6,31 +6,34 @@ application. **If you only want to install the firmware, use the [step-by-step g
 if the screen is dead after an update, see [unbricking.md](unbricking.md); if your inverter says that it has
 an unknown boot loader, go to [the end of this page](#share-an-unknown-boot-loader).**
 
-**There are two of them, and they behave very differently when an update goes wrong.** Each
-[revision of the inverter](hardware.md#two-revisions-of-the-inverter) that was read has its own:
+**There are two of them, and they behave very differently when an update goes wrong.** v2 exists in three
+builds that behave the same:
 
 | | v1 | v2 |
 |---|---|---|
-| Found on | the **older** board (Wi-Fi module inside) | the **newer** board (port for a Wi-Fi stick) |
-| CRC-32 of 0x00000..0x17FFF | `5B677999` | `632F017E` |
+| Found on | the **older** board (Wi-Fi module inside) | the **newer** board (port for a Wi-Fi stick), **and an older board made in 2019** |
+| CRC-32 of 0x00000..0x17FFF | `5B677999` | `632F017E`, `FFE9C95E`, `E31D6B26` |
 | Shown in System Information | 1.0 | 2.0 |
 | Its own version text | "V100" | "V100" as well |
 
 "v1" and "v2" are this project's names. The version text does not tell them apart, the CRC-32 does.
-*Community Extras → System Information*, page 2 (Down), shows the version worked out from it, **1.0**
-or **2.0**, and the CRC itself (from CE 1.8). One inverter of each revision has been read
-(December 2026), so others may exist: the version is then **?**. **If yours shows that,
+**The [revision of the inverter](hardware.md#two-revisions-of-the-inverter) does not tell it either:**
+`FFE9C95E` came from an older inverter with built-in Wi-Fi.
+*Community Extras → System Information*, page 2 (Down), shows the version worked out from the CRC, **1.0**
+or **2.0**, and the CRC itself (from CE 1.8).
+Others may exist: the version is then **?**. **If yours shows that,
 please [share it](#share-an-unknown-boot-loader)**: OK on that page saves it to the SD card.
 
 The boot loader is Sofar's code and is not part of this repository or of any package. What follows
-is its behaviour, read from copies of the flash made by a temporary test build that only read it.
+is its behaviour, read from copies of the flash made by a temporary test build that only read it
+(v1 and the first v2 build) and from the files owners shared (the other two v2 builds).
 Most of it was also checked by running both original boot loaders on a PC, in the processor part
 of the emulator with the EEPROM, the file system and the flash programming simulated. The failure
 cases were not tried on an inverter.
 
 ## The differences
 
-| | v1, older board | v2, newer board |
+| | v1 (1.0) | v2 (2.0) |
 |---|---|---|
 | **File it installs** | `ARM.hex` only | `ARM.bin`; `ARM.hex` only if there is no `ARM.bin` |
 | **Order** | erases the application, then looks for the file | looks for the file, then erases |
@@ -40,7 +43,7 @@ cases were not tried on an inverter.
 | **Watchdog** | none | on, 10 seconds, just before it starts the application |
 | **Update over the serial port** (Wi-Fi) | not known to it | yes, XMODEM |
 | Timing Mode's start minute (EEPROM 0x2010) | overwritten by every update | left alone |
-| Pin P0.6 (screen setup) after power-on or a reset | driven low | input with pull-up: the likely reason why only the older board had [the dark picture](two-bugs-in-depth.md#the-dark-shifted-picture) |
+| Pin P0.6 (screen setup) after power-on or a reset | driven low | input with pull-up: the likely reason why the [dark picture](two-bugs-in-depth.md#the-dark-shifted-picture) was seen only on older boards, with v1 |
 | Screen | commands for a text display the ME3000SP does not have, only on failure | nothing at all |
 
 What they share: neither checks the application or the file as a whole, both stop on a read error,
@@ -48,10 +51,10 @@ both may write up to 0x7FFFF, both leave their own area alone, and on both inver
 code read protection.
 
 **For the card this means:** always have **both** `ARM.hex` and `ARM.bin` on it, **of the same
-version**. With two different versions the older board installs one and the newer board the other.
+version**. With two different versions v1 installs one and v2 the other.
 Every package of this project has both.
 
-**On the newer board, never switch on without a readable card while an update is unfinished.** v2
+**With v2, never switch on without a readable card while an update is unfinished.** v2
 then starts whatever is in the flash, also a half-written application. If that gets far enough to write
 the mark 0x55, the boot loader does not look at the card any more, and only a tool helps. v1 cannot do
 this, because it erases first.
@@ -82,7 +85,7 @@ On a new board (no "V100" at EEPROM 0x2001 and 0x2005) both write that stamp and
 application keeps Timing Mode at 0x2010; the Community Edition repairs what v1 writes there
 ([eeprom.md](../firmware/docs/eeprom.md)). Neither reads the application's mirror at 0x6000.
 
-## v1, the older board
+## v1
 
 No watchdog, no serial port, no interrupts, no keys. With the mark 0xAA:
 
@@ -107,7 +110,7 @@ No watchdog, no serial port, no interrupts, no keys. With the mark 0xAA:
 | A record whose checksum is wrong (for example a read error the card does not report) | the record is skipped and everything after it lands too low; the mark becomes 0x55 and the damaged application is started | not from the card: SWD probe or the chip's serial ISP loader |
 | An application that crashes before it can reach its update menu | started at every power-on | SWD probe or serial ISP |
 
-## v2, the newer board
+## v2
 
 With the mark 0xAA:
 
@@ -150,7 +153,8 @@ fault LED, blinks. It goes on when
 - the same Modbus command (registers 0x0438 = 1, 0x0439 = 0x60) arrives on UART0: it starts again
   from the erase;
 - or pin P0.24 reads high for a while: it then installs from the card. That pin is the OK key of
-  the *older* board. The newer board has OK on another pin. If P0.24 is not connected there, its
+  the *older* board: on an older board with v2, holding OK there starts the card. The newer board has OK
+  on another pin. If P0.24 is not connected there, its
   pull-up makes it read high and the card is tried by itself after a moment; not known. Without a file
   on the card the erased application is then "started", and the watchdog begins the round again.
 
@@ -202,6 +206,13 @@ application's update menu accepts them (the Community Edition warns first, from 
 [flashing-details.md](flashing-details.md#use-armhex). `reference/` has an `ARM.hex` for both
 versions.
 
+## The builds of v2
+
+`FFE9C95E` and `E31D6B26` were shared by owners (December 2026). Both are v2 compiled again: the same steps, the same
+file choice, the same watchdog and the same failure cases. Run on the PC like the others, they gave v2's results in
+every case. From `632F017E` they differ only in how they were compiled. Between each other they differ in one detail: `E31D6B26` reads single sectors of the SD card (the FAT and
+the folders) faster. The firmware file itself is read the same way by all three.
+
 ## Size of the application
 
 Both boot loaders erase and write up to 0x7FFFF, so the application may be up to 425,984 bytes long;
@@ -212,7 +223,8 @@ Sofar's longest length, because other boot loaders may exist.
 ## Share an unknown boot loader
 
 **Does your inverter show "?" as the boot loader version? Then you have one that nobody here has seen, and you can
-help.** Only two are known, each from a single inverter. With yours we can find out which file it
+help.** Two are known, v1 and v2, and v2 in three builds. CE 1.8 shows **?** also for `FFE9C95E` and
+`E31D6B26`: those two are known, they are v2. With yours we can find out which file it
 installs, what happens when an update goes wrong on it, and how to rescue it. The firmware can then give
 you, and everyone with the same inverter, the right warning before an update.
 
@@ -250,7 +262,7 @@ and wait 5 minutes first ([SAFETY.md](../SAFETY.md)). There is no hurry, the fil
 > copies of it on GitHub. If you cannot put it on a file host, open the issue without it: the CRC and
 > the description already help, and we can find another way.
 
-**What you share:** only the boot loader. The two we know contain no settings, passwords or serial number; those
+**What you share:** only the boot loader. The ones we know contain no settings, passwords or serial number; those
 are stored elsewhere in the inverter. The issue and the link in it are public, and some file hosts show
 your name with the file. **Leave the serial number of the inverter out**, also on photos.
 

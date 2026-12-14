@@ -269,8 +269,8 @@ CMD9; no answer sets status +0x46 bit 7 ("no card") and retries `SD_Init`. Task0
 
 **Trying the update menu.** The buttons next to "Update card" make a card of their own (`update_card.img`) with the
 running image as the update and insert it: *HEX and BIN*, *No HEX*, *No update files*, *No BIN*, *Empty HEX*,
-*Empty BIN*. "Boot loader" chooses which of Sofar's boot loaders the firmware finds: *1.0* (older board),
-*2.0* (newer board) or *unknown*; a change restarts the board. Then *Software Update* (password 0715) →
+*Empty BIN*. "Boot loader" chooses which of Sofar's boot loaders the firmware finds: *1.0*, *2.0* (three
+builds of it, by their CRC) or *unknown*; a change restarts the board. Then *Software Update* (password 0715) →
 *Update(This Inverter)*: a Community Edition from 1.8 on warns when the file this boot loader needs is not there.
 The boot loader itself stays a stand-in: after the update the board only restarts.
 
