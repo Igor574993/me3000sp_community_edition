@@ -58,24 +58,26 @@ Screen_Home (0x2B34C)
         1 Easy Password Entry -> CE_PwdMenu
             0 Remember Password -> Menu_Password -> CE_Pwd_Store
             1 Forget Password
-        2 Pylontech Batteries -> CE_PylMenu (below the list: whether the cell protections and
-          Soft charge are on)
+        2 Pylontech Batteries -> CE_PylMenu (below the list: whether Cell Volt protections, Cell Temp
+          protections and Soft charge are on)
             0 Stack Details -> CE_Pyl_Show (4 pages, live; OK on page 1 -> CE_Ms_Open: Module State, 0x372 counts and CE_BatMsg,
               live; OK there -> CE_Mod_Open(1), Back to Module State, Back to page 1; the same from the home screen)
             1 Per-Module Details -> CE_Mod_Show (list of the modules, OK -> 2 pages of a module, OK -> status;
               29-bit CAN requests only while open, or when a Modbus client asks: register 0x1300)
             2 Cell Volt protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
               (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
-            3 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
+            3 Cell Temp protections -> password -> CE_TempMenu (Enable / Disable, Min / Max charge temp)
+            4 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
               Recharge after)
         3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
         4 CAN 0x305 Values -> CE_Can305Menu (Enable / Disable)
+        (CAN Monitor -> CE_Can_Show: only in a build with CE_CAN_MONITOR, here; the entries below move down one)
         5 Wi-Fi Module -> CE_WifiMenu
             0 Module Details -> CE_Wifi_Show (reads the module with AT commands; Down: passwords [pw])
             1 Wi-Fi Link -> password -> CE_WfLink (Cut the Link / Restore the Link)
             2 Updates by Wi-Fi -> password -> CE_WfUpd (Allow updates / Block updates)
         6 System Information -> CE_BuildInfo (3 pages, Down / Up;
-              page 1 Build Information; page 2 Boot Loader: its version (1.0 / 2.0 by its CRC-32, else ?) and
+              page 1 titled Build Information; page 2 Boot Loader: its version (1.0 / 2.0 by its CRC-32, else ?) and
               CRC-32 of 0x00000..0x17FFF, CE_BuildInfo_Boot; free heap; with an unknown one OK -> CE_BootSave:
               the boot loader to the SD card; page 3 Restarts: running for, last restart and uptime before it
               (CE_Rr_Step, from GPREG0..3 and RSID), RS485 bus guard count; drawn on opening, not live)
@@ -87,7 +89,7 @@ Menu_Settings (OK handler -> screen; [pw] = behind the password)
         (Community Edition: the second line; in the original after Logic interface / Auto Test.
          "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),
          then the overview CE_TmMenu (windows 1..3); OK on a window -> CE_TmWin: Window
-         OFF / Charge / Discharge, Start, End, Power (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used.
+         OFF / Charge / Discharge / Auto, Start, End, Power (digit editor per value), Save; Back cancels. Sofar's editor TimingEdit_Open is not used.
          6th line "Run Once Mode" (Community Edition, work mode 5) -> CE_RunOnceMenu_Open: CE_RoMenu, set up
          (Direction, Power, Time, Stop at SOC, Then: Standby / Back to <previous mode>, Start -> WorkMode_Set(5))
          or, while a run is on, the run with Stop. The names come from CE_WorkModeName: Sofar's g_txtWorkMode has 5 rows)

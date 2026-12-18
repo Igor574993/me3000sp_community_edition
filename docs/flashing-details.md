@@ -114,8 +114,8 @@ project contains it.
 **4. On V2.x: do not install Sofar's official 3.x firmware.** On the older board its V3.60 and V3.64
 packages cannot be installed at all ([Use ARM.hex](#use-armhex)), and the vendor's 3.x can start with an
 almost black picture ([below](#the-dark-shifted-picture)). V2.90 cannot. Go straight to the Community
-Edition. *Community Extras → System Information* shows the revision (*Board*, from CE 1.7) and the screen
-setup it found (*Screen setup*, "v1" or "v2"; up to CE 1.6 "HW sub-revision v1 (old)" or "v2 (new)").
+Edition. *Community Extras → System Information* shows the revision (*Board*) and the screen
+setup it found (*Screen setup*, "v1" or "v2").
 The two are not the same thing: two inverters of different revisions both use v1
 ([hardware.md](hardware.md#two-revisions-of-the-inverter)).
 

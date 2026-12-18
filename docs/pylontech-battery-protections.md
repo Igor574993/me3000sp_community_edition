@@ -133,10 +133,17 @@ unheated room, a garage or a shed.
   inside the limit (8 °C with *Min charge temp* 5 °C) and 10 minutes have passed since it was last
   beyond it; at once when you
   switch it off or change a limit. *Max charge temp* stays at least 7 °C above *Min charge temp*.
-- **The battery comes first:** when it asks to be charged (a nearly empty battery), it is charged,
-  at the small current it allows itself in the cold. After 24 hours in standby, Sofar's firmware
-  charges about 200 W for 5 minutes; that runs too (not in Passive mode).
-- On the home screen: "Charge (cold)" or "Charge (hot)", and below it when charging resumes.
+- **The battery comes first** (also with a hot cell): when it asks to be charged (a nearly empty
+  battery), it is charged, at the small current it allows itself in the cold. After 24 hours in
+  standby, Sofar's firmware charges about 200 W for 5 minutes; that runs too, in every work mode (Time-of-use: outside its rules), and
+  comes again after the next 24 hours.
+- A nearly empty battery (15 % or less, or below 46.6 V; until it is back at 19 % or 49.6 V) that is too cold to charge
+  neither charges nor discharges until it warms up or asks to be charged itself: the house runs from
+  the grid meanwhile.
+- A reading of -40 °C or less or above 80 °C (a broken sensor) or no cell data for 10 seconds: the
+  protection stands aside, and the menu says "No cell data: not active".
+- On the home screen: "Charge (cold)" or "Charge (hot)" ("Standby (cold)" / "Standby (hot)" while the
+  inverter waits), and below it when charging resumes.
 - The ranges reach room temperature, so you can try it: set *Min charge temp* above the room
   temperature while the battery charges.
 - After a restart of the controller (one comes every day) charging may run for some seconds until the

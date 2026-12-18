@@ -1,4 +1,4 @@
-# The Wi-Fi module itself — a developer's guide
+# The Wi-Fi module itself: a developer's guide
 
 The ME3000SP has a Wi-Fi module: inside the case on older units (only a pull-out antenna is
 outside), a plug-in stick on a 9-pin D-sub port on newer ones ([two revisions](hardware.md#two-revisions-of-the-inverter)). Either way it is a separate
@@ -9,10 +9,10 @@ reason about what a module could do to the inverter.
 
 Two viewpoints, kept apart:
 
-- **The controller's side of the link** — how the controller's firmware talks to the module over
+- **The controller's side of the link**: how the controller's firmware talks to the module over
   UART0 (Modbus functions served, the icon, the factory test, the serial update path, the AT
   commands seen on a real module): [wifi-interface.md](wifi-interface.md).
-- **The module's side** (this page) — what the module is, how its firmware is built, its AT
+- **The module's side** (this page): what the module is, how its firmware is built, its AT
   command set, how it polls the inverter, and the one capability that matters for safety: a logger
   can, in principle, reflash the inverter.
 
@@ -21,14 +21,14 @@ controller firmware, from a real module answering AT commands once on an inverte
 a later, publicly downloadable Solarman logger firmware for reference. No module firmware is shipped
 in this repository and none has been flashed to any device.
 
-> **Disclaimer — this is not the ME3000SP's own module firmware.** Much of what follows was learned
+> **Disclaimer: this is not the ME3000SP's own module firmware.** Much of what follows was learned
 > by unpacking a Solarman logger firmware image (`LSW3_15_FFFF_1.0.96`) found on the web. That image
-> is a **different generation and probably different hardware** from the module inside our inverters:
-> it reports SDK `4.13` on an **RDA5981** chip, while our module reports `4.01.51` and is likely the
+> is a **different generation and probably different hardware** from the module inside the ME3000SP:
+> it reports SDK `4.13` on an **RDA5981** chip, while the ME3000SP's module reports `4.01.51` and is likely the
 > older HF-LPB100 / HF-A11 line. Command sets, formats and internals overlap but **do not match
-> fully** — see the differences noted throughout. Treat everything here as "likely also true on
-> ours, confirm by hand", not as fact about our module. Doing anything real with the module — a
-> custom build, an MQTT firmware, a safe update — would still require obtaining the **right firmware
+> fully**; see the differences noted throughout. Treat everything here as "likely also true on
+> the ME3000SP's module, confirm by hand", not as fact about it. Doing anything real with the module (a
+> custom build, an MQTT firmware, a safe update) would still require obtaining the **right firmware
 > for the ME3000SP's actual module**, which this project does not have.
 
 ## What the module is
@@ -40,7 +40,7 @@ page and an access point for configuration.
 
 Two generations are relevant, and **they are not the same hardware or firmware**:
 
-| | The module in our inverters | A later Solarman logger firmware (read for reference) |
+| | The module in the ME3000SP | A later Solarman logger firmware (read for reference) |
 |---|---|---|
 | `AT+VER` | `4.01.51` | `4.13.23-YZ` |
 | Web / portal version | `Ver:1.0.65` | `LSW3_15_FFFF_1.0.96` |
@@ -52,9 +52,9 @@ The **SDK version on the Wi-Fi screen** tells them apart: `4.01.x` is the older 
 RDA5981 one. The web / portal number does not: the same application number (for example `1.0.65`)
 exists as builds for both generations. Firmware for one generation must never be put on the other.
 
-So the firmware that was decompiled for insight is a *cousin* of what is in our inverters, not the
-same build. Command sets and formats mostly carry across, but **not always** — see the cautions
-below. Treat everything derived from the later firmware as "likely also true on ours, confirm by
+So the firmware that was decompiled for insight is a *cousin* of what is in the ME3000SP, not the
+same build. Command sets and formats mostly carry across, but **not always**; see the cautions
+below. Treat everything derived from the later firmware as "likely also true on the ME3000SP's module, confirm by
 hand".
 
 ## How the module firmware is packaged
@@ -75,7 +75,7 @@ The reference firmware ships as a single image file:
 Unpacked, it is a Cortex-M application with a vector table at the start (load address 0x1800C000 for
 the RDA5981 build). The application is built from:
 
-- **Hi-Flying's SDK** — the `AT+…` command set with help texts, the set-up web pages, the access
+- **Hi-Flying's SDK**: the `AT+…` command set with help texts, the set-up web pages, the access
   point at `10.10.100.254`, NTP, and an over-the-air update path.
 - **Solarman's logger** on top (symbols prefixed `yz_` / `YZ_`): polling the inverter, buffering
   data in flash when offline, and the server connection. One firmware serves many inverter makes
@@ -105,7 +105,7 @@ firmware, so the question stays academic here.)
 ## The AT command set
 
 The module speaks the Hi-Flying AT command set, extended by Solarman. The commands the real module
-in our inverter answered, and how the controller enters and leaves command mode (`+++` / `a`,
+in the inverter answered, and how the controller enters and leaves command mode (`+++` / `a`,
 `AT+ENTM`), are documented from the device in
 [wifi-interface.md](wifi-interface.md#the-modules-at-commands). The reference firmware's full set
 falls into three groups:
@@ -116,17 +116,17 @@ falls into three groups:
   `AT+WEBVER`, `AT+HWVER`, `AT+BVER`, `AT+ENTM` (back to pass-through), `AT+H` (help).
 - **Solarman** (`AT+YZ…`, `AT+INVDATA`, `AT+DEVICENUM`, `AT+MTYPE`, `AT+KEY`, …). Most `AT+YZ*`
   help texts are copy-paste and say nothing about what the command does.
-- **Device-changing / destructive** — these erase or reconfigure the module and must **never** be
+- **Device-changing / destructive**: these erase or reconfigure the module and must **never** be
   sent from the inverter: `AT+RELD`, `AT+FCLR`, `AT+FFCLER`, `AT+CFGTF`, `AT+WRMID`, `AT+WSMAC`,
   `AT+FLASH`, `AT+HFSW`, `AT+UPURL`, `AT+OTA`, `AT+UPGRADE`, `AT+SUPDATE`, `AT+INVUPURL`,
   `AT+FACTORYTEST`, `AT+TEST*`, `AT+RFTESTMODE`, `AT+TXPWR`.
 
-Replies use `+ok=value` or `+ERR=code`, each followed by a blank line (`\r\n\r\n`) — the framing the
+Replies use `+ok=value` or `+ERR=code`, each followed by a blank line (`\r\n\r\n`), the framing the
 Community Edition's reader already parses.
 
 **Command sets differ by generation.** For example the real module answers `AT+LVER` (a vendor
 layer string) and `AT+WSSID`, while the later reference firmware has no `AT+LVER` and spells the
-STA-SSID command `AT+WSSSID` (three S's). Never assume a command exists on our module because it is
+STA-SSID command `AT+WSSSID` (three S's). Never assume a command exists on the ME3000SP's module because it is
 in the reference firmware, or the other way round; read-only commands can be checked by hand on the
 real module (send them without an `=`).
 
@@ -146,7 +146,7 @@ This matches Sofar's controller exactly on the other end. The controller is the 
 (see [rs485-modbus.md](rs485-modbus.md)); the same 6-byte-header-plus-CRC framing, and the logger's
 live poll uses **function 0x03** (read registers), which Sofar answers directly. The logger does
 **not** use the Sofar-specific high function codes (passive mode, heartbeat, the battery blocks)
-that the Community Edition and the Sofar tools use — it sticks to generic register reads. The exact
+that the Community Edition and the Sofar tools use: it sticks to generic register reads. The exact
 registers it reads come from the per-model server configuration, not from the firmware.
 
 The logger also *writes* to the inverter: it sets the clock (a drift-correcting sync, consistent
@@ -157,11 +157,11 @@ with Sofar's set-clock function). So a stock logger is not read-only toward the 
 The Community Edition shows the module's `AT+VER` and `AT+MID` values **raw**, without parsing or
 version-checking. The two generations answer `AT+VER` differently (`4.01.51` vs `4.13.23-YZ`), and
 `AT+WEBVER` differently again (`1.0.65` vs `LSW3_15_FFFF_1.0.96`), but because the Community Edition
-never interprets these strings, nothing breaks — a different module would simply display whatever it
+never interprets these strings, nothing breaks: a different module would simply display whatever it
 returns (capped to the field width). The real compatibility line between generations is the
 hardware/SDK, not the protocol or the command framing.
 
-## A logger can reflash the inverter — treat it as untrusted
+## A logger can reflash the inverter: treat it as untrusted
 
 The most important finding for the Community Edition is a safety one. The reference logger firmware
 contains a complete path to **push a firmware image into the inverter over the serial bus**,
@@ -170,15 +170,15 @@ initiated from the cloud:
 1. The cloud sends a command frame; the logger switches on a 16-bit command code and, for the
    firmware-update codes, reads a file header and routes by a CPU-type byte.
 2. It validates the payload with a **CRC-32 only** (a model string in the header merely says whether
-   a CRC follows — there is **no inverter-model gate and no signature**).
+   a CRC follows: there is **no inverter-model gate and no signature**).
 3. It puts the inverter into a download mode with a short "enter" command, then streams the image in
    **raw 1 KB blocks** over the serial bus (no Modbus wrapper around the payload), driving an
    erase/LCD handshake, and ends with a short "finish" sequence.
 
-The exact "enter download" / "go" trigger bytes are **not in the firmware** — they come from the
+The exact "enter download" / "go" trigger bytes are **not in the firmware**: they come from the
 same per-model server configuration that holds the Modbus poll templates. So the image proves the
 *mechanism* (cloud → logger → raw firmware stream into the inverter, gated only by a CRC-32) but
-does not contain the Sofar-specific frames. Whether it can drive *our* ME3000SP depends on the
+does not contain the Sofar-specific frames. Whether it can drive the ME3000SP depends on the
 inverter accepting the block protocol and on the server actually serving a Sofar image. The
 boot loader v2 (the newer board, the one with the port for a stick, and at least one older board) does take a file on UART0, but as
 XMODEM and after a Modbus command; v1 (other older boards) has no serial port code
@@ -192,9 +192,12 @@ The capability is nonetheless real, generic and unauthenticated. The firm takeaw
 The Community Edition itself has no network and cannot be reached this way; this is about the
 module, which does have a network. Note that the controller firmware *also* exposes a serial update
 path on UART0 (started by a Modbus command, XMODEM); that one is described from the controller side
-in [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module).
+in [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module). The Community Edition
+refuses that command unless *Community Extras → Wi-Fi Module → Updates by Wi-Fi* is on (off by
+default), and *Wi-Fi Link* can cut the module off altogether
+([details](wifi-interface.md#community-extras--wi-fi-module--updates-by-wi-fi)).
 
-## MQTT and Home Assistant — a maybe through the module
+## MQTT and Home Assistant: a maybe through the module
 
 Because the module (not the controller) is the one part with a network, it is also where a direct
 MQTT or Home Assistant integration could live. A replacement firmware for the module could read the
@@ -206,14 +209,14 @@ port (for example sofar2mqtt), which the Community Edition supports well.
 
 ## What the Community Edition could add
 
-The Wi-Fi Module screen (Community Extras → Wi-Fi Module, from CE 1.6) reads the module and shows
+The Wi-Fi Module screen (Community Extras → Wi-Fi Module → Module Details) reads the module and shows
 Router, IP, Mode, Own AP, Module ID and Firmware, reusing the `+ok=` query machinery
 ([wifi-interface.md](wifi-interface.md#community-extras--wi-fi-module)). Two read-only fields look
 worth adding, both answered by the reference firmware:
 
 | Field | AT query | Returns | Why |
 |---|---|---|---|
-| **Signal** | `AT+WSLQ` | RSSI in dBm | "is my Wi-Fi strong enough" — the field a logger screen most wants |
+| **Signal** | `AT+WSLQ` | RSSI in dBm | "is my Wi-Fi strong enough", the field a logger screen most wants |
 | **Cloud link** | `AT+TCPLK` | TCP link up/down | tells a router problem apart from a cloud problem |
 
 Cautions for anyone implementing this:
@@ -224,7 +227,7 @@ Cautions for anyone implementing this:
   starved and the screen stays responsive.
 - Show whatever comes back raw (as the screen already does for the version), do not parse or
   validate, so an older module that answers differently still shows something.
-- **Verify every new command on the real module before shipping.** Ours is the `4.01.51` generation;
+- **Verify every new command on the real module before shipping.** The ME3000SP's module is the `4.01.51` generation;
   the formats above were read from the `4.13` reference firmware and may differ.
 - **Try it in the emulator first.** `emulator/emu/wifi.py` is a stand-in for the module (normal
   and command mode, the read-only queries with invented values; [emulator/README.md](../emulator/README.md#wi-fi-module)).
@@ -233,7 +236,7 @@ Cautions for anyone implementing this:
 
 ## Why the module can come up in command mode
 
-The module's serial link has two modes — **pass-through** (also called throughput: bytes flow
+The module's serial link has two modes: **pass-through** (also called throughput: bytes flow
 between the inverter and the network, which is normal operation) and **command** mode (the module
 itself answers `AT+…` and does **not** poll the inverter, so the controller's Wi-Fi icon stays
 away). The controller's Wi-Fi screen enters command mode on purpose to read the module and leaves
@@ -242,19 +245,19 @@ nothing on the controller side having asked for it. Reading the reference firmwa
 mechanism:
 
 - The work mode is a **persisted setting, not re-decided at each boot.** It is a single byte in the
-  module's configuration block — set by `AT+TMODE` (`=throughput` stores 0, `=cmd` stores 1). The
+  module's configuration block, set by `AT+TMODE` (`=throughput` stores 0, `=cmd` stores 1). The
   whole config block lives in flash (in fact two copies, for safety) and is restored into RAM when
   the module starts. So the module boots into **whatever mode was last saved**; there is no
   "default to command mode on reset" anywhere in the firmware.
 - `AT+TMODE` changes the byte and the firmware saves the config immediately. `AT+ENTM` forces
-  pass-through live, regardless of the saved byte — which is exactly why the controller sends it
+  pass-through live, regardless of the saved byte, which is exactly why the controller sends it
   after every read.
 - There is a *separate* thing that also logs "go to command mode": a **SmartLink / SmartConfig**
   Wi-Fi-provisioning channel over UDP. That is a network command channel used while setting up
-  Wi-Fi, **not** the serial work-mode byte — the two should not be confused.
+  Wi-Fi, **not** the serial work-mode byte; the two should not be confused.
 
 So a module that restarts into command mode had command mode *saved* (or a provisioning/boot step
-wrote it). What this reference firmware cannot tell us is which of those applies to **our** module,
+wrote it). What this reference firmware cannot tell us is which of those applies to **the ME3000SP's** module,
 because it is a different generation. That is a one-line check on the real module: `AT+TMODE` reads
 the stored byte, and `AT+TMODE=throughput` would make pass-through stick if the saved value is the
 cause. Until then, the controller's `AT+ENTM`-after-every-poll is the correct and sufficient
@@ -262,13 +265,13 @@ workaround.
 
 ### Can the controller's Wi-Fi screen leave the module in a bad state?
 
-No — and this was checked on both sides, because it is a fair worry (the screen deliberately drops
+No, and this was checked on both sides, because it is a fair worry (the screen deliberately drops
 the module into command mode to read it).
 
 - **`AT+ENTM` only clears a RAM flag.** In the firmware it is a three-instruction stub: it writes 0
   to the live command-mode flag and returns. It does **not** write the persisted work-mode byte,
   does **not** save anything to flash, and does **not** reboot. `+++` *sets* that same RAM flag and
-  `AT+ENTM` *clears* it — the enter/leave cycle is entirely in RAM, so nothing it does survives a
+  `AT+ENTM` *clears* it: the enter/leave cycle is entirely in RAM, so nothing it does survives a
   power cycle. A module always comes back up in its *saved* mode.
 - **The controller only ever reads.** Its sender can emit just `AT+<command>\r\n` or a raw literal,
   and every literal it uses is a read-only query (`WSLK WANN WMODE WAP MID VER WAKEY WSKEY WEBU`,
@@ -281,26 +284,26 @@ the module into command mode to read it).
 
 The only residual risk is transient: if the controller lost power *between* `+++` and `AT+ENTM`,
 the module would stay in command mode (not polling) until the next time the screen reads it (which
-sends `AT+ENTM` again) or the module is power-cycled — and because the flag is in RAM and the saved
+sends `AT+ENTM` again) or the module is power-cycled, and because the flag is in RAM and the saved
 config is untouched, nothing persists. (The byte-level proof is from the reference firmware; the
-behaviour matched the real module on the inverter — the Wi-Fi icon returns and the screen shows
+behaviour matched the real module on the inverter: the Wi-Fi icon returns and the screen shows
 "command mode fixed".)
 
 ## What is still not known
 
-- The exact part number and chip of the module in our inverters. The `4.01.51` version suggests the
+- The exact part number and chip of the module in the ME3000SP. The `4.01.51` version suggests the
   older HF-LPB100 / HF-A11 line; the reference firmware is the newer RDA5981 LPBX300 family.
-- Why *our* module is sometimes found in command mode after a restart. The mechanism is understood
-  (a persisted mode byte, restored at boot — see
+- Why the ME3000SP's module is sometimes found in command mode after a restart. The mechanism is understood
+  (a persisted mode byte, restored at boot; see
   [above](#why-the-module-can-come-up-in-command-mode)); what remains is an on-device question:
-  read our module's saved byte with `AT+TMODE`, and whether Sofar's factory test writes it (the
-  boot loader v1, on the older board with our module, does not touch the serial port). The Community Edition's `AT+ENTM` after every poll is the right lever regardless.
+  read the module's saved byte with `AT+TMODE`, and whether Sofar's factory test writes it (the
+  boot loader v1, on the older board with the built-in module, does not touch the serial port). The Community Edition's `AT+ENTM` after every poll is the right lever regardless.
 - Which pins carry the serial link, and whether the controller can reset or power-cycle the module
   (no GPIO for that has been found).
 
 ## See also
 
-- [wifi-interface.md](wifi-interface.md) — the controller's side of the link, in full.
-- [rs485-modbus.md](rs485-modbus.md) — the Modbus protocol the logger uses to poll the inverter.
-- [limits.md](limits.md#mqtt-home-assistant-cloud) — the user-facing "can it do MQTT" answer.
-- [hardware.md](hardware.md) — the whole board and what is connected to what.
+- [wifi-interface.md](wifi-interface.md): the controller's side of the link, in full.
+- [rs485-modbus.md](rs485-modbus.md): the Modbus protocol the logger uses to poll the inverter.
+- [limits.md](limits.md#mqtt-home-assistant-cloud): the user-facing "can it do MQTT" answer.
+- [hardware.md](hardware.md): the whole board and what is connected to what.

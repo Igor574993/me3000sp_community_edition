@@ -19,14 +19,15 @@ Names of the values (`include/me3k_enums.h`; the whole protocol: `docs/rs485-mod
 | 4 `SOFAR_LO_BYTE_INVALID_DATA` | | 0x10 `..._BAT_CELL_PROTECT_HIGH` | Community Edition: a cell protection blocks charging |
 | | | 0x20 `..._BAT_CELL_PROTECT_LOW` | Community Edition: a cell protection blocks discharging (not in EPS operation) |
 | | | 0x40 `..._BAT_PAUSED` | Community Edition: Pause Battery Current holds both directions |
+| | | 0x80 `..._BAT_SOFT_REST` | Community Edition: Soft charge rests after a full charge (charging held) |
 
 The bits are `SOFAR_BUSY_HI_BYTE_REASON_...`. The DSPs' bits (0x01..0x08) come with every reply.
-The Community Edition's bits (0x10..0x40) come only for a hold of the direction the passive mode
+The Community Edition's bits (0x10..0x80) come only for a hold of the direction the passive mode
 asks for after the command of the request, and only in the work mode Passive: charge -> 0x10,
-0x40; discharge -> 0x20, 0x40; auto and set-points -> all; standby -> none (also the heartbeat
+0x40, 0x80; discharge -> 0x20, 0x40; auto and set-points -> all; standby -> none (also the heartbeat
 0x49, for the mode that is set). A hold of the other direction does not stop what the inverter
 is told to do. The Community Edition answers a charge command with 3 while its high-cell
-protection or the pause holds, a discharge command while its low-cell protection or the pause
+protection, the pause, the rest of Soft charge or Cell Temp protections (no reason bit) hold, a discharge command while its low-cell protection or the pause
 holds, and takes the mode over as for a full / empty battery (Sofar's firmware returned 0 in
 that case).
 

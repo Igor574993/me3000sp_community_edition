@@ -19,10 +19,10 @@ why, every bit, how it calculates its limits, its protections:
   inverter identifies itself with `0x307`**, as a Victron does. Without them, *Stack Details*
   says "No cell data". Seen on a stack of 7 modules with a US5000C as master (Main Soft
   B69.26.0.0, Soft V2.3, 2025-07-07, all DIP switches up). A single US2000B sends them anyway.
-- Since CE 1.3 the Community Edition sends `0x307` `12 34 56 78 56 49 43 00` ("VIC") once a second
+- The Community Edition sends `0x307` `12 34 56 78 56 49 43 00` ("VIC") once a second
   with battery type Pylontech (`src/app/bmscan_poll.c`, `BmsCan_Poll`).
-- Since CE 1.3 a `0x35A` never switches battery type Pylontech to General Lithium (see below).
-- From CE 1.6 `0x305` can carry the battery's voltage, current, temperature and SOC in SMA's
+- A `0x35A` never switches battery type Pylontech to General Lithium (see below).
+- `0x305` can carry the battery's voltage, current, temperature and SOC in SMA's
   Sunny Island layout (*Community Extras -> CAN 0x305 Values*, off by default; see
   [whats-new-1.6.md](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus)).
 
@@ -42,13 +42,13 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 | 35C | `C0 00` | request flags: charge and discharge enabled (bits 7, 6), force charge | yes | vendor, CE page 3 |
 | 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00`: its firmware version 2.3 | yes | vendor: type detection; CE: "Master battery" on page 3 (the version) |
 | 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | CE: Stack Details page 1 (row 7 when a module is off), [Module State](#module-state) |
-| 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Stack Details page 2, cell limits |
+| 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Stack Details page 2, cell limits, Cell Temp protections |
 | 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage (group 01, module 05) | **no** | CE: page 2, shown as "module 5" |
 | 375 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the highest cell voltage | **no** | CE: page 2 |
 | 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | CE: page 2 |
 | 377 | `30 31 30 33 00 00 00 00` | text "0103": where the highest cell temperature is | **no** | CE: page 2 |
 | 379 | `DA 01 00 00` (4 bytes) | installed capacity 474 Ah (US2000B alone: `32 00` = 50 Ah) | **no** | CE: page 1 |
-| 37A, 37C, 37E | `AA AA AA 02 00 00 00 00` | up to three modules with an alarm or a protection: the state of each, as 0x35A | **no** | module number in the battery messages (from CE 4.0) |
+| 37A, 37C, 37E | `AA AA AA 02 00 00 00 00` | up to three modules with an alarm or a protection: the state of each, as 0x35A | **no** | module number in the battery messages |
 | 37B, 37D, 37F | 8 zero bytes | where that module is, text as 0x374; zeros = none (US5000 only) | **no** | the same |
 
 The meaning of 0x372 and 0x374..0x379 follows the Victron CAN-bus BMS protocol as described in
@@ -84,8 +84,8 @@ Lithium**; Task09 then writes the new type to the EEPROM (0x31 / 0x4031) and to 
 next 0x359 switches it back. The comment in the vendor source said "not sent by Pylontech"; it is:
 the US2000B always, newer ones after 0x307. A battery sends its whole burst within a few
 milliseconds, so this needs the inverter to start listening between 0x359 and 0x35A of one
-burst - rare, but shown in the emulator: type 4 for 1-2 s, four EEPROM writes. Since CE 1.3
-the case returns early when the type is Pylontech. Consequence: an inverter set to Pylontech no
+burst - rare, but shown in the emulator: type 4 for 1-2 s, four EEPROM writes. The Community
+Edition returns early when the type is Pylontech. Consequence: an inverter set to Pylontech no
 longer switches itself to General Lithium when such a battery is connected; that is chosen in
 the menu. The release tests check it (`releasetest.py battery`).
 
@@ -107,7 +107,7 @@ build again without `--define` afterwards. `prepare_release` never uses the opti
 says **DBG** between the date and the time on the home screen. It adds about
 1.6 KB of code and 500 bytes of RAM (24 IDs of 20 bytes, one entry per ID).
 
-Use: Community Extras -> CAN Monitor (after SD Card Event Log).
+Use: Community Extras -> CAN Monitor (after CAN 0x305 Values).
 
 ```
 20 IDs 12s err 0        2 of 3      IDs seen, seconds since opened, controller resets, page
@@ -206,4 +206,4 @@ and so do the Modbus registers 0x1300.. for a client on RS485
   requests or not), and the replies come from the rows; the RS485 client tab reads the modules
   over Modbus (*Read modules*).
 
-Source: `gcc/port/ce_menu.c`, section "Pylontech Module Details".
+Source: `gcc/port/ce_menu.c`, section "Per-Module Details".

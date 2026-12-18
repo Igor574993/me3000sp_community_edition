@@ -89,7 +89,7 @@ Two kinds of ME3000SP are known, and their boot loaders behave very differently.
 
 **You do not need to know which one you have.** A card with **both files**, of the **same version**, works
 on every ME3000SP we know. The outside is only a rough guide: at least one inverter with built-in Wi-Fi behaves like
-the newer ones. If the inverter runs CE 4.0, *Community Extras → System Information*, page 2, says it for certain:
+the newer ones. If the inverter runs CE 4.0 or later, *Community Extras → System Information*, page 2, says it for certain:
 boot loader 1.0 installs only `ARM.hex`, 2.0 `ARM.bin` first.
 
 ## Why Sofar's own download can do this

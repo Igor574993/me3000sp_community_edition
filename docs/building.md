@@ -59,14 +59,16 @@ Run tools from `firmware/` as `.\t <tool> args` (Windows) or `./tb <tool> args`.
 A build with one of these options shows `DBG` between the date and the time on the home screen
 (`CE_DEBUG_BUILD` in `include/me3k/ce.h`; a new option is added to its list there).
 
-CMake builds the same sources (the image differs in link order, so it is not byte-identical to
-the one above; releases are made with `gccbuild`):
+CMake builds the same image, byte for byte (releases are made with `gccbuild`; the toolchain file
+needs a full path; options: `-DME3K_DEFINES="CE_SOFT_LOG;CE_CAN_MONITOR"`):
 
 ```
 cd firmware
-cmake -S gcc -B gcc/build/cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=gcc/arm-none-eabi.cmake
-cmake --build gcc/build/cmake
+cmake -S gcc -B gcc\build\cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD\gcc\arm-none-eabi.cmake"
+cmake --build gcc\build\cmake
 ```
+
+On Linux: `-DCMAKE_TOOLCHAIN_FILE="$(pwd)/gcc/arm-none-eabi.cmake"` and forward slashes.
 
 Every link writes the image twice: `ARM.bin` and `ARM.hex` (the same bytes as Intel hex, made
 by `tools/bin2hex.py`). The release packages contain both, because the older
@@ -88,7 +90,7 @@ and places its shortcuts by function name.
 `firmware/gcc/version.h`:
 
 ```c
-#define ME3K_CE_VERSION "4.0"
+#define ME3K_CE_VERSION "4.1"
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 ```
 
@@ -104,6 +106,13 @@ can be offered as optional (see [flashing-details.md](flashing-details.md)). To 
 ```
 python -c "print(open('ARM.bin','rb').read()[-32:])"
 ```
+
+## Line endings
+
+CRLF in every text file, except shell scripts (LF, or the shell fails), git's own files, `.svg`,
+Intel HEX and Sofar's original files (the full list is in `firmware/tools/eol.py`). An editor or a
+tool that writes LF breaks it: after an edit run `.\t eol` (changed files against HEAD), `--fix`
+to put them back, `--check` for the whole repository; a new file: `.\t eol --new crlf FILE`.
 
 ## Rules for source changes
 
@@ -123,8 +132,12 @@ practice:
 - **Pins are set and cleared with a plain store** (`LPC_GPIO2->FIOSET = 1 << 10;`), never with
   `|=`: that reads the output state of the whole port and writes it back, and a pin an interrupt
   has cleared in between is set again. This is how Sofar's firmware lost its RS485 port
-  (`Uart3_Send`, `src/app/uart_ring.c`; [in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)). Port 2 is done; the `|=` on the other ports are left as
-  they were, because no interrupt writes those ports.
+  (`Uart3_Send`, `src/app/uart_ring.c`; [in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)). Port 2 is done. On
+  the other ports a task that is interrupted by another one between the read and the write can still set a
+  pin again (`FIOCLR` reads as 0, so only `FIOSET |=` does this). They are left as they were: the most
+  frequent writers (`LCD_WriteCmd` / `LCD_WriteData`, the EEPROM page write) ship as Sofar's original code
+  (islands, `gcc/gen/islands.S`), and the pins such a write can hit are the EEPROM write protection (the
+  write is then verified and retried, `Eeprom_Write`), the backlight and the LEDs.
 - Places where only the wording was changed for GCC and the behaviour is Sofar's (a value the
   old compiler happened to leave in a register is now written out, for example) carry a plain
   comment, no marker.
@@ -207,4 +220,4 @@ object is a block of fields.
   source change run the checks in [verification.md](verification.md).
 - The code must fit the code regions (below the constants, the holes in them, the end behind
   them): the link fails otherwise. The image is always 383,224 bytes, the length of Sofar's longest
-  image (V3.00; 355,112 bytes, as V3.64, up to CE 1.6); it must not be larger: `flashcheck` and the release script report that.
+  image (V3.00); it must not be larger: `flashcheck` and the release script report that.

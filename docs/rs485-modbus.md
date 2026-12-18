@@ -164,8 +164,8 @@ registers big-endian. The usual way is one request for the whole block 0x200..0x
 (CNT = 0x56).
 
 Below 0x1000: the range must lie within 0x200..0x255, otherwise no reply. Above 0x1000: the
-settings registers listed under [function 0x10](#writing-settings-function-0x10), up to 149 at a
-time; an unknown register gives exception `0x83` with code 2. No reply for addresses 0 and 0x88.
+settings registers listed under [function 0x10](#writing-settings-function-0x10), up to 97 at a
+time (98..149: exception 3; 150 and more: exception code 0, as in Sofar's firmware); an unknown register gives exception `0x83` with code 2. No reply for addresses 0 and 0x88.
 
 ### Live data 0x200..0x255
 
@@ -183,7 +183,7 @@ complement). 32-bit values: high word in the lower register.
 | 0x208..0x20B | grid B / C voltage and current | | three-phase models; DSP |
 | 0x20C | grid frequency | uint, 0.01 Hz | DSP |
 | 0x20D | battery charge / discharge power, + = charge | int, 0.01 kW | DSP |
-| 0x20E | battery voltage | uint, **0.01 V** | DSP. With a BMS battery (Pylontech and others) this is **the battery's own value** (CAN 0x356) while the battery talks: the controller sends it to the DSPs, cut to 0.1 V, and they give it back. Not a measurement of the inverter. Sofar's document says 0.1 V, but V3.60 multiplies the DSPs' 0.1 V value by 10 |
+| 0x20E | battery voltage | uint, **0.01 V** | DSP. With a BMS battery (Pylontech and others) this is **the battery's own value** (CAN 0x356) while the battery talks: the controller sends it to the DSPs, cut to 0.1 V, and they give it back. Not a measurement of the inverter. Sofar's document says 0.1 V, but the firmware multiplies the DSPs' 0.1 V value by 10 |
 | 0x20F | battery charge / discharge current, + = charge | int, 0.01 A | DSP |
 | 0x210 | battery SOC | uint, 1 % | DSP |
 | 0x211 | battery temperature | int, 1 °C | BMS battery types: the BMS value; other types: the DSPs' |
@@ -201,7 +201,7 @@ complement). 32-bit values: high word in the lower register.
 | 0x21E/0x21F | total sold to the grid | 32 bit, 1 kWh | ARM |
 | 0x220/0x221 | total bought from the grid | 32 bit, 1 kWh | ARM |
 | 0x222/0x223 | total load consumption | 32 bit, 1 kWh | ARM |
-| 0x224..0x229 | reserved | | **[not in Sofar's documents]** V3.60 fills them: two more "today" counters (0.01 kWh) and their 32-bit totals (kWh); the battery energies, not confirmed |
+| 0x224..0x229 | reserved | | **[not in Sofar's documents]** the firmware fills them: two more "today" counters (0.01 kWh) and their 32-bit totals (kWh); the battery energies, not confirmed |
 | 0x22A | countdown time | uint | DSP (reconnect wait) |
 | 0x22B | inverter alert message | bits | DSP; [alert bits](#fault-and-alert-bits) |
 | 0x22C | battery cycle times | uint | DSP (Amass battery: from the BMS) |
@@ -236,11 +236,11 @@ listed; the others are reserved.
 | Registers | IDs | Named bits (Sofar's names) |
 |---|---|---|
 | 0x201..0x205 faults | 1..80 | 1 GridOVP, 2 GridUVP, 3 GridOFP, 4 GridUFP, 5 BatOVP, 9 HW_LLCBus_OVP, 10 HW_Boost_OVP, 11 HwBuckBoostOCP, 12 HwBatOCP, 15 HwAcOCP, 17 HwADFaultIGrid, 18 HwADFaultDCI, 19 HwADFaultVGrid, 21 MChip_Fault, 22 HwAuxPowerFault, 25 LLCBusOVP, 26 SwBusOVP, 27 BatOCP, 28 DciOCP, 29 SwOCPInstant, 30 BuckOCP, 31 AcRmsOCP, 49 ConsistentFault_VGrid, 50 ConsistentFault_FGrid, 51 ConsistentFault_DCI, 52 BatCommunicationFlag, 53 SpiCommLose, 54 SciCommLose, 55 RecoverRelayFail, 57 OverTempFault_BAT (inverter), 58 OverTempFault_HeatSink, 59 OverTempFault_Env, 65 unrecoverHwAcOCP, 66 unrecoverBusOVP, 67 EPS unrecoverBatOCP, 70 unrecoverOCPInstant, 75 unrecoverEEPROM_W, 76 unrecoverEEPROM_R, 77 unrecoverRelayFail |
-| 0x22B alerts (low byte) | bits | bit 0 ID81 OverTempAlarmLoadShedding, bit 1 ID82 OverFreqAlarmLoadShedding, bit 2 ID83 derated by remote control, bit 3 ID84 shut down by remote control, bit 7 ID85 batLowVoltageAlarm. Not in Sofar's list, read from the DSP firmware V3.60 ([firmware/docs/dsp.md](../firmware/docs/dsp.md)): bit 4 charging asked and allowed, bit 5 discharging asked and allowed, bit 6 **charging refused** (SOC 100, battery voltage at the over-voltage protection, or a charge limit of 0 A; cleared below SOC 96), bit 7 is **discharging refused** in general (min discharge voltage, off-grid discharge depth, or a discharge limit of 0 A). Bit 2 is never set by V3.60; bit 3 is set when the remote switch (register 0x1042) is 0x66 and enabled |
+| 0x22B alerts (low byte) | bits | bit 0 ID81 OverTempAlarmLoadShedding, bit 1 ID82 OverFreqAlarmLoadShedding, bit 2 ID83 derated by remote control, bit 3 ID84 shut down by remote control, bit 7 ID85 batLowVoltageAlarm. Not in Sofar's list, read from the DSP firmware V3.60 ([firmware/docs/dsp.md](../firmware/docs/dsp.md)): bit 4 charging asked and allowed, bit 5 discharging asked and allowed, bit 6 **charging refused** (SOC 100, battery voltage at the over-voltage protection, or a charge limit of 0 A; cleared below SOC 96), bit 7 is **discharging refused** in general (min discharge voltage, off-grid discharge depth, or a discharge limit of 0 A). Bit 2 is never set by the firmware; bit 3 is set when the remote switch (register 0x1042) is 0x66 and enabled |
 | 0x242 communication board | 91..106 | 94 software versions not consistent, 95 CommEEPROMFault, 96 RTCFault, 97 InValidCountry, 98 SDfault |
 | 0x23D..0x241 battery | 100..179 | 100 BatOCD (discharge over-current), 101 BatSCD (short circuit), 102 BatOV, 103 BatUV, 104 BatOTD, 105 BatOTC, 106 BatUTD, 107 BatUTC (discharge / charge over / under temperature) |
 
-Register 0x242: V3.60 clears RTCFault and SDfault (bits 5 and 7) unless DSP parameter 0x39
+Register 0x242: the firmware clears RTCFault and SDfault (bits 5 and 7) unless DSP parameter 0x39
 bit 7 is set.
 
 ### Device info: function 0x04, registers 0x2000..0x200F
@@ -265,7 +265,7 @@ exception `addr 90 code CRC`:
 | 2 | unknown register; also the low half of a 32-bit value without its high half in the same request just before; or the frame is too long |
 | 3 | bad value (or bad CRC of the request) |
 | 4 | the DSPs refused the setting |
-| 7 | locked (0x1200..0x1210 while the Work Mode menu is open on the display), or a remote-control command is held **[CE]**, or the firmware update registers 0x0438 / 0x0439 while *Updates by Wi-Fi* is off **[CE]** |
+| 7 | locked (0x1200..0x1210 while the Work Mode menu is open on the display), or a remote-control command is held **[CE]**, or the firmware update registers 0x0438 / 0x0439 while *Updates by Wi-Fi* is off **[CE]** (Sofar's firmware gives 7 for a bad 0x0438 value too: the code alone does not tell the two apart) |
 | 8 | bad value (firmware update request) |
 
 Not answered for addresses 0 and 0x88 (but carried out).
@@ -308,21 +308,21 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 **[CE]** Read with function 0x03 from the own address. Sofar's firmware answers them with
 exception `0x83`, code 2, so a client can tell whether the inverter runs the Community Edition.
 
-From CE 1.5 they are one block of 32 registers, 0x1270..0x128F, that a client reads
+They are one block of 32 registers, 0x1270..0x128F, that a client reads
 with a single request: `01 03 12 70 00 20 CRC`. A register of the block that has no meaning yet
-reads 0, so the block can grow without the request changing. Release CE 1.4 has only the first
-three and answers a longer read with exception 2.
+reads 0, so the block can grow without the request changing. (Release CE 1.4 has only the first
+three and answers a longer read with exception 2.)
 
 | Reg | Content | Name in the source |
 |---|---|---|
 | 0x1270 | uptime, high word | `CE_REG_UPTIME_HI` |
 | 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
 | 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
-| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400) | `CE_REG_VERSION` |
+| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400, CE 4.1 = 0x0401) | `CE_REG_VERSION` |
 | 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of System Information) | `CE_REG_FREE_HEAP` |
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |
-| 0x1277 | seconds since the cell voltages last arrived; 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
+| 0x1277 | seconds since the last plausible cell voltages arrived (a frame of zeros does not count); 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
 | 0x1278 | state bits: 1 Cell Volt protections are on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on, 0x10 Soft charge is on, 0x20 Soft charge: the battery rests (charging held at 0 A), 0x40 Cell Temp protections are on, 0x80 charging held by a cold cell, 0x100 charging held by a hot cell. More bits may be added: test single bits | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
 | 0x1279 | Max cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MAX_MV` |
 | 0x127A | Min cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MIN_MV` |
@@ -333,7 +333,7 @@ three and answers a longer read with exception 2.
 | 0x127F | Soft charge, minutes since the smallest level was first reached in this charge; 0 = not yet | `CE_REG_SOFT_TOP_MIN` |
 | 0x1280 | Soft charge, why the battery rests: 0 it does not, 1 balanced, 2 two hours at the top, 3 a cell is full, 4 the battery set 0 A, 5 Max cell voltage tripped, 6 the DSPs refused to charge | `CE_REG_SOFT_REST_REASON`, `CE_SOFTREST_*` |
 | 0x1281 | Soft charge, during a rest: the SOC (%) at which charging is allowed again; else 0 | `CE_REG_SOFT_RESUME_SOC` |
-| 0x1282 | Timing Mode: windows ON, bit 0 window 1, bit 1 window 2, bit 2 window 3. **Writable** | `CE_REG_TM_ON` |
+| 0x1282 | (from CE 1.6) Timing Mode: windows ON, bit 0 window 1, bit 1 window 2, bit 2 window 3. **Writable** | `CE_REG_TM_ON` |
 | 0x1283 | Timing Mode: window types, bit set = the window discharges, clear = it charges; bit 0 window 1, bit 1 window 2, bit 2 window 3. Until changed 6 (Charge, Discharge, Discharge). Bits 4..6: the window is **Auto** (bit 4 window 1 .. bit 6 window 3), only on a window that is ON; mask with 7 for the types. A write of 0..7 clears Auto. **Writable** | `CE_REG_TM_TYPE` |
 | 0x1284, 0x1285 | Timing Mode: window 3 start and end, `hh << 8 \| mm` (as 0x1201). **Writable** | `CE_REG_TM3_START`, `CE_REG_TM3_END` |
 | 0x1286 | Timing Mode: window 3 power, W, 0..3000. **Writable** | `CE_REG_TM3_POWER` |
@@ -345,8 +345,8 @@ three and answers a longer read with exception 2.
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
 read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
-the rule of the protection itself: it is not set while EPS runs (up to CE 1.4 a low cell does not stop
-EPS; from CE 1.5 it does, about 50 seconds later, and the bit is set once the inverter is in Standby). A block holds at least 30 minutes after the last reading at the limit and until the
+the rule of the protection itself: it is not set while EPS runs (a low cell stops EPS about 50 seconds later, and the bit is set
+once the inverter is in Standby). A block holds at least 30 minutes after the last reading at the limit and until the
 cell is 0.100 V back inside it; the two time registers give what is left of the 30 minutes, so 0
 with the bit still set means that only the voltage is waited for. The limits are reported also
 while the protection is switched off.
@@ -354,14 +354,19 @@ while the protection is switched off.
 **Timing Mode registers (0x1282..0x1287).** The only writable ones of the block, with function
 0x10. Windows 1 and 2 themselves are Sofar's registers 0x1201..0x1206, taken over with
 0x1200 = 2 as always; 0x1282..0x1286 take a type for each window, ON/OFF and window 3. A write
-there is only kept until 1 is written to 0x1287, which checks and saves all of it at once, so
+there is only kept until 1 is written to 0x1287, which checks and saves all of it at once, and for
+at most 60 s after the last of those writes (then dropped, and 0x1287 answers exception 3), so
 write them in one request, for example window 3 on 18:00 - 20:00 discharging 900 W with windows
 1 and 3 ON: `01 10 12 82 00 06 0C 00 05 00 06 12 00 14 00 03 84 00 01 CRC`. 0x1287 is refused with
 exception 3 when two windows that are ON would overlap (the end minute belongs to a window, as in
-Sofar's check); nothing is then changed, and the written values are dropped. Out of range values
-(a type with bit 3 or 7 set, an ON value above 7, 24:00, more than 3000 W) are refused at once with exception 3, and all of them
-with exception 7 while the Work Mode menu is open on the display. Reading gives the saved values. A
-window that is OFF keeps its type bit; it has no effect until the window is ON again.
+Sofar's check) or one that is ON has the same start and end (also refused for windows 1 and 2 by
+0x1200 = 2, as Sofar did); nothing is then changed, and the written values are dropped. Out of range values
+(a type with a bit set outside 0..2 and 4..6, an ON value above 7, 24:00, more than 3000 W) are refused at once with exception 3,
+which drops everything written before it too, and all of them
+with exception 7 while the Work Mode menu is open on the display. Two clients that write these
+registers at the same time (RS485 and the Wi-Fi module) share what is written: one at a time. Reading gives the saved values. A
+window that is OFF keeps its type bit; it has no effect until the window is ON again. Its Auto bit is
+dropped: to switch an Auto window back ON, write 0x1283 with its Auto bit together with 0x1282.
 The energy manager takes the new windows at its next run, within a minute.
 
 #### Why it restarted (0x1288, 0x1289)
@@ -381,8 +386,8 @@ firmware; the uptime before is then not known.
 The Soft charge registers are described with the function in
 [pylontech-charging.md](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell).
 
-A request for more than 97 registers above 0x1000 gets exception `0x83`, code 3: the reply would
-not fit the buffer.
+A request for 98..149 registers above 0x1000 gets exception `0x83`, code 3 (150 and more: code 0,
+as in Sofar's firmware): the reply would not fit the buffer.
 
 The uptime is the number of seconds since the ARM started (`OSTime / OS_TICKS_PER_SEC`); it wraps
 after 497 days. Read both registers in one request (`01 03 12 70 00 02 CRC`): reading 0x1270 latches
@@ -531,7 +536,7 @@ When does a charge / discharge command get BUSY:
 
 | Command | Sofar's firmware | Community Edition |
 |---|---|---|
-| charge | battery full (status bit 6) | also: high-cell protection, Pause Battery Current, the rest of Soft charge **[CE]** |
+| charge | battery full (status bit 6) | also: high-cell protection, Pause Battery Current, the rest of Soft charge, Cell Temp protections **[CE]** (no reason bit for the last: register 0x1278 bits 0x80 / 0x100) |
 | discharge | battery empty (status bit 7), or discharging blocked | also: low-cell protection, Pause Battery Current **[CE]** |
 
 ### Reasons (high byte)
@@ -553,7 +558,7 @@ result.
 Bits 0x01..0x08 are the status byte of the DSPs shifted right by 4 (`g_invStatus[0x42] >> 4`).
 They come in every reply, in every work mode, for both directions.
 
-The Community Edition's bits 0x10..0x40 **[CE]** follow a stricter rule
+The Community Edition's bits 0x10..0x80 **[CE]** follow a stricter rule
 (`CE_PassiveReasonBits`, `firmware/src/app/passive_ctrl.c`):
 
 - only in the work mode Passive (otherwise 0);
@@ -565,8 +570,8 @@ The Community Edition's bits 0x10..0x40 **[CE]** follow a stricter rule
 |---|---|
 | standby (0) | none |
 | discharge (1), band discharge (6) | 0x20 low cell, 0x40 paused |
-| charge (2), band charge (5) | 0x10 high cell, 0x40 paused |
-| auto (3), band (4), band auto (7) | 0x10, 0x20, 0x40 |
+| charge (2), band charge (5) | 0x10 high cell, 0x40 paused, 0x80 Soft charge rest |
+| auto (3), band (4), band auto (7) | 0x10, 0x20, 0x40, 0x80 |
 
 Examples: high-cell protection active, a discharge command → result 0, no 0x10. The same with
 a charge command → result 3, reasons 0x10. A heartbeat (0x49) reports the bits for the mode that
@@ -658,24 +663,26 @@ Everything else on this port behaves as in Sofar's V3.64.
 
 | | Sofar V3.64 | Community Edition |
 |---|---|---|
-| Reason bits 0x10 / 0x20 / 0x40 in the replies of 0x42 / 0x49 (bits 4..6; Sofar's document defines only bits 0..3) | never set | set for the Community Edition's cell protections and the pause, by the direction rule above |
-| Charge command (0x42, CMD 0x102) while the high-cell protection or the pause holds charging | no such holds | result 3 (BUSY), mode still taken over |
+| Reason bits 0x10..0x80 in the replies of 0x42 / 0x49 (bits 4..7; Sofar's document defines only bits 0..3) | never set | set for the Community Edition's cell protections, the pause and the rest of Soft charge, by the direction rule above |
+| Charge command (0x42, CMD 0x102) while the high-cell protection, the pause, the rest of Soft charge or Cell Temp protections hold charging | no such holds | result 3 (BUSY), mode still taken over (Cell Temp has no reason bit) |
 | Discharge command (0x42, CMD 0x101) while the low-cell protection or the pause holds discharging | no such holds | result 3 (BUSY), mode still taken over |
 | The same via registers 0x1213 / 0x1214 | no such holds | exception 7, mode still taken over |
 | Function 0x38 with more than 100 bytes | stored past the end of the block | refused, no reply |
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
-| Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly (since CE 1.2) |
-| Register 0x1264 | the panel type | the same value; shown on the *System Information* screen as *Screen setup* v1 / v2 (up to CE 1.6 "HW sub-revision v1 (old) / v2 (new)") |
+| Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly |
+| Register 0x1264 | the panel type | the same value; shown on the *System Information* screen as *Screen setup* v1 / v2 |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
-| Registers 0x1273..0x128F | exception 0x83 / 2 | from CE 1.5: version, free heap, cell voltages, protection state; from CE 1.6 Timing Mode (0x1282..0x1287, writable); from CE 4.0 why it restarted (0x1288, 0x1289); unused ones 0 |
-| Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | from CE 1.7: per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
+| Registers 0x1273..0x128F | exception 0x83 / 2 | version, free heap, cell voltages, protection state (0x1278, bits up to 0x100), Soft charge, Timing Mode (0x1282..0x1287, writable), why it restarted (0x1288, 0x1289), Cell Temp limits (0x128A); unused ones 0 |
+| Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one of them is switched OFF; window 3 counts too; a window that is OFF is standby in its time |
+| Sofar's serial update, 0x0438 / 0x0439 | accepted | refused with exception 7 unless *Updates by Wi-Fi* is on; with the Wi-Fi Link cut an update started this way is dropped ([details](wifi-interface.md#community-extras--wi-fi-module--updates-by-wi-fi)) |
 | Timing windows 1 and 2 (0x1201..0x1206) | always a charge and a discharge window | Charge, Discharge or Auto each (0x1283); a third window (0x1284..0x1286) |
 
-The cell protections and the pause hold the battery current at 0 A through the battery limits;
+The cell protections, the pause, the rest of Soft charge and Cell Temp protections (charging
+only) hold the battery current at 0 A through the battery limits;
 they are not a work mode and do not change the work mode register 0x1200. While the Community
 Edition holds discharging at 0 A (pause, low cell, and 15 s after), it tells the DSPs
 that EPS is off, and the pause cannot be switched on during EPS operation: the two exclude each

@@ -4,11 +4,13 @@ How the ME3000SP decides when to stop charging and discharging a Pylontech batte
 version for users, with screenshots: [pylontech-battery-protections.md](pylontech-battery-protections.md).
 
 Most of this page describes **Sofar's behaviour (V3.64)**, which the Community Edition shares. The Community
-Edition differs in three things, each marked "Community Edition" where it applies:
+Edition differs in these things, each marked "Community Edition" where it applies:
 
 - it shows what the battery sends, including the cell voltages (*Stack Details*),
 - [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt protections*, on by default):
   charging and discharging stop by the highest and the lowest cell,
+- cell temperature protections (*Cell Temp protections*, off by default): charging stops while a cell
+  is too cold or too hot ([pylontech-battery-protections.md](pylontech-battery-protections.md#cell-temperatures)),
 - a battery that stops answering is given 0 A where Sofar's firmware gives it the full
   configured current ([When the battery stops talking](#when-the-battery-stops-talking)).
 
@@ -497,7 +499,7 @@ Any such change will be optional at first and documented here, with what was tes
 | Communication supervision | `task09.c` (`Task09_PeriodicJobs`) |
 | Data to the DSPs | `ilink_exchange.c` |
 | Battery events | `event_scan.c` |
-| Community Edition: Cell Volt protections, 0 A for a silent battery, the EPS rule | `firmware/gcc/port/ce_menu.c` (`CE_Prot_OnCells`, `CE_Prot_Clamp`, `CE_EpsModeForDsp`), called from `bmscan.c` and `ilink_exchange.c` |
+| Community Edition: Cell Volt and Cell Temp protections, 0 A for a silent battery, the EPS rule | `firmware/gcc/port/ce_menu.c` (`CE_Prot_OnCells`, `CE_Temp_OnCells`, `CE_Prot_Clamp`, `CE_EpsModeForDsp`), called from `bmscan.c` and `ilink_exchange.c` |
 
 More detail on the protocol itself: [`firmware/docs/pylontech.md`](../firmware/docs/pylontech.md)
 and [`firmware/docs/battery_types.md`](../firmware/docs/battery_types.md).

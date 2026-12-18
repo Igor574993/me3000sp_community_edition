@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## CE 4.1 (2026-12-18)
+
+Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new-4.1.md](docs/whats-new-4.1.md).
 
 ### Added
 - **Update: "Keep SD card in: N s"** on row 1 of the home screen while an update from the card is still open
@@ -30,6 +32,76 @@
   Modbus 0x1283 bits 4..6; a write of 0..7 clears Auto; Auto on a window that is OFF is dropped. Docs:
   work-modes.md (Auto windows, an example, setting Timing up again after going back), flashing.md, rs485-modbus.md.
   Release test group `timing`.
+
+### Fixed
+- **Daily restart during the 0 A wait before an update / Reboot Device:** `CE_BatteryIdleBeforeReset` takes the
+  update flag (serviceHold) away for 20 s and more with the inverter in Standby, Sofar's daily-restart
+  condition; a daily restart there skipped the update. `CE_RestartHeld` now also holds it while
+  `s_idleForReset` is set (set before the flag is cleared). Release test group `restart` (decision and 40 s
+  time-out).
+- **Cell Volt protections:** `CE_Prot_Clamp` reads the 0x373 tick before `OSTime` (a frame in between could make
+  the age wrap and end a block for a moment); the confirmation counts are cleared with the blocks (no cell
+  data, switched off, not PYLON), so a new block needs its own readings.
+- **malloc / free locked** (`__malloc_lock` / `__malloc_unlock` in gcc/port/syscalls.c, a critical section):
+  every EEPROM write allocates its compare buffer, from several tasks and, in Sofar's daily-restart time-out,
+  the TIMER3 interrupt; neither Sofar's MicroLib nor newlib's default had a lock.
+- **SD card during an update:** the update path (`CE_Update_Start`, `CE_Update_Go`, `CE_Update_Run` before
+  `ArmUpdate_Start`) waits until the lower tasks are off the card (`CE_Card_WaitFree`, at most 2 s), and while an
+  update has it (`CE_Card_Taken`: serviceHold, or the 0 A wait) Task09 neither runs its 10 s card check nor writes
+  event lines: the menu task could interrupt it in the middle of a card access (FatFs has no locking).
+- **Event log only from the supervisor and calendar tasks** (`CE_EventLog_Enter`): the Wi-Fi task (1 KB stack)
+  no longer reaches FatFs for Sofar's "clock set" line (Modbus function 2), which RS485 and the menu never wrote
+  either. Release test group `celog`. docs/building.md: why the `|=` pin writes outside port 2 are left.
+- **Timing registers 0x1282..0x1287:** a window that is ON with start = end is refused by 0x1287 and, for
+  windows 1 and 2, by Sofar's 0x1200 = 2 (`CE_TM_EMPTY`; Sofar refused it, both windows always ON; it was a
+  one-minute window); written values expire 60 s after the last write (a later 0x1287 gets exception 3) and
+  are dropped by any exception, so a client that stopped half-way leaves nothing for another one. An inverter
+  that already has such a window (only possible through that hole) gets 0x1200 = 2 refused until window 3 is set
+  again (menu or 0x1282..0x1287). Release test group `timing`.
+- **Update mark:** "Start Update" during `CE_UpdMark_Step` (Task09 ending the 45 s of an earlier update) could
+  leave 0x55 in RAM, or, before the reset, in the EEPROM: `CE_UpdMark_New` waits (at most 1 s) while Step is at
+  work (`s_updBusy`), and Step decides in a critical section. Release test group `restart` (Start Update at
+  every instruction of Step).
+- **Reboot Device with the EEPROM bus held:** it waited for the bus for ever (energy save, update mark, the final
+  lock), at 0 A; now it waits at most 2 s, then restarts without saving. Release test group `restart`.
+- **Cell data only from plausible readings** (`CE_Prot_OnCells`): a 0x373 outside 2.000..4.500 V (or min > max)
+  no longer refreshes `s_protCellTick` / Seen / Seq, so a battery sending only such frames lets the age grow
+  (0x1277) and a block ends after 10 s, as with no frame. `CE_Prot_Clamp` stands aside (blocks and counts
+  cleared) also while paused or in the 0 A wait. The Cell Volt page shows "Ignored bad readings" (counted while the
+  protections are on, up to 9999) with "No cell data" too. The "allowed again" log line takes "no cell data" when the reading it would show is not
+  plausible (a bad frame right behind the one that ended the block logged "0.000V"). Release test groups
+  `cells`, `celog`.
+- **Cell values on the screens:** the home screen's cell, Battery Info page 3 and the Soft Charge page use the
+  age of 0x373 itself (`s_pyl373Tick`), not of any Pylontech frame. Ticks read before `OSTime` also in
+  `CE_Can305_Fill` and `CE_Soft_Run`. Release test group `cells`.
+- **Daily restart during a Module Details read** (`CE_Wifi_ReadBusy` in `CE_RestartHeld`): the module was left in
+  its AT command mode. Held while a read runs or is asked for and has made progress in the last 10 s (a
+  Task10 that never takes the request cannot hold it for good); `CE_BatteryIdleBeforeReset` also waits for it
+  (within its 20 s) where that wait runs (not in EPS, not for an update with DSP files, not for the serial update). Release test group `restart`.
+- **Daily restart right after "Start Update":** `DailyRestart_SaveFlags` (Sofar's 0x55 back into the update mark)
+  goes through `CE_UpdMark_Daily`: `s_updBusy`, the read into a local, no write once an update has written
+  its mark, the mark written again if it came during the writes. Release test group `restart`.
+- **Small display fixes:** the Module Details footer offers "Down: passwords" only after a good read, and no
+  "OK: read" in the factory test mode; Run once shows "Stopping..." after OK until Task09 has ended the run; the
+  module list returns when the modules were cleared while it was drawn; "No answer from the battery" without
+  the full stop that did not fit (26 columns).
+- **Larger stacks for Task07 (RS485), Task10 (Wi-Fi) and Task11 (LEDs):** with a chain of nested interrupts
+  (Sofar's daily-restart time-out writing the EEPROM in TIMER3, TIMER0 above, CAN below) on top of their deepest
+  path (Modbus function 0x60 into FatFs) they would overflow by up to 180 bytes (`stackcheck.py`). Task07 grows to
+  1536 bytes and Task10 to 2048 in place, into the slots of Task11 and Task12, which move to RAM2F (`.stacks` in
+  `gcc/me3k.ld`; Task11 1024 bytes); linker checks for the neighbours and at least 4 KB of heap. The free heap
+  (Build Information, register 0x1274) is now out of 5984 bytes, not 8032.
+- **Sofar's `__nop()` fillers left out** (14, only there to match the original image; the delay loop's stays).
+- **Tools:** `testrelease.py build` removes the release-named packages it wrote and rebuilds `gcc/build/Og` and `O0`
+  without the test options, also after a failed build; `uninitcheck.py`, `protomismatch.py` and `gccloops.py`
+  take `--define`, and `mkrelease.py` phase 3 runs them with the developer options (`CE_SOFT_LOG`, `CE_CAN_MONITOR`) too; `releasetest.py` kills
+  a group that runs past its time and lists every group in its help. New tests: Cell Temp protections (menu,
+  editor, home screen, log lines, Time-of-use, Soft charge, EPS) and Timing Auto windows set with the keys.
+  `stackcheck.py` resolves function pointers from the source, reads the island functions from ARM.bin and adds
+  the interrupts; `releasetest.py` measures the task stacks of the machines with the image's own stack layout
+  (not Sofar's V3.60 or older images) and checks them against the deepest interrupt. `flashcheck.py` step 4
+  covers the -Os Community Edition files. The CMake build gives the same ARM.bin as `gccbuild.py`. The emulator
+  stops with a fault when code runs outside flash and RAM (it walked unmapped memory, gigabytes in a minute).
 
 ## CE 4.0 (2026-12-14)
 

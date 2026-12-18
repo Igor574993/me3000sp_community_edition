@@ -18,8 +18,8 @@ cd firmware
 .\t gccbuild --opt Og --link                 # quick driver: gcc\build\Og\islands\ARM.bin (+ ARM.sym, me3k.elf, me3k.map)
 .\t gccbuild --opt Og --link --layout plain  # GCC code only (no emulator islands)
 
-cmake -S gcc -B gcc\build\cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=%CD%\gcc\arm-none-eabi.cmake
-cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYOUT=plain|islands)
+cmake -S gcc -B gcc\build\cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD\gcc\arm-none-eabi.cmake"
+cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3K_LAYOUT=plain|islands, -DME3K_DEFINES=...)
 ```
 `tools\gcc_gen.py` (run by both after `config\symbols.txt` changes) writes `gcc\gen\`.
 
@@ -46,21 +46,22 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
   348,728 at CE 1.0, which has no marker).
 - **RAM**: every data symbol of `symbols.txt` keeps its original address (`gen\symbols.ld`), and
   the startup code recreates the original initial RAM contents (decompressed scatter-load data
-  of ARM.bin) and zero regions exactly. The runtime's own variables (newlib, FatFs statics) and
-  the heap use RAM the original left unused.
+  of ARM.bin) and zero regions exactly. The runtime's own variables (newlib, FatFs statics), the
+  stacks of Task11 and Task12 (moved so that Task07 and Task10 could grow in place; `include/me3k/os.h`)
+  and the heap use RAM the original left unused.
 - **C library**: newlib-nano (integer printf covers every format the firmware uses: `%d %i %s
   %c %X %%` with widths); `MemCopy` / `__2sprintf` (armlib names) are aliased to memcpy / sprintf.
   `mktime` is our own (`gcc/port/mktime.c`): the library's version reads the TZ variable and
   pulls a time-zone parser (sscanf, strtoul, getenv, about 8 KB) into the image, which can
-  never run without an environment. Same seconds for the same date.
+  never run without an environment. Same seconds for the same date; its day count was checked
+  for the years 1970 to 2099. `malloc` / `free` are newlib's, with a lock (`gcc/port/syscalls.c`).
 - **Free space**: the code regions are the gaps between the islands, the holes in the
   constants and `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over
   all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
-  end, before the marker); 13,233 bytes on 2026-12-06 (5,613 before the image went to the V3.64
-  length), 11,265 at CE 1.6, 33,155 on 2026-12-09 with the image at the V3.00 length (28,888 of
-  them in one block at the end), 20,171 at CE 1.8 (16,028 of them at the end), 11,869 at CE 4.0 (6,568 of them at the end). **Not all of it is usable:** ld leaves the ends of some regions between the islands
-  empty (about 4.6 KB in five of them) even when it runs out of room. Measured by linking filler
-  functions of 32 bytes until the link fails: 8,608 bytes of new code fit (1,056 before). The
+  end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,696 on `main` on
+  2026-12-18 (1,136 at the end); the image has the V3.00 length, 383,224 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  empty (about 4.6 KB in five of them) even when it runs out of room; linking filler functions of
+  32 bytes until the link fails measures what really fits. The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When
   nothing fits, ld 2.43 fails with "assertion fail ... elflink.c" in place of a message;
   `gccbuild` adds "most likely OUT OF FLASH". A single section that fits no gap ends the link the
@@ -102,11 +103,11 @@ cmake --build gcc\build\cmake                # same image via CMake (-DME3K_LAYO
 | `gcc -Wreturn-type` | non-void functions that fall off the end (armcc -O0 left a usable r0) |
 | `emucompare.py IMAGE` | original and rebuilt image in the emulator with the same keys: screens after every key, LEDs, UART / DSP / CAN traffic, EEPROM, SD card |
 | `equivimg.py ELF [FUNC] --jobs 4` | function by function: original code vs GCC code on fuzzed inputs (calls by name, memory, peripherals, return value); status in `EQUIVIMG_STATUS.md` |
-| `flashcheck.py` | pre-flash: image size <= original, vector table by handler name, assembly port instruction bytes, islands, **optimiser check** (-O0 vs -Og per function: lost calls / global references / loops), trap instructions, functions running off their end, size table |
+| `flashcheck.py` | pre-flash: image size <= original, vector table by handler name, assembly port instruction bytes, islands, **optimiser check** (-O0 vs the shipped build per function: lost calls / global references / loops; the -Os files followed into their inlined, folded and cloned functions), trap instructions, functions running off their end, size table; exit 1 when one of them finds something |
 | `uninitcheck.py` | scalar locals that can be read before they are written (GCC drops such code without a warning: `-Wuninitialized` did not report the LCD_IconArrowLeft case); reviewed cases in `config/uninit_reviewed.txt` |
 | `protomismatch.py` | declarations that do not match the definition in another file, by the compiler's own type system (LTO link, diagnostics only); DANGER = a wider value passes through a narrower type |
 | `iocompare.py IMAGE [--sd --keys ...]` | both images in the emulator: every hardware register write (clock, pins, UART, timers, CAN, SSP, watchdog, NVIC enables and priorities, SCB) and every DSP link frame, compared per register |
-| `stackcheck.py` | static stack depth per task (pessimistic for function pointers) |
+| `stackcheck.py` | static stack depth per task, plus the deepest interrupt (function pointers resolved from the source; the menu key handlers taken as any function); a warning for the rarer chain of nested interrupts |
 
 ## Source fixes for GCC and undefined behaviour
 The places where the original only worked because of what its compiler left in a register, and
@@ -141,16 +142,6 @@ build date), and text row 6 "based on Sofar V3.64".
   an oversight in the original. The GCC build keeps 0 (decided 2026-11-29: behave like the
   original); a finite timeout would make the update fail with error 4 instead.
 
-## Status of the CE 1.1 source (2026-11-30)
-- Image 348,768 bytes (then the pinned constants and the marker were its end, so the size did
-  not change with the code; 355,112 from 2026-12-06, 383,224 from 2026-12-09, see Flash above). App
-  code 230,713 bytes with the Community Edition's functions, library 6.5 KB (own `mktime`),
-  20,385 bytes free below the constants.
-- `flashcheck.py` clean, `uninitcheck.py` 0 open. Compared with the build before each change,
-  not with Sofar's image: see `docs/verification.md`.
-- `mktime` is our own from CE 1.1 (UTC, no time zone); its day count was checked for the years
-  1970 to 2099.
-
 ## Status of release CE 1.0
 In `docs/initial_decompilation/gcc-port.md` (image, checks against Sofar's image, the faults the
 pre-flash review found, library and timing differences).
@@ -166,7 +157,7 @@ pre-flash review found, library and timing differences).
   50; the first fixed build used 10 ms, which was enough on the inverter) before the read. Confirmed on
   the inverter. The value can be read over RS485: Modbus holding register 0x1264 (0 = old screen,
   v1; 1 = new screen, v2: `LCDPANEL_OLD_V1` / `LCDPANEL_NEW_V2` in `include/me3k_enums.h`).
-  Community Extras -> System Information shows it as *Screen setup* v1 / v2 (up to CE 1.6 "HW sub-revision").
+  Community Extras -> System Information shows it as *Screen setup* v1 / v2.
   In depth: [docs/two-bugs-in-depth.md](../../docs/two-bugs-in-depth.md#the-dark-shifted-picture).
 
 ## Before flashing

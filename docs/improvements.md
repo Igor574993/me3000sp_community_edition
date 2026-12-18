@@ -1,7 +1,7 @@
 # What the Community Edition improves
 
 Everything the Community Edition does better than Sofar's firmware V3.64, most important first. Each line links to
-the full description. Release by release: [all changes](../CHANGELOG.md); [new in CE 4.0](whats-new-4.0.md).
+the full description. Release by release: [all changes](../CHANGELOG.md); [new in CE 4.1](whats-new-4.1.md).
 
 ## Battery care (Pylontech)
 
@@ -47,6 +47,9 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
   [Details](whats-new-1.8.md#per-module-details-clearer-no-answer).
 - **No short force charge after a restart** while the battery has not reported yet.
   [Details](whats-new-1.5.md#smaller-changes).
+- **Cell Temp protections**: no charging below 5 °C or above 45 °C (the coldest and the hottest cell), for a
+  battery in an unheated room; discharging is never stopped. Off until you switch it on.
+  [Details](whats-new-4.1.md#cell-temp-protections).
 
 ## Fixes of Sofar's firmware
 
@@ -77,6 +80,9 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 
 ## Safer updates
 
+- **No firmware update from the app, the cloud or RS485** unless you allow it (*Updates by Wi-Fi*): on newer
+  inverters such an update first erases the firmware. [Details](whats-new-4.1.md#updates-by-wi-fi-off).
+
 - **The update files are read completely before an update.** A damaged `ARM.hex` (a bad card, an interrupted copy)
   is installed by an older inverter without a word and may not be repaired by a good card afterwards. The update
   menu now reads both files to the end, compares them, and warns when one is damaged, unreadable or from another
@@ -87,7 +93,8 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 - **A second chance on newer inverters**: an update counts as finished only after the new firmware has run
   for 45 seconds (the home screen counts them down: *Keep SD card in*). If it crashes or restarts
   before that, it is installed again from the card.
-  [Details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters).
+  [Details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters),
+  [the countdown](whats-new-4.1.md#keep-the-sd-card-in-after-an-update).
 
 ## The inverter says why
 
@@ -126,9 +133,10 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 
 ## Everyday use
 
-- **Timing Mode: three windows, each OFF, Charge or Discharge**: two charge windows, two
-  discharge windows, or all three; a clear menu instead of 24 digits in a row.
-  [Details](whats-new-1.6.md#timing-mode-three-windows-each-charge-or-discharge).
+- **Timing Mode: three windows, each OFF, Charge, Discharge or Auto**: charge at night, sell at the
+  expensive hours and work as Auto the rest of the day; a clear menu instead of 24 digits in a row.
+  [Details](whats-new-1.6.md#timing-mode-three-windows-each-charge-or-discharge),
+  [Auto windows](whats-new-4.1.md#timing-mode-auto-windows).
 - **Run Once Mode**: charge or discharge at a set power for a set time from now, then back to the
   previous work mode (or standby). [Details](whats-new-1.8.md#run-once-mode-new-work-mode).
 - **Pause Battery Current**: 0 A in both directions, before you switch a breaker.

@@ -26,8 +26,8 @@ From CE 1.1 each change is compared with the previous build.
 | `iocompare` | two images in the emulator: every write to a hardware register (clock, pins, UARTs, timers, CAN, SSP, watchdog, interrupt enables and priorities) and every frame sent to the DSP |
 | `emucompare` | two images in the emulator with the same key presses: screens, LEDs, serial and CAN traffic, EEPROM content |
 | `equivimg` | each function of the image against Sofar's code on the same fuzzed inputs (`firmware/gcc/EQUIVIMG_STATUS.md`) |
-| `stackcheck` and a measured run | stack use per task |
-| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, display, update, the warning before an update, the check of the firmware files, the battery's protection messages, the SD card log lines, the restart reason, Run Once Mode, Timing Mode menu, daily restart, RS485 going dead (interrupts placed in the order that kills it in V3.60), Soft charge and its ends, energy counters, EPS, CAN 0x305 Values, the Wi-Fi Module screen against an emulated module, Stack Details and Per-Module Details, the per-module registers over Modbus (`releasetest.py` lists every group) |
+| `stackcheck` and a measured run | stack use per task. `stackcheck`: the deepest call path of each task from the disassembly (function pointers resolved by what the source stores in them), plus the deepest interrupt, which runs on the same stack: it must fit. It also shows a rarer chain of nested interrupts (a warning) and all of them nested (the bound). `releasetest` paints the task stacks in the emulated machines of the image under test (its own stack layout) and prints the highest use at the end of a run; with the deepest interrupt it must fit |
+| `releasetest` | the functional tests of a release in the emulator: start, RS485, battery, cell protections, Cell Temp protections, display, update, the warning before an update, the check of the firmware files, the battery's protection messages, the SD card log lines, the restart reason, Run Once Mode, Timing Mode menu, daily restart, RS485 going dead (interrupts placed in the order that kills it in V3.60), Soft charge and its ends, energy counters, EPS, CAN 0x305 Values, the Wi-Fi Module screen against an emulated module, Stack Details and Per-Module Details, the per-module registers over Modbus (`releasetest.py` lists every group) |
 | `lockstep` | the emulator itself: its fast execution (code translated into Python) against its plain interpreter, side by side with the image under test, and with random programs. Also a group of `releasetest` |
 | `samebin` | for a change that must not alter the code (names, declarations, comments): is `ARM.bin` byte-identical to the build of a commit? |
 | `stateflags` | the declarations of the field blocks (`g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms`) against their documents in `firmware/docs/` |
@@ -87,7 +87,8 @@ the start-up, the home screen, the periodic tasks, the battery and DSP handling 
 5. Stack depth of the affected paths before and after.
 
 The complete run of `equivimg` for the released 1.1 image (1,247 functions, 100 flagged:
-32 changed on purpose, the rest harness limits) is in `firmware/gcc/EQUIVIMG_STATUS.md`.
+32 changed on purpose, the rest harness limits) is in `firmware/gcc/EQUIVIMG_STATUS.md`, kept as
+the record of the port; it has not been run on later images, whose changes it would list too.
 
 State of the files listed at CE 1.1: 30 files, no warning from the optimiser-dependent checks;
 69 functions compared with Sofar's code, 64 the same, 4 flagged as before the change (each

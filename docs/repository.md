@@ -2,6 +2,7 @@
 
 ```
 README.md  CHANGELOG.md          front page for users (what it is, how to install it), changes
+SAFETY.md                        the risks and who may install it (also in the release package as SAFETY.txt)
 LICENSE  LICENSE-docs  NOTICE.md 0BSD for the project's own code, CC0 for its documentation; NOTICE.md says what
                                  is whose (Sofar's firmware and the third-party parts are not licensed by the project)
 build.cmd  build.sh              build + static checks + package into release/
@@ -14,7 +15,7 @@ docs/                            project documentation (this folder); developers
 reference/
     firmware_V364/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (V364), plus a generated ARM.hex:
                                      the version the Community Edition is built on; the package ships its DSP files
-    firmware_V360/ES3000firmware/    the same for V360 (2025-01-15): the image the source was recovered from
+    firmware_V360/ES3000firmware/    the same for V360 (ARM built 2025-01-08): the image the source was recovered from
     firmware_v290/ES3000firmware/    vendor firmware V290 (2021): for reference only, nothing here uses it
     firmware_v300/ES3000firmware/    vendor firmware V300 (2021): for reference only
     manuals/                         user manual, Pylontech RS485 protocol
@@ -37,6 +38,7 @@ firmware/
 emulator/
     emu/        CPU, memory, peripherals, LCD, SD card, DSP and battery models
     gui.py  headless.py  selftest.py  sd_experiments.py
+    stacktest.py  stack_golden.json   checks of the emulated Pylontech battery against its recorded frames
 release/                         build output: the firmware package and the emulator zip, not in git
 ```
 

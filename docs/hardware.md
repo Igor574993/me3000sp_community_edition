@@ -40,7 +40,7 @@ updates. It is the only part whose firmware the Community Edition replaces.
 | `0x00000..0x17FFF` (96 KB) | Sofar's boot loader ([bootloader.md](bootloader.md)) | the factory; never part of an update |
 | `0x18000..0x7FFFF` (416 KB) | the application, `ARM.bin` | the boot loader, from the SD card (`ARM.hex` with v1, `ARM.bin` first with v2); it erases and writes the whole area |
 
-Sofar's V3.64 application is 355,112 bytes, its longest, V3.00, 383,224. The Community Edition's is as long as V3.00 (as V3.64 up to CE 1.6) and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
+Sofar's V3.64 application is 355,112 bytes, its longest, V3.00, 383,224. The Community Edition's is as long as V3.00 and ends with a 32-byte marker ([flashing-details.md](flashing-details.md) has the whole update path).
 
 **RAM, 64 KB**: 32 KB local SRAM and two 16 KB AHB banks. The operating system is uC/OS-II with
 9 tasks ([architecture.md](../firmware/docs/architecture.md)).
@@ -59,7 +59,7 @@ Sofar's V3.64 application is 355,112 bytes, its longest, V3.00, 383,224. The Com
 | GPIO, 8-bit parallel bus | display, bit-banged | |
 | GPIO | 4 keys (Back, OK, Up, Down), 3 LEDs (P0.8, P0.22, P0.9 = fault) | [front_panel.md](../firmware/docs/front_panel.md) |
 | GPIO P0.6 | screen setup: high = v1, low = v2 | System Information, *Screen setup* |
-| GPIO P0.19..21 | board straps: P0.19 / P0.20 the revision (key pins, logic interface), P0.21 the clock chip type | System Information, *Board* (from CE 1.7) |
+| GPIO P0.19..21 | board straps: P0.19 / P0.20 the revision (key pins, logic interface), P0.21 the clock chip type | System Information, *Board* |
 | SWD | debug probe | with the serial ISP loader, the way back when no application starts ([recovery](flashing-details.md#recovery-without-the-application)) |
 
 ## The DSPs
@@ -89,7 +89,7 @@ V1.00* for both. What an owner sees from outside:
 | Screen | the old panel | the new panel |
 | Wi-Fi | a module **inside** the case; only a pull-out antenna is outside | a **port for a Wi-Fi stick** under a screwed waterproof cover; the connector is a 9-pin D-sub (it looks like an old VGA plug) |
 | Board straps P0.19 / P0.20 (`g_keyPinsAlt`) | 0: keys on P0.23..26 | 1: keys on P1.18..21, ADC *Logic interface* |
-| *System Information* (from CE 1.7), *Board* | `old, Wi-Fi inside` | `new, Wi-Fi stick` |
+| *System Information*, *Board* | `old, Wi-Fi inside` | `new, Wi-Fi stick` |
 | Screen setup chosen by P0.6 | v1 | v1 |
 | Sofar's 3.x, dark shifted picture | seen | never seen |
 | Sofar's boot loader ([bootloader.md](bootloader.md)) | v1, CRC-32 `5B677999`; **one older inverter (2019) has v2** (`FFE9C95E`) | v2, CRC-32 `632F017E`: safer in most cases when an update goes wrong |

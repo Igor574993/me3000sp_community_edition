@@ -96,9 +96,8 @@ else
 ```
 
 The first fixed build waited 10 ms, which was enough on the inverter it was found on; 50 ms
-leaves room for other boards and costs nothing at start-up. *Community Extras → Build
-Information* shows the result on its line *Screen setup*, "v1" or "v2" (up to CE 1.6 "HW
-sub-revision v1 (old)" or "v2 (new)"), and Modbus register 0x1264 holds it (0 or 1).
+leaves room for other boards and costs nothing at start-up. *Community Extras → System
+Information* shows the result on its line *Screen setup*, "v1" or "v2", and Modbus register 0x1264 holds it (0 or 1).
 
 **Why it was hard to find.** The first Community Edition build reproduced Sofar's image
 faithfully, so it had the fault too. Every check passed: the screens in the emulator, the

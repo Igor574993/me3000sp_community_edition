@@ -4,8 +4,8 @@ What the controller's firmware shows about the Wi-Fi module (built in on older u
 see [two revisions](hardware.md#two-revisions-of-the-inverter)):
 how it is connected, what it can ask the inverter, and what the controller does on that link. The
 module itself has its own processor and firmware, which this project does not run; everything
-here is seen from the controller's side. For the module's own side — what it is, its firmware, its
-full AT command set, and the fact that a logger can reflash the inverter — see
+here is seen from the controller's side. For the module's own side (what it is, its firmware, its
+full AT command set, and the fact that a logger can reflash the inverter), see
 [wifi-module.md](wifi-module.md). For the whole board see [hardware.md](hardware.md).
 
 All of this is in Sofar's code (V3.64) and unchanged in the Community Edition, except the three
@@ -134,7 +134,8 @@ The content of the answer is not checked. The flag is not shown on the display.
 Sofar's firmware has a second update path besides the SD card, all on UART0
 (`fw_update.c`, `xmodem.c`). It is started with function 0x10, from any port:
 
-1. Register 0x0438 = 1 (controller), 2 (DSPM) or 3 (DSPS). Other values: exception 7.
+1. Register 0x0438 = 1 (controller), 2 (DSPM) or 3 (DSPS). Other values: exception 7, the same
+   code the Community Edition gives while *Updates by Wi-Fi* is off ([below](#community-extras--wi-fi-module--updates-by-wi-fi)).
 2. Register 0x0439 = 0x60 or 0, written directly after 0x0438 (the last register written must be
    0x0438, otherwise exception 2; other values: exception 8). It is stored as
    100 x value (`g_fwUpdateReq.baud`, 0x60 → 9600) but never read; the port stays at 9600.
@@ -163,9 +164,9 @@ always with the [Wi-Fi Link](#community-extras--wi-fi-module--wi-fi-link) cut.
 This is the path *the controller* offers. The module has a second, independent one: a reference
 Solarman logger firmware contains a complete routine to **reflash the inverter from the cloud**,
 streaming a firmware image into it over the serial bus, gated only by a CRC-32 (no signature, no
-model check). Whether it can drive our ME3000SP is not decidable from the file, but the capability
-is real and unauthenticated — a reason to treat any Wi-Fi logger as able to reflash the inverter and
-to keep it off an update server you do not control ([wifi-module.md](wifi-module.md#a-logger-can-reflash-the-inverter--treat-it-as-untrusted)).
+model check). Whether it can drive the ME3000SP is not decidable from the file, but the capability
+is real and unauthenticated: a reason to treat any Wi-Fi logger as able to reflash the inverter and
+to keep it off an update server you do not control ([wifi-module.md](wifi-module.md#a-logger-can-reflash-the-inverter-treat-it-as-untrusted)).
 
 ## What Sofar's firmware never does on this link
 
@@ -184,7 +185,7 @@ set of Hi-Flying serial-to-Wi-Fi modules (HF-LPx, also sold as USR-WIFI232):
 | Command mode | `+++`, the module answers `a`, then `a`, the module answers `+ok`. `AT+ENTM` goes back to the normal (pass-through) mode. In pass-through mode every other byte, `AT+...` included, goes to the network, not to the module |
 | Answers | `+ok=value` or `+ERR=code`, then an empty line (CR LF CR LF). `AT+` alone gives `+ERR=-2` |
 | `AT+VER`, `AT+LVER` | `4.01.51`, `YZKJ-1.0` (the vendor's layer) |
-| `AT+MID` | the module ID: a stored, writable identifier (set by `AT+WRMID`, "Write Module ID") that identifies the module to the portal — on a Solarman logger, its logger ID ([wifi-module.md](wifi-module.md)) |
+| `AT+MID` | the module ID: a stored, writable identifier (set by `AT+WRMID`, "Write Module ID") that identifies the module to the portal; on a Solarman logger, its logger ID ([wifi-module.md](wifi-module.md)) |
 | `AT+WMODE` | `STA`, `AP` or `APSTA`: only `AP` and `APSTA` open the module's own access point |
 | `AT+WAP`, `AT+WAKEY` | the own access point: `11BGN,name,Auto`; `WPA2PSK,AES,password` |
 | `AT+WSSID`, `AT+WSKEY` | the router: name (`+ERR=-2` on the module tried), `WPA2PSK,AES,password` |
@@ -201,7 +202,7 @@ in command mode again; a second read found it in normal mode.
 
 ## Community Extras → Wi-Fi Module
 
-From CE 1.6 the Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wifi_*`):
+The Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wifi_*`):
 
 - The read runs in Task10 (`CE_Wifi_Task10`, a `CE_MODIFIED` hook before `Uart0_RxFrame`), one
   step per 160 ms pass, about 4 s in all; meanwhile UART0 is not read as Modbus.
@@ -227,7 +228,7 @@ From CE 1.6 the Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wi
 - Characters the display font does not have are shown as their code in angle brackets:
   `my_net` is shown as `my<5F>net` (font: [storage_display.md](../firmware/docs/storage_display.md)).
 
-From CE 1.8 the screen is *Wi-Fi Module → Module Details*, next to the setting below.
+The screen is *Wi-Fi Module → Module Details*, next to the settings below.
 
 ## Community Extras → Wi-Fi Module → Wi-Fi Link
 
@@ -283,10 +284,10 @@ EEPROM (an update that did not end), and has the
 - What puts the module into command mode at a restart. The *mechanism* is now traced in the
   reference firmware: the work mode is a **persisted setting, not re-decided each boot**. It is one
   byte (`AT+TMODE`: `throughput` vs `cmd`) in a config block that lives in flash and is restored to
-  RAM at start-up, so the module comes up in whatever mode was last *saved* — there is no
+  RAM at start-up, so the module comes up in whatever mode was last *saved*; there is no
   "default to command mode on reset" in the firmware
   ([wifi-module.md](wifi-module.md#why-the-module-can-come-up-in-command-mode)). So a module that
-  restarts into command mode had command mode saved. What sets it on our unit is still open — the
+  restarts into command mode had command mode saved. What sets it on the ME3000SP's module is still open: the
   Community Edition sends nothing on UART0 at start-up, and Sofar's factory test (`AT+`) does not
   send `+++`; the suspects are the saved byte itself or a provisioning step (Sofar's boot loader is
   ruled out on the inverter where this was seen: its v1 has no serial port code; v2, also found on one older board,

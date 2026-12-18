@@ -117,7 +117,8 @@ practical mode:
   running and still takes some 60 W from the battery.
 - **A clear menu:** an overview of the three windows, and one screen per window. If a window is
   refused, for example because two windows overlap, the screen says why and how to fix it.
-- The home screen says why the battery waits: "Timing: outside windows" or "Timing: window is OFF".
+- The home screen says why the battery waits: "Timing: outside windows", "Timing: window is OFF" or
+  "Timing: power is 0 W".
 
 | The overview | One window |
 |---|---|
@@ -256,8 +257,8 @@ the Community Edition does not change it.
   0 A stops charging or discharging completely.
 - **A battery that is almost empty is charged a little from the grid**, in any mode. With a Pylontech
   battery: at 15 % or less, at 500 W, until 19 %.
-- **After 24 hours of standby without a break**, a Pylontech battery is charged or discharged gently
-  for a few minutes.
+- **After 24 hours of standby without a break**, a Pylontech battery is charged (or, above 94 %,
+  discharged) at about 200 W for 5 minutes ([details](pylontech-battery-protections-details.md#charging-the-battery-from-the-grid)).
 - **Backup (EPS):** if it is enabled and the grid fails, the inverter supplies the backup output
   from the battery, whatever the work mode.
 

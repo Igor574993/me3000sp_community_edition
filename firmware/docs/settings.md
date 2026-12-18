@@ -27,11 +27,12 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 | Work Mode Set | `g_storageMode` | 0x3E | 0 Auto, 1 Time-of-use, 2 Timing, 3 Passive, 4 Peak Shaving; 5 Run Once (Community Edition) |
 | -> Time-of-use rules | `g_touSchedule` (4 x 36 B: From, To, SOC, Charge, Effective date, Weekday) | 0x1200 + 36n | |
 | -> Timing Mode, windows 1 and 2 | `g_timingCfg` (6 x 6 B) | 0x2010 + 2n | |
-| -> Timing Mode, Window OFF / Charge / Discharge (Community Edition) | `s_tmOn` (bit n window n + 1 ON), `s_tmType` (bit n set: window n + 1 discharges) | 0x3E40 (8 B record) | a window that is OFF is standby in its time |
+| -> Timing Mode, Window OFF / Charge / Discharge / Auto (Community Edition) | `s_tmOn` (bit n window n + 1 ON), `s_tmType` (bit n set: window n + 1 discharges; bit n + 4: Auto) | 0x3E40 (8 B record) | a window that is OFF is standby in its time |
 | -> Timing Mode, window 3 (Community Edition) | `s_tm3` (start, end BCD; power W) | 0x3E80 (8 B record) | OFF until switched on |
 | -> Run Once Mode (Community Edition) | `s_roDir`, `s_roPower`, `s_roMin`, `s_roSoc`, `s_roThen`, `s_roPrev`, the run's state and end | 0x3EA0 (16 B record) | Charge, 500 W, 1:00, no stop SOC, Then back to the previous mode |
 | Community Extras -> Wi-Fi Module -> Wi-Fi Link (Community Edition) | `s_wfCut` | 0x3E90 (8 B record) | not cut; cut = nothing answered or sent on UART0, no serial update |
 | Community Extras -> Wi-Fi Module -> Updates by Wi-Fi (Community Edition) | `s_wfUpd` | 0x3EC0 (8 B record) | off; off = 0x0438 / 0x0439 refused (exception 7), no serial update |
+| Community Extras -> Easy Password Entry, Pylontech Batteries (Cell Volt / Cell Temp protections, Soft Charge settings), Pause Battery Current, SD Card Event Log, CAN 0x305 Values (Community Edition) | see `eeprom.md`, Community Edition | 0x3E00, 0x3E10, 0x3EB0, 0x3E50 (+ 0x3E60 the rest), 0x3E30, 0x3E20, 0x3E70 (8 B records) | see there |
 | -> Peak Shaving: Charge / Discharge Threshold | `g_peakShave` {u16 chargeThresh, dischargeThresh} | 0x130D (4 B) | 100..2500 W; then WorkMode_Set(4) |
 | Set ForceCharge Enable / Time | `g_forceChargeEn` (0x55 on, 0xAA off); `g_forceChargeTime` u16[4] (editor table `g_forceChargeTimeEdit`) | 0x13BB; time 0x2020.. | |
 | CTpv Scale Factor | `g_ctpvScale` (x100) | 0x130B | 1.00..5.00 |

@@ -173,10 +173,11 @@ The Live data tab shows the work mode and the current command to the DSP.
   evened out; also what *Restore defaults* does, the rows stay), **Every module a fault** (each
   module another status bit, the offline flag, a MOSFET off or an error code in turn, shown as
   "Fault N: ..."), **Cold
-  2 C**, **Hot 55 C**. For the selected modules: **High cell** (the max limit + 50 mV: blocks
+  2 C**, **Hot 55 C** (they hold charging only with Cell Temp protections switched on, off by
+  default). For the selected modules: **High cell** (the max limit + 50 mV: blocks
   charging), **Low cell** (the min limit - 50 mV: blocks discharging), **Cells from SOC**. The
   limits are read from the running Community Edition (defaults 3550 / 3155 mV otherwise); the
-  protections must be switched on in Community Extras. A block is released 30 minutes after the
+  protections must be on (the default). A block is released 30 minutes after the
   cell is back 100 mV inside its limit.
   The table is saved in `settings.json` ("stack") with the SOC as it is, and kept over a reboot,
   a restart and a factory reset of the emulator. An older `settings.json` is taken over once
@@ -329,7 +330,9 @@ is `+ok=value` or `+ERR=code` followed by CR LF CR LF; `AT+` alone gives `+ERR=-
 (`AT+X=...`) changes nothing and is answered `+ERR=-1`, except `AT+TMODE=throughput` / `=cmd`,
 the stored work mode that a restart of the module (**Restart the module**) comes back to. The
 module keeps its mode over a restart of the control board, which it does not share. The tab
-shows its mode, polls and answers, and the last commands.
+shows its mode, polls and answers, and the last commands. The stand-in sends no update command
+(0x0438 / 0x0439): with *Updates by Wi-Fi* off (the default) the Community Edition would refuse
+it anyway.
 
 The logic is `emu/wifi.py` (no GUI); `headless.py --wifi pass|cmd` and the release test group
 `wifi` use it too.

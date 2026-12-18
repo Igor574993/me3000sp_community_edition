@@ -8,7 +8,7 @@
    back when there is something to show.
 3. **Improvements**: every non-trivial improvement and fix of the release goes into
    `docs/improvements.md`, in its place by importance to the user (the most important at the top,
-   not the newest), with a link to its full description. Update "up to release CE <version>" in its
+   not the newest), with a link to its full description. Update the "new in CE <version>" link in its
    first lines.
 4. **Docs pass**: read **all** documents in the repository once (README.md, SAFETY.md, CHANGELOG.md,
    everything in `docs/` and `firmware/docs/`, the READMEs of `firmware/gcc/`, `emulator/` and
@@ -46,8 +46,8 @@
    [flashing-details.md](flashing-details.md#the-package).
 7. **What the script does not do**: `equivimg` (long, see [verification.md](verification.md)), the
    emulated screens looked at by a person, and a real inverter. Update the numbers in
-   `docs/developers.md` ("Status"), `docs/verification.md` and `firmware/gcc/EQUIVIMG_STATUS.md` if
-   they changed.
+   `docs/developers.md` ("Status") and `docs/verification.md` if they changed
+   (`firmware/gcc/EQUIVIMG_STATUS.md` is the record of the CE 1.0 / 1.1 runs).
 8. **Tag and publish** the files of `release/UPLOAD_v<version>/` (with the GitHub command line tool,
    or on the releases page of the repository), without building again:
    ```

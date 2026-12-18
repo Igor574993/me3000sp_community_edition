@@ -10,8 +10,8 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | solve a problem | [Troubleshooting](#troubleshooting) |
 | rescue an inverter whose **screen stays dead** | [The inverter looks dead after an update](unbricking.md) |
 
-> **CE 4.0 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
-> Edition's own and do not compare with Sofar's. CE 4.0 is the release after CE 1.8.
+> **CE 4.1 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
+> Edition's own and do not compare with Sofar's. CE 4.0 came after CE 1.8.
 >
 > **Please read this once.** The firmware is unofficial and comes without any warranty; you install it at your own
 > risk, and it may void the warranty of the inverter. The SD card is behind a cover of the inverter: if you are not
@@ -47,8 +47,9 @@ keep it. Many versions are collected in this
 [firmware archive (Google Drive)](https://drive.google.com/drive/folders/1-AcNeoWvFcYnqnImUBnOYreo2CHbupfR),
 which is kept by users.
 
-**Look into its `ES3000firmware` folder: is there an `ARM.hex`?** An older inverter (built-in Wi-Fi) needs
-that file, and Sofar's 3.60 and 3.64 downloads do not have it. Take
+**Look into its `ES3000firmware` folder: is there an `ARM.hex`?** An older inverter (built-in
+Wi-Fi) usually needs that file ([which one you have](unbricking.md#which-inverter-do-you-have)),
+and Sofar's 3.60 and 3.64 downloads do not have it. Take
 [this project's copy](unbricking.md#sofars-firmware-on-the-rescue-card) of those two instead.
 
 (Not needed if you already run the Community Edition and kept the files from the first time.)
@@ -76,7 +77,7 @@ package for every inverter. The file with `emulator` in its name is not for the 
      DSPS.bin
    ```
 
-   Keep both ARM files: an older inverter installs `ARM.hex`, a newer one `ARM.bin`. Do not copy the
+   Keep both ARM files: an older inverter usually installs `ARM.hex`, a newer one `ARM.bin`. Do not copy the
    folder over an old one: old DSP files left in it (often Sofar's `DSPM.hex` / `DSPS.hex` from 2.90 or
    3.00) are sent to the DSPs first, and the inverter stops with fault ID 94 after the update.
 6. Put the card back, switch on the battery, wait 5 seconds, then switch on the AC.
@@ -169,7 +170,7 @@ in* is gone from the home screen ([step 5 above](#from-sofar-2x-or-3x-to-the-com
 the new firmware, and nothing says so: the old version simply starts again.
 
 For the first minute after the start the home screen shows the version between the date and the time, for
-example **CE4.0**. If it is the version you downloaded, you are done.
+example **CE4.1**. If it is the version you downloaded, you are done.
 
 If it shows another version or nothing, or you missed that minute: open **Community Extras → System Information**
 and compare **Version** and **Built on** with the release.
@@ -258,8 +259,8 @@ Check with *Community Extras → System Information* (*Version* and *Built on*),
 
 - Is the folder called exactly `ES3000firmware`, directly on the card and not inside another
   folder?
-- Are `ARM.hex` **and** `ARM.bin` in it? An older inverter installs the hex file, a newer one the
-  bin file.
+- Are `ARM.hex` **and** `ARM.bin` in it? An older inverter usually installs the hex file, a newer
+  one the bin file.
 - Are there files of another version in it? Remove them: the two files must be the same version.
 - Format the card as FAT32, copy the folder again and repeat the update.
 - If you were installing Sofar's 3.60 or 3.64:

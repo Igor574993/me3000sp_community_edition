@@ -25,7 +25,8 @@ original are fixed, and it can do things the original cannot.
   Pylontech battery, on the inverter's own screen.
 - **Protect your battery.** Charging and discharging stop by the highest and lowest cell, not
   only by the voltage of the whole battery, and *Soft charge* brings the cells to the top gently
-  (both on by default; [why this matters](docs/pylontech-battery-protections.md)).
+  (both on by default; [why this matters](docs/pylontech-battery-protections.md)). Optional: no
+  charging when the battery is too cold or too hot.
 - **Bug fixes:**
   - Dark, shifted screen on some inverters ([what was wrong](docs/two-bugs-in-depth.md#the-dark-shifted-picture)).
   - RS485 going silent until a restart, the fault that stops sofar2mqtt
@@ -33,12 +34,13 @@ original are fixed, and it can do things the original cannot.
   - A battery that stops answering gets 0 A, not the full current.
 - **It says why.** The home screen gives the reason for a standby, or for a charge you did not ask
   for.
-- **Everyday comfort.** Three Timing Mode windows, each OFF, Charge or Discharge; Run Once Mode
+- **Everyday comfort.** Three Timing Mode windows, each OFF, Charge, Discharge or Auto; Run Once Mode
   (charge or discharge for a set time from now, then back to the previous mode); remembered
   password, reboot from the menu, pause charge/discharge, an optional event log on the SD card,
   lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real
-  inverter). It warns you before an update that would leave the screen blank.
+  inverter). It warns you before an update that would leave the screen blank, and the app or the
+  cloud cannot start a firmware update unless you allow it.
 
 [Everything it improves](docs/improvements.md) · [What it cannot do, and why](docs/limits.md)
 
@@ -49,8 +51,8 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
-**CE 4.0 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
-Edition's own and do not compare with Sofar's. CE 4.0 is the release after CE 1.8.
+**CE 4.1 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
+Edition's own and do not compare with Sofar's. CE 4.0 came after CE 1.8.
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
 > there is no warranty: you install it at your own risk, and it may void the warranty of the
@@ -58,13 +60,13 @@ Edition's own and do not compare with Sofar's. CE 4.0 is the release after CE 1.
 
 ## What is new
 
-[New in the latest, CE 4.0](docs/whats-new-4.0.md) ·
+[New in the latest, CE 4.1](docs/whats-new-4.1.md) ·
 [Coming in the next release](docs/upcoming.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v4.0_emulator.zip`: the front panel (display, keys, LEDs)
+The [releases page](../../releases) also has `ME3000SP_CE_v4.1_emulator.zip`: the front panel (display, keys, LEDs)
 on a PC, with a simulated power stage and battery. Unzip it and start `run.cmd` (Windows) or `sh run.sh`; it needs
 only Python 3. It is a model: do not judge from it how a real inverter behaves. That zip is not for the SD card.
 
