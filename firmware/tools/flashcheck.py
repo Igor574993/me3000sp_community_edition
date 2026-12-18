@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 """Pre-flash checks of the GCC image against the original ARM.bin (read-only, no emulation).
 
-  1. image: size <= original, same initial SP, every vector entry is the same-named handler
+  1. image: size <= the limit (Sofar's V3.00 length, release.MAX_SIZE), same initial SP, every vector entry is the same-named handler
   2. assembly port (SVC / PendSV / task start ...): same instructions as the original
   3. islands: the pinned blocks are byte-identical to the original
   4. optimiser check: every function compiled at -O0 (nothing removed) and at the shipped level
@@ -43,7 +43,12 @@ BUILTIN = re.compile(r"^(mem(cpy|set|move|clr|cmp)|__aeabi_|__gnu_|__(u?div|u?mo
                      r"strcat|strncpy|__popcount\w*)$")
 # optimiser differences that were looked at
 OPT_REVIEWED = {("Home_DrawStatus", "calls missing: sprintf"): "sprintf(buf, \"%s\", x) compiled as a string copy",
-                ("OSTaskDel", "calls missing: OS_Dummy"): "OS_Dummy is an empty function"}
+                ("OSTaskDel", "calls missing: OS_Dummy"): "OS_Dummy is an empty function",
+                # the Community Edition's files, built -Os
+                ("CE_Pyl_Get", "loops 5 -> 4"): "the zeroing of b unrolled; the read-again loop against the CAN interrupt stays",
+                ("CE_TmReg_Reset", "loops 1 -> 0"): "a 3-byte copy unrolled",
+                ("CE_BuildDate", "loops 2 -> 1"): "the month search over the constant __DATE__ folded",
+                ("CE_Row1InUse", "calls missing: Clock_ToTimeT"): "CE_Soft_HomeHint(0) / CE_RunOnce_HomeText(0): no buffer, the text part is dead"}
 # functions that continue into the next one by design, as in the original
 FALL_OK = {"OSStartHighRdy": "svc 0 never returns here; the handler code follows",
            "__aeabi_dsub": "libgcc: flips the sign and continues in __aeabi_dadd",
@@ -107,14 +112,33 @@ def optimiser_check(opt, out):
     flagged = n = 0
     for fname in sorted(o0):
         f0, f1 = o0[fname], og.get(fname, {})
-        if "port__ce_" in fname:
-            # The Community Edition's own files are built -Os (gccbuild.flags_for): loops
-            # become library calls and equal functions are merged, which this comparison
-            # would report every time. They are new code, not decompiled code that may rely
-            # on the vendor compiler's habits, so they are not compared.
-            out.append("opt-skip %-31s built -Os, %d functions not compared" % (fname.split("__")[-1], len(f0)))
-            continue
+        # The Community Edition's own files are built -Os (gccbuild.flags_for): small functions are
+        # inlined although they stay, equal bodies are folded into one (a tail call to it), and work
+        # moves into clones (.constprop, .isra, .part). For them the shipped side is followed into the
+        # functions of the same file it calls that the function did not call at -O0 (clones, folded
+        # bodies), and a call that is missing counts as inlined when what the callee used at -O0 is
+        # used by the shipped function or the ones it reaches. A callee that uses no call or global
+        # at all cannot be checked that way: such a missing call is listed (opt-ok, inlined).
+        small = "port__ce_" in fname
         gone = {n_ for n_ in f0 if n_ not in f1}          # inlined (static) or unused at the shipped level
+
+        def reach(name, seen):
+            """(calls, globals) of a shipped function, through the clones and folded bodies of this file
+            it calls (callees of this file it did not call at -O0)"""
+            if name in seen:
+                return set(), set()
+            seen.add(name)
+            fn = f1.get(name) or f0.get(name.split(".")[0])
+            if not fn:
+                return set(), set()
+            c_, d_ = set(fn["calls"]), set(fn["data"])
+            before = closure(name.split(".")[0], "calls") if name.split(".")[0] in f0 else set()
+            for c in fn["calls"]:
+                if c not in before and (c in f1 or c.split(".")[0] in f0):
+                    c2, d2 = reach(c, seen)
+                    c_ |= c2
+                    d_ |= d2
+            return c_, d_
 
         def closure(name, key, seen=None):
             seen = seen or set()
@@ -135,6 +159,18 @@ def optimiser_check(opt, out):
             calls0 = {c for c in closure(name, "calls") if c not in gone and not BUILTIN.match(c)}
             calls1 = {c for c in b["calls"] if not BUILTIN.match(c)}
             data0, data1 = closure(name, "data"), b["data"] | b["calls"]
+            vacuous = set()
+            if small:
+                rc, rd = reach(name, set())
+                calls1 |= {c for c in calls0 if c in rc}
+                data1 |= rc | rd
+                # a callee inlined: its calls and globals are reached; the call itself is then no loss
+                for c in calls0 - calls1:
+                    used = (closure(c, "data") | closure(c, "calls")) - {c} if c in f0 else None
+                    if used is not None and used <= rc | rd:
+                        calls1.add(c)
+                        if not used:
+                            vacuous.add(c)
             loops0 = len(a["loops"]) + sum(len(f0[c]["loops"]) for c in a["calls"] if c in gone and c in f0)
             notes = []
             if calls0 - calls1:
@@ -150,6 +186,9 @@ def optimiser_check(opt, out):
             elif notes:
                 flagged += 1
                 out.append("OPT   %-34s %-28s %s" % (name, fname.split("__")[-1], "; ".join(notes)))
+            if vacuous:
+                out.append("opt-ok %-33s %-28s calls missing: %s (inlined; they use no call or global to compare)"
+                           % (name, fname.split("__")[-1], ", ".join(sorted(vacuous))))
         for name in sorted(gone):
             users = [x for x in f0 if name in f0[x]["calls"]]
             if not users:
@@ -327,10 +366,12 @@ def main():
     # 4. optimiser
     n, flagged = optimiser_check(opt, out)
     print("4. optimiser check (-O0 vs -%s): %d functions, %d to look at" % (opt, n, flagged))
+    bad += flagged
 
     # 5. code scan
     udf, fall = code_scan(elf, funcs, out)
     print("5. code scan: %d udf instructions, %d functions that may run off their end" % (udf, fall))
+    bad += udf + fall
 
     # 6. sizes
     rows = []

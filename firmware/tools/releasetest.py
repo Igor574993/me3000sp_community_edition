@@ -2,8 +2,8 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest] [--interpreter]
-       groups: boot lockstep rs485 meter battery cells display update updatewarn updatefile timing runonce restart rs485dead softcharge softend
-               energy eps can305 wifi pylontech modules
+       groups: boot lockstep rs485 meter battery cells temps display update updatewarn updatefile timing runonce restart rs485dead
+               softcharge softend energy eps can305 wifi pylontech modules batmsg celog rstwhy
                (or: all; updates = update updatewarn updatefile)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
@@ -30,6 +30,9 @@ test looks for, the test must see the fault there, else the test itself is worth
   battery  the limits to the DSPs: normal, silent battery, pause
   cells    cell voltage protections: start, hold, end of a block; the Modbus replies; an RS485 client
            charging through a block
+  temps    Cell Temp protections: off by default, the limits themselves allowed, cold and hot holds after 10
+           readings, the release (3 C inside, 10 min), stale and impossible readings, the battery's charge
+           request and Sofar's 24 h charge win (also in Passive), Passive BUSY
   display  the home screen while a cell protection or the pause holds; the pause in the Modbus replies
   eps      a low cell while EPS runs: SOC 0 to the DSPs, their stop, the block afterwards, the log lines
   update   the way to the boot loader: the update mark and the restart come in every case, without
@@ -40,7 +43,7 @@ test looks for, the test must see the fault there, else the test itself is worth
            other files that keep the rules do not; the texts; a card that cannot be read, pulled out or is too
            slow; another task's mount meanwhile; Back; the DSP exchange goes on
   timing   the Timing Mode menu with the keys: refused windows, editing, Save / Back, a reboot; a window
-           that is OFF is standby; Sofar's Modbus registers with a window OFF
+           that is OFF is standby; Auto windows; Sofar's Modbus registers with a window OFF
   runonce  the work mode Run Once with the keys: charge and discharge at the set power, the end by time,
            SOC limit, Stop or a clock set back; a restart during a run and after it (standby at once)
   restart  Sofar's daily restart: the energy counters saved first (V3.60 as the control), cancelled when
@@ -79,6 +82,10 @@ test looks for, the test must see the fault there, else the test itself is worth
            (also when the jump ends in a watchdog reset), watchdog, crash
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
+  modules  the per-module registers over Modbus (0x1300 starts a read, 0x1500.. the modules, 0x1700.. the
+           serial numbers), the emulator's RS485 client reading them
+  lockstep the emulator's fast execution against its plain interpreter: random programs, and two machines
+           with this image side by side under the same keys
   energy   the "today" energy counters do not go back when the controller restarts (the DSPs read theirs
            back from their EEPROM at every hello; V3.60 as the control), they follow the DSPs into a new day
 
@@ -218,6 +225,82 @@ def settle(m, done, secs=12):
     return bool(done())
 
 
+# the task stacks (src/app/main.c, ucos_ii.c), in bytes: painted at OSStart, the untouched part read at the end
+STACKS = [("Task05", "g_stkTask05", 1024), ("Task06", "g_stkTask06", 4096), ("Task07", "g_stkTask07", 1536),
+          ("Task08", "g_stkTask08", 2048), ("Task09", "g_stkTask09", 2048), ("Task10", "g_stkTask10", 2048),
+          ("Task11", "g_stkTask11", 1024), ("Task12", "g_stkTask12", 1024), ("Task13", "g_stkTask13", 1024),
+          ("OS idle", "OSTaskIdleStk", 1024), ("OS stat", "OSTaskStatStk", 1024)]
+STK_PAINT = 0x5AA5C33C
+STK_IRQ = 284 + 4      # stackcheck.py "one": the deepest interrupt with its frame (TIMER3); usable = array - 4
+
+
+def _stack_use(m):
+    """bytes of each task stack written since it was painted (the stacks grow down from the top)"""
+    out = {}
+    for name, sym, size in STACKS:
+        a = m.syms.addr(sym)
+        i = 0
+        while i < size // 4 and m.mem.read32(a + 4 * i) == STK_PAINT:
+            i += 1
+        out[name] = size - 4 * i
+    return out
+
+
+def _stack_layout_fits(m):
+    """the STACKS sizes are those of the image under test: another layout (Sofar's V3.60, older
+    Community Edition images: Task11 where Task07 now grows) would be painted over its tasks' frames.
+    Their rejection needs the original g_stkTask11 / g_stkTask12 lines in config/symbols.txt (V3.60
+    has no ARM.sym). Only the bases are compared: the last stack of a region (Task13, Task11, OS
+    stat) is not checked against what follows it."""
+    bases = [m.syms.addr(sym) for _, sym, _ in STACKS]
+    if None in bases or len(set(bases)) != len(bases):
+        return False
+    return all(b + size <= n for (_, _, size), b in zip(STACKS, bases) for n in bases if n > b)
+
+
+def _stack_paint(m):
+    """at OSStart: paint the stacks below the frames OSTaskCreate has put at their tops. A restart builds a new
+    CPU and RAM: what was used is kept first, and the new CPU gets the hook again. Machines of
+    another stack layout are not painted nor measured."""
+    m.stk_peak, m.stk_painted = {}, False
+    if not _stack_layout_fits(m):
+        return
+    at = m.syms.addr("OSStart") & ~1
+
+    def hook(c):
+        for _, sym, size in STACKS:
+            a = m.syms.addr(sym)
+            for i in range(size // 4 - 32):                      # the top 128 bytes: the initial frame
+                m.mem.write32(a + 4 * i, STK_PAINT)
+        m.stk_painted = True
+        return False
+    reboot = m.reboot
+
+    def reboot_(*a, **k):
+        if m.stk_painted:
+            for n, v in _stack_use(m).items():
+                m.stk_peak[n] = max(m.stk_peak.get(n, 0), v)
+        m.stk_painted = False
+        r = reboot(*a, **k)
+        m.cpu.hooks[at] = hook
+        return r
+    m.reboot = reboot_
+    m.cpu.hooks[at] = hook
+
+
+def stack_peaks():
+    """the highest use of every task stack over the machines of this run"""
+    peak = {}
+    for m in machines:
+        use = dict(m.stk_peak)
+        if getattr(m, "stk_painted", False):
+            for k, v in _stack_use(m).items():
+                use[k] = max(use.get(k, 0), v)
+        for k, v in use.items():
+            peak[k] = max(peak.get(k, 0), v)
+    return peak
+
+
 def machine(image, ee, **kw):
     p = new_file(".ee")
     with open(p, "wb") as f:
@@ -225,6 +308,7 @@ def machine(image, ee, **kw):
     m = Machine(image, p, log=None, **kw)
     m.dsp.model.pv_override = 0                                  # independent of the host's clock
     m.ee_path = p
+    _stack_paint(m)
     machines.append(m)
     return m
 
@@ -575,19 +659,21 @@ def temps(image):
     """Cell Temp protections: OFF by default; a cold cell holds charging only; the battery's charge request wins"""
     ee, _, _ = base_eeprom(image)
 
-    def go(e):
-        m = machine(image, e)
-        m.temp, m.force = [297, 299], 0
+    def go(e, sd=False, secs=40):
+        m = machine(image, e, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=True) if sd else machine(image, e)
+        m.temp, m.force, m.drop = [297, 299], 0, False
         send = m.can2.send_frame
 
         def frame(cid, data, *a, **k):
             if cid == 0x373:
+                if m.drop:                                       # 0x373 stops, the other frames go on
+                    return None
                 data = bytes(data[:4]) + struct.pack("<HH", *m.temp)
             elif cid == 0x35C and m.force:
                 data = bytes([data[0] | 0x20]) + bytes(data[1:])
             return send(cid, data, *a, **k)
         m.can2.send_frame = frame
-        run(m, 40)
+        run(m, secs)
         return m
     m = go(ee)
     m.temp[:] = 273, 275                                         # 0 C
@@ -612,7 +698,7 @@ def temps(image):
     check("the battery asks to be charged (0x35C force charge I): the hold gives way; held again after",
           forced[0] > 0 and again == (0.0, 50.0), (forced, again))
     m.mem.write16(m.syms.addr("g_forceChargeTimers") + 2, 5)    # Sofar's charge after 24 h of standby
-    run(m, 6)
+    run(m, 65)                                                   # the energy manager runs once a minute: it sets forcedCharge
     wake = lim(m)
     m.mem.write16(m.syms.addr("g_forceChargeTimers") + 2, 0)
     run(m, 6)
@@ -623,6 +709,205 @@ def temps(image):
     b = ce_block(m)
     check("switched off: charging at once, 0x1278 without the temperature bits", lim(m) == (50.0, 50.0) and b[8] == 0, (lim(m), b[8:9]))
     check("no restart", m.reboots == 0, m.reboots)
+
+    on = put(ee, 0x3EB0, TEMPS_ON)
+    m = go(on)
+    m.temp[:] = 276, 280                                         # 3 C
+    run(m, 6.5)
+    early = lim(m)
+    run(m, 8.5)
+    check("a hold needs 10 readings in a row: not after 6, held after 15 s", early == (50.0, 50.0) and lim(m) == (0.0, 50.0), (early, lim(m)))
+    m.temp[:] = 280, 284                                         # 7 C: 2 C inside, not enough
+    tick = m.syms.addr("s_tempHitTick")
+    run(m, 3)
+    m.mem.write32(tick, m.mem.read32(tick) - 11 * 60 * 100 & 0xFFFFFFFF)    # the last reading at the limit 11 min ago
+    run(m, 3)
+    seven = lim(m)
+    held7 = m.mem.read8(m.syms.addr("s_tempChg"))
+    m = go(on)                                                   # 8 C at once, the 10 minutes not over: held
+    m.temp[:] = 276, 280
+    run(m, 15)
+    m.temp[:] = 281, 285                                         # 8 C: 3 C inside
+    run(m, 8)
+    soon = m.mem.read8(m.syms.addr("s_tempChg")), lim(m)
+    m.mem.write32(tick, m.mem.read32(tick) - 11 * 60 * 100 & 0xFFFFFFFF)
+    run(m, 8)
+    check("released only 3 C inside and 10 min after the last reading at the limit: held at 7 C after 10 min, "
+          "held at 8 C before 10 min, free at 8 C after",
+          seven == (0.0, 50.0) and held7 == 1 and soon == (1, (0.0, 50.0))
+          and m.mem.read8(m.syms.addr("s_tempChg")) == 0 and lim(m)[0] > 0, (seven, held7, soon, lim(m)))
+    m = go(on)
+    m.temp[:] = 300, 320                                         # 47 C
+    run(m, 15)
+    b = ce_block(m)
+    check("hottest cell 47 C (max 45 C): charging held; 0x1278 = on + hot", lim(m) == (0.0, 50.0) and b[8] == 0x40 | 0x100, (lim(m), b[8:9]))
+    m.can2.send_frame = lambda *a, **k: None                      # the battery falls silent
+    run(m, 15)
+    check("no temperatures for more than 10 s: the function stands aside", m.mem.read8(m.syms.addr("s_tempChg")) == 0, m.mem.read8(m.syms.addr("s_tempChg")))
+    m = go(on)
+    m.temp[:] = 233, 240                                         # -40 C: a broken sensor
+    run(m, 15)
+    check("a reading of -40 C is not believed", lim(m) == (50.0, 50.0), lim(m))
+
+    m = go(ee)                                                   # the control: protection off, the same cold
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)                # work mode Passive
+    m.temp[:] = 276, 280
+    run(m, 15)
+    ctl = passive(m, 0x42, 0x102, 1000)
+    check("Passive, protection off, the same cold cell: a charge command is accepted", ctl is not None and ctl[1] == 0, ctl)
+    m = go(on)
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)                # work mode Passive
+    m.temp[:] = 276, 280
+    run(m, 15)
+    ch, dis0 = passive(m, 0x42, 0x102, 1000), passive(m, 0x42, 0x101, 1000)
+    check("Passive, cold hold: a charge command is BUSY without a reason bit (0x1278 has it); a discharge command is accepted",
+          ch is not None and ch[1] == 3 and ch[0] & 0xF0 == 0 and dis0 is not None and dis0[1] == 0, (ch, dis0))
+    m.mem.write16(m.syms.addr("g_forceChargeTimers") + 2, 5)    # Sofar's charge after 24 h of standby, in Passive too
+    run(m, 65)
+    wake = lim(m)
+    run(m, 6 * 60)                                               # its 5 minutes run down, as they could not while held
+    dis = passive(m, 0x42, 0x101, 1000)
+    check("Passive, cold hold, Sofar's charge after 24 h of standby: the hold gives way, the 5 minutes run down, "
+          "then a discharge command is accepted again (else Passive stays locked) and charging is held again",
+          wake[0] > 0 and m.mem.read16(m.syms.addr("g_forceChargeTimers") + 2) == 0 and dis is not None and dis[1] == 0
+          and lim(m)[0] == 0.0, (wake, m.mem.read16(m.syms.addr("g_forceChargeTimers") + 2), dis, lim(m)))
+    temps_more(image, ee, go)
+
+
+
+def _ee_now(m):
+    """the emulated EEPROM as it is now"""
+    m.eeprom.save()
+    with open(m.ee_path, "rb") as f:
+        return f.read()
+
+
+def _ce_lines(m):
+    """the Community Edition's lines in the SD card event log (the text up to the first comma)"""
+    m.sd.f.flush()
+    v = FatVolume(m.sd.path)
+    raw = b"".join(v.read_file(e) for n, e in v.walk() if "EV_" in n.upper() and n.upper().endswith(".CSV"))
+    v.close()
+    return [x[9:].split(b",")[0].decode("ascii", "replace") for x in raw.split(b"\n") if x[8:12] == b",CE "]
+
+
+def temps_more(image, ee, go):
+    """Cell Temp protections: the menu, the editor, the home screen, the SD card lines, Time-of-use, Soft
+    charge, EPS"""
+    # ---- menu: Community Extras -> Pylontech Batteries -> Cell Temp protections (password)
+    m = go(ee)
+    rows = {}
+    found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_TempMenu_Open", 6)
+    _key(m, "ok")
+    for k in PASSWORD:
+        rows = _rows(m, lambda: _key(m, k))
+    check("menu: Cell Temp protections (password) says OFF and the defaults 5 / 45 C",
+          found and _screen(m) == _sym(m, "CE_TempMenu") & ~1 and rows.get(4) == "Protections are OFF"
+          and rows.get(5) == "Min 5 C   Max 45 C", rows)
+    rows = _rows(m, lambda: _key(m, "ok"))                       # Enable
+    e = _ee_now(m)
+    check("menu: Enable switches it on and stores the record in both copies of the EEPROM",
+          sv(m, "s_tempOn") == 1 and rows.get(4) == "Protections are ON" and e[0x3EB0:0x3EB8] == TEMPS_ON == e[0x7EB0:0x7EB8],
+          (rows.get(4), e[0x3EB0:0x3EB8].hex()))
+    _key(m, "down")
+    _key(m, "ok")                                                # Min charge temp
+    _key(m, "up", 3)
+    _key(m, "ok")
+    e = _ee_now(m)
+    check("editor: Min charge temp 5 -> 8 C with Up, OK saves it (both copies) and 0x128A says 45 << 8 | 8",
+          sv(m, "s_tempMin") == 8 and e[0x3EB0:0x3EB8] == e[0x7EB0:0x7EB8] == bytes([0x43, 0x45, 1, 0x08, 0x45, 0, 0, 0x54])
+          and ce_block(m)[26] == 45 << 8 | 8, (sv(m, "s_tempMin"), e[0x3EB0:0x3EB8].hex(), ce_block(m)[26]))
+    _key(m, "down")
+    _key(m, "ok")                                                # Max charge temp
+    _key(m, "down", 30)
+    low = sv(m, "s_tempEditVal")
+    _key(m, "back")
+    check("editor: Max charge temp goes no lower than 20 C (and Min + 7 C); Back cancels",
+          low == 20 and sv(m, "s_tempMax") == 45, (low, sv(m, "s_tempMax")))
+    _key(m, "up")
+    _key(m, "ok")                                                # Min charge temp
+    _key(m, "up", 30)
+    high = sv(m, "s_tempEditVal")
+    _key(m, "ok")
+    m2 = go(_ee_now(m))
+    check("editor: Min charge temp goes no higher than 25 C (and Max - 7 C); saved, and after a restart on with 25 / 45 C",
+          high == 25 and sv(m2, "s_tempOn") == 1 and sv(m2, "s_tempMin") == 25 and sv(m2, "s_tempMax") == 45,
+          (high, sv(m2, "s_tempOn"), sv(m2, "s_tempMin"), sv(m2, "s_tempMax")))
+
+    # ---- home screen and SD card lines: cold, then warm again; hot, then no data
+    m = go(put(put(ee, 0x3EB0, TEMPS_ON), 0x3E20, EVLOG), sd=True, secs=75)
+    m.dsp.model.pv_override = 3000                               # sun: the inverter would charge
+    run(m, 10)
+    m.temp[:] = 276, 280                                         # 3 C
+    run(m, 15)
+    st, rs = state_text(m), resume_text(m)
+    check("home screen, cold hold: \"... (cold)\" and \"Resume: >7C, 10m\"",
+          st in ("Charge (cold)", "Standby (cold)") and rs == "Resume: >7C, 10m", (st, rs))
+    m.temp[:] = 283, 285                                         # 10 C
+    tick = m.syms.addr("s_tempHitTick")
+    run(m, 2)
+    m.mem.write32(tick, m.mem.read32(tick) - 11 * 60 * 100 & 0xFFFFFFFF)
+    run(m, 8)
+    check("... released: the home screen lines are gone", state_text(m) == "" and resume_text(m) == "", (state_text(m), resume_text(m)))
+    got = [x for x in _ce_lines(m) if "cell temp" in x]
+    check("SD card: \"CE cell temp: charging off at 3C (min 5C)\", then \"... allowed again ... at 10C\"",
+          len(got) == 2 and got[0] == "CE cell temp: charging off at 3C (min 5C)"
+          and re.fullmatch(r"CE cell temp: charging allowed again.* at 10C", got[1]), got)
+    m.temp[:] = 300, 320                                         # 47 C
+    run(m, 15)
+    st, rs = state_text(m), resume_text(m)
+    check("home screen, hot hold: \"... (hot)\" and \"Resume: <43C, 10m\"",
+          st in ("Charge (hot)", "Standby (hot)") and rs == "Resume: <43C, 10m", (st, rs))
+    m.drop = True                                                # 0x373 stops
+    run(m, 15)
+    got = [x for x in _ce_lines(m) if "cell temp" in x][2:]
+    check("SD card: \"... charging off at 47C (max 45C)\", then without cell data \"... hold ended ... (no cell data)\"",
+          len(got) == 2 and got[0] == "CE cell temp: charging off at 47C (max 45C)"
+          and re.fullmatch(r"CE cell temp: charging hold ended.*\(no cell data\)", got[1]) and lim(m)[0] > 0, (got, lim(m)))
+
+    # ---- Time-of-use: a charge rule is not given way to, not even with Sofar's 24 h charge due
+    m = go(put(ee, 0x3EB0, TEMPS_ON))
+    rule = m.syms.addr("g_touSchedule")
+    for i, v in enumerate([1, 0, 0, 23, 59, 100, 1000, 0, 1, 11, 31] + [1] * 7):
+        m.mem.write16(rule + 2 * i, v)
+    m.mem.write8(m.syms.addr("g_storageMode"), 1)               # Time-of-use
+    _rtc_at(m, 12, 0)                                            # inside the rule's 00:00..23:59, whatever the host's time
+    m.temp[:] = 276, 280
+    run(m, 70)
+    rule_on = sv(m, "g_touNoRule") == 0
+    held = lim(m)
+    m.mem.write16(m.syms.addr("g_forceChargeTimers") + 2, 5)    # Sofar's charge after 24 h of standby
+    run(m, 65)
+    check("Time-of-use, a charge rule now, cold hold: charging held at 0 A; also with Sofar's 24 h charge due",
+          rule_on and held[0] == 0.0 and lim(m)[0] == 0.0, (sv(m, "g_touNoRule"), held, lim(m)))
+
+    # ---- Soft charge: a cold hold in the taper is not a full battery (no rest)
+    m = soft_start(image, put(put(ee, 0x3EB0, TEMPS_ON), 0x3E50, SOFT))
+    temp = [297, 299]
+    send = m.can2.send_frame
+    m.can2.send_frame = lambda cid, data, *a, **k: send(cid, bytes(data[:4]) + struct.pack("<HH", *temp) if cid == 0x373 else data, *a, **k)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)          # Sofar's daily restart in standby: done today
+    m.battery.cell_max_mv = 3525                                 # over the target 3.520 V: the taper
+    run(m, 10)
+    taper = soft(m)
+    temp[:] = 276, 280
+    run(m, 6 * 60)
+    held = soft(m), lim(m)
+    check("Soft charge in the taper, then a cold hold for 6 minutes: charging held at 0 A, Soft charge does not rest",
+          taper[0] >= 1 and held[1][0] == 0.0 and held[0][1] == 0 and sv(m, "s_softRest") == 0 and m.reboots == 0,
+          (taper, held, sv(m, "s_softRest"), m.reboots))
+
+    # ---- EPS: charging held, the discharge limit untouched
+    m = go(put(put(ee, 0x3EB0, TEMPS_ON), 0x35, b"U"))           # EPS Mode on
+    md = m.dsp.model
+    md.load_w = 600
+    md.outage = True
+    run(m, 15)
+    m.temp[:] = 276, 280
+    run(m, 15)
+    check("EPS runs, cold hold: charging held, the discharge limit untouched, EPS goes on",
+          md.run_state(m.battery) == 5 and md.arm_chg_a == 0 and md.arm_dis_a > 10 and sv(m, "s_tempChg") == 1,
+          (md.run_state(m.battery), md.arm_chg_a, md.arm_dis_a, sv(m, "s_tempChg")))
 
 
 def cells(image):
@@ -674,6 +959,32 @@ def cells(image):
     m.cell[:] = 0, 65000
     run(m, 15)
     check("impossible cell values are not believed", lim(m) == (50.0, 50.0), lim(m))
+    m = start(image, lim_ee)
+    m.cell[1] = 3600
+    run(m, 12)
+    blocked = lim(m)
+    m.cell[:] = 0, 0                                             # from now on only frames of zeros
+    run(m, 15)
+    b = ce_block(m)
+    check("a block, then only readings of zeros (no cells): they are no cell data, the age counts on and after 10 s "
+          "the block ends", blocked == (0.0, 50.0) and lim(m) == (50.0, 50.0) and b[8] & 6 == 0 and b[7] >= 10,
+          (blocked, lim(m), b[7:9]))
+    m = start(image, put(lim_ee, 0x3E30, PAUSE))                 # Pause Battery Current on
+    m.cell[1] = 3600
+    run(m, 12)
+    blocked = ce_block(m)[8]
+    send = m.can2.send_frame
+    m.can2.send_frame = lambda cid, data, *a, **k: None if cid == 0x373 else send(cid, data, *a, **k)   # 0x373 stops
+    run(m, 15)
+    check("paused, a block, then no cell data: the block ends there too (0x1278 without the block bits)",
+          blocked & 2 and ce_block(m)[8] & 6 == 0, (blocked, ce_block(m)[8]))
+    m = start(image, ee)
+    shown = cell_text(m)
+    send = m.can2.send_frame
+    m.can2.send_frame = lambda cid, data, *a, **k: None if cid == 0x373 else send(cid, data, *a, **k)   # only 0x373 stops
+    run(m, 15)
+    check("home screen: the cell next to the battery goes when 0x373 stops for 10 s (the other frames go on)",
+          shown != "" and cell_text(m) == "", (shown, cell_text(m)))
 
     PASSIVE_MODE = m.syms.addr("g_passive") + 1
     m = start(image, lim_ee)
@@ -894,7 +1205,7 @@ def display(image):
 
 # ---------------------------------------------------------------------------------- update
 
-    # Build Information: the heap never handed to malloc, of the size of the heap area
+    # System Information: the heap never handed to malloc, of the size of the heap area
     m = machine(image, ee)
     run(m, 20)
     A = m.syms.addr
@@ -905,7 +1216,7 @@ def display(image):
     r2 = {k: " ".join(v.split()) for k, v in _build_info(m).items()}
     m.mem.write32(A("heap_top"), 0x20084000)                     # all of it
     r3 = {k: " ".join(v.split()) for k, v in _build_info(m).items()}
-    check("Build Information: \"Free heap\" is the heap never handed to malloc, of its size; the other lines are there",
+    check("System Information: \"Free heap\" is the heap never handed to malloc, of its size; the other lines are there",
           first == "Free heap %d of %d" % (size, size) and r2.get(6) == "Free heap %d of %d" % (size - 1000, size)
           and r3.get(6) == "Free heap 0 of %d" % size and r.get(0) == "Build Information 1 of 3" and r.get(2, "").startswith("Version CE ")
           and r.get(5) == "DSP versions V3.64 V3.64" and r.get(4) == "Based on Sofar V3.64"
@@ -913,7 +1224,7 @@ def display(image):
 
     # page 2: an unknown boot loader can be saved to the SD card, a known one is not offered
     def page2(crc, fault="ok", card=True, after="ok", secs=8):
-        """Build Information page 2, then the keys; returns (machine, rows of page 2, rows after the keys)"""
+        """System Information page 2, then the keys; returns (machine, rows of page 2, rows after the keys)"""
         m = machine(image, ee, sd_image=firmware_card({"README.txt": b"x"}), sd_inserted=card)
         fake_boot(m, crc)
         run(m, 15)
@@ -952,7 +1263,7 @@ def display(image):
     ASK = {5: "You have an unknown boot", 6: "loader. Press OK to share", 7: "it with the community."}
     for crc, what in ((0x5B677999, "1.0"), (0x632F017E, "2.0"), (0xFFE9C95E, "2.0"), (0xE31D6B26, "2.0")):
         m, first, rows = page2(crc)
-        check("Build Information page 2, boot loader %s (%08X): nothing is offered, OK leaves, no file" % (what, crc),
+        check("System Information page 2, boot loader %s (%08X): nothing is offered, OK leaves, no file" % (what, crc),
               first.get(1, "").endswith(what) and not set(ASK) & set(first) and rows.get(0) != "Thank you! Saved as" and saved(m) == {}, (first, rows))
     m, first, rows = page2(None)
     flash = bytes(m.mem.flash[:0x18000])
@@ -982,7 +1293,7 @@ def display(image):
 
 
 def _build_info(m):
-    """Community Extras -> Build Information from the home screen; the text of every row as it is drawn"""
+    """Community Extras -> System Information from the home screen; the text of every row as it is drawn"""
     A, cpu, rows = m.syms.addr, m.cpu, {}
     draw = A("LCD_DrawText") & ~1
     prev = cpu.hooks.get(draw)
@@ -1656,6 +1967,16 @@ def _dr_trigger(m, hhmm=(0x12, 0x20), done=0):
     m.mem.write16(m.syms.addr("g_dailyRestartTicks"), 599)
 
 
+def _rtc_at(m, hh, mm):
+    """the clock chip (and with it the firmware's clock, read from it every minute) at hh:mm today, whatever the
+    host's time: for tests that run past a minute's resync"""
+    t = m.rtc.now()
+    m.rtc.offset += (hh * 60 + mm) * 60 - (t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec)
+    m.mem.write8(m.syms.addr("g_clockBcd") + 2, hh // 10 << 4 | hh % 10)
+    m.mem.write8(m.syms.addr("g_clockBcd") + 1, mm // 10 << 4 | mm % 10)
+    m.mem.write8(m.syms.addr("g_clockBcd"), 0)
+
+
 def _dr_wait(m, secs):
     """run until the controller restarts or secs pass; the seconds it took, or None"""
     r0, t0 = m.reboots, m.cpu.cycles
@@ -1729,6 +2050,21 @@ def restart(image):
     took = _dr_wait(m, 3)
     m.mem.write8(flags5, m.mem.read8(flags5) & ~0x08)
     check("daily restart: none while an update runs", took is None and m.mem.read8(m.syms.addr("s_drState")) == 0, took)
+    m.mem.write8(m.syms.addr("s_idleForReset"), 1)              # 0 A before an update or Reboot Device: the update
+    _dr_trigger(m)                                               # flag is off for 20 s and more, the inverter idles
+    took = _dr_wait(m, 3)
+    m.mem.write8(m.syms.addr("s_idleForReset"), 0)
+    check("daily restart: none while the battery current is brought to 0 A before an update or reboot (update flag off)",
+          took is None and m.mem.read8(m.syms.addr("s_drState")) == 0, (took, m.mem.read8(m.syms.addr("s_drState"))))
+    m.mem.write8(m.syms.addr("s_idleForReset"), 1)              # the same with a request open at its 40 s time-out
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 0)
+    m.mem.write8(m.syms.addr("s_drCalls"), 158)
+    m.mem.write8(m.syms.addr("s_drState"), 1)
+    took = _dr_wait(m, 3)
+    m.mem.write8(m.syms.addr("s_idleForReset"), 0)
+    check("daily restart: no time-out restart either while the battery current is brought to 0 A",
+          took is None and m.mem.read8(m.syms.addr("s_drState")) == 0, (took, m.mem.read8(m.syms.addr("s_drState"))))
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)
     check("restart: no other restart in these cases", m.reboots == 0, m.reboots)
     # an update starts, or the inverter leaves Wait, while the task saves: the interrupt has the last word
     drs = lambda m: m.mem.read8(m.syms.addr("s_drState"))        # noqa: E731
@@ -1779,6 +2115,109 @@ def restart(image):
     check("daily restart: none when the inverter leaves Wait after the records were saved",
           ok and took is None and drs(m) == 0 and done(m) == 0, (ok, took, drs(m), done(m)))
 
+    # The update mark: "Start Update" (Task06) at any instruction of CE_UpdMark_Step (Task09) ending the 45 s of an
+    # earlier update: the new mark (0xAA) stays, in RAM and in both EEPROM copies. Task06 does what
+    # CE_UpdMark_New + arm_update.c do: s_updNew, s_updOpen = 0, then (after waiting for s_updBusy, where the image
+    # has it) the flag and its writes. Not inside a critical section: Task06 cannot run there. This proves Step's side
+    # (with s_updOpen cleared it starts no writes, or finishes and leaves the mark); New's wait loop itself is only
+    # simulated here.
+    m = _dr_setup(image, ee)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)          # no daily restart in the middle (standby)
+    run(m, 40)                                                   # past the 45 s since the start
+    r0 = m.reboots
+    a_step = m.syms.addr("CE_UpdMark_Step") & ~1
+    has_busy = m.syms.addr("s_updBusy") is not None
+    ends = sorted(x & ~1 for x in m.syms.code if (x & ~1) > a_step)    # the next function: the end of this one
+    end = ends[0] if ends else a_step + 0x80
+    pcs, k = [], a_step
+    while k < end:
+        pcs.append(k)
+        k += 4 if m.mem.read16(k) >> 11 >= 0x1D else 2
+    bad, hit = [], 0
+    for k in pcs:
+        m.eeprom.write(0x2000, b"\xaa")
+        m.eeprom.write(0x6000, b"\xaa")
+        for n, v in (("g_armUpdateFlag", 0xAA), ("s_updNew", 0), ("s_updOpen", 1)):
+            m.mem.write8(m.syms.addr(n), v)
+        st = {"done": False, "later": False}
+
+        def task06(c, k=k, st=st):
+            if st["done"] or c.basepri or c.primask:
+                return False
+            st["done"] = True
+            m.mem.write8(m.syms.addr("s_updNew"), 0xAA)
+            m.mem.write8(m.syms.addr("s_updOpen"), 0)
+            if has_busy and m.mem.read8(m.syms.addr("s_updBusy")):
+                st["later"] = True                               # the new code waits until Step is through
+            else:
+                m.mem.write8(m.syms.addr("g_armUpdateFlag"), 0xAA)
+                m.eeprom.write(0x2000, b"\xaa")
+                m.eeprom.write(0x6000, b"\xaa")
+            return False
+        prev = m.cpu.hooks.get(k)
+        m.cpu.hooks[k] = (lambda c, f=task06, p=prev: f(c) or (p(c) if p else False))
+        m.cpu.cache.pop(k, None)
+        run(m, 1.2)
+        if prev:
+            m.cpu.hooks[k] = prev
+        elif k in m.cpu.hooks:
+            del m.cpu.hooks[k]
+        m.cpu.cache.pop(k, None)
+        if not st["done"]:
+            continue
+        hit += 1
+        if st["later"]:
+            if m.mem.read8(m.syms.addr("s_updBusy")):
+                bad.append((hex(k), "busy"))
+            m.mem.write8(m.syms.addr("g_armUpdateFlag"), 0xAA)
+            m.eeprom.write(0x2000, b"\xaa")
+            m.eeprom.write(0x6000, b"\xaa")
+            run(m, 1.2)                                          # Step must not touch the mark again
+        got = (m.mem.read8(m.syms.addr("g_armUpdateFlag")), m.eeprom.read(0x2000, 1)[0], m.eeprom.read(0x6000, 1)[0])
+        if got != (0xAA, 0xAA, 0xAA):
+            bad.append((hex(k), [hex(x) for x in got]))
+    m.mem.write8(m.syms.addr("s_updNew"), 0)
+    check("update mark: \"Start Update\" at any of the %d instructions of the 45 s end (%d reached): the new mark stays "
+          "(RAM and both EEPROM copies)" % (len(pcs), hit), hit > 10 and not bad and m.reboots == r0, (bad[:6], m.reboots - r0))
+
+    # Reboot Device while a task holds the EEPROM bus for good: it restarts anyway, without an EEPROM write (on the
+    # device every one would wait for ever; the emulator's EEPROM shortcuts skip the bus lock, so they are watched)
+    m = machine(image, ee)
+    run(m, 20)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)
+    ev = m.mem.read32(m.syms.addr("g_mtx0"))
+    free = m.mem.read16(ev + 2) & 0xFF == 0xFF
+    calls, held = [], [False]
+    for name in ("Eeprom_ReadRaw", "Eeprom_WritePage", "Eeprom_FillPage", "Eeprom_VerifyWrite"):
+        a_ee = m.syms.addr(name) & ~1
+        prev = m.cpu.hooks.get(a_ee)
+        m.cpu.hooks[a_ee] = (lambda c, n=name, p=prev: (calls.append((n, m.mem.read8(m.syms.addr("OSPrioCur"))))
+                                                        if held[0] else None, p(c) if p else False)[1])
+        m.cpu.cache.pop(a_ee, None)
+    _ro_to_home(m)
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, "CE_Reboot_Ask", 12) and found
+    _key(m, "ok")
+    m.mem.write16(ev + 2, (m.mem.read16(ev + 2) & 0xFF00) | 1)   # taken, by priority 1 (no task: nobody gives it back)
+    m.mem.write32(ev + 4, m.mem.read32(m.syms.addr("OSTCBPrioTbl") + 4 * 13))
+    held[0] = True
+    r0 = m.reboots
+    _key(m, "ok")
+    took = None
+    for i in range(40):
+        run(m, 1)
+        if m.reboots > r0:
+            took = i + 1
+            break
+    held[0] = False
+    calls = [x for x in calls if x[1] <= 6]                      # the menu task's (6, or raised by a mutex); not the others' saves
+    run(m, 20)
+    why = ask(m, 3, 0x1288, 1)
+    check("Reboot Device with the EEPROM bus held for good: restarts (Reboot Device, 0x1288 = 3) without an EEPROM write",
+          found and free and took is not None and not calls and why[3:5] == b"\x00\x03", (found, free, took, calls[:4], why.hex()))
+
     # A start before the battery has reported: Sofar's rule "force charge at SOC <= 15 % or under 46.6 V" read SOC 0
     # and 0 V, switched force charge on until its next pass (up to a minute), and every Passive command was BUSY.
     def fc(m):
@@ -1817,6 +2256,51 @@ def restart(image):
     r = passive(m, 0x42, 0x103, 0)
     check("... a battery that reports SOC 10 %: force charge as before (Passive commands BUSY)",
           fc(m) == 1 and r is not None and r[1] == 3, (fc(m), r))
+
+    # Module Details reads the Wi-Fi module: the daily restart waits for the end of the read (AT+ENTM)
+    m = _dr_setup(image, ee)
+    m.set_wifi("pass")
+    run(m, 10)
+    found = _extras(m, "CE_WifiMenu_Open") and _go_line(m, "CE_Wifi_Show", 3)
+    _key(m, "ok")
+    run(m, 1)
+    busy = sv(m, "s_wfStep") != 0 or sv(m, "s_wfReq") != 0
+    _rtc_at(m, 12, 18)                                           # the second decision too away from 00:00..00:04
+    _dr_trigger(m)                                               # held now: decided again 150 s later
+    took = _dr_wait(m, 200)
+    sent = list(m.wifi.at_log)
+    check("daily restart during a Wi-Fi Module read: not during the read (the next decision), the module is left in normal mode",
+          found and busy and took is not None and took > 100 and sent and sent[-1] == "AT+ENTM" and m.wifi.mode == "pass",
+          (found, busy, took, sent[-3:], m.wifi.mode))
+    # ... but not for good: a read asked for that never runs (Task10 does not take it) holds it 10 s at most
+    m = _dr_setup(image, ee)
+    task10 = m.syms.addr("CE_Wifi_Task10") & ~1
+
+    def no_read(c):
+        c.r[0] = 0                                               # "this turn is not the read's"
+        return True
+    m.cpu.hooks[task10] = no_read
+    m.cpu.cache.pop(task10, None)
+    found = _extras(m, "CE_WifiMenu_Open") and _go_line(m, "CE_Wifi_Show", 3)
+    _key(m, "ok")
+    req = sv(m, "s_wfReq")
+    _rtc_at(m, 12, 18)
+    _dr_trigger(m)
+    took = _dr_wait(m, 200)
+    check("... a read that never makes progress does not hold it for good (restart at the next decision, 150 s)",
+          found and req == 1 and took is not None and took > 100, (found, req, took))
+
+    # Sofar's daily restart puts the update mark back to 0x55 (DailyRestart_SaveFlags): not once an update has begun
+    m = _dr_setup(image, ee)
+    m.eeprom.write(0x2000, b"\xAA")
+    m.eeprom.write(0x6000, b"\xAA")
+    m.mem.write8(m.syms.addr("s_updNew"), 0xAA)                 # "Start Update" has just written its mark
+    log, write = [], m.eeprom.write
+    m.eeprom.write = lambda a, d: (log.append((a, bytes(d))) if a in (0x2000, 0x6000) else None, write(a, d))[1]
+    _dr_trigger(m)
+    took = _dr_wait(m, 10)
+    check("daily restart right after \"Start Update\" wrote its mark: the mark stays 0xAA (no 0x55 written)",
+          took is not None and not any(d == b"\x55" for a, d in log), (took, log))
 
 
 # ---------------------------------------------------------------------------------- timing
@@ -1991,6 +2475,28 @@ def timing(image):
     run(m, 30)
     check("Timing: after Reboot Device the windows, ON/OFF and the work mode are unchanged",
           found and m.reboots == r0 + 1 and _tm(m) == want, (found, m.reboots, _tm(m)))
+    # window 3 to Auto with the keys: Power shows "--", OK on it does nothing, Save stores byte 6 (Auto) and the
+    # window OFF in the old fields (a version without Auto keeps it OFF)
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
+    _tm_open(m)
+    if _screen(m) != menu:
+        _key(m, "ok")
+    _key(m, "down", 2)                                           # window 3
+    _key(m, "ok")
+    _key(m, "ok")                                                # Window: Charge -> Discharge
+    rows = _rows(m, lambda: _key(m, "ok"))                       # -> Auto: the window is drawn again
+    _key(m, "down", 3)                                           # Power
+    pw = m.mem.read16(_sym(m, "s_tmEdit") + 2 * (2 * 3 + 2))
+    _key(m, "ok")
+    still = m.mem.read8(_sym(m, "s_tmDigit")), _screen(m) == win, m.mem.read8(_sym(m, "g_menuSel"))
+    _tm_save(m)
+    e = _ee_now(m)
+    check("Timing: window 3 set to Auto with the keys: Power shows \"--\", OK on it opens no editor, Save stores Auto "
+          "(type bit 6, ON) and byte 6 = 0xA4 with the window OFF in the record (both copies), the power kept",
+          any(v.rstrip().endswith("--") for v in rows.values()) and still == (0xFF, True, 3)
+          and _tm(m)[1] & 4 and _tm(m)[3] & 0x40 and _tm(m)[4][2] == pw == 500
+          and e[0x3E40:0x3E48] == e[0x7E40:0x7E48] and e[0x3E42] & 4 == 0 and e[0x3E46] == 0xA4,
+          (rows, still, _tm(m), pw, e[0x3E40:0x3E48].hex()))
     # the energy manager: a window that is OFF is no window (standby), Sofar would discharge at its power
     m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
     now = m.mem.read8(_sym(m, "g_clockBcd") + 2) << 8 | m.mem.read8(_sym(m, "g_clockBcd") + 1)
@@ -2073,6 +2579,32 @@ def timing(image):
           and rb6[3:5] == b"\x00\x06" and rb7[3:7] == struct.pack(">2H", 1, 6),
           (r5.hex(), rb5.hex(), e[0x3E40:0x3E48].hex(), rb6.hex(), r7.hex(), rb7.hex()))
     check("Timing: no unexpected restart", m.reboots == 1, m.reboots)
+    # written values expire after 60 s without apply: a late apply is refused and takes nothing; an exception drops
+    # what was written before it (state here: window 1 06:00-15:00 ON, window 3 18:00-20:00 OFF)
+    r8 = wr(0x1284, 0x1000)
+    run(m, 62)
+    r9 = wr(0x1287, 1)
+    late = _tm(m)[4][0]
+    r10 = wr(0x1284, 0x1000)
+    r11 = wr(0x1287, 1)
+    soon = _tm(m)[4][0]
+    check("Timing: CE registers, an apply 62 s after the last write: refused (exception 3), nothing taken; "
+          "written and applied at once: taken", r8[:1] == r10[:1] == r11[:1] == b"\x10" and r9 == b"\x90\x03"
+          and late == 0x1800 and soon == 0x1600, (r8.hex(), r9.hex(), hex(late), r10.hex(), r11.hex(), hex(soon)))
+    r12 = wr(0x1284, 0x1200)                                     # staged
+    r13 = wr(0x1285, 0x1800)                                     # 24:00: refused, drops the staged start too
+    r14 = wr(0x1287, 1)
+    check("Timing: CE registers, a value refused: what was written before it is dropped (apply takes nothing)",
+          r12[:1] == r14[:1] == b"\x10" and r13 == b"\x90\x03" and _tm(m)[4][0] == 0x1600, (r12.hex(), r13.hex(), r14.hex(), _tm(m)[4]))
+    # a window that is ON with start = end: refused like an overlap (the menu's Save refuses it too)
+    r15 = wr_tm(4, 6, 0x0000, 0x0000, 900)                       # window 3 alone, 00:00 - 00:00
+    on15 = _tm(m)[1]
+    for reg, val in ((0x1201, 0x0600), (0x1202, 0x0600)):        # Sofar's registers: window 1 06:00 - 06:00
+        wr(reg, val)
+    m.mem.write8(_sym(m, "s_tmOn"), 1)
+    r16 = wr(0x1200, 2)
+    check("Timing: a window ON with start = end: refused (exception 3) by the CE apply and by Sofar's 0x1200 = 2, "
+          "nothing changes", r15 == r16 == b"\x90\x03" and on15 == 1, (r15.hex(), r16.hex(), on15))
     # an earlier version's ON/OFF record (CE 1.4 / 1.5: window 1 OFF, window 2 ON) carries over
     rec = bytes([0x43, 0x45, 2, 0x36, 0, 0, 0, 0x38])
     ee2 = bytearray(ee)
@@ -2827,7 +3359,7 @@ def softend(image):
           "straight to the lowest level", ok and a == (0, 0, 25.0) and b == (0, 0, 10.0) and soft(m) == (4, 0, 1.0), (ok, a, b, soft(m)))
     alive(m, "Soft charge and the battery's limit")
 
-    # ---- the hard limit of Pylontech Protections
+    # ---- the hard limit of Cell Volt protections
     m = soft_start(image, put(on, 0x3E10, LIMITS))
     m.battery.cell_max_mv = 3560
     run(m, 8)
@@ -3332,6 +3864,30 @@ def celog(image):
     got = log(m)[1:]
     check("cell limit, charging: off, allowed again", len(got) == 2 and got[0] == "CE cell limit: charging off at cell 3.560V (limit 3.550V)"
           and re.fullmatch(r"CE cell limit: charging allowed again after \d+ s at cell 3\.400V", got[1]), got)
+    m2 = mk(on)
+    m2.cell[1] = 3560
+    run(m2, 8)
+    m2.cell[1] = 3400
+    run(m2, 4)
+    send = m2.can2.send_frame
+
+    armed = []
+
+    def zeros_after(cid, data, *a, **k):                          # right behind the frame that ends the block: one of zeros
+        r = send(cid, data, *a, **k)
+        if cid == 0x373 and armed:
+            armed.clear()
+            m2.cell = [0, 0]
+            send(cid, data, *a, **k)
+            m2.cell = [3300, 3400]
+        return r
+    m2.can2.send_frame = zeros_after
+    hold_over(m2, "s_protChgTick")
+    armed.append(1)                                              # the next 0x373 (3.400 V, hold over) ends the block
+    run(m2, 4)
+    got = [x for x in _ce_lines(m2) if "charging" in x]           # not through log(): not part of the every-line checks
+    check("cell limit: a frame of zeros right after the one that ended the block: the line has no 0.000V reading",
+          len(got) == 2 and "0.000V" not in got[1], got)
     m.cell = [3140, 3320]
     run(m, 8)
     m.mem.write16(m.syms.addr("s_protMin"), 3100)                  # as the menu does
@@ -3537,6 +4093,48 @@ def celog(image):
     got = log(m)[3:]
     check("... another run in place of the first, then stopped: end, beginning, end", _ro(m)[1] == RO_STOPPED and len(got) == 4
           and ["until" in x for x in got] == [True, False, True, False] and got[3].endswith("(stopped)"), (got, _ro(m)))
+
+    # Who may write to the card: Sofar's "clock set" line (Modbus function 2) is not written from the Wi-Fi
+    # task (its 1 KB stack: FatFs plus nested interrupts) nor, as before, from RS485
+    def evraw(m):
+        m.sd.f.flush()
+        v = FatVolume(m.sd.path)
+        raw = b"".join(v.read_file(e) for n, e in v.walk() if "EV_" in n.upper() and n.upper().endswith(".CSV"))
+        v.close()
+        return raw
+    m = mk(on, 20)
+    clk = m.syms.addr("g_clockBcd")
+    got = []
+    for port, hh in ((0, 0x13), (3, 0x14)):                          # UART0 (Wi-Fi), UART3 (RS485)
+        d = [m.mem.read8(clk + i) for i in (4, 5, 6)]                  # the same day: no new day's file
+        q = bytes([0x88, 0x02, 0x50, 0, 0, 3, 0x00, 0x30, hh] + d)
+        m.uart[port].feed(q + crc(q))
+        run(m, 4)
+        got.append(m.mem.read8(clk + 2))
+    check("clock set by Modbus function 2 over Wi-Fi and RS485, with the event log on: set, and no line written "
+          "from those tasks", got == [0x13, 0x14] and b"Calictime" not in evraw(m), (got, evraw(m).count(b"Calictime")))
+
+    # An update has the card: Task09 neither checks it every 10 s nor writes event lines (the menu task
+    # could interrupt it in the middle of a card access)
+    m = mk(on, 20)
+    prio = []
+    cmd = m.sd._command
+    m.sd._command = lambda c, a: (prio.append(m.mem.read8(m.syms.addr("OSPrioCur"))), cmd(c, a))[1]
+    flags5 = m.syms.addr("g_stateFlags") + 5
+    m.mem.write8(flags5, m.mem.read8(flags5) | 0x08)                 # serviceHold, as "Start Update" sets it
+    lines = sv(m, "s_evLogLines", 2)
+    run(m, 25)
+    held = ([p for p in prio if p == 9], sv(m, "s_evLogLines", 2) - lines)   # Task08's energy file may come at a whole minute
+    m.mem.write8(flags5, m.mem.read8(flags5) & ~0x08)
+    prio.clear()
+    run(m, 12)
+    check("an update has the card: no card command from Task09 for 25 s, no event line; afterwards the 10 s card check again",
+          held == ([], 0) and 9 in prio, (held, sorted(set(prio))))
+    prio.clear()
+    w8(m, "s_idleForReset", 1)                                       # the 0 A wait before an update: the flag is off then
+    run(m, 12)
+    w8(m, "s_idleForReset", 0)
+    check("... and none during the 0 A wait before an update (update flag off)", 9 not in prio, sorted(set(prio)))   # Task08: see above
 
     ce = [x for x in every if b"CE battery " not in x or b"current" in x]
     ce = [x for x in ce if b"CE EPS" not in x]
@@ -4036,7 +4634,7 @@ def wifi(image):
     check("Wi-Fi Module screen: router, IP, mode, own AP, module ID, firmware from the module", found
           and r.get(1) == "Router EmuRouter" and r.get(2) == "IP 192.168.1.50" and r.get(3) == "Mode APSTA"
           and r.get(5) == "Module ID EMU0000001" and r.get(6) == "Firmware 4.01.51"
-          and r.get(0, "").startswith("Wi-Fi seen"), r)
+          and r.get(0, "").startswith("Wi-Fi seen") and r.get(8) == "OK: read Down: passwords", r)
     sent = list(w.at_log)
     check("the read sends only read-only queries and ends with AT+ENTM",
           sent and sent[-1] == "AT+ENTM" and set(sent) <= WIFI_READ_ONLY and w.stats["enter_cmd"] == 1, sent)
@@ -4063,8 +4661,8 @@ def wifi(image):
     m = machine(image, ee)
     run(m, 25)
     found, r = _wifi_read(m)
-    check("no module: \"not seen\", \"The module does not answer\"", found and r.get(0) == "Wi-Fi not seen"
-          and r.get(3) == "The module does not answer", r)
+    check("no module: \"not seen\", \"The module does not answer\"; the last row offers only the read (no passwords)",
+          found and r.get(0) == "Wi-Fi not seen" and r.get(3) == "The module does not answer" and r.get(8) == "OK: read", r)
 
     # the module keeps its mode over a restart of the control board
     m = machine(image, ee)
@@ -4389,7 +4987,7 @@ def pylontech(image):
     found = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_Mod_Show", 4)
     rows = _rows(m, lambda: (_key(m, "ok"), run(m, 6)))
     check("a battery that does not answer: \"No answer from the battery\" after 3 s",
-          found and any("No answer" in v for v in rows.values()), rows)
+          found and any(v.strip() == "No answer from the battery" for v in rows.values()), rows)
 
     # ---- a Pace BMS on its PYLON protocol (EcoWorthy 48V 314Ah): 0x355 padded with zeros, "pN"
     m = _stack7(image, ee, pace=True, soh=100, modules=1, module_caps=[314])
@@ -5094,7 +5692,7 @@ GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cel
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
-SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
+SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "temps", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
         "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "boot")
 
 
@@ -5120,7 +5718,12 @@ def parallel(image, names, jobs, selftest=False):
         cmd = [sys.executable, os.path.abspath(__file__), image, name]
         if name == SELFTEST:
             cmd = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "emulator", "selftest.py")]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=WALL + 120)
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=WALL + 120)
+        except subprocess.TimeoutExpired as e:            # the group hung: report it, do not stop the others
+            part = e.stdout or b""
+            part = part.decode(errors="replace") if isinstance(part, bytes) else part
+            return 1, part + "\nFAIL %s: no end after %d s (killed)\n" % (name, WALL + 120), time.time() - t0
         out = r.stdout + r.stderr
         if name == SELFTEST:                     # its own summary line -> the one of the groups
             out += "\n%d checks, %d failed\n" % (len(re.findall(r"^(?:PASS|FAIL)", out, re.M)), len(re.findall(r"^FAIL", out, re.M)))
@@ -5213,6 +5816,16 @@ def main():
         if plain:
             check("everything ran on the plain interpreter", machines and all(type(m.cpu).__name__ == "Cpu" for m in machines),
                   {type(m.cpu).__name__ for m in machines})
+        own = [m for m in machines if os.path.abspath(m.image_path) == os.path.abspath(image)]
+        if own:                                                  # else not silently without a stack check
+            check("the image under test has the stack layout of STACKS (its own ARM.sym, the sizes of include/me3k/os.h)",
+                  any(_stack_layout_fits(m) for m in own))
+        peak = stack_peaks()
+        if peak:
+            print("stack use, highest of %d machines: %s" % (sum(_stack_layout_fits(m) for m in machines), "  ".join(
+                "%s %d/%d" % (n, peak.get(n, 0), s) for n, _, s in STACKS)))
+            check("every task stack: the highest use and the deepest interrupt (%d bytes, stackcheck.py) fit" % (STK_IRQ - 4),
+                  all(peak.get(n, 0) + STK_IRQ <= s for n, _, s in STACKS), peak)
     finally:
         cleanup()
     print("%d checks, %d failed" % (total, failed))

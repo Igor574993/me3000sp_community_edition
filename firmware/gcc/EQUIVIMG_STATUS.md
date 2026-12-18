@@ -1,5 +1,10 @@
 # Per-function test of the GCC image (tools/equivimg.py) - status
 
+**A record of the runs for CE 1.0 and CE 1.1 (2026-11-29 / 30), not the state of today's image.** Since then
+the image has the Community Edition's changes and is built on Sofar's V3.64; a new run against the
+original reports those changes as differences too. Today's checks of a build: `flashcheck`,
+`uninitcheck`, `protomismatch`, `gccloops`, `stackcheck`, `releasetest` (docs/verification.md).
+
 `tools/equivimg.py gcc/build/Og/islands/me3k.elf --jobs 4` runs every application function of the
 original ARM.bin and of the GCC image side by side in the emulator's CPU on the same fuzzed inputs
 (callees are stubs with input-controlled results) and compares calls, arguments, memory,

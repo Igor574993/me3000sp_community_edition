@@ -13,7 +13,8 @@ classifies the mismatch:
 Mismatches that were looked at are listed with the reason in config/proto_reviewed.txt
 ("reviewed"). Diagnostics only: the LTO objects are not used for the image.
 
-usage: protomismatch.py [--all]      -> build/protomismatch.txt
+usage: protomismatch.py [--all] [--define NAME]...      -> build/protomismatch.txt
+--define: a build option (gccbuild --define), so that the code of CE_SOFT_LOG / CE_CAN_MONITOR is checked too.
 """
 import collections
 import concurrent.futures as cf
@@ -71,7 +72,8 @@ def main():
     for s in srcs:
         for al, fn in re.findall(r"ME3K_AS_BUILT\(\s*[^,]+?\s*,\s*(\w+)\s*,\s*(\w+)\s*,", s.read_text(errors="replace")):
             AS_BUILT[al] = fn
-    flags = [f for f in gccbuild.COMMON if f != "-g"] + ["-Og", "-flto"]
+    av = sys.argv[1:]
+    flags = [f for f in gccbuild.COMMON if f != "-g"] + ["-Og", "-flto"] + ["-D" + av[i + 1] for i, a in enumerate(av[:-1]) if a == "--define"]
 
     def one(s):
         o = out / (s.relative_to(RE).as_posix().replace("/", "__")[:-2] + ".o")

@@ -54,7 +54,7 @@ control board (ARM / LPC1768)
 
 CE {ver} is Community Edition firmware built on Sofar's V3.64. Numbers with "CE" in front are the
 Community Edition's own and do not compare with Sofar's. It installs over any Sofar 2.x or 3.x;
-not tested from Sofar 1.x. CE 4.0 is the release after CE 1.8; there is no CE 1.9, 2 or 3.
+not tested from Sofar 1.x. CE 4.0 came after CE 1.8; there is no CE 1.9, 2 or 3.
 
 Unofficial firmware. Not made, tested or supported by Sofar. Flashing it is at your own risk and
 may void the warranty.
@@ -233,8 +233,9 @@ def main():
     step("gccbuild", "--opt", "Og", "--link", "--layout", layout, *defs, bad=lambda o: " 0 errors" not in o)
     if "--check" in av:
         step("gccbuild", "--opt", "O0", *defs, bad=lambda o: " 0 errors" not in o)
-        step("flashcheck")       # both return a non-zero exit code when something is open
-        step("uninitcheck")
+        step("flashcheck")       # these return a non-zero exit code when something is open
+        step("uninitcheck", *defs)
+        step("stackcheck", "--layout", layout)   # the image just built: every task with room for an interrupt
     built = RE / "gcc" / "build" / "Og" / layout
     image = (built / "ARM.bin").read_bytes()
     if len(image) > MAX_SIZE:

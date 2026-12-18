@@ -18,8 +18,10 @@ usage: mkrelease.py [--quick] [--ref ARM.bin] [--accept-changes] [--allow-tagged
 What it does, in this order; the first failure of a phase stops everything after that phase:
   1 state      git clean, version not used yet, changelog / what's new / front page name the version,
                links between the documents
-  2 build      release.py --check: -Og image and packages, -O0 build, flashcheck, uninitcheck
-  3 static     protomismatch, gccloops against the reviewed list
+  2 build      release.py --check: -Og image and packages, -O0 build, flashcheck, uninitcheck, stackcheck
+  3 static     line endings (eol --check); protomismatch, gccloops against the reviewed list; uninitcheck,
+               protomismatch and gccloops once more with the developer options (OPTIONS) switched on;
+               stackcheck (every task's deepest path and an interrupt fit its stack)
   4 packages   exact contents of both ZIPs, ARM.hex = ARM.bin, the vendor's DSP files, marker, vector
                table, no personal data and no local files
   5 tests      of the files as they are in the ZIPs, not of the build: releasetest.py (boot, RS485,
@@ -246,15 +248,35 @@ def build(ver):
     need(r, "build")
 
 
+OPTIONS = ("CE_SOFT_LOG", "CE_CAN_MONITOR")                    # developer build options: their code is checked too
+
+
 def static():
     r = []
-    code, out = tool("protomismatch")
-    r.append(check("protomismatch: nothing new", code == 0, out[-300:]))
-    code, out = tool("gccloops", "--opt", "Og")
-    found = re.findall(r"^(STUCK|SELF)\s+(\S+)\s+(\S+)", out, re.M)
-    new = ["%s %s" % (f, w) for _, f, w in found if f not in LOOPS]
-    r.append(check("gccloops: only reviewed loops", code == 0 and found and not new and
-                   re.search(r"^%d loops to review" % len(found), out, re.M), new or out[-200:]))
+    code, out = tool("eol", "--check")
+    r.append(check("line endings: every text file as the rule says (eol --check)", code == 0, out[-300:]))
+    defs = [x for o in OPTIONS for x in ("--define", o)]
+    for extra, what in ((defs, " (with %s)" % ", ".join(OPTIONS)), ([], "")):   # the plain run last: its result files stay (uninitcheck runs only with the options)
+        code, out = tool("protomismatch", *extra)
+        r.append(check("protomismatch%s: nothing new" % what, code == 0, out[-300:]))
+        code, out = tool("gccloops", "--opt", "Og", *extra)
+        found = re.findall(r"^(STUCK|SELF)\s+(\S+)\s+(\S+)", out, re.M)
+        new = ["%s %s" % (f, w) for _, f, w in found if f not in LOOPS]
+        r.append(check("gccloops%s: only reviewed loops" % what, code == 0 and found and not new and
+                       re.search(r"^%d loops to review" % len(found), out, re.M), new or out[-200:]))
+        if extra:
+            code, out = tool("uninitcheck", *extra)
+            r.append(check("uninitcheck%s: nothing open" % what, code == 0, out[-300:]))
+    code, out = tool("stackcheck")                               # the plain image (phase 2 built it)
+    r.append(check("stackcheck: every task stack holds its deepest path and an interrupt", code == 0, out[-600:]))
+    # releasetest's measured check carries copies of stackcheck's figures: the same?
+    import releasetest
+    import stackcheck
+    one = re.search(r"^interrupts: one (\d+)", out, re.M)
+    sizes = stackcheck.stack_sizes()
+    same = {sym: size for _, sym, size in releasetest.STACKS} == {sym: sizes.get(sym) for _, sym, _ in releasetest.STACKS}
+    r.append(check("releasetest's STACKS and STK_IRQ as stackcheck finds them", one and same
+                   and releasetest.STK_IRQ == int(one.group(1)) + 4, (one and one.group(1), releasetest.STK_IRQ, same)))
     need(r, "static checks")
 
 

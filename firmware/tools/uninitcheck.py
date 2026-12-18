@@ -10,7 +10,8 @@ invent. (Later dumps do not show it any more: the value is folded and the code r
 anything whose address is passed to a callee) are not folded by GCC: the generated code reads the
 stack like the original does, so they are only counted.
 
-usage: uninitcheck.py [--opt Og] [--only regex]     -> build/uninitcheck.txt, exit 1 if any
+usage: uninitcheck.py [--opt Og] [--only regex] [--define NAME]...   -> build/uninitcheck.txt, exit 1 if any
+--define: a build option (gccbuild --define), so that the code of CE_SOFT_LOG / CE_CAN_MONITOR is checked too.
 Guardrails: per-compile timeout, 8 workers, dumps in gcc/build/uninit (overwritten).
 """
 import concurrent.futures as cf
@@ -26,11 +27,11 @@ import gccbuild
 RE = gccbuild.RE
 
 
-def scan(src, opt, outdir):
+def scan(src, opt, outdir, defs=()):
     stem = src.relative_to(RE).as_posix().replace("/", "__").rsplit(".", 1)[0]
     dump = outdir / (stem + ".ssa")
     cmd = [gccbuild.GCC] + [f for f in gccbuild.COMMON if f != "-g"] + [
-        "-" + opt, "-ftrivial-auto-var-init=zero", "-fdump-tree-ssa=" + str(dump), "-c", str(src),
+        "-" + opt, *defs, "-ftrivial-auto-var-init=zero", "-fdump-tree-ssa=" + str(dump), "-c", str(src),
         "-o", os.devnull]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
     if r.returncode or not dump.exists():
@@ -52,12 +53,13 @@ def main():
     av = sys.argv[1:]
     opt = av[av.index("--opt") + 1] if "--opt" in av else "Og"
     only = re.compile(av[av.index("--only") + 1]) if "--only" in av else None
+    defs = ["-D" + av[i + 1] for i, a in enumerate(av[:-1]) if a == "--define"]
     outdir = RE / "gcc" / "build" / "uninit"
     outdir.mkdir(parents=True, exist_ok=True)
     srcs = [s for s in gccbuild.sources() if s.suffix == ".c" and (not only or only.search(s.as_posix()))]
     out, mem = [], 0
     with cf.ThreadPoolExecutor(max_workers=8) as ex:
-        for src, res, err in ex.map(lambda s: scan(s, opt, outdir), srcs):
+        for src, res, err in ex.map(lambda s: scan(s, opt, outdir, defs), srcs):
             if res is None:
                 print("ERROR", src.name, err)
                 return 2

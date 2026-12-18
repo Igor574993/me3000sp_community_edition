@@ -1191,7 +1191,7 @@ class App:
         self._tooltip(qf, 'High cell: the selected modules\' highest cell = the firmware\'s max limit + 50 mV\n'
                           'Low cell: their lowest cell = the firmware\'s min limit - 50 mV\n'
                           'The limits are read from the running Community Edition (s_protMax / s_protMin,\n'
-                          'Community Extras -> Pylontech Protections); without one, the defaults 3550 / 3155.\n'
+                          'Community Extras -> Pylontech Batteries -> Cell Volt protections); without one, the defaults 3550 / 3155.\n'
                           'A block starts after 3 readings in a row and is released 30 minutes after the cell\n'
                           'is back 100 mV inside its limit.')
         r += 1

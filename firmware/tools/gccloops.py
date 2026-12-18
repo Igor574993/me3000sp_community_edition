@@ -7,7 +7,9 @@ because of optimisation (the sources were written for armcc -O0, which reloads e
          whose load was hoisted out: the loop spins forever once entered)
   SELF   'b .' (an intended while (1); or a hoisted poll - check the source line)
 
-usage: gccloops.py [--opt Og] [--all]   (--all also prints the SELF loops in exception handlers)
+usage: gccloops.py [--opt Og] [--all] [--define NAME]...   (--all also prints the SELF loops in exception handlers)
+--define: compile every source with that build option into gcc/build/loops_def/obj first (never the
+objects of the image) and look at those.
 Each line gives the function and the source line (from the -g line table).
 """
 import re
@@ -114,6 +116,16 @@ def main():
     av = sys.argv[1:]
     opt = av[av.index('--opt') + 1] if '--opt' in av else 'Og'
     objdir = gccbuild.RE / 'gcc' / 'build' / opt / 'obj'
+    defs = ['-D' + av[i + 1] for i, a in enumerate(av[:-1]) if a == '--define']
+    if defs:
+        objdir = gccbuild.RE / 'gcc' / 'build' / 'loops_def' / 'obj'
+        objdir.mkdir(parents=True, exist_ok=True)
+        flags = gccbuild.COMMON + ['-' + opt] + defs
+        for src in gccbuild.sources():
+            ok = gccbuild.compile_one(src, objdir, gccbuild.flags_for(src, flags, opt))[1]
+            if not ok:
+                print('compile error: %s' % src.name)
+                return 2
     n = 0
     for obj in sorted(objdir.glob('*.o')):
         for kind, fn, ln in analyse(obj, '--all' in av):
@@ -123,4 +135,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

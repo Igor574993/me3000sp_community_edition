@@ -8,6 +8,8 @@ that the Cortex-M3 has is implemented (no FPU, no DSP extension).
 """
 import struct
 
+from .memory import FLASH_SIZE, RAM1_BASE, RAM1_SIZE, RAM2_BASE, RAM2_SIZE
+
 M32 = 0xFFFFFFFF
 
 
@@ -256,6 +258,11 @@ class Cpu:
     # ------------------------------------------------------------------ run loop
     def decode_at(self, pc):
         mem = self.mem
+        # a bus fault on the chip; here it stops the run instead of walking unmapped memory (every
+        # step would add a translated block and an unmapped-access entry: gigabytes in a minute)
+        if not (pc < FLASH_SIZE or RAM1_BASE <= pc < RAM1_BASE + RAM1_SIZE
+                or RAM2_BASE <= pc < RAM2_BASE + RAM2_SIZE or pc in self.hooks):
+            raise CpuFault('execute from unmapped %08x' % pc)
         hw1 = mem.read16(pc)
         if (hw1 >> 11) >= 0x1D:
             hw2 = mem.read16(pc + 2)

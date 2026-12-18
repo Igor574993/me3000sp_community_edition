@@ -9,13 +9,17 @@ usage: testrelease.py build NAME [--define OPT]...
        testrelease.py cleanup [--dry-run] delete every test build from GitHub (release and tag)
 
 build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck, uninitcheck, the two
-          packages; the home screen says "DBG" between the date and the time) and moves the
-          packages to release\TEST_v<version>-<NAME>_<date>\, renamed
-          ME3000SP_CE_v<version>-test-<NAME>.zip and ..._emulator.zip. README.txt in both starts
+          packages; the home screen says "DBG" between the date and the time), copies the packages
+          to release\TEST_v<version>-<NAME>_<date>\, renamed ME3000SP_CE_v<version>-test-<NAME>.zip
+          and ..._emulator.zip, and then removes the release-named packages it made
+          (release\ME3000SP_CE_v<version>\ and its two zips; release.py replaces every such package on
+          each run, so no genuine one is lost) and builds gcc\build\Og and O0 again without the
+          options: afterwards no file under a release name and no build tree is a DBG image, also
+          when the build fails. README.txt in both starts
           with a TEST BUILD notice. The folder also holds ES3000firmware\ for an SD card.
           The packaged image must pass the boot test on the emulator's plain interpreter, else there
           is no package. The other functional tests are not run: run releasetest.py on the image first.
-          --define adds a further build option (for example CE_MODULE_LOG); it is named in the
+          --define adds a further build option (for example CE_SOFT_LOG); it is named in the
           notice.
 publish   creates the GitHub release "test-v<version>-<NAME>" on the commit that is checked out
           (it must be on origin/main already), marked as a pre-release and never as the latest
@@ -38,6 +42,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -52,7 +57,7 @@ PREFIX = "test-"
 
 NOTICE = """TEST BUILD {tag} - NOT A RELEASE
 Made {date} from commit {commit} to try a change before it is released ({what}).
-It has passed the emulator tests but has not run on many inverters. Use a released version
+It has passed the start-up test in the emulator but has not run on many inverters. Use a released version
 unless you want to help test this change, and report what you see in the issue named on the
 release page. The next release replaces it.
 
@@ -127,6 +132,37 @@ def plain_boot(zpath):
 def build(name, defines=()):
     check_name(name)
     ver = version()
+    t0 = time.time()
+    try:
+        _build(name, ver, defines)
+    finally:
+        try:
+            restore(ver, t0)
+        except Exception as e:                                   # noqa: BLE001 - never hide the build's own error
+            print("testrelease: WARNING: clean-up after the test build failed: %r" % e)
+
+
+def restore(ver, t0):
+    """No DBG image under a release name or in the build tree after a test build (also after a failure).
+    Only packages written by this build (newer than t0): a genuine one release.py did not reach stays."""
+    for p in (REL / ("ME3000SP_CE_v%s" % ver), REL / ("ME3000SP_CE_v%s.zip" % ver), REL / ("ME3000SP_CE_v%s_emulator.zip" % ver)):
+        if not p.exists() or p.stat().st_mtime < t0:
+            continue
+        if p.is_dir():
+            shutil.rmtree(p)
+        else:
+            p.unlink()
+    gcc = str(RE / "tools" / "gccbuild.py")
+    for args in (["--opt", "Og", "--link"], ["--opt", "O0"]):
+        r = subprocess.run([sys.executable, gcc] + args, cwd=RE, capture_output=True, text=True, timeout=1800)
+        if r.returncode or " 0 errors" not in r.stdout:
+            print("testrelease: WARNING: the build tree could not be rebuilt without the options (%s): it still "
+                  "holds the test build\n%s" % (" ".join(args), (r.stdout + r.stderr)[-800:]))
+            return
+    print("release-named packages of this build removed; gcc/build/Og and O0 rebuilt without the options")
+
+
+def _build(name, ver, defines):
     r = subprocess.run([sys.executable, str(RE / "tools" / "release.py"), "--check", "--define", "CE_TEST_BUILD"]
                        + [x for d in defines for x in ("--define", d)], cwd=RE, timeout=3600)
     if r.returncode:
