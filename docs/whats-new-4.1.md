@@ -19,8 +19,8 @@ What release CE 4.1 adds to [release CE 4.0](whats-new-4.0.md). How to install i
 
 The list of all changes is in the [changelog](../CHANGELOG.md).
 
-> **Not yet tried on a real inverter:** the changes were tested in the emulator. [Reports](../../../issues) are
-> welcome.
+> **Tried on real inverters:** this release ran on one older and one newer inverter, and the changes were tested
+> in the emulator. [Reports](../../../issues) are welcome.
 
 ## Keep the SD card in after an update
 
