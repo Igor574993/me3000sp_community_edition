@@ -216,6 +216,12 @@ def main():
         stop = next((i for i, x in enumerate(body) if re.search(r"\tpop(\.w)?\s.*pc|\tbx\s+lr", x)), len(body))
         parse(body[:stop + 1], frame, calls, indirect, first, [], addr, cur=name)
         calls[name] = known | {c for c in calls[name] if c in frame}
+    # OS_Svc (OS_ENTER_CRITICAL / OS_EXIT_CRITICAL, also in malloc's lock) is "svc 0": the exception
+    # pushes its frame on the same stack (the port never switches to PSP); the handlers use none
+    if "OS_Svc" in frame:
+        frame["OS_Svc"] += IRQ_FRAME
+    else:
+        errors.append("OS_Svc not found: the frame of its svc is not counted")
     img = binf.read_bytes()
     taken = set()
     for off in range(0xCC, len(img) - 3, 4):

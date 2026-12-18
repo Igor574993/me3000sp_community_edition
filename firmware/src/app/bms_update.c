@@ -10,6 +10,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/fs.h"
+#include "me3k/ce.h"
 #include "LPC17xx.h"
 
 
@@ -21,6 +22,7 @@ void Menu_StartBmsUpdate(void)
 	DIR_t dir;
 	int res;
 	g_stateFlags.b5.serviceHold = 1;
+	CE_Card_WaitFree();   /* CE_MODIFIED: the lower tasks off the card first (gcc/port/ce_menu.c; original: no such wait) */
 	LCD_Clear();
 	g_msgRow = 2;
 	while (tries++ <= 3)

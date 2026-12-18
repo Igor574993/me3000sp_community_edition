@@ -46,10 +46,14 @@ Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new-4
   every EEPROM write allocates its compare buffer, from several tasks and, in Sofar's daily-restart time-out,
   the TIMER3 interrupt; neither Sofar's MicroLib nor newlib's default had a lock.
 - **SD card during an update:** the update path (`CE_Update_Start`, `CE_Update_Go`, `CE_Update_Run` before
-  `ArmUpdate_Start`) waits until the lower tasks are off the card (`CE_Card_WaitFree`, at most 2 s), and while an
-  update has it (`CE_Card_Taken`: serviceHold, or the 0 A wait) Task09 neither runs its 10 s card check nor writes
-  event lines: the menu task could interrupt it in the middle of a card access (FatFs has no locking).
-- **Event log only from the supervisor and calendar tasks** (`CE_EventLog_Enter`): the Wi-Fi task (1 KB stack)
+  `ArmUpdate_Start`, and the battery update) waits until the lower tasks are off the card (`CE_Card_WaitFree`, at most 2 s; again after
+  the 0 A wait and the energy stamps, before the DSP files), and while an update or a service screen has it
+  (`CE_Card_Taken`: serviceHold away from the home screen, or the 0 A wait) no lower task starts a card access:
+  Task09 neither runs its 10 s card check nor writes event lines, Task08 leaves out its energy CSV lines (that
+  quarter hour is missing in the CSV files; the EEPROM part goes on), Modbus function 0x60 gets no answer. The menu task could interrupt them in the middle of a card
+  access (FatFs has no locking). serviceHold that Sofar's paths leave set (no card, battery update, PCC password)
+  no longer counts once the menu has timed out to the home screen.
+- **Event log only from the supervisor and calendar tasks** (`CE_EventLog_Enter`): the Wi-Fi task (then a 1 KB stack)
   no longer reaches FatFs for Sofar's "clock set" line (Modbus function 2), which RS485 and the menu never wrote
   either. Release test group `celog`. docs/building.md: why the `|=` pin writes outside port 2 are left.
 - **Timing registers 0x1282..0x1287:** a window that is ON with start = end is refused by 0x1287 and, for
@@ -71,7 +75,7 @@ Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new-4
   protections are on, up to 9999) with "No cell data" too. The "allowed again" log line takes "no cell data" when the reading it would show is not
   plausible (a bad frame right behind the one that ended the block logged "0.000V"). Release test groups
   `cells`, `celog`.
-- **Cell values on the screens:** the home screen's cell, Battery Info page 3 and the Soft Charge page use the
+- **Cell values on the screens:** the home screen's cell, the Stack Details cells page and the Soft Charge page use the
   age of 0x373 itself (`s_pyl373Tick`), not of any Pylontech frame. Ticks read before `OSTime` also in
   `CE_Can305_Fill` and `CE_Soft_Run`. Release test group `cells`.
 - **Daily restart during a Module Details read** (`CE_Wifi_ReadBusy` in `CE_RestartHeld`): the module was left in
@@ -91,14 +95,14 @@ Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new-4
   1536 bytes and Task10 to 2048 in place, into the slots of Task11 and Task12, which move to RAM2F (`.stacks` in
   `gcc/me3k.ld`; Task11 1024 bytes); linker checks for the neighbours and at least 4 KB of heap. The free heap
   (Build Information, register 0x1274) is now out of 5984 bytes, not 8032.
-- **Sofar's `__nop()` fillers left out** (14, only there to match the original image; the delay loop's stays).
+- **Sofar's `__nop()` fillers left out** (16, only there to match the original image; the delay loop's stays).
 - **Tools:** `testrelease.py build` removes the release-named packages it wrote and rebuilds `gcc/build/Og` and `O0`
   without the test options, also after a failed build; `uninitcheck.py`, `protomismatch.py` and `gccloops.py`
   take `--define`, and `mkrelease.py` phase 3 runs them with the developer options (`CE_SOFT_LOG`, `CE_CAN_MONITOR`) too; `releasetest.py` kills
   a group that runs past its time and lists every group in its help. New tests: Cell Temp protections (menu,
   editor, home screen, log lines, Time-of-use, Soft charge, EPS) and Timing Auto windows set with the keys.
   `stackcheck.py` resolves function pointers from the source, reads the island functions from ARM.bin and adds
-  the interrupts; `releasetest.py` measures the task stacks of the machines with the image's own stack layout
+  the interrupts and the exception frame of each `svc` (the critical sections); `releasetest.py` measures the task stacks of the machines with the image's own stack layout
   (not Sofar's V3.60 or older images) and checks them against the deepest interrupt. `flashcheck.py` step 4
   covers the -Os Community Edition files. The CMake build gives the same ARM.bin as `gccbuild.py`. The emulator
   stops with a fault when code runs outside flash and RAM (it walked unmapped memory, gigabytes in a minute).

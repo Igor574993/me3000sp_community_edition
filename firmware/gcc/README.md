@@ -58,8 +58,8 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
 - **Free space**: the code regions are the gaps between the islands, the holes in the
   constants and `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over
   all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
-  end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,696 on `main` on
-  2026-12-18 (1,136 at the end); the image has the V3.00 length, 383,224 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,218 on `main` on
+  2026-12-18 after CE 4.1's fixes (424 at the end); the image has the V3.00 length, 383,224 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
   empty (about 4.6 KB in five of them) even when it runs out of room; linking filler functions of
   32 bytes until the link fails measures what really fits. The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When
@@ -120,7 +120,7 @@ behaviour with the value the original produced, and check it as described in
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
 "ME3000SP Community Edition", the bottom-right corner for example "CE 4.0  2026-12-14" (version,
 build date), and text row 6 "based on Sofar V3.64".
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "4.0"`: edit this one line to release
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "4.1"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.

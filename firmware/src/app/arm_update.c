@@ -41,15 +41,16 @@ void ArmUpdate_Start(void)
 		return;
 	}
 	/* CE_MODIFIED: 0 A, and wait for it, while nobody watches the battery
-	 * (gcc/port/ce_menu.c). Not when a DSP update follows: that part then runs exactly as in the
-	 * vendor's firmware, with nothing new on the link to the DSPs before it, and the DSPs stop
-	 * the power stage themselves while they are programmed. */
+	 * (gcc/port/ce_menu.c). Not when a DSP update follows: that part then runs as in the vendor's
+	 * firmware (only the wait for the card below comes before it), with nothing new on the link to
+	 * the DSPs before it, and the DSPs stop the power stage themselves while they are programmed. */
 	CE_Update_DrawHint();   /* rows 6..8: what to do when the screen stays dead after the restart */
 	g_msgRow = 0;           /* "Start Update" on the top row: rows 1 and 2 are the Community Edition's */
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtStartUpdate[g_language], 0);   /* already now: the wait below shows nothing itself */
 	if (!Dsp_AnyFileOnCard())
 		CE_BatteryIdleBeforeReset(1, 0xFF);   /* 0xFF: no text about the battery current on this screen */
 	EnergyStats_StampAll();
+	CE_Card_WaitFree();   /* CE_MODIFIED: the 0 A wait and the EEPROM writes let the lower tasks run: off the card first */
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtStartUpdate[g_language], 0);
 	LPC_GPIO0->FIOCLR = 1 << 8;
 	LPC_GPIO0->FIOCLR = 1 << 22;

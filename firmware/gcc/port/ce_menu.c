@@ -2904,7 +2904,7 @@ static void CE_Timing_RepairAfterUpdate(void)
  *   or one of them raised to a mutex priority 0..4). The menu and RS485 tasks could interrupt
  *   those two in the middle of a card access, FatFs is built without locking; the Wi-Fi task
  *   (priority 10, Modbus function 2: the "clock set" line, unlogged from RS485 and the menu as
- *   well) has a stack of 1 KB that FatFs plus nested interrupts could overrun;
+ *   well) had a stack of 1 KB that FatFs plus nested interrupts could overrun (2 KB now);
  * - the scheduler is locked while the line is written, so that no other task starts a card
  *   access in the middle of this one. Interrupts stay on. */
 #define CE_EVLOG_ADDR 0x3E20
@@ -2952,13 +2952,17 @@ static int CE_Soft_Writing(void);          /* Soft charge log, below */
 static uint8_t s_ceForceLog;               /* a line that is written whatever the setting says (CE_EpsCut_Log) */
 
 /* The update from the card (Sofar's ArmUpdate_Start, also the battery update and the service
- * screens) sets serviceHold and uses the card from the menu task, which can interrupt Task09 in
- * the middle of a card access (FatFs is built without locking). While it is set, or while the
- * battery current is brought to 0 A before an update (the flag is off then), Task09 neither
- * checks the card (task09.c) nor writes event lines. */
+ * screens) sets serviceHold and uses the card from the menu task, which can interrupt a lower
+ * task in the middle of a card access (FatFs is built without locking). While it is set away
+ * from the home screen, or while the battery current is brought to 0 A before an update (the
+ * flag is off then), no lower task starts one: Task09 neither checks the card (task09.c) nor
+ * writes event lines, Task08 writes no energy CSV line (energy_log.c), Modbus function 0x60
+ * gets no answer (modbus_sofar_fn3.c). Some of Sofar's paths leave serviceHold set until the main
+ * menu is opened again (no card, the battery update, the PCC password): while the home screen is
+ * shown the card is free. */
 int CE_Card_Taken(void)
 {
-	return g_stateFlags.b5.serviceHold || s_idleForReset;
+	return (g_stateFlags.b5.serviceHold && !g_sysFlags.b0.inHome) || s_idleForReset;
 }
 
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
@@ -8112,7 +8116,7 @@ static char *CE_Hex8(char *p, uint32_t v)
 static void CE_Update_FindCard(void);        /* Software Update, below */
 
 /* Wait until no task below the menu task is ready: none of them is in a card access then. 0 = never (2 s) */
-static int CE_Card_WaitFree(void)
+int CE_Card_WaitFree(void)
 {
 	uint8_t i;
 

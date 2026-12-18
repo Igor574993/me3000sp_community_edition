@@ -10,6 +10,7 @@
 #include "me3k/state_flags.h"
 #include "me3k/inv_status.h"
 #include "me3k/clock.h"
+#include "me3k/ce.h"
 
 #define SNAP() \
 	g_energyStatsAtStart[0] = g_energyStats[0].w[4]; \
@@ -102,6 +103,8 @@ void EnergyLog_Tick(void)
 	g_energyTotalC = sum;
 	if (min % 12 == 7 && g_clockBcd.sec == 0x18)
 		EnergyTotalC_Save();
+	/* CE_MODIFIED: no CSV line while an update or a service screen has the card (CE_Card_Taken,
+	 * gcc/port/ce_menu.c): that line is left out; the EEPROM part goes on (original: no such test) */
 	if (min % 15 == 8 && g_clockBcd.sec == 0x10) {
 		DELTA(0, 4);
 		DELTA(2, 2);
@@ -110,12 +113,13 @@ void EnergyLog_Tick(void)
 		DELTA(4, 1);
 		DELTA(5, 0);
 		SNAP();
-		EnergyCsv_AddDay(g_energyDelta);
+		if (!CE_Card_Taken())   /* CE_MODIFIED */
+			EnergyCsv_AddDay(g_energyDelta);
 		g_pvEnergyTodaySaved = g_invStatus.pvToday;
 		PvEnergyTodaySaved_Save();
 	}
-	if (min % 15 == 10 && g_clockBcd.sec == 0x20)
+	if (min % 15 == 10 && g_clockBcd.sec == 0x20 && !CE_Card_Taken())   /* CE_MODIFIED */
 		EnergyCsv_AddMonth(g_energyDelta);
-	if (min % 15 == 12 && g_clockBcd.sec == 0x40)
+	if (min % 15 == 12 && g_clockBcd.sec == 0x40 && !CE_Card_Taken())   /* CE_MODIFIED */
 		EnergyCsv_AddYear(g_energyDelta);
 }

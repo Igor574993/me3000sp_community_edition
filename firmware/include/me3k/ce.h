@@ -64,8 +64,11 @@ uint8_t CE_BlockReasonBits(void);
 int CE_ChgHeldByTemp(void);
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
 int CE_EventLog_Enter(void);
-/* 1: an update (or a service screen) has the SD card: Task09 leaves it alone (gcc/port/ce_menu.c) */
+/* 1: an update (or a service screen) has the SD card: no lower task starts a card access (Task09's
+ * check and event lines, Task08's energy CSV lines, Modbus function 0x60; gcc/port/ce_menu.c) */
 int CE_Card_Taken(void);
+/* wait (at most 2 s) until no task below the menu task is ready, so none is in a card access; 0 = timed out */
+int CE_Card_WaitFree(void);
 void CE_EventLog_Leave(void);
 /* A build with a developer option (gccbuild --define ...) is a debug build: the home screen says
  * "DBG" between the date and the time (src/app/date_line.c). Add every new option here.

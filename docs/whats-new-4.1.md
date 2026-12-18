@@ -19,7 +19,7 @@ What release CE 4.1 adds to [release CE 4.0](whats-new-4.0.md). How to install i
 
 The list of all changes is in the [changelog](../CHANGELOG.md).
 
-> **Tried on real inverters:** the changes were tested in the emulator. [Reports](../../../issues) are
+> **Not yet tried on a real inverter:** the changes were tested in the emulator. [Reports](../../../issues) are
 > welcome.
 
 ## Keep the SD card in after an update
@@ -65,9 +65,9 @@ bits 4..6 ([details](rs485-modbus.md#community-edition-registers)).
 - **Cell Volt protections:** after the cell data went missing for a moment, or after the function was
   switched off and on, a single reading over a limit could start a block. It now needs its 3 readings in a row,
   as always.
-- **SD card during an update:** the update now waits a moment until the controller has finished writing its
-  logs to the card, and no logs are written while it runs. Before, a log write in that second could damage a
-  log file on the card.
+- **SD card during an update:** the update now waits a moment until the controller has finished with the card,
+  and while it runs no log lines (event log, energy files) are written and Modbus clients get no records from the
+  card. Before, a log write in that second could damage a log file on the card.
 - **Reboot Device always restarts.** If the controller's settings memory was stuck, it could wait for ever on
   "Rebooting..." with the battery at 0 A; now it restarts after 2 seconds without saving.
 - **Timing over Modbus:** a window with the same start and end is refused, and values written but not applied
@@ -77,7 +77,7 @@ bits 4..6 ([details](rs485-modbus.md#community-edition-registers)).
   and after 10 seconds the block ends, as when the cell data stops. While the protections are on, their page
   then shows "Ignored bad readings: N". A block also ends while the battery current is paused, and the "allowed again"
   line in the SD card log no longer shows a cell at 0.000 V.
-- **Cell voltages on the screens** (home screen, Battery Info, Soft Charge) are shown only while the battery
+- **Cell voltages on the screens** (home screen, Stack Details, Soft Charge) are shown only while the battery
   sends them; before, the last values stayed while the battery's other data came in.
 - **Wi-Fi Module, Module Details:** Sofar's daily restart now waits until a read of the module has ended. A
   restart in the middle left the module in its command mode, with the app and cloud silent until the next

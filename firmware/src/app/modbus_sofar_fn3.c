@@ -9,6 +9,7 @@
 #include "me3k/settings.h"
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
+#include "me3k/ce.h"
 
 /* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_watchedEventCodes, save, echo */
 uint8_t Sofar_Fn38_SetWatchedEvents(uint8_t *req, uint8_t *resp)
@@ -337,6 +338,8 @@ uint8_t Sofar_Fn60_ReadSdRecord(uint8_t *req, uint8_t *resp)
 	uint16_t crc;
 	uint8_t r = 0;
 	if (Modbus_CrcMismatch(req, 7))
+		return 0;
+	if (CE_Card_Taken())   /* CE_MODIFIED: no card access while an update has the card (original: no such test) */
 		return 0;
 	reg = req[2];
 	reg <<= 8;

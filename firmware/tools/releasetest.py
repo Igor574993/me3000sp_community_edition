@@ -231,7 +231,7 @@ STACKS = [("Task05", "g_stkTask05", 1024), ("Task06", "g_stkTask06", 4096), ("Ta
           ("Task11", "g_stkTask11", 1024), ("Task12", "g_stkTask12", 1024), ("Task13", "g_stkTask13", 1024),
           ("OS idle", "OSTaskIdleStk", 1024), ("OS stat", "OSTaskStatStk", 1024)]
 STK_PAINT = 0x5AA5C33C
-STK_IRQ = 284 + 4      # stackcheck.py "one": the deepest interrupt with its frame (TIMER3); usable = array - 4
+STK_IRQ = 288 + 4      # stackcheck.py "one": the deepest interrupt with its frame (TIMER3); usable = array - 4
 
 
 def _stack_use(m):
@@ -4121,6 +4121,8 @@ def celog(image):
     cmd = m.sd._command
     m.sd._command = lambda c, a: (prio.append(m.mem.read8(m.syms.addr("OSPrioCur"))), cmd(c, a))[1]
     flags5 = m.syms.addr("g_stateFlags") + 5
+    home = m.syms.addr("g_sysFlags")                                 # byte 0, bit 7: inHome
+    m.mem.write8(home, m.mem.read8(home) & ~0x80)                    # in the menu, as for "Start Update"
     m.mem.write8(flags5, m.mem.read8(flags5) | 0x08)                 # serviceHold, as "Start Update" sets it
     lines = sv(m, "s_evLogLines", 2)
     run(m, 25)
@@ -4130,6 +4132,13 @@ def celog(image):
     run(m, 12)
     check("an update has the card: no card command from Task09 for 25 s, no event line; afterwards the 10 s card check again",
           held == ([], 0) and 9 in prio, (held, sorted(set(prio))))
+    m.mem.write8(flags5, m.mem.read8(flags5) | 0x08)                 # serviceHold left set by one of Sofar's paths ...
+    m.mem.write8(home, m.mem.read8(home) | 0x80)                     # ... and the menu timed out to the home screen
+    prio.clear()
+    run(m, 12)
+    left = 9 in prio
+    m.mem.write8(flags5, m.mem.read8(flags5) & ~0x08)
+    check("serviceHold left set on the home screen: the card is free again (the 10 s card check runs)", left, sorted(set(prio)))
     prio.clear()
     w8(m, "s_idleForReset", 1)                                       # the 0 A wait before an update: the flag is off then
     run(m, 12)
