@@ -3241,7 +3241,10 @@ def softcharge(image):
     m.cpu.cache.pop(step, None)
     run(m, 25)
     check("battery type not PYLON, with a cell 25 mV over the target on CAN: nothing happens; as PYLON the same cell ends in a rest",
-          other == (0, 0, 50.0) and soft(m) == (0, 3, 0.0), (other, soft(m)))
+          other[:2] == (0, 0) and 50.0 <= other[2] <= 65.0 and soft(m) == (0, 3, 0.0), (other, soft(m)))
+    # (the limit itself: the battery's 50 A, or on its way back from Sofar's Max Charge (A), 65 A, which the
+    # firmware sets while the type is not PYLON: 10 A per 0x351 frame, so 55 / 60 / 65 A depending on when the
+    # DSP frame goes out; Soft charge must not lower it)
 
 
     # Stack Details, page 4 while the inverter does not charge (on an inverter: the minute of Waiting after a start;
