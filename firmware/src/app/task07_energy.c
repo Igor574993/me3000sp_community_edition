@@ -16,7 +16,7 @@
  * the passive set-points */
 void EnergyMode_Run(void)
 {
-	g_ceEnergyRan = 1;
+	g_ceEnergyRan = 1;   /* CE_MODIFIED: tells the Community Edition that this pass ran (ce.h) */
 	if (!g_stateFlags.b6.autotest) {
 		if (g_storageMode != g_storageModePrev && g_storageMode == WORKMODE_AUTO) {
 			g_sysFlags.b2.forcedCharge = 0;

@@ -74,7 +74,6 @@ void LCD_Clear(void);
  * page they land on. */
 #define CE_WRAP_TO_LAST  else { if (g_menuLast >= 9) LCD_Clear(); g_menuSel = g_menuLast; }
 #define CE_WRAP_TO_FIRST else { if (g_menuLast >= 9) LCD_Clear(); g_menuSel = 0; }
-int CE_MenuEdgeKey(uint8_t sel);   /* gcc/port/ce_menu.c */
 
 /* ---- editor screens (number / option editor on one line) ---- */
 extern uint8_t g_language;

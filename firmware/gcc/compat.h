@@ -3,7 +3,7 @@
  * uses a few of its keywords and intrinsics; they are mapped to GCC's here. */
 #ifndef ME3K_GCC_COMPAT_H
 #define ME3K_GCC_COMPAT_H
-/* void __svc(0) OS_Svc(int op);  ->  plain prototype; OS_Svc is defined in gcc\port\os_svc.S */
+/* void __svc(0) OS_Svc(int op);  ->  plain prototype; OS_Svc is defined in gcc/port/os_cpu_a.S */
 #define __svc(n)
 #define __inline inline
 #define __forceinline inline __attribute__((always_inline))

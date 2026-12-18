@@ -1,4 +1,6 @@
-/* EEPROM loaders, a buffered file read and the 4-minute idle jump to the bootloader. */
+/* EEPROM loaders, a buffered file read and the 4-minute idle jump to the bootloader.
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role).
+ */
 #include <stdint.h>
 #include <string.h>
 #include "me3k_enums.h"
@@ -159,7 +161,6 @@ void Hex8_ToText(uint32_t v, char *s)
 	int8_t i = 0;
 	uint32_t x = v;
 	char *p = s;
-	__nop();
 	for (; i < 9; i++)
 		p[i] = 0;
 	for (i = 0; i < 8; i++)
@@ -186,7 +187,6 @@ uint16_t BitMask_PopLowest(uint8_t k, uint32_t *mask)
 	uint32_t m = 0;
 	uint8_t i = 0;
 	m = *mask;
-	__nop();
 	for (; i < 24; i++) {
 		n++;
 		if (m & 1) {
@@ -728,7 +728,7 @@ int DailyRestart_StateOk(void)
  * returns at once while it is set) */
 int DailyRestart_Held(void)
 {
-	return g_stateFlags.b5.serviceHold || CE_RestartHeld();   /* CE_MODIFIED: nor after a low cell has stopped EPS, while its block holds (original: serviceHold only) */
+	return g_stateFlags.b5.serviceHold || CE_RestartHeld();   /* CE_MODIFIED: nor after a low cell has stopped EPS, while its block holds, nor while the battery current is brought to 0 A before an update or reboot, nor during a Wi-Fi module read (original: serviceHold only) */
 }
 
 /* Sofar's EEPROM writes before the jump: done for today, the force-charge state, the 0x2000 mark */
@@ -737,12 +737,7 @@ void DailyRestart_SaveFlags(void)
 	g_dailyRestartDone = 1;
 	DailyRestartDone_Save();
 	ForceChargeState_Save();
-	Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
-	if (g_armUpdateFlag != 0x55) {
-		g_armUpdateFlag = 0x55;
-		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
-		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
-	}
+	CE_UpdMark_Daily();   /* CE_MODIFIED: the 0x2000 mark back to 0x55 without undoing an update started meanwhile (original: read into g_armUpdateFlag, 0x55 written when it was not) */
 }
 
 /* 0x3A394 - after the year shift: start new blocks 2 (EEPROM 0x2250) and 3 (0x2278) */

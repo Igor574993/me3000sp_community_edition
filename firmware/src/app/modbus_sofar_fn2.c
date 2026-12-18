@@ -76,7 +76,7 @@ uint8_t Sofar_Fn62_BatModules(uint8_t *req, uint8_t *resp)
 	return len;
 }
 
-/* 0x34A34 - FC 0x03 for the extended register map: up to 149 registers, exception 0x83 on error */
+/* 0x34A34 - FC 0x03 for the extended register map: up to 97 registers (CE_MODIFIED below), exception 0x83 on error */
 uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt)
 {
 	uint16_t v;

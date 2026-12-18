@@ -59,7 +59,7 @@ int BmsCan_Poll(void)
 	/* CE_MODIFIED: for Pylontech also the "inverter identification" 0x307 that a Victron
 	 * sends once a second (12 34 56 78 'V' 'I' 'C' 00). Newer Pylontech firmware sends its
 	 * extended frames only after it: 0x35A (alarm bits), 0x372 (modules online / blocking /
-	 * offline), 0x373 (lowest / highest cell voltage and temperature, what Pylontech Details shows),
+	 * offline), 0x373 (lowest / highest cell voltage and temperature, what Stack Details shows),
 	 * 0x374..0x377 (where they are), 0x379 (capacity). Seen on a US5000 stack (B69.26, 2025):
 	 * without 0x307 only 0x351..0x35E arrive. A US2000B sends them anyway, with or without it.
 	 * The values the inverter works with (0x351, 0x355, 0x356, 0x359, 0x35C) did not change.
@@ -76,7 +76,7 @@ int BmsCan_Poll(void)
 		}
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
-		/* CE_MODIFIED: while Pylontech Module Details is on the screen, or when a Modbus client
+		/* CE_MODIFIED: while Per-Module Details is on the screen, or when a Modbus client
 		 * asked (register 0x1300), a 29-bit request for the details of every module (0x4000000)
 		 * or their barcodes (0x5000000), see gcc/port/ce_menu.c, CE_Mod_Request; otherwise nothing */
 		g_bmsOps.txMsg.id = CE_Mod_Request();

@@ -37,6 +37,8 @@ void CE_UpdMark_Open(void);
 void CE_UpdMark_New(uint8_t mark);
 /* Task09_PeriodicJobs, once a second */
 void CE_UpdMark_Step(void);
+/* DailyRestart_SaveFlags (src/app/ee_misc.c): the mark back to 0x55, unless an update has started */
+void CE_UpdMark_Daily(void);
 /* Hook in Menu_Password, after it has blanked the four digits and before it draws them */
 void CE_Pwd_Prefill(void);
 /* Hook in Password_Back: 1 = the stored password is shown, leave the screen (the original would start the ... */
@@ -62,8 +64,9 @@ uint8_t CE_BlockReasonBits(void);
 int CE_ChgHeldByTemp(void);
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
 int CE_EventLog_Enter(void);
+/* 1: an update (or a service screen) has the SD card: Task09 leaves it alone (gcc/port/ce_menu.c) */
+int CE_Card_Taken(void);
 void CE_EventLog_Leave(void);
-/* Called once by Task06 after the settings are loaded */
 /* A build with a developer option (gccbuild --define ...) is a debug build: the home screen says
  * "DBG" between the date and the time (src/app/date_line.c). Add every new option here.
  * CE_TEST_BUILD has no other effect: every test build gets it (tools/testrelease.py build). */
@@ -71,8 +74,8 @@ void CE_EventLog_Leave(void);
 #define CE_DEBUG_BUILD 1
 #endif
 
+/* Called once by Task06 after the settings are loaded */
 void CE_Init(void);
-/* ---- Software Update screen: two hints, text only ---- * Rows of that screen: 0 "Start Update"; after a ... */
 /* Software Update screen: two hints, text only */
 void CE_Update_DrawHint(void);
 /* After the DSP part, when a DSP reported a failure (not when its file was just missing) */
@@ -126,11 +129,11 @@ void CE_Update_Start(void);
 int CE_MenuEdgeKey(uint8_t sel);
 
 /* ---- src/app/passive_ctrl.c ---- */
-/* Community Edition: the reason bits of its own holds (cell protections, pause) for the reply to Sofar's ... */
+/* Community Edition: the reason bits of its own holds (cell protections, pause, Soft charge rest) for Sofar's 0x42 / 0x49 */
 uint8_t CE_PassiveReasonBits(void);
 
 void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, const uint8_t *d4, uint8_t len);
-/* Pylontech Module Details (gcc/port/ce_menu.c): the 29-bit request to send now, 0 = none;
+/* Per-Module Details (gcc/port/ce_menu.c): the 29-bit request to send now, 0 = none;
  * and the hook in BmsCan_OnRx for the replies */
 uint32_t CE_Mod_Request(void);
 void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d4, uint8_t len);

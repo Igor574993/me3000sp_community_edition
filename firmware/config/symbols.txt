@@ -2011,11 +2011,11 @@
 0x10001710 g_stkTask08 data   # Task08 stack (size assumed 512 words: the top is 0x10001F0C)
 0x10001F10 g_stkTask06 data   # Task06 stack, 1024 words
 0x10002F10 g_stkTask05 data   # Task05 stack, 256 words
-0x10003310 g_stkTask07 data   # Task07 stack, 256 words
-0x10003710 g_stkTask11 data   # Task11 stack, 128 words
+0x10003310 g_stkTask07 data   # Task07 stack, 256 words (Community Edition: 384, up to 0x10003910)
+0x10003710 g_stkTask11 data   # Task11 stack, 128 words (Community Edition: 256 in RAM2F, not pinned)
 0x10003910 g_stkTask09 data   # Task09 stack, 512 words
-0x10004110 g_stkTask10 data   # Task10 stack, 256 words
-0x10004510 g_stkTask12 data   # Task12 stack, 256 words
+0x10004110 g_stkTask10 data   # Task10 stack, 256 words (Community Edition: 512, up to 0x10004910)
+0x10004510 g_stkTask12 data   # Task12 stack, 256 words (Community Edition: in RAM2F, not pinned)
 0x10004910 g_stkTask13 data   # Task13 stack, 256 words
 0x2007C0FA g_dspFlagsFA data   # flag byte from the DSP link answer (b5, epsOut)
 0x2007C35E g_dspParam39Logged data

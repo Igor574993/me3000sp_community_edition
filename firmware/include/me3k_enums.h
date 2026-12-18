@@ -153,7 +153,7 @@ enum {
 
 /* The screen setup the firmware chooses at start-up from P0.6 (Gpio_Init), g_lcdPanelType. Not the
  * inverter's revision: both known revisions read v1 (docs/hardware.md). The Community Edition shows it
- * under Community Extras -> Build Information ("Screen setup"); Modbus holding register 0x1264 has
+ * under Community Extras -> System Information ("Screen setup"); Modbus holding register 0x1264 has
  * the value. */
 enum {
 	LCDPANEL_OLD_V1 = 0,   /* P0.6 high: column offset 0, contrast value 0x18, bias 2 */
@@ -257,7 +257,7 @@ enum {
 };
 
 /* CE_MODIFIED (added): the Community Edition's block of holding registers, CE_REG_FIRST..CE_REG_LAST
- * (32 registers, read only, function 0x03 from the own address: `01 03 12 70 00 20` reads all of
+ * (32 registers, read only except Timing Mode below, function 0x03 from the own address: `01 03 12 70 00 20` reads all of
  * it). Sofar's firmware answers them with exception 0x83, code 2. A register of the block that
  * has no meaning yet reads 0, so the block can grow without a client changing its request.
  * docs/rs485-modbus.md.
@@ -268,13 +268,13 @@ enum {
  * - CE_REG_RS485_GUARD: how often the RS485 bus guard (gcc/port/ce_rs485.c) had to free the bus
  *   since the start. 0 in normal operation.
  * - CE_REG_VERSION: the version of the Community Edition, major << 8 | minor (1.5 = 0x0105).
- * - CE_REG_FREE_HEAP: bytes of the heap never handed to malloc (Heap_NeverUsed; Build Information).
+ * - CE_REG_FREE_HEAP: bytes of the heap never handed to malloc (Heap_NeverUsed; System Information).
  * - CE_REG_CELL_MIN_MV / _MAX_MV: lowest / highest cell voltage the Pylontech battery reports, mV;
  *   0 = no cell data (never received, or older than 10 s).
  * - CE_REG_CELL_AGE_S: seconds since the last cell voltages arrived; 0xFFFF = never.
  * - CE_REG_PROT_STATE: CE_PROTSTATE_ bits (more may be added).
  * - CE_REG_TEMP_LIMITS: Cell Temp protections, Max charge temp << 8 | Min charge temp (C).
- * - CE_REG_PROT_MAX_MV / _MIN_MV: the limits of Pylontech Protections, mV (also while it is off).
+ * - CE_REG_PROT_MAX_MV / _MIN_MV: the limits of Cell Volt protections, mV (also while it is off).
  * - CE_REG_CHG_BLOCK_LEFT_S / _DIS_: seconds left of the hold time of the high-cell / low-cell
  *   block (30 minutes after the last reading at the limit); 0 = no block, or the time is over
  *   and the block only waits for the cell to be 0.100 V back inside the limit.
@@ -385,13 +385,13 @@ enum {
 	CE_SOFTREST_TIME     = 2,   /* 2 hours at the top */
 	CE_SOFTREST_CELL     = 3,   /* the highest cell went 20 mV over the target at the smallest current */
 	CE_SOFTREST_BATTERY  = 4,   /* the battery set its charge limit to 0 A */
-	CE_SOFTREST_MAXCELL  = 5,   /* the high-cell block of Pylontech Protections tripped */
+	CE_SOFTREST_MAXCELL  = 5,   /* the high-cell block of Cell Volt protections tripped */
 	CE_SOFTREST_INVERTER = 6    /* the DSPs refused to charge (battery full) */
 };
 
 /* CE_REG_PROT_STATE */
 enum {
-	CE_PROTSTATE_ON          = 0x0001,   /* Pylontech Protections is switched on */
+	CE_PROTSTATE_ON          = 0x0001,   /* Cell Volt protections is switched on */
 	CE_PROTSTATE_CHG_BLOCKED = 0x0002,   /* a high cell holds charging at 0 A */
 	CE_PROTSTATE_DIS_BLOCKED = 0x0004,   /* a low cell holds discharging at 0 A (not in EPS operation) */
 	CE_PROTSTATE_PAUSED      = 0x0008,   /* Pause Battery Current is on */

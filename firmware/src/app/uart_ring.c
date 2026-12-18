@@ -295,7 +295,7 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 	uint8_t *data = (uint8_t *) txbuf;
 	uint32_t bytes = 0;
 
-	LPC_GPIO2->FIOSET = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see above) */
 	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 	while ((buflen > 0) && (!__BUF_IS_FULL(rb.tx_head, rb.tx_tail)))
 	{

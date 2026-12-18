@@ -1,5 +1,5 @@
 /* Bit-banged I2C for the EEPROM (0x21F3C..0x22175): SDA = P0.27, SCL = P0.28.
- * Every body is one do { } while (0) block (a nop at its start; the return inside it), which
+ * Every body is one do { } while (0) block (in the original a nop at its start; the return inside it), which
  * looks like the original was written with block macros. The 5 us delay (0x537C8) lives in
  * another file. */
 #include <stdint.h>

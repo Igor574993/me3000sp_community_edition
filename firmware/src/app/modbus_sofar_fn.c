@@ -2,8 +2,8 @@
  * Each handler takes the received frame and a response buffer and returns the response length
  * (0 = no reply). Requests to MODBUS_ADDR_SOFAR (0x88) get no reply; when g_oemTrina == 1 the request
  * is echoed back unchanged (8 bytes).
- * Matching notes: the explicit __nop() after the command call is in the original; the CRC local
- * is 'unsigned int' (crc >> 8 is LSR, not ASR). */
+ * Matching notes: the CRC local is 'unsigned int' (crc >> 8 is LSR, not ASR).
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/ce.h"
@@ -43,7 +43,6 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 		val <<= 8;
 		val |= req[5];
 		status = Sofar_ExecPassiveCmd(cmd, val, 0);
-		__nop();
 	}
 	if (req[0] == MODBUS_ADDR_SOFAR)          /* carried out, not answered */
 	{
@@ -82,7 +81,6 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 		cmd = (req[2] << 8) | req[3];
 		val = (req[4] << 8) | req[5];
 		status = Sofar_ExecPassiveCmd(cmd, val, 0);
-		__nop();
 	}
 	if (req[0] == MODBUS_ADDR_SOFAR)          /* carried out, not answered */
 	{

@@ -1,7 +1,8 @@
 /* Front-panel keys: scanned from the TIMER0 interrupt, debounced, and delivered to Task05 on
  * release. Key codes: 1 = Back, 2 = OK, 4 = Up, 8 = Down (from the menu table use in Task06:
  * key 1 runs the "back" handler, 4/8 move the selection). Two pin sets, chosen by
- * g_keyPinsAlt: P0.25/P0.24/P0.26/P0.23 or P1.20/P1.19/P1.21/P1.18. */
+ * g_keyPinsAlt: P0.25/P0.24/P0.26/P0.23 or P1.20/P1.19/P1.21/P1.18.
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include "LPC17xx.h"
 #include <stdint.h>
 #include "me3k/system.h"
@@ -69,7 +70,6 @@ void Key_Process(uint32_t back, uint32_t ok, uint32_t up, uint32_t down)
 				OSSemPost(g_semTask05);
 			}
 		}
-		else { __nop(); }
 	}
 	else
 	{

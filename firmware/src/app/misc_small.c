@@ -1,4 +1,6 @@
-/* Small helpers (various places). */
+/* Small helpers (various places).
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role).
+ */
 #include <stdint.h>
 #include "me3k/battery.h"
 #include "me3k/clock.h"
@@ -172,7 +174,6 @@ void Sofar_Fn21_StoreSerial(uint8_t *d)
 void HexPairs_ToBytes(uint8_t dst, uint8_t src, uint8_t n)
 {
 	uint8_t i = 0;
-	__nop();
 	for (; i < n; i++) {
 		g_dspUpgPacket[dst] = (g_hexText[src] << 4) + g_hexText[src + 1];
 		dst++;

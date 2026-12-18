@@ -13,6 +13,12 @@
 #include "LPC17xx.h"
 #include "me3k/ce.h"
 
+/* CE_MODIFIED: the stacks of Task11 and Task12 are no longer at their original addresses (the
+ * enlarged Task07 / Task10 stacks took those slots; me3k/os.h). In RAM2F, Task12 lowest: an overflow
+ * there would run into RAM used only during updates. 8-byte aligned like every stack top. */
+OS_STK g_stkTask12[256] __attribute__((section(".stacks.task12"), aligned(8)));
+OS_STK g_stkTask11[256] __attribute__((section(".stacks.task11"), aligned(8)));
+
 
 int main(void)
 {
@@ -45,9 +51,9 @@ int main(void)
 	OSTaskCreate(Task06_InternalLink, 0, &g_stkTask06[1023], 6);
 	OSTaskCreate(Task08_Supervisor, 0, &g_stkTask08[511], 8);
 	OSTaskCreate(Task09_Calendar, 0, &g_stkTask09[511], 9);
-	OSTaskCreate(Task07_Rs485, 0, &g_stkTask07[255], 7);
-	OSTaskCreate(Task10_Uart0, 0, &g_stkTask10[255], 10);
-	OSTaskCreate(Task11_Indicators, 0, &g_stkTask11[127], 11);
+	OSTaskCreate(Task07_Rs485, 0, &g_stkTask07[383], 7);   /* CE_MODIFIED: 384 words */
+	OSTaskCreate(Task10_Uart0, 0, &g_stkTask10[511], 10);   /* CE_MODIFIED: 512 words */
+	OSTaskCreate(Task11_Indicators, 0, &g_stkTask11[255], 11);   /* CE_MODIFIED: 256 words, RAM2F */
 	OSTaskCreate(Task12_Poll, 0, &g_stkTask12[255], 12);
 	OSTaskCreate(Task_Prio13, 0, &g_stkTask13[255], 13);
 	g_mtx0 = OSMutexCreate(0, &err);

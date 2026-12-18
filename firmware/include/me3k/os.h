@@ -51,8 +51,11 @@ extern OS_EVENT *g_mtx4;                /* 0x2007C020 mutex, priority 4 */
 extern OS_EVENT *g_mtxInternalLink;     /* 0x2007C028 mutex, priority 2: the UART1 senders to the DSPs */
 
 void OS_Sched(void);
-/* the task stacks (main) */
-extern OS_STK g_stkTask05[256], g_stkTask06[1024], g_stkTask07[256], g_stkTask08[512], g_stkTask09[512];
-extern OS_STK g_stkTask10[256], g_stkTask11[128], g_stkTask12[256], g_stkTask13[256];
+/* the task stacks (main). CE_MODIFIED: Task07 (256 words in the original) and Task10 (256) grow in
+ * place into the slots of Task11 and Task12, which move to RAM2F (.stacks in gcc/me3k.ld; Task11
+ * 128 -> 256 words): with a chain of nested interrupts on top of their deepest path these three
+ * would not fit (tools/stackcheck.py). */
+extern OS_STK g_stkTask05[256], g_stkTask06[1024], g_stkTask07[384], g_stkTask08[512], g_stkTask09[512];
+extern OS_STK g_stkTask10[512], g_stkTask11[256], g_stkTask12[256], g_stkTask13[256];
 
 #endif

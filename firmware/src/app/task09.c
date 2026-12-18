@@ -1,6 +1,7 @@
 /* Sofar application code: Task09's periodic worker (BMS polling and supervision, deferred Modbus
  * handling, assorted counters). See docs/pylontech.md and docs/architecture.md.
- * Many globals are not identified yet and keep their address as name. */
+ * Many globals are not identified yet and keep their address as name.
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include "LPC17xx.h"
 #include <stdint.h>
 #include "me3k_enums.h"
@@ -275,12 +276,11 @@ void Task09_PeriodicJobs(void)
 			{
 				g_bmsCapChangePending = 0;
 			}
-			__nop();
 		}
 	}
 
 	EventLog_CheckChange();
-	if (++g_stateFlags.cnt13 >= 10)
+	if (++g_stateFlags.cnt13 >= 10 && !CE_Card_Taken())   /* CE_MODIFIED: not while an update has the card (original: no such test) */
 	{
 		g_stateFlags.cnt13 = 0;
 		if (g_invStatus.armFaults.sdFault)

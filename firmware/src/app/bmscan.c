@@ -56,13 +56,13 @@ typedef struct
 /* 0x00051E6C: g_bmsOps.onRx, called from CAN_IRQHandler for every received frame. */
 void BmsCan_OnRx(BmsCanMsg_t msg)
 {
-	/* CE_MODIFIED: keep the battery's frames for "Pylontech Details" when that is
-	 * switched on (gcc/port/ce_menu.c) */
+	/* CE_MODIFIED: keep the battery's frames for "Stack Details" and the cell protections
+	 * (gcc/port/ce_menu.c) */
 	CE_Pyl_Record(msg.id, msg.d0, msg.d4, msg.len);
 #ifdef CE_CAN_MONITOR
-	CE_Can_Record(msg.id, msg.unkF, (uint8_t)msg.unk10, msg.d0, msg.d4, msg.len);   /* CAN Monitor (developer build option), only while its screen is up */
+	CE_Can_Record(msg.id, msg.unkF, (uint8_t)msg.unk10, msg.d0, msg.d4, msg.len);   /* CE_MODIFIED: CAN Monitor (developer build option), only while its screen is up */
 #endif
-	CE_Mod_Record(msg.id, msg.unkF, msg.d0, msg.d4, msg.len);   /* Pylontech Module Details: the replies to 0x4000000 / 0x5000000 while its screen is open or a Modbus read runs */
+	CE_Mod_Record(msg.id, msg.unkF, msg.d0, msg.d4, msg.len);   /* CE_MODIFIED: Per-Module Details: the replies to 0x4000000 / 0x5000000 while its screen is open or a Modbus read runs */
 	if (g_bmsOps.testMode == 0)
 	{
 		if (g_bms.type >= BATTYPE_COUNT)

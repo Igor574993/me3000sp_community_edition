@@ -4,7 +4,8 @@
  *   - P2.4 drives the RS485 transceiver: high before transmitting, low when the TX ring is empty;
  *   - the receive callback posts g_semUart2Rx when the FIFO is drained (the Pylontech request
  *     functions pend on it).
- * Uses the NXP driver library v2.x callback API (UART_SetupCbs). Functions are in address order. */
+ * Uses the NXP driver library v2.x callback API (UART_SetupCbs). Functions are in address order.
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include "lpc17xx_uart.h"
 #include "LPC17xx.h"
 #include "me3k_enums.h"
@@ -93,7 +94,6 @@ void Uart2_Setup(void)
 /* 0x0004E00C - line-status error callback (does nothing) */
 void Uart2_IntErr(uint8_t bLSErrType)
 {
-	__nop();
 }
 
 /* 0x0004E010 - TX callback (and first-byte kick from Uart2_Send). */

@@ -15,8 +15,9 @@
  *   0x70000..0x77FFF: the boot loader programs no sector that Sofar's images did not use.
  * RAM: every data symbol of symbols.txt keeps its original address (gen\symbols.ld); the RAM
  * init regions of the original are recreated at their original addresses (gen\init_sections.ld).
- * The runtime's own variables (newlib, FatFs statics) and the heap use RAM the original left
- * unused: 0x10006094..0x100077FF and 0x20082098..0x20083FFF. */
+ * The runtime's own variables (newlib, FatFs statics), the stacks of Task11 and Task12 and the
+ * heap use RAM the original left unused: 0x100060A0..0x100077FF and 0x200820A0..0x20083FFF
+ * (RAM1F, RAM2F below). */
 
 ENTRY(Reset_Handler)
 
@@ -117,6 +118,14 @@ SECTIONS
 
   INCLUDE gen/init_sections.ld
 
+  /* CE_MODIFIED: the stacks of Task11 and Task12 (src/app/main.c), Task12 lowest */
+  .stacks (NOLOAD) :
+  {
+    . = ALIGN(8);
+    KEEP(*(.stacks.task12))
+    KEEP(*(.stacks.task11))
+  } > RAM2F
+
   .heap (NOLOAD) :
   {
     . = ALIGN(8);
@@ -124,6 +133,13 @@ SECTIONS
     . = ORIGIN(RAM2F) + LENGTH(RAM2F);
     __heap_end = .;
   } > RAM2F
+  /* the pinned stacks have no size the linker knows: the enlarged ones must end before their
+   * neighbours (include/me3k/os.h); Eeprom_VerifyWrite needs a few KB of heap */
+  /* the sizes of include/me3k/os.h: keep in step */
+  ASSERT(g_stkTask07 + 384 * 4 <= g_stkTask09, "Task07 stack overlaps Task09's")
+  ASSERT(g_stkTask10 + 512 * 4 <= g_stkTask13, "Task10 stack overlaps Task13's")
+  ASSERT(__heap_end - __heap_start >= 4096, "heap below 4 KB")
+  ASSERT(SIZEOF(.stacks) == 0x800, "the Task11 / Task12 stacks are not in .stacks")
 
   __image_end = 0x000758F8;   /* the marker is the last thing in the image */
 

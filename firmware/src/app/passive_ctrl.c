@@ -2,7 +2,8 @@
  * Called by the Modbus FC 0x42 / 0x49 handlers with src = 0, and by the register writes
  * 0x1211..0x122F (function 0x10, Modbus_WriteHoldingReg) with src = 1, which get an alternative set
  * of result codes. Both paths are open on RS485 and on the Wi-Fi module's port (UART0).
- * See docs/passive_commands.md. */
+ * See docs/passive_commands.md.
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include <stdint.h>
 #include "me3k_enums.h"
 #include "me3k/ce.h"
@@ -21,7 +22,7 @@
  * and of an unsigned one with ASR (after int promotion), and the firmware has ASR, ASR, LSR. */
 
 
-/* CE_MODIFIED: the reason bits of its own holds (cell protections, pause) for the reply to
+/* CE_MODIFIED: the reason bits of its own holds (cell protections, pause, Soft charge rest) for the reply to
  * Sofar's functions 0x42 / 0x49 (modbus_sofar_fn.c): only the holds of the direction the passive
  * mode asks for, after the command of this request. A hold of the other direction does not stop
  * what the inverter is told to do, so it is not a reason. Outside the work mode Passive: none.
@@ -365,7 +366,6 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		rec[5] = g_dspPowerOffsetW;
 		rec[6] = (uint8_t)(g_sysFlags.b2.forcedCharge + (g_sysFlags.b2.dischargeBlocked << 1) + (g_dspCmdMode << 2));
 		InternalLink_SendLocked(0, rec, 7);
-		__nop();
 	}
 	return ret;
 }

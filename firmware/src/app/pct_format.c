@@ -1,5 +1,6 @@
 /* 0x58768 - format a ratio in 1/10000 as percent text ("0.00%" .. "99.99%", "100%"); out gets
- * 14 zero bytes first */
+ * 14 zero bytes first
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include <stdint.h>
 #include "me3k/ui.h"
 #include "me3k/util.h"
@@ -10,7 +11,6 @@ void Pct_Format(uint32_t v, char *out)
 	uint32_t n = v;
 	char d[12] = {0};
 	char *p = out;
-	__nop();
 	for (; i < 14; i++)
 		p[i] = 0;
 	if (n == 0) {
@@ -57,7 +57,6 @@ void Energy_FormatKwh(uint32_t v, char *out)
 	uint32_t n = v;
 	char d[12] = {0};
 	char *p = out;
-	__nop();
 	for (; i < 14; i++)
 		p[i] = 0;
 	if (n < 10) {

@@ -1,6 +1,7 @@
 /* 0x4F72C - DSP update: send data (len bytes) as Intel-HEX records over UART1 (32 data bytes
  * each, extended-address record on a 64 K wrap, EOF record when mode 1 was given), 4 tries per
- * record. 0 = done, 7 = no answer, 4 = finished by the EOF record */
+ * record. 0 = done, 7 = no answer, 4 = finished by the EOF record
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include <stdint.h>
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
@@ -134,7 +135,6 @@ uint8_t DspUpg_Start(const uint8_t *id)
 			return 2;
 		Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, buf, 13);
 	}
-	__nop();
 	tries = 0;
 	if (g_dspUpgRx[1] != 2)
 		return 4;

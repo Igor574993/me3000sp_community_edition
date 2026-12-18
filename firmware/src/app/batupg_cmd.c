@@ -1,4 +1,6 @@
-/* 0x50E20 - BMS firmware updater: send the 8 data bytes d with CAN id command 0x7FD */
+/* 0x50E20 - BMS firmware updater: send the 8 data bytes d with CAN id command 0x7FD
+ * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role).
+ */
 #include <stdint.h>
 #include <string.h>
 #include "me3k/battery.h"
@@ -103,7 +105,6 @@ uint8_t BatUpg_SendStart(uint32_t tmo, uint8_t n)
 	g_bmsOps.txMsg.dataB[1] = (unsigned)h.last >> 8;
 	g_bmsOps.txMsg.dataB[2] = h.size;
 	g_bmsOps.txMsg.dataB[3] = (unsigned)h.size >> 8;
-	__nop();
 	for (; i < n; i++) {
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		g_batUpgState.state = 1;
@@ -241,7 +242,7 @@ uint8_t BatUpg_SendBlock(FIL_t *f)
 
 /* 0x50AA8 - after the blocks were sent: ask every module (command 0x7FE) for its missing-block
  * mask and resend those blocks, up to rounds times; 0 = all modules complete */
-/* NO BIN MATCH, SAME EFFECT (BatUpg_ResendMissing): 4 bytes larger than the original; register allocation of the locals differs (the original keeps r in a stack slot) */
+/* NO BIN MATCH, SAME EFFECT (BatUpg_ResendMissing): register allocation of the locals differs (the original keeps r in a stack slot) */
 int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 {
 	volatile int r = 1;
@@ -259,7 +260,6 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 	h.b = g_batUpgState.b858;
 	h.group = g_batUpgState.x860;
 	h.missing = 0xAA;
-	__nop();
 	for (; round < rounds; round++) {
 		mod = 1;
 		wait = 0;
@@ -296,7 +296,7 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 							break;
 						}
 					} else {
-						__nop(); for (;;) { blk = BitMask_PopLowest(g_batUpgState.answer->group, &g_batUpgState.answer->missing); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; BatUpg_SendBlock(fp); }
+						for (;;) { blk = BitMask_PopLowest(g_batUpgState.answer->group, &g_batUpgState.answer->missing); if (blk == 0 || g_batUpgState.blocks < blk) break; g_batUpgState.block = blk - 1; BatUpg_SendBlock(fp); }
 						r = 0;
 						break;
 					}
@@ -308,7 +308,6 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 					tries++;
 				}
 			}
-			__nop();
 		}
 	}
 	return r;
