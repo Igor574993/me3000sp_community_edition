@@ -1108,6 +1108,52 @@ def cells(image):
     m.cell[:] = 1500, 5500                                       # the edges of the shown range are in it
     run(m, 3)
     check("cells of exactly 1.500 and 5.500 V: served", ce_block(m)[5:7] == [1500, 5500], ce_block(m)[5:7])
+
+    # a cell of 1.200 V (outside every range): the home screen shows no cell; the Cell Volt page says what the
+    # battery sends instead of "No cell data" (row 7); a frame of zeros there is still "No cell data"
+    def prot_row7(m, opener="CE_ProtMenu_Open", page="CE_ProtMenu"):
+        """the Cell Volt protections (or Soft charge) page (password) as it opens: (found, its row 7)"""
+        found = _extras(m, "CE_PylMenu_Open") and _go_line(m, opener, 6)
+        _key(m, "ok")
+        rows = {}
+        for k in PASSWORD:
+            rows = _rows(m, lambda: _key(m, k))
+        return found and _screen(m) == _sym(m, page) & ~1, rows.get(7, "")
+
+    def age373(m):
+        return (m.mem.read32(m.syms.addr("OSTime")) - m.mem.read32(m.syms.addr("s_pyl373Tick"))) & 0xFFFFFFFF
+    m = start(image, lim_ee)
+    before = cell_text(m)                                        # the home screen draws a cell at all
+    m.cell[:] = 1200, 3320
+    run(m, 15)
+    home = cell_text(m)
+    ok, r7 = prot_row7(m)
+    check("a cell of 1.200 V: no cell on the home screen; the Cell Volt page says \"Cell out of range: 1.200 V\" "
+          "(26 columns); nothing blocked", ok and before != "" and home == "" and r7 == "Cell out of range: 1.200 V"
+          and lim(m) == (50.0, 50.0), (ok, before, home, r7, lim(m)))
+    for cells, want, what in (((3300, 4800), "Cell out of range: 4.800 V", "a highest cell of 4.800 V"),
+                              ((3400, 3300), "No cell data: not active", "a lowest cell above the highest")):
+        m = start(image, lim_ee)
+        m.cell[:] = cells
+        run(m, 15)
+        ok, r7 = prot_row7(m)
+        check("%s: the Cell Volt page says \"%s\"; nothing blocked" % (what, want),
+              ok and r7 == want and age373(m) <= 200 and lim(m) == (50.0, 50.0), (ok, r7, age373(m), lim(m)))
+    m = start(image, lim_ee)
+    m.cell[:] = 0, 0
+    run(m, 15)
+    home = cell_text(m)
+    ok, r7 = prot_row7(m)
+    fresh = age373(m)
+    check("a frame of zeros (fresh, sent each second): no cell on the home screen (was \"L0.00V\"), the Cell Volt "
+          "page \"No cell data: not active\"", ok and home == "" and r7 == "No cell data: not active" and fresh <= 200,
+          (ok, home, r7, fresh))
+    m = start(image, put(lim_ee, 0x3E50, SOFT))                  # Soft charge on
+    m.cell[:] = 1200, 3320
+    run(m, 15)
+    ok, r7 = prot_row7(m, "CE_SoftMenu_Open", "CE_SoftMenu")
+    check("Soft charge on, a cell of 1.200 V: its page says \"Cell out of range: 1.200 V\"",
+          ok and r7 == "Cell out of range: 1.200 V", (ok, r7))
     m = start(image, put(lim_ee, 0x3E30, PAUSE))                 # Pause Battery Current on
     m.cell[1] = 3600
     run(m, 12)

@@ -38,7 +38,11 @@
   `CE_Act_BeginText` (the voltages; `CE_Soft_Log` keeps the raw temperatures; `CE_BatMsg_Log` leaves the
   temperatures out with the cells). `CE_CELLS_OK` is the one plausibility test (also in `CE_Prot_OnCells`,
   `CE_Soft_Run`, `CE_Act_Ended`; their behaviour unchanged). Not using the helper: `CE_Soft_Run` (its own check),
-  `CE_Act_Ended`, CAN 0x305, the home cell line (`CE_Home_DrawCell`) and the Pylontech screens (raw on purpose).
+  `CE_Act_Ended`, CAN 0x305, the home cell and `CE_CellOut_Line` (raw, each within its own range) and the
+  Pylontech screens (raw on purpose).
+  Home cell (`CE_Home_DrawCell`): nothing outside `CE_CELLS_SHOW_OK`. Cell Volt and Soft charge pages:
+  `CE_CellOut_Line`, "Cell out of range: 1.200 V" (raw out-of-range cell; not for a lowest of 0 / above highest)
+  instead of "No cell data: not active" while the latest 0x373 is fresh.
   tools/softlog.py and softplot.py: a cell value of 0 (no plausible reading) is left out of the stretch and
   note figures and of the plotted cell lines and axis.
   `CE_Soft_Log` takes the temperatures only from a 0x373 no older than PYL_STALE (else tcmin / tcmax 0). releasetest `cells`.

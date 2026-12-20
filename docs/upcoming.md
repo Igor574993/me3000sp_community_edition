@@ -32,9 +32,12 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
   and Soft charge editors still used them. Until the next good reading the registers now read 0 (no cell
   data), the editors show "--", the battery message lines leave the cells and their temperatures out, the
   Soft charge rest line leaves the cells out, the EPS lines write 0.000 V and the Soft charge log (a build
-  option) writes 0 in its cell columns. The home screen's cell and Stack Details still
-  show what the battery sends. The Cell Volt protections and Soft charge still believe only 2.000 ..
-  4.500 V.
+  option) writes 0 in its cell columns. Stack Details still shows what the battery sends; the home
+  screen shows no cell for a reading outside 1.5 .. 5.5 V. The
+  Cell Volt protections and Soft charge still believe only 2.000 .. 4.500 V; while the battery sends a
+  cell outside it, their pages say "Cell out of range: 1.200 V" (with the value) instead of "No cell
+  data" once no good reading has come for 10 seconds (the Soft charge page while Soft charge is on and
+  not resting; a frame of zeros is still "No cell data").
 - **Charge / discharge state no longer lost to a clash of two tasks.** The "charge now" and "no discharge"
   flags share a byte with screen flags, and several parts of the firmware (the minute job, the menus,
   Modbus) write it. A write could undo another one made at the same moment, for up to a minute. Every

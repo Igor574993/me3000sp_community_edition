@@ -1561,7 +1561,7 @@ static char CE_BlockNow(char *line);
  * the high cell, the lowest for the low cell); with no block named, the cell of a block that is
  * active anyway (the high cell first); otherwise the highest while the battery is charged and
  * the lowest else. Only with a Pylontech battery that sends
- * frame 0x373; nothing is drawn without.
+ * frame 0x373 within CE_CELLS_SHOW_OK (1.500 .. 5.500 V); nothing is drawn without.
  * The text is 6 characters, "H3.23V" or "L3.21V", on text row 7 in columns 4..9: between
  * the battery symbol and the inverter box, whose bottom edge would cut the tops of wider text. */
 static char s_cellText[10];              /* "H3.23V" / "L3.21V" on the screen, "" = none (read by
@@ -1577,7 +1577,8 @@ void CE_Home_DrawCell(void)
 	char now;
 	uint32_t t373 = s_pyl373Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 
-	if (g_bms.type == BATTYPE_PYLON && s_pylAny && t373 != 0 && OSTime - t373 <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+	if (g_bms.type == BATTYPE_PYLON && s_pylAny && t373 != 0 && OSTime - t373 <= PYL_STALE && CE_Pyl_Get(PF_373, b)
+		&& CE_CELLS_SHOW_OK(U16(b, 0), U16(b, 2)))   /* zeros at start-up and the like: nothing */
 	{
 		now = CE_BlockNow(0);                /* the block the state line names, if any */
 		if (now == 'H' || now == 'R' || (now != 'L' && CE_ChgBlockedByCell()))
@@ -2791,7 +2792,8 @@ static volatile uint8_t s_protCellSeen;
  * most PYL_STALE old; else 0, and the caller leaves the values out or writes 0 (an older frame is never used
  * instead). age (may be 0): ticks since the last such frame, 0xFFFFFFFF before the first. Plain volatile reads
  * in this order: seen, the tick, OSTime (a frame arriving meanwhile cannot wrap the age); any context. The
- * home cell line and the Pylontech screens show the raw frame (s_pyl373Tick) on purpose; the protections
+ * Pylontech screens show the raw frame (s_pyl373Tick) on purpose, the home cell line the raw frame within
+ * CE_CELLS_SHOW_OK, CE_CellOut_Line the raw frame outside CE_CELLS_OK; the protections
  * and Soft charge keep CE_CELLS_OK and their own tick (CE_Prot_OnCells, CE_Prot_Clamp, CE_Soft_Run). */
 static uint8_t CE_Cells_Get(uint8_t *b, uint32_t *age)
 {
@@ -5885,6 +5887,27 @@ static void CE_SoftEdit_Open(uint8_t drop)
 static void CE_SoftEdit_Target(void) { CE_SoftEdit_Open(0); }
 static void CE_SoftEdit_Drop(void) { CE_SoftEdit_Open(1); }
 
+/* Row `row` of the Cell Volt and Soft charge pages while they have no cell data: "Cell out of range: 1.200 V"
+ * when the latest 0x373 is fresh but outside CE_CELLS_OK (the raw lowest cell if it is below PROT_PLAUSIBLE_LO,
+ * else the raw highest): a real cell may be that low. Not for a lowest of 0 (zeros) or a lowest above
+ * its highest (no reading at all). 26 columns: the value ends at the last one. 1 = written. The callers have
+ * checked the battery type (PYLON). */
+static uint8_t CE_CellOut_Line(uint8_t row, char *line)   /* line: the caller's PYL_COLS + 1 buffer */
+{
+	uint8_t b[8];
+	uint32_t t = s_pyl373Tick;               /* before OSTime: a frame arriving meanwhile cannot wrap the age */
+	uint16_t mn, mx;
+
+	if (!t || OSTime - t > PYL_STALE || !CE_Pyl_Get(PF_373, b))
+		return 0;
+	mn = U16(b, 0);
+	mx = U16(b, 2);
+	if (!mn || mn > mx || CE_CELLS_OK(mn, mx))   /* a lowest of 0 (or zeros): no reading at all */
+		return 0;
+	CE_Line(row, line, CE_Str(CE_DecW(CE_Str(line, "Cell out of range:"), mn < PROT_PLAUSIBLE_LO ? mn : mx, 3, 6), " V"));
+	return 1;
+}
+
 static void CE_SoftMenu(void)
 {
 	static const CeItem_t itemsOff[] = {
@@ -5900,6 +5923,7 @@ static void CE_SoftMenu(void)
 	char line[PYL_COLS + 1];
 	char *p;
 	uint8_t ph = CE_Soft_Phase();
+	uint32_t tick = s_protCellTick;          /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 
 	CE_List_Show(CE_SoftMenu, s_softOn ? itemsOn : itemsOff, 3, Menu_Back);
 	CE_Line(4, line, CE_Str(line, s_softOn ? "Soft charge is ON" : "Soft charge is OFF"));
@@ -5916,8 +5940,11 @@ static void CE_SoftMenu(void)
 		CE_Line(7, line, CE_Str(CE_Str(line, "Now: ended, "), CE_Soft_ReasonText(s_softRest)));
 		CE_Line(8, line, CE_Str(CE_Dec(CE_Str(line, "Recharge at SOC "), CE_Soft_ResumeSoc(), 0), " %"));
 	}
-	else if (!s_protCellSeen || OSTime - s_protCellTick > PYL_STALE)
-		CE_Line(7, line, CE_Str(line, "No cell data: not active"));
+	else if (!s_protCellSeen || OSTime - tick > PYL_STALE)
+	{
+		if (!CE_CellOut_Line(7, line))
+			CE_Line(7, line, CE_Str(line, "No cell data: not active"));
+	}
 	else if (ph == CE_SOFTPHASE_BULK)
 		CE_Line(7, line, CE_Str(line, "Now: full current"));
 	else if (ph == CE_SOFTPHASE_TAPER)
@@ -5950,7 +5977,8 @@ static void CE_ProtMenu(void)
 		CE_Line(7, line, CE_Str(line, "Battery type is not PYLON"));
 	else if (!s_protCellSeen || OSTime - tick > PYL_STALE)
 	{
-		CE_Line(7, line, CE_Str(line, "No cell data: not active"));
+		if (!CE_CellOut_Line(7, line))
+			CE_Line(7, line, CE_Str(line, "No cell data: not active"));
 		if (s_protBadFrames)                 /* a battery that sends only readings that cannot be cells */
 			CE_Line(8, line, CE_Dec(CE_Str(line, "Ignored bad readings: "), s_protBadFrames, 0));
 	}

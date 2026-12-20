@@ -412,9 +412,11 @@ protections are on and where to set them.
   once-a-minute energy manager. A block starts after three readings in a row at or beyond the
   limit; readings that cannot be a cell voltage (below 2.0 V, above 4.5 V) are ignored. What is
   shown and logged takes a wider range, 1.5 .. 5.5 V: a cell of 1.8 V appears as "Battery now
-  1.800" in the limit editor and in register 0x1275, while nothing is blocked and, after 10
-  seconds, the *Cell Volt protections* page says "No cell data: not active" (and counts the
-  reading under "Ignored bad readings").
+  1.800" in the limit editor and in register 0x1275, while nothing is blocked. Once no good
+  reading has come for 10 seconds (at once after a start), the *Cell Volt protections* page says "Cell out of range: 1.800 V" (the lowest cell if it is
+  below 2.0 V, else the highest; "No cell data: not active" for a frame of zeros) and, while the
+  protections are ON, counts the readings under "Ignored bad readings". *Soft Charge settings*
+  shows the same line while Soft charge is on and not resting.
 - "Blocked" means the current limit passed to the DSPs is set to 0. That is the same signal
   the battery itself uses to end a charge, so the DSPs handle it in normal operation.
 - A block is released when the cell is 0.100 V back inside the limit **and** 30 minutes have

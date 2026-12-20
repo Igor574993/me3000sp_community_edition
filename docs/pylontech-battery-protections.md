@@ -52,7 +52,8 @@ cell voltage* keep the cells 100 mV and more below that point. [More](pylontech-
 ## What you see on the inverter
 
 The home screen shows the highest cell while charging ("H") and the lowest while discharging
-("L"). When something is held back, the first lines say what and why:
+("L"); nothing when the battery sends a reading outside 1.5 .. 5.5 V (such as all zeros while it
+starts up). When something is held back, the first lines say what and why:
 
 | Normal charge | Soft charge at work |
 |---|---|
