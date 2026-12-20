@@ -104,7 +104,7 @@ void Comm_ApplyAddr(void)
 		v = g_numEdit.value;
 		if (v <= 99) {
 			if (v != g_modbusAddr)
-				g_sysFlags.b1.addrChanged = 1;
+				SYSF_B1_SET(SYSF_B1_ADDR_CHANGED, 1);   /* CE_MODIFIED: locked */
 			g_modbusAddr = v;
 			ModbusAddr_Save();
 			Msg_SetOk();

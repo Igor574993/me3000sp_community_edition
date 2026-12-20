@@ -39,7 +39,7 @@ void Task06_InternalLink(void *pdata)
 	Uart1_Setup();
 	g_semInternalLinkRx = OSSemCreate(0);
 	g_semUart2Rx = OSSemCreate(0);
-	g_sysFlags.b1.reqDone = 1;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_uiPeriodicFn = 0;
 	g_uiPeriodicFnShadow = 0;
 	g_invStatus.pvToday = 0;
@@ -62,7 +62,7 @@ void Task06_InternalLink(void *pdata)
 		if (err != OS_TIMEOUT) {
 		LPC_GPIO1->FIOCLR = LCD_BL;
 		if (g_sysFlags.b0.menuIdle)
-			g_sysFlags.b0.menuIdle = 0;
+			SYSF_B0_SET(SYSF_B0_MENU_IDLE, 0);   /* CE_MODIFIED: locked */
 		sel = g_menuSel;
 		if (sel >= 64)
 			sel = 63;
@@ -94,7 +94,7 @@ void Task06_InternalLink(void *pdata)
 				if (r <= 0) {
 					g_fwUpdatePending = 0;
 					SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: SF_SET */
-					g_sysFlags.b0.dspReady = 0;
+					SYSF_B0_SET(SYSF_B0_DSP_READY, 0);   /* CE_MODIFIED: locked */
 					break;
 				} else {
 					CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
@@ -107,18 +107,18 @@ void Task06_InternalLink(void *pdata)
 				Timer0Irq_DisablePriv();
 				Screen_Home();
 				Timer0Irq_EnablePriv();
-				g_sysFlags.b0.menuIdle = 0;
+				SYSF_B0_SET(SYSF_B0_MENU_IDLE, 0);   /* CE_MODIFIED: locked */
 				SF_SET(b4, eventPage, 0);   /* CE_MODIFIED: SF_SET */
-				g_sysFlags.b3.inWorkMode = 0;
+				SYSF_B3_SET(SYSF_B3_IN_WORK_MODE, 0);   /* CE_MODIFIED: locked */
 				NAV_RESET();
 				tmo = 0;
 			} else if (g_menuTimeout != 0) {
 				LPC_GPIO1->FIOSET = LCD_BL;
-				g_sysFlags.b0.menuIdle = 1;
+				SYSF_B0_SET(SYSF_B0_MENU_IDLE, 1);   /* CE_MODIFIED: locked */
 				tmo = 1000;
 			}
 		} else {
-			g_sysFlags.b0.menuIdle = 0;
+			SYSF_B0_SET(SYSF_B0_MENU_IDLE, 0);   /* CE_MODIFIED: locked */
 			if (LPC_GPIO1->FIOPIN & LCD_BL) {
 				LPC_GPIO1->FIOCLR = LCD_BL;
 			} else {

@@ -41,7 +41,7 @@ uint8_t Sofar_Fn39_SetAddress(uint8_t *req, uint8_t *resp)
 	if (v <= 99) {
 		g_modbusAddr = v;
 		ModbusAddr_Save();
-		g_sysFlags.b1.addrChanged = 1;
+		SYSF_B1_SET(SYSF_B1_ADDR_CHANGED, 1);   /* CE_MODIFIED: locked */
 	}
 	return r;
 }

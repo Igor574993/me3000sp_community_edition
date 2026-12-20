@@ -161,7 +161,7 @@ void Screen_Home(void)
 	if (!(g_stateFlags.b2.byte & 1))
 		return;
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
-	g_sysFlags.b0.inHome = 1;
+	SYSF_B0_SET(SYSF_B0_IN_HOME, 1);   /* CE_MODIFIED: locked */
 	OS_ENTER_CRITICAL();
 	g_uiPeriodicFn = 0;
 	OS_EXIT_CRITICAL();
@@ -250,7 +250,7 @@ void Menu_WorkMode(void)
 	uint8_t i, row, page, last;
 
 	g_menuLast = 5;   /* CE_MODIFIED: 6th line Run Once (original: 4) */
-	g_sysFlags.b3.inWorkMode = 1;
+	SYSF_B3_SET(SYSF_B3_IN_WORK_MODE, 1);   /* CE_MODIFIED: locked */
 	g_menuSel = g_storageMode;
 	LCD_Clear();
 	g_menu[0].back = WorkMode_Back;

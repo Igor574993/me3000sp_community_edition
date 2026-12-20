@@ -151,9 +151,9 @@ void Task08_Supervisor(void *pdata)
 		if (g_sysFlags.b0.dspReplied) {
 			g_task08Seconds = 0;
 			if (!g_sysFlags.b0.dspAlive)
-				g_sysFlags.b0.dspAlive = 1;
+				SYSF_B0_SET(SYSF_B0_DSP_ALIVE, 1);   /* CE_MODIFIED: locked */
 			if (!g_sysFlags.b0.dspSeen)
-				g_sysFlags.b0.dspSeen = 1;
+				SYSF_B0_SET(SYSF_B0_DSP_SEEN, 1);   /* CE_MODIFIED: locked */
 			/* CE_MODIFIED: stamps the date only after the first exchange took the old stamp (linkStarted,
 			 * ilink_exchange.c); before, the stamp could come first and the month / year catch-up was skipped */
 			if (g_stateFlags.b5.linkStarted) {
@@ -173,9 +173,9 @@ void Task08_Supervisor(void *pdata)
 			if (g_sysFlags.b0.dspSeen) {
 				if (g_sysFlags.b0.dspAlive) {
 					if (g_task08Seconds >= 10)
-						g_sysFlags.b0.dspAlive = 0;
+						SYSF_B0_SET(SYSF_B0_DSP_ALIVE, 0);   /* CE_MODIFIED: locked */
 				} else if (g_task08Seconds > 0xFD20) {
-					g_sysFlags.b0.dspSeen = 0;
+					SYSF_B0_SET(SYSF_B0_DSP_SEEN, 0);   /* CE_MODIFIED: locked */
 				}
 			}
 			g_task08Seconds++;

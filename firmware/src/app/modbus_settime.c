@@ -84,7 +84,7 @@ uint8_t Modbus_Fn02_Handler(const uint8_t *rx)
 		Energy_ClearYear();
 	if (g_runClock.b[0] != g_clockBcd.month || g_runClock.b[1] != g_clockBcd.day) {
 		if (g_runClock.b[1] == g_clockBcd.day)
-			g_sysFlags.b1.dspNewDay = 1;
+			SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 		g_pvEnergyTotalBase = g_pvEnergyTotal;
 		PvEnergyTotalBase_Save();
 		g_energyTotalBBase = g_energyTotalB;
@@ -143,7 +143,7 @@ void DateEdit_Ok(void)
 				Energy_ClearYear();
 			if (g_runClock.b[0] != g_clockBcd.month || g_runClock.b[1] != g_clockBcd.day) {
 				if (g_runClock.b[1] == g_clockBcd.day)
-					g_sysFlags.b1.dspNewDay = 1;
+					SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 				g_pvEnergyTotalBase = g_pvEnergyTotal;
 				PvEnergyTotalBase_Save();
 				g_energyTotalBBase = g_energyTotalB;

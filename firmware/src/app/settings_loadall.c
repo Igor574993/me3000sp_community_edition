@@ -113,7 +113,7 @@ void Settings_LoadAll(void)
 	g_energyStatsAtStart[3] = 0;
 	g_energyStatsAtStart[4] = 0;
 	g_energyStatsAtStart[5] = 0;
-	g_sysFlags.b1.logPending = 0;
+	SYSF_B1_SET(SYSF_B1_LOG_PENDING, 0);   /* CE_MODIFIED: locked */
 	g_stateFlags.cnt12 = 2;
 	CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 	UserPassword_Default();

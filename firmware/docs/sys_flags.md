@@ -12,15 +12,24 @@ bit. The image stayed byte-identical.
 both ways and that no C file declares `g_sysFlags` itself. Code that waits for another task to
 change a flag reads the whole byte with `SYS_FLAGS_NOW` (see the header).
 
-**Byte 2 is written under a lock.** Its bits have writers in several tasks (the energy bits:
-Task06, 07, 09 and 10; the other bits: Task06, 08, 09 and the Modbus tasks 07 and 10), and a bit
-write is a load, change and store of the byte, so a task preempted in between would store the old
-byte back. Tasks write it only through `SYSF_B2_SET(bit, on)` or `SysFlags_B2Write(mask, bits)`
-(an OS critical section, gcc/port/ce_menu.c); `forcedCharge` and `dischargeBlocked` change
-together in one call. Plain writes left, listed in `tools/stateflags.py`: `LinkWatchdog_Check`
-(the TIMER3 interrupt: a task's critical section masks it, so it never cuts into a locked write;
-the jump to the image follows), `main` (before the tasks start) and the two clears of all four
-bytes in `Settings_LoadAll` (one store each).
+**All four bytes are written under a lock.** Their bits have writers in several tasks (byte 0:
+Task05 to 10 - the task that holds the DSP link, Task09 every second and Task06, 07, 08, 10 for
+requests; the screens; Task08's DSP watch; the card mount -; byte 1: Task06 to 10; byte 2: Task06
+to 10; byte 3: Task06 only, locked all the same), and a bit write is a
+load, change and store of the byte, so a task preempted in between would store the old byte back.
+In byte 0 that could keep `busy` at 1: every DSP request is then refused until the link watchdog
+restarts the device. Tasks write the bytes only in an OS critical section (gcc/port/ce_menu.c),
+through `SYSF_B0_SET` .. `SYSF_B3_SET(bit, on)` or `SysFlags_Write(byte, mask, bits)`
+(`SysFlags_B2Write(mask, bits)` is byte 2); `forcedCharge` and `dischargeBlocked` change together
+in one call.
+Plain writes left, listed in `tools/stateflags.py`: `LinkWatchdog_Check` (the TIMER3 interrupt,
+byte 2: a task's critical section masks it, so it never cuts into a locked write; the jump to the
+image follows), `main` (before the tasks start) and the two clears of all four bytes in
+`Settings_LoadAll` (Task06 at its start, one store each, as in Sofar's original). They wipe what
+is set before them: `sdOk` (Task05's card mount; nothing reads it), `reqDone` (cleared again
+before every request) and the values of `main` / `InfoRegs_LoadStartValues` (`inWizard` is set
+again right after). Normally only Task05 runs before them; after an EEPROM or RTC read error (a
+retry waits) the lower tasks may run first.
 
 Set / read: the functions that write and read the member in the C source. The DSP requests are
 made by macros: `ILINK_REQ` (src/app/ilink_req.c), `LINK_LOCKED` (src/app/ilink_locked.c).
@@ -36,7 +45,7 @@ made by macros: `ILINK_REQ` (src/app/ilink_req.c), `LINK_LOCKED` (src/app/ilink_
 | +0 bit 4 | `dspSeen` | the DSPs answered; cleared after 0xFD20 s (about 18 h) without an answer. 10 s after the answers stop, the energy counters are saved once | `Task08_Supervisor` | `Task08_Supervisor` |
 | +0 bit 5 | `dspReady` | the DSPs reported ready at the start-up handshake (answer byte 0x2C: 0x55 ready, 0x66 not); clear while P2.11 is low. `ILink_Exchange` only runs while it is set; clear = "Communicate Fail" on the status line, fault LED | `ILink_Hello`; cleared by `Task06_InternalLink` after a serial update | `ILink_Exchange`, `Home_DrawStatus`, `Task08_Supervisor` (opens the home screen), `Task11_Indicators`, CE status texts |
 | +0 bit 6 | `sdOk` | the SD card is mounted and its folder opened | `Sd_Mount` | |
-| +0 bit 7 | `inHome` | the home screen is shown | `Screen_Home`; cleared by `Menu_Main`, `EventPage_Open` / `_Open2` | `CE_Home_DrawPage` |
+| +0 bit 7 | `inHome` | the home screen is shown | `Screen_Home`; cleared by `Menu_Main`, `EventPage_Open` / `_Open2`, `CE_Mod_Open`, `CE_Ms_Open` | `CE_Home_DrawPage` |
 
 ## Byte 1: event log, DSP requests, BMS
 

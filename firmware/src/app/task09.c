@@ -125,7 +125,7 @@ void Task09_PeriodicJobs(void)
 		}
 		if (g_bmsFailCnt > 10)
 		{
-			g_sysFlags.b1.bmsCommOk = 0;
+			SYSF_B1_SET(SYSF_B1_BMS_COMM_OK, 0);   /* CE_MODIFIED: locked */
 			if ((g_invStatus.battV + 20 > g_bms.maxChargeV) ||
 			    (g_invStatus.battV < g_bms.minDischargeV + 10))
 			{
@@ -238,7 +238,7 @@ void Task09_PeriodicJobs(void)
 		}
 		else
 		{
-			g_sysFlags.b1.bmsCommOk = 1;
+			SYSF_B1_SET(SYSF_B1_BMS_COMM_OK, 1);   /* CE_MODIFIED: locked */
 			g_bmsFailCnt = 0;
 		}
 		g_bmsCommLost = 1;
@@ -254,7 +254,7 @@ void Task09_PeriodicJobs(void)
 		if (g_bmsFailCnt >= thr)
 		{
 			g_bmsFailCnt = thr;
-			g_sysFlags.b1.bmsCommOk = 0;
+			SYSF_B1_SET(SYSF_B1_BMS_COMM_OK, 0);   /* CE_MODIFIED: locked */
 			g_invStatus.armFaults.bmsCommFault = 1;
 			BmsCan_Reinit();
 		}

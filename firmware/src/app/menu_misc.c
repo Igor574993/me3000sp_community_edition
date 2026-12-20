@@ -49,7 +49,7 @@ void EventPage_Open(void)
 {
 	SF_SET(b4, eventPage, 1);   /* CE_MODIFIED: SF_SET */
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
-	g_sysFlags.b0.inHome = 0;
+	SYSF_B0_SET(SYSF_B0_IN_HOME, 0);   /* CE_MODIFIED: locked */
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	EventPage_Reopen();
@@ -76,7 +76,7 @@ void EventPage_Open2(void)
 {
 	SF_SET(b4, eventPage, 1);   /* CE_MODIFIED: SF_SET */
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
-	g_sysFlags.b0.inHome = 0;
+	SYSF_B0_SET(SYSF_B0_IN_HOME, 0);   /* CE_MODIFIED: locked */
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	EventPage_Refresh();
@@ -98,7 +98,7 @@ void Msg_Success(void)
 void Menu_ClearProd(void)
 {
 	uint8_t n;
-	g_sysFlags.b1.dspNewDay = 1;
+	SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 	ILink_Exchange();
 	Energy_ClearAll();
 	RunCounters_ClearAll();
@@ -419,7 +419,7 @@ void Menu_ClearEvents(void)
 void WorkMode_Back(void)
 {
 	NAV_POP_SEL();
-	g_sysFlags.b3.inWorkMode = 0;
+	SYSF_B3_SET(SYSF_B3_IN_WORK_MODE, 0);   /* CE_MODIFIED: locked */
 	Menu_Settings();
 }
 

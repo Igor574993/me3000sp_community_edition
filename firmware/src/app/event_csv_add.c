@@ -27,7 +27,7 @@ void EventCsv_Add(const uint8_t *s, uint8_t n)
 	}
 	g_logBusy = 1;
 	OS_EXIT_CRITICAL();
-	g_sysFlags.b1.logPending = 1;
+	SYSF_B1_SET(SYSF_B1_LOG_PENDING, 1);   /* CE_MODIFIED: locked */
 	g_csvLen = 0;
 	if (g_csvLen + n < 200) {
 		CSV_PUT('0' + (g_clockBcd.hour >> 4));

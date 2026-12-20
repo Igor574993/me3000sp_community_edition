@@ -38,10 +38,12 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
   cell outside it, their pages say "Cell out of range: 1.200 V" (with the value) instead of "No cell
   data" once no good reading has come for 10 seconds (the Soft charge page while Soft charge is on and
   not resting; a frame of zeros is still "No cell data").
-- **Charge / discharge state no longer lost to a clash of two tasks.** The "charge now" and "no discharge"
-  flags share a byte with screen flags, and several parts of the firmware (the minute job, the menus,
-  Modbus) write it. A write could undo another one made at the same moment, for up to a minute. Every
-  write is now made in one step.
+- **Status flags no longer lost to a clash of two tasks.** The "charge now" and "no discharge" flags
+  share a byte with screen flags, and several parts of the firmware (the minute job, the menus, Modbus)
+  write it. A write could undo another one made at the same moment, for up to a minute. The same was
+  true of the flags of the link to the power boards, the event log and the screens: rarely, a setting
+  sent to the power boards could be skipped, an event line lost, or every request to the power boards
+  refused until the inverter restarted itself a minute later. Every write is now made in one step.
 - **Reboot Device can no longer hang on "Rebooting...".** If another part of the firmware held the settings
   memory, or the link to the power boards, at just the wrong moment and never let it go, the reboot waited
   for ever (or a minute, until another fallback restarted it). It now restarts anyway, whichever comes

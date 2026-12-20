@@ -84,7 +84,7 @@ void Menu_EventList_Back(void)
 void Menu_Main(void)
 {
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
-	g_sysFlags.b0.inHome = 0;
+	SYSF_B0_SET(SYSF_B0_IN_HOME, 0);   /* CE_MODIFIED: locked */
 	SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: SF_SET */
 	g_menuLast = 4;
 	g_menu[0].back = Screen_Home;

@@ -26,10 +26,15 @@
   `rs485fast`.
 
 ### Fixed
-- **`g_sysFlags.b2` written under a lock** (`SysFlags_B2Write` / `SYSF_B2_SET`, me3k/sys_flags.h; ce_menu.c):
-  every task write of byte 2 (the energy bits from Task06 / 07 / 09 / 10, the others from Task06 / 08 / 09 and
-  Modbus) in an OS critical section; forcedCharge + dischargeBlocked in one call (`SYSF_B2_ENERGY_BITS`). Plain
-  writes left: `LinkWatchdog_Check` (TIMER3), `main` (before OSStart), `Settings_LoadAll`'s `.w = 0`. stateflags.py checks the writes. Image 456 bytes smaller.
+- **`g_sysFlags` written under a lock** (`SysFlags_Write(byte, mask, bits)`, `SYSF_B0_SET` .. `SYSF_B3_SET`,
+  `SysFlags_B2Write`; me3k/sys_flags.h; ce_menu.c): every task write of the four bytes in an OS critical section.
+  Byte 2: the energy bits from Task06 / 07 / 09 / 10, the others from Task06 / 08 / 09 and Modbus; forcedCharge +
+  dischargeBlocked in one call (`SYSF_B2_ENERGY_BITS`). Bytes 0 / 1 / 3 (96 writes, two pairs now one call): the
+  DSP link bits (`busy`, `dspReplied`, `reqDone`, `dspReady`, `dspAlive`, `dspSeen`; a lost `busy = 0` refused
+  every DSP request until the link watchdog restart), `dspNewDay`, `addrChanged`, the log bits, `bmsCommOk`,
+  `inHome`, `menuIdle`, `sdOk`, `inWorkMode`. Plain writes left:
+  `LinkWatchdog_Check` (TIMER3), `main` (before OSStart), `Settings_LoadAll`'s two `.w = 0`. stateflags.py checks
+  the writes and every mask against its byte and bit.
 - **Cell values only from a plausible 0x373** (`CE_Cells_Get`, ce_menu.c): the latest frame when it passes
   `CE_CELLS_SHOW_OK` (1500 .. 5500 mV, wider than the protections' 2000 .. 4500; its own tick
   `s_cellShowTick`, set in `CE_Pyl_Record`) and the last such frame is within PYL_STALE, else nothing; the age latched (tick

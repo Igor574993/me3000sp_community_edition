@@ -27,20 +27,20 @@ uint8_t name params \
 			return 1; \
 		OSMutexPend(g_mtxInternalLink, 0, &err); \
 	} \
-	g_sysFlags.b0.busy = 1; \
+	SYSF_B0_SET(SYSF_B0_BUSY, 1);   /* CE_MODIFIED: locked */ \
 	OSMutexPost(g_mtxInternalLink); \
 	r = 0; \
-	g_sysFlags.b1.reqDone = 0; \
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */ \
 	while (r < 3 && g_sysFlags.b1.reqDone == 0) \
 	{ \
 		r = call; \
 		if (r == 0xFF || (g_sysFlags.b1.reqDone && r)) \
 		{ \
-			g_sysFlags.b0.busy = 0; \
+			SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */ \
 			return 1; \
 		} \
 	} \
-	g_sysFlags.b0.busy = 0; \
+	SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */ \
 	return 0; \
 }
 

@@ -67,7 +67,7 @@ void InfoRegs_LoadStartValues(void)
 	g_modbusAddr = 1;
 	g_dspChargePowerW = 0;
 	SysFlags_B2Write(SYSF_B2_ENERGY_BITS, 0);   /* CE_MODIFIED: locked */
-	g_sysFlags.b1.bmsCommOk = 0;
+	SYSF_B1_SET(SYSF_B1_BMS_COMM_OK, 0);   /* CE_MODIFIED: locked */
 	MemFill(g_touSchedule, 0, 0x90);
 	for (i = 0; i < 4; i++) {
 		g_touSchedule[i].h[1] = 1;

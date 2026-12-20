@@ -133,10 +133,14 @@ static void CE_Reboot_Back(void)
 
 static void CE_UpdMark_EndNow(void);
 
-void SysFlags_B2Write(uint8_t mask, uint8_t bits)   /* me3k/sys_flags.h */
+/* me3k/sys_flags.h; idx 0..3 (a literal: stateflags.py checks it against the mask). About 100 cycles, of
+ * which about 60 (0.6 us) with the interrupts of priority 8 and lower masked. */
+void SysFlags_Write(uint8_t idx, uint8_t mask, uint8_t bits)
 {
+	volatile uint8_t *p = (volatile uint8_t *)&g_sysFlags + (idx & 3);
+
 	OS_ENTER_CRITICAL();
-	g_sysFlags.b2.byte = (uint8_t)((g_sysFlags.b2.byte & ~mask) | (bits & mask));
+	*p = (uint8_t)((*p & ~mask) | (bits & mask));
 	OS_EXIT_CRITICAL();
 }
 
@@ -2607,7 +2611,7 @@ static void CE_Mod_Open(uint8_t from)
 	s_modFrom = from;
 	if (from == 0)
 		NAV_PUSH_SEL();
-	g_sysFlags.b0.inHome = 0;                    /* from the home screen: its own drawing stops */
+	SYSF_B0_SET(SYSF_B0_IN_HOME, 0);    /* from the home screen: its own drawing stops */
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = CE_Mod_Back;
 	g_menu[0].ok = CE_Mod_Ok;
@@ -2718,7 +2722,7 @@ static void CE_Ms_Open(uint8_t from)
 {
 	if (from)
 		s_msFrom = from;
-	g_sysFlags.b0.inHome = 0;                /* from the home screen: its own drawing stops */
+	SYSF_B0_SET(SYSF_B0_IN_HOME, 0);    /* from the home screen: its own drawing stops */
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = CE_Ms_Back;
 	g_menu[0].ok = CE_Ms_Ok;

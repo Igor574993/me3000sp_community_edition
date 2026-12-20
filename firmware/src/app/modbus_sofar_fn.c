@@ -119,7 +119,7 @@ uint8_t Sofar_Fn33_ClearProduction(uint8_t *req, uint8_t *resp)
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	g_sysFlags.b1.dspNewDay = 1;
+	SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 	SF_SET(b4, clrProd, 1);   /* CE_MODIFIED: SF_SET */
 	n = 8;
 	MemCopy16(resp, req, n);
@@ -137,7 +137,7 @@ uint8_t Sofar_Fn31_ClearEnergy(uint8_t *req, uint8_t *resp)
 	if (r)
 		return 0;
 	SF_SET(b0, clrToday, 1);   /* CE_MODIFIED: SF_SET */
-	g_sysFlags.b1.dspNewDay = 1;
+	SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 	ILink_Exchange();
 	g_pvEnergyTotalBase = g_pvEnergyTotal;
 	PvEnergyTotalBase_Save();
@@ -155,7 +155,7 @@ uint8_t Sofar_Fn30_ClearAll(uint8_t *req, uint8_t *resp)
 	uint8_t n;
 	if (Modbus_CrcMismatch(req, 6))
 		return 0;
-	g_sysFlags.b1.dspNewDay = 1;
+	SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 	SF_SET(b0, clrAll, 1);   /* CE_MODIFIED: SF_SET */
 	n = 8;
 	MemCopy16(resp, req, n);

@@ -21,12 +21,11 @@ void LogPending_Flush(void)
 	if (g_sysFlags.b1.logPending) {
 		if (EventCsv_Snapshot()) {
 			OS_ENTER_CRITICAL();
-			g_sysFlags.b1.logFailed = 1;
+			SYSF_B1_SET(SYSF_B1_LOG_FAILED, 1);   /* CE_MODIFIED: locked */
 			OS_EXIT_CRITICAL();
 		} else {
 			OS_ENTER_CRITICAL();
-			g_sysFlags.b1.logPending = 0;
-			g_sysFlags.b1.logFailed = 0;
+			SysFlags_Write(1, SYSF_B1_LOG_PENDING | SYSF_B1_LOG_FAILED, 0);   /* CE_MODIFIED: locked, both in one */
 			OS_EXIT_CRITICAL();
 			CsvLine_Clear();
 		}
@@ -188,12 +187,12 @@ int Sd_Mount(void)
 	if (res) {
 		res = f_opendir(&g_sdDir, g_sdRootPath);
 		if (res) {
-			g_sysFlags.b0.sdOk = 0;
+			SYSF_B0_SET(SYSF_B0_SD_OK, 0);   /* CE_MODIFIED: locked */
 			return res;
 		}
-		g_sysFlags.b0.sdOk = 1;
+		SYSF_B0_SET(SYSF_B0_SD_OK, 1);   /* CE_MODIFIED: locked */
 	}
-	g_sysFlags.b0.sdOk = 1;
+	SYSF_B0_SET(SYSF_B0_SD_OK, 1);   /* CE_MODIFIED: locked */
 	return res;
 }
 

@@ -64,7 +64,7 @@ uint8_t ILink_Exchange(void)
 			return 1;
 		OSMutexPend(g_mtxInternalLink, 0, &err);
 	}
-	g_sysFlags.b0.busy = 1;
+	SYSF_B0_SET(SYSF_B0_BUSY, 1);   /* CE_MODIFIED: locked */
 	OSMutexPost(g_mtxInternalLink);
 	tmo = 100;
 	Uart1_FlushRx();
@@ -100,7 +100,7 @@ uint8_t ILink_Exchange(void)
 			g_ilinkTx[4] = BcdToBin(g_clockBcd.day) + 1;
 		else
 			g_ilinkTx[4] = 1;
-		g_sysFlags.b1.dspNewDay = 0;
+		SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 0);   /* CE_MODIFIED: locked */
 	} else {
 		g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
 	}
@@ -175,27 +175,26 @@ uint8_t ILink_Exchange(void)
 	for (len = 0; len < 0x8A; len++) {
 		OSSemPend_tmo32(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.b0.dspReplied = 0;
-			g_sysFlags.b0.busy = 0;
+			SysFlags_Write(0, SYSF_B0_DSP_REPLIED | SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked, both in one */
 			return 1;
 		}
 	}
-	g_sysFlags.b0.dspReplied = 1;
+	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 0x8A);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x20) {
-		g_sysFlags.b0.busy = 0;
+		SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */
 		return 1;
 	}
 	if (g_ilinkRx[1] != 0x86) {
 		Uart1_FlushRx();
-		g_sysFlags.b0.busy = 0;
+		SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */
 		return 1;
 	}
 	len = g_ilinkRx[1];
 	sum = g_ilinkRx[len + 2] | (g_ilinkRx[len + 3] << 8);
 	if (ByteSum(g_ilinkRx, len + 2) != sum) {
 		Uart1_FlushRx();
-		g_sysFlags.b0.busy = 0;
+		SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */
 		return 1;
 	}
 	n = 3;
@@ -499,6 +498,6 @@ uint8_t ILink_Exchange(void)
 				g_pvEnergyYearBase += g_energyMonthly[n];
 		}
 	}
-	g_sysFlags.b0.busy = 0;
+	SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */
 	return 0;
 }

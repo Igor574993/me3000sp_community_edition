@@ -15,7 +15,7 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 	uint8_t err;
 	uint32_t sum;
 	uint8_t n;
-	g_sysFlags.b1.reqDone = 0;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
 	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
@@ -35,7 +35,7 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
 		return 0xFF;
-	g_sysFlags.b1.reqDone = 1;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_ilinkSendErrs = 0;
 	return g_ilinkSendErrs;
 }
@@ -46,7 +46,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 	uint8_t err;
 	uint32_t sum;
 	uint8_t n;
-	g_sysFlags.b1.reqDone = 0;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
 	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Uart1_FlushRx();
 	g_ilinkTx[0] = 0x55;
@@ -66,7 +66,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
 		return 0xFF;
-	g_sysFlags.b1.reqDone = 1;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_ilinkSendErrs2 = 0;
 	return g_ilinkSendErrs2;
 }

@@ -14,8 +14,8 @@ little-endian layout: bit-fields from bit 0 of their byte) and checks:
   - g_stateFlags bit-field bytes b0, b1, b2, b4 (the TIMER3 interrupt writes bits of them) and b5..b7
     (several tasks write bits of them): no other function writes them except through SF_SET
     (state_flags.h, an OS critical section; see SHARED);
-  - g_sysFlags.b2: no function writes it except through SysFlags_B2Write / SYSF_B2_SET (sys_flags.h), apart
-    from B2_PLAIN_OK; no whole-block write outside SYSW_OK.
+  - g_sysFlags: no function writes one of its bytes except through SysFlags_Write / SYSF_Bn_SET (sys_flags.h),
+    apart from B_PLAIN_OK; no whole-block write outside SYSW_OK; every mask matches its byte and bit.
 
 usage: stateflags.py                          check both; exit code 1 on a problem
        stateflags.py --map [--block g_sysFlags]    the named members, by place
@@ -222,47 +222,70 @@ def unprotected_writes():
     return out
 
 
-# g_sysFlags.b2 (me3k/sys_flags.h): tasks write it only through SysFlags_B2Write / SYSF_B2_SET (an OS
-# critical section). Plain writes allowed: LinkWatchdog_Check (the TIMER3 interrupt: a task's critical
+# g_sysFlags (me3k/sys_flags.h): tasks write its four bytes only through SysFlags_Write / SYSF_Bn_SET (an OS
+# critical section). Plain writes allowed: LinkWatchdog_Check (the TIMER3 interrupt, b2: a task's critical
 # section masks it, so it never cuts into a locked write; the jump to the image follows) and main (before
-# OSStart). The whole-word clears of Settings_LoadAll (Task06, at the start) are allowed for now: on the
-# roadmap (they can wipe a bit another task set meanwhile).
-B2_PLAIN_OK = {("src/app/ee_misc.c", "LinkWatchdog_Check"), ("src/app/main.c", "main"),
-               ("gcc/port/ce_menu.c", "SysFlags_B2Write")}
-SYSW_OK = {("src/app/settings_loadall.c", "Settings_LoadAll")}
-B2_MASKS = {"SYSF_B2_LIVE_SCREEN": "liveScreen", "SYSF_B2_IN_WIZARD": "inWizard", "SYSF_B2_ENERGY_PAGE": "energyPage",
-            "SYSF_B2_FORCED_CHARGE": "forcedCharge", "SYSF_B2_DISCHARGE_BLOCKED": "dischargeBlocked",
-            "SYSF_B2_REDRAW": "redraw"}
+# OSStart). The whole-word clears of Settings_LoadAll (Task06, at its start: one store each, as in Sofar's
+# original) are allowed: what they wipe is either not read or set again (sys_flags.h). The allow-lists are per
+# function, not per byte: an interrupt or code before OSStart may write any byte plainly.
+B_PLAIN_OK = {("src/app/ee_misc.c", "LinkWatchdog_Check"), ("src/app/main.c", "main")}
+SYSW_OK = {("src/app/settings_loadall.c", "Settings_LoadAll"), ("gcc/port/ce_menu.c", "SysFlags_Write")}
+B_MASKS = {"SYSF_B0_BUSY": "busy", "SYSF_B0_MENU_IDLE": "menuIdle", "SYSF_B0_DSP_REPLIED": "dspReplied",
+           "SYSF_B0_DSP_ALIVE": "dspAlive", "SYSF_B0_DSP_SEEN": "dspSeen", "SYSF_B0_DSP_READY": "dspReady",
+           "SYSF_B0_SD_OK": "sdOk", "SYSF_B0_IN_HOME": "inHome",
+           "SYSF_B1_LOG_PENDING": "logPending", "SYSF_B1_LOG_FAILED": "logFailed", "SYSF_B1_DSP_NEW_DAY": "dspNewDay",
+           "SYSF_B1_ADDR_CHANGED": "addrChanged", "SYSF_B1_REQ_DONE": "reqDone", "SYSF_B1_BMS_COMM_OK": "bmsCommOk",
+           "SYSF_B2_LIVE_SCREEN": "liveScreen", "SYSF_B2_IN_WIZARD": "inWizard", "SYSF_B2_ENERGY_PAGE": "energyPage",
+           "SYSF_B2_FORCED_CHARGE": "forcedCharge", "SYSF_B2_DISCHARGE_BLOCKED": "dischargeBlocked",
+           "SYSF_B2_REDRAW": "redraw", "SYSF_B3_IN_WORK_MODE": "inWorkMode"}
 
 
-def b2_mask_problems(named):
-    """the SYSF_B2_* masks of sys_flags.h against the bit-field layout (a wrong mask writes another bit)"""
+def b_mask_problems(named):
+    """the SYSF_Bn_* masks of sys_flags.h against the bit-field layout (a wrong mask writes another bit); a
+    SYSF_Bn_SET / SysFlags_Write(n, ...) whose mask names a bit of another byte"""
     t = strip_comments((RE / "include" / "me3k" / "sys_flags.h").read_text(encoding="utf-8"))
-    vals = {k: int(v, 0) for k, v in re.findall(r"\b(SYSF_B2_\w+)\s*=\s*(0x[0-9A-Fa-f]+|\d+)", t)}
+    vals = {k: int(v, 0) for k, v in re.findall(r"\b(SYSF_B\d_\w+)\s*=\s*(0x[0-9A-Fa-f]+|\d+)", t)}
     out = []
-    for k, field in B2_MASKS.items():
+    for k, field in B_MASKS.items():
         pl = named.get(field)
-        if k not in vals or pl is None or pl[0] != 2 or vals[k] != 1 << pl[1]:
-            out.append("%s = %s, but b2.%s is at %s" % (k, hex(vals[k]) if k in vals else "?", field, fmt(pl) if pl else "?"))
+        if k not in vals or pl is None or pl[0] != int(k[6]) or vals[k] != 1 << pl[1]:
+            out.append("%s = %s, but %s is at %s" % (k, hex(vals[k]) if k in vals else "?", field, fmt(pl) if pl else "?"))
     want = (1 << named["forcedCharge"][1]) | (1 << named["dischargeBlocked"][1])
     if vals.get("SYSF_B2_ENERGY_BITS") != want:
         out.append("SYSF_B2_ENERGY_BITS is not forcedCharge | dischargeBlocked (%s)" % hex(want))
-    for k in set(vals) - set(B2_MASKS) - {"SYSF_B2_ENERGY_BITS"}:
-        out.append("%s is not in B2_MASKS (stateflags.py): add it there" % k)
+    for k in set(vals) - set(B_MASKS) - {"SYSF_B2_ENERGY_BITS"}:
+        out.append("%s is not in B_MASKS (stateflags.py): add it there" % k)
+    for f in sorted(RE.glob("src/**/*.c")) + sorted(RE.glob("gcc/port/*.c")):
+        txt = strip_comments(f.read_text(encoding="utf-8", errors="replace"))
+        calls = [(m, m.group(1)) for m in re.finditer(r"\bSYSF_B(\d)_SET\s*\(([^,]*),", txt)]
+        calls += [(m, m.group(1)) for m in re.finditer(r"\bSysFlags_Write\s*\(\s*(\d)\s*,([^,]*),", txt)]
+        calls += [(m, m.group(1)) for m in re.finditer(r"\bSYSF_SET\s*\(\s*(\d)\s*,([^,]*),", txt)]
+        calls += [(m, "2") for m in re.finditer(r"\bSysFlags_B2Write\s*\(()([^,]*),", txt)]
+        for m in re.finditer(r"(?<!void )\b(SysFlags_Write|SYSF_SET)\s*\(\s*(?![0-3]\s*,)", txt):
+            out.append("%s:%d: %s with a byte number that is not a literal 0..3" % (
+                f.relative_to(RE).as_posix(), txt.count("\n", 0, m.start()) + 1, m.group(1)))
+        for m, byte in calls:
+            if not re.search(r"\bSYSF_B\d_\w+", m.group(2)):
+                out.append("%s:%d: a write of byte %s with a mask that names no SYSF_Bn_ bit" % (
+                    f.relative_to(RE).as_posix(), txt.count("\n", 0, m.start()) + 1, byte))
+            for other in re.findall(r"\bSYSF_B(\d)_\w+", m.group(2)):
+                if other != byte:
+                    out.append("%s:%d: a write of byte %s with a mask of byte %s" % (
+                        f.relative_to(RE).as_posix(), txt.count("\n", 0, m.start()) + 1, byte, other))
     return out
 
 
-def b2_writes():
-    """plain writes of g_sysFlags.b2 (or of the whole block, also through SYS_FLAGS_NOW) outside the allowed
+def b_writes():
+    """plain writes of a g_sysFlags byte (or of the whole block, also through SYS_FLAGS_NOW) outside the allowed
     functions; a write over two lines is joined"""
     out = []
     blk = r"(?:\bg_sysFlags\b|\bSYS_FLAGS_NOW\b)"
     op = r"(?:(?:<<|>>|[|&^+\-*/%])?=(?!=)|\+\+|--)"
-    store = re.compile(r"%s\s*\.\s*b2\b[\w.\s]*?\)*\s*%s|(?:\+\+|--)\s*\(?\s*%s\s*\.\s*b2\b" % (blk, op, blk))
+    store = re.compile(r"%s\s*\.\s*b[0-3]\b[\w.\s]*?\)*\s*%s|(?:\+\+|--)\s*\(?\s*%s\s*\.\s*b[0-3]\b" % (blk, op, blk))
     whole = re.compile(r"%s\s*(?:\.\s*w\s*)?(?:(?:<<|>>|[|&^+\-*/%%])?=(?!=)|\+\+|--)|(?:\+\+|--)\s*%s" % (blk, blk))
-    # an address taken (not a bitwise and): of the block or of b2 (a write through a pointer)
+    # an address taken (not a bitwise and): of the block, a byte or .w (a write through a pointer)
     addr = re.compile(r"(?:^|[(=,;{?:]|\(\s*(?:const\s+|volatile\s+)*(?:\w+_t|char|void|int|unsigned)\s*\**\s*\)"
-                      r"|\breturn|&&|\|\|)\s*&\s*\(?\s*%s(?!\s*\.\s*(?!b2\b)\w)" % blk)
+                      r"|\breturn|&&|\|\|)\s*&\s*\(?\s*%s" % blk)
     files = (sorted(RE.glob("src/**/*.c")) + sorted(RE.glob("gcc/port/*.[ch]")) + sorted(RE.glob("include/*.h"))
              + sorted(RE.glob("include/me3k/*.h")))
     for f in files:
@@ -277,10 +300,10 @@ def b2_writes():
             if f.name == "sys_flags.h" and line.startswith("#define SYS_FLAGS_NOW"):
                 continue                                     # the fresh-read macro (writes through it are caught)
             nxt = lines[i].strip() if i < len(lines) else ""
-            if re.search(r"%s(?:\s*\.\s*b2\b[\w.\s]*)?\s*$" % blk, line) and re.match(r"(?:\.|\w|%s)" % op, nxt):
+            if re.search(r"%s(?:\s*\.\s*b[0-3]\b[\w.\s]*)?\s*$" % blk, line) and re.match(r"(?:\.|\w|%s)" % op, nxt):
                 line = line + " " + nxt                      # g_sysFlags.b2 / .redraw = 0 over two lines
             rel = f.relative_to(RE).as_posix()
-            if (store.search(line) and (rel, fn) not in B2_PLAIN_OK
+            if (store.search(line) and (rel, fn) not in B_PLAIN_OK
                     or (whole.search(line) or addr.search(line)) and (rel, fn) not in SYSW_OK):
                 out.append(("%s:%d" % (f.relative_to(RE).as_posix(), i), fn, line.strip()))
     return out
@@ -323,9 +346,9 @@ def check(sym):
         for where, fn, text in unprotected_writes():
             problems.append("%s (%s): %s - a shared bit-field byte: use SF_SET" % (where, fn, text))
     if sym == "g_sysFlags":
-        problems += b2_mask_problems(named)
-        for where, fn, text in b2_writes():
-            problems.append("%s (%s): %s - b2 has writers in several tasks: use SYSF_B2_SET / SysFlags_B2Write"
+        problems += b_mask_problems(named)
+        for where, fn, text in b_writes():
+            problems.append("%s (%s): %s - a byte with writers in several tasks: use SYSF_Bn_SET / SysFlags_Write"
                             % (where, fn, text))
     print("%-13s %d named members, %d in the docs, %d problems" % (sym, len(named), len(doc), len(problems)))
     return problems

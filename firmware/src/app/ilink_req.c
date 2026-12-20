@@ -29,7 +29,7 @@ uint8_t name(uint8_t *data) \
 	uint32_t sum; \
 	uint8_t i; \
 	uint16_t tmo; \
-	g_sysFlags.b1.reqDone = 0; \
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */ \
 	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	tmo = 100; \
 	Uart1_FlushRx(); \
@@ -51,23 +51,23 @@ uint8_t name(uint8_t *data) \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
 		if (err == OS_TIMEOUT) { \
-			g_sysFlags.b0.dspReplied = 0; \
+			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */ \
 			cnt++; \
 			if (cnt >= 3) { \
 				cnt = 0; \
-				g_sysFlags.b1.reqDone = 1; \
+				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 				return 0xFF; \
 			} \
 			return cnt; \
 		} \
 	} \
-	g_sysFlags.b0.dspReplied = 1; \
+	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */ \
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 6); \
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -77,7 +77,7 @@ uint8_t name(uint8_t *data) \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -88,7 +88,7 @@ uint8_t name(uint8_t *data) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
 			return 0xFF; \
 		} \
@@ -98,13 +98,13 @@ uint8_t name(uint8_t *data) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
 			return 0xFF; \
 		} \
 		return cnt; \
 	} \
-	g_sysFlags.b1.reqDone = 1; \
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 	cnt = 0; \
 	return cnt; \
 }
@@ -118,7 +118,7 @@ uint8_t name(void) \
 	uint32_t sum; \
 	uint8_t i; \
 	uint16_t tmo; \
-	g_sysFlags.b1.reqDone = 0; \
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */ \
 	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	tmo = 100; \
 	Uart1_FlushRx(); \
@@ -138,23 +138,23 @@ uint8_t name(void) \
 	for (i = 0; i < 6; i++) { \
 		OSSemPend(g_semInternalLinkRx, tmo, &err); \
 		if (err == OS_TIMEOUT) { \
-			g_sysFlags.b0.dspReplied = 0; \
+			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */ \
 			cnt++; \
 			if (cnt >= 3) { \
 				cnt = 0; \
-				g_sysFlags.b1.reqDone = 1; \
+				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 				return 0xFF; \
 			} \
 			return cnt; \
 		} \
 	} \
-	g_sysFlags.b0.dspReplied = 1; \
+	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */ \
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 6); \
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -164,7 +164,7 @@ uint8_t name(void) \
 		cnt++; \
 		if (cnt >= 3) { \
 			cnt = 0; \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			return 0xFF; \
 		} \
 		return cnt; \
@@ -175,7 +175,7 @@ uint8_t name(void) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
 			return 0xFF; \
 		} \
@@ -185,13 +185,13 @@ uint8_t name(void) \
 		Uart1_FlushRx(); \
 		cnt++; \
 		if (cnt >= 3) { \
-			g_sysFlags.b1.reqDone = 1; \
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
 			return 0xFF; \
 		} \
 		return cnt; \
 	} \
-	g_sysFlags.b1.reqDone = 1; \
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 	cnt = 0; \
 	return cnt; \
 }
@@ -226,7 +226,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	uint32_t sum;
 	uint8_t i;
 	uint16_t tmo;
-	g_sysFlags.b1.reqDone = 0;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
 	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	tmo = 100;
 	Uart1_FlushRx();
@@ -251,23 +251,23 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	for (i = 0; i < len + 4; i++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.b0.dspReplied = 0;
+			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */
 			g_ilinkReadErrs++;
 			if (g_ilinkReadErrs >= 3) {
 				g_ilinkReadErrs = 0;
-				g_sysFlags.b1.reqDone = 1;
+				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 				return 0xFF;
 			}
 			return g_ilinkReadErrs;
 		}
 	}
-	g_sysFlags.b0.dspReplied = 1;
+	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, len + 4);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x60 || g_ilinkRx[3] != id) {
 		g_ilinkReadErrs++;
 		if (g_ilinkReadErrs >= 3) {
 			g_ilinkReadErrs = 0;
-			g_sysFlags.b1.reqDone = 1;
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			return 0xFF;
 		}
 		return g_ilinkReadErrs;
@@ -277,7 +277,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 		g_ilinkReadErrs++;
 		if (g_ilinkReadErrs >= 3) {
 			g_ilinkReadErrs = 0;
-			g_sysFlags.b1.reqDone = 1;
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			return 0xFF;
 		}
 		return g_ilinkReadErrs;
@@ -288,7 +288,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 		Uart1_FlushRx();
 		g_ilinkReadErrs++;
 		if (g_ilinkReadErrs >= 3) {
-			g_sysFlags.b1.reqDone = 1;
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			g_ilinkReadErrs = 0;
 			return 0xFF;
 		}
@@ -302,7 +302,7 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	} else {
 		MemCopy16(dst, &g_ilinkRx[4], 0x20);
 	}
-	g_sysFlags.b1.reqDone = 1;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_ilinkReadErrs = 0;
 	return g_ilinkReadErrs;
 }
@@ -317,7 +317,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	uint8_t i;
 	uint8_t n;
 	uint16_t tmo;
-	g_sysFlags.b1.reqDone = 0;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
 	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	tmo = 50;
 	Uart1_FlushRx();
@@ -345,17 +345,17 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	for (i = 0; i < 7; i++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.b0.dspReplied = 0;
+			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */
 			g_ilinkWriteErrs++;
 			if (g_ilinkWriteErrs >= 3) {
 				g_ilinkWriteErrs = 0;
-				g_sysFlags.b1.reqDone = 1;
+				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 				return 0xFF;
 			}
 			return g_ilinkWriteErrs;
 		}
 	}
-	g_sysFlags.b0.dspReplied = 1;
+	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
 	n = Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 7);
 	if (n != 7)
 		return 0xFF;
@@ -363,7 +363,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
 			g_ilinkWriteErrs = 0;
-			g_sysFlags.b1.reqDone = 1;
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			return 0xFF;
 		}
 		return g_ilinkWriteErrs;
@@ -373,7 +373,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
 			g_ilinkWriteErrs = 0;
-			g_sysFlags.b1.reqDone = 1;
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			return 0xFF;
 		}
 		return g_ilinkWriteErrs;
@@ -384,7 +384,7 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 		Uart1_FlushRx();
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
-			g_sysFlags.b1.reqDone = 1;
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			g_ilinkWriteErrs = 0;
 			return 0xFF;
 		}
@@ -394,13 +394,13 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 		Uart1_FlushRx();
 		g_ilinkWriteErrs++;
 		if (g_ilinkWriteErrs >= 3) {
-			g_sysFlags.b1.reqDone = 1;
+			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			g_ilinkWriteErrs = 0;
 			return 0xFF;
 		}
 		return g_ilinkWriteErrs;
 	}
-	g_sysFlags.b1.reqDone = 1;
+	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_ilinkWriteErrs = 0;
 	return g_ilinkWriteErrs;
 }
@@ -420,7 +420,7 @@ void ILink_Hello(void)
 	uint16_t tmo;
 
 	if (!(LPC_GPIO2->FIOPIN & 0x800)) {
-		g_sysFlags.b0.dspReady = 0;
+		SYSF_B0_SET(SYSF_B0_DSP_READY, 0);   /* CE_MODIFIED: locked */
 		g_canStarted = 0;
 		return;
 	}
@@ -448,11 +448,11 @@ void ILink_Hello(void)
 	for (len = 0; len < 0x2F; len++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
-			g_sysFlags.b0.dspReplied = 0;
+			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */
 			return;
 		}
 	}
-	g_sysFlags.b0.dspReplied = 1;
+	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 0x2F);
 	if (g_ilinkRx[0] != 1 || g_ilinkRx[1] != 0x2B)
 		return;
@@ -463,9 +463,9 @@ void ILink_Hello(void)
 		return;
 	}
 	if (g_ilinkRx[0x2C] == 0x55) {
-		g_sysFlags.b0.dspReady = 1;
+		SYSF_B0_SET(SYSF_B0_DSP_READY, 1);   /* CE_MODIFIED: locked */
 	} else if (g_ilinkRx[0x2C] == 0x66) {
-		g_sysFlags.b0.dspReady = 0;
+		SYSF_B0_SET(SYSF_B0_DSP_READY, 0);   /* CE_MODIFIED: locked */
 		g_canStarted = 0;
 		return;
 	}
