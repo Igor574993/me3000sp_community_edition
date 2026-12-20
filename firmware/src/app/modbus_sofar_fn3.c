@@ -339,33 +339,32 @@ uint8_t Sofar_Fn60_ReadSdRecord(uint8_t *req, uint8_t *resp)
 	uint8_t r = 0;
 	if (Modbus_CrcMismatch(req, 7))
 		return 0;
-	if (CE_Card_Taken())   /* CE_MODIFIED: no card access while an update has the card (original: no such test) */
-		return 0;
 	reg = req[2];
 	reg <<= 8;
 	reg |= req[3];
+	if (reg < 0x7000 || reg > 0x7002)
+		return 0;
+	/* CE_MODIFIED: the read with the scheduler locked; no answer while an update has the card or no
+	 * card is there (CE_Card_Lock, gcc/port/ce_menu.c; original: no lock, no such test) */
+	if (!CE_Card_Lock())
+		return 0;
 	switch (reg) {
 	case 0x7000:
 		r = Log_ReadDayFile(req + 4, resp + 3);
-		if (r == 1)
-			return 0;
 		n = 0x30;
 		break;
 	case 0x7001:
 		r = Log_ReadMonthFile(req + 4, resp + 3);
-		if (r == 1)
-			return 0;
 		n = 0x3E;
 		break;
-	case 0x7002:
+	default:
 		r = Log_ReadYearFile(req + 4, resp + 3);
-		if (r == 1)
-			return 0;
 		n = 0x30;
 		break;
-	default:
-		return 0;
 	}
+	CE_Card_Unlock();
+	if (r == 1)
+		return 0;
 	resp[0] = g_modbusAddr;
 	resp[1] = 0x60;
 	resp[2] = n;

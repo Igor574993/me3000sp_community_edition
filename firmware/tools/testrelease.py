@@ -8,7 +8,7 @@ usage: testrelease.py build NAME [--define OPT]...
        testrelease.py list                the test builds on GitHub
        testrelease.py cleanup [--dry-run] delete every test build from GitHub (release and tag)
 
-build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck, uninitcheck, the two
+build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck, uninitcheck, stackcheck, the two
           packages; the home screen says "DBG" between the date and the time), copies the packages
           to release\TEST_v<version>-<NAME>_<date>\, renamed ME3000SP_CE_v<version>-test-<NAME>.zip
           and ..._emulator.zip, and then removes the release-named packages it made
@@ -22,7 +22,7 @@ build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck,
           --define adds a further build option (for example CE_SOFT_LOG); it is named in the
           notice.
 publish   creates the GitHub release "test-v<version>-<NAME>" on the commit that is checked out
-          (it must be on origin/main already), marked as a pre-release and never as the latest
+          (it must be on origin/main already; a build made with uncommitted changes is refused), marked as a pre-release and never as the latest
           release, and uploads the two zips. Nothing in the repository links to it: give the link to
           the people who test. The release page lists it, marked "Pre-release".
           --source-local: the change is not to go into the repository before it is confirmed. The
@@ -193,7 +193,7 @@ def _build(name, ver, defines):
     for f in sorted(out.iterdir()):
         if f.is_file():
             print("%-48s %s" % (f.name, hashlib.sha256(f.read_bytes()).hexdigest()))
-    print("test build in %s%s" % (out, "  (NOTE: uncommitted changes in it; publish needs a pushed commit)" if dirty else ""))
+    print("test build in %s%s" % (out, "  (NOTE: uncommitted changes in it: publish refuses it; commit, then build again)" if dirty else ""))
 
 
 def publish(name, notes, local=False):
@@ -212,6 +212,9 @@ def publish(name, notes, local=False):
     if code and not local:
         raise SystemExit("testrelease: HEAD is not on origin/main; push it first (or --source-local)")
     _, target = git("rev-parse", "origin/main") if local else (0, sha)
+    n = out / "NOTICE.txt"
+    if n.exists() and "with changes not yet committed" in n.read_text(encoding="utf-8"):
+        raise SystemExit("testrelease: the test build was made with uncommitted changes; commit, then build it again")
     if commit_of(out) and not sha.startswith(commit_of(out)):
         raise SystemExit("testrelease: the test build was made from commit %s, HEAD is %s; build it again" % (commit_of(out), sha[:7]))
     tok = token()
@@ -237,7 +240,9 @@ def publish(name, notes, local=False):
         req = urllib.request.Request(a["browser_download_url"])
         with urllib.request.urlopen(req, timeout=300) as r:
             back = r.read()
-        print("%-48s %s" % (z.name, "uploaded, download verified" if back == data else "UPLOAD DIFFERS"))
+        if back != data:
+            raise SystemExit("%s: UPLOAD DIFFERS; delete the pre-release %s and publish again" % (z.name, rel["html_url"]))
+        print("%-48s uploaded, download verified" % z.name)
     print("published %s" % rel["html_url"])
 
 

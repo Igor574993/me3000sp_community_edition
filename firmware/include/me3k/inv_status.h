@@ -103,6 +103,12 @@ typedef struct {
 	uint8_t r62[4];                 /* +0x62 */
 } InvStatus_t;
 
+/* the bits of alerts.byte for whole-byte tests */
+enum {
+	INVALERT_CHG_BLOCKED = 0x40,   /* alerts.chargeBlocked */
+	INVALERT_DIS_BLOCKED = 0x80    /* alerts.dischargeBlocked */
+};
+
 extern InvStatus_t g_invStatus;   /* 0x100014D6 */
 
 /* Store a register word into a signed member as it comes (ILink_Exchange, InfoRegs_LoadStartValues):

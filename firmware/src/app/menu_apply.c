@@ -327,11 +327,11 @@ void Pcc_ApplyResetFlag(void)
 	if (g_numEdit.value == 1 && g_pccCfg.state == 2 && !g_pccCfg.flags.locked && !g_pccCfg.f0f &&
 	    !g_pccCfg.deviceType) {
 		if (g_pccCfg.resetCount >= 3 && g_pccCfg.flags.lockEn) {
-			g_pccCfg.flags.byte |= 0x10;
+			g_pccCfg.flags.byte |= PCCFL_LOCKED;
 			Msg_SetDisabled();
 		} else {
 			g_pccCfg.resetReq = 1;
-			g_pccCfg.flags.byte |= 0x20;
+			g_pccCfg.flags.byte |= PCCFL_RESET;
 			Msg_SetOk();
 		}
 	} else {
@@ -346,9 +346,9 @@ void Pcc_ApplyLimitBit(void)
 {
 	if (!g_pccCfg.flags.locked) {
 		if (g_numEdit.value == 1)
-			g_pccCfg.flags.byte |= 0x01;
+			g_pccCfg.flags.byte |= PCCFL_LIMIT_ON;
 		else
-			g_pccCfg.flags.byte &= ~0x01;
+			g_pccCfg.flags.byte &= ~PCCFL_LIMIT_ON;
 		g_pccCfg.changed = 1;
 		Pcc_SaveFlags();
 		Msg_SetOk();
@@ -365,9 +365,9 @@ void Pcc_ApplyLockEnable(void)
 		Msg_SetDisabled();
 	} else {
 		if (g_numEdit.value == 1)
-			g_pccCfg.flags.byte |= 0x02;
+			g_pccCfg.flags.byte |= PCCFL_LOCK_EN;
 		else
-			g_pccCfg.flags.byte &= ~0x02;
+			g_pccCfg.flags.byte &= ~PCCFL_LOCK_EN;
 		Pcc_SaveFlags();
 		Msg_SetOk();
 	}
@@ -556,7 +556,6 @@ void Control81S1_Apply(void)
 	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */
 	g_menu[0].ok = g_menu[0].back = Control81S1_Back;
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
-	;
 }
 
 /* Peak Shaving Mode: Charge Threshold (line 0), then Discharge Threshold; then switch to mode 4 */

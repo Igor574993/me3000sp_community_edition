@@ -40,23 +40,23 @@ void Uart0_RxFrame(void)
 			break;
 		case 5:
 			g_uart0RxBuf[5] = b;
-			if (g_uart0RxBuf[1] == 2) {
+			if (g_uart0RxBuf[1] == MBFN_SET_CLOCK) {
 				g_uart0TxLen = 8;
-			} else if (g_uart0RxBuf[1] == 0x13 || g_uart0RxBuf[1] == 0x21 || g_uart0RxBuf[1] == 7) {
+			} else if (g_uart0RxBuf[1] == MBFN_WRITE_DSP_PARAMS || g_uart0RxBuf[1] == MBFN_WRITE_SERIAL || g_uart0RxBuf[1] == MBFN_WRITE_PARAM_3A) {
 				n = g_uart0RxBuf[4];
 				n <<= 8;
 				n |= g_uart0RxBuf[5];
 				g_uart0TxLen = 2 * n + 2;
-			} else if (g_uart0RxBuf[1] == 0x51) {
+			} else if (g_uart0RxBuf[1] == MBFN_SET_ENERGY_HISTORY) {
 				n = g_uart0RxBuf[4];
 				n <<= 8;
 				n |= g_uart0RxBuf[5];
 				g_uart0TxLen = n + 2;
-			} else if (g_uart0RxBuf[1] == 0x38) {
+			} else if (g_uart0RxBuf[1] == MBFN_SET_WATCHED_EVENTS) {
 				g_uart0TxLen = g_uart0RxBuf[4] + 1;
-			} else if (g_uart0RxBuf[1] == 0x60) {
+			} else if (g_uart0RxBuf[1] == MBFN_READ_SD_RECORD) {
 				g_uart0TxLen = 3;
-			} else if (g_uart0RxBuf[1] == 0x10) {
+			} else if (g_uart0RxBuf[1] == MBFN_WRITE_REGS) {
 				n = g_uart0RxBuf[4];
 				n <<= 8;
 				n |= g_uart0RxBuf[5];
@@ -134,22 +134,22 @@ void Rs485_RxFrame(void)
 			break;
 		case 5:
 			g_rs485RxBuf[5] = b;
-			if (g_rs485RxBuf[1] == 2) {
+			if (g_rs485RxBuf[1] == MBFN_SET_CLOCK) {
 				g_rs485ReplyLen = 8;
-			} else if (g_rs485RxBuf[1] == 0x13 || g_rs485RxBuf[1] == 0x21 || g_rs485RxBuf[1] == 7) {
+			} else if (g_rs485RxBuf[1] == MBFN_WRITE_DSP_PARAMS || g_rs485RxBuf[1] == MBFN_WRITE_SERIAL || g_rs485RxBuf[1] == MBFN_WRITE_PARAM_3A) {
 				n = g_rs485RxBuf[4];
 				n <<= 8;
 				n |= g_rs485RxBuf[5];
 				g_rs485ReplyLen = 2 * n + 2;
-			} else if (g_rs485RxBuf[1] == 0x51) {
+			} else if (g_rs485RxBuf[1] == MBFN_SET_ENERGY_HISTORY) {
 				g_rs485ReplyLen = b + 2;
-			} else if (g_rs485RxBuf[1] == 0x38) {
+			} else if (g_rs485RxBuf[1] == MBFN_SET_WATCHED_EVENTS) {
 				g_rs485ReplyLen = g_rs485RxBuf[4] + 1;
-			} else if (g_rs485RxBuf[1] == 0x60) {
+			} else if (g_rs485RxBuf[1] == MBFN_READ_SD_RECORD) {
 				g_rs485ReplyLen = 3;
-			} else if (g_rs485RxBuf[1] == 0x41) {
+			} else if (g_rs485RxBuf[1] == MBFN_SET_EPS_MODE) {
 				g_rs485ReplyLen = 4;
-			} else if (g_rs485RxBuf[1] == 0x10) {
+			} else if (g_rs485RxBuf[1] == MBFN_WRITE_REGS) {
 				n = g_rs485RxBuf[4];
 				n <<= 8;
 				n |= g_rs485RxBuf[5];

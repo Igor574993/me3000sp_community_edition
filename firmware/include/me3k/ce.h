@@ -69,6 +69,9 @@ int CE_EventLog_Enter(void);
 int CE_Card_Taken(void);
 /* wait (at most 2 s) until no task below the menu task is ready, so none is in a card access; 0 = timed out */
 int CE_Card_WaitFree(void);
+/* a lower task's card access: 1 = card present and free, scheduler locked (CE_Card_Unlock follows); 0 = leave it */
+int CE_Card_Lock(void);
+void CE_Card_Unlock(void);
 void CE_EventLog_Leave(void);
 /* A build with a developer option (gccbuild --define ...) is a debug build: the home screen says
  * "DBG" between the date and the time (src/app/date_line.c). Add every new option here.
@@ -94,7 +97,7 @@ uint16_t CE_SocForDsp(uint16_t soc);
 void CE_SocEcho(void);
 int CE_RestartHeld(void);
 int CE_PylValuesIn(void);
-void CE_Soft_Step(void);
+void CE_Task09_Step(void);   /* Task09, once a round: Soft charge, restart reason, CE log lines */
 void CE_Energy_Take(const void *dsp);
 int CE_InEps(void);
 /* 1 = row 1 shows a text of the Community Edition (see CE_Home_DrawProt): called by Sofar's Home_DrawStatus, ... */

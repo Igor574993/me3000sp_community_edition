@@ -6,7 +6,7 @@ usage: release.py [--check] [--layout islands|plain] [--define NAME]...
 1. builds the image with the free toolchain (gccbuild --opt Og --link),
    --define passes a build option to gccbuild (tools/testrelease.py: CE_TEST_BUILD, "DBG" on the
    home screen).
-2. with --check also runs the static pre-flash checks (-O0 build, flashcheck, uninitcheck) and
+2. with --check also runs the static pre-flash checks (-O0 build, flashcheck, uninitcheck, stackcheck) and
    stops if one of them fails,
 3. writes the firmware package into ..\release\ (folder + zip), and next to it the emulator
    as a zip of its own:

@@ -84,8 +84,10 @@ def main():
             run(a.key_gap)
             if a.shots:
                 m.lcd.save_png(os.path.join(a.shots, 'k%02d_%s.png' % (i, k)), m.mem.read8(0x2007E150))
-    except CpuFault:
-        pass
+    except CpuFault as e:
+        fault = e
+    else:
+        fault = None
     dt = time.perf_counter() - t0
     print('emulated %.2f s in %.2f s wall, %d instr (%.0f k/s)' % (m.cpu.cycles / CCLK, dt, instr, instr / dt / 1000))
     print('pc=%08x %s  ipsr=%d  active=%s' % (m.cpu.r[15], m.syms.name(m.cpu.r[15]), m.cpu.ipsr, m.cpu.active))
@@ -109,6 +111,9 @@ def main():
         m.lcd.save_png(a.png, m.mem.read8(0x2007E150))
         print('screen saved to', a.png)
     m.eeprom.save()
+    if fault:                        # a run that faulted is no good run (mkrelease goes by the exit code)
+        print('CPU FAULT:', m.fault or fault)
+        sys.exit(1)
 
 
 if __name__ == '__main__':

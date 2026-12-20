@@ -61,7 +61,7 @@ a screen or a power value can differ when a minute has passed between the two ru
 again before looking for a cause. `equivimg` still compares each function with Sofar's code;
 compare its verdicts with those of the previous build.
 
-`build.cmd` / `build.sh` run the first GCC steps (`gccbuild` twice, `flashcheck`, `uninitcheck`).
+`build.cmd` / `build.sh` run the first GCC steps (`gccbuild` twice, `flashcheck`, `uninitcheck`, `stackcheck`).
 
 A change that is not meant to alter the code at all (a rename, a moved declaration, a comment)
 is checked with `.\t samebin` alone: it builds the last commit and the working tree and compares

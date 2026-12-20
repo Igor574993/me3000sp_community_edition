@@ -66,7 +66,7 @@ void name(void) \
 }
 
 PCC_OPTION_SCREEN(Menu_PccDeviceType, Pcc_ApplyDeviceType, g_optDeviceType, g_pccCfg.deviceType == 1 ? 1 : 0, g_txtPccDeviceType)
-PCC_OPTION_SCREEN(Menu_PccLimitBit, Pcc_ApplyLimitBit, g_optLimitBit, g_pccCfg.flags.byte & 1, g_txtPccLimitBit)
+PCC_OPTION_SCREEN(Menu_PccLimitBit, Pcc_ApplyLimitBit, g_optLimitBit, g_pccCfg.flags.byte & PCCFL_LIMIT_ON, g_txtPccLimitBit)
 PCC_OPTION_SCREEN(Menu_PccLockEnable, Pcc_ApplyLockEnable, g_optLockEnable, g_pccCfg.flags.lockEn, g_txtPccLockEnable)
 PCC_OPTION_SCREEN(Menu_PccResetFlag, Pcc_ApplyResetFlag, g_optResetFlag, (g_pccCfg.resetReq == 1 ? 1 : 0) & 1, g_txtPccResetFlag)
 
@@ -224,7 +224,7 @@ void Menu_PccStatus(void)
 	} else {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Status error", 0);
 	}
-	if (g_pccCfg.flags.byte & 0x10)
+	if (g_pccCfg.flags.byte & PCCFL_LOCKED)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "Lock Status", 0);
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "               ", 0);

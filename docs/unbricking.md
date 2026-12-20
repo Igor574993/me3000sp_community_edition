@@ -59,7 +59,8 @@ minutes and take the card out. Better still, use another SD card.
 > start a half-installed firmware. In the worst case it never looks at the card again.
 
 **Step 4. Switch on** the battery and, 5 seconds later, the AC. The screen can stay blank while the
-firmware is being installed. **Wait 10 minutes and do not switch off.**
+firmware is being installed. **Wait 10 minutes and do not switch off.** Leave the cover off until the
+inverter works again: the card may be needed once more.
 
 **Step 5. When it starts, check the DSPs.** The rescue installs only the main firmware. The two power
 processors (DSP1 and DSP2) may still have another version.
@@ -69,6 +70,9 @@ processors (DSP1 and DSP2) may still have another version.
 - **If they do not, or with Sofar's firmware:** run the update once more from the menu (*Software Update*,
   password **0715**, first line if there is a menu). Repeat it until both DSPs report success
   ([details](flashing.md#if-a-dsp-update-fails)). Until then "Communicate Fail" or a fault is normal.
+
+When it works, switch off the AC and the battery, close the cover, and switch on the battery and,
+5 seconds later, the AC.
 
 **Still blank?** Repeat steps 2 to 4 once with a different SD card, and prepare it on a different PC if
 you can. After that, see [When the card does not help](#when-the-card-does-not-help).
@@ -118,7 +122,9 @@ This project keeps Sofar's unchanged firmware with the missing `ARM.hex` added:
 [3.64](../reference/firmware_V364/ES3000firmware). [2.90](../reference/firmware_v290/ES3000firmware) and
 [3.00](../reference/firmware_v300/ES3000firmware) are there as well, with Sofar's own `ARM.hex`.
 
-- Copy **all** files of one folder, and do not mix versions.
+- Copy **all** files of one folder, and do not mix versions. The 2.90 and 3.00 folders also hold Sofar's
+  `DSPM.hex` and `DSPS.hex`: they belong there. "Nothing else in the folder" above is for the Community
+  Edition and Sofar's 3.60 and 3.64.
 - On GitHub, click a file and then the **download button** ("Download raw file"). Do not use "Save link
   as": it can save a web page under the name of the firmware file.
 - `ARM.hex` must be about 1 MB, and `ARM.bin` about 340 to 380 KB. Do not open and save them in an

@@ -93,6 +93,9 @@ def main():
     r = subprocess.run([gccbuild.GCC, "-mcpu=cortex-m3", "-mthumb", "-Og", "-flto", "-Wlto-type-mismatch", "-r",
                         "-nostdlib", "-flinker-output=nolto-rel", "@" + str(rsp), "-o", str(out / "all.o")],
                        capture_output=True, text=True, timeout=900)
+    if r.returncode:                 # a failed link leaves no warnings to read: never "0 mismatching"
+        print("LTO link failed (rc %d):\n%s" % (r.returncode, r.stderr[-2000:]))
+        return 2
     by_name = {s.name: s for s in srcs}
     rows, seen = [], set()
     for b in re.split(r"(?m)^(?=\S.*: warning: )", r.stderr):

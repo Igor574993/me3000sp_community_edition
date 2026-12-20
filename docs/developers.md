@@ -33,10 +33,10 @@ build.cmd            (Windows)        ./build.sh           (Linux, macOS, Git Ba
 This builds the image, runs the static checks and writes the release package and the
 emulator zip into `release/`.
 
-Try the result without hardware:
+Try the result without hardware (the build folder also holds `ARM.sym`, which the emulator needs):
 
 ```
-python emulator/gui.py --image release/ME3000SP_CE_v<version>/ES3000firmware/ARM.bin
+python emulator/gui.py --image firmware/gcc/build/Og/islands/ARM.bin
 ```
 
 Single build steps, the CMake build, the two image layouts and the version number are in

@@ -47,6 +47,7 @@ OPT_REVIEWED = {("Home_DrawStatus", "calls missing: sprintf"): "sprintf(buf, \"%
                 # the Community Edition's files, built -Os
                 ("CE_Pyl_Get", "loops 5 -> 4"): "the zeroing of b unrolled; the read-again loop against the CAN interrupt stays",
                 ("CE_TmReg_Reset", "loops 1 -> 0"): "a 3-byte copy unrolled",
+                ("CE_TmMenu", "loops 1 -> 0"): "the keys of the 3 windows set unrolled",
                 ("CE_BuildDate", "loops 2 -> 1"): "the month search over the constant __DATE__ folded",
                 ("CE_Row1InUse", "calls missing: Clock_ToTimeT"): "CE_Soft_HomeHint(0) / CE_RunOnce_HomeText(0): no buffer, the text part is dead"}
 # functions that continue into the next one by design, as in the original
@@ -58,7 +59,10 @@ BRANCH = re.compile(r"^(b|bl|blx|bx|cbz|cbnz|b[a-z]{2}|b\.n|b\.w|b[a-z]{2}\.[nw]
 
 
 def run(cmd, timeout=120):
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    if r.returncode or not r.stdout.strip():     # a failed objdump / nm must not read as "nothing found"
+        raise SystemExit("flashcheck: %s failed (rc %d): %s" % (Path(cmd[0]).name, r.returncode, r.stderr.strip()[:300]))
+    return r.stdout
 
 
 def parse_objects(objdir):
@@ -283,7 +287,7 @@ def main():
     print("1. image: %d bytes (original %d, limit %d = Sofar V3.00)" % (len(new), len(fw), release.MAX_SIZE))
     if len(new) > release.MAX_SIZE:
         bad += 1
-        print("   LONGER than Sofar's V3.64 image: the boot loader would program flash no Sofar image of"
+        print("   LONGER than Sofar's V3.00 image: the boot loader would program flash no Sofar image of"
               " this generation used")
     vo, vn = struct.unpack_from("<51I", fw, 0), struct.unpack_from("<51I", new, 0)
     oname = {s.addr: n for n, s in syms.items() if s.is_code}

@@ -39,7 +39,7 @@ uint8_t Meter_ReplyFloatPower(const uint8_t *rx)
 uint8_t Meter_CheckReply(const uint8_t *req, const uint8_t *rx)
 {
 	uint8_t r = 0;
-	if (rx[0] == req[0] && rx[1] == 3)
+	if (rx[0] == req[0] && rx[1] == MBFN_READ_REGS)
 	{
 		if (rx[2] == req[2] * 2)
 			r = Meter_ReplyFloatPower(rx);
@@ -157,7 +157,7 @@ void Timer0Irq_EnablePriv(void)
 uint8_t Meter_CheckReply2(const uint8_t *req, const uint8_t *rx)
 {
 	uint8_t r = 0;
-	if (rx[0] == req[0] && rx[1] == 3)
+	if (rx[0] == req[0] && rx[1] == MBFN_READ_REGS)
 	{
 		if (rx[2] == req[2] * 2)
 			r = Meter_ReplyFloatKw(rx);
@@ -239,13 +239,13 @@ uint8_t Meter_Probe(void)
 	if (len == 7) {
 		if (Modbus_CrcMismatch_int(g_rs485RxBuf, 7))
 			return 1;
-		if (g_rs485RxBuf[0] != 1 || g_rs485RxBuf[1] != 3)
+		if (g_rs485RxBuf[0] != 1 || g_rs485RxBuf[1] != MBFN_READ_REGS)
 			return 1;
 		g_invStatus.armFaults.meterLost = 0;
 		len = g_rs485RxBuf[2];
 		if (len != 2)
 			return 1;
-		if (g_rs485RxBuf[0] == 1 && g_rs485RxBuf[1] == 3 && g_rs485RxBuf[2] == 2)
+		if (g_rs485RxBuf[0] == 1 && g_rs485RxBuf[1] == MBFN_READ_REGS && g_rs485RxBuf[2] == 2)
 			val = (g_rs485RxBuf[3] << 8) | g_rs485RxBuf[4];
 		if (val == 0xA6)
 			return 0x55;

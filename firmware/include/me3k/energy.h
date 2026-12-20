@@ -349,7 +349,7 @@ typedef struct {
 			uint8_t f6 : 1;
 			uint8_t f7 : 1;
 		};
-	} flags;
+	} flags;                                        /* whole-byte masks: PCCFL_* below */
 	uint8_t f01, f02;                               /* +0x01 */
 	uint8_t exportLimit;                            /* +0x03 % */
 	uint8_t importLimit;                            /* +0x04 % */
@@ -472,6 +472,15 @@ extern uint32_t g_energyMonthly[12];   /* 0x10000F34 */
 /* uint32_t[20]; yearly energy */
 extern uint32_t g_energyYearly[20];   /* 0x10000F64 */
 extern uint32_t g_energyStatsAtStart[6];   /* 0x10000FB4 the energy totals at start-up */
+/* the bits of g_pccCfg.flags.byte (Sofar's code sets and tests them on the whole byte; bit 3 has no
+ * known meaning and stays a number) */
+enum {
+	PCCFL_LIMIT_ON = 0x01,   /* flags.limitOn */
+	PCCFL_LOCK_EN  = 0x02,   /* flags.lockEn */
+	PCCFL_LOCKED   = 0x10,   /* flags.locked */
+	PCCFL_RESET    = 0x20    /* flags.reset */
+};
+
 extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t above) */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */

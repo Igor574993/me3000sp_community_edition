@@ -69,7 +69,7 @@ void Task09_PeriodicJobs(void)
 	}
 
 	CE_RunOnce_Step();   /* CE_MODIFIED: Run Once, the end of a run (gcc/port/ce_menu.c) */
-	CE_Soft_Step();   /* CE_MODIFIED: Soft charge, the top of a Pylontech charge by the highest cell (gcc/port/ce_menu.c) */
+	CE_Task09_Step();   /* CE_MODIFIED: Soft charge (the top of a Pylontech charge by the highest cell), the CE log lines (gcc/port/ce_menu.c) */
 	if (g_modbusNoReply == 0)
 	{
 		if ((ILink_Exchange() == 0) && (g_canStarted == 0))
@@ -286,8 +286,13 @@ void Task09_PeriodicJobs(void)
 		if (g_invStatus.armFaults.sdFault)
 		{
 			SD_Init();
+			Sd_ReadCsd();
 		}
-		Sd_ReadCsd();
+		else if (CE_Card_Lock())   /* CE_MODIFIED: with the scheduler locked; skipped if an update took the card just now (gcc/port/ce_menu.c, CE_Card_Lock; original: Sd_ReadCsd after the if, no lock) */
+		{
+			Sd_ReadCsd();
+			CE_Card_Unlock();
+		}
 	}
 	if (++g_stateFlags.atPollDiv >= 4)
 	{
@@ -369,7 +374,7 @@ void Task09_PeriodicJobs(void)
 		}
 	}
 
-	if ((g_pccCfg.flags.byte & 1) || (g_pccCfg.changed == 1))
+	if ((g_pccCfg.flags.byte & PCCFL_LIMIT_ON) || (g_pccCfg.changed == 1))
 	{
 		Pcc_Process();
 	}

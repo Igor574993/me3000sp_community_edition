@@ -80,7 +80,8 @@ package for every inverter. The file with `emulator` in its name is not for the 
    Keep both ARM files: an older inverter usually installs `ARM.hex`, a newer one `ARM.bin`. Do not copy the
    folder over an old one: old DSP files left in it (often Sofar's `DSPM.hex` / `DSPS.hex` from 2.90 or
    3.00) are sent to the DSPs first, and the inverter stops with fault ID 94 after the update.
-6. Put the card back, switch on the battery, wait 5 seconds, then switch on the AC.
+6. Put the card back, switch on the battery, wait 5 seconds, then switch on the AC. Leave the cover off
+   until the update is done and checked: if it has to be repeated, the card is within reach.
 
 Choose a moment when the grid is available and nothing important hangs on the backup (EPS)
 output: the inverter restarts during the update.
@@ -170,7 +171,7 @@ in* is gone from the home screen ([step 5 above](#from-sofar-2x-or-3x-to-the-com
 the new firmware, and nothing says so: the old version simply starts again.
 
 For the first minute after the start the home screen shows the version between the date and the time, for
-example **CE4.1**. If it is the version you downloaded, you are done.
+example **CE4.1**. If it is the version you downloaded, go on with step 7.
 
 If it shows another version or nothing, or you missed that minute: open **Community Extras → System Information**
 and compare **Version** and **Built on** with the release.
@@ -179,6 +180,8 @@ and compare **Version** and **Built on** with the release.
 
 If it still shows the old version, run the update again (steps 1 to 5); see also
 [If the old version is still there](#if-the-old-version-is-still-there).
+
+**7.** Switch off AC and battery, close the cover, and switch on the battery and, 5 seconds later, the AC.
 
 **Good to know**
 
@@ -199,6 +202,7 @@ Tested on a real inverter. It is the same procedure with Sofar's files:
 2. *Software Update*, password **0715**, first line of the menu.
 3. Wait until the inverter has restarted. If a DSP fails,
    [run the update again](#if-a-dsp-update-fails).
+4. Switch off AC and battery, close the cover, and switch on the battery and, 5 seconds later, the AC.
 
 Keep in mind:
 

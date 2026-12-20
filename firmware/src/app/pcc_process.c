@@ -71,7 +71,7 @@ void Pcc_Process(void)
 		{
 			if (g_pccCfg.flags.lockEn) {
 				g_pccCfg.f0f = 1;
-				g_pccCfg.flags.byte |= 0x10;
+				g_pccCfg.flags.byte |= PCCFL_LOCKED;
 			}
 			g_pccCfg.t7.b[6] = g_clockBcd.year;
 			g_pccCfg.t7.b[5] = g_clockBcd.month;
@@ -135,7 +135,7 @@ void Pcc_Process(void)
 	}
 	if (g_pccCfg.state == 2 && (g_pccCfg.f01 >= 2 || g_pccCfg.f02 >= 4) && !g_pccCfg.flags.lockEn) {
 		g_pccCfg.resetReq = 1;
-		g_pccCfg.flags.byte |= 0x20;
+		g_pccCfg.flags.byte |= PCCFL_RESET;
 	}
 	if (g_pccCfg.resetReq != 0 && g_pccCfg.resetCount < 4) {
 		if (g_pccCfg.flags.lockEn) {

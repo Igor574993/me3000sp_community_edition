@@ -18,7 +18,7 @@ uint8_t name params \
 	uint8_t retry; \
 	OSMutexPend(g_mtxInternalLink, 0, &err); \
 	retry = 0; \
-	while ((g_sysFlags.b0.byte & 1) != 0) \
+	while ((g_sysFlags.b0.byte & SYSF_B0_BUSY) != 0) \
 	{ \
 		OSMutexPost(g_mtxInternalLink); \
 		OSTimeDly(dly); \

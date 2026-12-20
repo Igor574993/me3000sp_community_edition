@@ -58,8 +58,8 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
 - **Free space**: the code regions are the gaps between the islands, the holes in the
   constants and `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over
   all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
-  end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,218 on `main` on
-  2026-12-18 after CE 4.1's fixes (424 at the end); the image has the V3.00 length, 383,224 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,051 on `main` on
+  2026-12-19 after CE 4.1's fixes (224 at the end); the image has the V3.00 length, 383,224 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
   empty (about 4.6 KB in five of them) even when it runs out of room; linking filler functions of
   32 bytes until the link fails measures what really fits. The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When

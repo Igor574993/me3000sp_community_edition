@@ -8,8 +8,23 @@
 #include "me3k/util.h"
 #include "me3k/events.h"
 #include "me3k/fs.h"
+#include "me3k/ce.h"
 
+static int AutotestCsv_AppendBody(void);
+
+/* CE_MODIFIED: the append with the scheduler locked when the card is free (gcc/port/ce_menu.c,
+ * CE_Card_Lock); otherwise as before (original: the body below was this function) */
 int AutotestCsv_Append(void)
+{
+	int locked = CE_Card_Lock();
+	int res = AutotestCsv_AppendBody();
+
+	if (locked)
+		CE_Card_Unlock();
+	return res;
+}
+
+static int AutotestCsv_AppendBody(void)
 {
 	char path[28];
 	char dir[20];

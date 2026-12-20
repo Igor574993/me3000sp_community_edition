@@ -174,6 +174,23 @@ enum {
 	MODBUS_ADDR_SOFAR     = 0x88
 };
 
+/* Modbus function codes (second byte of a request) that the receivers in uart0_rx.c need to know:
+ * the request length depends on them (the bytes after the 6-byte header). Also MBFN_READ_REGS
+ * from the energy meter. Modbus_SlaveDispatch / Modbus_SlaveDispatchFull (modbus_dispatch.c)
+ * list every function code with its handler. docs/rs485-modbus.md */
+enum {
+	MBFN_SET_CLOCK          = 0x02,   /* Modbus_Fn02_Handler: fixed length */
+	MBFN_READ_REGS          = 0x03,
+	MBFN_WRITE_PARAM_3A     = 0x07,   /* register count n, then 2 n bytes */
+	MBFN_WRITE_REGS         = 0x10,   /* register count n, byte count, 2 n bytes */
+	MBFN_WRITE_DSP_PARAMS   = 0x13,   /* register count n, then 2 n bytes */
+	MBFN_WRITE_SERIAL       = 0x21,   /* register count n, then 2 n bytes */
+	MBFN_SET_WATCHED_EVENTS = 0x38,   /* byte count in [4] */
+	MBFN_SET_EPS_MODE       = 0x41,
+	MBFN_SET_ENERGY_HISTORY = 0x51,   /* byte count in [5] (UART0 reads [4..5]) */
+	MBFN_READ_SD_RECORD     = 0x60
+};
+
 /* Modbus exception codes of a register write or read (reply addr 0x90 / 0x83, code); 0 = done.
  * docs/rs485-modbus.md */
 enum {

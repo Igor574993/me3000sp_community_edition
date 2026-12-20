@@ -73,8 +73,16 @@ typedef union {
 extern SysFlags_t g_sysFlags;   /* 0x2007C148 */
 
 /* A fresh read, for code that waits for another task or an interrupt to change the flags:
- * SYS_FLAGS_NOW.b0.byte & 0x01 (b0.busy) reads the byte every time. Read whole bytes this way;
+ * SYS_FLAGS_NOW.b0.byte & SYSF_B0_BUSY (b0.busy) reads the byte every time. Read whole bytes this way;
  * a volatile bit-field read (SYS_FLAGS_NOW.b0.busy) is compiled differently. */
 #define SYS_FLAGS_NOW   (*(volatile SysFlags_t *)&g_sysFlags)
+
+/* the bits of those whole-byte reads */
+enum {
+	SYSF_B0_BUSY          = 0x01,   /* b0.busy */
+	SYSF_B0_DSP_REPLIED   = 0x04,   /* b0.dspReplied */
+	SYSF_B0_DSP_READY     = 0x20,   /* b0.dspReady */
+	SYSF_B2_FORCED_CHARGE = 0x20    /* b2.forcedCharge */
+};
 
 #endif

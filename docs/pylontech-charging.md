@@ -592,7 +592,7 @@ is that a battery which sits unused is recharged a few points later than it coul
 |---|---|
 | Soft charge: rules, storage, menu, Details page | `firmware/gcc/port/ce_menu.c`, chapter "Soft charge" (`CE_Soft_Run`, `CE_Soft_Limit`) |
 | The limit to the DSPs | `CE_Prot_Clamp` in the same file, called from `firmware/src/app/ilink_exchange.c` |
-| Once a second | `CE_Soft_Step`, called from `firmware/src/app/task09.c` |
+| Once a second | `CE_Task09_Step` (it runs `CE_Soft_Run`), called from `firmware/src/app/task09.c` |
 | The battery's limits, 10 A a second | `firmware/src/app/bms_limits.c` |
 | Phases, reasons, registers | `firmware/include/me3k_enums.h` (`CE_SOFTPHASE_`, `CE_SOFTREST_`, `CE_REG_SOFT_`) |
 | Tests | `firmware/tools/releasetest.py`, groups `softcharge` and `softend` |

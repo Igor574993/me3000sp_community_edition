@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **SD card accesses below the menu task no longer interleave** (`CE_Card_Lock` / `CE_Card_Unlock`,
+  gcc/port/ce_menu.c): the energy CSV lines (Task08), the card check (Task09), Sofar's autotest file and
+  Modbus function 0x60 (Task07, Task10) run with the scheduler locked, like the event lines already did. All
+  share Sofar's one file object `g_logFile` and FatFs has no locking: a 0x60 request in Task07 could open a
+  file in the middle of Task08's energy line. None of them is locked with no card (FatFs would retry SD_Init
+  for about a second with the scheduler locked): 0x60 gets no answer then, the energy lines are left out
+  (EEPROM part unchanged); the card check and the autotest file run unlocked as before. Energy and 0x60
+  accesses lock for tens of ms (a new year's folders: up to about 0.5 s); RS485 replies wait for them.
+- Cell Volt block: the home row "Resume at 3.255V,12m" (was "Resume: >3.255V, 12m"; the block ends at >= /
+  <=); the warning texts name 3.590 / 3.110 V (`PROT_WARN_MAX` / `PROT_WARN_MIN`, was 3.600 / 3.100).
+- Timing overview: the "Now:" row is redrawn every second (`CE_TmMenu_Now` as `g_uiPeriodicFn`).
+- Wi-Fi: the router name from `AT+WSLK` is cut at the last "(" (a name may hold one).
+- Modbus 0x1305 / 0x1306 and the EPS log line's cell voltage only from fresh frames (`CE_Pyl_Fresh`;
+  the CAN frames are kept for ever).
+- Per-Module Details closed by the menu timeout stops recording module frames (`CE_Mod_Closed`).
+- Build Information page 2 no longer repeats "Free heap".
+
+### Changed (code only)
+- `CE_Soft_Step` renamed `CE_Task09_Step` (tools that hook the symbol: releasetest updated).
+- `CE_Rec_Save` writes both copies of a settings record; one definition per variable; the 24 h
+  standby test shared (`CE_Force_OwnRules`, `CE_Force_24hRun`); the update file check closes its
+  file on every exit. Named constants for magic numbers (`MBFN_*`, `SYSF_*`, `PCCFL_*`, ...; image
+  byte-identical).
+
 ## CE 4.1 (2026-12-18)
 
 Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new-4.1.md](docs/whats-new-4.1.md).

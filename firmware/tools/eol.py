@@ -5,7 +5,7 @@
     eol --check                 every tracked text file of the repository is CRLF (exceptions below)
 
 Without paths: every file git reports as changed or new in the repository of the current folder.
-A path may be a file or a folder, in any git repository (the public repo, notes\\, Z:\\Arduino).
+A path may be a file or a folder, in any git repository (the public repo, notes\\, another one).
 
 Report: one line per file whose endings are not as in HEAD ("ok" files are only counted).
 --fix: lines whose text is unchanged get HEAD's ending back; new or changed lines get HEAD's ending

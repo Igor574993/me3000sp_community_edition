@@ -78,7 +78,7 @@ uint8_t EnergyMode_0(void)
 			g_dspCmdMode = DSPCMD_AUTO;
 		}
 	} else if (g_bms.type == BATTYPE_ALPHA) {
-		if (g_bms.perm.byte & 4) {
+		if (g_bms.perm.byte & BMSPERM_FORCE_CHG) {
 			STOP_BOTH();
 			g_dspChargePowerW = 500;
 		} else {
@@ -88,22 +88,22 @@ uint8_t EnergyMode_0(void)
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_AMASS) {
 		if (g_invStatus.battV <= g_bms.minDischargeV - 10 || g_invStatus.soc <= (100 - g_bms.depthOffGrid) >> 1
-		    || (g_bms.perm.byte & 4)) {
+		    || (g_bms.perm.byte & BMSPERM_FORCE_CHG)) {
 			STOP_BOTH();
-			if (g_bms.perm.byte & 4)
+			if (g_bms.perm.byte & BMSPERM_FORCE_CHG)
 				g_dspChargePowerW = p;
 			else
 				g_dspChargePowerW = 500;
 		} else if (g_invStatus.battV >= g_bms.minDischargeV + 13 && g_invStatus.soc >= -g_bms.depthOffGrid + 101) {
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
-		} else if (!(g_bms.perm.byte & 2)) {
+		} else if (!(g_bms.perm.byte & BMSPERM_DIS_OK)) {
 			g_sysFlags.b2.dischargeBlocked = 1;
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_LG) {
 		if (g_invStatus.battV <= g_bms.minDischargeV - 10 || g_invStatus.soc <= (100 - g_bms.depthOffGrid) >> 1
-		    || (g_bms.perm.byte & 4)) {
+		    || (g_bms.perm.byte & BMSPERM_FORCE_CHG)) {
 			STOP_BOTH();
 			g_dspChargePowerW = 500;
 		} else if (g_invStatus.battV >= g_bms.minDischargeV + 13 && g_invStatus.soc >= -g_bms.depthOffGrid + 101) {
@@ -111,7 +111,7 @@ uint8_t EnergyMode_0(void)
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
-		} else if (!(g_bms.perm.byte & 2)) {
+		} else if (!(g_bms.perm.byte & BMSPERM_DIS_OK)) {
 			g_sysFlags.b2.dischargeBlocked = 1;
 		}
 		g_dspCmdMode = DSPCMD_AUTO;

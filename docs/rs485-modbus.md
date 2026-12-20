@@ -434,8 +434,8 @@ modules; a stack of 7 needs a second request, `01 03 15 60 00 10 CRC`).
 | 0x1302 | read counter: +1 at every finished read (2, 3 or 4); a client that missed the busy phase still sees that new data came |
 | 0x1303 | seconds since the last finished read; 0xFFFF never, 0xFFFE that long or longer |
 | 0x1304 | modules that answered in the last read |
-| 0x1305 | modules in the stack as the battery reports them (CAN 0x359); 0 unknown |
-| 0x1306 | the master's firmware version, `0x0203` = 2.3 (CAN 0x35E); 0 unknown |
+| 0x1305 | modules in the stack as the battery reports them (CAN 0x359); 0 unknown, or no frame from the battery for 10 s |
+| 0x1306 | the master's firmware version, `0x0203` = 2.3 (CAN 0x35E); 0 unknown, or no frame from the battery for 10 s |
 | 0x1307 | the modules that answered in the last read, one bit each (bit 0 = module 1, the master) |
 | 0x1308..0x130F | 0 |
 

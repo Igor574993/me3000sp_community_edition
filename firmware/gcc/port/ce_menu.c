@@ -531,6 +531,14 @@ static int CE_Pwd_Decode(const uint8_t *r)
 	return r[6] == sum / 10 && r[7] == sum % 10;
 }
 
+/* a Community Edition record: written to both copies, the second 0x4000 above the first (as Sofar's
+ * settings); the loaders take the first copy that reads back with a good check */
+static void CE_Rec_Save(const void *r, uint16_t addr, uint16_t len)
+{
+	Eeprom_Write(r, addr, len);
+	Eeprom_Write(r, (uint16_t)(addr + 0x4000), len);
+}
+
 static void CE_Pwd_Load(void)
 {
 	uint8_t r[8];
@@ -566,8 +574,7 @@ static void CE_Pwd_Save(int store)
 		r[6] = sum / 10;
 		r[7] = sum % 10;
 	}
-	Eeprom_Write(r, CE_PWD_ADDR, 8);
-	Eeprom_Write(r, CE_PWD_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_PWD_ADDR, 8);
 	s_pwdState = store ? 2 : 1;
 }
 
@@ -745,6 +752,16 @@ static void CE_PwdMenu_Open(void)
  *          both MOSFETs off); Pylontech's extended set, not every battery (Module State)
  * A value whose frame has not arrived is shown as "--".
  */
+/* frame 0x35C byte 0: what the battery allows and asks for */
+enum {
+	PYL35C_CHG_EN    = 0x80,   /* charge enabled */
+	PYL35C_DIS_EN    = 0x40,   /* discharge enabled */
+	PYL35C_FORCE1    = 0x20,   /* force charge I */
+	PYL35C_FORCE2    = 0x10,   /* force charge II */
+	PYL35C_FULL      = 0x08,   /* full charge request */
+	PYL35C_FORCE_ANY = PYL35C_FORCE1 | PYL35C_FORCE2,
+	PYL35C_REQUESTS  = PYL35C_FORCE1 | PYL35C_FORCE2 | PYL35C_FULL
+};
 enum { PF_351, PF_355, PF_356, PF_359, PF_35C, PF_35E, PF_35F, PF_373, PF_374, PF_375, PF_376, PF_377,
        PF_379, PF_372, PF_37A, PF_37B, PF_37C, PF_37D, PF_37E, PF_37F, PF_COUNT };
 static const uint16_t k_pylIds[PF_COUNT] = {
@@ -854,6 +871,15 @@ static int CE_Pyl_Get(uint8_t f, uint8_t *b)
 				again = 1;
 	} while (again);
 	return 1;
+}
+
+/* 1 = a frame of the battery came in within PYL_STALE: CE_Pyl_Get keeps the last frames for ever,
+ * so a reader without a test of its own (the Stack Details pages have one) asks this first */
+static int CE_Pyl_Fresh(void)
+{
+	uint32_t tick = s_pylTick;               /* before OSTime: a frame arriving meanwhile cannot wrap the age */
+
+	return s_pylAny && OSTime - tick <= PYL_STALE;
 }
 
 /* The master's two ID characters, 0x359 bytes 5..6 ("PN"; "pN" from a Pace BMS, as in an EcoWorthy
@@ -1342,8 +1368,8 @@ static void CE_Pyl_DrawPage(uint8_t page)
 		 *   Master battery    PN, V2.3    (0x359 ID, 0x35E bytes 5..6 version; see below) */
 		CE_Line(1, line, CE_Str(line, "          Charge Discharge"));
 		have = CE_Pyl_Get(PF_35C, b);
-		p = CE_StrW(CE_Str(line, "Enabled"), !have ? "--" : b[0] & 0x80 ? "on" : "off", 9);
-		CE_Line(2, line, CE_StrW(p, !have ? "--" : b[0] & 0x40 ? "on" : "off", 10));
+		p = CE_StrW(CE_Str(line, "Enabled"), !have ? "--" : b[0] & PYL35C_CHG_EN ? "on" : "off", 9);
+		CE_Line(2, line, CE_StrW(p, !have ? "--" : b[0] & PYL35C_DIS_EN ? "on" : "off", 10));
 		have = CE_Pyl_Get(PF_351, b);
 		*(have ? CE_Str(CE_Dec(val, U16(b, 0), 1), " V") : CE_Str(val, "--")) = 0;
 		p = CE_StrW(CE_Str(line, "Voltage"), val, 9);
@@ -1359,10 +1385,10 @@ static void CE_Pyl_DrawPage(uint8_t page)
 			p = CE_Str(p, "--");
 		else
 		{
-			p = CE_Str(p, b[0] & 0x20 ? "frc1 " : "");
-			p = CE_Str(p, b[0] & 0x10 ? "frc2 " : "");
-			p = CE_Str(p, b[0] & 0x08 ? "full" : "");
-			if (!(b[0] & 0x38))
+			p = CE_Str(p, b[0] & PYL35C_FORCE1 ? "frc1 " : "");
+			p = CE_Str(p, b[0] & PYL35C_FORCE2 ? "frc2 " : "");
+			p = CE_Str(p, b[0] & PYL35C_FULL ? "full" : "");
+			if (!(b[0] & PYL35C_REQUESTS))
 				p = CE_Str(p, "none");
 		}
 		*p = 0;
@@ -1392,10 +1418,10 @@ static void CE_Pyl_DrawPage(uint8_t page)
 
 static void CE_Home_DrawProt(void);
 static int CE_Soft_HomeHint(char *line);
-static volatile uint8_t s_protChgBlock, s_protDisBlock;   /* cell protections, defined below */
+static volatile uint8_t s_protChgBlock, s_protDisBlock;   /* cell protections: charging / discharging blocked */
 static volatile uint8_t s_epsCut;            /* a low cell in running EPS: SOC 0 goes to the DSPs, see CE_SocForDsp */
 static volatile uint8_t s_epsCutHold;        /* the DSPs stopped EPS for it: no EPS until the grid has been back */
-static volatile uint8_t s_pauseOn;                         /* Pause Battery Current, defined below */
+static volatile uint8_t s_pauseOn;                         /* Pause Battery Current: 0 A to the DSPs */
 
 /* ---- what is blocked, and why: the one rule for the home screen and the Modbus replies ----
  * A cell protection blocks charging (highest cell too high) or discharging (lowest cell too low);
@@ -1436,16 +1462,27 @@ static volatile uint32_t s_tempHitTick;      /* OSTime of the last reading at a 
  * as long as the hold lasts. Only while that 200 W charge runs (forcedCharge; above 94 % SOC it
  * discharges 200 W instead), recognised as CE_Force_Find does: not a Time-of-use rule's charge or
  * Sofar's low-battery charge, which also set forcedCharge, at their own power; they stay held. */
+
+/* Sofar's energy manager runs its own rules (the low-battery charge, the run after 24 h of standby):
+ * not while the scheduled ForceCharge or a time-of-use rule decides (EnergyMode_0) */
+static int CE_Force_OwnRules(void)
+{
+	return !g_forceChargeActive && !(g_storageMode == WORKMODE_TIME_OF_USE && g_touNoRule == 0);
+}
+
+/* the run after 24 h of standby or fault is on (g_forceChargeTimers[1] counts it down) */
+static int CE_Force_24hRun(void)
+{
+	return *(volatile uint16_t *)&g_forceChargeTimers[1] != 0;
+}
+
 static int CE_Temp_GivesWay(void)
 {
 	uint8_t b[8];
-	uint32_t tick;
 
-	if (*(volatile uint16_t *)&g_forceChargeTimers[1] && (SYS_FLAGS_NOW.b2.byte >> 5 & 1)   /* b2.forcedCharge */
-		&& !g_forceChargeActive && !(g_storageMode == WORKMODE_TIME_OF_USE && g_touNoRule == 0))
+	if (CE_Force_24hRun() && (SYS_FLAGS_NOW.b2.byte & SYSF_B2_FORCED_CHARGE) && CE_Force_OwnRules())
 		return 1;
-	tick = s_pylTick;                        /* before OSTime: a frame arriving meanwhile cannot wrap the age */
-	return s_pylAny && OSTime - tick <= PYL_STALE && CE_Pyl_Get(PF_35C, b) && (b[0] & 0x30);
+	return CE_Pyl_Fresh() && CE_Pyl_Get(PF_35C, b) && (b[0] & PYL35C_FORCE_ANY);
 }
 
 /* the temperature holds charging now; also Passive mode (src/app/passive_ctrl.c): BUSY to a charge
@@ -1554,6 +1591,7 @@ static void CE_Pyl_HomeOk(void);
 #ifdef CE_CAN_MONITOR
 static void CE_Can_Closed(void);
 #endif
+static void CE_Mod_Closed(void);
 
 #define MENU_TICKS     6000                  /* the original's menu timeout */
 #define CE_URL         "tiny.cc/me3000sp"    /* -> docs/unbricking.md */
@@ -1573,6 +1611,7 @@ int CE_Home_DrawPage(void)
 #ifdef CE_CAN_MONITOR
 	CE_Can_Closed();                         /* the CAN Monitor closed by the menu timeout */
 #endif
+	CE_Mod_Closed();                         /* Per-Module Details closed by the menu timeout */
 	if (g_menuTimeout == UPD_WARN_TICKS)     /* the warning before an update, closed by its timeout */
 		g_menuTimeout = MENU_TICKS;
 	if (g_menuLast != want)
@@ -1675,6 +1714,7 @@ static void CE_Pyl_Show(void)
 static volatile uint8_t s_modData[MOD_MAX][4][8];    /* 0x4000000: [module - 1][k - 1] */
 static volatile uint8_t s_modSer[MOD_MAX][16];       /* 0x5000000 k 1, 2: the barcode */
 static volatile uint8_t s_modHave[MOD_MAX];          /* bits 0..3 k 1..4, bit 4 / 5 barcode k 1 / 2 */
+enum { MODHAVE_FRAMES = 0x0F, MODHAVE_BARCODE = 0x30 };   /* all four data frames, both barcode halves */
 static volatile uint32_t s_modRx[MOD_MAX];           /* OSTime of the module's last 0x4000000 frame */
 static volatile uint8_t s_modOpen;                   /* the screen is open: record */
 static volatile uint8_t s_modRestart;                /* menu -> poll: start over (first request now) */
@@ -1735,7 +1775,7 @@ static int CE_Mod_SerialMissing(void)
 	for (m = 0; m < MOD_MAX; m++)
 	{
 		h = s_modHave[m];
-		if ((h & 0x0F) && (h & 0x30) != 0x30)
+		if ((h & MODHAVE_FRAMES) && (h & MODHAVE_BARCODE) != MODHAVE_BARCODE)
 			return 1;
 	}
 	return 0;
@@ -1782,7 +1822,7 @@ static void CE_Mb_Step(uint32_t now)
 		mask = 0;
 		for (m = 0; m < MOD_MAX; m++)
 		{
-			if ((s_mbGot[m] & 0x0F) == 0x0F)
+			if ((s_mbGot[m] & MODHAVE_FRAMES) == MODHAVE_FRAMES)
 				mask |= (uint16_t)(1u << m);
 			else if (m < n)
 				all = 0;
@@ -1806,7 +1846,7 @@ static void CE_Mb_Step(uint32_t now)
 	{
 		all = 1;
 		for (m = 0; m < MOD_MAX; m++)
-			if ((s_mbMask & (1u << m)) && (s_mbGot[m] & 0x30) != 0x30)
+			if ((s_mbMask & (1u << m)) && (s_mbGot[m] & MODHAVE_BARCODE) != MODHAVE_BARCODE)
 				all = 0;
 		if (all || now - s_mbTick >= MOD_NOANSWER)
 			CE_Mb_Finish(now, s_mbResult);
@@ -1868,7 +1908,7 @@ uint32_t CE_Mod_Request(void)
 	else if (s_mbPhase == 3)
 	{
 		for (m = 0; m < MOD_MAX; m++)
-			s_mbGot[m] &= 0x0F;
+			s_mbGot[m] &= MODHAVE_FRAMES;
 		s_mbTick = now;
 		s_mbPhase = 4;
 		kind = 5;
@@ -1925,7 +1965,7 @@ static int CE_Mod_Fresh(uint8_t m)
 {
 	uint32_t rx = s_modRx[m];                    /* before OSTime: a frame arriving now cannot make it look old */
 
-	return (s_modHave[m] & 0x0F) && OSTime - rx <= MOD_STALE;
+	return (s_modHave[m] & MODHAVE_FRAMES) && OSTime - rx <= MOD_STALE;
 }
 
 /* one frame of a module, read until two copies agree (the interrupt may write meanwhile); 0 = not
@@ -1990,7 +2030,7 @@ static uint8_t CE_Mb_ReadReg(uint16_t *val, uint16_t reg)
 		{
 			uint32_t rx = s_modRx[m];            /* before OSTime, as in CE_Mod_Fresh */
 
-			v = (s_modEver[m] & 0x0F) ? CE_Mb_Age(rx) : 0xFFFF;
+			v = (s_modEver[m] & MODHAVE_FRAMES) ? CE_Mb_Age(rx) : 0xFFFF;
 		}
 		else if (CE_Mod_GetAny(m, (uint8_t)(w >> 2), s_modData[m], (uint8_t)(1 << (w >> 2)), b))
 		{
@@ -2037,11 +2077,11 @@ static uint8_t CE_Mb_ReadReg(uint16_t *val, uint16_t reg)
 			v = n;
 			break;
 		case CE_REG_MOD_REPORTED:
-			v = CE_Mod_Reported();
+			v = CE_Pyl_Fresh() ? CE_Mod_Reported() : 0;
 			break;
 		case CE_REG_MOD_MASTER_FW:
 			/* 0x35E bytes 5..6 binary (02 03); the blanks of older firmware are no version (Stack Details) */
-			if (CE_Pyl_Get(PF_35E, b) && s_pylLen[PF_35E] >= 7 && b[5] < 0x20 && b[6] < 0x20 && (b[5] | b[6]))
+			if (CE_Pyl_Fresh() && CE_Pyl_Get(PF_35E, b) && s_pylLen[PF_35E] >= 7 && b[5] < 0x20 && b[6] < 0x20 && (b[5] | b[6]))
 				v = (uint16_t)(b[5] << 8 | b[6]);
 			break;
 		case CE_REG_MOD_MASK:
@@ -2082,7 +2122,7 @@ static uint8_t CE_Mod_Count(void)
 	uint8_t m, n = 0;
 
 	for (m = 0; m < MOD_MAX; m++)
-		if (s_modHave[m] & 0x0F)
+		if (s_modHave[m] & MODHAVE_FRAMES)
 			n = (uint8_t)(m + 1);
 	return n;
 }
@@ -2104,6 +2144,15 @@ static char *CE_Mod_Model(char *p, uint8_t m)
 		return CE_Str(p, "US5000");
 	return CE_Str(CE_Dec(p, ah, 0), "Ah");
 }
+
+/* frame k4: bits of the status word (st) and the flags (fl) */
+enum {
+	MODST_ERROR      = 0x0080,   /* st: an error code is set */
+	MODFL_OFFLINE    = 0x8000,   /* fl: the module is offline */
+	MODFL_CHG_ON     = 0x4000,   /* fl: charge MOSFET on */
+	MODFL_DIS_ON     = 0x2000    /* fl: discharge MOSFET on */
+};
+#define MODST_PROT_FIRST 8           /* st bits 8..14: protections, CE_Mod_State's prot[] (a bit number) */
 
 /* the status word, the flags and the error code of a module; 0 = its frame k4 is missing
  * or says "not supported" */
@@ -2130,21 +2179,21 @@ static const char *CE_Mod_State(uint8_t m, uint8_t longText)
 	uint16_t st, fl;
 	uint32_t err;
 
-	if ((s_modHave[m] & 0x0F) != 0x0F || !CE_Mod_Bits(m, &st, &fl, &err))
+	if ((s_modHave[m] & MODHAVE_FRAMES) != MODHAVE_FRAMES || !CE_Mod_Bits(m, &st, &fl, &err))
 		return longText ? "no data" : "--";
 	for (i = 0; i < 7; i++)
-		if (st & (1u << (8 + i)))
+		if (st & (1u << (MODST_PROT_FIRST + i)))
 			return longText ? prot[i] : "PROT";
-	if (fl & 0x8000u)
+	if (fl & MODFL_OFFLINE)
 		return longText ? "Offline" : "OFF";
-	if (!(fl & 0x4000u))
+	if (!(fl & MODFL_CHG_ON))
 		return longText ? "Charge off" : "OFF";
-	if (!(fl & 0x2000u))
+	if (!(fl & MODFL_DIS_ON))
 		return longText ? "Discharge off" : "OFF";
 	for (i = 0; i < 6; i++)
 		if (st & (1u << i))
 			return longText ? alarm[i] : "ALARM";
-	if (st & 0x80u)
+	if (st & MODST_ERROR)
 		return longText ? "Error code" : "ERR";
 	return "OK";
 }
@@ -2202,7 +2251,7 @@ static int CE_Mod_HasDetails(uint8_t m)
 	uint16_t st, fl;
 	uint32_t err;
 
-	return CE_Mod_Bits(m, &st, &fl, &err) && (st || err || (fl & 0x8000u));
+	return CE_Mod_Bits(m, &st, &fl, &err) && (st || err || (fl & MODFL_OFFLINE));
 }
 
 /* "Module 5  US2000" and the page at the end of the title line */
@@ -2250,8 +2299,8 @@ static void CE_Mod_DrawModule(void)
 	CE_RowNum(1, "MOSFET temp", have && MOD_HAS(b, 4) && S16(b, 4) > -400, S16(b, 4), 1, "C");   /* -100.0: no sensor */
 	CE_RowNum(2, "BMS temp", have && MOD_HAS(b, 6), S16(b, 6), 1, "C");
 	have = CE_Mod_Bits(m, &st, &fl, &err);
-	CE_Row(3, "Charge", !have ? "--" : fl & 0x4000u ? "on" : "off", "");
-	CE_Row(4, "Discharge", !have ? "--" : fl & 0x2000u ? "on" : "off", "");
+	CE_Row(3, "Charge", !have ? "--" : fl & MODFL_CHG_ON ? "on" : "off", "");
+	CE_Row(4, "Discharge", !have ? "--" : fl & MODFL_DIS_ON ? "on" : "off", "");
 	p = val;
 	if (have)
 		for (i = 4; i-- > 0;)
@@ -2261,7 +2310,7 @@ static void CE_Mod_DrawModule(void)
 	*p = 0;
 	CE_Row(5, "Error code", val, "");
 	p = val;
-	if ((s_modHave[m] & 0x30) == 0x30)
+	if ((s_modHave[m] & MODHAVE_BARCODE) == MODHAVE_BARCODE)
 	{
 		for (i = 0; i < 16 && s_modSer[m][i] >= 0x20 && s_modSer[m][i] < 0x7F; i++)
 			*p++ = (char)s_modSer[m][i];
@@ -2320,7 +2369,7 @@ static void CE_Mod_DrawStatus(void)
 			else
 				CE_Mod_ItemBit(" Status bit ", i);
 		}
-	if (fl & 0x8000u)
+	if (fl & MODFL_OFFLINE)
 		CE_Mod_Item(" Offline", "");
 	if (have)
 		*CE_Mod_Hex(CE_Mod_Hex(CE_Mod_Hex(CE_Mod_Hex(val, (uint8_t)(err >> 24)), (uint8_t)(err >> 16)),
@@ -2414,6 +2463,13 @@ static void CE_Mod_Draw(void)
 		CE_Mod_DrawStatus();
 	else
 		CE_Mod_DrawModule();
+}
+
+/* the home screen is shown: Per-Module Details is not open (the menu timeout leaves its keys
+ * without CE_Mod_Back), so its frames are no longer recorded */
+static void CE_Mod_Closed(void)
+{
+	s_modOpen = 0;
 }
 
 /* clear what came before and ask again at once */
@@ -2667,11 +2723,8 @@ static void CE_Ms_Open(uint8_t from)
  * only with battery type PYLON and cell voltages on CAN. */
 static volatile uint8_t s_protOn = 1;
 static volatile uint8_t s_idleForReset;      /* a restart is coming: 0 A to the DSPs, no daily restart */
-static volatile uint8_t s_pauseOn;           /* Pause Battery Current: 0 A to the DSPs */
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
-static volatile uint8_t s_protChgBlock, s_protDisBlock;
-
-static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;   /* defined below */
+static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;   /* OSTime: block begun / the last plausible 0x373 */
 static volatile uint8_t s_protCellSeen;
 
 /* "1.4" -> 0x0104 */
@@ -2709,7 +2762,13 @@ static uint16_t CE_Timing_RegValue(uint16_t reg);   /* Timing Mode over Modbus, 
 /* The Community Edition's block of holding registers (CE_REG_FIRST..CE_REG_LAST, me3k_enums.h) for
  * Modbus_ReadHoldingReg (src/app/modbus_readholding.c): 0 and *val set, or 2 (illegal data
  * address) for a register outside the block. A register of the block without a meaning reads 0.
- * The uptime is latched when its high word is read, so a request for both words gets one value. */
+ * The uptime is latched when its high word is read, so a request for both words gets one value.
+ * The latch is one for both ports (RS485, Task07, and the Wi-Fi module, Task10), as Sofar's
+ * g_mbLastWriteReg (the high half of a 32-bit write) and the Timing Mode staging (s_tmReg*): a
+ * request on one port between the two halves of a request on the other could mix them: a
+ * reading made of two moments, a 32-bit value made of two clients' halves, or a write refused
+ * (exception 2). Kept as one: it needs two clients that read or write the same pair at the same
+ * moment; one client per inverter, or a second one that only reads, is safe. */
 uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 {
 	static uint32_t s_upLatch;
@@ -2827,8 +2886,6 @@ uint8_t CE_BlockReasonBits(void)
 		r |= SOFAR_BUSY_HI_BYTE_REASON_BAT_SOFT_REST;
 	return r;
 }
-static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
-static volatile uint8_t s_protCellSeen;
 static volatile uint8_t s_protChgCount, s_protDisCount;      /* readings over the limit in a row */
 static volatile uint16_t s_protChgTripMv, s_protDisTripMv;   /* the reading that started the block */
 static volatile uint16_t s_protBadFrames;                    /* readings ignored as implausible */
@@ -2865,8 +2922,7 @@ static void CE_Prot_Save(void)
 	uint8_t r[8];
 
 	CE_Prot_Pack(r);
-	Eeprom_Write(r, CE_PROT_ADDR, 8);
-	Eeprom_Write(r, CE_PROT_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_PROT_ADDR, 8);
 }
 
 /* Bug of the vendor's boot loader, repaired here. After a firmware update the boot loader
@@ -2901,8 +2957,8 @@ static void CE_Timing_RepairAfterUpdate(void)
  * Rules of the hook (CE_EventLog_Enter, called by the writer):
  * - only with a card present and not taken (CE_Card_Taken: the service screen or an update has
  *   it), and only from the supervisor and calendar tasks (priority 8, 9,
- *   or one of them raised to a mutex priority 0..4). The menu and RS485 tasks could interrupt
- *   those two in the middle of a card access, FatFs is built without locking; the Wi-Fi task
+ *   or one of them raised to a mutex priority 0..4), as before the lower tasks' accesses were
+ *   locked (CE_Card_Lock); the menu and RS485 tasks' lines stay unlogged; the Wi-Fi task
  *   (priority 10, Modbus function 2: the "clock set" line, unlogged from RS485 and the menu as
  *   well) had a stack of 1 KB that FatFs plus nested interrupts could overrun (2 KB now);
  * - the scheduler is locked while the line is written, so that no other task starts a card
@@ -2933,8 +2989,7 @@ static void CE_EvLog_Save(void)
 
 	r[2] = s_evLogOn;
 	r[7] = 0x34 + s_evLogOn;
-	Eeprom_Write(r, CE_EVLOG_ADDR, 8);
-	Eeprom_Write(r, CE_EVLOG_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_EVLOG_ADDR, 8);
 }
 
 static int CE_EvLog_NoCard(void);          /* defined below, after g_invStatus */
@@ -2965,29 +3020,51 @@ int CE_Card_Taken(void)
 	return (g_stateFlags.b5.serviceHold && !g_sysFlags.b0.inHome) || s_idleForReset;
 }
 
-/* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
-int CE_EventLog_Enter(void)
+/* A card access that a higher task could cut into: the energy CSV lines (Task08), the event lines
+ * (Task08, Task09), Sofar's card check (Task09), Sofar's autotest file (Task06, Task08) and Modbus
+ * function 0x60 (Task07, Task10). They all use the one file object g_logFile, and FatFs is built
+ * without locking: a task that preempted another in the middle of its access would open a file in
+ * that object, or send SPI commands, under it. So each runs with the scheduler locked (interrupts
+ * stay on; none of these paths waits on the OS). Only with the card present and not taken by an
+ * update: with the card gone FatFs would try SD_Init, whose retries take about a second, and the
+ * menu task must not wait that long (a card pulled is seen by the next card check, within 10 s;
+ * until then an access can still hold the lock that long). 1 = locked, CE_Card_Unlock must follow;
+ * 0 = leave the card alone. */
+int CE_Card_Lock(void)
 {
-	if (CE_Card_Taken())
-		return 0;
-	if ((!s_evLogOn && !CE_Can_Writing() && !CE_Soft_Writing() && !s_ceForceLog) || OSIntNesting || CE_EvLog_NoCard())
-		return 0;
-	if (OSPrioCur >= 5 && OSPrioCur != 8 && OSPrioCur != 9)   /* see the rules above */
+	if (CE_Card_Taken() || OSIntNesting || CE_EvLog_NoCard())
 		return 0;
 	OS_Svc(2);
 	OSLockNesting++;
 	OS_Svc(3);
-	s_evLogLines++;
 	return 1;
 }
 
-void CE_EventLog_Leave(void)
+void CE_Card_Unlock(void)
 {
 	OS_Svc(2);
 	if (OSLockNesting)
 		OSLockNesting--;
 	OS_Svc(3);
 	OS_Sched();
+}
+
+/* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
+int CE_EventLog_Enter(void)
+{
+	if (!s_evLogOn && !CE_Can_Writing() && !CE_Soft_Writing() && !s_ceForceLog)
+		return 0;
+	if (OSPrioCur >= 5 && OSPrioCur != 8 && OSPrioCur != 9)   /* see the rules above */
+		return 0;
+	if (!CE_Card_Lock())
+		return 0;
+	s_evLogLines++;
+	return 1;
+}
+
+void CE_EventLog_Leave(void)
+{
+	CE_Card_Unlock();
 }
 
 static void CE_EvLogMenu(void);
@@ -3073,8 +3150,7 @@ static void CE_Pause_Toggle(void)
 	s_pauseOn = !s_pauseOn;                 /* acts with the next exchange with the DSPs (1 s) */
 	r[2] = s_pauseOn;
 	r[7] = 0x35 + s_pauseOn;
-	Eeprom_Write(r, CE_PAUSE_ADDR, 8);
-	Eeprom_Write(r, CE_PAUSE_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_PAUSE_ADDR, 8);
 	CE_PauseMenu();
 }
 
@@ -3240,8 +3316,7 @@ static void CE_Can305_Toggle(void)
 	s_can305On = !s_can305On;
 	r[2] = s_can305On;
 	r[7] = 0x39 + s_can305On;
-	Eeprom_Write(r, CE_CAN305_ADDR, 8);
-	Eeprom_Write(r, CE_CAN305_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_CAN305_ADDR, 8);
 	CE_Can305Menu();
 }
 
@@ -3439,8 +3514,7 @@ static void CE_Temp_Save(void)
 	for (i = 2; i < 7; i++)
 		sum = (uint8_t)((sum + CE_Bin(r[i])) % 100);
 	r[7] = CE_Bcd(sum);
-	Eeprom_Write(r, CE_TEMP_ADDR, 8);
-	Eeprom_Write(r, CE_TEMP_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_TEMP_ADDR, 8);
 }
 
 static void CE_Temp_Load(void)
@@ -3564,7 +3638,7 @@ static void CE_Temp_OnCells(uint16_t minK, uint16_t maxK)
  * Going to rest is the one change to standby of a charge; the levels only change a current.
  *
  * Without cell data for 30 s the function stands aside (not during a rest, which goes on).
- * CE_Soft_Step runs in the calendar task before its exchange with the DSPs, about once a second.
+ * CE_Task09_Step runs in the calendar task before its exchange with the DSPs, about once a second.
  *
  * EEPROM, 8 bytes each at the address and 0x4000 higher:
  *   SOFT_ADDR        'C' 'E'  on  target mV as 4 BCD digits (2 bytes)  SOC points  0x37  check
@@ -3712,8 +3786,7 @@ static void CE_Soft_Put(uint16_t addr, uint8_t *r)   /* r[2..6] are set */
 	for (i = 2; i < 7; i++)
 		sum = (uint8_t)((sum + CE_Bin(r[i])) % 100);
 	r[7] = CE_Bcd(sum);
-	Eeprom_Write(r, addr, 8);
-	Eeprom_Write(r, (uint16_t)(addr + 0x4000), 8);
+	CE_Rec_Save(r, addr, 8);
 }
 
 static int CE_Soft_Get(uint16_t addr, uint8_t *r, uint8_t tag)
@@ -3872,7 +3945,7 @@ static void CE_Soft_Run(void)
 
 	if (s_softRest)
 	{
-		forced = fresh && CE_Pyl_Get(PF_35C, b) && (b[0] & 0x30);   /* force charge I / II */
+		forced = fresh && CE_Pyl_Get(PF_35C, b) && (b[0] & PYL35C_FORCE_ANY);
 		if (haveSoc && soc > s_softSocRef)
 		{
 			s_softSocRef = soc;              /* the BMS corrected itself upwards */
@@ -3912,7 +3985,7 @@ static void CE_Soft_Run(void)
 		return;
 	}
 	s_softBat = CE_Soft_Count(s_softBat, have351 && ccl <= 0 && near);
-	s_softDsp = CE_Soft_Count(s_softDsp, (g_invStatusNow.alerts.byte & 0x40) && s_softNonZero >= 10 && near);
+	s_softDsp = CE_Soft_Count(s_softDsp, (g_invStatusNow.alerts.byte & INVALERT_CHG_BLOCKED) && s_softNonZero >= 10 && near);
 	if (s_softBat >= SOFT_CONFIRM || s_softDsp >= SOFT_CONFIRM)
 	{
 		CE_Soft_Rest(s_softBat >= SOFT_CONFIRM ? CE_SOFTREST_BATTERY : CE_SOFTREST_INVERTER, haveSoc, soc);
@@ -4242,7 +4315,7 @@ static void CE_Energy_Log(void)
 }
 #endif
 
-static volatile uint8_t s_epsCutEv;          /* its chapter is further down */
+static volatile uint8_t s_epsCutEv;          /* lines to write: bit 0 begun, 1 the DSPs stopped, 2 over without a stop, 3 grid back, 4 not started */
 static void CE_EpsCut_Log(void);
 static int CE_BatMsg_Step(int wrote);
 static void CE_Act_Step(int wrote);
@@ -4251,8 +4324,9 @@ static char *CE_Rr_LogText(char *p);
 static char s_ceLine[128];                   /* the line being put together, for the three writers below, which
                                               * run one after another in Task09; not on its stack */
 
-/* Hook in Task09 (calendar task), once a round before the exchange with the DSPs */
-void CE_Soft_Step(void)
+/* Hook in Task09 (calendar task), once a round before the exchange with the DSPs: Soft charge, the
+ * restart reason, the EPS and battery lines, the CE log */
+void CE_Task09_Step(void)
 {
 	uint8_t ev;
 
@@ -4291,7 +4365,7 @@ static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
 	uint8_t i;
 
 	*busy |= wasBusy;
-	for (i = 0; i < 100 && (SYS_FLAGS_NOW.b0.byte & 0x01); i++)   /* b0.busy */
+	for (i = 0; i < 100 && (SYS_FLAGS_NOW.b0.byte & SYSF_B0_BUSY); i++)
 		OSTimeDly(1);
 }
 
@@ -4443,7 +4517,6 @@ uint8_t CE_EpsModeForDsp(uint8_t mode)
 static volatile uint8_t s_epsCutSeen;        /* there has been one: the DSPs' echo may still be 0 */
 static volatile uint32_t s_epsCutTick;       /* OSTime when SOC 0 was first sent */
 static volatile uint32_t s_epsCutEndTick;    /* ... and when the real one went out again */
-static volatile uint8_t s_epsCutEv;          /* lines to write: bit 0 begun, 1 the DSPs stopped, 2 over without a stop, 3 grid back, 4 not started */
 static volatile uint16_t s_epsCutSecs;       /* how long SOC 0 was sent */
 static uint8_t s_epsGridOk;                  /* exchanges in a row with grid voltage, while that hold is on */
 static uint8_t s_epsGridLow;                 /* exchanges in a row without grid voltage, EPS wanted, the low-cell block on */
@@ -4477,7 +4550,7 @@ static void CE_EpsCut_Update(uint8_t eps)
 	 * stop, then the breaker opened again): EPS is disabled by the block, the DSPs go to Fault with
 	 * the grid faults and the screen said nothing more. The same hold, so that the home screen names
 	 * the reason, the event log has a line and EPS does not start when the block ends without the grid. */
-	if (!eps && s_protDisBlock && !s_epsCutHold && g_epsMode == SETTING_ON && ((SYS_FLAGS_NOW.b0.byte >> 5) & 1)
+	if (!eps && s_protDisBlock && !s_epsCutHold && g_epsMode == SETTING_ON && (SYS_FLAGS_NOW.b0.byte & SYSF_B0_DSP_READY)
 		&& g_invStatus.gridV < EPSCUT_GRID_V)
 	{
 		if (++s_epsGridLow >= EPSCUT_GRID_N)
@@ -4627,6 +4700,7 @@ static void CE_EpsCut_Log(void)
 	uint8_t ev = s_epsCutEv, bit;
 	uint8_t b[8];
 	uint16_t cmin = 0;
+	uint32_t tick;
 	char *p;
 
 	if (!ev || OSTime < 60UL * OS_TICKS_PER_SEC)   /* not in the first minute, see CE_Soft_Log */
@@ -4637,7 +4711,8 @@ static void CE_EpsCut_Log(void)
 	OS_Svc(3);
 	if (CE_EvLog_NoCard())
 		return;
-	if (CE_Pyl_Get(PF_373, b))
+	tick = s_pyl373Tick;                     /* before OSTime: a frame arriving meanwhile cannot wrap the age */
+	if (tick && OSTime - tick <= PYL_STALE && CE_Pyl_Get(PF_373, b))   /* else 0.000 V: no fresh reading */
 		cmin = U16(b, 0);
 	if (bit == 1)
 	{
@@ -5052,9 +5127,9 @@ static uint8_t CE_Force_Find(void)
 	uint16_t soc = g_invStatusNow.soc, volt = g_invStatusNow.battV;
 	char *p = s_reasonLine;
 
-	if (g_bms.type != BATTYPE_PYLON || g_forceChargeActive || (g_storageMode == WORKMODE_TIME_OF_USE && g_touNoRule == 0))
+	if (g_bms.type != BATTYPE_PYLON || !CE_Force_OwnRules())
 		return 0;
-	if (*(volatile uint16_t *)&g_forceChargeTimers[1])
+	if (CE_Force_24hRun())
 	{
 		if (gridChg)
 		{
@@ -5154,7 +5229,7 @@ static void CE_Reason_Update(uint8_t held)
 	const char *r = 0;
 	uint16_t state = g_invStatus.state;
 
-	if ((SYS_FLAGS_NOW.b0.byte >> 5) & 1)   /* b0.dspReady: link to the DSPs up */
+	if (SYS_FLAGS_NOW.b0.byte & SYSF_B0_DSP_READY)   /* link to the DSPs up */
 	{
 		if (state == INVSTATE_STANDBY && g_invStatus.wait == 0)
 			r = CE_Reason_Find(held);
@@ -5191,7 +5266,7 @@ static void CE_Home_DrawProt(void)
 	 * showed up briefly on a healthy inverter. The flag is the one the row above uses; it belongs to the
 	 * handshake at start-up, so a DSP that falls silent later does not bring up either line.
 	 * It comes before the other texts of this row: nothing else matters in that state. */
-	if (!((SYS_FLAGS_NOW.b0.byte >> 5) & 1))   /* b0.dspReady */
+	if (!(SYS_FLAGS_NOW.b0.byte & SYSF_B0_DSP_READY))
 	{
 		if (linkDownTick == 0)
 			linkDownTick = OSTime | 1;
@@ -5286,12 +5361,12 @@ static void CE_Home_DrawProt(void)
 	}
 	since = OSTime - (low ? s_protDisTick : s_protChgTick);
 	left = since < PROT_HOLD_TICKS ? (PROT_HOLD_TICKS - since + 60UL * OS_TICKS_PER_SEC - 1) / (60UL * OS_TICKS_PER_SEC) : 0;
-	p = CE_Str(line, low ? "Resume: >" : "Resume: <");
-	p = CE_Dec(p, low ? s_protMin + PROT_RELEASE_MV : s_protMax - PROT_RELEASE_MV, 3);
+	/* "Resume at 3.255V,12m" (20 characters): the block ends at that voltage, not only above it */
+	p = CE_Dec(CE_Str(line, "Resume at "), low ? s_protMin + PROT_RELEASE_MV : s_protMax - PROT_RELEASE_MV, 3);
 	*p++ = 'V';
 	if (left)
 	{
-		p = CE_Str(p, ", ");   /* the display font has no '&' */
+		p = CE_Str(p, ",");    /* the display font has no '&' */
 		p = CE_Dec(p, (int32_t)left, 0);
 		p = CE_Str(p, "m");
 	}
@@ -5311,7 +5386,7 @@ static void CE_Home_DrawProt(void)
  *   row 1 (CE_Home_DrawProt, called from CE_Home_DrawCell): in this order "Keep SD card in: 37 s"
  *       (an update still open, CE_UpdMark_Left), "Run firmware update again" (no link to the DSPs),
  *       "Low cell: EPS stops" / "Low cell: no EPS", "Battery: over
- *       voltage" (a protection of the battery itself), "PAUSED (Comm.Extras)", the "Resume: >3.255V, 12m" of that
+ *       voltage" (a protection of the battery itself), "PAUSED (Comm.Extras)", the "Resume at 3.255V,12m" of that
  *       block or "Recharge at SOC 95%" of a rest, "Soft charge: 5 A" while Soft charge holds the
  *       charge current down, a reason, "Run Once: 0:41 left" while a Run Once run is on; Sofar's
  *       status line leaves the row alone meanwhile (CE_Row1InUse);
@@ -5346,7 +5421,7 @@ static char CE_BlockNow(char *line)
 	char now;
 	char *p;
 
-	if (!((SYS_FLAGS_NOW.b0.byte >> 5) & 1))   /* b0.dspReady clear: "Communicate Fail" */
+	if (!(SYS_FLAGS_NOW.b0.byte & SYSF_B0_DSP_READY))   /* "Communicate Fail" */
 		return 0;
 	switch (g_invStatus.state)
 	{
@@ -5524,11 +5599,11 @@ static void CE_ProtEdit_Show(void);
 static void CE_ProtEdit_Ok(void)
 {
 	static const char *const k_warnMax[7] = {
-		"Above 3.600 V a cell takes", "almost no more charge, and", "the battery is close to",
+		"Above 3.590 V a cell takes", "almost no more charge, and", "the battery is close to",
 		"its own cut-off (3.650 V).", "For a long battery life", "keep the default, 3.550 V.", "OK: save    Back: change",
 	};
 	static const char *const k_warnMin[7] = {
-		"Below 3.100 V the battery", "is close to its low", "voltage limits and may",
+		"Below 3.110 V the battery", "is close to its low", "voltage limits and may",
 		"switch itself off.", "For a long battery life", "keep the default, 3.155 V.", "OK: save    Back: change",
 	};
 	char line[PYL_COLS + 1];
@@ -6099,8 +6174,7 @@ static void CE_TmOn_Save(void)
 		r[6] = (uint8_t)(0xA0 | aut);
 	r[5] = (uint8_t)(0x36 + r[4]);
 	r[7] = (uint8_t)(0x36 + r[2]);
-	Eeprom_Write(r, CE_TMON_ADDR, 8);
-	Eeprom_Write(r, CE_TMON_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_TMON_ADDR, 8);
 }
 
 static void CE_Tm3_Save(void)
@@ -6115,8 +6189,7 @@ static void CE_Tm3_Save(void)
 	r[5] = (uint8_t)s_tm3[1];
 	r[6] = (uint8_t)(s_tm3[2] >> 8);
 	r[7] = (uint8_t)s_tm3[2];
-	Eeprom_Write(r, CE_TM3_ADDR, 8);
-	Eeprom_Write(r, CE_TM3_ADDR + 0x4000, 8);
+	CE_Rec_Save(r, CE_TM3_ADDR, 8);
 }
 
 /* the original's window test (energy manager): the end minute belongs to the window */
@@ -6446,10 +6519,7 @@ static void CE_Tm_StoreAll(void)
 	OS_EXIT_CRITICAL();
 	for (i = 0; i < 6; i++)
 		if (cfg >> i & 1)
-		{
-			Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2);
-			Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2 + 0x4000, 2);
-		}
+			CE_Rec_Save(&g_timingCfg[i], (uint16_t)(0x2010 + i * 2), 2);   /* Sofar's own place and copy */
 	if (changed)
 		CE_Tm3_Save();
 	if (onChanged)
@@ -6739,13 +6809,32 @@ static void CE_TmWin(void)
 
 /* ---- the overview ---- */
 
+/* the last row, "Now: ...": also every second while the overview is open (Task08, CE_TmMenu) */
+static void CE_TmMenu_Now(void)
+{
+	char line[PYL_COLS + 1];
+	char *p;
+	uint16_t pw = 0;
+	int now = CE_Timing_Command(&pw);
+
+	if (g_storageMode != WORKMODE_TIMING)
+		p = CE_Str(line, "Correct a window, Save.");
+	else if (now == 1)
+		p = CE_Str(CE_Dec(CE_Str(line, "Now: charge, "), pw, 0), " W");
+	else if (now == 2)
+		p = CE_Str(CE_Dec(CE_Str(line, "Now: discharge, "), pw, 0), " W");
+	else if (now == 3)
+		p = CE_Str(line, "Now: Auto");                  /* the overview shows which window */
+	else
+		p = CE_Str(line, CE_Tm_OffNow() ? "Now: standby (window OFF)" : "Now: standby (no window)");
+	CE_Line(8, line, p);
+}
+
 static void CE_TmMenu_Draw(void)
 {
 	char line[PYL_COLS + 1];
 	char *p;
 	uint8_t w, active = g_storageMode == WORKMODE_TIMING;
-	uint16_t pw = 0;
-	int now;
 
 	p = CE_Str(line, "Timing Mode");
 	if (!active)
@@ -6766,18 +6855,20 @@ static void CE_TmMenu_Draw(void)
 		CE_Line((uint8_t)(2 + w * 2), line, p);
 	}
 	CE_Line(7, line, CE_Str(line, ""));
-	now = CE_Timing_Command(&pw);
-	if (!active)
-		p = CE_Str(line, "Correct a window, Save.");
-	else if (now == 1)
-		p = CE_Str(CE_Dec(CE_Str(line, "Now: charge, "), pw, 0), " W");
-	else if (now == 2)
-		p = CE_Str(CE_Dec(CE_Str(line, "Now: discharge, "), pw, 0), " W");
-	else if (now == 3)
-		p = CE_Str(line, "Now: Auto");                  /* the overview shows which window */
-	else
-		p = CE_Str(line, CE_Tm_OffNow() ? "Now: standby (window OFF)" : "Now: standby (no window)");
-	CE_Line(8, line, p);
+	CE_TmMenu_Now();
+}
+
+/* leaving the overview: its row stops being redrawn */
+static void CE_TmMenu_Leave(void)
+{
+	g_sysFlags.b2.liveScreen = 0;
+	g_uiPeriodicFn = 0;
+}
+
+static void CE_TmMenu_Back(void)
+{
+	CE_TmMenu_Leave();
+	WorkModeTiming_Back();                       /* back to Work Mode Set, on "Timing Mode" */
 }
 
 static void CE_TmMenu_UpDown(void)
@@ -6823,6 +6914,7 @@ static int CE_Tm_Activate(void)
 
 static void CE_TmMenu_Ok(void)
 {
+	CE_TmMenu_Leave();
 	s_tmWin = g_menuSel;
 	CE_Tm_EditLoad();
 	s_tmDigit = 0xFF;
@@ -6841,11 +6933,13 @@ static void CE_TmMenu(void)
 	for (i = 0; i < CE_TM_WINS; i++)
 	{
 		g_menu[i].ok = CE_TmMenu_Ok;
-		g_menu[i].back = WorkModeTiming_Back;    /* back to Work Mode Set, on "Timing Mode" */
+		g_menu[i].back = CE_TmMenu_Back;
 		g_menu[i].down = g_menu[i].up = CE_TmMenu_UpDown;
 	}
 	LCD_Clear();
 	CE_TmMenu_Draw();
+	g_uiPeriodicFn = CE_TmMenu_Now;              /* Task08, every second; the menu timeout (Screen_Home) clears it */
+	g_sysFlags.b2.liveScreen = 1;
 }
 
 /* Work Mode Set -> Timing Mode (src/app/menu_screens.c): selecting it switches the work mode to
@@ -6953,8 +7047,7 @@ static void CE_Ro_Save(void)
 	for (i = 0; i < 15; i++)
 		sum = (uint8_t)(sum + r[i]);
 	r[15] = sum;
-	Eeprom_Write(r, CE_RO_ADDR, 16);
-	Eeprom_Write(r, CE_RO_ADDR + 0x4000, 16);
+	CE_Rec_Save(r, CE_RO_ADDR, 16);
 }
 
 static void CE_RunOnce_Load(void)
@@ -7032,7 +7125,9 @@ static int CE_Ro_SocReached(uint8_t dir, uint8_t soc)
 {
 	if (!soc || !CE_PylValuesIn())
 		return 0;
-	return dir ? g_invStatus.soc <= soc : g_invStatus.soc >= soc;
+	uint16_t now = g_invStatusNow.soc;           /* as the home screen: one fresh read */
+
+	return dir ? now <= soc : now >= soc;
 }
 
 /* the end of a run (Task09 only): the work mode first, then the record */
@@ -7410,7 +7505,8 @@ static void CE_Act_Step(int wrote)
 			s_act[i].since = now;
 			s_act[i].hour = g_clockBcd.hour;
 			s_act[i].min = g_clockBcd.min;
-			s_act[i].limit = i == ACT_CHG ? s_protMax : i == ACT_TEMP ? (uint16_t)(s_tempMax << 8 | s_tempMin) : s_protMin;
+			s_act[i].limit = i == ACT_CHG ? s_protMax : i == ACT_DIS ? s_protMin   /* only these three have one */
+				: i == ACT_TEMP ? (uint16_t)(s_tempMax << 8 | s_tempMin) : 0;
 			s_actNew |= m;
 		}
 	}
@@ -7704,7 +7800,7 @@ static void CE_Ro_Start(void)
 		s_roMsg = "Stop at SOC: 5 .. 100 %";
 	else if (CE_Ro_SocReached(s_roEdDir, s_roEdSoc))
 	{
-		*CE_Str(CE_Dec(CE_Str(msg, "SOC is already "), g_invStatus.soc, 0), " %") = 0;
+		*CE_Str(CE_Dec(CE_Str(msg, "SOC is already "), g_invStatusNow.soc, 0), " %") = 0;
 		s_roMsg = msg;
 	}
 	else if (s_roEdDir && s_roEdSoc && depth <= 100 && s_roEdSoc < 100 - depth)
@@ -7960,7 +8056,7 @@ static char *CE_Rr_LogText(char *p)
 	return CE_Str(p, ")");
 }
 
-/* Task09, every round (CE_Soft_Step) */
+/* Task09, every round (CE_Task09_Step) */
 static void CE_Rr_Step(void)
 {
 	uint32_t now = OSTime, note, m, stamp = 0xCE5E0000UL | CE_VersionWord();
@@ -8241,8 +8337,6 @@ static void CE_BuildInfo_Draw(void)
 		CE_Row(1, "Boot loader version", ver ? ver : "?", "");
 		CE_Hex8(line, s_biBootCrc);
 		CE_Row(2, "Boot loader CRC", line, "");
-		*CE_Dec(CE_Str(CE_Dec(line, (int32_t)Heap_NeverUsed(), 0), " of "), (int32_t)(__heap_end - __heap_start), 0) = 0;
-		CE_Row(3, "Free heap", line, "");
 		if (!ver)
 		{
 			g_menu[0].ok = CE_BootSave;
@@ -8624,30 +8718,37 @@ static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
 	FIL_t fil;
 	char line[8];
 	uint32_t size = 0, ofs = 0, want, br, j;
-	uint8_t i, opened = 0, known = 0, tries = 0;
+	uint8_t i, opened = 0, known = 0, tries = 0, isOpen = 0, res;
 
 	memset(&s_uf, 0, sizeof s_uf);
 	s_uf.crc = 0xFFFFFFFFu;
 	for (;;)
 	{
-		if (g_key == KEY_BACK)               /* Task05 sets it while this runs */
-			return CHK_LEFT;
-		if (OSTime - t0 > UPD_TICKS || !CE_Card_WaitFree())
-			return CHK_TIME;
-		if (g_invStatusNow.armFaults.w & ARMFAULT_SD)   /* pulled out: an access would hold everything up for 1 s */
-			return CHK_READ;
+		res = g_key == KEY_BACK ? CHK_LEFT   /* Task05 sets it while this runs */
+			: OSTime - t0 > UPD_TICKS || !CE_Card_WaitFree() ? CHK_TIME
+			: g_invStatusNow.armFaults.w & ARMFAULT_SD ? CHK_READ   /* pulled out: an access would hold everything up for 1 s */
+			: 0;
+		if (res)
+			break;
 		for (i = 0; i < UPD_PIECE; i++)
 		{
 			if (!opened)
 			{
 				if (f_open(&fil, isHex ? k_pathArmHex : k_pathArmBin, FA_READ) != 0)
 					break;
+				isOpen = 1;
 				if (known && fil.fsize != size)
-					return CHK_READ;         /* another card */
+				{
+					res = CHK_READ;          /* another card */
+					break;
+				}
 				size = fil.fsize;
 				known = 1;
 				if (size > (isHex ? 4 * UPD_IMAGE_MAX : UPD_IMAGE_MAX))   /* no need to read it */
-					return CHK_BAD;
+				{
+					res = CHK_BAD;
+					break;
+				}
 				if (ofs && f_lseek(&fil, ofs) != 0)
 					break;
 				opened = 1;
@@ -8655,8 +8756,8 @@ static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
 			want = size - ofs < UPD_BUF ? size - ofs : UPD_BUF;
 			if (want == 0)
 			{
-				f_close(&fil);
-				return CE_UpdFile_End(isHex) ? CHK_GOOD : CHK_BAD;
+				res = CE_UpdFile_End(isHex) ? CHK_GOOD : CHK_BAD;
+				break;
 			}
 			if (f_read(&fil, s_updTail, want, &br) != 0 || br != want)
 				break;
@@ -8665,16 +8766,29 @@ static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
 				if (!isHex)
 					CE_UpdFile_Byte(s_updTail[j]);
 				else if (!CE_UpdFile_Char(s_updTail[j]))
-					return CHK_BAD;
+				{
+					res = CHK_BAD;
+					break;
+				}
 			}
+			if (res)
+				break;
 			ofs += want;
 			tries = 0;
 		}
+		if (res)                             /* a result: close the file, done */
+			break;
 		if (i < UPD_PIECE)                   /* an error: twice more from the same place */
 		{
 			opened = 0;
+			if (isOpen)
+				f_close(&fil);
+			isOpen = 0;
 			if (++tries == 3)
-				return CHK_READ;
+			{
+				res = CHK_READ;
+				break;
+			}
 			Sd_ReadCsd();                    /* sets the flag when the card is gone */
 		}
 		if (size)
@@ -8684,6 +8798,9 @@ static uint8_t CE_UpdFile_Read(int isHex, uint32_t t0)
 		}
 		OSTimeDly(1);
 	}
+	if (isOpen)
+		f_close(&fil);
+	return res;
 }
 
 /* Both files as far as they count for this boot loader: first the one it installs, then the other one,
@@ -8836,11 +8953,11 @@ static int CE_Update_DspsAnswer(void)
 
 	for (i = 0; i < 15; i++)                 /* up to 1.5 s */
 	{
-		if (SYS_FLAGS_NOW.b0.byte & 0x04)   /* b0.dspReplied */
+		if (SYS_FLAGS_NOW.b0.byte & SYSF_B0_DSP_REPLIED)
 			return 1;
 		OSTimeDly(10);
 	}
-	return (SYS_FLAGS_NOW.b0.byte & 0x04) != 0;
+	return (SYS_FLAGS_NOW.b0.byte & SYSF_B0_DSP_REPLIED) != 0;
 }
 
 /* The firmware looks for a card only every 10 s (Task09_PeriodicJobs). A card put in just before
@@ -9018,6 +9135,8 @@ void CE_Update_Start(void)
 #define CAN_PAGES      ((CAN_IDS + CAN_ROWS - 1) / CAN_ROWS)
 #define CAN_OPEN_TICKS 60000                 /* 10 minutes (the wait takes 16 bits) */
 #define CAN_EXT        0x80000000u           /* in id: 29-bit */
+#define CAN_ID_EXT_MASK 0x1FFFFFFFu          /* a 29-bit identifier */
+#define CAN_ID_STD_MASK 0x7FFu               /* an 11-bit identifier */
 #define CAN_RTR        0x40000000u           /* in id: remote frame (no data) */
 
 typedef struct
@@ -9045,7 +9164,7 @@ void CE_Can_Record(uint32_t id, uint8_t ext, uint8_t rtr, const uint8_t *d0, con
 
 	if (g_uiPeriodicFn != CE_Can_Draw)
 		return;
-	id = (id & 0x1FFFFFFF) | (ext ? CAN_EXT : 0) | (rtr ? CAN_RTR : 0);
+	id = (id & CAN_ID_EXT_MASK) | (ext ? CAN_EXT : 0) | (rtr ? CAN_RTR : 0);
 	for (i = 0; i < n && s_can[i].id != id; i++)
 		;
 	if (i == CAN_IDS)
@@ -9115,9 +9234,9 @@ static char *CE_Can_Text(char *line, const CanSeen_t *c, uint8_t full)
 	uint8_t j;
 
 	if (c->id & CAN_EXT)
-		p = CE_Hex(p, c->id & 0x1FFFFFFF, 8);
+		p = CE_Hex(p, c->id & CAN_ID_EXT_MASK, 8);
 	else
-		p = CE_Hex(p, c->id & 0x7FF, 3);
+		p = CE_Hex(p, c->id & CAN_ID_STD_MASK, 3);
 	*p++ = ' ';
 	if (full || !(c->id & CAN_EXT))
 	{
@@ -9349,8 +9468,7 @@ static void CE_Switch_Save(uint16_t addr, uint8_t tag, uint8_t on)
 	r[2] = on;
 	r[3] = tag;
 	r[7] = tag + on;
-	Eeprom_Write(r, addr, 8);
-	Eeprom_Write(r, addr + 0x4000, 8);
+	CE_Rec_Save(r, addr, 8);
 }
 
 static void CE_WfCut_Load(void) { s_wfCut = CE_Switch_Load(CE_WFCUT_ADDR, 0x40); }
@@ -9446,15 +9564,20 @@ static void CE_Wifi_Store(uint8_t q)
 	char *dst = q < WF_WAKEY ? s_wfVal[q] : s_wfKey[q - WF_WAKEY];
 	uint8_t max = q < WF_WAKEY ? WF_VAL - 1 : WF_KEY - 1;
 	const char *p = CE_Wifi_Find(s_wfRx, "+ok=");
-	uint8_t n = 0;
+	uint8_t n = 0, cut = 0xFF;
 
 	if (p)
-		for (p += 4; *p && *p != '\r' && *p != '\n' && n < max; p++)
+	{
+		for (p += 4; *p && *p != '\r' && *p != '\n'; p++)
 		{
-			if (*p == '(' && q == WF_WSLK)   /* "name(MAC)": the name */
-				break;
-			dst[n++] = *p;
+			if (*p == '(')
+				cut = n;                     /* n stops at max: a '(' after it cuts there */
+			if (n < max)
+				dst[n++] = *p;
 		}
+		if (q == WF_WSLK && cut != 0xFF)     /* "name(MAC)": the name, up to the last '(' (a name may hold one) */
+			n = cut;
+	}
 	else if (CE_Wifi_Find(s_wfRx, "+ERR"))
 	{
 		dst[n++] = 'E';

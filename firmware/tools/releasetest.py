@@ -1113,14 +1113,15 @@ def display(image):
         run(m, 3)
         seen[st] = state_text(m)
         cells_seen.add(cell_text(m)[:1])
-        resume[st] = resume_text(m)[:9]
-    check("low cell: the Resume line only while the inverter goes the blocked way (not while it charges)",
-          resume == {4: "Resume: >", 3: "Resume: >", 2: "", 0: "Resume: >"}, resume)
+        resume[st] = resume_text(m)[:16]
+    check("low cell: the Resume line only while the inverter goes the blocked way (not while it charges), "
+          "at the voltage that ends the block (LIMITS: min 3.145 V + 0.100)",
+          resume == {4: "Resume at 3.245V", 3: "Resume at 3.245V", 2: "", 0: "Resume at 3.245V"}, resume)
     m.cell[1] = 3600                                             # the high cell as well: both blocks
     m.dsp.model.state = 2
     run(m, 15)
     check("both blocks, the inverter charges: \"Charge (high cell)\" and the high cell's Resume line",
-          state_text(m) == "Charge (high cell)" and resume_text(m).startswith("Resume: <"),
+          state_text(m) == "Charge (high cell)" and resume_text(m).startswith("Resume at 3.450V,"),
           (state_text(m), resume_text(m)))
     m.cell[1] = 3320
     m.dsp.model.state = 5
@@ -3231,7 +3232,7 @@ def softcharge(image):
           (soft(m), ce_block(m)[13:18]))
     # Another battery type. The emulated DSPs and battery always make the type PYLON again, so the type is set at the
     # moment the function looks at it; without that, the same cell voltage must lead to a rest (the control).
-    step = m.syms.addr("CE_Soft_Step") & ~1
+    step = m.syms.addr("CE_Task09_Step") & ~1
     m.cpu.hooks[step] = lambda c: (m.mem.write16(m.syms.addr("g_bms"), 6), False)[1]
     m.cpu.cache.pop(step, None)
     m.nocells = False
@@ -3719,7 +3720,7 @@ def batmsg(image):
     m.battery.alarm = [2, 0, 0, 0]
     run(m, 5)
     check("another message after it", len(log(m)) == 3, log(m))
-    step = m.syms.addr("CE_Soft_Step") & ~1                       # the emulated battery makes the type PYLON again: set it at the step
+    step = m.syms.addr("CE_Task09_Step") & ~1                       # the emulated battery makes the type PYLON again: set it at the step
     m.cpu.hooks[step] = lambda c: (m.mem.write16(m.syms.addr("g_bms"), 5), False)[1]
     m.cpu.cache.pop(step, None)
     run(m, 4)

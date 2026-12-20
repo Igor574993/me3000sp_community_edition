@@ -38,7 +38,7 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `samebin [--base REV]` | is `ARM.bin` byte-identical to the image of a commit (default `HEAD`)? Builds both now; for changes that must not change the code (declarations, names, comments) |
 | `externs` | the `extern` declarations left in the C files (all declarations are in `include/me3k/*.h`; only the NXP library and uC/OS-II keep a few), by symbol: how many files declare each one and whether their declarations differ |
 | `uninitcheck`, `protomismatch`, `protocheck`, `gccloops`, `stackcheck` | locals read before they are written, declarations that differ between files, loops the optimiser broke, stack depth per task |
-| `eol` | line endings of changed files against HEAD; `--fix` puts them back (unchanged lines as in HEAD, new lines in the file's style), `--check` every text file against the rule (CRLF, the exceptions in `eol.py`), `--new crlf FILE` for a new file |
+| `eol` | line endings of changed files against HEAD; `--fix` puts them back (unchanged lines as in HEAD, new lines in the file's style), `--check` every text file against the rule (CRLF, the exceptions in `eol.py`), `--fix --new crlf FILE` for a new file |
 | `testrelease build NAME [--define OPT]`, `testrelease publish NAME` | a test build (shows DBG) for people who want to try a change before it is released; publish puts it on GitHub as a pre-release |
 | `lockstep IMAGE [--fuzz N]` | the emulator's fast execution against its plain interpreter (also a `releasetest` group) |
 | `hwdiagram SVG`, `softplot CSV SVG` | draw the hardware diagram of docs/hardware.md; the top of a charge from a Soft charge log |

@@ -137,8 +137,9 @@ def compile_one(src, objdir, flags):
                           + " ".join(flags).encode()
                           + (b"unmerge 1" if "-fmerge-constants" in flags else b""))).hexdigest()[:16]
     stamp = obj.with_suffix(".key")
-    if obj.exists() and stamp.exists() and stamp.read_text() == key:
-        return src, True, "", True
+    log = obj.with_suffix(".log")   # the compiler's messages: a cached object counts its warnings again
+    if obj.exists() and stamp.exists() and log.exists() and stamp.read_text() == key:
+        return src, True, log.read_text(encoding="utf-8"), True
     cmd = [GCC] + flags + ["-c", str(src), "-o", str(obj)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
@@ -148,6 +149,7 @@ def compile_one(src, objdir, flags):
     if ok and "-fmerge-constants" in flags:
         unmerge(obj)
     if ok:
+        log.write_text(r.stderr, encoding="utf-8")
         stamp.write_text(key)
     return src, ok, r.stderr, False
 
@@ -295,9 +297,9 @@ def link(objs, outdir, layout):
         raise SystemExit("ARM.bin does not end with the Community Edition marker (gcc/version.h): %r" % tail)
     import bin2hex                   # ARM.hex: same image as Intel hex; the inverter prefers it over ARM.bin
     (outdir / "ARM.hex").write_bytes(bin2hex.arm_hex(binf.read_bytes()))
-    r = subprocess.run([SIZE, "-A", str(elf)], capture_output=True, text=True)
+    rs = subprocess.run([SIZE, "-A", str(elf)], capture_output=True, text=True)
     sec = {}
-    for line in r.stdout.splitlines():
+    for line in rs.stdout.splitlines():
         f = line.split()
         if len(f) == 3 and f[1].isdigit():
             sec[f[0]] = (int(f[1]), int(f[2]))

@@ -93,6 +93,13 @@ typedef union {
 	};
 } Bms_t;
 
+/* the bits of perm.byte (Sofar's code tests the whole byte) */
+enum {
+	BMSPERM_CHG_OK    = 0x01,   /* perm.chgOk */
+	BMSPERM_DIS_OK    = 0x02,   /* perm.disOk */
+	BMSPERM_FORCE_CHG = 0x04    /* perm.forceChg */
+};
+
 extern Bms_t g_bms;   /* 0x2007F49C */
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */

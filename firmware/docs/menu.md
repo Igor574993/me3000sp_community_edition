@@ -77,8 +77,8 @@ Screen_Home (0x2B34C)
             1 Wi-Fi Link -> password -> CE_WfLink (Cut the Link / Restore the Link)
             2 Updates by Wi-Fi -> password -> CE_WfUpd (Allow updates / Block updates)
         6 System Information -> CE_BuildInfo (3 pages, Down / Up;
-              page 1 titled Build Information; page 2 Boot Loader: its version (1.0 / 2.0 by its CRC-32, else ?) and
-              CRC-32 of 0x00000..0x17FFF, CE_BuildInfo_Boot; free heap; with an unknown one OK -> CE_BootSave:
+              page 1 titled Build Information, with the free heap; page 2 Boot Loader: its version (1.0 / 2.0 by
+              its CRC-32, else ?) and CRC-32 of 0x00000..0x17FFF, CE_BuildInfo_Boot; with an unknown one OK -> CE_BootSave:
               the boot loader to the SD card; page 3 Restarts: running for, last restart and uptime before it
               (CE_Rr_Step, from GPREG0..3 and RSID), RS485 bus guard count; drawn on opening, not live)
         7 Reboot Device  -> confirm -> CE_Reboot_Do
