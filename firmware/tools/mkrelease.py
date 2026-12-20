@@ -20,7 +20,8 @@ What it does, in this order; the first failure of a phase stops everything after
   1 state      git clean, version not used yet, changelog / what's new / front page name the version,
                links between the documents
   2 build      release.py --check: -Og image and packages, -O0 build, flashcheck, uninitcheck, stackcheck
-  3 static     line endings (eol --check); protomismatch, gccloops against the reviewed list; uninitcheck,
+  3 static     line endings (eol --check); stateflags (field blocks, SF_SET); protomismatch, gccloops against
+               the reviewed list; uninitcheck,
                protomismatch and gccloops once more with the developer options (OPTIONS) switched on;
                stackcheck (every task's deepest path and an interrupt fit its stack)
   4 packages   exact contents of both ZIPs, ARM.hex = ARM.bin, the vendor's DSP files, marker, vector
@@ -258,6 +259,9 @@ def static():
     r = []
     code, out = tool("eol", "--check")
     r.append(check("line endings: every text file as the rule says (eol --check)", code == 0, out[-300:]))
+    code, out = tool("stateflags")
+    r.append(check("stateflags: the field blocks as documented; task writes of the interrupt's bytes through SF_SET",
+                   code == 0, out[-300:]))
     defs = [x for o in OPTIONS for x in ("--define", o)]
     for extra, what in ((defs, " (with %s)" % ", ".join(OPTIONS)), ([], "")):   # the plain run last: its result files stay (uninitcheck runs only with the options)
         code, out = tool("protomismatch", *extra)

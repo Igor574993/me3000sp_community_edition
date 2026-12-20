@@ -77,6 +77,9 @@ int EventCsv_Snapshot(void)
 			return res;
 		}
 	}
+	/* An error below returns with the file left open on purpose: f_close would write the grown size
+	 * to the directory and keep the partial lines; left open, nothing reaches the directory, and the
+	 * retry (LogPending_Flush) seeks to the old size and writes the snapshot over them. */
 	res = f_lseek(&g_logFile, g_fileStat.fsize);
 	if (res == 0) {
 		fixed = 0;

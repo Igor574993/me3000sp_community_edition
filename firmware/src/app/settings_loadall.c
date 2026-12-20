@@ -128,9 +128,9 @@ void Settings_LoadAll(void)
 	g_password3[3] = 0;
 	g_dspModelIdx = 0;
 	g_stateFlags.cnt18 = 0;
-	g_stateFlags.b6.autotest = 0;
-	g_stateFlags.b6.autotestBegin1 = 0;
-	g_stateFlags.b7.f0 = 0;
+	SF_SET(b6, autotest, 0);   /* CE_MODIFIED: SF_SET */
+	SF_SET(b6, autotestBegin1, 0);   /* CE_MODIFIED: SF_SET */
+	SF_SET(b7, f0, 0);   /* CE_MODIFIED: SF_SET */
 	g_autoTestTimer = 0;
 	g_logicIfState = 0x55;
 	g_logicIfImportPct = 100;

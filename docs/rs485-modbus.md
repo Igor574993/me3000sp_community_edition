@@ -144,7 +144,7 @@ the handler waits for the DSPs; the inverter skips its own exchange with the DSP
 | **0x49** | **heartbeat** **[CE]** | yes, not for 0x88 | `Sofar_Fn49_Heartbeat` |
 | 0x50 | energy history (registers 0x6000..0x6008) | yes | `Sofar_Fn50_EnergyHistory` |
 | 0x51 | write the energy history (hourly, daily, monthly, total, yearly: 0x6000..0x6004) | yes | `Sofar_Fn51_SetEnergyHistory` |
-| 0x60 | read a record of the SD card logs | yes | `Sofar_Fn60_ReadSdRecord` |
+| 0x60 | read a record of the SD card logs; **[CE]** no answer with no card in the slot or while an update has the card | yes | `Sofar_Fn60_ReadSdRecord` |
 | 0x61 | registers 0xA070..0xA083: time stamp, BMS and battery data | yes | `Sofar_Fn61_BatteryData` |
 | 0x62 | what up to six battery modules report (registers 0xA0B0..0xA21B, six blocks of 0x40) | yes | `Sofar_Fn62_BatModules` |
 | 0x63 | the same per cluster and module, 6 x 5 records (registers 0xA230..0xA7CA, ≤ 0x30 at a time) | yes | `Sofar_Fn63_BatClusters` |
@@ -270,9 +270,12 @@ exception `addr 90 code CRC`:
 
 Not answered for addresses 0 and 0x88 (but carried out).
 
-Special case, Sofar's clock read: a request of 6 bytes plus CRC (`addr 10 80 00 00 00 CRC`) with
-register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BCD bytes> CRC`
-(seconds, minutes, hours, weekday, day, month, year).
+Special case, Sofar's clock read: a request with register count 0, 6 bytes plus CRC
+(`addr 10 80 00 00 00 CRC`), with register 0x8000 returns the clock, 0x8001 the last date stamp:
+`addr 10 07 <7 BCD bytes> CRC` (seconds, minutes, hours, weekday, day, month, year). Such a request for
+another register is not answered. **[CE]** A write (count 1 or more) is always a write; Sofar's firmware
+took the rare write whose byte count and first data byte equal the CRC of its first 6 bytes for a clock
+read, and neither wrote nor answered it.
 
 ### Settings registers (function 0x03 above 0x1000 reads them, 0x10 writes them)
 
@@ -297,7 +300,7 @@ register 0x8000 returns the clock, 0x8001 the last date stamp: `addr 10 07 <7 BC
 | 0x1300..0x130F | **[CE]** (from CE 1.7) per-module data of a Pylontech stack: 0x1300 starts a read (**writable**), 0x1301.. its state, see [below](#pylontech-modules-per-module-data) | exception 2 |
 | 0x1400..0x1403 | read only: a DSP value (0x1400, 0x1401), the active discharge and charge current limits of the BMS | |
 | 0x1500..0x15FF | **[CE]** (from CE 1.7) the modules of the Pylontech stack, 16 registers each; read only | exception 2 |
-| 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450) | |
+| 0x1600, 0x1601 | commands for the DSPs (0x1601: -1450..1450); with the work mode 0x1200 they reach the DSPs once a second, **[CE]** in the order written (Sofar's firmware: the newest first) | |
 | 0x1700..0x177F | **[CE]** (from CE 1.7) the serial numbers of the modules, 8 registers each; read only | exception 2 |
 | 0x1042 | DSP link request 0x80 with 0x55 or 0x66 | |
 | 0x1F00 | 0: mark the country setting invalid | |

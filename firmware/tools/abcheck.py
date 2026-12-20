@@ -26,7 +26,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FIXED = "%d" % time.mktime((2026, 6, 15, 10, 0, 0, 0, 0, -1))   # a summer morning, local time
+FIXED = "%d" % time.mktime((2026, 6, 15, 10, 0, 0, 0, 0, -1))   # a summer morning, local time (as releasetest.FIXED)
 MARK = "ABCHECK "
 
 
@@ -39,7 +39,7 @@ def _state(m):
     h.update(repr((list(c.r), c.n, c.z, c.c, c.v, c.q, c.itstate, c.ipsr, c.primask, c.basepri, c.faultmask,
                    c.control, c.msp, c.psp, c.cycles, list(c.active), s.pend, s.enabled, list(s.ipr),
                    list(s.shpr), s.pendsv, s.pendst, m.reboots, sorted(m.leds.items()), m.rtc.offset,
-                   sorted(m.dsp.cmd_counts.items()))).encode())
+                   sorted(m.dsp.cmd_counts.items()), m.sqw.edges, m.syscon.regs.get(0x140, 0))).encode())
     sd = getattr(m, "sd", None)
     if sd is not None and getattr(sd, "f", None) is not None:
         try:

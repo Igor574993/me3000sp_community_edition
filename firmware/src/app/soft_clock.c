@@ -60,6 +60,8 @@ void Task09_Calendar(void *pdata)
 {
 	uint8_t err;
 	uint32_t timeout;
+	uint8_t newDay = 0;   /* CE_MODIFIED: a day began in this pass (the stamp at its end) */
+	uint8_t owedMon = 0, owedYear = 0;   /* CE_MODIFIED: the start's month / year catch-up is still owed */
 
 	pdata = pdata;
 	g_semTask09 = OSSemCreate(0);
@@ -69,43 +71,66 @@ void Task09_Calendar(void *pdata)
 		OSSemPend(g_semTask09, timeout, &err);
 		g_taskAlive[3]++;
 		if (g_stateFlags.b1.day) {
-			g_stateFlags.b1.day = 0;
+			SF_SET(b1, day, 0);   /* CE_MODIFIED: SF_SET */
+			newDay = 1;
+			/* CE_MODIFIED: before the first DSP exchange after a start (linkStarted) the stamp may still
+			 * hold a month / year the exchange has to catch up (ilink_exchange.c); stamping the new date
+			 * at the end of this pass would cancel it (DSPs silent through a midnight after the start) */
+			if (!g_stateFlags.b5.linkStarted) {
+				if (g_lastDateStamp[5] != g_clockBcd.month)
+					owedMon = 1;
+				if (g_lastDateStamp[6] != g_clockBcd.year)
+					owedYear = 1;
+			} else
+				owedMon = owedYear = 0;
 			Energy_Update();
 			Bcd_IncN(&g_clockBcd.day, 1);
 			if (Bcd_DaysInMonth(g_clockBcd.year, g_clockBcd.month) < g_clockBcd.day) {
-				g_stateFlags.b1.month = 1;
+				SF_SET(b1, month, 1);   /* CE_MODIFIED: SF_SET */
+				owedMon = 0;            /* CE_MODIFIED: this pass begins the month itself */
 				g_clockBcd.day = 1;
 				Bcd_IncN(&g_clockBcd.month, 1);
 				if (g_clockBcd.month >= 0x13) {
-					g_stateFlags.b1.year = 1;
+					SF_SET(b1, year, 1);   /* CE_MODIFIED: SF_SET */
 					g_clockBcd.month = 1;
 					Bcd_IncN(&g_clockBcd.year, 1);
 				}
 			}
 		}
 		if (g_stateFlags.b1.sec) {
-			g_stateFlags.b1.sec = 0;
+			SF_SET(b1, sec, 0);   /* CE_MODIFIED: SF_SET */
 			Task09_PeriodicJobs();
 		}
 		if (g_stateFlags.b1.min) {
-			g_stateFlags.b1.min = 0;
+			SF_SET(b1, min, 0);   /* CE_MODIFIED: SF_SET */
 			Task09_MinuteJobs();
 		}
 		if (g_stateFlags.b1.hour) {
-			g_stateFlags.b1.hour = 0;
+			SF_SET(b1, hour, 0);   /* CE_MODIFIED: SF_SET */
 			SoftClock_HourHook();
 		}
 		if (g_stateFlags.b2.week) {
-			g_stateFlags.b2.week = 0;
+			SF_SET(b2, week, 0);   /* CE_MODIFIED: SF_SET */
 			EnergyStats_ResetBlk1();
 		}
 		if (g_stateFlags.b1.month) {
-			g_stateFlags.b1.month = 0;
+			SF_SET(b1, month, 0);   /* CE_MODIFIED: SF_SET */
 			EnergyStats_ResetBlk2();
 		}
 		if (g_stateFlags.b1.year) {
-			g_stateFlags.b1.year = 0;
+			SF_SET(b1, year, 0);   /* CE_MODIFIED: SF_SET */
 			EnergyStats_NewYear();
+		}
+		/* CE_MODIFIED: the new day, month and year are done: stamp the new date. Energy_Update stamped
+		 * the day that ended (and only with the DSPs alive), so the first start of the new day saw the
+		 * month / year change in the stamp and did it again (ilink_exchange.c): on 1 January the yearly
+		 * history moved back a second year (last year 0, its total under the year before). A start before
+		 * this point (controller off at midnight, or a restart in between) still catches up once; while
+		 * that catch-up is owed (no exchange yet) the old stamp stays for it. */
+		if (newDay) {
+			newDay = 0;
+			if (g_stateFlags.b5.linkStarted || !(owedMon || owedYear))
+				LastDateStamp_SetNow();
 		}
 	}
 }

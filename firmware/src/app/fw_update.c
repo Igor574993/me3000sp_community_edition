@@ -20,7 +20,7 @@ int FwUpdate_Xmodem(void)
 		g_armUpdateFlag = 0xA5;
 		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
 		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
-		g_stateFlags.b5.serviceHold = 0;
+		SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: SF_SET */
 		SoftDelay(1000);
 		CE_RESTART_NOTE(CE_RR_SERIAL);   /* CE_MODIFIED: "Last restart" (me3k/ce.h) */
 		JumpToImage2(0);

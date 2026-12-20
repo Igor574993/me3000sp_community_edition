@@ -8,6 +8,7 @@
 #define ME3K_STATE_FLAGS_H
 
 #include <stdint.h>
+#include "me3k/os.h"
 
 typedef struct {
 	union {                         /* +0x00 */
@@ -120,5 +121,16 @@ typedef struct {
 } StateFlags_t;
 
 extern StateFlags_t g_stateFlags;   /* 0x100014B0 */
+
+/* CE_MODIFIED: a bit of a bit-field byte (b0, b1, b2, b4..b7) written by a task. A bit write is a load,
+ * change, store of the byte: an interrupt or another task between load and store was undone by the
+ * store (a lost minute, day or week flag, a soft clock divider step, a Modbus clear job; in b5 the
+ * first exchange's linkStarted against a menu's serviceHold). The TIMER3 interrupt writes bits of b0,
+ * b1, b2 and b4 (SoftClock_Tick, ExtHeartbeat_Watch), several tasks those of b5..b7. SF_SET is the
+ * write in an OS critical section (BASEPRI masks TIMER3 and every task switch). Only the three
+ * interrupt functions write these bytes directly (and Eeprom_ReadRaw's badBcd, shipped as Sofar's
+ * machine code, which can still undo a divider step or a clrAll / clrToday job, rarely);
+ * tools/stateflags.py checks it. b3 and the bytes after b7 are whole bytes / words (one store). */
+#define SF_SET(B, F, V) do { OS_ENTER_CRITICAL(); g_stateFlags.B.F = (V); OS_EXIT_CRITICAL(); } while (0)
 
 #endif

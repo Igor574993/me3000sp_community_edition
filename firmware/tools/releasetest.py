@@ -11,6 +11,11 @@ the longest groups (SLOW) are started first. --jobs 1 runs them one after the
 other in this process. --selftest adds the emulator's own self-test (emulator/selftest.py, which runs
 Sofar's V3.60, not IMAGE) as one more process in the same batch.
 
+The emulated clock starts at 15 June 2026 10:00 (local time) in every run, not at the PC's time
+(ME3K_FIXED_CLOCK, emulator/emu/hostclock.py): a run at night no longer crosses midnight or meets the daily
+restart, and runs repeat exactly. Tests that need another time set it (_rtc_at). ME3K_FIXED_CLOCK set
+beforehand is kept; ME3K_FIXED_CLOCK=host gives the PC's time back.
+
 --interpreter runs the groups on the emulator's plain interpreter instead of its faster translated code
 (emulator/emu/blocks.py), about half as fast. The release scripts run "boot" this way for every image that
 is given out, so that no image depends on the translator alone.
@@ -103,6 +108,8 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+FIXED = "%d" % time.mktime((2026, 6, 15, 10, 0, 0, 0, 0, -1))   # a summer morning, local time
+os.environ.setdefault("ME3K_FIXED_CLOCK", FIXED)                 # before the emulator is imported; the groups' processes too
 sys.path.insert(0, os.path.join(ROOT, "emulator"))
 from emu.machine import CCLK, Machine                            # noqa: E402
 from emu.sdcard import FatVolume, make_update_card                           # noqa: E402
@@ -448,9 +455,24 @@ def boot(image):
     check("wizard: battery found (PYLON) and CAN running", m.status()["batteryType"] == 1 and m.status()["canStarted"] == 1, m.status())
     m = machine(image, ee)
     n = m.dsp.model
+    e0 = m.sqw.edges
     run(m, 60)
+    edges = m.sqw.edges - e0
     check("second start: 60 s without a restart", m.reboots == 0, m.reboots)
+    rtc = lambda x: x.mem.read16(x.syms.addr("g_invStatus") + 0x46) & 0x20  # noqa: E731  armFaults.rtcFault
+    check("the clock chip's 1 Hz pulse (EINT2) wakes Task08: one a second, no clock fault", 59 <= edges <= 61 and not rtc(m),
+          (edges, rtc(m)))
     alive(m, "after 60 s")
+    f = machine(image, ee)
+    f.rtc_sqw = False                                            # a chip whose output has stopped
+    reg0 = []
+    w = f.rtc.write
+    f.rtc.write = lambda reg, data: (reg0.append(data[0]) if reg == 0 else None, w(reg, data))[1]
+    run(f, 30)
+    stop_start = any(a & 0x80 and not b & 0x80 for a, b in zip(reg0, reg0[1:]))
+    check("... without it Task08 wakes on its time-out: clock fault (ID 96), the oscillator stopped and started, no restart",
+          rtc(f) and f.reboots == 0 and stop_start, (rtc(f), f.reboots, [hex(x) for x in reg0]))
+    alive(f, "without the 1 Hz pulse")
     _wdt_race(image, ee)
     check("second start: home screen", m.r8("g_menuSel") == 0 and any(m.lcd.ram))
     check("the DSPs get the battery's current limits", (n.arm_chg_a, n.arm_dis_a) == (50.0, 50.0), (n.arm_chg_a, n.arm_dis_a))
@@ -569,8 +591,52 @@ def rs485(image):
                     break
             check("Passive: %s%s reaches the DSPs" % (name, rep), r[4:5] == b"\0" and (n.cmd, n.cmd_chg_w, n.cmd_dis_w) == (cmd, chg, dis),
                   (r.hex(), n.cmd, n.cmd_chg_w, n.cmd_dis_w))
+    _fc10_and_queue(m)
     check("no restart", m.reboots == 0)
     alive(m, "after the requests")
+
+
+def _fc10_and_queue(m):
+    """Sofar's clock read (FC 0x10 with register count 0) and the DSP command queue (oldest first)"""
+    a = m.mem.read8(m.syms.addr("g_modbusAddr"))
+    r = raw(m, struct.pack(">BBHH", a, 0x10, 0x8000, 0))
+    check("clock read: FC 0x10, register 0x8000, count 0 -> 7 BCD bytes", len(r) == 12 and r[1:3] == b"\x10\x07"
+          and crc(r[:-2]) == r[-2:], r.hex())
+    r = raw(m, struct.pack(">BBHH", a, 0x10, 0x1234, 0))
+    check("... the same frame for another register: no reply (as Sofar's)", r == b"", r.hex())
+    # a write whose byte count and first data byte equal the CRC of its first 6 bytes (registers nobody has)
+    reg = next(g for g in range(0x1604, 0x1F00) if crc(struct.pack(">BBHH", a, 0x10, g, 2))[0] == 4)
+    q = struct.pack(">BBHH", a, 0x10, reg, 2)
+    r = raw(m, q + crc(q) + b"\0\0\0")
+    check("a write to 0x%04X whose bytes 6..7 look like a clock read's CRC is a write: exception 2 (Sofar's: no reply)"
+          % reg, r[1:3] == b"\x90\x02" and crc(r[:-2]) == r[-2:], r.hex())
+
+    seen = []
+
+    def rec(name):
+        def hook(c):
+            seen.append((name, c.r[0] if name == "work mode" else None))
+            return True                                          # not run: only the order counts
+        return hook
+    hooks = {"ILink_SetReactiveModeLocked": rec("mode"), "ILink_SetReactivePowerLocked": rec("power"), "WorkMode_Set": rec("work mode")}
+    for n, h in hooks.items():
+        m.cpu.hooks[m.syms.addr(n)] = h
+    try:
+        r = raw(m, struct.pack(">BBHHBHH", a, 0x10, 0x1600, 2, 4, 1, 100))
+        run(m, 1.5)
+        check("one write of 0x1600 (reactive mode) and 0x1601 (power): mode first, then power (Sofar's: power first)",
+              r[1:2] == b"\x10" and [s[0] for s in seen] == ["mode", "power"], (r.hex(), seen))
+        seen.clear()
+        q = m.syms.addr("g_dspCmdQueue")
+        m.mem.write32(q, 0x1200 | 0 << 16)                      # two work mode writes before the next run
+        m.mem.write32(q + 4, 0x1200 | 3 << 16)
+        m.mem.write8(q + 0x50, 2)
+        run(m, 1.5)
+        check("two work mode writes within a second: carried out in the order written, the newer one last (Sofar's: newest first)",
+              seen == [("work mode", 0), ("work mode", 3)] and m.mem.read8(q + 0x50) == 0, seen)
+    finally:
+        for n in hooks:
+            del m.cpu.hooks[m.syms.addr(n)]
 
 
 # --------------------------------------------------------------------------------- battery
@@ -2657,6 +2723,105 @@ def timing(image):
         got.append((_tm(m3)[1], _tm(m3)[3]))
     check("Timing: a saved Auto window 3 loads as Auto and ON; byte 6 without the tag loads no Auto",
           got == [(5, 0x46), (1, 6)], got)
+    _shared_data(image, ee)
+
+
+def _shared_data(image, ee):
+    """Data shared between a task and an interrupt or another task.
+    - g_stateFlags: the TIMER3 interrupt sets the minute flag in the byte from which Task09 clears flags (a load,
+      change, store). The interrupt is made due at every instruction of Task09_Calendar's once-a-second path in
+      turn (the second flag's clear among them; once each, with the clock at 59 s so that its tick ends a
+      minute): every minute the interrupt counts must reach Task09's minute jobs. Sofar's store undid a flag set
+      between its load and store. The other clears (minute .. year) run only after a rollover and are not swept;
+      stateflags.py checks that they use SF_SET like this one.
+    - Timing Mode over Modbus: the check of an apply runs in the OS critical section (the other port's task,
+      RS485 against Wi-Fi, cannot change the written values between the check and the take-over).
+    - Two Timing saves at once: while one apply writes its window record to the EEPROM, another save (the other
+      port, or the menu) takes its values into RAM and writes its record first. The EEPROM must end with what RAM
+      holds; before, the first save's older record was written last (the windows changed at the next restart)."""
+    m = machine(image, ee)
+    run(m, 15)
+    m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
+    name = lambda a: m.syms.name(a).split("+")[0]                # noqa: E731
+    flags, clk = _sym(m, "g_stateFlags"), _sym(m, "g_clockBcd")
+    t3 = next(t for t in m.timers if t.name == "TIMER3")
+    st = {"armed": True, "at": 0, "fired": 0, "sets": 0, "jobs": 0, "stop": False, "used": set()}
+
+    def hook(k, fn):
+        prev = m.cpu.hooks.get(k)
+
+        def h(c):
+            fn(c, k)
+            return prev(c) if prev else False
+        m.cpu.hooks[k] = h
+
+    def at_task09(c, k):
+        if st["armed"] and not st["stop"] and c.ipsr == 0 and k not in st["used"]:
+            st["used"].add(k)
+            st["armed"], st["at"] = False, c.cycles
+            st["fired"] += 1
+            m.mem.write8(clk, 0x59)                              # the next tick of the soft clock ends a minute:
+            m.mem.write8(flags, m.mem.read8(flags) | 3)          # divider bits 0 and 1 set, the tick ends a second
+            t3.ir |= 1                                           # and it is due now: taken right after this instruction
+            c.irq_dirty = True
+        elif not st["armed"] and c.cycles - st["at"] > 2 * CCLK and not m.mem.read8(flags + 1) >> 3 & 1:
+            st["armed"] = True                                   # a lost flag (b1.min clear): go on with the next one
+
+    def at_bcdinc(c, k):
+        if c.r[0] == clk + 1:                                    # Bcd_IncN(&g_clockBcd.min): the interrupt ended a minute
+            st["sets"] += 1
+
+    def at_minute(c, k):
+        st["jobs"] += 1
+        st["armed"] = True
+    a = _sym(m, "Task09_Calendar") & ~1
+    end = next(x for x in m.syms.code if x > a + 1)
+    for k in range(a, end, 2):
+        hook(k, at_task09)
+    hook(_sym(m, "Bcd_IncN") & ~1, at_bcdinc)
+    hook(_sym(m, "Task09_MinuteJobs") & ~1, at_minute)
+    # Timing apply over Modbus (window 3 18:00 - 20:00, the only one ON): BASEPRI at the check
+    apply_bp = []
+    hook(_sym(m, "CE_Tm_Clash") & ~1, lambda c, k: apply_bp.append(c.basepri)
+         if name(c.r[14]) in ("CE_TmReg_Apply", "CE_WriteHoldingReg") else None)
+    run(m, 100)
+    st["stop"] = True
+    run(m, 3)                                                    # the last forced minute's jobs
+    pending = m.mem.read8(flags + 1) >> 3 & 1                    # b1.min set and not yet seen by Task09 (a minute
+    sets, jobs = st["sets"], st["jobs"]                          # that ended just now)
+    a485 = m.mem.read8(_sym(m, "g_modbusAddr"))
+    r = raw(m, struct.pack(">BBHHB5H", a485, 0x10, 0x1282, 5, 10, 4, 6, 0x1200, 0x1400, 900))[1:2]
+    r2 = raw(m, struct.pack(">BBHHBH", a485, 0x10, 0x1287, 1, 2, 1))[1:2]
+    run(m, 5)
+    tm3, other = _sym(m, "s_tm3"), (0x0700, 0x0900, 500)       # the other save: window 3 07:00 - 09:00, 500 W
+    rec = b"CE" + struct.pack(">3H", *other)
+    ew, raced = m.eeprom.write, []
+
+    def race(a, d):
+        if a == 0x3E80 and not raced:                            # CE_TM3_ADDR: the first save's record arrives
+            raced.append(bytes(d))
+            for i, v in enumerate(other):                        # meanwhile the other save took its values ...
+                m.mem.write16(tm3 + 2 * i, v)
+            ew(0x3E80, rec)                                      # ... and wrote its record (both copies)
+            ew(0x7E80, rec)
+        return ew(a, d)
+    m.eeprom.write = race
+    r3 = raw(m, struct.pack(">BBHHB5H", a485, 0x10, 0x1282, 5, 10, 4, 6, 0x1100, 0x1400, 900))[1:2]
+    r4 = raw(m, struct.pack(">BBHHBH", a485, 0x10, 0x1287, 1, 2, 1))[1:2]
+    run(m, 5)
+    m.eeprom.write = ew
+    ram = b"CE" + struct.pack(">3H", *[m.mem.read16(tm3 + 2 * i) for i in range(3)])
+    eep = (m.eeprom.read(0x3E80, 8), m.eeprom.read(0x7E80, 8))
+    check("shared flags: the timer interrupt due at every instruction of Task09's once-a-second path: each minute it ends "
+          "reaches the minute jobs (no flag undone by Task09's store)",
+          st["fired"] >= 20 and sets >= st["fired"] and sets == jobs + pending and m.reboots == 0,
+          (st["fired"], sets, jobs, pending, m.reboots))
+    check("Timing over Modbus: the apply's check runs with the other tasks and interrupts kept out (BASEPRI)",
+          r == r2 == b"\x10" and apply_bp and all(apply_bp), (r.hex(), r2.hex(), apply_bp))
+    check("Timing: two saves at once (another save wrote its windows while this one wrote its own): the EEPROM "
+          "record (both copies) ends as RAM holds it",
+          r3 == r4 == b"\x10" and raced and raced[0] != rec and eep == (ram, ram) and ram == rec,
+          (r3.hex(), r4.hex(), [x.hex() for x in raced], ram.hex(), [x.hex() for x in eep]))
 
 
 # ------------------------------------------------------------------------------- rs485dead
@@ -3635,6 +3800,157 @@ def energy(image):
         check("a start with saved counters of another date: the DSPs' values are shown as they are",
               blk(m) == [0, 0, 12, 0, 0, 7, 0, 0], blk(m))
         alive(m, "energy")
+    _midnight_pv(image, ee)
+    _new_year(image, ee)
+
+
+def _new_year(image, ee):
+    """New Year and the date stamp (g_lastDateStamp, EEPROM 0x57): at midnight the yearly history moves back one
+    year (Task09); the first start after it must not move it again. Sofar stamped the day that ended, and the first
+    DSP exchange after a start redoes the month / year when the stamp differs: the history moved a second time
+    (last year 0, its total under the year before). The same with the DSPs silent over midnight. A controller
+    that was off at midnight catches up exactly once at its start; Sofar's Task08 could stamp the new date before
+    the first exchange looked (it depends on where the clock chip's second falls), and then the year never moved:
+    checked at two start phases. (No control: in Sofar's V3.60 both depend on that phase.) Two more: a start late on
+    1 January with the DSPs silent through the next midnight (Task09's stamp must not cancel the catch-up still
+    owed), and a restart just before New Year whose first exchange falls inside the midnight pass (the exchange must
+    leave the year to Task09: it moved twice)."""
+    bcd = lambda v: v // 10 << 4 | v % 10                         # noqa: E731
+
+    def at(m, y, mo, d, hh, mi, ss):
+        s = m.syms.addr
+        m.rtc.offset += time.mktime((y, mo, d, hh, mi, ss, 0, 0, -1)) - time.mktime(m.rtc.now())
+        for off, v in ((0, ss), (1, mi), (2, hh), (4, d), (5, mo), (6, y % 100)):
+            m.mem.write8(s("g_clockBcd") + off, bcd(v))
+        m.mem.write8(s("g_dailyRestartDone"), 1)                 # Sofar's daily restart: done today
+
+    def state(m):
+        s = m.syms.addr
+        y = [m.mem.read32(s("g_energyYearly") + 4 * i) for i in range(3)]
+        stamp = bytes(m.mem.read8(s("g_lastDateStamp") + i) for i in range(4, 7))
+        return m.mem.read8(s("g_yearRecIdx")), [bool(v) for v in y], stamp, bytes(m.eeprom.data[0x5B:0x5E])
+
+    def year_end(img, silent=False):
+        m = machine(img, ee)
+        m.dsp.model.load_w = 0
+        run(m, 20)
+        at(m, 2026, 12, 31, 23, 58, 30)
+        m.mem.write32(m.syms.addr("g_pvEnergyYearBase"), 50000)  # this year: 500 kWh
+        if silent:
+            run(m, 20)
+            m.dsp.online = False                                 # the DSPs silent over midnight
+        run(m, 120 if not silent else 100)                       # 00:00:30
+        mid = state(m)
+        m.dsp.online = True
+        m.reboot("test")
+        run(m, 60)
+        return mid, state(m), m.reboots
+    new = bytes([0x01, 0x01, 0x27])
+    (i0, y0, st0, ee0), (i1, y1, _, _), rb = year_end(image)
+    check("New Year: at midnight the stamp is 1 January (RAM and EEPROM); a restart then leaves the yearly history "
+          "where midnight put it (last year's total in slot 1)",
+          st0 == ee0 == new and y0 == [False, True, False] and (i1, y1) == (i0, y0) and rb == 1,
+          (i0, y0, st0.hex(), ee0.hex(), i1, y1, rb))
+    (s0, sy0, sst0, _), (s1, sy1, _, _), rb = year_end(image, silent=True)
+    check("New Year with the DSPs silent over midnight: moved at midnight, stamped 1 January, the restart moves nothing",
+          sst0 == new and sy0 == [False, True, False] and (s1, sy1) == (s0, sy0) and rb == 1, (s0, sy0, sst0.hex(), s1, sy1, rb))
+    got = []
+    for phase in (15, 15.45):                                    # where the clock chip's second falls at the start
+        m = machine(image, ee)
+        run(m, 20)
+        at(m, 2026, 12, 31, 23, 58, 30)
+        run(m, phase)
+        i0 = state(m)[0]
+        at(m, 2027, 1, 1, 0, 10, 0)                              # off over midnight, on again at 00:10
+        m.reboot("test")
+        run(m, 60)
+        i1, _, st1, _ = state(m)
+        m.reboot("test")
+        run(m, 60)
+        got.append((i0, i1, st1.hex(), state(m)[0], m.reboots))
+    check("New Year with the controller off at midnight: its start moves the history once, a second start not "
+          "(two start phases)", all(i1 == (i0 - 1) % 20 and st1 == new.hex() and i2 == i1 and r == 2
+                                    for i0, i1, st1, i2, r in got), got)
+
+    def before_new_year():
+        m = machine(image, ee)
+        m.dsp.model.load_w = 0
+        run(m, 20)
+        at(m, 2026, 12, 31, 23, 58, 30)
+        m.mem.write32(m.syms.addr("g_pvEnergyYearBase"), 50000)
+        run(m, 15)
+        return m, state(m)[0]
+    m, i0 = before_new_year()
+    at(m, 2027, 1, 1, 23, 58, 30)                                # off over New Year, on again late on 1 January ...
+    m.dsp.online = False                                         # ... with the DSPs silent through the next midnight
+    m.reboot("test")
+    run(m, 120)
+    mid = state(m)
+    m.dsp.online = True
+    run(m, 60)
+    i1 = state(m)[0]
+    m.reboot("test")
+    run(m, 60)
+    i2 = state(m)[0]
+    check("New Year, controller off at midnight and the DSPs silent through the next midnight after its start: the "
+          "first exchange still moves the history once, a second start not",
+          i1 == (i0 - 1) % 20 and i2 == i1 and m.reboots == 2, (i0, mid[0], mid[2].hex(), i1, i2, m.reboots))
+    got = []
+    for lead in (0.5, 0.95):                                     # the DSPs answer this long after second :59
+        m, i0 = before_new_year()
+        at(m, 2026, 12, 31, 23, 59, 30)
+        m.dsp.online = False
+        m.reboot("test")
+        clk = m.syms.addr("g_clockBcd")
+        for _ in range(4000):                                    # until 23:59:59
+            if m.mem.read8(clk) == 0x59:
+                break
+            run(m, 0.02)
+        run(m, lead)
+        m.dsp.online = True
+        run(m, 30)
+        i1 = state(m)[0]
+        m.reboot("test")
+        run(m, 60)
+        got.append((lead, i0, i1, state(m)[0], m.reboots))
+    check("New Year, restart just before midnight, the first exchange inside the midnight pass: the history moves once",
+          all(i1 == (i0 - 1) % 20 and i2 == i1 and r == 2 for _, i0, i1, i2, r in got), got)
+
+
+def _midnight_pv(image, ee):
+    """At midnight the month and year PV bases take the day that ended (g_energyDaily[d - 1], written at 23:59:50),
+    without a restart: a day in the middle of a month, the 1st, and the last day (the month starts again at 0)"""
+    m = machine(image, ee)
+    s = m.syms.addr
+    m.mem.write8(s("g_dailyRestartDone"), 1)                     # whatever the host's time of day
+    m.dsp.model.load_w = 0
+    run(m, 20)
+    daily = lambda i: m.mem.read16(s("g_energyDaily") + 2 * i)  # noqa: E731
+    bcd = lambda v: v // 10 << 4 | v % 10                         # noqa: E731
+    for day, last in ((15, False), (1, False), (30, True)):      # June 2026: 30 days
+        at = time.mktime((2026, 6, day, 23, 58, 30, 0, 0, -1))
+        m.rtc.offset += at - time.mktime(m.rtc.now())
+        for off, v in ((0, 0x30), (1, 0x58), (2, 0x23), (4, bcd(day)), (5, 0x06), (6, 0x26)):
+            m.mem.write8(s("g_clockBcd") + off, v)
+        m.mem.write8(s("g_dailyRestartDone"), 1)                 # Sofar's daily restart: done today (it would count again)
+        for i in range(31):
+            m.mem.write16(s("g_energyDaily") + 2 * i, 1000 + i)  # day i + 1: 10.00 + i * 0.01 kWh
+        m.mem.write32(s("g_pvEnergyMonthBase"), 50000)
+        m.mem.write32(s("g_pvEnergyYearBase"), 900000)
+        pv = 2000 + day                                          # today's PV, 0.01 kWh (the DSP model sends none)
+        m.mem.write16(s("g_invStatus") + 0x32, pv)               # g_invStatus.pvToday
+        run(m, 85)                                               # 23:59:55, after the 23:59:50 write of today's value
+        ended = daily(day - 1)
+        before = [m.mem.read32(s(n)) for n in ("g_pvEnergyMonthBase", "g_pvEnergyYearBase")]
+        run(m, 13)                                               # 00:00:08, before the daily restart's 00:05
+        got = [m.mem.read32(s(n)) for n in ("g_pvEnergyMonthBase", "g_pvEnergyYearBase")]
+        new_day = m.mem.read8(s("g_clockBcd") + 4)
+        want = [0 if last else before[0] + ended, before[1] + ended]
+        check("midnight after June %d without a restart: the month and year PV take that day (%d)%s"
+              % (day, ended, ", the month starts again at 0" if last else "")
+              + " (Sofar's: the day before, none after the 1st)",
+              got == want and ended == pv and before == [50000, 900000] and new_day == bcd(1 if last else day + 1) and m.reboots == 0,
+              (before, got, want, ended, hex(new_day), m.reboots))
 
 
 def eps(image):

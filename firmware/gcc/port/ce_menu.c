@@ -2964,7 +2964,8 @@ static void CE_Timing_RepairAfterUpdate(void)
  * - only with a card present and not taken (CE_Card_Taken: the service screen or an update has
  *   it), and only from the supervisor and calendar tasks (priority 8, 9,
  *   or one of them raised to a mutex priority 0..4), as before the lower tasks' accesses were
- *   locked (CE_Card_Lock); the menu and RS485 tasks' lines stay unlogged; the Wi-Fi task
+ *   locked (CE_Card_Lock); the menu and RS485 tasks' lines stay unlogged (unless one of them
+ *   runs at a mutex priority at that moment; the access is locked either way); the Wi-Fi task
  *   (priority 10, Modbus function 2: the "clock set" line, unlogged from RS485 and the menu as
  *   well) had a stack of 1 KB that FatFs plus nested interrupts could overrun (2 KB now);
  * - the scheduler is locked while the line is written, so that no other task starts a card
@@ -4410,11 +4411,12 @@ static int CE_Wifi_ReadBusy(void);           /* Wi-Fi Module, further down */
  * calendar task has under way is given up to a second to finish (g_sysFlags.b0.busy is set
  * for the duration of an exchange). The original does not
  * wait here at all: there, "Start Update" can fall into a running exchange. */
-static void CE_LinkQuiet(volatile uint8_t *busy, uint8_t wasBusy)
+static void CE_LinkQuiet(uint8_t wasBusy)
 {
 	uint8_t i;
 
-	*busy |= wasBusy;
+	if (wasBusy)
+		SF_SET(b5, serviceHold, 1);          /* under the lock: other tasks write bits of byte 5 */
 	for (i = 0; i < 100 && (SYS_FLAGS_NOW.b0.byte & SYSF_B0_BUSY); i++)
 		OSTimeDly(1);
 }
@@ -4458,8 +4460,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 {
 	uint8_t i, calm = 0;
 	int16_t w;
-	volatile uint8_t *busy = &g_stateFlags.b5.byte;
-	uint8_t wasBusy = *busy & 0x08;
+	uint8_t wasBusy = g_stateFlags.b5.serviceHold;
 
 	/* "Start Update" sets the update flag (serviceHold, state byte 5, bit 3) before anything else, and
 	 * ILink_Exchange does nothing while it is set: the first version of this function sent
@@ -4469,7 +4470,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 	if (CE_InEps())                          /* leave the backup supply alone */
 		return;
 	s_idleForReset = 1;                      /* first: from here on no daily restart (CE_RestartHeld) */
-	*busy &= (uint8_t)~0x08;
+	SF_SET(b5, serviceHold, 0);
 	for (i = 0; i < 3; i++)
 	{
 		ILink_Exchange();
@@ -4477,7 +4478,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 	}
 	if (!wait)
 	{
-		CE_LinkQuiet(busy, wasBusy);
+		CE_LinkQuiet(wasBusy);
 		return;
 	}
 	if (row < CE_NO_ROW)
@@ -4490,7 +4491,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 	}
 	if (row < CE_NO_ROW)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, row, calm >= 2 ? "Battery current is zero " : "Battery current not zero", 0);
-	CE_LinkQuiet(busy, wasBusy);
+	CE_LinkQuiet(wasBusy);
 }
 
 /* ---- no EPS while the discharge current is held at 0 A ----
@@ -6189,15 +6190,19 @@ static uint16_t CE_TmVal(uint8_t w, uint8_t i)
 	return w < 2 ? g_timingCfg[w * 3 + i].val : s_tm3[i];
 }
 
+/* The staging is written by Task07 (RS485) and Task10 (Wi-Fi), each of which may preempt the other:
+ * every change of it, and the check and take-over of CE_TmReg_Apply, runs in one critical section. */
 static void CE_TmReg_Reset(void)
 {
 	uint8_t i;
 
+	OS_ENTER_CRITICAL();
 	s_tmRegOn = s_tmOn;
 	s_tmRegType = s_tmType;
 	for (i = 0; i < 3; i++)
 		s_tmReg3[i] = s_tm3[i];
 	s_tmRegStaged = 0;
+	OS_EXIT_CRITICAL();
 }
 
 static void CE_TmOn_Load(void)
@@ -6240,34 +6245,74 @@ static void CE_TmOn_Load(void)
 	CE_TmReg_Reset();
 }
 
-static void CE_TmOn_Save(void)
+/* The Timing records from RAM. Two saves can run at once (the menu, RS485 and the Wi-Fi port each take
+ * their values into RAM under the lock and write the EEPROM after it): a record built from older values
+ * written last would leave the EEPROM behind RAM until the next restart. So each record is built under
+ * the lock (never half of one save, half of another) and, after it is written, built again: when RAM
+ * changed meanwhile it is written once more (at most 3 times, so that it ends; only 3 changes within one
+ * save could still leave the older record). */
+static void CE_TmOn_Build(uint8_t *r)
 {
-	uint8_t r[8] = { 'C', 'E', 0, 0x36, 0, 0, 0, 0 };
 	uint8_t aut = (uint8_t)(s_tmType >> 4 & 7);
 	uint8_t on = (uint8_t)(s_tmOn & ~aut);   /* Auto windows OFF for a version without Auto */
 
+	r[0] = 'C';
+	r[1] = 'E';
 	r[2] = on & 3;
+	r[3] = 0x36;
 	r[4] = (uint8_t)((s_tmType & 7) | (on & 4) << 1);
-	if (aut)
-		r[6] = (uint8_t)(0xA0 | aut);
+	r[6] = aut ? (uint8_t)(0xA0 | aut) : 0;
 	r[5] = (uint8_t)(0x36 + r[4]);
 	r[7] = (uint8_t)(0x36 + r[2]);
-	CE_Rec_Save(r, CE_TMON_ADDR, 8);
+}
+
+static void CE_Tm3_Build(uint8_t *r)
+{
+	uint8_t i;
+
+	r[0] = 'C';
+	r[1] = 'E';
+	for (i = 0; i < 3; i++)
+	{
+		r[2 + 2 * i] = (uint8_t)(s_tm3[i] >> 8);
+		r[3 + 2 * i] = (uint8_t)s_tm3[i];
+	}
+}
+
+static void CE_Tm_Build(uint8_t on, uint8_t *r)
+{
+	OS_ENTER_CRITICAL();
+	if (on)
+		CE_TmOn_Build(r);
+	else
+		CE_Tm3_Build(r);
+	OS_EXIT_CRITICAL();
+}
+
+/* on: the ON / type record (CE_TMON_ADDR), else the three windows (CE_TM3_ADDR) */
+static void CE_Tm_SaveRec(uint8_t on)
+{
+	uint8_t r[8], now[8], k;
+
+	CE_Tm_Build(on, r);
+	for (k = 0; k < 3; k++)
+	{
+		CE_Rec_Save(r, on ? CE_TMON_ADDR : CE_TM3_ADDR, 8);
+		CE_Tm_Build(on, now);
+		if (memcmp(r, now, 8) == 0)
+			return;
+		memcpy(r, now, 8);
+	}
+}
+
+static void CE_TmOn_Save(void)
+{
+	CE_Tm_SaveRec(1);
 }
 
 static void CE_Tm3_Save(void)
 {
-	uint8_t r[8];
-
-	r[0] = 'C';
-	r[1] = 'E';
-	r[2] = (uint8_t)(s_tm3[0] >> 8);
-	r[3] = (uint8_t)s_tm3[0];
-	r[4] = (uint8_t)(s_tm3[1] >> 8);
-	r[5] = (uint8_t)s_tm3[1];
-	r[6] = (uint8_t)(s_tm3[2] >> 8);
-	r[7] = (uint8_t)s_tm3[2];
-	CE_Rec_Save(r, CE_TM3_ADDR, 8);
+	CE_Tm_SaveRec(0);
 }
 
 /* the original's window test (energy manager): the end minute belongs to the window */
@@ -6391,34 +6436,40 @@ static uint16_t CE_Timing_RegValue(uint16_t reg)
 static int CE_TmReg_Apply(void)
 {
 	uint16_t v[3 * CE_TM_WINS];
-	uint8_t i, changed = 0, onChanged;
+	uint8_t i, changed = 0, onChanged = 0, ok;
 
+	/* the check and the take-over in one critical section (pure arithmetic): the other port cannot
+	 * change the staged values in between, and CE_Timing_Command (Task09) takes the RAM all at once;
+	 * the EEPROM (blocking) after */
+	OS_ENTER_CRITICAL();
 	s_tmRegType &= (uint8_t)~((~s_tmRegOn & 7) << 4);   /* Auto only on a window that is ON */
 	for (i = 0; i < 6; i++)
 		v[i] = g_timingCfg[i].val;
 	for (i = 0; i < 3; i++)
 		v[6 + i] = s_tmReg3[i];
-	if (CE_Tm_Clash(s_tmRegOn, v) || CE_TM_EMPTY(s_tmRegOn, v, 0) || CE_TM_EMPTY(s_tmRegOn, v, 1)
-		|| CE_TM_EMPTY(s_tmRegOn, v, 2))
+	ok = !CE_Tm_Clash(s_tmRegOn, v) && !CE_TM_EMPTY(s_tmRegOn, v, 0) && !CE_TM_EMPTY(s_tmRegOn, v, 1)
+		&& !CE_TM_EMPTY(s_tmRegOn, v, 2);
+	if (ok)
 	{
-		CE_TmReg_Reset();
-		return 0;
+		for (i = 0; i < 3; i++)
+			if (s_tm3[i] != s_tmReg3[i])
+				changed = 1;
+		onChanged = s_tmOn != s_tmRegOn || s_tmType != s_tmRegType;
+		for (i = 0; i < 3; i++)
+			s_tm3[i] = s_tmReg3[i];
+		s_tmOn = s_tmRegOn;
+		s_tmType = s_tmRegType;
+		s_tmRegStaged = 0;                   /* taken over */
 	}
-	for (i = 0; i < 3; i++)
-		if (s_tm3[i] != s_tmReg3[i])
-			changed = 1;
-	onChanged = s_tmOn != s_tmRegOn || s_tmType != s_tmRegType;
-	OS_ENTER_CRITICAL();                     /* CE_Timing_Command (Task09) takes all of it together: */
-	for (i = 0; i < 3; i++)                  /* the RAM first, at once; the EEPROM (blocking) after */
-		s_tm3[i] = s_tmReg3[i];
-	s_tmOn = s_tmRegOn;
-	s_tmType = s_tmRegType;
+	else
+		CE_TmReg_Reset();                    /* refused: the written values dropped */
 	OS_EXIT_CRITICAL();
+	if (!ok)
+		return 0;
 	if (changed)
 		CE_Tm3_Save();
 	if (onChanged)
 		CE_TmOn_Save();
-	s_tmRegStaged = 0;                       /* taken over */
 	return 1;
 }
 
@@ -6429,7 +6480,7 @@ static int CE_TmReg_Apply(void)
 uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 {
 	uint8_t h = (uint8_t)(val >> 8), m = (uint8_t)val;
-	uint32_t tick;
+	uint8_t expired;
 
 	if (reg >= CE_REG_MOD_CMD)
 		return CE_Mb_WriteReg(reg, val);         /* per-module data, 0x1300.. */
@@ -6437,19 +6488,20 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 		return MB_EX_BAD_REG;
 	if (g_sysFlags.b3.inWorkMode)
 		return MB_EX_LOCKED;
-	tick = s_tmRegTick;                          /* before OSTime: another port's write meanwhile cannot wrap the age */
-	if (s_tmRegStaged && OSTime - tick > CE_TMREG_TICKS)
-	{
+	OS_ENTER_CRITICAL();
+	expired = s_tmRegStaged && OSTime - s_tmRegTick > CE_TMREG_TICKS;
+	if (expired)
 		CE_TmReg_Reset();                        /* left by a client that did not finish: not for another one */
-		if (reg == CE_REG_TM_APPLY)
-			return MB_EX_BAD_VALUE;              /* what was written has expired: say so */
-	}
+	OS_EXIT_CRITICAL();
+	if (expired && reg == CE_REG_TM_APPLY)
+		return MB_EX_BAD_VALUE;                  /* what was written has expired: say so */
 	switch (reg)
 	{
 	case CE_REG_TM_ON:
 	case CE_REG_TM_TYPE:
 		if (reg == CE_REG_TM_ON ? val > 7 : (val & ~0x77) != 0)   /* types: bits 0..2, Auto bits 4..6 */
 			goto bad;
+		OS_ENTER_CRITICAL();                     /* left after the switch, with the time and the mark */
 		if (reg == CE_REG_TM_ON)
 			s_tmRegOn = (uint8_t)val;
 		else
@@ -6459,11 +6511,13 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 	case CE_REG_TM3_END:
 		if (h > 23 || m > 59)
 			goto bad;
+		OS_ENTER_CRITICAL();
 		s_tmReg3[reg - CE_REG_TM3_START] = (uint16_t)((h / 10) << 12 | (h % 10) << 8 | (m / 10) << 4 | (m % 10));
 		break;
 	case CE_REG_TM3_POWER:
 		if (val > 3000)
 			goto bad;
+		OS_ENTER_CRITICAL();
 		s_tmReg3[2] = val;
 		break;
 	default:                                     /* CE_REG_TM_APPLY */
@@ -6473,6 +6527,7 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 	}
 	s_tmRegTick = OSTime;
 	s_tmRegStaged = 1;
+	OS_EXIT_CRITICAL();
 	return 0;
 bad:
 	CE_TmReg_Reset();                            /* an exception: nothing that was written is kept */
@@ -6580,6 +6635,8 @@ static void CE_Tm_StoreAll(void)
 {
 	uint8_t i, changed = 0, onChanged, cfg = 0;
 
+	OS_ENTER_CRITICAL();                     /* as in CE_TmReg_Apply: compare and take all the RAM at once,
+	                                          * the EEPROM after (a save over Modbus in between is seen) */
 	for (i = 0; i < 6; i++)
 		if (g_timingCfg[i].val != s_tmEdit[i])
 			cfg |= (uint8_t)(1 << i);
@@ -6587,7 +6644,6 @@ static void CE_Tm_StoreAll(void)
 		if (s_tm3[i] != s_tmEdit[6 + i])
 			changed = 1;
 	onChanged = s_tmOn != s_tmEditOn || s_tmType != s_tmEditType;
-	OS_ENTER_CRITICAL();                     /* as in CE_TmReg_Apply: all the RAM at once, the EEPROM after */
 	for (i = 0; i < 6; i++)
 		g_timingCfg[i].val = s_tmEdit[i];
 	for (i = 0; i < 3; i++)

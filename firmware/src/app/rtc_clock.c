@@ -39,9 +39,9 @@ void Clock_Set(void)
 		Rtc_WriteClock();
 	else if (g_rtcType == 1)
 		Rtc_SetFromClock();
-	g_stateFlags.b0.div0 = 0;
-	g_stateFlags.b0.div1 = 0;
-	g_stateFlags.b0.div2 = 0;
+	SF_SET(b0, div0, 0);   /* CE_MODIFIED: SF_SET */
+	SF_SET(b0, div1, 0);   /* CE_MODIFIED: SF_SET */
+	SF_SET(b0, div2, 0);   /* CE_MODIFIED: SF_SET */
 	Clock_SaveEeprom();
 }
 

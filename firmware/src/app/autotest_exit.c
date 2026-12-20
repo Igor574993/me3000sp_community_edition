@@ -20,11 +20,11 @@ void AutoTest_Exit(void)
 	}
 	OS_EXIT_CRITICAL();
 	g_autoTestTimer = 0;
-	g_stateFlags.b6.autotest = 0;
+	SF_SET(b6, autotest, 0);   /* CE_MODIFIED: SF_SET */
 	g_menuTimeout = 6000;
 	NAV_POP_SEL();
 	Menu_AutoTest();
-	g_stateFlags.b6.autotestBegin1 = 0;
-	g_stateFlags.b7.f0 = 0;
-	g_stateFlags.b7.f1 = 0;
+	SF_SET(b6, autotestBegin1, 0);   /* CE_MODIFIED: SF_SET */
+	SF_SET(b7, f0, 0);   /* CE_MODIFIED: SF_SET */
+	SF_SET(b7, f1, 0);   /* CE_MODIFIED: SF_SET */
 }

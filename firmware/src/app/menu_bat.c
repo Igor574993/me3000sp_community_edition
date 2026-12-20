@@ -282,7 +282,7 @@ void Menu_BatDischargeDepth(void)
 /* 0x30D20 - password, then the Battery Parameter screen */
 void Menu_GoBatteryParam(void)
 {
-	g_stateFlags.b2.f1 = 0;
+	SF_SET(b2, f1, 0);   /* CE_MODIFIED: SF_SET */
 	g_pwdCancelScreen = Menu_Back;
 	g_pwdOkScreen = Menu_BatteryParam;
 	Menu_Password();
@@ -365,7 +365,7 @@ void Menu_BatteryParam_Ok(void)
 		g_menu[i].up = Menu_Nop;
 	}
 	Msg_SetOk();
-	g_stateFlags.b2.f1 = 1;
+	SF_SET(b2, f1, 1);   /* CE_MODIFIED: SF_SET */
 }
 
 /* 0x2F220 - Battery Parameter list: type, capacity (not for the BMS battery types 0..5),

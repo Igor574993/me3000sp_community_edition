@@ -62,7 +62,7 @@ A few routines are replaced by Python at their entry address (addresses from the
 | Function | Why |
 |---|---|
 | `Eeprom_ReadRaw`, `Eeprom_WritePage`, fill (`0x2238C`), verify (`0x22588`) | the 24C256 settings EEPROM is bit-banged I2C; the hooks read/write a 32 KB array saved to `eeprom.bin` |
-| `Rtc_ReadRegs`, `Rtc_WriteRegs` | bit-banged DS1307-style RTC (I2C 0xD0); host clock at start-up + emulated seconds, a "Set Time" stores an offset (`eeprom.bin.rtc`) |
+| `Rtc_ReadRegs`, `Rtc_WriteRegs` | bit-banged DS1307-style RTC (I2C 0xD0); host clock at start-up + emulated seconds, a "Set Time" stores an offset (`eeprom.bin.rtc`). Its 1 Hz output reaches EINT2 (P2.12) at every whole second while the oscillator runs, and wakes the firmware's once-a-second task; `Machine.rtc_sqw = False` takes it away (the firmware then reports a clock fault) |
 | `LCD_WriteCmd`, `LCD_WriteData` | the LCD bus is bit-banged over 11 GPIO pins; the hooks feed the controller model directly |
 | `SoftDelay`, delay `0x1D0CE` | busy-wait loops; the hooks just advance emulated time |
 
@@ -374,15 +374,16 @@ traces) and `..\reference` (the V360 image); it does not modify them.
 
 ## How it gets its speed
 
-The firmware's machine code is translated, block by block, into Python functions the first time it runs
-(`emu/blocks.py`); time in which the processor only waits is skipped. The result is the same,
+The firmware's machine code is translated, block by block, into Python functions once a block has
+started 16 times (`BlockCpu.hot`, `emu/blocks.py`; until then it is interpreted); time in which the processor only waits is skipped. The result is the same,
 instruction for instruction, as that of the plain interpreter in `emu/cpu.py`. To run with the plain
 interpreter (half as fast), set the environment variable `ME3K_INTERPRETER=1`. In the project's source,
 `firmware/tools/lockstep.py` runs both side by side and compares them.
 
 `ME3K_FIXED_CLOCK=<Unix seconds>` starts the emulated clock chip at that moment instead of the PC's
 time (and the PV curve of the DSP model follows emulated time from it), so two runs see the same dates
-and can be compared byte for byte (`firmware/tools/abcheck.py`). Unset, the PC's clock is used.
+and can be compared byte for byte (`firmware/tools/abcheck.py`). Unset (or `host`), the PC's clock is used. The
+project's tests (`releasetest.py`) set it to 15 June 2026 10:00 unless it is set already.
 
 ## Other firmware versions
 

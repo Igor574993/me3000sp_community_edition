@@ -8,8 +8,8 @@ usage: testrelease.py build NAME [--define OPT]...
        testrelease.py list                the test builds on GitHub
        testrelease.py cleanup [--dry-run] delete every test build from GitHub (release and tag)
 
-build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck, uninitcheck, stackcheck, the two
-          packages; the home screen says "DBG" between the date and the time), copies the packages
+build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck, uninitcheck, stackcheck,
+          stateflags, the two packages; the home screen says "DBG" between the date and the time), copies the packages
           to release\TEST_v<version>-<NAME>_<date>\, renamed ME3000SP_CE_v<version>-test-<NAME>.zip
           and ..._emulator.zip, and then removes the release-named packages it made
           (release\ME3000SP_CE_v<version>\ and its two zips; release.py replaces every such package on

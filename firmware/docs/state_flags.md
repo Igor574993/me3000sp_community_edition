@@ -10,6 +10,13 @@ those views were merged into this one declaration with the image byte-identical.
 checks both ways (`.\t stateflags`; `--map` lists the names, `--at 5.3` the members that cover
 +5 bit 3) and that no C file declares `g_stateFlags` itself.
 
+**Bytes 0..2 and 4..7** are bit fields: a bit write is a load, change and store of the whole
+byte. Bytes 0, 1, 2 and 4 are also written by the TIMER3 interrupt (`SoftClock_Tick`,
+`ExtHeartbeat_Watch`), bytes 5..7 by several tasks (`ILink_Exchange` in Task06 / Task07 / Task10, the
+menus, the updates, the auto test). A task writes them only through `SF_SET(b1, sec, 0)` (an OS
+critical section, `state_flags.h`); `stateflags.py` checks that no other task write remains
+(`Eeprom_ReadRaw` excepted: the release ships Sofar's machine code for it).
+
 Set / read: the functions that write and read the member in the C source.
 
 ## Byte 0..2: clock ticks and the home screen
@@ -61,8 +68,8 @@ Set / read: the functions that write and read the member in the C source.
 | +0x18 | `cnt18` | countdown; at 0, P2.9 is cleared. No setter in the C source (0 at start-up) | `Task09_PeriodicJobs`, `Settings_LoadAll` | `Task09_PeriodicJobs` |
 | +0x1A (u16) | `meterTmo` | reply timeout of the external energy meter | `Meter_PollStep`, `Meter_ReplyTimeout`, `Meter_SetProtocol`, `MeterCtrl_Apply` | `Meter_ReplyTimeout` |
 
-The Community Edition reads byte 5 as a whole in `gcc/port/ce_menu.c` (`g_stateFlags.b5.byte`), for the
-`serviceHold` bit (`CE_BatteryIdleBeforeReset`).
+The Community Edition reads and writes the `serviceHold` bit in `gcc/port/ce_menu.c`
+(`CE_BatteryIdleBeforeReset`, `CE_LinkQuiet`; the writes through `SF_SET`).
 
 ## Seen while naming
 

@@ -17,7 +17,7 @@ void AutoTest_Run(void)
 {
 	uint8_t r = 0;
 	g_menuTimeout = 0;
-	g_stateFlags.b6.autotest = 1;
+	SF_SET(b6, autotest, 1);   /* CE_MODIFIED: SF_SET */
 	g_menuLast = 0;
 	g_menuSel = 0;
 	g_menu[0].back = Menu_Nop;
@@ -90,10 +90,10 @@ void AutoTest_Run(void)
 	g_autoTestVoltStep = g_invStatus.gridV / 20;
 	g_autoTestFreqStep = 10;
 	g_autoTestTimer = 0;
-	g_stateFlags.b7.f2 = 0;
+	SF_SET(b7, f2, 0);   /* CE_MODIFIED: SF_SET */
 	g_sysFlags.b2.liveScreen = 1;
-	g_stateFlags.b5.f6 = 0;
-	g_stateFlags.b7.f1 = 0;
+	SF_SET(b5, f6, 0);   /* CE_MODIFIED: SF_SET */
+	SF_SET(b7, f1, 0);   /* CE_MODIFIED: SF_SET */
 	OS_ENTER_CRITICAL();
 	g_uiPeriodicFnShadow = g_uiPeriodicFn = AutoTest_Step;
 	OS_EXIT_CRITICAL();

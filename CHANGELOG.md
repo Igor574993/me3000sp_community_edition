@@ -3,6 +3,38 @@
 ## Unreleased
 
 ### Fixed
+- **New Year: the yearly history moved back twice** (Sofar's code, soft_clock.c): `Energy_Update`
+  stamps `g_lastDateStamp` (EEPROM 0x57) with the day that ended (and only with the DSPs alive), before
+  Task09 moves the date on and does the new month / year. The first start of the new day saw the change
+  in the stamp and did it again (`ilink_exchange.c`): on 1 January `EeRing_StepBack` + `Energy_ShiftYears`
+  a second time (last year 0, its total under the year before; the ring index saved), on the 1st of a
+  month `Energy_ClearMonth`. Task09 now stamps the new date at the end of its midnight pass. The
+  start's catch-up (for a controller off at midnight) raced with Task08, which stamps the date when the
+  DSPs answer: when Task08 came first (a matter of where the clock chip's second fell) the catch-up was
+  skipped and the new year never shifted. The first exchange now keeps the old stamp's month / year
+  before Task08 can stamp (ilink_exchange.c), and Task08 stamps only after it (task08.c). While that
+  catch-up is still owed (no exchange yet since the start), Task09's midnight stamp waits, so DSPs
+  silent through a midnight after the start no longer cancel it; and an exchange inside Task09's
+  midnight pass (a restart just before New Year) leaves the year to Task09 (`b1.year`), which moved it
+  twice. releasetest energy: `_new_year` (restart after midnight, DSPs silent over midnight, controller
+  off at midnight at two start phases, DSPs silent through the next midnight after the start, the first
+  exchange inside the midnight pass at two moments; the build before each fix fails its checks).
+- **Midnight PV month / year bases** (Sofar's code, energy_update.c): `Energy_Update` runs before Task09
+  moves the day on, so the day that ended is `g_energyDaily[d - 1]` (written at 23:59:50); it added
+  `[d - 2]` (and nothing after the 1st). The month / year PV (screens, Modbus, the :47 / :45 EEPROM
+  records) lagged a day, or held a day twice after a restart; the last day of a month never reached the
+  year base. The restart recompute healed it, so it lived until the daily restart (about 00:05, standby
+  only). releasetest energy: three midnights without a restart (`_midnight_pv`).
+- **DSP command queue oldest first, under the lock** (Sofar's code, dsp_cmdq.c, modbus_writeholding.c):
+  `DspCmdQueue_Run` (Task08) took the newest first and neither it nor `QUEUE_PUSH` (Task07, Task09,
+  Task10) was locked: two 0x1200 writes in one second left the older mode, 0x1601 went before 0x1600, and
+  a push or take interrupted by the other could lose a command or run a stale one twice. Now the oldest
+  is taken under `OS_ENTER_CRITICAL` and run outside it; pushes are locked; no lock for an empty queue.
+  releasetest rs485 (`_fc10_and_queue`).
+- **FC 0x10 clock read needs register count 0** (Sofar's code, modbus_fn10.c): a valid CRC over the
+  first 6 bytes alone made the frame the clock read, so a write whose byte count and first data byte
+  equalled that CRC was neither written nor answered. The receiver sizes an FC 0x10 frame by its count
+  (8 bytes for 0), so every 8-byte frame behaves as before. releasetest rs485.
 - **Watchdog feed race** (Sofar's code): tasks run unprivileged, where the `cpsid` in `WDT_Feed` does
   nothing, so TIMER3's own feed (`Timer3_Jobs`) could come between a task's 0xAA and 0x55 and the chip
   reset at once. The 12 task feeds (start-up, XMODEM, DSP updates, `WDT_UpdateTimeOut`) now run in the OS
@@ -36,8 +68,35 @@
   the CAN frames are kept for ever).
 - Per-Module Details closed by the menu timeout stops recording module frames (`CE_Mod_Closed`).
 - Build Information page 2 no longer repeats "Free heap".
+- Timing Mode over Modbus (0x1282..0x1287) from RS485 and Wi-Fi at once: the apply's check and its
+  take-over, and every write of the staged values, run in one critical section; the other port could
+  change the values between the check and the take-over (unchecked windows went live) or clear the
+  mark of a staged write, which then never expired. And two Timing saves at once (RS485, Wi-Fi, the
+  menu): a record built from older values could be written to the EEPROM last, so the windows changed
+  at the next restart. Each record is now built under the lock and written again when RAM changed
+  meanwhile (at most 3 times); the menu compares under the lock too. releasetest timing races two saves
+  (the previous build keeps the older record).
 
 ### Changed (code only)
+- **`g_stateFlags`: task writes of its bit-field bytes (b0, b1, b2, b4..b7) in an OS critical
+  section** (`SF_SET`, include/me3k/state_flags.h; 89 places in Sofar's code, two in ce_menu.c). A
+  bit write is a load, change, store of the byte: the interrupt's flag set in between was undone (a
+  minute's jobs skipped, a day or week flag, a soft clock divider step, a Modbus clear job); in b5..b7
+  another task's (the first DSP exchange's linkStarted against a menu's or update's serviceHold). `stateflags.py` checks
+  that no other write remains (also in mkrelease's static step); releasetest timing fires the interrupt
+  at every instruction of Task09's once-a-second path (the previous build loses minute jobs). Rare: the
+  window is two instructions. `Eeprom_ReadRaw` keeps Sofar's write (its machine code ships as is).
+- `g_batModules` / `g_sofarFn63Recs` declared with 8 modules, as used and as their RAM is laid out.
+- `Log_ReadFields4` closes its file on a read error. The event snapshot keeps Sofar's error exits on
+  purpose (a close would commit the partial lines; the retry writes over them).
+- **Emulator: the clock chip's 1 Hz pulse (EINT2)** wakes Task08 as on the board (`Sqw1Hz`,
+  emulator/emu/machine.py). Without it every emulated run had the clock fault (ID 96) and Task08 ran on
+  its time-out (1.5 s, then 1 s), restarting the chip's oscillator at the first; releasetest boot keeps
+  that path as a test (`rtc_sqw = False`). A time written to the chip keeps the phase within the second,
+  so the pulse stays regular.
+- **releasetest: the emulated clock starts at 15 June 2026 10:00** in every run (`ME3K_FIXED_CLOCK`),
+  not at the PC's time: runs at night no longer cross midnight or meet the daily restart, and repeat
+  exactly.
 - **The image is 393,216 bytes (was 383,224, Sofar V3.00's length):** it ends at 0x78000 (marker at
   0x77FE0), the end of the flash sector in which V3.00 ends, so no flash sector is used that Sofar's
   images did not use. 9,992 bytes more room for code; the code itself does not move (the image is the

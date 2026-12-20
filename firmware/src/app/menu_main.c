@@ -85,7 +85,7 @@ void Menu_Main(void)
 {
 	g_sysFlags.b2.liveScreen = 0;
 	g_sysFlags.b0.inHome = 0;
-	g_stateFlags.b5.serviceHold = 0;
+	SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: SF_SET */
 	g_menuLast = 4;
 	g_menu[0].back = Screen_Home;
 	g_menu[0].ok = Menu_Main_OkSettings;

@@ -25,7 +25,7 @@ void Task09_MinuteJobs(void)
 	if (g_countryUnlockMin) {
 		g_countryUnlockMin--;
 		if (g_countryUnlockMin == 0) {
-			g_stateFlags.b4.countryUnlock = 0;
+			SF_SET(b4, countryUnlock, 0);   /* CE_MODIFIED: SF_SET */
 			CountryUnlock_Save();
 		}
 	}

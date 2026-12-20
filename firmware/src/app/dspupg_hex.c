@@ -136,6 +136,7 @@ uint8_t DspUpg_Start(const uint8_t *id)
 			return 2;
 		Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, buf, 13);
 	}
+	/* CE_MODIFIED: the original's tries = 0 here is left out (a dead store: tries is not read again) */
 	if (g_dspUpgRx[1] != 2)
 		return 4;
 	DelayLoop(100);

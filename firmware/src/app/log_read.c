@@ -161,8 +161,10 @@ uint8_t Log_ReadFields4(uint8_t *out, const char *path, uint8_t n)
 	if (res)
 		return 1;
 	res = f_read(&g_logFile, g_logBuf, 512, &g_logBr);
-	if (res)
+	if (res) {
+		f_close(&g_logFile);   /* CE_MODIFIED: closed on a read error too (tidiness; nothing locks a file) */
 		return 1;
+	}
 	for (i = 0; i < n; i++) {
 		memcpy(b, &g_logBuf[i * 5], 4);
 		v = DecStrToInt(b, 4);

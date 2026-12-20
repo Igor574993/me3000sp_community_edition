@@ -3,12 +3,13 @@
 
 Set ME3K_FIXED_CLOCK to Unix seconds and the emulated clock chip starts at that moment and the
 DSP model's PV curve follows emulated time from it: two runs then see the same dates and times, and
-can be compared byte for byte (firmware/tools/abcheck.py). Unset, everything reads the host clock as
-before. Read once, when the emulator is imported."""
+can be compared byte for byte (firmware/tools/abcheck.py). Unset (or "host"), everything reads the host
+clock as before. Read once, when the emulator is imported."""
 import os
 import time
 
-_FIXED = float(os.environ["ME3K_FIXED_CLOCK"]) if os.environ.get("ME3K_FIXED_CLOCK") else None
+_V = os.environ.get("ME3K_FIXED_CLOCK", "")
+_FIXED = float(_V) if _V and _V.lower() != "host" else None
 
 
 def fixed():

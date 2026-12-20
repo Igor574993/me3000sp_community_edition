@@ -37,7 +37,7 @@ int code;
 	code = 0;
 	cnt = 0;
 	g_activeEvents.count = 0;
-	g_stateFlags.b4.f3 = 0;
+	SF_SET(b4, f3, 0);   /* CE_MODIFIED: SF_SET */
 	MemFill(g_activeEventCodes, 0xAA, 50);
 	if (B(g_invStatus, 0x46, 7)) {
 		if (g_dspParam39.b[0] & 0x80) {
@@ -51,7 +51,7 @@ int code;
 				g_activeEvents.count++;
 		}
 		if (Event_IsWatched(code))
-			g_stateFlags.b4.f3 = 1;
+			SF_SET(b4, f3, 1);   /* CE_MODIFIED: SF_SET */
 	}
 	for (w = 2; w < 10; w++)
 		for (b = 0; b < 16; b++) {

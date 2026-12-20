@@ -65,7 +65,7 @@ uint8_t BatSet_SendToDsp(void)
 		MemCopy(&g_bms, &g_batteryTypeSetting, 0x44);
 		Bms_SetCurrentLimits(g_bms.maxChargeA, g_bms.maxDischargeA);
 		BatType_Save();
-		g_stateFlags.b2.f2 = 0;
+		SF_SET(b2, f2, 0);   /* CE_MODIFIED: SF_SET */
 		Uart2_Setup();
 		BmsCan_Init();
 		g_batTypeApplied = 1;

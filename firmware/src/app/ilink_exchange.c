@@ -45,6 +45,7 @@ uint8_t ILink_Exchange(void)
 	uint32_t e;
 	int day;
 	int mon;
+	uint8_t stampMon, stampYear;   /* CE_MODIFIED: the date stamp as it was at the start, see below */
 	uint32_t sum;
 	uint8_t tries;
 	uint16_t w22;
@@ -389,9 +390,15 @@ uint8_t ILink_Exchange(void)
 		else
 			g_lastReadings.idx = 0;
 	} while (0);
-	g_stateFlags.b5.logOn = 1;
+	SF_SET(b5, logOn, 1);   /* CE_MODIFIED: SF_SET */
 	if (!g_stateFlags.b5.linkStarted) {
-		g_stateFlags.b5.linkStarted = 1;
+		/* CE_MODIFIED: the month and year of the date stamp before anything can stamp the new date. Task08
+		 * stamped it as soon as the DSPs answered (task08.c), and when it came first the month / year
+		 * catch-up below was skipped (a controller that was off at midnight: the new year never shifted).
+		 * Task08 now waits for linkStarted; with the copy the catch-up holds whichever task runs first. */
+		stampMon = g_lastDateStamp[5];
+		stampYear = g_lastDateStamp[6];
+		SF_SET(b5, linkStarted, 1);   /* CE_MODIFIED: SF_SET */
 		RunClock_Load();
 		RtcChip_Read();
 		if (g_runClock.b[0] == g_clockBcd.month && g_runClock.b[1] == g_clockBcd.day) {
@@ -429,7 +436,7 @@ uint8_t ILink_Exchange(void)
 				g_energyTotalCBase = g_energyTotalC;
 				EnergyTotalCBase_Save();
 			}
-			g_stateFlags.b5.f2 = 1;
+			SF_SET(b5, f2, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		g_pvEnergyTotalPrev = g_pvEnergyTotal;
 		e = g_invStatus.pvToday + g_pvEnergyTotalBase;
@@ -467,9 +474,11 @@ uint8_t ILink_Exchange(void)
 		}
 		g_energyTotalC = e;
 		EnergyTotalC_Save();
-		if (g_lastDateStamp[5] != g_clockBcd.month)
+		if (stampMon != g_clockBcd.month)   /* CE_MODIFIED: was g_lastDateStamp[5], [6] (see above) */
 			Energy_ClearMonth();
-		if (g_lastDateStamp[6] != g_clockBcd.year) {
+		/* CE_MODIFIED: not while Task09's midnight pass has the new year pending (b1.year: this exchange
+		 * runs inside that pass, Task09_PeriodicJobs, and EnergyStats_NewYear follows): the year moved twice */
+		if (stampYear != g_clockBcd.year && !g_stateFlags.b1.year) {
 			EeRing_StepBack();
 			Energy_ShiftYears();
 			Energy_ClearYear();

@@ -308,9 +308,9 @@ void CountryUnlock_Load(void)
 		return;
 	g_countryUnlockMin = (b[1] << 8) | b[0];
 	if (g_countryUnlockMin)
-		g_stateFlags.b4.countryUnlock = 1;
+		SF_SET(b4, countryUnlock, 1);   /* CE_MODIFIED: SF_SET */
 	else
-		g_stateFlags.b4.countryUnlock = 0;
+		SF_SET(b4, countryUnlock, 0);   /* CE_MODIFIED: SF_SET */
 }
 
 /* 0x4F8F8 - when ForceCharge_WindowLong allows it, save g_forceChargeStart / 23e at EEPROM 0x2020 / 0x2022;

@@ -61,6 +61,7 @@ def _machines(make, secs, events, slices):
     from emu.machine import CCLK
     a, b = make(False), make(True)
     b.rtc.t0 = a.rtc.t0
+    b.sqw.last, b.sqw.off = a.sqw.last, a.sqw.off               # the 1 Hz edges from the same start
 
     def data(m):
         return hashlib.sha256(bytes(m.mem.ram1) + bytes(m.mem.ram2) + bytes(m.lcd.ram) + bytes(m.eeprom.data)).digest()

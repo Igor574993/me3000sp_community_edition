@@ -47,7 +47,7 @@ void Home_Draw(void)
 			}
 			LCD_IconArrowRight(0x36, 0x6B, 0);
 			LCD_IconArrowRight(0x42, 0x6B, 1);
-			g_stateFlags.b2.blink = 0;
+			SF_SET(b2, blink, 0);   /* CE_MODIFIED: SF_SET */
 		} else {
 			if (CE_Home_BattHeld()) {     /* CE_MODIFIED: see above */
 			} else if (g_invStatus.battI >= 0) {
@@ -68,7 +68,7 @@ void Home_Draw(void)
 			}
 			LCD_IconArrowRight(0x42, 0x6B, 0);
 			LCD_IconArrowRight(0x36, 0x6B, 1);
-			g_stateFlags.b2.blink = 1;
+			SF_SET(b2, blink, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		Home_DrawStatus();
 		Info_DrawGridPower();

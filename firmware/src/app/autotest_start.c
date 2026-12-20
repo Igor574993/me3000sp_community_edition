@@ -25,8 +25,8 @@ void AutoTest_Begin(void)
 	{
 		g_menuSel = 0;
 		g_autoTestStep = 0;
-		g_stateFlags.b6.autotestBegin1 = 1;
-		g_stateFlags.b7.f0 = 0;
+		SF_SET(b6, autotestBegin1, 1);   /* CE_MODIFIED: SF_SET */
+		SF_SET(b7, f0, 0);   /* CE_MODIFIED: SF_SET */
 		OSTimeDlyHMSM(0, 0, 2, 0);
 		AutoTest_Run();
 	}
@@ -50,8 +50,8 @@ void AutoTest_Begin2(void)
 	{
 		g_menuSel = 0;
 		g_autoTestStep = 0;
-		g_stateFlags.b6.autotestBegin1 = 0;
-		g_stateFlags.b7.f0 = 1;
+		SF_SET(b6, autotestBegin1, 0);   /* CE_MODIFIED: SF_SET */
+		SF_SET(b7, f0, 1);   /* CE_MODIFIED: SF_SET */
 		OSTimeDlyHMSM(0, 0, 2, 0);
 		AutoTest_Run();
 	}

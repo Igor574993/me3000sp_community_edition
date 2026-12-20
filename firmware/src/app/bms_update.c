@@ -21,7 +21,7 @@ void Menu_StartBmsUpdate(void)
 	uint8_t err = 0;
 	DIR_t dir;
 	int res;
-	g_stateFlags.b5.serviceHold = 1;
+	SF_SET(b5, serviceHold, 1);   /* CE_MODIFIED: SF_SET */
 	CE_Card_WaitFree();   /* CE_MODIFIED: the lower tasks off the card first (gcc/port/ce_menu.c; original: no such wait) */
 	LCD_Clear();
 	g_msgRow = 2;

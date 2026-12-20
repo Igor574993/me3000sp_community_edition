@@ -17,7 +17,7 @@
 void EventPage_Back(void)
 {
 	g_uiPeriodicFn = 0;
-	g_stateFlags.b4.eventPage = 0;
+	SF_SET(b4, eventPage, 0);   /* CE_MODIFIED: SF_SET */
 	NAV_POP_SEL();
 	Menu_EventList();
 }
@@ -32,7 +32,7 @@ void EpsMode_Back(void)
 void FaultRecord_Back(void)
 {
 	g_uiPeriodicFn = 0;
-	g_stateFlags.b4.eventPage = 0;
+	SF_SET(b4, eventPage, 0);   /* CE_MODIFIED: SF_SET */
 	NAV_POP_SEL();
 	Menu_EventList();
 }
@@ -47,7 +47,7 @@ void ForceChargeEn_Back(void)
 /* 0x2F408 - open an event page */
 void EventPage_Open(void)
 {
-	g_stateFlags.b4.eventPage = 1;
+	SF_SET(b4, eventPage, 1);   /* CE_MODIFIED: SF_SET */
 	g_sysFlags.b2.liveScreen = 0;
 	g_sysFlags.b0.inHome = 0;
 	NAV_PUSH_SEL();
@@ -74,7 +74,7 @@ PWD_GATE_KEEP(Settings_OkCtpvScale, Menu_CtpvScale)
 /* 0x2F9EC: clone of EventPage_Open (tools/clonegen.py) */
 void EventPage_Open2(void)
 {
-	g_stateFlags.b4.eventPage = 1;
+	SF_SET(b4, eventPage, 1);   /* CE_MODIFIED: SF_SET */
 	g_sysFlags.b2.liveScreen = 0;
 	g_sysFlags.b0.inHome = 0;
 	NAV_PUSH_SEL();
@@ -89,7 +89,7 @@ void Msg_Success(void)
 	uint8_t row = 3;
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtSuccess2[g_language], 0);
-	g_stateFlags.b4.clrEvents = 1;
+	SF_SET(b4, clrEvents, 1);   /* CE_MODIFIED: SF_SET */
 	/* CE_MODIFIED: a second OK closes the message like Back (Sofar: it cleared again and drew "Success" again) */
 	g_menu[0].ok = ClearEvents_Back;
 }
@@ -171,7 +171,7 @@ void WorkMode_SelectPassive(void)
 /* 0x26D30 - password, then SystemInfo_Draw */
 void Menu_PasswordThen26b60(void)
 {
-	g_stateFlags.b6.sysInfoPwd = 1;
+	SF_SET(b6, sysInfoPwd, 1);   /* CE_MODIFIED: SF_SET */
 	g_sysFlags.b2.liveScreen = 0;
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_SystemInfoPages;
@@ -183,7 +183,7 @@ void Menu_PasswordThen26b60(void)
 void Menu_CountryUnlock(void)
 {
 	g_menuSel = g_menuLast = 0;
-	g_stateFlags.b4.countryUnlock = 1;
+	SF_SET(b4, countryUnlock, 1);   /* CE_MODIFIED: SF_SET */
 	g_countryUnlockMin = 1440;
 	CountryUnlock_Save();
 	Msg_SetOk();
@@ -427,7 +427,7 @@ void WorkMode_Back(void)
 void Menu_PasswordPccUnlock(void)
 {
 	g_menuSel = g_menuLast = 0;
-	g_stateFlags.b5.serviceHold = 1;
+	SF_SET(b5, serviceHold, 1);   /* CE_MODIFIED: SF_SET */
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_Back;
 	g_pwdOkScreen = Menu_PccLockFlagClear;

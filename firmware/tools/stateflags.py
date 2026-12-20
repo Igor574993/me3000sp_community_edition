@@ -10,7 +10,10 @@ parses it (u8 / u16 fields, bit-fields, arrays, nested and anonymous structs and
 little-endian layout: bit-fields from bit 0 of their byte) and checks:
   - every member named in the tables of docs/state_flags.md is at the place given there;
   - every named member of the declaration (not fN / bN / byte) is in the tables;
-  - no C file (or include/*.h) declares the block itself.
+  - no C file (or include/*.h) declares the block itself;
+  - g_stateFlags bit-field bytes b0, b1, b2, b4 (the TIMER3 interrupt writes bits of them) and b5..b7
+    (several tasks write bits of them): no other function writes them except through SF_SET
+    (state_flags.h, an OS critical section; see SHARED).
 
 usage: stateflags.py                          check both; exit code 1 on a problem
        stateflags.py --map [--block g_sysFlags]    the named members, by place
@@ -31,7 +34,7 @@ def generic(n):
 
 
 def strip_comments(t):
-    t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
+    t = re.sub(r"/\*.*?\*/", lambda m: " " + "\n" * m.group(0).count("\n"), t, flags=re.S)   # keep the line numbers
     return re.sub(r"//[^\n]*", " ", t)
 
 
@@ -170,6 +173,53 @@ def local_declarations(sym):
     return out
 
 
+# the bit-field bytes of g_stateFlags (a bit write is a load, change, store of the byte): b0, b1, b2, b4 the
+# interrupt writes too, b5..b7 several tasks; and the interrupt functions, which write them directly
+SHARED = ("b0", "b1", "b2", "b4", "b5", "b6", "b7")
+ISR_WRITERS = {"SoftClock_Tick", "ExtHeartbeat_Watch", "TIMER3_IRQHandler"}
+# whole-block writes allowed: Settings_LoadAll clears the block once at the start (Task06), the clear is
+# the point (an interrupt's bit lost then is cleared anyway)
+WHOLE_OK = {"Settings_LoadAll"}
+# functions the release build takes as Sofar's machine code (islands, gcc/gen/islands.S): their source does not
+# reach the image. Eeprom_ReadRaw writes b0.badBcd unprotected: a divider step of the interrupt, or a clrAll /
+# clrToday job a higher task sets meanwhile, can be undone (rare: two 2-instruction windows per EEPROM read).
+ISLAND_FNS = {"Eeprom_ReadRaw"}
+
+
+def unprotected_writes():
+    """writes of a bit (or the whole) of a SHARED byte of g_stateFlags outside SF_SET and outside
+    ISR_WRITERS: [(file:line, function, text)]"""
+    out = []
+    sh = "|".join(SHARED)
+    store = re.compile(r"(?:\+\+|--)\s*\(?\s*g_stateFlags\s*\.\s*(?:%s)\b|g_stateFlags\s*\.\s*(?:%s)\b[\w.\s]*?\)*\s*"
+                       r"(?:(?:<<|>>|[|&^+\-*/%%])?=(?!=)|\+\+|--)|\bg_stateFlags\s*=(?!=)" % (sh, sh))
+    # the address of the block or of a shared byte (a write through a pointer); other members are not shared
+    addr = re.compile(r"(?<![&\w\]])&\s*g_stateFlags\b(?!\s*\.\s*(?!(?:%s)\b)\w)" % sh)
+    files = sorted(RE.glob("src/**/*.c")) + sorted(RE.glob("gcc/port/*.c")) + sorted(RE.glob("include/me3k/*.h"))
+    for f in files:
+        fn = "?"
+        lines = strip_comments(f.read_text(encoding="utf-8", errors="replace")).splitlines()
+        for i, line in enumerate(lines, 1):
+            m = re.match(r"^[A-Za-z_][\w \*]*?\b(\w+)\s*\([^;]*$", line)
+            if m:
+                fn = m.group(1)
+            elif line.startswith("}"):
+                fn = "?"                                     # the function ended: no name carries over
+            if f.name == "state_flags.h" and "SF_SET" in line:
+                continue                                     # the macro itself
+            nxt = lines[i] if i < len(lines) else ""         # an operator at the start of the next line
+            if re.search(r"\bg_stateFlags\s*$", line) and re.match(r"\s*\.", nxt):
+                line = line + " " + nxt.strip()              # g_stateFlags / .b5.x = 1 over two lines
+            if re.search(r"g_stateFlags\s*\.\s*(?:%s)\b[\w.\s]*$" % sh, line) and re.match(r"\s*(?:<<|>>|[|&^+\-*/%%])?=(?!=)", nxt):
+                line = line + " " + nxt.strip()
+            whole = addr.search(line)
+            if fn in ISLAND_FNS:
+                continue
+            if fn not in ISR_WRITERS and store.search(line) or whole and fn not in WHOLE_OK:
+                out.append(("%s:%d" % (f.relative_to(RE).as_posix(), i), fn, line.strip()))
+    return out
+
+
 def place_of(b, bi, sz):
     return (b, bi) if bi is not None else ((b, None) if sz <= 4 else None)
 
@@ -203,6 +253,9 @@ def check(sym):
             problems.append("%s.%s (%s) is not in docs/%s" % (sym, n, fmt(pl), BLOCKS[sym][2]))
     for f in local_declarations(sym):
         problems.append("%s declares %s itself (use include/me3k/%s)" % (f, sym, BLOCKS[sym][0]))
+    if sym == "g_stateFlags":
+        for where, fn, text in unprotected_writes():
+            problems.append("%s (%s): %s - a shared bit-field byte: use SF_SET" % (where, fn, text))
     print("%-13s %d named members, %d in the docs, %d problems" % (sym, len(named), len(doc), len(problems)))
     return problems
 

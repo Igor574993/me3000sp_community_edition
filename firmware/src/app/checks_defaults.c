@@ -188,7 +188,7 @@ int AutoTest_Start(void)
 	uint8_t i;
 	if (g_invStatus.state == INVSTATE_CHARGE || g_invStatus.state == INVSTATE_DISCHARGE)
 		return 0;
-	g_stateFlags.b6.autotest = 1;
+	SF_SET(b6, autotest, 1);   /* CE_MODIFIED: SF_SET */
 	ILink_Exchange();
 	r = DspParam_Read(0x30, g_autoTestDspParams);
 	if (r)

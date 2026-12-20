@@ -2061,7 +2061,7 @@
 0x2007C357 g_csvYearOpen data   # yearly energy CSV open
 0x10000423 g_bmsType3Mode data
 0x10000424 g_rx359SeenType4 data   # "AM" name seen once (type 4 handler)
-0x2007F8E8 g_sofarFn63Recs data   # [6][5] records of 92 bytes (Sofar FC 0x63)
+0x2007F8E8 g_sofarFn63Recs data   # [8][5] records of 92 bytes (Sofar FC 0x63)
 0x2007C202 g_mbLastWriteReg data   # last holding register written (0xFFFF after an error); the low half of a 32-bit pair must follow its high half
 0x2007E154 g_fwUpdateReq data   # firmware update request from Modbus {mode (reg 0x438), baud (100 x reg 0x439)}
 0x2007E15C g_fwUpdatePending data   # firmware update pending (set by Modbus)

@@ -393,7 +393,7 @@ extern uint8_t g_pylonTx[];   /* 0x2007F39E */
 /* ASCII frame buffer (TX, then RX) */
 extern uint8_t g_pylonAscii[];   /* 0x2007F3DE */
 extern PylonBatt_t g_pylonBatt[8];   /* 0x2007F4E0 the Pylontech modules (RS485) */
-extern BatModuleRec_t g_batModules[6];   /* 0x2007F5C8 the battery modules, 100 bytes each */
-extern BatClusterRec_t g_sofarFn63Recs[6][5];   /* 0x2007F8E8 Sofar function 0x63: [6][5] records of 92 bytes */
+extern BatModuleRec_t g_batModules[8];   /* 0x2007F5C8 the battery modules (up to 8), 100 bytes each; CE_MODIFIED: was declared [6], used up to [8] (the RAM to 0x2007F8E8 holds 8) */
+extern BatClusterRec_t g_sofarFn63Recs[8][5];   /* 0x2007F8E8 Sofar function 0x63: [8][5] records of 92 bytes; CE_MODIFIED: was [6][5] (the RAM to 0x20080748 holds 8) */
 
 #endif

@@ -93,7 +93,7 @@ void Task06_InternalLink(void *pdata)
 				r = FwUpdate_Xmodem();
 				if (r <= 0) {
 					g_fwUpdatePending = 0;
-					g_stateFlags.b5.serviceHold = 0;
+					SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: SF_SET */
 					g_sysFlags.b0.dspReady = 0;
 					break;
 				} else {
@@ -108,7 +108,7 @@ void Task06_InternalLink(void *pdata)
 				Screen_Home();
 				Timer0Irq_EnablePriv();
 				g_sysFlags.b0.menuIdle = 0;
-				g_stateFlags.b4.eventPage = 0;
+				SF_SET(b4, eventPage, 0);   /* CE_MODIFIED: SF_SET */
 				g_sysFlags.b3.inWorkMode = 0;
 				NAV_RESET();
 				tmo = 0;

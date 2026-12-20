@@ -34,12 +34,12 @@ void AutoTest_Step(void)
 			if (g_autoTestTicks > 800) {
 				g_autoTestTicks = 0;
 				AutoTest_RunKeys();
-				g_stateFlags.b7.f2 = 0;
+				SF_SET(b7, f2, 0);   /* CE_MODIFIED: SF_SET */
 			}
 			return;
 		}
-		g_stateFlags.b7.f2 = 0;
-		g_stateFlags.b6.autotest = 1;
+		SF_SET(b7, f2, 0);   /* CE_MODIFIED: SF_SET */
+		SF_SET(b6, autotest, 1);   /* CE_MODIFIED: SF_SET */
 		g_autoTestTicks = 0;
 	}
 	g_sysFlags.b2.liveScreen = 1;
@@ -49,7 +49,7 @@ void AutoTest_Step(void)
 	if (g_autoTestStep == 0) {
 		g_autoTestStep = 1;
 		LCD_DrawText(0, 0, k_txtTesting59S1, 0);
-		g_stateFlags.b5.f6 = 0;
+		SF_SET(b5, f6, 0);   /* CE_MODIFIED: SF_SET */
 		param = 0;
 		g_autoTestDir = 1;
 	} else if (g_autoTestStep == 1) {
@@ -59,7 +59,7 @@ void AutoTest_Step(void)
 			g_at59S1Value -= 8;
 		} else {
 			g_at59S1Value = g_invStatus.gridV - 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 1;
@@ -80,7 +80,7 @@ void AutoTest_Step(void)
 			g_at59S2Value -= 8;
 		} else {
 			g_at59S2Value = g_invStatus.gridV - 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 2;
@@ -101,7 +101,7 @@ void AutoTest_Step(void)
 			g_at27S1Value += 8;
 		} else {
 			g_at27S1Value = g_invStatus.gridV + 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 4;
@@ -122,7 +122,7 @@ void AutoTest_Step(void)
 			g_at27S2Value += 8;
 		} else {
 			g_at27S2Value = g_invStatus.gridV + 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
 		g_autoTestDspParamsSaved[1] = 8;
@@ -143,7 +143,7 @@ void AutoTest_Step(void)
 			g_at81oS1Value -= 2;
 		} else {
 			g_at81oS1Value = g_invStatus.gridFreq - 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 1;
@@ -164,7 +164,7 @@ void AutoTest_Step(void)
 			g_at81oS2Value -= 2;
 		} else {
 			g_at81oS2Value = g_invStatus.gridFreq - 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 2;
@@ -185,7 +185,7 @@ void AutoTest_Step(void)
 			g_at81oS2bValue -= 2;
 		} else {
 			g_at81oS2bValue = g_invStatus.gridFreq - 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 2;
@@ -206,7 +206,7 @@ void AutoTest_Step(void)
 			g_at81uS1Value += 2;
 		} else {
 			g_at81uS1Value = g_invStatus.gridFreq + 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 4;
@@ -227,7 +227,7 @@ void AutoTest_Step(void)
 			g_at81uS2Value += 2;
 		} else {
 			g_at81uS2Value = g_invStatus.gridFreq + 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 8;
@@ -248,7 +248,7 @@ void AutoTest_Step(void)
 			g_at81uS2bValue += 2;
 		} else {
 			g_at81uS2bValue = g_invStatus.gridFreq + 5;
-			g_stateFlags.b5.f6 = 1;
+			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
 		g_autoTestDspParamsSaved[1] = 8;
@@ -267,8 +267,8 @@ void AutoTest_Step(void)
 		|| g_autoTestStep == 14 || g_autoTestStep == 20) {
 		g_autoTestTimer = 30;
 		AutoTest_StepDone();
-		g_stateFlags.b7.f2 = 1;
-		g_stateFlags.b6.autotest = 0;
+		SF_SET(b7, f2, 1);   /* CE_MODIFIED: SF_SET */
+		SF_SET(b6, autotest, 0);   /* CE_MODIFIED: SF_SET */
 		param = 0;
 		g_autoTestDir = 1;
 	}
@@ -284,7 +284,7 @@ void AutoTest_Step(void)
 		}
 	}
 	if (g_stateFlags.b5.f6) {
-		g_stateFlags.b5.f6 = 0;
+		SF_SET(b5, f6, 0);   /* CE_MODIFIED: SF_SET */
 		ILink_Exchange();
 		if (g_invStatus.state == INVSTATE_FAULT) {
 			if (g_autoTestStep == 1) {

@@ -16,7 +16,7 @@ void AutoTest_RunKeys(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 	g_menu[0].ok = Menu_Nop;
-	g_stateFlags.b6.autotest = 0;
+	SF_SET(b6, autotest, 0);   /* CE_MODIFIED: SF_SET */
 	g_sysFlags.b2.liveScreen = 0;
 	DspParam_Write(0x31, g_autoTestVoltLimits);
 	DspParam_Write(0x32, g_autoTestFreqLimits);
@@ -29,7 +29,7 @@ void AutoTest_RunKeys(void)
 void Menu_SystemInfoPages(void)
 {
 	uint8_t i = 0;
-	g_stateFlags.b6.sysInfoPwd = 0;
+	SF_SET(b6, sysInfoPwd, 0);   /* CE_MODIFIED: SF_SET */
 	g_menuSel = 0;
 	g_menuLast = 3;
 	for (i = 0; i < g_menuLast; i++) {

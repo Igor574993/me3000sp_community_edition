@@ -20,7 +20,8 @@ typedef union {
 				uint8_t dspReplied : 1;     /* the last request to the DSPs got its answer */
 				uint8_t dspAlive : 1;       /* the DSPs answered within the last 10 s */
 				uint8_t dspSeen : 1;        /* the DSPs answered; cleared after 0xFD20 s without */
-				uint8_t dspReady : 1;       /* the DSPs reported ready at the start-up handshake */
+				uint8_t dspReady : 1;       /* the link to the DSPs is up (set by the start-up handshake,
+				                             * cleared when it is lost) */
 				uint8_t sdOk : 1;           /* the SD card is mounted and its folder opened */
 				uint8_t inHome : 1;         /* the home screen is shown */
 			};

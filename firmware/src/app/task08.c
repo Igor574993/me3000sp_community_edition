@@ -78,7 +78,7 @@ void Task08_Supervisor(void *pdata)
 		DspCmdQueue_Run();
 		if (g_sysFlags.b0.dspReady && !g_stateFlags.b2.shown) {
 			if (!g_sysFlags.b2.inWizard) {
-				g_stateFlags.b2.shown = 1;
+				SF_SET(b2, shown, 1);   /* CE_MODIFIED: SF_SET */
 				g_stateFlags.cnt12 = 0;
 				Home_Open();
 			}
@@ -87,7 +87,7 @@ void Task08_Supervisor(void *pdata)
 		if (!g_sysFlags.b2.inWizard && g_stateFlags.cnt12 != 0) {
 			g_stateFlags.cnt12--;
 			if (g_stateFlags.cnt12 == 0) {
-				g_stateFlags.b2.shown = 1;
+				SF_SET(b2, shown, 1);   /* CE_MODIFIED: SF_SET */
 				Home_Open();
 				Key_InjectBack();
 			}
@@ -110,7 +110,7 @@ void Task08_Supervisor(void *pdata)
 		if (g_fwUpdatePending)
 			OSSemPost(g_semTask06);
 		if (g_stateFlags.b0.clrAll) {
-			g_stateFlags.b0.clrAll = 0;
+			SF_SET(b0, clrAll, 0);   /* CE_MODIFIED: SF_SET */
 			CountryValid_Save2();
 			RunCounters_ClearAll();
 			CountryUnlock_Clear();
@@ -122,11 +122,11 @@ void Task08_Supervisor(void *pdata)
 			ClrEventsLog_Clear();
 		}
 		if (g_stateFlags.b0.clrToday) {
-			g_stateFlags.b0.clrToday = 0;
+			SF_SET(b0, clrToday, 0);   /* CE_MODIFIED: SF_SET */
 			Energy_ClearToday();
 		}
 		if (g_stateFlags.b4.clrProd) {
-			g_stateFlags.b4.clrProd = 0;
+			SF_SET(b4, clrProd, 0);   /* CE_MODIFIED: SF_SET */
 			Energy_ClearAll();
 			EnergyStats_ClearAll();
 			RunCounters_ClearAll();
@@ -135,7 +135,7 @@ void Task08_Supervisor(void *pdata)
 			ClrProdLog_Add();
 		}
 		if (g_stateFlags.b4.clrEvents) {
-			g_stateFlags.b4.clrEvents = 0;
+			SF_SET(b4, clrEvents, 0);   /* CE_MODIFIED: SF_SET */
 			EventRec_Clear();
 			EventLog_Clear();
 			ClrProdLog_Clear();   /* the 'clear production data' log, as the original does */
@@ -154,12 +154,16 @@ void Task08_Supervisor(void *pdata)
 				g_sysFlags.b0.dspAlive = 1;
 			if (!g_sysFlags.b0.dspSeen)
 				g_sysFlags.b0.dspSeen = 1;
-			if (!done) {
-				if (g_lastDateStamp[4] != g_clockBcd.day || g_lastDateStamp[5] != g_clockBcd.month
-				    || g_lastDateStamp[6] != g_clockBcd.year)
-					LastDateStamp_SetNow();
+			/* CE_MODIFIED: stamps the date only after the first exchange took the old stamp (linkStarted,
+			 * ilink_exchange.c); before, the stamp could come first and the month / year catch-up was skipped */
+			if (g_stateFlags.b5.linkStarted) {
+				if (!done) {
+					if (g_lastDateStamp[4] != g_clockBcd.day || g_lastDateStamp[5] != g_clockBcd.month
+					    || g_lastDateStamp[6] != g_clockBcd.year)
+						LastDateStamp_SetNow();
+				}
+				done = 1;
 			}
-			done = 1;
 		} else {
 			if (g_task08Seconds == 8)
 				MbInfoRegs_Clear();

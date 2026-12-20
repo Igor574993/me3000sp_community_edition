@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: 0BSD
 """The emulated ME3000SP control board: CPU + memory map + peripherals + attached devices."""
+import math
 import os
 import re
 import struct
@@ -203,12 +204,54 @@ class Rtc:
             try:
                 tt = (2000 + _unbcd(r[6]), _unbcd(r[5]), _unbcd(r[4]), _unbcd(r[2]), _unbcd(r[1]),
                       _unbcd(r[0] & 0x7F), 0, 0, -1)
-                self.offset = time.mktime(tt) - self.host_now()
+                # the new whole seconds, the phase within the second kept (the 1 Hz output stays regular)
+                now = self.host_now() + self.offset
+                self.offset += time.mktime(tt) - math.floor(now)
             except (OverflowError, ValueError):
                 return
             if self.path:
                 with open(self.path, 'w') as f:
                     f.write('%.0f\n' % self.offset)
+
+
+class Sqw1Hz:
+    """The clock chip's 1 Hz output on P2.12 (EINT2): a rising edge at every whole second of the chip's time
+    while its oscillator runs (bit 7 of register 0 clear). It sets EXTINT bit 2; EINT2_IRQHandler clears it
+    and wakes Task08, whose 1.5 s wait times out (rtcFault, the oscillator restarted) only without the edges.
+    Machine.rtc_sqw = False takes the output away (a chip that has stopped)."""
+    irq = 20
+
+    def __init__(self, rtc, syscon, enabled):
+        self.rtc, self.syscon, self.enabled = rtc, syscon, enabled
+        self.last = self._second()
+        self.off = rtc.offset
+        self.edges = 0
+
+    def _second(self):
+        return math.floor(self.rtc.host_now() + self.rtc.offset)
+
+    def next_event(self):
+        r = self.rtc
+        if not self.enabled() or r.ram[0] & 0x80:
+            return None
+        s = self._second()
+        if r.offset != self.off or s < self.last:
+            # the chip's time was set (a write, keeping the phase, or a test moving it): count from the
+            # new second, no edge for the jump itself
+            self.off = r.offset
+            self.last = s
+        # the cycle at which the chip's time reaches the second after the last edge
+        return int(math.ceil((self.last + 1 - r.offset - r.t0) * CCLK))
+
+    def tick(self, now):
+        s = self._second()
+        if s != self.last and self.enabled() and not self.rtc.ram[0] & 0x80:
+            self.syscon.regs[0x140] = self.syscon.regs.get(0x140, 0) | 4
+            self.edges += 1
+        self.last = s
+
+    def irq_level(self):
+        return bool(self.syscon.regs.get(0x140, 0) & 4)
 
 
 class Eeprom:
@@ -275,6 +318,7 @@ class Machine:
         self.lcd = Lcd()
         self.eeprom = Eeprom(eeprom_path)
         self.rtc = Rtc(eeprom_path + '.rtc' if eeprom_path else None, vtime=lambda: self.cpu.cycles / CCLK)
+        self.rtc_sqw = True                   # the clock chip's 1 Hz output to EINT2 (Sqw1Hz)
         self.battery = Battery()
         self.wifi = None                      # Wi-Fi module on UART0 (set_wifi); powered on its own
         self.dsp = None
@@ -412,9 +456,10 @@ class Machine:
                 ] + self.uart + self.timers
         for d in devs:
             self.mem.map(d)
-        for d in self.uart + self.timers + [self.can2]:
+        self.sqw = Sqw1Hz(self.rtc, self.syscon, lambda: self.rtc_sqw)
+        for d in self.uart + self.timers + [self.can2, self.sqw]:
             self.scs.sources[d.irq] = d
-        self.timed = [self.scs] + self.uart + self.timers + [self.can2, self.wdt]
+        self.timed = [self.scs] + self.uart + self.timers + [self.can2, self.wdt, self.sqw]
 
         # external hardware (the DSP keeps its plant model and parameters across reboots)
         old = self.dsp

@@ -310,7 +310,7 @@ uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
 		if (g_activeEvents.count < 49)
 			g_activeEvents.count++;
 		if (Event_IsWatched(code))
-			g_stateFlags.b4.f3 = 1;
+			SF_SET(b4, f3, 1);   /* CE_MODIFIED: SF_SET */
 	}
 	else
 	{

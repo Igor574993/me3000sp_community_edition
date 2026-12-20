@@ -47,6 +47,8 @@ def reg_name(a):
 
 def run_image(image, tag, seconds, keys, sd=False):
     """Run one image; returns the ordered write log [(addr, value, size)]."""
+    # the same moment in every run, as releasetest (the 1 Hz edges of the clock chip follow it)
+    os.environ.setdefault("ME3K_FIXED_CLOCK", "%d" % __import__("time").mktime((2026, 6, 15, 10, 0, 0, 0, 0, -1)))
     sys.path.insert(0, str(EMU))
     cwd = os.getcwd()
     os.chdir(EMU)

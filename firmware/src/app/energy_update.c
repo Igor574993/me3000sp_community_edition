@@ -20,9 +20,13 @@ void Energy_Update(void)
 		LastDateStamp_SetNow();
 	Energy_ClearToday();
 	d = BcdToBin(g_clockBcd.day);
-	if (d > 1 && d <= 31) {
-		g_pvEnergyMonthBase += g_energyDaily[d - 2];
-		g_pvEnergyYearBase += g_energyDaily[d - 2];
+	/* CE_MODIFIED: Task09 calls this before the day moves on, so d is the day that ended (day d is
+	 * g_energyDaily[d - 1], last written at 23:59:50). Sofar's added [d - 2], the day before: the month
+	 * and year PV lagged a day (or held one day twice after a restart), the last day of a month never
+	 * reached the year, until a restart counted them again. */
+	if (d >= 1 && d <= 31) {
+		g_pvEnergyMonthBase += g_energyDaily[d - 1];
+		g_pvEnergyYearBase += g_energyDaily[d - 1];
 	}
 	d = g_clockBcd.day;
 	Bcd_IncN(&d, 1);

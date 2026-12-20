@@ -177,7 +177,7 @@ void Screen_Home(void)
 	g_menu[2].back = Menu_Main;
 	g_menu[2].ok = Menu_Nop;
 	g_menu[2].down = g_menu[2].up = Menu_UpDownWrap;
-	g_stateFlags.b2.blink = 1;
+	SF_SET(b2, blink, 1);   /* CE_MODIFIED: SF_SET */
 	LCD_Clear();
 	Home_Draw();
 }

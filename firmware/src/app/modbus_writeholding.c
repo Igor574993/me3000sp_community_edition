@@ -15,13 +15,18 @@
 #include "me3k/events.h"
 #include "me3k/sys_flags.h"
 #include "me3k/system.h"
+#include "me3k/os.h"
 ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, uint16_t v));   /* defined with an int16_t v; see me3k/as_built.h */
 
+/* CE_MODIFIED: under the lock (DspCmdQueue_Run in Task08 takes them; Task07, Task09 and Task10 add).
+ * Full at 19: the new command is dropped (written to the unused e[19]), as Sofar's. */
 #define QUEUE_PUSH(q, x) \
 	do { \
+		OS_ENTER_CRITICAL(); \
 		(q).e[(q).count] = (x); \
 		if ((q).count < 19) \
 			(q).count++; \
+		OS_EXIT_CRITICAL(); \
 	} while (0)
 
 uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
