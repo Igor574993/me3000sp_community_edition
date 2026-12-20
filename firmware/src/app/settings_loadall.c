@@ -26,7 +26,7 @@
 /* NO BIN MATCH, SAME EFFECT (Settings_LoadAll): 2 bytes shorter; bic-r1 bit-clear shape of g_stateFlags in the original (three clears near the end) */
 void Settings_LoadAll(void)
 {
-	WDT_Feed();
+	CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 	MemFill(&g_stateFlags, 0, 0x1C);
 	MemFill(&g_bms, 0, 0x44);
 	g_sysFlags.w = 0;
@@ -116,7 +116,7 @@ void Settings_LoadAll(void)
 	g_energyStatsAtStart[5] = 0;
 	g_sysFlags.b1.logPending = 0;
 	g_stateFlags.cnt12 = 2;
-	WDT_Feed();
+	CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 	UserPassword_Default();
 	g_password2[0] = 0;
 	g_password2[1] = 7;

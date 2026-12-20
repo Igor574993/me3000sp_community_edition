@@ -3,6 +3,7 @@
  * record. 0 = done, 7 = no answer, 4 = finished by the EOF record
  * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role). */
 #include <stdint.h>
+#include "me3k/ce.h"
 #include "me3k/dsplink.h"
 #include "me3k/util.h"
 #include "me3k/os.h"
@@ -25,7 +26,7 @@ uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 		g_dspUpgState = g_dspUpgExtSent = 0;
 	}
 	while (g_dspUpgState != 2) {
-		WDT_Feed();
+		CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 		if (g_dspUpgState == 1) {
 			g_dspUpgState = 2;
 			n = 0;
@@ -129,7 +130,7 @@ uint8_t DspUpg_Start(const uint8_t *id)
 			tries = 3;
 			break;
 		}
-		WDT_Feed();
+		CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 		tries++;
 		if (tries >= 3)
 			return 2;

@@ -147,11 +147,11 @@ static __inline void NVIC_EnableIRQ(int IRQn)
 /* 0x22848 - critical section: op 4, enable IRQ 1 (TIMER0), CONTROL = 1 */
 void Timer0Irq_EnablePriv(void)
 {
-	OS_Svc(2);
-	OS_Svc(4);
+	OS_ENTER_CRITICAL();
+	OS_SET_PRIVILEGED();
 	NVIC_EnableIRQ(1);
-	OS_SetUnprivileged();
-	OS_Svc(3);
+	OS_SET_UNPRIVILEGED();
+	OS_EXIT_CRITICAL();
 }
 /* 0x5540C: clone of Meter_CheckReply (tools/clonegen.py) */
 uint8_t Meter_CheckReply2(const uint8_t *req, const uint8_t *rx)

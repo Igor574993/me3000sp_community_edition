@@ -162,9 +162,9 @@ void Screen_Home(void)
 		return;
 	g_sysFlags.b2.liveScreen = 1;
 	g_sysFlags.b0.inHome = 1;
-	OS_Svc(2);
+	OS_ENTER_CRITICAL();
 	g_uiPeriodicFn = 0;
-	OS_Svc(3);
+	OS_EXIT_CRITICAL();
 	g_menuLast = 2;
 	g_menuSel = 0;
 	g_homeSel = 1;

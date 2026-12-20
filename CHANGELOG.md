@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Fixed
+- **Watchdog feed race** (Sofar's code): tasks run unprivileged, where the `cpsid` in `WDT_Feed` does
+  nothing, so TIMER3's own feed (`Timer3_Jobs`) could come between a task's 0xAA and 0x55 and the chip
+  reset at once. The 12 task feeds (start-up, XMODEM, DSP updates, `WDT_UpdateTimeOut`) now run in the OS
+  critical section (`CE_WdtFeed`, `CE_WdtTimeOut`). The emulator now models unprivileged tasks and the
+  strict feed sequence; releasetest boot reproduces the race (`_wdt_race`).
 - **SD card accesses below the menu task no longer interleave** (`CE_Card_Lock` / `CE_Card_Unlock`,
   gcc/port/ce_menu.c): the energy CSV lines (Task08), the card check (Task09), Sofar's autotest file and
   Modbus function 0x60 (Task07, Task10) run with the scheduler locked, like the event lines already did. All
@@ -21,6 +26,12 @@
 - Build Information page 2 no longer repeats "Free heap".
 
 ### Changed (code only)
+- **The image is 393,216 bytes (was 383,224, Sofar V3.00's length):** it ends at 0x78000 (marker at
+  0x77FE0), the end of the flash sector in which V3.00 ends, so no flash sector is used that Sofar's
+  images did not use. 9,992 bytes more room for code; the code itself does not move (the image is the
+  same up to the old marker).
+- `OS_Svc(2)` / `OS_Svc(3)` / `OS_Svc(4)` and `OS_SetUnprivileged()` written as `OS_ENTER_CRITICAL()`,
+  `OS_EXIT_CRITICAL()`, `OS_SET_PRIVILEGED()` and `OS_SET_UNPRIVILEGED()` (image byte-identical).
 - `CE_Soft_Step` renamed `CE_Task09_Step` (tools that hook the symbol: releasetest updated).
 - `CE_Rec_Save` writes both copies of a settings record; one definition per variable; the 24 h
   standby test shared (`CE_Force_OwnRules`, `CE_Force_24hRun`); the update file check closes its

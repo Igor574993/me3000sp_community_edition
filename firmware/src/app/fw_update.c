@@ -47,7 +47,7 @@ int FwUpdate_Xmodem(void)
 			return -1;
 		}
 	}
-	WDT_UpdateTimeOut(60000000);
+	CE_WdtTimeOut(60000000);   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtTimeOut); original: WDT_UpdateTimeOut(60000000) */
 	DspUpg_SendHex(&g_fwUpdatePending + 1, 0, 2);
 	Xm_OutByte(0x43);
 	Xm_OutByte(0x43);
@@ -56,6 +56,6 @@ int FwUpdate_Xmodem(void)
 	if (r < 0)
 		return r;
 	DspUpg_SendHex(&g_fwUpdatePending + 1, 0, 1);
-	WDT_UpdateTimeOut(5000000);
+	CE_WdtTimeOut(5000000);    /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtTimeOut); original: WDT_UpdateTimeOut(5000000) */
 	return 0;
 }

@@ -38,9 +38,10 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
   initialisers) are holes that take code (`CONST_HOLES` in `tools/gcc_gen.py`; their names get no
   `PROVIDE`, so a new use fails to link). The RAM init images sit in the free end of the code
   area. Behind the constants, from 0x6D238: the C library, the `.data` image and whatever code is
-  left; the 32-byte Community Edition marker (`gcc/version.h`) is always at 0x758D8, so the image
-  always ends at 0x758F8 (383,224 bytes, gaps 0xFF). That is where Sofar's longest image ends, V3.00 (its `ARM.hex` and ours have the same records: address, length, type; only the data differs),
-  so the image uses no flash beyond what Sofar's images used (the boot loader erases and writes up to 0x7FFFF either way,
+  left; the 32-byte Community Edition marker (`gcc/version.h`) is always at 0x77FE0, so the image
+  always ends at 0x78000 (393,216 bytes, gaps 0xFF): the end of flash sector 0x70000..0x77FFF, in which
+  Sofar's longest image ends, V3.00 (at 0x758F8, 383,224 bytes, the end up to CE 4.1). So the image uses
+  no flash sector beyond what Sofar's images used (the boot loader erases and writes up to 0x7FFFF either way,
   [docs/bootloader.md](../../docs/bootloader.md); V3.64 ends at 0x6EB28, and so did
   the image from 2026-12-06 to CE 1.6). Up to CE 1.5 the image ended right after the constants (348,768 bytes;
   348,728 at CE 1.0, which has no marker).
@@ -59,7 +60,8 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
   constants and `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over
   all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
   end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,051 on `main` on
-  2026-12-19 after CE 4.1's fixes (224 at the end); the image has the V3.00 length, 383,224 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  2026-12-19 after CE 4.1's fixes (224 at the end) with the V3.00 length, 383,224 bytes, 6,003 after the
+  watchdog fix; 15,995 (10,216 at the end) with the image to 0x78000, 393,216 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
   empty (about 4.6 KB in five of them) even when it runs out of room; linking filler functions of
   32 bytes until the link fails measures what really fits. The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When

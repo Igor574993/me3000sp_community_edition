@@ -7,9 +7,6 @@
 #include "me3k/clock.h"
 #include "me3k/os.h"
 
-#define OS_ENTER_CRITICAL()  OS_Svc(2)
-#define OS_EXIT_CRITICAL()   OS_Svc(3)
-
 
 void EventCsv_Add(const uint8_t *s, uint8_t n)
 {

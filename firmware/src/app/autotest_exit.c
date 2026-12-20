@@ -12,13 +12,13 @@ typedef void (*Fn_t)(void);
 /* NO BIN MATCH, SAME EFFECT (AutoTest_Exit): same size; the bit clears of g_stateFlags use the bic-r1 shape in the original (address reloaded for each clear), 5.06u7 keeps the address register */
 void AutoTest_Exit(void)
 {
-	OS_Svc(2);
+	OS_ENTER_CRITICAL();
 	if (g_uiPeriodicFn == AutoTest_Step) {
 		g_uiPeriodicFn = 0;
 		g_uiPeriodicFnShadow = 0;
 		g_sysFlags.b2.liveScreen = 0;
 	}
-	OS_Svc(3);
+	OS_EXIT_CRITICAL();
 	g_autoTestTimer = 0;
 	g_stateFlags.b6.autotest = 0;
 	g_menuTimeout = 6000;

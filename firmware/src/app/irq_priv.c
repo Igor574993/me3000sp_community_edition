@@ -39,11 +39,11 @@ static __inline void NVIC_DisableIRQ(int IRQn)
 /* 0x1D184 - critical section: op 4, disable IRQ 1 (TIMER0), CONTROL = 1 */
 void Timer0Irq_DisablePriv(void)
 {
-	OS_Svc(2);
-	OS_Svc(4);
+	OS_ENTER_CRITICAL();
+	OS_SET_PRIVILEGED();
 	NVIC_DisableIRQ(1);
-	OS_SetUnprivileged();
-	OS_Svc(3);
+	OS_SET_UNPRIVILEGED();
+	OS_EXIT_CRITICAL();
 }
 
 /* 0x1D1D8 */

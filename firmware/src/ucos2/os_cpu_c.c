@@ -89,7 +89,7 @@ void OS_CPU_StartWithSysTick(void)
 {
 	NVIC_SetPriorityEnable(-2, 0x1F);
 	NVIC_SetPriorityEnable(-1, 0x1E);
-	OS_Svc(4);
+	OS_SET_PRIVILEGED();
 	/* CE_MODIFIED: integer arithmetic (original: (INT32U)((double)(CALIB + 1) * 96000000.0 /
 	 * 100000000.0) - 1). The same value for every 32-bit CALIB, compared exhaustively (only where
 	 * 0.96 x is whole could the two differ: all multiples of 25 up to 2^32 checked); no overflow.

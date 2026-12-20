@@ -97,7 +97,7 @@ void Task06_InternalLink(void *pdata)
 					g_sysFlags.b0.dspReady = 0;
 					break;
 				} else {
-					WDT_Feed();
+					CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 				}
 			}
 		}

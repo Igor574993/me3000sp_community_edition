@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 """Pre-flash checks of the GCC image against the original ARM.bin (read-only, no emulation).
 
-  1. image: size <= the limit (Sofar's V3.00 length, release.MAX_SIZE), same initial SP, every vector entry is the same-named handler
+  1. image: size <= the limit (to the end of flash sector 0x70000..0x77FFF, release.MAX_SIZE), same initial SP, every vector entry is the same-named handler
   2. assembly port (SVC / PendSV / task start ...): same instructions as the original
   3. islands: the pinned blocks are byte-identical to the original
   4. optimiser check: every function compiled at -O0 (nothing removed) and at the shipped level
@@ -284,11 +284,11 @@ def main():
 
     # 1. image
     import release
-    print("1. image: %d bytes (original %d, limit %d = Sofar V3.00)" % (len(new), len(fw), release.MAX_SIZE))
+    print("1. image: %d bytes (original %d, limit %d = to 0x78000)" % (len(new), len(fw), release.MAX_SIZE))
     if len(new) > release.MAX_SIZE:
         bad += 1
-        print("   LONGER than Sofar's V3.00 image: the boot loader would program flash no Sofar image of"
-              " this generation used")
+        print("   LONGER than the limit: the boot loader would program a flash sector (0x78000..0x7FFFF)"
+              " no Sofar image used")
     vo, vn = struct.unpack_from("<51I", fw, 0), struct.unpack_from("<51I", new, 0)
     oname = {s.addr: n for n, s in syms.items() if s.is_code}
     vbad = 0

@@ -6,6 +6,7 @@
 #define ME3K_SPIN()   /* empty delay loop body (armcc -O0 keeps the loop; gcc\compat.h makes it a barrier) */
 #endif
 #include <stdint.h>
+#include "me3k/ce.h"
 #include "me3k/dsplink.h"
 #include "me3k/system.h"
 #include "me3k/util.h"
@@ -49,14 +50,14 @@ int xmodemReceive(uint8_t *buf, int n)   /* buf, n: unused, the packets go to Ds
 				case ETX:
 					Xm_FlushInput();
 					Xm_OutByte(ACK);
-					WDT_Feed();
+					CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 					for (i = 0; i < 60000; i++)
 						ME3K_SPIN();
 					return -4;
 				case EOT:
 					Xm_FlushInput();
 					Xm_OutByte(ACK);
-					WDT_Feed();
+					CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 					for (i = 0; i < 60000; i++)
 						ME3K_SPIN();
 					return 0;
@@ -64,7 +65,7 @@ int xmodemReceive(uint8_t *buf, int n)   /* buf, n: unused, the packets go to Ds
 					if (Xm_InByte(DLY_1S, &c) == 1 && c == CAN) {
 						Xm_FlushInput();
 						Xm_OutByte(ACK);
-						WDT_Feed();
+						CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 						for (i = 0; i < 60000; i++)
 							ME3K_SPIN();
 						return -1;
@@ -93,7 +94,7 @@ int xmodemReceive(uint8_t *buf, int n)   /* buf, n: unused, the packets go to Ds
 		trychar = 0;
 		p = g_xmodemBuf;
 		*p++ = c;
-		WDT_Feed();
+		CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 		for (i = 0; i < bufsz + (crc ? 1 : 0) + 3; ++i) {
 			if (!Xm_InByte(DLY_1S, &c))
 				goto reject;

@@ -3034,18 +3034,38 @@ int CE_Card_Lock(void)
 {
 	if (CE_Card_Taken() || OSIntNesting || CE_EvLog_NoCard())
 		return 0;
-	OS_Svc(2);
+	OS_ENTER_CRITICAL();
 	OSLockNesting++;
-	OS_Svc(3);
+	OS_EXIT_CRITICAL();
 	return 1;
+}
+
+/* The watchdog feed from a task. Tasks run unprivileged, where the cpsid in WDT_Feed does nothing:
+ * TIMER3's own feed (Timer3_Jobs) could come between the task's 0xAA and 0x55, and the chip resets at
+ * once (a broken feed sequence; releasetest boot, _wdt_race). The OS critical section (BASEPRI) keeps
+ * every interrupt out for those few instructions. Only needed in a task: in an interrupt the processor is
+ * privileged and WDT_Feed's own cpsid works (Timer3_Jobs keeps the plain WDT_Feed). CE_WdtTimeOut: the
+ * same for WDT_UpdateTimeOut, which feeds too. */
+void CE_WdtFeed(void)
+{
+	OS_ENTER_CRITICAL();
+	WDT_Feed();
+	OS_EXIT_CRITICAL();
+}
+
+void CE_WdtTimeOut(uint32_t us)
+{
+	OS_ENTER_CRITICAL();
+	WDT_UpdateTimeOut(us);
+	OS_EXIT_CRITICAL();
 }
 
 void CE_Card_Unlock(void)
 {
-	OS_Svc(2);
+	OS_ENTER_CRITICAL();
 	if (OSLockNesting)
 		OSLockNesting--;
-	OS_Svc(3);
+	OS_EXIT_CRITICAL();
 	OS_Sched();
 }
 
@@ -4706,9 +4726,9 @@ static void CE_EpsCut_Log(void)
 	if (!ev || OSTime < 60UL * OS_TICKS_PER_SEC)   /* not in the first minute, see CE_Soft_Log */
 		return;
 	bit = (ev & 1) ? 1 : (ev & 2) ? 2 : (ev & 4) ? 4 : (ev & 16) ? 16 : 8;
-	OS_Svc(2);
+	OS_ENTER_CRITICAL();
 	s_epsCutEv &= (uint8_t)~bit;
-	OS_Svc(3);
+	OS_EXIT_CRITICAL();
 	if (CE_EvLog_NoCard())
 		return;
 	tick = s_pyl373Tick;                     /* before OSTime: a frame arriving meanwhile cannot wrap the age */

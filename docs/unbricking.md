@@ -127,7 +127,7 @@ This project keeps Sofar's unchanged firmware with the missing `ARM.hex` added:
   Edition and Sofar's 3.60 and 3.64.
 - On GitHub, click a file and then the **download button** ("Download raw file"). Do not use "Save link
   as": it can save a web page under the name of the firmware file.
-- `ARM.hex` must be about 1 MB, and `ARM.bin` about 340 to 380 KB. Do not open and save them in an
+- `ARM.hex` must be about 1 MB, and `ARM.bin` about 345 to 395 KB. Do not open and save them in an
   editor.
 - On an older inverter, Sofar's 3.x can show [the dark picture](#the-dark-picture) and look dead
   although it runs. The Community Edition does not have this fault.

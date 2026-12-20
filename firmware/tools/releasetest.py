@@ -408,6 +408,39 @@ def alive(m, what):
 
 
 # ------------------------------------------------------------------------------------ boot
+def _wdt_race(image, ee):
+    """The timer interrupt (TIMER3, which feeds the watchdog itself) becomes due between the two writes of a
+    task's feed (Settings_LoadAll at the start). On the chip the interrupt's 0xAA after the task's 0xAA breaks the
+    sequence and resets at once, unless the task's feed keeps the interrupt out: in a task (unprivileged) the
+    feed's own cpsid does nothing."""
+    m = machine(image, ee)
+    a = m.syms.addr("WDT_Feed") & ~1
+    at = None
+    for k in range(a, a + 0x20, 2):                              # movs rX, #0xAA; strb rX, [rN, #8] (WDFEED)
+        hw = m.mem.read16(k)
+        if hw & 0xF8FF == 0x20AA and m.mem.read16(k + 2) & 0xFFC7 == 0x7200 | (hw >> 8 & 7):
+            at = k + 2
+            break
+    t3 = next(t for t in m.timers if t.name == "TIMER3")
+    shot, taken = [], []
+
+    def hook(c):                                                 # at the store of 0xAA
+        if not c.ipsr and c.control & 1 and m.wdt.armed and (m.scs.enabled >> 4) & 1 and not shot:
+            shot.append(c.cycles)                                # a task's feed (not main's WDT_Start)
+            t3.ir |= 1                                           # MR0 match: its interrupt is due now
+            c.irq_dirty = True
+        elif c.ipsr == 20 and shot and not taken:                # the interrupt's own feed: it did come
+            taken.append(c.cycles - shot[0])
+        return False
+    if at:
+        m.cpu.hooks[at] = hook
+    run(m, 5)
+    check("watchdog: a task's feed with the timer interrupt due between its 0xAA and 0x55: no restart, the "
+          "interrupt comes right after the feed (within 1 ms)",
+          at is not None and len(shot) == 1 and taken and taken[0] < CCLK // 1000 and m.reboots == 0,
+          (at, len(shot), taken, m.reboots))
+
+
 def boot(image):
     ee, m, link = base_eeprom(image)
     check("first start: the link to the DSPs is up", link == 1)
@@ -418,6 +451,7 @@ def boot(image):
     run(m, 60)
     check("second start: 60 s without a restart", m.reboots == 0, m.reboots)
     alive(m, "after 60 s")
+    _wdt_race(image, ee)
     check("second start: home screen", m.r8("g_menuSel") == 0 and any(m.lcd.ram))
     check("the DSPs get the battery's current limits", (n.arm_chg_a, n.arm_dis_a) == (50.0, 50.0), (n.arm_chg_a, n.arm_dis_a))
     good = ee[0x2010]

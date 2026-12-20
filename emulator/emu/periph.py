@@ -671,8 +671,10 @@ class SspSd(Device):
 class Wdt(Device):
     """Watchdog. Once enabled with reset (WDMOD bits 0 and 1) and fed for the first time, the
     board is reset when no valid feed (0xAA, 0x55) arrives within the time-out, or at once when
-    a feed sequence is broken (0xAA followed by anything else). The firmware reboots this way:
-    it replaces its feed by two writes of 0, and the watchdog then runs out."""
+    a feed sequence is broken: after 0xAA, any access to a watchdog register other than writing
+    0x55 to WDFEED (a second 0xAA too, e.g. from an interrupt that feeds in between). The
+    firmware reboots this way: it replaces its feed by two writes of 0, and the watchdog then
+    runs out."""
     name = 'WDT'
 
     def __init__(self, clock=None, on_reset=None):
@@ -689,26 +691,31 @@ class Wdt(Device):
         f = {0: 4_000_000, 1: CCLK // 4, 2: 32768}.get(self.regs.get(0x10, 0) & 3, 4_000_000)
         return max(self.regs.get(0x04, 0xFF), 0xFF) * 4 * CCLK // f
 
+    def _broken(self):
+        self.seq = False
+        if self.armed:
+            self._reset('watchdog: broken feed sequence')
+
     def read_reg(self, o):
+        if self.seq:
+            self._broken()
         if o == 0x0C:
             return self.regs.get(0x04, 0xFF)
         return self.regs.get(o, 0)
 
     def write_reg(self, o, v):
-        if o == 0x08:
-            if v == 0xAA:
-                self.seq = True
-            elif self.seq and v == 0x55:
+        if self.seq:
+            if o == 0x08 and v == 0x55:
                 self.seq = False
                 self.feeds += 1
                 if self.regs.get(0x00, 0) & 3 == 3:
                     self.armed = True
                 if self.armed and self.clock:
                     self.deadline = self.clock() + self._period()
-            elif self.seq:
-                self.seq = False
-                if self.armed:
-                    self._reset('watchdog: broken feed sequence')
+            else:
+                self._broken()
+        elif o == 0x08 and v == 0xAA:
+            self.seq = True
         self.regs[o] = v
 
     def _reset(self, reason):
@@ -838,10 +845,18 @@ class Scs(Device):
             self.pend &= ~(1 << (num - 16))
 
     # ---- registers
+    def _privileged(self, cpu, off):
+        # The firmware's tasks run unprivileged (OS_SetUnprivileged); there an access to the
+        # SCS is a BusFault on the chip. Interrupts and the OS's SVC calls are privileged.
+        if not cpu.ipsr and cpu.control & 1:
+            from .cpu import CpuFault
+            raise CpuFault('unprivileged access to the SCS at %08x (a BusFault on the chip)' % (0xE000E000 + off))
+
     def read(self, off, size):
         o = off & ~3
         now = self.clock()
         cpu = self.cpu_ref()
+        self._privileged(cpu, off)
         if o == 0x10:
             v = self.st_ctrl
             self.st_ctrl &= ~(1 << 16)
@@ -891,6 +906,7 @@ class Scs(Device):
         o = off & ~3
         now = self.clock()
         cpu = self.cpu_ref()
+        self._privileged(cpu, off)
         if size != 4 and (0x400 <= o < 0x440 or 0xD18 <= o <= 0xD20):
             # byte access to priority registers
             if 0x400 <= o < 0x440:

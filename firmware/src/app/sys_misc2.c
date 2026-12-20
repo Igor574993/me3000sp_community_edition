@@ -14,9 +14,6 @@
 #include "me3k/fs.h"
 #include "me3k/os.h"
 
-#define OS_ENTER_CRITICAL() OS_Svc(2)
-#define OS_EXIT_CRITICAL()  OS_Svc(3)
-
 /* 0x496AC - a log record is pending (g_sysFlags.b1.logPending): write it (EventCsv_Snapshot); on
  * failure set g_sysFlags.b1.logFailed, else clear both flags and CsvLine_Clear */
 void LogPending_Flush(void)

@@ -804,6 +804,9 @@ def _misc16(cpu, pc, hw):
             dis = (hw >> 4) & 1
 
             def f(c):
+                if not c.ipsr and c.control & 1:
+                    c.irq_dirty = MASK_ONLY # ends the slice as before (blocks.py exits here too)
+                    return                  # unprivileged thread mode: CPS does nothing (ARMv7-M)
                 if hw & 2:
                     c.primask = dis
                 if hw & 1:
@@ -1276,6 +1279,9 @@ def _branch_misc(cpu, pc, hw1, hw2):
 
             def f(c):
                 v = r[n]
+                if sysm >= 8 and not c.ipsr and c.control & 1:
+                    c.irq_dirty = MASK_ONLY # ends the slice as before (blocks.py exits here too)
+                    return                  # unprivileged thread mode: only the APSR is written
                 if sysm < 8:
                     if mask & 2:
                         c.set_apsr(v)
@@ -1315,6 +1321,9 @@ def _branch_misc(cpu, pc, hw1, hw2):
             sysm = hw2 & 0xFF
 
             def f(c):
+                if 8 <= sysm < 20 and not c.ipsr and c.control & 1:
+                    r[d] = 0                # unprivileged thread mode: stack pointers and masks read 0
+                    return
                 if sysm < 8:
                     v = c.xpsr()
                     if sysm in (0, 2):

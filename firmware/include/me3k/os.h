@@ -16,6 +16,7 @@ typedef unsigned int OS_STK;
 void __svc(0) OS_Svc(int op);           /* the SVC handler of the port (os_cpu_a.s) */
 #define OS_ENTER_CRITICAL()  OS_Svc(2)
 #define OS_EXIT_CRITICAL()   OS_Svc(3)
+#define OS_SET_PRIVILEGED()  OS_Svc(4)   /* the caller privileged until OS_SET_UNPRIVILEGED() */
 
 void OSInit(void);
 void OSStart(void);
@@ -33,6 +34,7 @@ OS_EVENT *OSMutexCreate(uint8_t prio, uint8_t *err);
 void OSMutexPend(OS_EVENT *pevent, uint16_t timeout, uint8_t *err);
 uint8_t OSMutexPost(OS_EVENT *pevent);
 void OS_SetUnprivileged(void);         /* gcc/port/os_cpu_a.S: CONTROL = 1 (thread mode unprivileged) */
+#define OS_SET_UNPRIVILEGED()  OS_SetUnprivileged()
 
 /* the semaphores and mutexes (created in main and the tasks) */
 extern OS_EVENT *g_semTask05;           /* 0x2007C010 wakes task 5 */

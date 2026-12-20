@@ -152,8 +152,9 @@ practice:
 ### Size
 
 The code goes into the gaps below the constant data that is pinned at its original address, the
-holes in it, and the area behind it up to the end of the image (Sofar V3.00's length). About
-6 KB are free by the linker's count (2026-12-18), most of it in the small gaps between the
+holes in it, and the area behind it up to the end of the image (0x78000, the end of the flash
+sector in which Sofar's longest image ends). About 16 KB are free by the linker's count
+(2026-12-19), 10 KB of it in one block at the end, the rest in the small gaps between the
 islands, some of which cannot be filled. `gccbuild --link` prints the figure, and
 [firmware/gcc/README.md](../firmware/gcc/README.md) says how it was measured.
 
@@ -219,5 +220,6 @@ object is a block of fields.
 - GCC removes code that depends on an uninitialised variable **without a warning**. After every
   source change run the checks in [verification.md](verification.md).
 - The code must fit the code regions (below the constants, the holes in them, the end behind
-  them): the link fails otherwise. The image is always 383,224 bytes, the length of Sofar's longest
-  image (V3.00); it must not be larger: `flashcheck` and the release script report that.
+  them): the link fails otherwise. The image is always 393,216 bytes, to the end of the flash sector
+  in which Sofar's longest image (V3.00) ends; it must not be larger: `flashcheck` and the release script
+  report that.

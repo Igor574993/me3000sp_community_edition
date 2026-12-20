@@ -29,8 +29,8 @@ static __inline void __NVIC_EnableIRQ(int32_t IRQn)
 
 uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio)
 {
-	OS_Svc(2);
-	OS_Svc(4);
+	OS_ENTER_CRITICAL();
+	OS_SET_PRIVILEGED();
 	__NVIC_SetPriority(irq, prio);
 	if (irq >= 0) {
 		__NVIC_EnableIRQ(irq);
@@ -42,7 +42,7 @@ uint8_t NVIC_SetPriorityEnable(int32_t irq, uint32_t prio)
 		default: break;
 		}
 	}
-	OS_SetUnprivileged();
-	OS_Svc(3);
+	OS_SET_UNPRIVILEGED();
+	OS_EXIT_CRITICAL();
 	return 3;   /* armcc -O0 returns the last r0 (the svc operation 3); no caller uses it */
 }

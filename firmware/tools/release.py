@@ -43,9 +43,9 @@ from pathlib import Path
 
 RE = Path(__file__).resolve().parent.parent
 ROOT = RE.parent
-# The image always ends where Sofar's longest image ends, V3.00 (0x758F8, gcc/me3k.ld); up to
-# CE 1.6 it ended where V3.64 does (355,112 bytes).
-MAX_SIZE = 383224
+# The image always ends at 0x78000 (gcc/me3k.ld), the end of the last flash sector Sofar's longest
+# image uses (V3.00, 383,224 bytes, the length up to CE 4.1; up to CE 1.6 V3.64's, 355,112).
+MAX_SIZE = 393216
 DSP_SHA256 = {"DSPM.bin": "75d3df5817e40c8df288c393d976fc2eabe9f942c0e621ddb41f90f6ac65b71b",
               "DSPS.bin": "9d3db14672387fdb14fa2641cab0f5cce0f52fb82ef69abf761d67bc052e4040"}
 
@@ -239,7 +239,7 @@ def main():
     built = RE / "gcc" / "build" / "Og" / layout
     image = (built / "ARM.bin").read_bytes()
     if len(image) > MAX_SIZE:
-        raise SystemExit("release: image is larger than Sofar's longest image, V3.00 (%d > %d)" % (len(image), MAX_SIZE))
+        raise SystemExit("release: image is larger than the limit, to the end of flash sector 0x70000..0x77FFF (%d > %d)" % (len(image), MAX_SIZE))
     sha = hashlib.sha256(image).hexdigest()
     rel = ROOT / "release"
     rel.mkdir(exist_ok=True)

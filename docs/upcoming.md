@@ -3,8 +3,18 @@
 What is in the source on `main` and not yet in a release. Release CE 4.1: [what is new in CE 4.1](whats-new-4.1.md),
 [all changes](../CHANGELOG.md).
 
+## Changes
+
+- **The firmware file is a little longer:** `ARM.bin` is 393,216 bytes (384 KB), was 383,224, to make room
+  for new code. It installs the same way, and it stays within the part of the flash that Sofar's own
+  firmware uses.
+
 ## Fixes
 
+- **A rare restart during an update or at start-up is gone.** When the firmware fed its watchdog from the
+  update or the start-up, the timer that feeds it four times a second could feed it at the same moment,
+  between the two halves of that feed. The chip takes this as a broken feed and restarts at once. It was
+  rare, but an update feeds the watchdog thousands of times. This was in Sofar's firmware too.
 - **SD card: no more clashes between card users.** The energy lines, the event lines, the card check and
   the Modbus reads of the log files (function 0x60, RS485 and Wi-Fi) now each finish before another one
   starts. Before, a 0x60 request could arrive in the middle of an energy line and open a file under it;

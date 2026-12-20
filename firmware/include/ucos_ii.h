@@ -19,6 +19,7 @@ void __svc(0) OS_Svc(int op);
 #define OS_CRITICAL_METHOD   1
 #define OS_ENTER_CRITICAL()  OS_Svc(2)
 #define OS_EXIT_CRITICAL()   OS_Svc(3)
+#define OS_SET_PRIVILEGED()  OS_Svc(4)   /* the caller privileged until OS_SET_UNPRIVILEGED() (me3k/os.h) */
 #define OS_TASK_SW()         OS_Svc(0)
 #define OS_STK_GROWTH        1
 

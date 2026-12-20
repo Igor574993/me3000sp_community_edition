@@ -104,11 +104,11 @@ void Sys_Reset(uint8_t mode)
 	{
 	case 0:
 	case 1:
-		OS_Svc(4);
+		OS_SET_PRIVILEGED();
 		SCB->AIRCR = 0x05FA0004;
 		break;
 	case 2:
-		OS_Svc(4);
+		OS_SET_PRIVILEGED();
 		SCB->AIRCR = 0x05FA0001;
 		break;
 	default:

@@ -6,6 +6,7 @@
  * 8 = record not acknowledged (4 tries). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
 #include "me3k/dsplink.h"
 #include "me3k/lcd.h"
 #include "me3k/util.h"
@@ -84,7 +85,7 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 				remain = g_fileStat.fsize;
 				addr = 0x3E8000;
 				while (1) {
-					WDT_Feed();
+					CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 					if (bin != 0) {
 						if (state == 2)
 							break;

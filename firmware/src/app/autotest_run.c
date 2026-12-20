@@ -94,7 +94,7 @@ void AutoTest_Run(void)
 	g_sysFlags.b2.liveScreen = 1;
 	g_stateFlags.b5.f6 = 0;
 	g_stateFlags.b7.f1 = 0;
-	OS_Svc(2);
+	OS_ENTER_CRITICAL();
 	g_uiPeriodicFnShadow = g_uiPeriodicFn = AutoTest_Step;
-	OS_Svc(3);
+	OS_EXIT_CRITICAL();
 }

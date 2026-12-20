@@ -43,9 +43,9 @@ void AutoTest_Step(void)
 		g_autoTestTicks = 0;
 	}
 	g_sysFlags.b2.liveScreen = 1;
-	OS_Svc(2);
+	OS_ENTER_CRITICAL();
 	g_uiPeriodicFnShadow = g_uiPeriodicFn;
-	OS_Svc(3);
+	OS_EXIT_CRITICAL();
 	if (g_autoTestStep == 0) {
 		g_autoTestStep = 1;
 		LCD_DrawText(0, 0, k_txtTesting59S1, 0);

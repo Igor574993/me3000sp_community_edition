@@ -216,9 +216,9 @@ the folders) faster. The firmware file itself is read the same way by all three.
 ## Size of the application
 
 Both boot loaders erase and write up to 0x7FFFF, so the application may be up to 425,984 bytes long;
-a longer file makes them hang. Sofar's longest (V3.00) and the Community Edition since 1.7 are
-383,224 bytes, and above that the flash was empty on both inverters. The Community Edition keeps to
-Sofar's longest length, because other boot loaders may exist.
+a longer file makes them hang. Sofar's longest (V3.00) is 383,224 bytes; the Community Edition is
+393,216 bytes and ends at 0x78000, the end of the flash sector in which V3.00 ends. Other boot loaders
+may exist, so it stays within the flash sectors that Sofar's images used.
 
 ## Share an unknown boot loader
 
