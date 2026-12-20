@@ -5845,8 +5845,15 @@ def lockstep(image):
     """The emulator's fast execution against its plain interpreter (lockstep.py): every other group uses it."""
     import random
     import lockstep as ls
-    n, ins, d = ls.fuzz(800, 1, 300)
+    cov = {}
+    n, ins, d = ls.fuzz(800, 1, 300, cov)
     check("fast execution = interpreter: %d random programs" % n, n == 800 and not d, d or ins)
+    check("... each form (calls with BX LR / POP {pc} returns, a branch ending an IT block, TBB / TBH, LDR pc from a "
+          "table, BASEPRI, SVC, constant addresses) ran in at least 100 of them", all(cov.get(f, 0) >= 100 for f in ls.FORMS), cov)
+    n2, _, d2 = ls.fuzz(200, 2, 120, hot=2)
+    check("... %d more with translation after 2 starts (one instruction at a time, then translated)" % n2, n2 == 200 and not d2, d2)
+    missed = [f for f in ls.FORMS if not ls.mutation(f)]
+    check("... and a deliberately wrong translation of each form is found (it runs translated, and it is compared)", not missed, missed)
     ee = base_eeprom(image)[0]
     seq = "ok,down,ok,down,down,ok,back,back,down,ok,ok,up,ok,back,back,back,up,up,ok,down,ok,back,back".split(",")
 
@@ -5856,8 +5863,12 @@ def lockstep(image):
     check("fast execution = interpreter: first start and wizard", not d, d)
     d = ls.machines(pair(ee), 20, [(2 + 0.7 * i, k) for i, k in enumerate(seq)])
     check("fast execution = interpreter: start, screens and menus", not d, d)
+    d = ls.machines(pair(ee), 20, [(2 + 0.7 * i, k) for i, k in enumerate(seq)], hot=0)
+    check("... the same with every block translated at once (no start threshold)", not d, d)
     d = ls.machines(pair(ee), 5, [(0.5 + 0.7 * i, k) for i, k in enumerate(seq[:6])], random.Random(7))
     check("fast execution = interpreter: slices of random length", not d, d)
+    d = ls.machines(pair(ee), 5, [(0.5 + 0.7 * i, k) for i, k in enumerate(seq[:6])], random.Random(7), hot=0)
+    check("... the same with every block translated at once", not d, d)
 
 
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,

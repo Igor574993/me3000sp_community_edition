@@ -23,6 +23,8 @@ import math
 import struct
 import time
 
+from . import hostclock
+
 BIG_PARAMS = (0x36, 0x37, 0x3A, 0x3B)
 
 
@@ -100,7 +102,9 @@ class PowerModel:
     def pv_now(self):
         if self.pv_override is not None:
             return self.pv_override
-        t = time.localtime()
+        f = hostclock.fixed()
+        # ME3K_FIXED_CLOCK: emulated time (the machine sets clock to emulated seconds before it is used)
+        t = time.localtime() if f is None else time.localtime(f + self.clock())
         h = t.tm_hour + t.tm_min / 60.0
         if 6 <= h <= 20:
             return int(self.pv_peak_w * math.sin(math.pi * (h - 6) / 14.0))

@@ -7,11 +7,11 @@ forward conditional branch and ends at an indirect or backward branch. What the 
 know inline is done by the closures of cpu.py.
 
 The result is the same as that of Cpu.run, instruction for instruction: a block is only entered when
-the slice has at least as many instructions left as the block is long and the CPU is not inside an
-IT block (else one instruction is done the old way), a slice ends at the same instruction (irq_dirty,
-stop), and cpu.cycles, which the peripherals read as the time, is brought up to date at the same
-points. The test group "lockstep" of firmware/tools/releasetest.py runs both side by side and compares
-them. ME3K_INTERPRETER=1 in the environment, or Machine(blocks=False), switches this module off.
+the code there has started BlockCpu.hot times, the slice has at least as many instructions left as
+the block is long and the CPU is not inside an IT block (else one instruction is done the old way),
+a slice ends at the same instruction (irq_dirty, stop), and cpu.cycles, which the peripherals read as
+the time, is brought up to date at the same points. The test group "lockstep" of
+firmware/tools/releasetest.py runs both side by side and compares them. ME3K_INTERPRETER=1 in the environment, or Machine(blocks=False), switches this module off.
 """
 import struct
 
@@ -1100,7 +1100,15 @@ class _Hooks(dict):
 _P8 = struct.Struct('<8I')
 
 
+_COLD = (None, 0, ())       # code not translated yet: one instruction at a time
+
+
 class BlockCpu(Cpu):
+    # Code is translated when it has started this many times (one instruction at a time until then, as
+    # the interpreter does): most code runs a few times only, at start-up, and its translation would
+    # cost more than it saves. 0 = at once (lockstep.py, so that it compares translated code).
+    hot = 16
+
     # exception entry and return with the frame in RAM: one pack / unpack for the 8 words
     def exception_entry(self, num, ret_addr=None):
         r = self.r
@@ -1182,13 +1190,17 @@ class BlockCpu(Cpu):
         self.cache = _Cache()
         self.cache.cpu = self
         self.blocks = {}          # pc -> (function, instructions, addresses it was made from)
+        self.cold = {}            # pc -> starts to go before it is translated (hot)
         self.hooks = _Hooks()
         self.hooks.cpu = self
         load = mem.load
 
         def load_and_drop(data, base):          # flash changed: code and literals may be other ones
+            if mem.flash[base:base + len(data)] == data:
+                return                          # the same bytes again (the boot loader's CRC bytes): nothing changed
             load(data, base)
             self.blocks.clear()
+            self.cold.clear()
             dict.clear(self.cache)
         mem.load = load_and_drop
 
@@ -1206,6 +1218,9 @@ class BlockCpu(Cpu):
         decode_at = self.decode_at
         blocks = self.blocks
         bget = blocks.get
+        cold = self.cold
+        cget = cold.get
+        hot = self.hot
         n = 0
         self.irq_dirty = False
         while n < count:
@@ -1214,7 +1229,12 @@ class BlockCpu(Cpu):
             if not it:
                 b = bget(pc)
                 if b is None:
-                    b = blocks[pc] = translate(self, pc)
+                    c = cget(pc, hot) - 1
+                    if c > 0:                       # not translated yet: one start less to go
+                        cold[pc] = c
+                        b = _COLD
+                    else:
+                        b = blocks[pc] = translate(self, pc)
                 k = b[1]
                 if k and count - n >= k:
                     k = b[0]()

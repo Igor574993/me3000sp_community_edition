@@ -17,8 +17,8 @@ build     runs release.py --check --define CE_TEST_BUILD (the build, flashcheck,
           options: afterwards no file under a release name and no build tree is a DBG image, also
           when the build fails. README.txt in both starts
           with a TEST BUILD notice. The folder also holds ES3000firmware\ for an SD card.
-          The packaged image must pass the boot test on the emulator's plain interpreter, else there
-          is no package. The other functional tests are not run: run releasetest.py on the image first.
+          The packaged image must pass the boot test on the emulator's plain interpreter (and on
+          normal Python when the tools run on PyPy), else there is no package. The other functional tests are not run: run releasetest.py on the image first.
           --define adds a further build option (for example CE_SOFT_LOG); it is named in the
           notice.
 publish   creates the GitHub release "test-v<version>-<NAME>" on the commit that is checked out
@@ -126,7 +126,16 @@ def plain_boot(zpath):
                     (Path(t) / n.rsplit("/", 1)[1]).write_bytes(z.read(n))
         r = subprocess.run([sys.executable, str(RE / "tools" / "releasetest.py"), str(Path(t) / "ARM.bin"), "boot", "--interpreter"],
                            capture_output=True, text=True, timeout=1200)
-        return (r.returncode == 0, r.stdout + r.stderr, (Path(t) / "ARM.bin").read_bytes())
+        ok, text = r.returncode == 0, r.stdout + r.stderr
+        if ok and sys.implementation.name == "pypy":    # the tools on PyPy: users run normal Python
+            import mkrelease
+            py, ver = mkrelease.find_cpython()
+            if not py:
+                return False, "FAIL  " + ver, (Path(t) / "ARM.bin").read_bytes()
+            r = subprocess.run([py, str(RE / "tools" / "releasetest.py"), str(Path(t) / "ARM.bin"), "boot"],
+                               capture_output=True, text=True, timeout=1200)
+            ok, text = r.returncode == 0, text + "\nnormal Python %s:\n" % ver + r.stdout + r.stderr
+        return (ok, text, (Path(t) / "ARM.bin").read_bytes())
 
 
 def build(name, defines=()):
@@ -188,8 +197,9 @@ def _build(name, ver, defines):
     ok, text, image = plain_boot(out / ("ME3000SP_CE_v%s-test-%s_emulator.zip" % (ver, name)))
     if not ok or image != (out / "ES3000firmware" / "ARM.bin").read_bytes():
         shutil.rmtree(out)
-        raise SystemExit("%s\ntestrelease: the boot test on the plain interpreter failed; no package" % text[-2000:])
-    print("boot test on the plain interpreter: %s" % text.strip().splitlines()[-1])
+        raise SystemExit("%s\ntestrelease: the boot test failed; no package" % text[-2000:])
+    print("boot test (plain interpreter%s): %s" % (", and normal Python" if sys.implementation.name == "pypy" else "",
+                                                   text.strip().splitlines()[-1]))
     for f in sorted(out.iterdir()):
         if f.is_file():
             print("%-48s %s" % (f.name, hashlib.sha256(f.read_bytes()).hexdigest()))

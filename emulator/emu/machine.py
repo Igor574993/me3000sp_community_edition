@@ -8,6 +8,7 @@ import time
 import zlib
 from collections import deque
 
+from . import hostclock
 from .blocks import BlockCpu
 from .cpu import SLICE, Cpu, CpuFault
 from .memory import Memory
@@ -170,8 +171,8 @@ class Rtc:
         self.offset = 0.0
         # the chip counts emulated time (host clock at start-up + emulated seconds), so it stays
         # consistent with the firmware's own soft clock at any emulation speed
-        self.t0 = time.time()
-        self.vtime = vtime or (lambda: time.time() - self.t0)
+        self.t0 = hostclock.now()              # ME3K_FIXED_CLOCK: a fixed start (emu/hostclock.py)
+        self.vtime = vtime or (lambda: hostclock.now() - self.t0)
         self.ram = bytearray(64)
         if path and os.path.exists(path):
             try:
@@ -340,15 +341,15 @@ class Machine:
         self._fake_boot_crc()
 
     def _fake_boot_crc(self):
-        self.mem.load(bytes([0xFF] * 4), 0x17FFC)
         if self.boot_crc is None:
+            self.mem.load(bytes([0xFF] * 4), 0x17FFC)
             return
         table = []
         for i in range(256):
             for _ in range(8):
                 i = i >> 1 ^ (0xEDB88320 if i & 1 else 0)
             table.append(i)
-        have = zlib.crc32(bytes(self.mem.flash[:0x17FFC])) ^ 0xFFFFFFFF
+        have = zlib.crc32(bytes(self.mem.flash[:0x17FFC])) ^ 0xFFFFFFFF   # the four bytes themselves are not in it
         want = self.boot_crc ^ 0xFFFFFFFF
         for _ in range(4):                    # the CRC register four bytes back
             i = next(k for k in range(256) if table[k] >> 24 == want >> 24)

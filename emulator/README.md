@@ -380,6 +380,10 @@ instruction for instruction, as that of the plain interpreter in `emu/cpu.py`. T
 interpreter (half as fast), set the environment variable `ME3K_INTERPRETER=1`. In the project's source,
 `firmware/tools/lockstep.py` runs both side by side and compares them.
 
+`ME3K_FIXED_CLOCK=<Unix seconds>` starts the emulated clock chip at that moment instead of the PC's
+time (and the PV curve of the DSP model follows emulated time from it), so two runs see the same dates
+and can be compared byte for byte (`firmware/tools/abcheck.py`). Unset, the PC's clock is used.
+
 ## Other firmware versions
 
 The emulator speeds the firmware up by replacing eleven functions with host code ("hooks": the

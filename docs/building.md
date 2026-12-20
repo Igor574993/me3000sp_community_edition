@@ -22,6 +22,11 @@ If `python` is not on PATH, name the interpreter in `firmware/local.cmd` or `fir
 ME3K_PYTHON=/path/to/python                      (local.sh)
 ```
 
+[PyPy](https://pypy.org) 3.12 runs the tests about twice as fast as normal Python, with the same results
+(`tools/abcheck.py` compares them), and can be named here the same way. Users run normal Python, so a
+release or test build made with PyPy also runs the boot test on normal Python (`python` or `python3` on
+PATH), and the release starts the emulator package on it instead of PyPy.
+
 ## One command
 
 ```

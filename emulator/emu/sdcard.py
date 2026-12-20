@@ -248,7 +248,8 @@ def make_fat16_image(path, size_mb=64, label=b'ME3000SP   '):
     if not (4085 <= clusters < 65525):
         raise ValueError('size not suitable for FAT16')
     with open(path, 'wb') as f:
-        f.truncate(total * SECTOR)
+        f.seek(total * SECTOR - 1)          # the full size, zeros: one byte at the end (truncate writes
+        f.write(b'\0')                      # all the zeros on Windows, about 30 times slower; same file)
         mbr = bytearray(SECTOR)
         # one partition, type 0x06 (FAT16 > 32 MB), LBA
         entry = struct.pack('<B3sB3sII', 0x00, b'\xfe\xff\xff', 0x06, b'\xfe\xff\xff', start, psize)

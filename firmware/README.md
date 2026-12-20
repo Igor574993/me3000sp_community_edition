@@ -40,7 +40,8 @@ Python 3, standard library only. Run them from this folder as `.\t <tool> args` 
 | `uninitcheck`, `protomismatch`, `protocheck`, `gccloops`, `stackcheck` | locals read before they are written, declarations that differ between files, loops the optimiser broke, stack depth per task |
 | `eol` | line endings of changed files against HEAD; `--fix` puts them back (unchanged lines as in HEAD, new lines in the file's style), `--check` every text file against the rule (CRLF, the exceptions in `eol.py`), `--fix --new crlf FILE` for a new file |
 | `testrelease build NAME [--define OPT]`, `testrelease publish NAME` | a test build (shows DBG) for people who want to try a change before it is released; publish puts it on GitHub as a pre-release |
-| `lockstep IMAGE [--fuzz N]` | the emulator's fast execution against its plain interpreter (also a `releasetest` group) |
+| `lockstep IMAGE [--fuzz N]` | the emulator's fast execution against its plain interpreter (also a `releasetest` group); the random programs report which instruction forms ran (coverage), and a deliberately wrong translation of each form must be found (mutation) |
+| `abcheck record\|compare IMAGE FILE [GROUPS] [--jobs N]` | a change to the emulator that must not change any result (speed): `releasetest` groups with the clock fixed, a signature over every slice and the state at the end of every machine, compared with a recorded run |
 | `hwdiagram SVG`, `softplot CSV SVG` | draw the hardware diagram of docs/hardware.md; the top of a charge from a Soft charge log |
 | `iocompare IMAGE --ref OTHER`, `emucompare IMAGE --ref OTHER` | two images in the emulator: every hardware register write and DSP frame; screens, LEDs, traffic, EEPROM |
 | `equivimg ELF [FUNC] --jobs 4` | each function of the image against Sofar's code on fuzzed inputs (long; [gcc/EQUIVIMG_STATUS.md](gcc/EQUIVIMG_STATUS.md)) |

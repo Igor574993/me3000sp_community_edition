@@ -6,7 +6,8 @@ usage: mkrelease.py [--quick] [--ref ARM.bin] [--accept-changes] [--allow-tagged
        (prepare_release.cmd / prepare_release.sh in the repository root call it)
 
   --quick            leave the long tests out (phases 5 and 6): compile, static checks, contents of the
-                     packages, the start on the plain interpreter, and the ZIPs. The report says so.
+                     packages, the start on the plain interpreter (and on normal Python when the tools
+                     run on PyPy), and the ZIPs. The report says so.
   --ref ARM.bin      the previous release's image to compare with (default: the one in the newest
                      release\PUBLISHED_v* folder that is not this version)
   --accept-changes   the comparison with the previous release shows differences, and they are the
@@ -27,7 +28,9 @@ What it does, in this order; the first failure of a phase stops everything after
   5 tests      of the files as they are in the ZIPs, not of the build: releasetest.py (boot, RS485,
                battery limits, cell protections, update path, Timing Mode menu,
                daily restart), the start also on the emulator's plain interpreter (with --quick: only that),
-               the emulator ZIP unpacked and run outside the repository
+               the emulator ZIP unpacked and run outside the repository; when the tools run on PyPy, the
+               start also on normal Python (python or python3 on PATH, also with --quick), and the
+               emulator ZIP on it instead of PyPy
   6 compare    with the previous release: hardware registers, DSP frames, screens, EEPROM
   7 ready      the tested ZIPs, SHA256SUMS.txt and REPORT.txt in release\UPLOAD_v<version>\
 
@@ -393,6 +396,44 @@ def plain_boot(image):
     return PLAIN, run([sys.executable, RE / "tools" / "releasetest.py", image, "boot", "--interpreter"], 1200)
 
 
+def on_pypy():
+    return sys.implementation.name == "pypy"
+
+
+def find_cpython():
+    """(path, version) of normal Python (CPython) on PATH, python or python3; else (None, why).
+    The tools may run on PyPy (ME3K_PYTHON in local.cmd / local.sh); users run normal Python."""
+    seen = []
+    for name in ("python", "python3"):
+        p = shutil.which(name)
+        if not p:
+            continue
+        try:
+            r = subprocess.run([p, "-c", "import sys; print(sys.implementation.name, sys.version.split()[0])"],
+                               capture_output=True, text=True, timeout=60)
+            f = r.stdout.split()
+        except (OSError, subprocess.TimeoutExpired) as e:
+            seen.append("%s: %s" % (p, e))
+            continue
+        if r.returncode == 0 and f[:1] == ["cpython"] and len(f) > 1:
+            return p, f[1]
+        seen.append("%s: %s" % (p, " ".join(f) or "exit code %d" % r.returncode))
+    return None, "no normal Python (CPython) on PATH" + (" (%s)" % "; ".join(seen) if seen else "")
+
+
+def cpython_boot(image):
+    """The boot group on normal Python, when the tools run on PyPy"""
+    py, ver = find_cpython()
+    if not py:
+        return "boot, normal Python", (1, "FAIL  %s\n" % ver)
+    return "boot, normal Python %s" % ver, run([py, RE / "tools" / "releasetest.py", image, "boot"], 1200)
+
+
+def start_tests(image):
+    """The start tests of every release, also with --quick"""
+    return [plain_boot(image)] + ([cpython_boot(image)] if on_pypy() else [])
+
+
 def results(done):
     r = []
     for g, (code, out) in done:
@@ -408,11 +449,15 @@ def tests(image, emu, jobs):
 
     def smoke(_):
         png = emu.parent / "screen.png"
-        code, out = run([sys.executable, "headless.py", "15", "--image", "firmware/ARM.bin", "--png", png], 300, cwd=emu)
+        py, ver = find_cpython() if on_pypy() else (sys.executable, None)           # as users start it
+        if not py:
+            return "emulator", (1, "FAIL  the emulator ZIP runs on its own: %s\n" % ver)
+        code, out = run([py, "headless.py", "15", "--image", "firmware/ARM.bin", "--png", png], 300, cwd=emu)
         ok = code == 0 and png.exists() and png.stat().st_size > 1500 and "reboots 0" in out
         return "emulator", (0 if ok else code or 1, "PASS  the emulator ZIP runs on its own\n" if ok else out + "\nFAIL  the emulator ZIP runs on its own\n")
     with cf.ThreadPoolExecutor(max(1, jobs)) as ex:
-        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in test_groups()] + [ex.submit(plain_boot, image)]]
+        extra = [ex.submit(plain_boot, image)] + ([ex.submit(cpython_boot, image)] if on_pypy() else [])
+        done = [f.result() for f in [ex.submit(smoke, 0)] + [ex.submit(one, g) for g in test_groups()] + extra]
     results(done)
 
 
@@ -512,8 +557,9 @@ def main():
         phase(4, "packages")
         zf, ze, image, emu, arm = packages(ver, work)
         if quick:
-            phase(5, "tests of the packaged files: only the start, on the plain interpreter (--quick)")
-            results([plain_boot(image)])
+            phase(5, "tests of the packaged files: only the start, on the plain interpreter%s (--quick)"
+                  % (" and on normal Python" if on_pypy() else ""))
+            results(start_tests(image))
             phase(6, "comparison with the previous release: LEFT OUT (--quick)")
             result = "QUICK BUILD: the functional tests (but the start) and the comparison with the previous release were NOT run"
         else:

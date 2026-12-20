@@ -8,7 +8,11 @@ Every other test relies on it, so it is compared, not trusted. Group "lockstep" 
    the slices of old; registers, flags, masks and cycles are compared at every stop, RAM, screen and
    EEPROM at intervals. Once with normal slices, once with slices of random length.
 2. fuzz: random programs (arithmetic, memory, IT blocks, branches, stack, calls, peripheral accesses
-   that end the slice in the middle of a block) on two bare CPUs.
+   that end the slice in the middle of a block) on two bare CPUs. Also calls with BX LR / POP {pc}
+   returns (taken in an IT block too), a branch as the last instruction of an IT block, TBB / TBH,
+   LDR pc from a table, MSR / MRS BASEPRI, SVC with a handler, and RAM / peripheral addresses loaded
+   as constants. Every one of these forms must run in enough programs (coverage), and a deliberately
+   wrong translation must be found (mutation): the comparison is not empty.
 """
 import hashlib
 import os
@@ -41,9 +45,19 @@ def difference(a, b):
 
 
 # ------------------------------------------------------------------------------------- two inverters
-def machines(make, secs, events, slices=None):
+def machines(make, secs, events, slices=None, hot=None):
     """make(blocks) -> Machine. events: [(second, key)]. slices: a Random for slices of random length.
-    Returns '' or what differs."""
+    hot: BlockCpu.hot for this run (0: everything translated at once). Returns '' or what differs."""
+    old = BlockCpu.hot
+    if hot is not None:
+        BlockCpu.hot = hot
+    try:
+        return _machines(make, secs, events, slices)
+    finally:
+        BlockCpu.hot = old
+
+
+def _machines(make, secs, events, slices):
     from emu.machine import CCLK
     a, b = make(False), make(True)
     b.rtc.t0 = a.rtc.t0
@@ -78,6 +92,9 @@ def machines(make, secs, events, slices=None):
 
 # ------------------------------------------------------------------------------------------ fuzzing
 BASE, SIZE, SP, IO = 0x18000, 0x400, 0x10004000, 0x40000000
+VTOR = 0x10000                                                       # vector table of the fuzz CPUs (SVC)
+FORMS = ("call bx", "call pop", "it branch", "tbb", "ldr pc", "basepri", "svc", "const addr")
+_MARKS = {}                                                          # the marks of the program that runs (mutation)
 
 
 class Io:
@@ -102,13 +119,22 @@ class Io:
         self.seen.append((self.cpu.cycles, off, v, size))
 
 
+def mov32(rd, v):
+    """MOVW + MOVT rd, v"""
+    out = []
+    for h1, x in ((0xF240, v & 0xFFFF), (0xF2C0, v >> 16 & 0xFFFF)):
+        out += [h1 | (x >> 1 & 0x400) | x >> 12, (x >> 8 & 7) << 12 | rd << 8 | x & 0xFF]
+    return out
+
+
 def program(rnd):
-    """halfwords of a random program"""
+    """(halfwords of a random program, the SVC handler's address, {form: addresses of its instructions})"""
     R = rnd.randrange
     out = []
+    marks = {f: [] for f in FORMS}
 
-    def simple():
-        k = R(20)
+    def simple(k=None):
+        k = R(20) if k is None else k
         lo = R(0x10000)
         if k < 3:
             return [lo & 0x1FFF]                                     # shifts by a constant, add / subtract
@@ -145,9 +171,60 @@ def program(rnd):
         if k < 19:
             return [0xB400 | 1 + R(15)] if R(2) else [0xB080 | R(8)]
         return [0xBC00 | 1 + R(15)] if R(2) else [0xB000 | R(8)]
+    def low():
+        return simple(R(9))                                          # one 16-bit low-register instruction, no memory
+
+    def call(form, sub):
+        """BL to sub, B over it"""
+        a = BASE + 2 * len(out) + 6
+        marks[form] += [a + 2 * (len(sub) - 1)] + [a + 2 * i for i, h in enumerate(sub) if h & 0xFF00 == 0xBF00]
+        return [0xF000, 0xF801, 0xE000 | len(sub) - 1] + sub
+
+    def special():
+        j = R(8)
+        here = BASE + 2 * len(out)
+        if j == 0:                                                   # returns with BX LR, also from an IT block
+            body = sum((low() for _ in range(R(3))), [])
+            if R(2):
+                body += [0xBF08 | R(14) << 4, 0x4770]
+            return call("call bx", body + [0x4770])
+        if j == 1:                                                   # PUSH {..., lr} / POP {..., pc}, also from an IT block
+            regs = R(16) << 4 & 0xF0
+            body = sum((low() for _ in range(R(3))), [])
+            if R(2):
+                body += [0xBF08 | R(14) << 4, 0xBD00 | regs]
+            return call("call pop", [0xB500 | regs] + body + [0xBD00 | regs])
+        if j == 2:                                                   # a branch as the last instruction of an IT block
+            marks["it branch"].append(here)
+            return [0xBF08 | R(14) << 4, 0xE000 | R(4)]
+        if j == 3:                                                   # TBB / TBH [pc, rm] with an index 0..3
+            h, rm, i = R(2), R(4), R(4)
+            tab = [(4 if h else 2) + k for k in range(4)]
+            words = tab if h else [tab[0] | tab[1] << 8, tab[2] | tab[3] << 8]
+            marks["tbb"].append(here + 2)
+            return [0x2000 | rm << 8 | i, 0xE8DF, 0xF000 | h << 4 | rm] + words + [low()[0] for _ in range(4)]
+        if j == 4:                                                   # LDR pc, [r1, r2, LSL #2]: a jump table in flash
+            pad = [0xBF00] if (here + 14) & 2 else []
+            tbl = here + 14 + 2 * len(pad)
+            cases = [tbl + 8, tbl + 10]
+            marks["ldr pc"].append(here + 10)
+            return (mov32(1, tbl) + [0x2200 | R(2), 0xF851, 0xF022] + pad
+                    + [x for c in cases for x in ((c | 1) & 0xFFFF, (c | 1) >> 16)] + [low()[0], low()[0]])
+        if j == 5:                                                   # MSR BASEPRI / BASEPRI_MAX, MRS BASEPRI
+            marks["basepri"].append(here + 2)
+            return [0x2300 | rnd.choice((0, 8, 0x10, 0x80, 0xF8)), 0xF383, 0x8811 + R(2), 0xF3EF, 0x8011 | R(4) << 8]
+        if j == 6:                                                   # SVC: the handler at the end of the program
+            marks["svc"].append(here)
+            return [0xDF00 | R(256)]
+        n = 4 + R(4)                                                 # a RAM or peripheral address as a constant, then an access
+        marks["const addr"].append(here + 8)
+        v = rnd.choice((0x10001000, 0x10007F00, 0x2007C100, 0x20083F00, IO + 4 * R(16)))
+        return mov32(n, v) + [(0x6000 + 0x800 * R(6)) | R(8) << 6 | n << 3 | R(4)]
     while len(out) < 60:
-        k = R(12)
-        if k < 8:
+        k = R(14)
+        if k >= 12:
+            out += special()
+        elif k < 8:
             out += simple()
         elif k < 10:                                                 # IT block of 1 to 4
             ins = [simple() for _ in range(1 + R(4))]
@@ -160,18 +237,37 @@ def program(rnd):
             out += [0xD000 | R(14) << 8 | 1 + R(6)] if R(2) else [0xB100 | R(2) << 11 | R(6) << 3 | R(4)]
         else:
             out += rnd.choice(([0xB672], [0xB662], [0xF000, 0xF800 | 1 + R(4)], [0xE000 | R(5)], [0xF3EF, 0x8000 | R(4) << 8]))
-    return out + [0xBF00] * 10 + [0xE000 | (-(len(out) + 12)) & 0x7FF]       # and again from the start
+    out += [0xBF00] * 10 + [0xE000 | (-(len(out) + 12)) & 0x7FF]          # and again from the start
+    handler = BASE + 2 * len(out)                                    # SVC: a few instructions, return
+    out += sum((low() for _ in range(R(3))), []) + [0x4770]
+    return out, handler, marks
 
 
-def fuzz(programs, seed, wall=60):
-    """Returns (programs run, instructions, '' or what differs)."""
+def fuzz(programs, seed, wall=60, cov=None, hot=0):
+    """Returns (programs run, instructions, '' or what differs). cov: a dict, {form: programs in which
+    an instruction of it ran}. hot: BlockCpu.hot; 0 = every block translated at once (the programs are
+    short, and with the default threshold the fast CPU would mostly run them one instruction at a
+    time); 2: the first round of a loop one instruction at a time, then translated (the hand-over)."""
+    old = BlockCpu.hot
+    BlockCpu.hot = hot
+    try:
+        return _fuzz(programs, seed, wall, cov)
+    finally:
+        BlockCpu.hot = old
+
+
+def _fuzz(programs, seed, wall, cov):
+    from emu import blocks
     t0 = time.time()
     total = 0
     for p in range(programs):
         if time.time() - t0 > wall:
             return p, total, ""
+        blocks._CODE.clear()                                         # one program's blocks are never seen again
         rnd = random.Random(seed * 1000003 + p)
-        code = program(rnd)
+        code, handler, marks = program(rnd)
+        _MARKS.clear()
+        _MARKS.update(marks)
         regs = [rnd.choice((0, 1, 0x80000000, 0xFFFFFFFF, rnd.getrandbits(32))) for _ in range(4)]
         regs += [rnd.choice((0x10001000, 0x10007FF0, 0x2007C100, 0x20083FF8, IO + 0x10, BASE, 0x1FFF0)) + rnd.randrange(4) * rnd.randrange(2) for _ in range(4)]
         regs += [rnd.getrandbits(32) for _ in range(5)] + [SP, BASE | 1, BASE]
@@ -182,6 +278,8 @@ def fuzz(programs, seed, wall=60):
             mem = Memory()
             c = cls(mem)
             mem.load(b"".join(h.to_bytes(2, "little") for h in code), BASE)
+            mem.load((handler | 1).to_bytes(4, "little"), VTOR + 4 * 11)
+            c.vtor = VTOR
             for a in range(0, 0x8000, 0x100):
                 mem.ram1[a:a + 0x100] = fill
                 mem.ram2[a:a + 0x100] = fill
@@ -204,7 +302,42 @@ def fuzz(programs, seed, wall=60):
             if isinstance(res[0], str):
                 break
             total += res[0]
+        if cov is not None:
+            for f, adrs in marks.items():
+                cov[f] = cov.get(f, 0) + any(x in a.cache for x in adrs)   # the interpreter decodes what it runs
     return programs, total, ""
+
+
+_CLEAN = {}
+
+
+def mutation(form, programs=200, seed=5):
+    """Does the fuzz notice a wrong translation of a form? Every translated block that holds an
+    instruction of it leaves r0 one too high. True when the same programs run unchanged are the same
+    and the changed ones differ: the form ran translated, and what it did is compared."""
+    from emu import blocks
+    if (programs, seed) not in _CLEAN:
+        n, _, d = fuzz(programs, seed, 120)
+        _CLEAN[programs, seed] = n == programs and not d
+    if not _CLEAN[programs, seed]:
+        return False
+    orig = blocks.translate
+
+    def bad(cpu, pc):
+        fn, k, seen = orig(cpu, pc)
+        if fn is None or not seen & set(_MARKS.get(form, ())):
+            return fn, k, seen
+
+        def wrong():
+            v = fn()
+            cpu.r[0] = cpu.r[0] + 1 & 0xFFFFFFFF
+            return v
+        return wrong, k, seen
+    blocks.translate = bad
+    try:
+        return bool(fuzz(programs, seed, 120)[2])
+    finally:
+        blocks.translate = orig
 
 
 def main():
@@ -215,9 +348,16 @@ def main():
             i = av.index(o)
             opt[o] = int(av[i + 1])
             del av[i:i + 2]
-    n, ins, d = fuzz(opt["--fuzz"], opt["--seed"], 500)
+    cov = {}
+    n, ins, d = fuzz(opt["--fuzz"], opt["--seed"], 500, cov)
     print("fuzz: %d programs, %d instructions: %s" % (n, ins, d or "the same"))
-    if d:
+    print("coverage (programs in which the form ran): " + ", ".join("%s %d" % (f, cov.get(f, 0)) for f in FORMS))
+    n2, _, d2 = fuzz(200, opt["--seed"] + 1, 120, hot=2)
+    print("fuzz with translation after 2 starts: %d programs: %s" % (n2, d2 or "the same"))
+    d = d or d2
+    missed = [f for f in FORMS if not mutation(f)]
+    print("mutation (a wrong translation of each form): %s" % ("all found" if not missed else "NOT FOUND: " + ", ".join(missed)))
+    if d or missed:
         return 1
     if av:
         import releasetest as rt
