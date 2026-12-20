@@ -223,8 +223,8 @@ The Community Edition reads the module (`gcc/port/ce_menu.c`, `CE_Wifi_*`):
 - "seen 5 s ago" in the top line: the last Modbus request of the module that was answered
   (`CE_Wifi_PollSeen`, a hook in `Uart0_RxFrame`). "command mode fixed" there instead, for 10 s,
   when the read found the module in command mode.
-- The router name comes from `AT+WSLK` (`name(MAC)`, cut before the last bracket: a name may hold one); `AT+WSSID` failed on
-  the module tried.
+- The router name comes from `AT+WSLK` (`name(MAC)`, cut before the last bracket: a name may hold
+  one); `AT+WSSID` failed on the module tried.
 - Characters the display font does not have are shown as their code in angle brackets:
   `my_net` is shown as `my<5F>net` (font: [storage_display.md](../firmware/docs/storage_display.md)).
 

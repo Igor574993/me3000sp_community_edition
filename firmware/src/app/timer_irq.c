@@ -6,9 +6,10 @@
 #include "me3k/system.h"
 #include "me3k/state_flags.h"
 #include "me3k/os.h"
+#include "me3k/ce.h"   /* CE_MODIFIED: the RS485 fast wake */
 
 
-/* 0x4D27C - every 16th tick wakes Task07 and Task10 */
+/* 0x4D27C - every 16th tick wakes Task07 and Task10 (CE_MODIFIED: and CE_Rs485_Tick may wake Task07 between) */
 void TIMER1_IRQHandler(void)
 {
 	OSIntEnter();
@@ -16,6 +17,7 @@ void TIMER1_IRQHandler(void)
 	if (g_timer1Cnt1 >= 15)
 	{
 		g_timer1Cnt1 = 0;
+		CE_Rs485_TickPost();   /* CE_MODIFIED (added): this wake is the 160 ms one (gcc/port/ce_rs485.c) */
 		OSSemPost(g_semTask07);
 	}
 	else
@@ -29,6 +31,7 @@ void TIMER1_IRQHandler(void)
 		g_timer1Cnt2++;
 	Rs485_RxTimeoutTick();
 	Uart0_RxTimeoutTick();
+	CE_Rs485_Tick();   /* CE_MODIFIED (added): the RS485 fast wake, a request answered once the line is quiet (gcc/port/ce_rs485.c) */
 	OSIntExit();
 }
 

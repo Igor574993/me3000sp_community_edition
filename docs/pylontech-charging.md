@@ -250,11 +250,11 @@ comes back with its limit.
   level: a battery with a weak cell may be full at a SOC of 55 %, and then charges again at 50 %.
   If the BMS corrects itself to 100 % during the rest, charging starts again at 95 %.
 - It also ends when the battery asks for a forced charge, and when Soft charge is switched off.
-- Without the battery's SOC for 10 minutes (no CAN frames from it) it ends too, as it could not end
-  otherwise; then what applies is what applies without Soft charge.
+- Without the battery's SOC for 10 minutes (no CAN frames from it) it ends too, as nothing else could
+  end it. Soft charge then stands aside, and the battery's own limits apply.
 - After 24 hours in standby, Sofar's firmware charges about 200 W for 5 minutes (at 94 % SOC or below;
   above that it discharges 200 W, which a rest never held back). The rest lets that charge run and goes
-  on after it; without it, discharging and Passive mode would stay blocked. The screens still show the
+  on after it: held at 0 A, that charge could not end, and discharging and Passive mode would stay blocked. The screens still show the
   rest's 0 A.
 - It survives a restart of the controller (Sofar's firmware restarts it once a night) and a power
   cycle.
@@ -362,8 +362,8 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
   each still applies, and the lowest one wins.
 - Discharging, EPS.
 - With Soft charge off, the firmware sends the DSPs exactly what it sent before.
-- Without cell voltages for 30 seconds it stands aside until they are back. A rest goes on (it
-  ends without the battery's SOC, see [The rest](#the-rest)).
+- Without cell voltages for 30 seconds it stands aside until they are back. A rest goes on; it ends
+  after 10 minutes without the battery's SOC ([The rest](#the-rest)).
 
 ### What stands behind it: the battery's own limits
 

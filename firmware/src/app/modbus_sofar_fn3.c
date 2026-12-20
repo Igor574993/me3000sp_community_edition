@@ -10,6 +10,7 @@
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
 #include "me3k/ce.h"
+#include "me3k/inv_status.h"   /* CE_MODIFIED: g_invStatus.armFaults.sdFault (0x60 with no card) */
 
 /* 0x36800 - FC 0x38: addr 38 xx xx n <n bytes> crc: store n bytes in g_watchedEventCodes, save, echo */
 uint8_t Sofar_Fn38_SetWatchedEvents(uint8_t *req, uint8_t *resp)
@@ -339,32 +340,42 @@ uint8_t Sofar_Fn60_ReadSdRecord(uint8_t *req, uint8_t *resp)
 	uint8_t r = 0;
 	if (Modbus_CrcMismatch(req, 7))
 		return 0;
+	/* CE_MODIFIED: no answer while an update has the card, or with no card in the slot (FatFs would retry
+	 * SD_Init for about a second and the RS485 or Wi-Fi task would stand still; original: no such tests).
+	 * Not protected: from the RS485 task (priority 7) the read can cut into Task08's energy CSV line or
+	 * Task09's card check (event lines are locked); from the Wi-Fi task (10) those, and event lines, can
+	 * cut into the read. They share the one file object g_logFile and FatFs has no locking, so a file
+	 * can be damaged. As in Sofar's firmware. Accepted: no known client sends 0x60, and a scheduler
+	 * lock for every card access held the RS485 task up about 90 ms every 10 s (the card check). A safe
+	 * version (a busy flag; this read locked, answering exception 6 while the flag is set) was built
+	 * and set aside. */
+	if (CE_Card_Taken() || g_invStatus.armFaults.sdFault)
+		return 0;
 	reg = req[2];
 	reg <<= 8;
 	reg |= req[3];
-	if (reg < 0x7000 || reg > 0x7002)
-		return 0;
-	/* CE_MODIFIED: the read with the scheduler locked; no answer while an update has the card or no
-	 * card is there (CE_Card_Lock, gcc/port/ce_menu.c; original: no lock, no such test) */
-	if (!CE_Card_Lock())
-		return 0;
 	switch (reg) {
 	case 0x7000:
 		r = Log_ReadDayFile(req + 4, resp + 3);
+		if (r == 1)
+			return 0;
 		n = 0x30;
 		break;
 	case 0x7001:
 		r = Log_ReadMonthFile(req + 4, resp + 3);
+		if (r == 1)
+			return 0;
 		n = 0x3E;
 		break;
-	default:
+	case 0x7002:
 		r = Log_ReadYearFile(req + 4, resp + 3);
+		if (r == 1)
+			return 0;
 		n = 0x30;
 		break;
-	}
-	CE_Card_Unlock();
-	if (r == 1)
+	default:
 		return 0;
+	}
 	resp[0] = g_modbusAddr;
 	resp[1] = 0x60;
 	resp[2] = n;

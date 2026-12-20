@@ -58,6 +58,26 @@ uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg);
  * the driver enable is on and nothing is being sent. The count of the times it acted since the start. */
 void CE_Rs485_BusGuard(void);
 uint16_t CE_Rs485_GuardCount(void);
+/* RS485 statistics (gcc/port/ce_rs485.c, System Information page 4): hooks in Sofar's receive path */
+void CE_Rs485_Pass(void);                     /* Task07, every pass */
+void CE_Rs485_OtherByte(void);                /* Rs485_RxFrame: a byte that starts no frame (Task07) */
+void CE_Rs485_TooLong(void);                  /* Rs485_RxFrame: over 120 bytes after the 6-byte header (Task07) */
+void CE_Rs485_Timeout(void);                  /* Rs485_RxTimeoutTick: a frame cut short (TIMER1 interrupt) */
+void CE_Rs485_LineStatus(uint32_t lsr);       /* UART3_IntReceive, before each byte (interrupt) */
+void CE_Rs485_ByteIn(int stored);             /* UART3_IntReceive, a byte taken (interrupt) */
+uint8_t CE_Rs485_FrameIn(const uint8_t *rx, uint16_t len);  /* Rs485_HandleFrame, before the dispatch */
+void CE_Rs485_FrameDone(const uint8_t *rx, uint8_t bad, uint8_t sent);   /* ... after it */
+typedef struct {
+	uint32_t answered, badCrc, shifted, broken, lineErr, other;
+	uint32_t slowestMs, gapMs, lastReqS;
+	uint8_t slowestKnown, gapKnown, haveReq;
+} CE_Rs485Stats;
+void CE_Rs485_Get(CE_Rs485Stats *s);
+void CE_Rs485_ResetRequest(void);
+void CE_Rs485_TickPost(void);                 /* TIMER1: the 160 ms post of g_semTask07 (fast wake, gcc/port/ce_rs485.c) */
+void CE_Rs485_Tick(void);                     /* TIMER1: every tick, the fast wake's look at the line */
+int CE_Rs485_Wake(void);                      /* Task07 after its pend: 1 = a fast pass (frame work only) */
+void CE_Rs485_Parse(int fast);                /* Task07: Rs485_RxFrame with the fast wake's bookkeeping */
 /* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and for a BUSY ... */
 uint8_t CE_BlockReasonBits(void);
 /* Cell Temp protections hold charging now (gcc/port/ce_menu.c) */
@@ -69,9 +89,6 @@ int CE_EventLog_Enter(void);
 int CE_Card_Taken(void);
 /* wait (at most 2 s) until no task below the menu task is ready, so none is in a card access; 0 = timed out */
 int CE_Card_WaitFree(void);
-/* a lower task's card access: 1 = card present and free, scheduler locked (CE_Card_Unlock follows); 0 = leave it */
-int CE_Card_Lock(void);
-void CE_Card_Unlock(void);
 void CE_EventLog_Leave(void);
 /* the watchdog feed from a task, with interrupts kept out (WDT_Feed / WDT_UpdateTimeOut) */
 void CE_WdtFeed(void);

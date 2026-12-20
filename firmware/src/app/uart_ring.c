@@ -7,6 +7,7 @@
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
 #include "me3k/os.h"
+#include "me3k/ce.h"   /* CE_MODIFIED: RS485 statistics */
 #include "me3k/hw.h"
 
 
@@ -184,6 +185,10 @@ void UART3_IntReceive(void)
 	uint32_t rLen;
 
 	while(1){
+		/* CE_MODIFIED (added): the line errors of the byte at the top of the FIFO, counted for the RS485
+		 * statistics (gcc/port/ce_rs485.c); UART_Receive's own read of the LSR would clear them unseen.
+		 * Nothing else changes: the byte is fetched as before. */
+		CE_Rs485_LineStatus(LPC_UART3->LSR);
 		// Call UART read function in UART driver
 		rLen = UART_Receive((LPC_UART_TypeDef *)LPC_UART3, &tmpc, 1, NONE_BLOCKING);
 		// If data received
@@ -194,7 +199,9 @@ void UART3_IntReceive(void)
 			if (!__BUF_IS_FULL(rb.rx_head,rb.rx_tail)){
 				rb.rx[rb.rx_head] = tmpc;
 				__BUF_INCR(rb.rx_head);
-			}
+				CE_Rs485_ByteIn(1);   /* CE_MODIFIED (added) */
+			} else
+				CE_Rs485_ByteIn(0);   /* CE_MODIFIED (added): the byte is lost */
 		}
 		// no more data
 		else {

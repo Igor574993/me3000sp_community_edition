@@ -8,7 +8,7 @@ system. Pure Python 3 standard library (tkinter for the GUI), no packages to ins
 
 ```
 python gui.py                 # front panel + simulation controls
-python headless.py 15 --png out.png --keys "back,ok"   # no GUI, prints state, saves the LCD
+python headless.py 15 --png out.png --keys "back,ok"   # no GUI, prints state, saves the LCD; exit code 1 on a CPU fault
 python selftest.py            # end-to-end checks (~1 min)
 python sd_experiments.py      # SD card faults / corruption vs. the firmware (~15 min on 2 cores)
 ```
@@ -41,9 +41,11 @@ which the firmware uses to switch the display language. Mouse: press and hold th
 
 | File | What |
 |---|---|
-| `emu/cpu.py` | ARMv7-M Thumb-2 interpreter. Each address is decoded once into a Python closure and cached (flash is read-only). Full integer Cortex-M3 instruction set incl. IT blocks, TBB/TBH, LDRD/STRD, UDIV/SDIV, bit-field ops, MSR/MRS. Exception entry/return per ARMv7-M (8-word frame, EXC_RETURN, MSP/PSP, BASEPRI/PRIMASK). About 1 M instructions/s. |
+| `emu/cpu.py` | ARMv7-M Thumb-2 interpreter. Each address is decoded once into a Python closure and cached (flash is read-only). Full integer Cortex-M3 instruction set incl. IT blocks, TBB/TBH, LDRD/STRD, UDIV/SDIV, bit-field ops, MSR/MRS. Exception entry/return per ARMv7-M (8-word frame, EXC_RETURN, MSP/PSP, BASEPRI/PRIMASK); unprivileged thread mode as on the chip (CPS and writes of the masks do nothing, reads of them give 0). About 1 M instructions/s. |
 | `emu/memory.py` | Memory map: flash (image at 0x18000, behind the bootloader), SRAM 0x10000000 and 0x2007C000, bit-band aliases, peripherals dispatched per 16 KB block. |
-| `emu/periph.py` | SYSCON (PLL lock etc.), GPIO, 4 UARTs (16550 style, one RX interrupt per byte), CAN controller, TIMER0-3 (match/reset/interrupt), ADC, SSP0 with the SD card (real SPI byte timing), WDT, and the system control space: NVIC with priorities, SCB (ICSR/PendSV, VTOR, SHPR), SysTick (STCALIB 0x000F423F). Core clock 96 MHz, OS tick 10 ms. |
+| `emu/periph.py` | SYSCON (PLL lock etc.), GPIO, 4 UARTs (16550 style, one RX interrupt per byte), CAN controller, TIMER0-3 (match/reset/interrupt), ADC, SSP0 with the SD card (real SPI byte timing), WDT (a broken feed sequence, e.g. an interrupt's feed between 0xAA and 0x55, resets at once), and the system control space: NVIC with priorities, SCB (ICSR/PendSV, VTOR, SHPR), SysTick (STCALIB 0x000F423F); an access to it from an unprivileged task faults, as on the chip. Core clock 96 MHz, OS tick 10 ms. |
+| `emu/blocks.py` | The fast execution: hot code translated into Python functions ([How it gets its speed](#how-it-gets-its-speed)). |
+| `emu/hostclock.py` | The host clock, or the fixed start of `ME3K_FIXED_CLOCK`. |
 | `emu/sdcard.py` | SD card in SPI mode (CMD0/8/55/41/58/59/16/9/17/24, SDHC), backed by a raw image file; FAT16 formatter, read-only FAT reader (list/export), card fault modes and file-system damage. |
 | `emu/machine.py` | Board wiring, scheduler (runs the CPU until the next timed event, then services devices and takes interrupts), idle skipping, real-time pacing, function-level hooks. |
 | `emu/lcd.py` | ST7586S-style controller as the firmware drives it (0x2A/0x2B window, 0x2C write, 3 pixels per byte). |
@@ -375,14 +377,16 @@ traces) and `..\reference` (the V360 image); it does not modify them.
 ## How it gets its speed
 
 The firmware's machine code is translated, block by block, into Python functions once a block has
-started 16 times (`BlockCpu.hot`, `emu/blocks.py`; until then it is interpreted); time in which the processor only waits is skipped. The result is the same,
+started 16 times (`BlockCpu.hot` in `emu/blocks.py`; until then it is interpreted). Time in which the
+processor only waits is skipped. The result is the same,
 instruction for instruction, as that of the plain interpreter in `emu/cpu.py`. To run with the plain
 interpreter (half as fast), set the environment variable `ME3K_INTERPRETER=1`. In the project's source,
 `firmware/tools/lockstep.py` runs both side by side and compares them.
 
 `ME3K_FIXED_CLOCK=<Unix seconds>` starts the emulated clock chip at that moment instead of the PC's
 time (and the PV curve of the DSP model follows emulated time from it), so two runs see the same dates
-and can be compared byte for byte (`firmware/tools/abcheck.py`). Unset (or `host`), the PC's clock is used. The
+and can be compared byte for byte (in the project's source, `firmware/tools/abcheck.py`). Unset (or
+`host`), the PC's clock is used. The
 project's tests (`releasetest.py`) set it to 15 June 2026 10:00 unless it is set already.
 
 ## Other firmware versions

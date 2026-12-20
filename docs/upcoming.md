@@ -3,6 +3,21 @@
 What is in the source on `main` and not yet in a release. Release CE 4.1: [what is new in CE 4.1](whats-new-4.1.md),
 [all changes](../CHANGELOG.md).
 
+## New
+
+- **RS485 statistics on the screen.** *Community Extras → System Information* has a fourth page (Up once
+  from the first): what the inverter receives on its RS485 port: requests answered, requests with a wrong
+  CRC (and how many of them look shifted by a stray byte), broken frames, line errors, bytes not for this
+  inverter, the slowest reply, and how long ago the last request came. It is live, and OK sets it to 0.
+  When a Wi-Fi bridge or another client reports that the inverter does not answer, the page shows whether
+  the requests arrive and are answered. [What each row means](rs485-modbus.md#statistics-on-the-screen).
+- **RS485: faster replies.** The inverter used to look at its RS485 port every 160 ms, so a reply came
+  0 to 160 ms after a request. It now also looks as soon as a request has ended: replies start 10 to
+  40 ms after it, for a client alone on the bus, also one that asks again right after each reply. After
+  other devices' traffic on the bus it keeps to the 160 ms looks until the line has been quiet for
+  150 ms, so their traffic cannot keep it busy.
+  [Reply time](rs485-modbus.md#framing-and-crc).
+
 ## Changes
 
 - **The firmware file is a little longer:** `ARM.bin` is 393,216 bytes (384 KB), was 383,224, to make room
@@ -11,6 +26,9 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
 
 ## Fixes
 
+- **Modbus: no more stall on a log read with no SD card.** A request for an SD card log record
+  (function 0x60) with no card in the slot made the RS485 (or Wi-Fi) port stand still for about a second
+  while the inverter tried to wake the missing card. It now gets no answer at once, as during an update.
 - **The yearly energy history no longer moves back twice on New Year.** At midnight the firmware moves the
   history by one year, but it left a date mark that made the first restart on 1 January (Sofar's daily
   restart soon after midnight is enough) move it once more: last year then showed 0 and its total appeared
@@ -23,23 +41,18 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
   update or the start-up, the timer that feeds it four times a second could feed it at the same moment,
   between the two halves of that feed. The chip takes this as a broken feed and restarts at once. It was
   rare, but an update feeds the watchdog thousands of times. This was in Sofar's firmware too.
-- **SD card: no more clashes between card users.** The energy lines, the event lines, the card check and
-  the Modbus reads of the log files (function 0x60, RS485 and Wi-Fi) now each finish before another one
-  starts. Before, a 0x60 request could arrive in the middle of an energy line and open a file under it;
-  the card could end up with a damaged file. With no card in the slot, 0x60 gets no answer (as during an
-  update) and the energy lines are left out, so the inverter does not stall trying to wake a missing card.
 - **Soft charge: a rest no longer blocks discharging after 24 hours in standby.** Sofar's firmware then
   charges about 200 W for 5 minutes (at 94 % SOC or below). During a rest at 0 A that charge could never
   run, and until Soft charge was switched off the battery could not discharge and Passive mode refused
-  commands (busy). The rest now lets it
-  run and goes on after it. A rest also ends when the battery has sent no SOC for 10 minutes (no CAN
+  commands (busy). The rest now lets it run and goes on
+  after it. A rest also ends when the battery has sent no SOC for 10 minutes (no CAN
   frames), as it could not end otherwise.
 - **A held charge limit of 0 A is now 0 A in every frame to the DSPs.** A battery frame arriving at that
   moment could let one frame through with the battery's own limit.
 - **Cell Volt protections:** the home screen says "Resume at 3.255V,12m": the block ends at that voltage,
   not only above it. The warning before a risky setting names the value where it appears (above
   3.590 V, below 3.110 V).
-- **Timing Mode over Modbus from two places at once** (RS485, the Wi-Fi port and the menu): the windows
+- **Timing Mode set from two places at once** (Modbus over RS485 or the Wi-Fi port, and the menu): the windows
   are checked and taken in one step, and the saved copy always ends as the one in use. Before, a
   second write could slip in between, and an older set of windows could end up saved, so the windows
   changed at the next restart.
@@ -48,7 +61,7 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
 - **Wi-Fi Module screen:** a router name with a bracket in it ("Home (5G)") is shown whole.
 - **Modbus 0x1305 / 0x1306** (modules in the stack, the master's firmware) read 0 when the battery has
   sent nothing for 10 s, as the screens show "--".
-- **Build Information:** "Free heap" is on page 1 only.
+- **System Information:** "Free heap" is on page 1 (Build Information) only.
 - **Month and year PV are right from midnight on.** At midnight Sofar's firmware added the day before
   yesterday's PV instead of yesterday's to the month and year totals, so they lagged a day (or held a day
   twice), and the last day of a month never reached the year. The daily restart at about 00:05 counted

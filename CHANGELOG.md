@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Added
+- **RS485 statistics, System Information page 4** (`gcc/port/ce_rs485.c`, `CE_Rs_Draw` in ce_menu.c):
+  answered, bad CRC / likely shifted by one stray byte, broken frames (the 500 ms receive time-out with
+  bytes collected, > 120 bytes after the 6-byte header), UART3 line errors (OE / PE / FE / BI read
+  from the LSR before each byte in `UART3_IntReceive`, which `UART_Receive` cleared unseen; ring full), bytes that start no frame, the
+  slowest reply (FC 0x60 left out), the longest gap between two 160 ms Task07 passes, seconds since the last
+  good request; "Port energy meter" with Meter Control on. Live (Task08); OK resets (a request carried out
+  by Task07, the interrupts' counters by a base taken in a critical section). Screen only, no registers.
+  Hooks in task07_energy.c, uart0_rx.c, tick_timers.c, uart_ring.c, modbus_dispatch.c (CRC checked once
+  more before the dispatch, which overwrites the length); the replies are unchanged. releasetest
+  `rs485stats`. docs/rs485-modbus.md "Statistics on the screen".
+- **RS485 fast wake** (`gcc/port/ce_rs485.c`, roadmap 30): TIMER1 (`CE_Rs485_Tick`, every 10 ms) posts
+  `g_semTask07` once more when a tick saw no new byte and the ring holds bytes, for a frame-only pass
+  (`CE_Rs485_Parse(1)`: Rs485_RxFrame, no bus guard, no statistics' gap, ADC or logic interface; those
+  stay on the 160 ms pass). Only when the burst began after 150 ms of quiet or Task07's last parse was
+  ours answered and nothing else (counter snapshot, `s_ownTalk`; a pass that took only a frame's start
+  decides nothing); never within 4 ticks of any post (at most 3 fast passes between two 160 ms passes),
+  while the last one is untaken, with Meter Control on or while
+  `g_modbusNoReply` waits for Task09. The kind of wake is read with Sofar's `OSSemSet` in one critical
+  section (`CE_Rs485_Wake`); fast pass only for fast without tick. Emulator: first reply byte 10..40 ms
+  (median ~20) instead of 7..155 (median ~90). `CE_RS485_FAST_WAKE 0` turns it off. releasetest
+  `rs485fast`.
+
 ### Fixed
 - **New Year: the yearly history moved back twice** (Sofar's code, soft_clock.c): `Energy_Update`
   stamps `g_lastDateStamp` (EEPROM 0x57) with the day that ended (and only with the DSPs alive), before
@@ -13,7 +36,8 @@
   DSPs answer: when Task08 came first (a matter of where the clock chip's second fell) the catch-up was
   skipped and the new year never shifted. The first exchange now keeps the old stamp's month / year
   before Task08 can stamp (ilink_exchange.c), and Task08 stamps only after it (task08.c). While that
-  catch-up is still owed (no exchange yet since the start), Task09's midnight stamp waits, so DSPs
+  catch-up is still owed (no exchange yet since the start), Task09's midnight stamp waits, and so does
+  `Energy_Update`'s (with DSPs that answered something but completed no exchange), so DSPs
   silent through a midnight after the start no longer cancel it; and an exchange inside Task09's
   midnight pass (a restart just before New Year) leaves the year to Task09 (`b1.year`), which moved it
   twice. releasetest energy: `_new_year` (restart after midnight, DSPs silent over midnight, controller
@@ -40,14 +64,9 @@
   reset at once. The 12 task feeds (start-up, XMODEM, DSP updates, `WDT_UpdateTimeOut`) now run in the OS
   critical section (`CE_WdtFeed`, `CE_WdtTimeOut`). The emulator now models unprivileged tasks and the
   strict feed sequence; releasetest boot reproduces the race (`_wdt_race`).
-- **SD card accesses below the menu task no longer interleave** (`CE_Card_Lock` / `CE_Card_Unlock`,
-  gcc/port/ce_menu.c): the energy CSV lines (Task08), the card check (Task09), Sofar's autotest file and
-  Modbus function 0x60 (Task07, Task10) run with the scheduler locked, like the event lines already did. All
-  share Sofar's one file object `g_logFile` and FatFs has no locking: a 0x60 request in Task07 could open a
-  file in the middle of Task08's energy line. None of them is locked with no card (FatFs would retry SD_Init
-  for about a second with the scheduler locked): 0x60 gets no answer then, the energy lines are left out
-  (EEPROM part unchanged); the card check and the autotest file run unlocked as before. Energy and 0x60
-  accesses lock for tens of ms (a new year's folders: up to about 0.5 s); RS485 replies wait for them.
+- **Modbus function 0x60 with no SD card** (`Sofar_Fn60_ReadSdRecord`): no answer (sdFault set), as
+  during an update. Before, FatFs retried `SD_Init` for about a second and Task07 (or Task10) stood still. The read is
+  still not protected against a lower task's card access (as in Sofar's firmware; comment in the code).
 - **Soft charge rest and Sofar's 24 h standby charge** (`CE_Prot_Clamp`): during a rest the 0 A gives way
   while that run charges, at 94 % SOC or below (`CE_Force_24hCharge`, the same test as the temperature
   hold's give-way); 0x127E and the screens still say 0 A. Before, `g_forceChargeTimers[1]` could not count
@@ -67,7 +86,7 @@
 - Modbus 0x1305 / 0x1306 and the EPS log line's cell voltage only from fresh frames (`CE_Pyl_Fresh`;
   the CAN frames are kept for ever).
 - Per-Module Details closed by the menu timeout stops recording module frames (`CE_Mod_Closed`).
-- Build Information page 2 no longer repeats "Free heap".
+- System Information: the Boot Loader page (2) no longer repeats "Free heap".
 - Timing Mode over Modbus (0x1282..0x1287) from RS485 and Wi-Fi at once: the apply's check and its
   take-over, and every write of the staged values, run in one critical section; the other port could
   change the values between the check and the take-over (unchecked windows went live) or clear the
@@ -108,6 +127,16 @@
   standby test shared (`CE_Force_OwnRules`, `CE_Force_24hRun`); the update file check closes its
   file on every exit. Named constants for magic numbers (`MBFN_*`, `SYSF_*`, `PCCFL_*`, ...; image
   byte-identical).
+- **Tools:** the tools and tests can run on PyPy (`ME3K_PYTHON` in local.cmd / local.sh, about twice as
+  fast); a release or test build made on PyPy also runs the boot test on normal Python, and a release
+  the emulator package too. New `abcheck.py` (record / compare: `releasetest` groups with the clock
+  fixed, every slice and the end state of each machine against a recorded run) for emulator changes
+  meant to change no result; `lockstep.py` fuzzes wider. Emulator: code is translated after it has
+  started 16 times (`BlockCpu.hot`), card images are made without writing the zeros, equal flash bytes
+  are not flushed. Release gates: cached objects keep the compiler's messages, so their warnings count
+  again; protomismatch fails when its link fails, flashcheck when objdump / nm fail; testrelease
+  publish stops on an upload that comes back different and refuses a build made with uncommitted changes; `headless.py`
+  exits 1 after a CPU fault; the static checks also run `stateflags`.
 
 ## CE 4.1 (2026-12-18)
 

@@ -121,7 +121,7 @@ line for each DSP, then "Updating ARM...".
 **5.** A few seconds later the inverter restarts by itself, and the boot screen shows **ME3000SP
 Community Edition**. Leave the card in and the power on until the home screen no longer shows *Keep SD card
 in: … s* (newer inverters, up to 45 seconds): a restart in that time installs again from whatever card is in
-the slot. Then you are done.
+the slot. Then go on with step 6.
 
 **6.** Now check the two DSPs: *Community Extras → System Information* must show **V3.64** for
 DSP1 and DSP2, and the line must say *DSP versions*, not *DSP DIFFERS!*.

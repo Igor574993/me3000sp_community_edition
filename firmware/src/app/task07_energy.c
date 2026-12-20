@@ -54,10 +54,19 @@ void Task07_Rs485(void *pdata)
 	g_rs485RxState = 0;
 	while (1) {
 		OSSemPend(g_semTask07, tmo, &err);
-		OSSemSet(g_semTask07, 0, &err);
+		/* CE_MODIFIED: Sofar's OSSemSet(g_semTask07, 0, &err) is in CE_Rs485_Wake, which also tells a fast
+		 * wake (a request whose line went quiet: frame work only) from the 160 ms one
+		 * (gcc/port/ce_rs485.c); original: every pass the full one */
+		if (CE_Rs485_Wake()) {
+			g_taskAlive[4]++;
+			if (g_meterCtrl == SETTING_OFF)
+				CE_Rs485_Parse(1);
+			continue;
+		}
 		g_taskAlive[4]++;
+		CE_Rs485_Pass();   /* CE_MODIFIED (added): RS485 statistics, gcc/port/ce_rs485.c */
 		if (g_meterCtrl == SETTING_OFF)   /* no external meter: the port is the Modbus slave (AntiReflux_Load) */
-			Rs485_RxFrame();
+			CE_Rs485_Parse(0);   /* CE_MODIFIED: Rs485_RxFrame with the fast wake's bookkeeping (original: Rs485_RxFrame()) */
 		if (g_keyPinsAlt == 1)
 			Adc_Read();
 		if (g_logicIf == SETTING_ON) {

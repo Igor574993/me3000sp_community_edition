@@ -8,6 +8,7 @@
 #include "me3k/hw.h"
 #include "me3k/energy.h"
 #include "LPC17xx.h"
+#include "me3k/ce.h"   /* CE_MODIFIED: RS485 statistics */
 
 typedef uint8_t (*Handler)(uint8_t *rx, uint8_t *tx);
 
@@ -100,10 +101,18 @@ uint8_t Modbus_SlaveDispatchFull(uint8_t *rx, uint8_t *tx)
  * unless it is empty, 0xFF (not for us) or suppressed; mark the remote side alive */
 uint8_t Rs485_HandleFrame(void)
 {
+	/* CE_MODIFIED (added): RS485 statistics (gcc/port/ce_rs485.c): the request's CRC, before the
+	 * dispatch writes the reply length into g_rs485ReplyLen (the handlers check it themselves too) */
+	uint8_t bad = CE_Rs485_FrameIn(g_rs485RxBuf, (uint16_t)(4 + g_rs485ReplyLen));
+	uint8_t sent = 0;
+
 	memset(g_rs485TxBuf, 0, 200);
 	g_rs485ReplyLen = Modbus_SlaveDispatch(g_rs485RxBuf, g_rs485TxBuf);
-	if (g_rs485ReplyLen != 0xFF && g_rs485ReplyLen != 0 && g_modbusNoReply == 0)
+	if (g_rs485ReplyLen != 0xFF && g_rs485ReplyLen != 0 && g_modbusNoReply == 0) {
 		Uart3_Send((LPC_UART_TypeDef *)LPC_UART3, g_rs485TxBuf, g_rs485ReplyLen);
+		sent = 1;   /* CE_MODIFIED (added) */
+	}
+	CE_Rs485_FrameDone(g_rs485RxBuf, bad, sent);   /* CE_MODIFIED (added) */
 	g_passive.remoteAlive = 1;
 	return 0;
 }

@@ -286,13 +286,8 @@ void Task09_PeriodicJobs(void)
 		if (g_invStatus.armFaults.sdFault)
 		{
 			SD_Init();
-			Sd_ReadCsd();
 		}
-		else if (CE_Card_Lock())   /* CE_MODIFIED: with the scheduler locked; skipped if an update took the card just now (gcc/port/ce_menu.c, CE_Card_Lock; original: Sd_ReadCsd after the if, no lock) */
-		{
-			Sd_ReadCsd();
-			CE_Card_Unlock();
-		}
+		Sd_ReadCsd();
 	}
 	if (++g_stateFlags.atPollDiv >= 4)
 	{

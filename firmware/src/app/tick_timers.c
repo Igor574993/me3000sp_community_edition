@@ -1,6 +1,7 @@
 /* Countdown timers ticked from the timer interrupt (timer_irq.c) and an LCD helper. */
 #include <stdint.h>
 #include "me3k/battery.h"
+#include "me3k/ce.h"   /* CE_MODIFIED: RS485 statistics */
 #include "me3k/lcd.h"
 #include "me3k/modbus.h"
 
@@ -9,8 +10,11 @@ void Rs485_RxTimeoutTick(void)
 {
 	if (g_rs485RxTimeout) {
 		g_rs485RxTimeout--;
-		if (g_rs485RxTimeout == 0)
+		if (g_rs485RxTimeout == 0) {
+			if (g_rs485RxState)
+				CE_Rs485_Timeout();   /* CE_MODIFIED (added): a frame cut short, RS485 statistics */
 			g_rs485RxState = 0;
+		}
 	}
 }
 

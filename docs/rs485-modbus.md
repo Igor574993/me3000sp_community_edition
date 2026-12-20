@@ -35,6 +35,7 @@ Not on this port: the battery's own RS485 link (UART2, Pylontech protocol) is de
 - [Remote control: functions 0x42 and 0x49](#remote-control-functions-0x42-and-0x49)
 - [Setting the clock: function 0x02](#setting-the-clock-function-0x02)
 - [Service functions](#service-functions)
+- [Statistics on the screen](#statistics-on-the-screen)
 - [Differences from Sofar's firmware](#differences-from-sofars-firmware)
 - [Names in the source](#names-in-the-source)
 
@@ -110,6 +111,18 @@ Exceptions follow Modbus where the firmware uses them: function | 0x80 and a cod
 [Writing settings](#writing-settings-function-0x10)). Most Sofar functions simply do not answer
 a request they do not accept.
 
+**Reply time.** The RS485 task looks at the port every 160 ms. **[CE]** It also looks once the line
+has gone quiet after a request (one 10 ms timer tick without a byte), so a reply normally starts
+10 to 40 ms after the request's last byte (Sofar's firmware: 0 to 160 ms). That holds for a request
+after 150 ms of quiet, and for a client that sends its next request right after each reply. On a
+bus that also carries other devices' traffic, noise or bad frames, the inverter answers on the
+160 ms looks only, until the line has been quiet for 150 ms again. The 160 ms looks only, too, while
+one of Sofar's service functions 0x01, 0x04, 0x07, 0x08, 0x13, 0x31 or 0x32 is being handled by the
+once-a-second task (with *Meter Control* on the port answers no requests at all). At most 3 extra looks
+between two 160 ms ones, whatever the traffic (`firmware/gcc/port/ce_rs485.c`, fast wake). A client that
+sends its requests back to back gets about three times as many answers a second as with Sofar's firmware;
+settings that go to the EEPROM are best not written in a loop.
+
 ## Function codes
 
 Handler table `Modbus_SlaveDispatch` (`firmware/src/app/modbus_dispatch.c`). "Deferred" =
@@ -144,7 +157,7 @@ the handler waits for the DSPs; the inverter skips its own exchange with the DSP
 | **0x49** | **heartbeat** **[CE]** | yes, not for 0x88 | `Sofar_Fn49_Heartbeat` |
 | 0x50 | energy history (registers 0x6000..0x6008) | yes | `Sofar_Fn50_EnergyHistory` |
 | 0x51 | write the energy history (hourly, daily, monthly, total, yearly: 0x6000..0x6004) | yes | `Sofar_Fn51_SetEnergyHistory` |
-| 0x60 | read a record of the SD card logs; **[CE]** no answer with no card in the slot or while an update has the card | yes | `Sofar_Fn60_ReadSdRecord` |
+| 0x60 | read a record of the SD card logs; **[CE]** no answer with no card in the slot or while an update or a service screen uses the card. As in Sofar's firmware, a 0x60 that arrives while the inverter writes to the card can damage that file | yes | `Sofar_Fn60_ReadSdRecord` |
 | 0x61 | registers 0xA070..0xA083: time stamp, BMS and battery data | yes | `Sofar_Fn61_BatteryData` |
 | 0x62 | what up to six battery modules report (registers 0xA0B0..0xA21B, six blocks of 0x40) | yes | `Sofar_Fn62_BatModules` |
 | 0x63 | the same per cluster and module, 6 x 5 records (registers 0xA230..0xA7CA, ≤ 0x30 at a time) | yes | `Sofar_Fn63_BatClusters` |
@@ -401,7 +414,7 @@ inverter restarted (power cut, update, its daily restart), and the passive mode 
 The bus guard count is 0 in normal operation. RS485 is half duplex: while the inverter's driver
 is on, it hears nothing. Sofar's firmware could leave the driver on after a reply (see
 [two bugs in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)), and then never answered again until a restart. That cause is
-fixed; in addition the RS485 task now switches the driver off when it is on with nothing being
+fixed; in addition the RS485 task switches the driver off when it is on with nothing being
 sent for about half a second, and counts it here (up to 65535). A client that logs a value
 above 0 has seen an inverter that would have gone silent; please report it.
 
@@ -660,6 +673,60 @@ Short notes on the functions not meant for clients.
 - **0x50 / 0x51**, **0x60**: energy history, settings blocks, SD card log records.
 - **0x61..0x63**: Sofar's extended data areas (BMS and battery data, records).
 
+## Statistics on the screen
+
+**[CE]** *Community Extras → System Information*, page 4 (Up once from page 1, or Down three times),
+counts what the inverter receives on this port. It helps when a client (a Wi-Fi bridge, a
+home-automation adapter) says the inverter does not answer: the page tells a request that never
+arrived from one that was answered. It is on the screen only (no registers), live (it is redrawn every
+second), and counts from the start; **OK sets every counter to 0** (the bus guard count on page 3 stays).
+
+```
+RS485   OK: reset   4 of 4
+Answered             12345
+Bad CRC / shifted      2/1
+Broken frames            3
+Line errors              0
+Other bytes             37
+Slowest reply        30 ms
+Longest gap         170 ms
+Last request       2 s ago
+```
+
+| Row | What it counts |
+|---|---|
+| Answered | Requests that were answered (a reply was sent; an exception reply counts too). Sofar's service functions 0x01, 0x04, 0x07, 0x08, 0x13, 0x31 and 0x32 are carried out a moment later by another part of the firmware (which also sends their reply, where they have one) and are not counted here (they do count for *Last request*). |
+| Bad CRC / shifted | Requests for this inverter with a wrong CRC: not carried out, and not answered (except a write, function 0x10, which gets an error reply, and functions 0x42 / 0x49, which get result 2). The second number is the part of them that **looks shifted by one byte**: the frame began with 0x00 or 0x88 instead of the address, or with the address twice. The inverter also takes 0x00 (broadcast) and 0x88 as the start of a frame, so a single noise byte read as 0x00 just before a request makes it one byte late, and it is lost. A likely count, not a proof. |
+| Broken frames | Frames that stopped in the middle (nothing more for half a second), also a single stray byte that reads as a frame start (0x00, 0x88 or the address); or frames that announced more than 120 bytes after their first 6. |
+| Line errors | Bytes the serial port received damaged (framing, parity, a break, an overrun), and bytes lost because the receive buffer was full. |
+| Other bytes | Bytes that start no frame for this inverter: requests for another address, another device on the bus, noise, the rest of a shifted frame. |
+| Slowest reply | The longest time from the last byte of a request to its reply, in steps of 10 ms. Function 0x60 (reads the SD card) is left out. `--`: nothing answered yet. A single request on the 160 ms looks (see [Reply time](#framing-and-crc)) sets it to up to about 170 ms. |
+| Longest gap | The longest time between two of the RS485 task's regular 160 ms looks at the port (normally 160 ms; the extra looks after a request do not count). A write to the settings, a function 0x60 (it reads the SD card) or a line of the SD Card Event Log can make it longer, and so can the start-up: press OK to start from a clean count. |
+| Last request | Seconds since the last request for this inverter with a right CRC (hours after 99,999 s); `none yet` after a start. OK does not change it. With *Meter Control* on, it reads `Port energy meter`: the port then polls the energy meter and the inverter answers no requests. |
+
+**What is normal.** *Answered* grows with every request of the client. *Slowest reply* is normally up to
+40 ms with one client alone on the bus, up to about 170 ms on a shared bus or after a request that
+came while another device was talking ([Reply time](#framing-and-crc)), *Longest gap* 160 to 170 ms, a little more
+for a moment while the SD Card Event Log writes a line. Clients that wait 400 ms or more for a reply are
+not affected by such delays. *Bad
+CRC*, *Broken frames* and *Line errors* stay at 0 or grow very slowly; a few right after a client starts
+or a cable is plugged in are harmless. *Other bytes* is 0 when the inverter is alone on the bus with one
+client. On a shared bus the other devices' traffic raises *Other bytes*, and also *Bad CRC*, *shifted*
+and *Broken frames* (their bytes can look like the start of a frame for this inverter).
+
+**Reading it when a client reports no answer.**
+
+- *Last request* grows and *Answered* stands still: no request arrives. The client stopped asking, or
+  the wiring (A/B swapped, no common ground) or its settings (9600 baud, 8N1, the address) are wrong.
+- *Answered* grows and *Slowest reply* stays low: the inverter answers in time; the answers are lost on the
+  client's side (its RS485 adapter, its reading of the reply, or its network).
+- *Bad CRC* and *shifted* grow together: noise on the line spoils the start of requests (termination,
+  shielding, ground, cable length).
+- *Line errors* or *Bad CRC* grow on their own: noise, or a wrong baud rate or format.
+- *Other bytes* grows and *Last request* says `none yet`: there is traffic, but none for this
+  inverter's address.
+- *Slowest reply* or *Longest gap* high: the inverter answered late; please report it with the numbers.
+
 ## Differences from Sofar's firmware
 
 Everything else on this port behaves as in Sofar's V3.64.
@@ -673,9 +740,14 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Function 0x38 with more than 100 bytes | stored past the end of the block | refused, no reply |
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly |
+| Reply time ([Framing and CRC](#framing-and-crc)) | 0..160 ms after the request | 10..40 ms once the line is quiet (one client), the 160 ms looks on a busy bus |
+| Function 0x60 with no SD card, or while an update or a service screen has the card | no card: tried the card for about a second, and the port stood still; update or service screen: read the card in the middle of it | no answer |
+| Function 0x10 write whose byte count and first data byte equal the CRC of its first 6 bytes | taken for a clock read: not written, not answered | written as any write |
+| Registers 0x1200, 0x1600, 0x1601: several writes within one second | the newest reached the DSPs first (0x1601 before 0x1600; of two 0x1200 writes the older mode stayed) | in the order written |
 | Register 0x1264 | the panel type | the same value; shown on the *System Information* screen as *Screen setup* v1 / v2 |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |
+| What the port receives | not shown | counted on the screen, [statistics](#statistics-on-the-screen) |
 | Registers 0x1273..0x128F | exception 0x83 / 2 | version, free heap, cell voltages, protection state (0x1278, bits up to 0x100), Soft charge, Timing Mode (0x1282..0x1287, writable), why it restarted (0x1288, 0x1289), Cell Temp limits (0x128A); unused ones 0 |
 | Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
@@ -699,6 +771,7 @@ other. Register 0x1240 still shows the user's EPS setting.
 | Receive, dispatch | `firmware/src/app/uart0_rx.c` (`Rs485_RxFrame`), `modbus_dispatch.c` |
 | Function 0x03 / 0x04 | `modbus_fn04.c`, `modbus_sofar_fn2.c`, `modbus_readholding.c` |
 | Function 0x10 | `modbus_fn10.c`, `modbus_writeregs.c`, `modbus_writeholding.c` |
+| Statistics on the screen, fast wake, bus guard | `firmware/gcc/port/ce_rs485.c` (`CE_Rs485_*`); page 4 is `CE_Rs_Draw` in `ce_menu.c` |
 | Functions 0x42 / 0x49 and the commands | `modbus_sofar_fn.c`, `passive_ctrl.c` |
 | Function 0x02 | `modbus_settime.c` |
 | Other Sofar functions | `modbus_sofar_fn.c`, `modbus_sofar_fn3.c`, `sofar_fn61.c`, `sofar_fn63.c` |

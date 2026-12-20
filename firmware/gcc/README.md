@@ -61,7 +61,8 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
   all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
   end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,051 on `main` on
   2026-12-19 after CE 4.1's fixes (224 at the end) with the V3.00 length, 383,224 bytes, 6,003 after the
-  watchdog fix; 15,995 (10,216 at the end) with the image to 0x78000, 393,216 bytes. **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  watchdog fix; 15,995 (10,216 at the end) with the image to 0x78000, 393,216 bytes;
+  12,193 (6,880 at the end) after the RS485 statistics and fast wake (2026-12-20). **Not all of it is usable:** ld leaves the ends of some regions between the islands
   empty (about 4.6 KB in five of them) even when it runs out of room; linking filler functions of
   32 bytes until the link fails measures what really fits. The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When

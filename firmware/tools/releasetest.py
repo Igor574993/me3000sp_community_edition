@@ -85,6 +85,11 @@ test looks for, the test must see the fault there, else the test itself is worth
   rstwhy   why it restarted: System Information page 3, registers 0x1288 / 0x1289, the start line of the SD card log;
            power on (with and without a backup cell), power dip, Reboot Device, update, daily restart, DSP link lost
            (also when the jump ends in a watchdog reset), watchdog, crash
+  rs485stats  System Information page 4, the RS485 statistics: what good requests, a wrong CRC, a stray byte before a
+           request (shifted), a cut request, another address count; live, layout, OK = reset, the live draw stopped
+           when the page is left
+  rs485fast the RS485 fast wake: a request answered 10..40 ms after it (lone, back to back), none on a busy
+           bus, after a bad CRC or with a deferred function waiting; the 160 ms work keeps its cadence
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   modules  the per-module registers over Modbus (0x1300 starts a read, 0x1500.. the modules, 0x1700.. the
@@ -1319,7 +1324,7 @@ def display(image):
     r3 = {k: " ".join(v.split()) for k, v in _build_info(m).items()}
     check("System Information: \"Free heap\" is the heap never handed to malloc, of its size; the other lines are there",
           first == "Free heap %d of %d" % (size, size) and r2.get(6) == "Free heap %d of %d" % (size - 1000, size)
-          and r3.get(6) == "Free heap 0 of %d" % size and r.get(0) == "Build Information 1 of 3" and r.get(2, "").startswith("Version CE ")
+          and r3.get(6) == "Free heap 0 of %d" % size and r.get(0) == "Build Information 1 of 4" and r.get(2, "").startswith("Version CE ")
           and r.get(5) == "DSP versions V3.64 V3.64" and r.get(4) == "Based on Sofar V3.64"
           and r.get(7) == "Board old, Wi-Fi inside" and r.get(8, "").startswith("Screen setup v"), (r, r2.get(6), r3.get(6)))
 
@@ -3813,8 +3818,9 @@ def _new_year(image, ee):
     the first exchange looked (it depends on where the clock chip's second falls), and then the year never moved:
     checked at two start phases. (No control: in Sofar's V3.60 both depend on that phase.) Two more: a start late on
     1 January with the DSPs silent through the next midnight (Task09's stamp must not cancel the catch-up still
-    owed), and a restart just before New Year whose first exchange falls inside the midnight pass (the exchange must
-    leave the year to Task09: it moved twice)."""
+    owed; also with DSPs that answer while every exchange fails: Energy_Update's stamp), and a restart just before New
+    Year whose first exchange falls inside the midnight pass (the exchange must leave the year to Task09: it moved
+    twice)."""
     bcd = lambda v: v // 10 << 4 | v % 10                         # noqa: E731
 
     def at(m, y, mo, d, hh, mi, ss):
@@ -3895,6 +3901,30 @@ def _new_year(image, ee):
     check("New Year, controller off at midnight and the DSPs silent through the next midnight after its start: the "
           "first exchange still moves the history once, a second start not",
           i1 == (i0 - 1) % 20 and i2 == i1 and m.reboots == 2, (i0, mid[0], mid[2].hex(), i1, i2, m.reboots))
+    m, i0 = before_new_year()                                    # the same, but the DSPs answer and every exchange
+    at(m, 2027, 1, 1, 23, 59, 25)                                # fails (a bad header: dspReplied set, so Task08 sets
+    ex, flags = m.syms.addr("ILink_Exchange") & ~1, m.syms.addr("g_sysFlags")   # dspAlive, no linkStarted); under the
+
+    def broken(c):
+        m.mem.write8(flags, m.mem.read8(flags) | 0x04)           # b0.dspReplied
+        c.r[0] = 1
+        return True                                              # not run: failed
+    st = state(m)[2]                                             # the stamp midnight must leave alone
+    m.reboot("test")
+    m.cpu.hooks[ex] = broken                                     # after the reboot (it builds a new CPU); 60 s link
+    run(m, 50)                                                   # watchdog's restart: midnight 35 s after the start
+    mid = state(m) + (m.reboots,)
+    del m.cpu.hooks[ex]
+    m.cpu.cache.pop(ex, None)
+    run(m, 60)
+    i1 = state(m)[0]
+    m.reboot("test")
+    run(m, 60)
+    i2 = state(m)[0]
+    check("... and with the DSPs answering but every exchange failing through that midnight (Energy_Update must not "
+          "stamp either): the first good exchange moves the history once, a second start not",
+          mid[4] == 1 and mid[2] == st and i1 == (i0 - 1) % 20 and i2 == i1 and m.reboots == 2,
+          (i0, mid[0], mid[2].hex(), mid[4], i1, i2, m.reboots))
     got = []
     for lead in (0.5, 0.95):                                     # the DSPs answer this long after second :59
         m, i0 = before_new_year()
@@ -4643,15 +4673,17 @@ def rstwhy(image):
         return struct.unpack(">HH", r[3:7]) if r and len(r) >= 9 else r
 
     def page3(m, full=False):
-        """Community Extras -> System Information, page 3 (Down twice; Up from page 1 too): last restart, uptime before"""
+        """Community Extras -> System Information, page 3 (Down twice; Up twice from page 1 too): last restart, uptime before"""
         _extras(m, "CE_BuildInfo")
         _key(m, "down")
         rows = _rows(m, lambda: _key(m, "down"))
-        _key(m, "down")                                           # page 1 again
-        up = _rows(m, lambda: _key(m, "up"))                      # Up from page 1: page 3
+        _key(m, "down", 2)                                        # page 4, page 1 again
+        _key(m, "up")                                             # Up from page 1: page 4
+        up = _rows(m, lambda: _key(m, "up"))                      # ... and page 3
         _back_to(m, "CE_Extras")
         _ro_to_home(m)
-        return rows if full else (rows.get(2, ""), rows.get(3, ""), rows == up)
+        same = all(up.get(k) == v for k, v in rows.items())       # page 4's live redraw just before the key adds its rows
+        return rows if full else (rows.get(2, ""), rows.get(3, ""), same)
 
     def note(code):
         return 0xCE5E0000 | (~code & 0xFF) << 8 | code
@@ -4661,7 +4693,7 @@ def rstwhy(image):
     check("first start: power on, uptime before not known", regs(m) == (1, 0xFFFF), regs(m))
     rows = page3(m, True)
     check("System Information page 3 \"Restarts\": running for, last restart power on, uptime before --, the bus guard; right-justified",
-          rows == {0: "Restarts            3 of 3", 1: "Running for          0 min", 2: "Last restart      power on",
+          rows == {0: "Restarts            3 of 4", 1: "Running for          0 min", 2: "Last restart      power on",
                    3: "Uptime before           --", 5: "RS485 bus guard          0"}, rows)
     run(m, 130)
     check("... GPREG1 counts the minutes running, GPREG2 its complement", m.rtc_regs.get(0x48) == 2 and m.rtc_regs.get(0x4C) == 0xFFFFFFFD,
@@ -4689,7 +4721,7 @@ def rstwhy(image):
         run(m, 20)
         check("DSP link lost (jump, RSID %d)" % jump_rsid, regs(m)[0] == 6, regs(m))
     rows = page3(m)
-    check("... \"Last restart DSP link lost\", \"Uptime before 0 min\"; Up from page 1 shows page 3",
+    check("... \"Last restart DSP link lost\", \"Uptime before 0 min\"; Up twice from page 1 shows page 3",
           rows == ("Last restart DSP link lost", "Uptime before        0 min", True), rows)
 
     # a watchdog reset nobody announced, a crash, the reset pin
@@ -6186,16 +6218,432 @@ def lockstep(image):
     d = ls.machines(pair(ee), 5, [(0.5 + 0.7 * i, k) for i, k in enumerate(seq[:6])], random.Random(7), hot=0)
     check("... the same with every block translated at once", not d, d)
 
+# ----------------------------------------------------------------------------------- rs485stats
+def rs485stats(image):
+    """System Information page 4: the RS485 statistics. What each kind of traffic counts, the live redraw,
+    the layout, OK = reset, the live draw stopped when the page is left. (That the replies are unchanged
+    is the rs485 group's part; line errors cannot be made in the emulator.)"""
+    ee, _, _ = base_eeprom(image)
+    ee[0x1307] = ee[0x5307] = 0xAA                               # Meter Control off: the slave runs
+    m = machine(image, ee)
+    run(m, 14)
+    A = m.syms.addr
+    addr = m.mem.read8(A("g_modbusAddr"))
+    draw = A("LCD_DrawText") & ~1
+    LABELS = ("RS485   OK: reset", "Answered", "Bad CRC / shifted", "Broken frames", "Line errors", "Other bytes",
+              "Slowest reply", "Longest gap", "Last request")
+
+    def page(secs=1.2):
+        """the rows page 4 draws in `secs` (live: Task08 redraws it every second), as drawn (not stripped)"""
+        rows, prev = {}, m.cpu.hooks.get(draw)
+
+        def hook(c):
+            rows[c.r[1] & 0xFF] = bytes(m.mem.read8(c.r[2] + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace")
+            return prev(c) if prev else False
+        m.cpu.hooks[draw] = hook
+        m.cpu.cache.pop(draw, None)
+        run(m, secs)
+        if prev:
+            m.cpu.hooks[draw] = prev
+        else:
+            del m.cpu.hooks[draw]
+        m.cpu.cache.pop(draw, None)
+        return rows
+
+    def vals(rows):
+        """label -> value text (what follows the label, blanks stripped)"""
+        return {k: rows[i][len(k):].strip() if rows.get(i, "").startswith(k) else None for i, k in enumerate(LABELS)}
+
+    def num(v, k):
+        try:
+            return int(v[k].split()[0])
+        except (TypeError, ValueError, IndexError):
+            return -1
+
+    def counts(v):
+        bc = (v["Bad CRC / shifted"] or "-1/-1").split("/")
+        return (num(v, "Answered"), int(bc[0]), int(bc[1]), num(v, "Broken frames"), num(v, "Line errors"), num(v, "Other bytes"))
+
+    def live():
+        return m.mem.read32(A("g_uiPeriodicFn")) & ~1, m.mem.read8(A("g_sysFlags") + 2) >> 1 & 1
+
+    def open4():
+        _extras(m, "CE_BuildInfo")
+        _key(m, "up")                                            # Up from page 1: page 4
+
+    def feed(b, secs=1.2):
+        m.modbus_tx.clear()
+        m.uart[3].feed(b)
+        run(m, secs)
+        return bytes(m.modbus_tx)
+
+    open4()
+    rows = page()
+    v = vals(rows)
+    check("page 4: the title row, all counters 0, no reply yet, \"Last request none yet\", no line errors",
+          rows.get(0) == "RS485   OK: reset   4 of 4" and counts(v) == (0, 0, 0, 0, 0, 0)
+          and v["Slowest reply"] == "--" and v["Last request"] == "none yet", rows)
+    g = num(v, "Longest gap")
+    check("... Longest gap is Task07's period, about 160 ms", 150 <= g <= 300 and v["Longest gap"].endswith(" ms"), v["Longest gap"])
+    check("... live: Task08 redraws it (g_uiPeriodicFn = CE_Rs_Draw, liveScreen)", live() == (A("CE_Rs_Draw") & ~1, 1), live())
+
+    # good requests: FC 0x03, Sofar's heartbeat 0x49, a passive command 0x42
+    sent = 0
+    for q in (struct.pack(">BBHH", addr, 3, 0x210, 1), bytes([addr, 0x49, 0x22, 0x01, 0x22, 0x02]),
+              struct.pack(">BBHH", addr, 0x42, 0x0100, 0x5555), struct.pack(">BBHH", addr, 3, 0x1270, 2)):
+        r = feed(q + crc(q))
+        sent += len(r) > 4 and crc(r[:-2]) == r[-2:]
+    v = vals(page())
+    check("good requests (FC 0x03, 0x49, 0x42): Answered = the replies sent (%d), nothing else counted" % sent,
+          sent >= 3 and counts(v) == (sent, 0, 0, 0, 0, 0), (sent, v))
+    s = num(v, "Slowest reply")
+    check("... Slowest reply: request in to reply out, ms", 0 <= s <= 300 and v["Slowest reply"].endswith(" ms"), v["Slowest reply"])
+    check("... Last request a second or two ago", 0 <= num(v, "Last request") <= 3 and v["Last request"].endswith(" s ago"), v["Last request"])
+    run(m, 5)
+    v = vals(page())
+    check("... counts up with no traffic", 5 <= num(v, "Last request") <= 9, v["Last request"])
+
+    q = struct.pack(">BBHH", addr, 3, 0x210, 1)
+    good = q + crc(q)
+    bad = q + bytes([crc(q)[0] ^ 0x55, crc(q)[1]])
+    r = feed(bad)
+    v = vals(page())
+    check("a wrong CRC: no reply, Bad CRC 1, shifted 0", r == b"" and counts(v) == (sent, 1, 0, 0, 0, 0), (r.hex(), v))
+
+    for stray in (0x00, 0x88, addr):
+        before = counts(vals(page()))
+        r = feed(bytes([stray]) + good)
+        tail = good[-1]                                          # the byte left over after the 8 that were taken
+        other = 0 if tail in (addr, 0x00, 0x88) else 1
+        v = vals(page())
+        c = counts(v)
+        check("a stray byte 0x%02X before a good request: no reply, Bad CRC +1, shifted +1, the byte left over is an "
+              "other byte" % stray, r == b"" and c[1] == before[1] + 1 and c[2] == before[2] + 1
+              and c[5] == before[5] + other and c[0] == before[0], (before, c, r.hex()))
+        run(m, 1)                                                # a byte that started a frame is dropped by the time-out
+
+    before = counts(vals(page()))
+    r = feed(good[:3], 1.5)
+    v = vals(page())
+    check("a request cut short, then silence (the 500 ms time-out): no reply, Broken frames +1",
+          r == b"" and counts(v)[3] == before[3] + 1 and counts(v)[:3] == before[:3], (before, counts(v)))
+
+    # a request for another address, with no byte that could start a frame for us (0x00 starts one too)
+    oa = next(a for a in (0x07, 0x09, 0x0B) if a != addr)
+    for reg in range(0x1234, 0x1300):
+        o = struct.pack(">BBHH", oa, 3, reg, oa << 8 | oa)
+        o += crc(o)
+        if not set(o) & {addr, 0x00, 0x88}:
+            break
+    before = counts(vals(page()))
+    r = feed(o)
+    v = vals(page())
+    check("a request for another address: no reply, its %d bytes are other bytes, nothing else" % len(o),
+          r == b"" and counts(v) == before[:5] + (before[5] + len(o),), (before, counts(v), o.hex()))
+    check("no line errors throughout (the emulator gives no byte a framing error)", counts(v)[4] == 0, v)
+
+    # with address 3 every FC 0x03 has byte 1 = the address: a wrong CRC alone is not "shifted"; a stray 3 before it is
+    m.mem.write8(A("g_modbusAddr"), 3)
+    q3 = struct.pack(">BBHH", 3, 3, 0x210, 1)
+    q3 += crc(q3)
+    before = counts(vals(page()))
+    r1 = feed(q3)
+    r2 = feed(q3[:-2] + bytes([q3[-2] ^ 0x55, q3[-1]]))
+    v = vals(page())
+    c = counts(v)
+    check("address 3: a good FC 0x03 is answered; one with a wrong CRC: Bad CRC +1, not counted as shifted",
+          len(r1) == 7 and r2 == b"" and c[0] == before[0] + 1 and c[1] == before[1] + 1 and c[2] == before[2], (before, c))
+    r3 = feed(b"\x03" + q3)
+    run(m, 1)
+    c2 = counts(vals(page()))
+    check("... a stray 3 before a good request: Bad CRC +1, shifted +1", r3 == b"" and c2[1] == c[1] + 1 and c2[2] == c[2] + 1, (c, c2))
+    m.mem.write8(A("g_modbusAddr"), addr)
+
+    # the layout: 26 columns, every value ends at the last one
+    rows = page()
+    check("layout: every row 26 columns, the value ends at the last column",
+          all(len(rows.get(i, "")) == 26 and rows[i][-1] != " " for i in range(9)), rows)
+
+    # OK: everything 0 (Task07 carries it out), the bus guard count is not touched
+    _key(m, "ok")
+    v = vals(page())
+    check("OK on page 4: all counters 0, Slowest reply --, still on page 4 and live",
+          counts(v) == (0, 0, 0, 0, 0, 0) and v["Slowest reply"] == "--" and v["Last request"] != "none yet"
+          and live()[0] == A("CE_Rs_Draw") & ~1, v)
+    r = feed(good)
+    v = vals(page())
+    check("... counting goes on after it", len(r) == 7 and counts(v)[0] == 1, v)
+    rg = ask(m, 3, 0x1272, 1)
+    check("... the bus guard register 0x1272 untouched (0)", rg[3:5] == b"\0\0", rg.hex())
+
+    # leaving the page stops the live draw
+    r1 = _rows(m, lambda: (_key(m, "down"), run(m, 2)))
+    check("Down from page 4: page 1 \"Build Information 1 of 4\", the live draw stopped, no row of page 4 drawn after it",
+          live() == (0, 0) and not any(x.startswith(L) for x in r1.values() for L in LABELS[1:]) and r1.get(0, "").split() == ["Build", "Information", "1", "of", "4"], (live(), r1))
+    _key(m, "up")
+    r1 = _rows(m, lambda: (_key(m, "up"), run(m, 2)))
+    check("Up from page 4: page 3, the live draw stopped, no row of page 4 drawn after it", live() == (0, 0)
+          and not any(x.startswith(L) for x in r1.values() for L in LABELS[1:]) and " ".join(r1.get(0, "").split()) == "Restarts 3 of 4",
+          (live(), r1))
+    _key(m, "down")
+    check("... Down: page 4 live again", live()[0] == A("CE_Rs_Draw") & ~1, live())
+    _key(m, "back")
+    check("Back from page 4: the live draw stopped", live() == (0, 0) and _screen(m) == _sym(m, "CE_Extras") & ~1, live())
+    _key(m, "ok")
+    m.mem.write16(A("g_menuTimeout"), 100)                       # the menu time-out: 1 s to the dark display, 10 s more
+    _key(m, "up")
+    run(m, 13)
+    r1 = _rows(m, lambda: run(m, 2))
+    check("the menu time-out on page 4: the live draw stopped (the home screen's own liveScreen), nothing of page 4 drawn",
+          live()[0] == 0 and _ro_at_home(m) and not any(v.startswith(L) for v in r1.values() for L in LABELS[1:]), (live(), r1))
+    alive(m, "RS485 statistics")
+
+    # Meter Control on: the port polls the energy meter, there is no Modbus slave to count for
+    e = bytearray(ee)
+    e[0x1307] = e[0x5307] = 0x55
+    m = machine(image, e)
+    run(m, 14)
+    open4()
+    rows = page()
+    check("Meter Control on: \"Port energy meter\" on the last row", rows.get(8) == "Port" + " " * 10 + "energy meter", rows.get(8))
+
+
+def rs485fast(image):
+    """The RS485 fast wake (gcc/port/ce_rs485.c, roadmap 30): a request answered 10..40 ms after its last
+    byte when the line was quiet before it or carries only our conversation; foreign traffic, a bad frame
+    or a deferred function: the 160 ms tick, as before; the periodic work stays on the 160 ms tick; at
+    most 3 fast passes between two 160 ms passes."""
+    import random
+    ee, _, _ = base_eeprom(image)
+    ee[0x1307] = ee[0x5307] = 0xAA                               # Meter Control off: the slave runs
+    m = machine(image, ee)
+    run(m, 14)
+    A = m.syms.addr
+    a = m.mem.read8(A("g_modbusAddr"))
+    posts = lambda: m.mem.read32(A("s_fastPosts"))               # noqa: E731
+    rnd = random.Random(30)
+    char = 10 / 9600
+
+    def req(fc=3, reg=0x200, n=10):
+        q = struct.pack(">BBHH", a, fc, reg, n)
+        return q + crc(q)
+
+    def latency(q, limit=0.5):
+        """ms from the end of the request on the wire to the first reply byte; None: no reply"""
+        m.modbus_tx.clear()
+        m.uart[3].feed(q)
+        t0 = m.cpu.cycles + int(len(q) * char * CCLK)
+        while not m.modbus_tx and m.cpu.cycles - t0 < limit * CCLK:
+            run(m, 0.001)
+        return round((m.cpu.cycles - t0) / CCLK * 1000) if m.modbus_tx else None
+
+    def reply_done():
+        n = -1
+        while len(m.modbus_tx) != n:                             # until the reply has stopped growing
+            n = len(m.modbus_tx)
+            run(m, 0.01)
+
+    # 1. a lone request at a random moment
+    lat = []
+    for _ in range(30):
+        run(m, rnd.uniform(0.2, 0.5))
+        lat.append(latency(req()))
+        reply_done()
+    srt = sorted(lat) if None not in lat else [0]
+    check("a lone request: the first reply byte 10..50 ms after it, the median under 30 (30 at random moments: %s..%s, median %s ms;"
+          " up to 40 ms after a 160 ms pass)" % (srt[0], srt[-1], srt[len(srt) // 2]),
+          None not in lat and srt[-1] <= 50 and srt[0] >= 9 and srt[len(srt) // 2] < 30, lat)
+
+    # 2. a client polling back to back: every request fast (300: a 160 ms pass lands in some of them)
+    lat, p0 = [], posts()
+    run(m, 0.3)
+    for _ in range(300):
+        run(m, rnd.uniform(0, 0.01))                             # a real client is not in step with the 10 ms tick
+        lat.append(latency(req(3, 0x200 + rnd.randrange(16), rnd.randrange(1, 30))))
+        reply_done()
+    check("a client polling back to back (next request right after each reply): all fast, at most %s ms" % max(l or 999 for l in lat),
+          None not in lat and max(lat) <= 50 and posts() - p0 > 0, (lat, posts() - p0))
+    ok = all(m.mem.read8(A(n)) == 0 for n in ("s_fastWake",))
+    check("... no fast wake left pending", ok)
+
+    # 3. foreign traffic every 33 ms: no fast wakes (the first at most), our request then waits for the tick; fast again after 150 ms of quiet
+    oa = 0x07 if a != 0x07 else 0x09
+    for v in range(0x0101, 0x7F7F):                              # a frame with no byte that starts one of ours (0x00, 0x88, a)
+        other = struct.pack(">BBHH", oa, 3, v, 4 << 8 | 4)
+        other += crc(other)
+        if not set(other) & {0, 0x88, a}:
+            break
+    p0 = posts()
+    for _ in range(60):                                          # 2 s of frames for another device, 33 ms apart (quiet ticks between)
+        m.uart[3].feed(other)
+        run(m, 0.033)
+    busy = posts() - p0
+    check("frames for another device every 33 ms for 2 s: at most the first gets a fast wake (%d)" % busy, busy <= 1, busy)
+    p0 = posts()
+    l1 = latency(req())
+    reply_done()
+    check("... our request right after them: answered on the 160 ms tick, no fast wake (%s ms)" % l1, l1 is not None and posts() == p0, (l1, posts() - p0))
+    run(m, 0.3)
+    p0 = posts()
+    l2 = latency(req())
+    reply_done()
+    check("... after 150 ms of quiet our request is fast again (%s ms)" % l2, l2 is not None and l2 <= 50, (l2, posts() - p0))
+
+    # 3b. foreign traffic full of 0x00 / 0x88 / our address (pseudo-frames that swallow bytes): no more than one fast wake
+    run(m, 0.3)
+    p0 = posts()
+    junk = bytes([0x00, 0x05, 0x88, 0x10, a, 0x22, 0x00, 0x00, 0x31, 0x88, 0x00, 0x07])
+    for _ in range(60):
+        m.uart[3].feed(junk)
+        run(m, 0.033)
+    busy = posts() - p0
+    run(m, 0.6)
+    check("frames full of 0x00 / 0x88 / our address every 33 ms for 2 s: at most one fast wake (%d)" % busy, busy <= 1, busy)
+    run(m, 0.3)
+    l4 = latency(req())
+    reply_done()
+    check("... then, after 150 ms of quiet, our request is answered fast (%s ms)" % l4, l4 is not None and l4 <= 50, l4)
+
+    # 4. continuous foreign bytes without a gap: no fast wake
+    p0 = posts()
+    m.uart[3].feed(bytes([oa]) * 1000)                            # about 1 s at 9600 baud, back to back
+    run(m, 1.2)
+    check("1000 foreign bytes without a gap, then quiet: no fast wake (the 160 ms tick takes them)", posts() - p0 == 0, posts() - p0)
+    run(m, 0.3)
+
+    # 5. a bad-CRC request breaks the conversation: the next one back to back waits for the tick
+    run(m, 0.3)
+    latency(req())
+    reply_done()
+    q = bytearray(req())
+    q[-1] ^= 0xFF
+    m.modbus_tx.clear()
+    m.uart[3].feed(bytes(q))
+    run(m, len(q) * char + 0.06)                                 # taken by a fast pass; then at once the next (under 150 ms of quiet)
+    own = m.mem.read8(A("s_ownTalk"))
+    p0 = posts()
+    l3 = latency(req())
+    reply_done()
+    check("a request with a bad CRC ends the conversation (s_ownTalk 0); the next back to back: no fast wake", own == 0 and l3 is not None and posts() == p0,
+          (own, l3, posts() - p0))
+
+    # 6. a frame split by a 50 ms pause: answered once, right
+    run(m, 0.4)
+    q = req()
+    m.modbus_tx.clear()
+    m.uart[3].feed(q[:3])
+    run(m, 0.05)
+    m.uart[3].feed(q[3:])
+    run(m, 0.4)
+    r = bytes(m.modbus_tx)
+    check("a request split by a 50 ms pause: one whole reply", len(r) == 5 + 20 and r[:3] == bytes([a, 3, 20]) and r[-2:] == crc(r[:-2]), r.hex())
+
+    # 7. a deferred function waiting for Task09: no fast wake
+    run(m, 0.4)
+    p0 = posts()
+    m.mem.write8(A("g_modbusNoReply"), 1)
+    m.uart[3].feed(req())
+    run(m, 0.05)
+    held = posts() - p0
+    run(m, 0.5)
+    check("while Task09 has a deferred function to answer (g_modbusNoReply): no fast wake", held == 0, held)
+
+    # 7b. the bus guard keeps its ~320..480 ms while fast passes run: driver left on (P2.13), requests of an
+    # unknown function every 200 ms (each after 150 ms of quiet: a fast pass; no reply turns the driver off)
+    run(m, 0.4)
+    nr = struct.pack(">BBHH", a, 0x7E, 0, 0)
+    nr += crc(nr)
+    p0 = posts()
+    m.gpio.out[2] |= 1 << 13
+    t0, freed = m.cpu.cycles, None
+    for _ in range(100):
+        if _ % 20 == 0:
+            m.uart[3].feed(nr)
+        run(m, 0.01)
+        if not (m.gpio.out[2] >> 13) & 1:
+            freed = round((m.cpu.cycles - t0) / CCLK * 1000)
+            break
+    check("the bus guard frees a driver left on after 2..3 of the 160 ms passes (%s ms), fast passes (%d) do not count"
+          % (freed, posts() - p0), freed is not None and 300 <= freed <= 500 and posts() > p0, (freed, posts() - p0))
+
+    # 8. the periodic work stays on the 160 ms tick: under back-to-back traffic every full pass 16 ticks apart,
+    # the bus guard only in full passes, at most 3 fast passes between two 160 ms passes
+    stamps, guards, passes = [], [0], []
+    hooks = {}
+
+    def hook(name, fn):
+        ad = A(name) & ~1
+        prev = m.cpu.hooks.get(ad)
+        hooks[ad] = prev
+
+        def h(c):
+            fn()
+            return prev(c) if prev else False
+        m.cpu.hooks[ad] = h
+        m.cpu.cache.pop(ad, None)
+    now = lambda: m.mem.read32(A("OSTime"))                       # noqa: E731
+    hook("CE_Rs485_Pass", lambda: stamps.append(now()))
+    hook("CE_Rs485_BusGuard", lambda: guards.__setitem__(0, guards[0] + (m.mem.read8(A("s_fastPass")) == 0)))
+    hook("CE_Rs485_Parse", lambda: passes.append(now()))
+    for _ in range(60):
+        run(m, rnd.uniform(0, 0.01))
+        latency(req(3, 0x200, rnd.randrange(1, 40)))
+        reply_done()
+    for ad, prev in hooks.items():
+        if prev:
+            m.cpu.hooks[ad] = prev
+        else:
+            del m.cpu.hooks[ad]
+        m.cpu.cache.pop(ad, None)
+    d = sorted(set(b - a_ for a_, b in zip(stamps, stamps[1:])))
+    dense = max(sum(1 for t in passes if s <= t < e) for s, e in zip(stamps, stamps[1:]))   # between two 160 ms passes
+    check("under back-to-back requests the full passes stay 160 ms apart %s, the bus guard runs only in them (%d / %d)"
+          % (d, guards[0], len(stamps)), d == [16] and guards[0] == len(stamps), (d, guards[0], len(stamps)))
+    check("... at most 4 passes from one 160 ms pass to the next (%d)" % dense, dense <= 4, dense)
+    # 9. the cost for the lower tasks: their passes per second idle and under back-to-back reads of 60 registers
+    LOOPS = ("EnergyLog_Tick", "Task09_PeriodicJobs")            # once per pass of Task08, of Task09
+    calls = {n: 0 for n in LOOPS}
+    for n in LOOPS:
+        ad = A(n)
+        if ad is None:
+            continue
+
+        def h(c, n=n):
+            calls[n] += 1
+            return False
+        m.cpu.hooks[ad & ~1] = h
+        m.cpu.cache.pop(ad & ~1, None)
+
+    def rates(load, secs=10):
+        c0, t0 = dict(calls), m.cpu.cycles
+        while m.cpu.cycles < t0 + secs * CCLK:
+            if load:
+                latency(req(3, 0x200, 60))
+                reply_done()
+            else:
+                run(m, 0.5)
+        dt = (m.cpu.cycles - t0) / CCLK
+        return {n: round((calls[n] - c0[n]) / dt, 2) for n in LOOPS}
+    idle, busy = rates(False), rates(True)
+    for n in LOOPS:
+        ad = A(n)
+        if ad is not None and (ad & ~1) in m.cpu.hooks:
+            del m.cpu.hooks[ad & ~1]
+            m.cpu.cache.pop(ad & ~1, None)
+    low = [n for n in LOOPS if abs(busy[n] - idle[n]) > 0.1 * idle[n] + 0.1]
+    check("the lower tasks' passes per second under back-to-back reads of 60 registers as when idle (idle %s, busy %s)" % (idle, busy),
+          not low and any(idle.values()), low)
+
 
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
           "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "rstwhy": rstwhy, "modules": modules,
-          "runonce": runonce, "lockstep": lockstep}
+          "runonce": runonce, "lockstep": lockstep, "rs485stats": rs485stats, "rs485fast": rs485fast}
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
 SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "temps", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
-        "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "boot")
+        "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "rs485stats", "rs485fast", "boot")
 
 
 def slow_first(names):

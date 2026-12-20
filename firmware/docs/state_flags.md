@@ -12,10 +12,11 @@ checks both ways (`.\t stateflags`; `--map` lists the names, `--at 5.3` the memb
 
 **Bytes 0..2 and 4..7** are bit fields: a bit write is a load, change and store of the whole
 byte. Bytes 0, 1, 2 and 4 are also written by the TIMER3 interrupt (`SoftClock_Tick`,
-`ExtHeartbeat_Watch`), bytes 5..7 by several tasks (`ILink_Exchange` in Task06 / Task07 / Task10, the
-menus, the updates, the auto test). A task writes them only through `SF_SET(b1, sec, 0)` (an OS
+`ExtHeartbeat_Watch`), bytes 5..7 by several tasks (`ILink_Exchange` in Task09 once a second, and in Task06 / Task07 /
+Task10, the menus, the updates, the auto test). A task writes them only through `SF_SET(b1, sec, 0)` (an OS
 critical section, `state_flags.h`); `stateflags.py` checks that no other task write remains
-(`Eeprom_ReadRaw` excepted: the release ships Sofar's machine code for it).
+(`Eeprom_ReadRaw` excepted: the release ships Sofar's machine code for it; and `Settings_LoadAll`,
+which clears the whole block once at start-up).
 
 Set / read: the functions that write and read the member in the C source.
 
@@ -69,7 +70,7 @@ Set / read: the functions that write and read the member in the C source.
 | +0x1A (u16) | `meterTmo` | reply timeout of the external energy meter | `Meter_PollStep`, `Meter_ReplyTimeout`, `Meter_SetProtocol`, `MeterCtrl_Apply` | `Meter_ReplyTimeout` |
 
 The Community Edition reads and writes the `serviceHold` bit in `gcc/port/ce_menu.c`
-(`CE_BatteryIdleBeforeReset`, `CE_LinkQuiet`; the writes through `SF_SET`).
+(`CE_BatteryIdleBeforeReset`, `CE_LinkQuiet`, `CE_Card_Taken`; the writes through `SF_SET`).
 
 ## Seen while naming
 

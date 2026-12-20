@@ -23,9 +23,10 @@ ME3K_PYTHON=/path/to/python                      (local.sh)
 ```
 
 [PyPy](https://pypy.org) 3.12 runs the tests about twice as fast as normal Python, with the same results
-(`tools/abcheck.py` compares them), and can be named here the same way. Users run normal Python, so a
-release or test build made with PyPy also runs the boot test on normal Python (`python` or `python3` on
-PATH), and the release starts the emulator package on it instead of PyPy.
+(`.\t abcheck`: record on one, compare on the other), and can be named here the same way. Users run
+normal Python, so a release or test build made with PyPy also runs the boot test on normal Python
+(`python` or `python3` on PATH), and the release starts the unpacked emulator package on normal Python
+instead of PyPy.
 
 ## One command
 
@@ -37,7 +38,7 @@ build.cmd            (Windows)
 Both run `firmware/tools/release.py --check`:
 
 1. build the image (`-Og`, layout `islands`),
-2. build once more at `-O0` and run the static checks (`flashcheck`, `uninitcheck`, `stackcheck`),
+2. build once more at `-O0` and run the static checks (`flashcheck`, `uninitcheck`, `stackcheck`, `stateflags`),
 3. write the package into `release/`: `ME3000SP_CE_v<version>.zip` and the same unpacked,
    with the ARM image (`ARM.hex`, `ARM.bin`) and the vendor's V3.64 DSP files. It is the one
    package for every inverter; see [flashing-details.md](flashing-details.md#the-package). Next to it,
@@ -158,8 +159,8 @@ practice:
 
 The code goes into the gaps below the constant data that is pinned at its original address, the
 holes in it, and the area behind it up to the end of the image (0x78000, the end of the flash
-sector in which Sofar's longest image ends). About 16 KB are free by the linker's count
-(2026-12-19), 10 KB of it in one block at the end, the rest in the small gaps between the
+sector in which Sofar's longest image ends). About 12 KB are free by the linker's count
+(2026-12-20), 7 KB of it in one block at the end, the rest in the small gaps between the
 islands, some of which cannot be filled. `gccbuild --link` prints the figure, and
 [firmware/gcc/README.md](../firmware/gcc/README.md) says how it was measured.
 

@@ -114,7 +114,8 @@ void Rs485_RxFrame(void)
 			if (b == g_modbusAddr || b == MODBUS_ADDR_SOFAR || b == MODBUS_ADDR_BROADCAST) {
 				g_rs485RxBuf[0] = b;
 				g_rs485RxState++;
-			}
+			} else
+				CE_Rs485_OtherByte();   /* CE_MODIFIED (added): RS485 statistics, gcc/port/ce_rs485.c */
 			break;
 		case 1:
 			g_rs485RxBuf[1] = b;
@@ -161,6 +162,7 @@ void Rs485_RxFrame(void)
 				g_rs485ReplyLen = 2;
 			}
 			if (g_rs485ReplyLen > 120) {
+				CE_Rs485_TooLong();   /* CE_MODIFIED (added): RS485 statistics */
 				g_rs485ReplyLen = g_rs485RxTimeout = g_rs485RxState = 0;
 				return;
 			}

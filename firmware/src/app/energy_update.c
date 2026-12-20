@@ -7,6 +7,7 @@
 #include "me3k/energy.h"
 #include "me3k/util.h"
 #include "me3k/sys_flags.h"
+#include "me3k/state_flags.h"   /* CE_MODIFIED: linkStarted */
 
 #define STAMP (g_clockBcd.year << 24 | g_clockBcd.month << 16 | g_clockBcd.wday << 8 | d)
 
@@ -16,7 +17,10 @@ void Energy_Update(void)
 	uint8_t d;
 
 	EnergyDate_SetToday();
-	if (g_sysFlags.b0.dspAlive)
+	/* CE_MODIFIED: not before the first exchange after a start (linkStarted): the stamp may still hold the
+	 * month / year it has to catch up (ilink_exchange.c), and DSPs that answered something (dspAlive)
+	 * but no exchange yet would cancel it at midnight; Task09 stamps at the end of its pass (soft_clock.c) */
+	if (g_sysFlags.b0.dspAlive && g_stateFlags.b5.linkStarted)
 		LastDateStamp_SetNow();
 	Energy_ClearToday();
 	d = BcdToBin(g_clockBcd.day);

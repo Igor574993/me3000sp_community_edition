@@ -13,7 +13,7 @@
  *        Per-Module Details, Cell Volt protections, Cell Temp protections, Soft Charge settings.
  *     SD Card Event Log, CAN 0x305 Values (CAN Monitor in a build with CE_CAN_MONITOR).
  *     Wi-Fi Module: Module Details, Wi-Fi Link, Updates by Wi-Fi.
- *     System Information: page 1 Build Information, page 2 Boot Loader, page 3 Restarts.
+ *     System Information: page 1 Build Information, page 2 Boot Loader, page 3 Restarts, page 4 RS485.
  *     Reboot Device (last line): asks for confirmation, then restarts the ARM controller.
  * - Work Mode Set: Timing Mode (three windows) and Run Once Mode.
  * firmware/docs/menu.md has the whole tree.
@@ -2963,9 +2963,9 @@ static void CE_Timing_RepairAfterUpdate(void)
  * Rules of the hook (CE_EventLog_Enter, called by the writer):
  * - only with a card present and not taken (CE_Card_Taken: the service screen or an update has
  *   it), and only from the supervisor and calendar tasks (priority 8, 9,
- *   or one of them raised to a mutex priority 0..4), as before the lower tasks' accesses were
- *   locked (CE_Card_Lock); the menu and RS485 tasks' lines stay unlogged (unless one of them
- *   runs at a mutex priority at that moment; the access is locked either way); the Wi-Fi task
+ *   or one of them raised to a mutex priority 0..4; so also the menu or RS485 task while it runs at
+ *   a mutex priority, the line is locked either way). The menu and RS485 tasks could interrupt
+ *   those two in the middle of a card access, FatFs is built without locking; the Wi-Fi task
  *   (priority 10, Modbus function 2: the "clock set" line, unlogged from RS485 and the menu as
  *   well) had a stack of 1 KB that FatFs plus nested interrupts could overrun (2 KB now);
  * - the scheduler is locked while the line is written, so that no other task starts a card
@@ -3027,24 +3027,29 @@ int CE_Card_Taken(void)
 	return (g_stateFlags.b5.serviceHold && !g_sysFlags.b0.inHome) || s_idleForReset;
 }
 
-/* A card access that a higher task could cut into: the energy CSV lines (Task08), the event lines
- * (Task08, Task09), Sofar's card check (Task09), Sofar's autotest file (Task06, Task08) and Modbus
- * function 0x60 (Task07, Task10). They all use the one file object g_logFile, and FatFs is built
- * without locking: a task that preempted another in the middle of its access would open a file in
- * that object, or send SPI commands, under it. So each runs with the scheduler locked (interrupts
- * stay on; none of these paths waits on the OS). Only with the card present and not taken by an
- * update: with the card gone FatFs would try SD_Init, whose retries take about a second, and the
- * menu task must not wait that long (a card pulled is seen by the next card check, within 10 s;
- * until then an access can still hold the lock that long). 1 = locked, CE_Card_Unlock must follow;
- * 0 = leave the card alone. */
-int CE_Card_Lock(void)
+/* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
+int CE_EventLog_Enter(void)
 {
-	if (CE_Card_Taken() || OSIntNesting || CE_EvLog_NoCard())
+	if (CE_Card_Taken())
+		return 0;
+	if ((!s_evLogOn && !CE_Can_Writing() && !CE_Soft_Writing() && !s_ceForceLog) || OSIntNesting || CE_EvLog_NoCard())
+		return 0;
+	if (OSPrioCur >= 5 && OSPrioCur != 8 && OSPrioCur != 9)   /* see the rules above */
 		return 0;
 	OS_ENTER_CRITICAL();
 	OSLockNesting++;
 	OS_EXIT_CRITICAL();
+	s_evLogLines++;
 	return 1;
+}
+
+void CE_EventLog_Leave(void)
+{
+	OS_ENTER_CRITICAL();
+	if (OSLockNesting)
+		OSLockNesting--;
+	OS_EXIT_CRITICAL();
+	OS_Sched();
 }
 
 /* The watchdog feed from a task. Tasks run unprivileged, where the cpsid in WDT_Feed does nothing:
@@ -3065,33 +3070,6 @@ void CE_WdtTimeOut(uint32_t us)
 	OS_ENTER_CRITICAL();
 	WDT_UpdateTimeOut(us);
 	OS_EXIT_CRITICAL();
-}
-
-void CE_Card_Unlock(void)
-{
-	OS_ENTER_CRITICAL();
-	if (OSLockNesting)
-		OSLockNesting--;
-	OS_EXIT_CRITICAL();
-	OS_Sched();
-}
-
-/* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
-int CE_EventLog_Enter(void)
-{
-	if (!s_evLogOn && !CE_Can_Writing() && !CE_Soft_Writing() && !s_ceForceLog)
-		return 0;
-	if (OSPrioCur >= 5 && OSPrioCur != 8 && OSPrioCur != 9)   /* see the rules above */
-		return 0;
-	if (!CE_Card_Lock())
-		return 0;
-	s_evLogLines++;
-	return 1;
-}
-
-void CE_EventLog_Leave(void)
-{
-	CE_Card_Unlock();
 }
 
 static void CE_EvLogMenu(void);
@@ -8248,7 +8226,11 @@ static void CE_Rr_Step(void)
 	}
 }
 
-/* ---- System Information: page 1 Build Information, page 2 Boot Loader, page 3 Restarts ---- */
+/* ---- System Information: page 1 Build Information, page 2 Boot Loader, page 3 Restarts, page 4 RS485 ---- */
+
+#define CE_BI_PAGES 4
+static void CE_Rs_Draw(void);
+static void CE_Rs_Reset(void);
 
 
 /* "V360" -> "V3.60"; anything that is not such a text -> "--" (no answer from the DSP yet) */
@@ -8267,8 +8249,17 @@ static char *CE_VerText(char *p, const uint8_t *v)
 	return p;
 }
 
+static void CE_BuildInfo_Live(int on)
+{
+	g_sysFlags.b2.liveScreen = 0;
+	g_uiPeriodicFn = on ? CE_Rs_Draw : 0;   /* page 4: Task08 every second; Screen_Home clears it */
+	g_sysFlags.b2.liveScreen = (uint8_t)(on != 0);
+}
+
 static void CE_BuildInfo_Back(void)
 {
+	g_sysFlags.b2.liveScreen = 0;            /* page 4's live draw off (as CE_Pyl_Back) */
+	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
 	CE_Extras();
 }
@@ -8421,13 +8412,13 @@ static void CE_BuildInfo_Draw(void);
 
 static void CE_BuildInfo_Down(void)
 {
-	s_biPage = (uint8_t)((s_biPage + 1) % 3);
+	s_biPage = (uint8_t)((s_biPage + 1) % CE_BI_PAGES);
 	CE_BuildInfo_Draw();
 }
 
 static void CE_BuildInfo_Up(void)
 {
-	s_biPage = (uint8_t)((s_biPage + 2) % 3);
+	s_biPage = (uint8_t)((s_biPage + CE_BI_PAGES - 1) % CE_BI_PAGES);
 	CE_BuildInfo_Draw();
 }
 
@@ -8436,7 +8427,7 @@ static void CE_BuildInfo(void)
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = g_menu[0].ok = CE_BuildInfo_Back;
-	g_menu[0].down = CE_BuildInfo_Down;        /* page 2: the boot loader, page 3: restarts */
+	g_menu[0].down = CE_BuildInfo_Down;        /* page 2: the boot loader, page 3: restarts, page 4: RS485 */
 	g_menu[0].up = CE_BuildInfo_Up;
 	s_biPage = 0;
 	CE_BuildInfo_Draw();
@@ -8449,11 +8440,18 @@ static void CE_BuildInfo_Draw(void)
 
 	LCD_Clear();
 	g_menu[0].ok = CE_BuildInfo_Back;
+	CE_BuildInfo_Live(s_biPage == 3);
+	if (s_biPage == 3)
+	{
+		g_menu[0].ok = CE_Rs_Reset;
+		CE_Rs_Draw();
+		return;
+	}
 	if (s_biPage == 2)
 	{
 		/* CE_MODIFIED (added): why it restarted (CE_Rr_Step); the running time and the bus guard count are
 		 * also registers 0x1270..0x1272. Drawn when the page is opened (and on Down / Up), not live. */
-		CE_Row(0, "Restarts", "3 of 3", "");
+		CE_Row(0, "Restarts", "3 of 4", "");
 		CE_Rr_Duration(line, OSTime / (60UL * OS_TICKS_PER_SEC), 1);
 		CE_Row(1, "Running for", line, "");
 		CE_Row(2, "Last restart", CE_Rr_Text(CE_Rr_Why()), "");
@@ -8467,7 +8465,7 @@ static void CE_BuildInfo_Draw(void)
 	{
 		const char *ver = CE_BootVer();
 
-		CE_Row(0, "Boot Loader", "2 of 3", "");
+		CE_Row(0, "Boot Loader", "2 of 4", "");
 		CE_Row(1, "Boot loader version", ver ? ver : "?", "");
 		CE_Hex8(line, s_biBootCrc);
 		CE_Row(2, "Boot loader CRC", line, "");
@@ -8480,7 +8478,7 @@ static void CE_BuildInfo_Draw(void)
 		}
 		return;
 	}
-	CE_Row(0, "Build Information", "1 of 3", "");   /* Down / Up: pages 2 and 3 */
+	CE_Row(0, "Build Information", "1 of 4", "");   /* Down / Up: pages 2 to 4 */
 	LCD_DrawText(0, 1, ME3K_CE_NAME, 0);
 	/* label on the left, value right-aligned (CE_Row, 26 columns) */
 	*CE_Str(CE_Str(line, "CE "), ME3K_CE_VERSION) = 0;
@@ -8502,6 +8500,85 @@ static void CE_BuildInfo_Draw(void)
 	 * g_lcdPanelType); docs/hardware.md, "Two revisions of the inverter" */
 	CE_Row(7, "Board", g_keyPinsAlt == 0 ? "old, Wi-Fi inside" : "new, Wi-Fi stick", "");
 	CE_Row(8, "Screen setup", g_lcdPanelType == LCDPANEL_OLD_V1 ? "v1" : "v2", "");
+}
+
+/* Page 4: the RS485 statistics (gcc/port/ce_rs485.c), live. Every row goes through CE_Row, which writes
+ * the whole line: no LCD_Clear here (Task08 calls this every second, CE_BuildInfo_Draw clears once). A key
+ * that leaves the page while Task08 draws stops the rows that are left (CE_Rs_Live).
+ *   Answered           replies sent          Slowest reply  request in to reply out (10 ms steps)
+ *   Bad CRC / shifted  wrong CRC / of them    Longest gap    between two 160 ms passes of the RS485 task
+ *                      likely moved by a stray byte
+ *   Broken frames      cut short, too long    Last request   since the last good request for us; with
+ *   Line errors        UART errors, lost bytes               Meter Control on: "Port energy meter"
+ *   Other bytes        not for us
+ * OK: all counters 0 (carried out by Task07 within 0.16 s). */
+static int CE_Rs_Live(void)
+{
+	return s_biPage == 3 && g_uiPeriodicFn == CE_Rs_Draw;
+}
+
+static void CE_Rs_Draw(void)
+{
+	CE_Rs485Stats s;
+	char line[PYL_COLS + 2];
+	uint8_t row;
+
+	CE_Rs485_Get(&s);
+	for (row = 0; row < 9 && CE_Rs_Live(); row++)
+	{
+		const char *label = "Last request", *unit = "";
+		char *p = line;
+
+		switch (row)
+		{
+		case 0: label = "RS485   OK: reset"; p = CE_Str(p, "4 of 4"); break;
+		case 1: label = "Answered"; p = CE_Dec(p, (int32_t)s.answered, 0); break;
+		case 2:
+			label = "Bad CRC / shifted";
+			p = CE_Dec(CE_Str(CE_Dec(p, (int32_t)s.badCrc, 0), "/"), (int32_t)s.shifted, 0);
+			break;
+		case 3: label = "Broken frames"; p = CE_Dec(p, (int32_t)s.broken, 0); break;
+		case 4: label = "Line errors"; p = CE_Dec(p, (int32_t)s.lineErr, 0); break;
+		case 5: label = "Other bytes"; p = CE_Dec(p, (int32_t)s.other, 0); break;
+		case 6:
+		case 7:
+			label = row == 6 ? "Slowest reply" : "Longest gap";
+			if (row == 6 ? s.slowestKnown : s.gapKnown)
+			{
+				p = CE_Dec(p, (int32_t)(row == 6 ? s.slowestMs : s.gapMs), 0);
+				unit = "ms";
+			}
+			else
+				p = CE_Str(p, "--");
+			break;
+		default:
+			if (g_meterCtrl != SETTING_OFF)  /* the port polls the energy meter: no Modbus slave */
+			{
+				label = "Port";
+				p = CE_Str(p, "energy meter");
+			}
+			else if (!s.haveReq)
+				p = CE_Str(p, "none yet");
+			else if (s.lastReqS < 100000UL)
+			{
+				p = CE_Dec(p, (int32_t)s.lastReqS, 0);
+				unit = "s ago";
+			}
+			else
+			{
+				p = CE_Dec(p, (int32_t)(s.lastReqS / 3600), 0);
+				unit = "h ago";
+			}
+			break;
+		}
+		*p = 0;
+		CE_Row(row, label, line, unit);
+	}
+}
+
+static void CE_Rs_Reset(void)
+{
+	CE_Rs485_ResetRequest();
 }
 
 /* ---- Software Update from one Community Edition to another: the DSP update can be left out ----
