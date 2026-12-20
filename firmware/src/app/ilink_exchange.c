@@ -40,6 +40,8 @@ uint8_t ILink_Exchange(void)
 	volatile uint32_t tmp;
 	uint8_t n;
 	uint8_t len;
+	uint16_t chgLim, disLim;   /* CE_MODIFIED: see CE_Prot_Latch */
+	uint8_t set;               /* CE_MODIFIED: the set of this frame, see CE_Prot_Latch */
 	uint32_t e;
 	int day;
 	int mon;
@@ -83,6 +85,10 @@ uint8_t ILink_Exchange(void)
 		}
 	}
 	CE_Prot_Clamp();   /* CE_MODIFIED: cell voltage protections (gcc/port/ce_menu.c) */
+	/* CE_MODIFIED: the limits and the set index read once, with interrupts out (CE_Prot_Latch);
+	 * the original read the globals below, which the CAN interrupt may change meanwhile, and stepped
+	 * g_ilinkSetIdx at the end of the frame */
+	set = CE_Prot_Latch(&chgLim, &disLim);
 	len = 30;
 	g_ilinkTx[0] = 0x55;
 	g_ilinkTx[1] = 0xAA;
@@ -97,12 +103,10 @@ uint8_t ILink_Exchange(void)
 	} else {
 		g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
 	}
-	if (g_ilinkSetIdx > 2)
-		g_ilinkSetIdx = 0;
-	switch (g_ilinkSetIdx) {
+	switch (set) {   /* CE_MODIFIED: set, chgLim, disLim (original: g_ilinkSetIdx, reset above 2, g_bmsChgLimitActive, g_bmsDischgLimitActive) */
 	case 0:
-		PUT16(0, g_bmsChgLimitActive);
-		PUT16(2, g_bmsDischgLimitActive);
+		PUT16(0, chgLim);
+		PUT16(2, disLim);
 		PUT16(4, g_dspChargePowerW);
 		PUT16(6, g_dspDischargePowerW);
 		d[8] = *(const uint16_t *)&g_dspPowerOffsetW >> 8;
@@ -110,7 +114,7 @@ uint8_t ILink_Exchange(void)
 		break;
 	case 1:
 		PUT16(0, g_ctpvScale);
-		PUT16(2, g_bmsDischgLimitActive);
+		PUT16(2, disLim);
 		PUT16(4, g_epsChangeoverTime);
 		d[6] = g_bms.h[0x32 / 2] >> 8;   /* tempC, as the word it is sent */
 		d[7] = g_bms.h[0x32 / 2];
@@ -118,7 +122,7 @@ uint8_t ILink_Exchange(void)
 		break;
 	case 2:
 		PUT16(0, CE_SocForDsp(g_invStatus.soc));   /* CE_MODIFIED: 0 while a low cell must end EPS operation (original: g_invStatus.soc) */
-		PUT16(2, g_bmsDischgLimitActive);
+		PUT16(2, disLim);
 		PUT16(4, g_dspChargePowerW);
 		PUT16(6, g_dspDischargePowerW);
 		PUT16(8, g_bms.minDischargeV);
@@ -140,8 +144,7 @@ uint8_t ILink_Exchange(void)
 	g_ilinkTx[n++] = g_invStatus.armFaults.byte;
 	g_ilinkTx[n++] = g_sysFlags.b1.bmsCommOk;
 	g_ilinkTx[n++] = g_logicIfState;
-	g_ilinkTx[n++] = g_ilinkSetIdx;
-	g_ilinkSetIdx++;
+	g_ilinkTx[n++] = set;   /* CE_MODIFIED: set (original: g_ilinkSetIdx++; CE_Prot_Latch steps it) */
 	g_ilinkTx[n++] = d[0];
 	g_ilinkTx[n++] = d[1];
 	g_ilinkTx[n++] = d[2];

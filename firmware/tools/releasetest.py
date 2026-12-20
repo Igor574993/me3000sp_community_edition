@@ -3427,6 +3427,134 @@ def softend(image):
           "starts no rest; charging returns", got[1] == 0 and soft(m)[1] == 0 and soft(m)[2] != 0.0,
           (got, soft(m)))
     alive(m, "Soft charge and the hard limit")
+    soft_rest_more(image, on)
+    soft_latch(image, on)
+
+
+def _after_call(m, caller, callee, span=0x1000):
+    """the address after the first `bl callee` in caller (Thumb-2 BL decoded), None if there is none"""
+    a, t = m.syms.addr(caller) & ~1, m.syms.addr(callee) & ~1
+    for k in range(a, a + span, 2):
+        h1, h2 = m.mem.read16(k), m.mem.read16(k + 2)
+        if h1 & 0xF800 != 0xF000 or h2 & 0xD000 != 0xD000:
+            continue
+        s = h1 >> 10 & 1
+        i1, i2 = 1 ^ (h2 >> 13 & 1) ^ s, 1 ^ (h2 >> 11 & 1) ^ s
+        off = (s << 24 | i1 << 23 | i2 << 22 | (h1 & 0x3FF) << 12 | (h2 & 0x7FF) << 1)
+        if off & 1 << 24:
+            off -= 1 << 25
+        if k + 4 + off == t:
+            return k + 4
+    return None
+
+
+def soft_latch(image, on):
+    """the CAN interrupt raises the charge limit between CE_Prot_Clamp and the frame to the DSPs"""
+    m = soft_start(image, on)
+    m.mem.write8(m.syms.addr("s_softSocRef"), int(m.battery.soc))
+    m.mem.write8(m.syms.addr("s_softRest"), 1)
+    run(m, 5)
+    at = _after_call(m, "ILink_Exchange", "CE_Prot_Clamp")
+    seen, raised = [], []
+    realtime = m.dsp.realtime
+
+    def realtime_(data):
+        realtime(data)
+        seen.append(m.dsp.model.arm_chg_a)
+    m.dsp.realtime = realtime_
+
+    def hook(c):                                                 # right after the clamp: as the CAN interrupt would
+        m.mem.write16(m.syms.addr("g_bmsChgLimitActive"), 500)
+        raised.append(1)
+        return False
+    if at:
+        m.cpu.hooks[at] = hook
+    run(m, 10)
+    if at:
+        del m.cpu.hooks[at]
+    check("a rest at 0 A, the charge limit raised right after CE_Prot_Clamp (the CAN interrupt): every frame to the "
+          "DSPs still says 0 A",
+          at is not None and len(raised) >= 5 and seen and set(seen) == {0.0} and soft(m)[1] == 1,
+          (at, len(raised), sorted(set(seen)), soft(m)))
+
+
+def soft_rest_more(image, on):
+    """a rest and Sofar's charge after 24 h of standby; a rest without the battery's SOC"""
+    def w8(m, name, v):
+        m.mem.write8(m.syms.addr(name), v)
+    m = soft_start(image, on)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)          # Sofar's daily restart in standby: done today
+    m.battery.soc = 82.0
+    w8(m, "s_softSocRef", 82)
+    w8(m, "s_softRest", 1)
+    run(m, 10)
+    rest = soft(m), lim(m)
+    timer = m.syms.addr("g_forceChargeTimers") + 2
+    flags = lambda: m.mem.read8(m.syms.addr("g_sysFlags") + 2) & 0x60     # forcedCharge, dischargeBlocked
+    m.mem.write16(timer, 5)                                      # Sofar's charge after 24 h of standby
+    run(m, 65)                                                   # the energy manager runs once a minute
+    wake = soft(m), lim(m), flags()
+    run(m, 6 * 60)                                               # its 5 minutes run down
+    after = soft(m), lim(m), m.mem.read16(timer), flags()
+    check("a rest (82 %), then Sofar's charge after 24 h of standby: the rest gives way to its 200 W charge and stays "
+          "latched; the 5 minutes run down, then 0 A again, forcedCharge and dischargeBlocked clear (else discharging "
+          "stays blocked)",
+          rest[0] == (0, 1, 0.0) and wake[0][1] == 1 and wake[1][0] > 0 and wake[2] & 0x20 and after[0] == (0, 1, 0.0)
+          and after[2] == 0 and after[3] == 0 and m.reboots == 0, (rest, wake, after, m.reboots))
+
+    m = soft_start(image, on)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)
+    m.battery.soc = 98.0
+    w8(m, "s_softSocRef", 98)
+    w8(m, "s_softRest", 1)
+    run(m, 10)
+    m.mem.write16(timer, 5)
+    low = []
+    for _ in range(43):                                          # 7 minutes: the 0 A never lifted
+        run(m, 10)
+        low.append(lim(m)[0])
+    check("a rest at 98 %: Sofar's run after 24 h of standby discharges 200 W there; the rest stays at 0 A all along, "
+          "the 5 minutes run down, nothing stays blocked",
+          set(low) == {0.0} and soft(m)[1] == 1 and m.mem.read16(timer) == 0 and flags() == 0 and m.reboots == 0,
+          (sorted(set(low)), soft(m), m.mem.read16(timer), flags(), m.reboots))
+
+    m = soft_start(image, on)
+    w8(m, "s_softSocRef", int(m.battery.soc))
+    w8(m, "s_softRest", 1)
+    run(m, 30)
+    earlier(m, "s_softNoSocTick", 700)
+    run(m, 5)
+    check("a rest with the battery's SOC: no 10-minute end (it waits for the SOC to fall)",
+          soft(m) == (0, 1, 0.0) and sv(m, "s_softNoSoc") == 0, (soft(m), sv(m, "s_softNoSoc")))
+
+    class Lost:                                                  # the battery's CAN frames, all at once
+        gone = False
+
+        def __contains__(self, cid):
+            return self.gone
+    lost = Lost()
+    m = soft_start(image, on, drop=lost)
+    w8(m, "s_softSocRef", int(m.battery.soc))
+    w8(m, "s_softRest", 1)
+    run(m, 30)
+    lost.gone = True
+    run(m, 30)
+    held = soft(m)[1], sv(m, "s_softNoSoc")
+    earlier(m, "s_softNoSocTick", 600)
+    run(m, 5)
+    check("a rest, then the battery's CAN frames stop: the rest is held for 10 minutes, then it ends",
+          held == (1, 1) and soft(m)[1] == 0 and sv(m, "s_softNoSoc") == 0, (held, soft(m), sv(m, "s_softNoSoc")))
+
+    m = soft_start(image, on, drop=(0x355,))
+    w8(m, "s_softSocRef", 80)
+    w8(m, "s_softRest", 1)
+    run(m, 60)
+    held = soft(m), sv(m, "s_softNoSoc")
+    earlier(m, "s_softNoSocTick", 600)
+    run(m, 5)
+    check("a rest without the battery's SOC (no frame 0x355): held for 10 minutes, then it ends and charging returns",
+          held == ((0, 1, 0.0), 1) and soft(m)[1] == 0 and soft(m)[2] > 0 and sv(m, "s_softNoSoc") == 0 and m.reboots == 0,
+          (held, soft(m), sv(m, "s_softNoSoc"), m.reboots))
 
 
 def energy(image):

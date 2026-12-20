@@ -1476,11 +1476,17 @@ static int CE_Force_24hRun(void)
 	return *(volatile uint16_t *)&g_forceChargeTimers[1] != 0;
 }
 
+/* that run charges now (200 W, discharging blocked): a hold at 0 A must give way, see above */
+static int CE_Force_24hCharge(void)
+{
+	return CE_Force_24hRun() && (SYS_FLAGS_NOW.b2.byte & SYSF_B2_FORCED_CHARGE) && CE_Force_OwnRules();
+}
+
 static int CE_Temp_GivesWay(void)
 {
 	uint8_t b[8];
 
-	if (CE_Force_24hRun() && (SYS_FLAGS_NOW.b2.byte & SYSF_B2_FORCED_CHARGE) && CE_Force_OwnRules())
+	if (CE_Force_24hCharge())
 		return 1;
 	return CE_Pyl_Fresh() && CE_Pyl_Get(PF_35C, b) && (b[0] & PYL35C_FORCE_ANY);
 }
@@ -3686,6 +3692,7 @@ static void CE_Temp_OnCells(uint16_t minK, uint16_t maxK)
 #define SOFT_LEFT_TICKS     (5UL * 60 * OS_TICKS_PER_SEC)
 #define SOFT_HOLD_TICKS     (SOFT_HOLD_MIN * 60UL * OS_TICKS_PER_SEC)
 #define SOFT_STALE_TICKS    (30UL * OS_TICKS_PER_SEC)
+#define SOFT_NOSOC_TICKS    (600UL * OS_TICKS_PER_SEC)   /* a rest without the SOC (no CAN frames, or no 0x355 since the start) ends */
 #define SOFT_CONFIRM        3                /* rounds in a row for what the battery or the DSPs say */
 #define SOFT_END_CONFIRM    10               /* rounds in a row that end a rest */
 #define SOFT_LEVELS         5
@@ -3705,6 +3712,8 @@ static volatile uint8_t s_softNonZero;       /* exchanges in a row that offered 
 static uint32_t s_softStepTick, s_softTopTick, s_softBelowTick, s_softLeftTick, s_softStaleTick;
 static uint16_t s_softBelowMv;
 static uint8_t s_softBelow, s_softLeft, s_softStale;      /* that clock is running */
+static uint8_t s_softNoSoc;                  /* a rest without SOC: since s_softNoSocTick */
+static uint32_t s_softNoSocTick;
 static uint8_t s_softAt, s_softOver, s_softBal;           /* readings in a row */
 static uint8_t s_softBat, s_softDsp, s_softEnd;           /* rounds in a row */
 static uint8_t s_softSeq;                    /* s_protCellSeq of the last reading used */
@@ -3883,7 +3892,7 @@ static void CE_Soft_ToBulk(void)
 {
 	s_softLevel = 0;
 	s_softTop = 0;
-	s_softBelow = s_softLeft = s_softStale = 0;
+	s_softBelow = s_softLeft = s_softStale = s_softNoSoc = 0;
 	s_softAt = s_softOver = s_softBal = s_softBat = s_softDsp = s_softEnd = 0;
 }
 
@@ -3965,7 +3974,28 @@ static void CE_Soft_Run(void)
 
 	if (s_softRest)
 	{
+		/* Only the battery's SOC ends a rest. Without it (no CAN frames, e.g. the inverter polls the
+		 * battery over RS485 instead) for SOFT_NOSOC_TICKS the rest ends: the function stands aside,
+		 * as it does without cell voltages, and the battery's own limits apply. */
 		forced = fresh && CE_Pyl_Get(PF_35C, b) && (b[0] & PYL35C_FORCE_ANY);
+		if (!haveSoc && !forced)
+		{
+			s_softEnd = 0;                   /* the rounds that end a rest are in a row */
+			if (!s_softNoSoc)
+			{
+				s_softNoSoc = 1;
+				s_softNoSocTick = now;
+			}
+			else if (now - s_softNoSocTick >= SOFT_NOSOC_TICKS)
+			{
+				s_softNoSoc = 0;
+				s_softRest = 0;
+				CE_Soft_ToBulk();
+				CE_Soft_SaveState();
+			}
+			return;
+		}
+		s_softNoSoc = 0;
 		if (haveSoc && soc > s_softSocRef)
 		{
 			s_softSocRef = soc;              /* the BMS corrected itself upwards */
@@ -4481,6 +4511,7 @@ void CE_BatteryIdleBeforeReset(uint8_t wait, uint8_t row)
 
 static volatile uint8_t s_disZeroNote;       /* set by ILink_Exchange: it put the limits to 0 itself */
 static volatile uint8_t s_disZeroNow;        /* the frame being built has a forced 0 A */
+static uint16_t s_capChg, s_capDis;          /* the most CE_Prot_Clamp allowed; set by it before every CE_Prot_Latch */
 static volatile uint8_t s_disZeroSeen;       /* ... and there has been one since the start */
 static volatile uint32_t s_disZeroTick;      /* OSTime of the last such frame */
 
@@ -4637,10 +4668,16 @@ void CE_Prot_Clamp(void)
 {
 	uint8_t forced = s_disZeroNote;
 	uint8_t eps = (uint8_t)CE_InEps();           /* EPS operation: the discharge limit is left alone */
-	uint16_t soft = CE_Soft_Limit();            /* read once: the menu (Task06) may switch it in between */
+	/* read once: the menu (Task06) may switch it in between. A rest gives way to Sofar's charge after
+	 * 24 h of standby, as the Cell Temp hold does (CE_Temp_GivesWay): held at 0 A, that charge never ran
+	 * its 5 minutes, and discharging stayed blocked, every Passive command BUSY, while the rest waited for
+	 * the SOC to fall. Only here: the rest goes on, and the screens and 0x127E still say 0 A. */
+	uint16_t soft = s_softRest && CE_Force_24hCharge() ? SOFT_NONE : CE_Soft_Limit();
 	uint32_t tempTick = s_tempTick;             /* before OSTime: a frame 0x373 arriving meanwhile cannot wrap the age */
 	uint32_t cellTick = s_protCellTick;         /* the same for the cell voltages */
 	uint8_t aside;
+
+	uint16_t capChg = soft, capDis = 0xFFFF;    /* what this clamp allows, for CE_Prot_Latch */
 
 	s_disZeroNote = 0;
 	if (soft < g_bmsChgLimitActive)             /* Soft charge: a level, or the rest; what follows may lower it further */
@@ -4655,20 +4692,20 @@ void CE_Prot_Clamp(void)
 	}
 	if (s_idleForReset || s_pauseOn)             /* see CE_BatteryIdleBeforeReset, Pause Battery Current */
 	{
-		g_bmsChgLimitActive = 0;
+		g_bmsChgLimitActive = capChg = 0;
 		if (!eps)
 		{
-			g_bmsDischgLimitActive = 0;
+			g_bmsDischgLimitActive = capDis = 0;
 			forced = 1;
 		}
 	}
 	else if (!aside)
 	{
 		if (s_protChgBlock)
-			g_bmsChgLimitActive = 0;
+			g_bmsChgLimitActive = capChg = 0;
 		if (s_protDisBlock && !eps)
 		{
-			g_bmsDischgLimitActive = 0;
+			g_bmsDischgLimitActive = capDis = 0;
 			forced = 1;
 		}
 	}
@@ -4682,10 +4719,31 @@ void CE_Prot_Clamp(void)
 	if (!s_tempOn || g_bms.type != BATTYPE_PYLON || !s_tempSeen || OSTime - tempTick > PYL_STALE)
 		s_tempChg = s_tempCount = 0;            /* no temperatures: the function stands aside */
 	else if (CE_ChgHeldByTemp())
-		g_bmsChgLimitActive = 0;
+		g_bmsChgLimitActive = capChg = 0;
+	s_capChg = capChg;
+	s_capDis = capDis;
 	s_disZeroNow = forced;
-	s_softNonZero = CE_Soft_Count(s_softNonZero, g_bmsChgLimitActive != 0);
+	s_softNonZero = CE_Soft_Count(s_softNonZero, capChg != 0 && g_bmsChgLimitActive != 0);   /* not a raise by the CAN interrupt during a hold */
 	CE_EpsCut_Update(eps);
+}
+
+/* The limits and the set of the frame to the DSPs (src/app/ilink_exchange.c), read once with
+ * interrupts out, after CE_Prot_Clamp. The CAN interrupt moves the limits towards the battery's
+ * request (Bms_SetCurrentLimits, up to 10 A a frame): between the clamp and the frame it could lift
+ * a 0 A hold for one frame, and a 16-bit limit read in two halves could tear. So the frame takes the
+ * value now, but never more than the clamp allowed. The set index: read once and stepped here; an
+ * interrupt that sets it (the charge limit or the SOC next) is then kept for the next frame. */
+uint8_t CE_Prot_Latch(uint16_t *chg, uint16_t *dis)
+{
+	uint8_t set;
+
+	OS_ENTER_CRITICAL();
+	*chg = g_bmsChgLimitActive < s_capChg ? g_bmsChgLimitActive : s_capChg;
+	*dis = g_bmsDischgLimitActive < s_capDis ? g_bmsDischgLimitActive : s_capDis;
+	set = g_ilinkSetIdx > 2 ? 0 : g_ilinkSetIdx;
+	g_ilinkSetIdx = (uint8_t)(set + 1);
+	OS_EXIT_CRITICAL();
+	return set;
 }
 
 /* 1 while the inverter runs in EPS (backup) operation: state 5 of the DSPs. In that state
@@ -8942,7 +9000,7 @@ static void CE_UpdAsk_Ok(void)
 
 static void CE_UpdAsk_Show(void)
 {
-	char line[PYL_COLS + 2];
+	char line[48];                           /* "installed v", the version, ", new v" and up to 8 of the marker: more than a row */
 	uint8_t i;
 
 	g_menuSel = 0;                           /* skip is the default */

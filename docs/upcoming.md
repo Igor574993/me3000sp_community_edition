@@ -20,6 +20,14 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
   starts. Before, a 0x60 request could arrive in the middle of an energy line and open a file under it;
   the card could end up with a damaged file. With no card in the slot, 0x60 gets no answer (as during an
   update) and the energy lines are left out, so the inverter does not stall trying to wake a missing card.
+- **Soft charge: a rest no longer blocks discharging after 24 hours in standby.** Sofar's firmware then
+  charges about 200 W for 5 minutes (at 94 % SOC or below). During a rest at 0 A that charge could never
+  run, and until Soft charge was switched off the battery could not discharge and Passive mode refused
+  commands (busy). The rest now lets it
+  run and goes on after it. A rest also ends when the battery has sent no SOC for 10 minutes (no CAN
+  frames), as it could not end otherwise.
+- **A held charge limit of 0 A is now 0 A in every frame to the DSPs.** A battery frame arriving at that
+  moment could let one frame through with the battery's own limit.
 - **Cell Volt protections:** the home screen says "Resume at 3.255V,12m": the block ends at that voltage,
   not only above it. The warning before a risky setting names the value where it appears (above
   3.590 V, below 3.110 V).

@@ -16,6 +16,18 @@
   for about a second with the scheduler locked): 0x60 gets no answer then, the energy lines are left out
   (EEPROM part unchanged); the card check and the autotest file run unlocked as before. Energy and 0x60
   accesses lock for tens of ms (a new year's folders: up to about 0.5 s); RS485 replies wait for them.
+- **Soft charge rest and Sofar's 24 h standby charge** (`CE_Prot_Clamp`): during a rest the 0 A gives way
+  while that run charges, at 94 % SOC or below (`CE_Force_24hCharge`, the same test as the temperature
+  hold's give-way); 0x127E and the screens still say 0 A. Before, `g_forceChargeTimers[1]` could not count
+  down at 0 A: forcedCharge, discharging blocked and Passive BUSY stayed until Soft charge was switched off.
+  A rest also ends after 10 min without the SOC (no CAN frames from the battery, or no 0x355 since the
+  start; `SOFT_NOSOC_TICKS`); before, it waited for the SOC for ever.
+- **0 A hold and the CAN interrupt** (`CE_Prot_Latch`, ilink_exchange.c): the charge / discharge limits and
+  the set index are taken under the OS critical section, capped by what `CE_Prot_Clamp` allowed. The CAN
+  interrupt (`Bms_SetCurrentLimits`) could raise a limit between the clamp and the frame (one frame up to the
+  battery's limit during a hold), and reset `g_ilinkSetIdx` between its two reads.
+- Update question screen: `CE_UpdAsk_Show`'s line buffer has room for a long marker version (was one byte
+  short with an 8-character version).
 - Cell Volt block: the home row "Resume at 3.255V,12m" (was "Resume: >3.255V, 12m"; the block ends at >= /
   <=); the warning texts name 3.590 / 3.110 V (`PROT_WARN_MAX` / `PROT_WARN_MIN`, was 3.600 / 3.100).
 - Timing overview: the "Now:" row is redrawn every second (`CE_TmMenu_Now` as `g_uiPeriodicFn`).

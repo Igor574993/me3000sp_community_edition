@@ -95,6 +95,8 @@ void CE_NoteDischargeZero(void);
 /* Called by ILink_Exchange for the EPS byte of the frame; mode = the user's setting */
 uint8_t CE_EpsModeForDsp(uint8_t mode);
 void CE_Prot_Clamp(void);
+/* the limits and the set index of the frame to the DSPs, read once after CE_Prot_Clamp */
+uint8_t CE_Prot_Latch(uint16_t *chg, uint16_t *dis);
 /* a low cell while EPS runs: the SOC that goes to the DSPs, and their echo of it put right */
 uint16_t CE_SocForDsp(uint16_t soc);
 void CE_SocEcho(void);
