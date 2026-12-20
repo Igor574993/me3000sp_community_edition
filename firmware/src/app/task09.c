@@ -64,7 +64,7 @@ void Task09_PeriodicJobs(void)
 	}
 	if (g_sysFlags.b2.inWizard && (g_dspParam39.b[0] & 0x80))
 	{
-		g_sysFlags.b2.inWizard = 0;
+		SYSF_B2_SET(SYSF_B2_IN_WIZARD, 0);   /* CE_MODIFIED: locked */
 		OSSemPost(g_semTask06);
 	}
 
@@ -338,8 +338,7 @@ void Task09_PeriodicJobs(void)
 	}
 	if (g_stateFlags.b6.autotest)
 	{
-		g_sysFlags.b2.forcedCharge = 1;
-		g_sysFlags.b2.dischargeBlocked = 1;
+		SysFlags_B2Write(SYSF_B2_ENERGY_BITS, SYSF_B2_ENERGY_BITS);   /* CE_MODIFIED: locked */
 		g_dspChargePowerW = 0x50;
 	}
 

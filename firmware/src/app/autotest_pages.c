@@ -65,7 +65,8 @@ PAGE(AutoTest_ResultPage8, TITLE16(8, 1, 0x48, 1), SUB(8, 1, 0x48, 1),
 	OK_TEXT(k_txtOk81uS2))
 PAGE(AutoTest_ResultPage9, TITLE16(8, 1, 0x48, 2), SUB(8, 1, 0x48, 2),
 	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 14), 100, g_at81uS2Value, g_at81uS2Time), OK_TEXT(k_txtOk81uS2))
-/* the last page: OK ends the test and returns to the auto test screen (CE_MODIFIED: SF_SET) */
+/* the last page: OK ends the test and returns to the auto test screen (CE_MODIFIED: SF_SET, SYSF_B2_SET) */
 PAGE(AutoTest_ResultPage10, TITLE16(8, 1, 0x48, 2), SUB(8, 1, 0x48, 2),
 	AutoTest_DrawFreqResult(3, BE16(g_autoTestFreqLimits, 14), 4000, g_at81uS2bValue, g_at81uS2bTime),
-	SF_SET(b7, f1, 1); g_sysFlags.b2.liveScreen = 0; g_autoTestTimer = 1200; g_menuSel = 0; AutoTest_DrawRunning();)
+	SF_SET(b7, f1, 1); SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0); g_autoTestTimer = 1200; g_menuSel = 0;
+	AutoTest_DrawRunning();)

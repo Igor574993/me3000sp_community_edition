@@ -136,7 +136,7 @@ void AutoTest_NextStep(void)
 	default:
 		break;
 	}
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
 	g_menuSel = 0;
 	g_menu[0].back = Menu_Nop;
 	g_menu[0].ok = Menu_Nop;
@@ -155,7 +155,7 @@ void AutoTest_StepDone(void)
 
 	g_menuLast = 2;
 	g_menuSel = 0;
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	if (g_autoTestStep == 2) {
 		g_at59S1Value = g_autoTestGridV - 1;
 		v = 90;

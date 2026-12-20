@@ -103,7 +103,7 @@ void Task06_InternalLink(void *pdata)
 		}
 		if (err == OS_TIMEOUT) {
 			if (g_sysFlags.b0.menuIdle) {
-				g_sysFlags.b2.energyPage = 0;
+				SYSF_B2_SET(SYSF_B2_ENERGY_PAGE, 0);   /* CE_MODIFIED: locked */
 				Timer0Irq_DisablePriv();
 				Screen_Home();
 				Timer0Irq_EnablePriv();

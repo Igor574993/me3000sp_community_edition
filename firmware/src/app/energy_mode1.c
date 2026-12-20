@@ -21,19 +21,16 @@ void EnergyMode_1(void)
 			EnergyMode_0();
 		} else {
 			g_touNoRule = 1;
-			g_sysFlags.b2.forcedCharge = 0;
-			g_sysFlags.b2.dischargeBlocked = 0;
+			SysFlags_B2Write(SYSF_B2_ENERGY_BITS, 0);   /* CE_MODIFIED: locked */
 			g_dspPowerOffsetW = 0;
 		}
 	} else if (p == 0) {
 		g_touNoRule = 0;
-		g_sysFlags.b2.forcedCharge = 0;
-		g_sysFlags.b2.dischargeBlocked = 1;
+		SysFlags_B2Write(SYSF_B2_ENERGY_BITS, SYSF_B2_DISCHARGE_BLOCKED);   /* CE_MODIFIED: locked */
 		g_dspPowerOffsetW = 0;
 	} else {
 		g_touNoRule = 0;
-		g_sysFlags.b2.forcedCharge = 1;
-		g_sysFlags.b2.dischargeBlocked = 1;
+		SysFlags_B2Write(SYSF_B2_ENERGY_BITS, SYSF_B2_ENERGY_BITS);   /* CE_MODIFIED: locked */
 		g_dspDischargePowerW = 0;
 		g_dspChargePowerW = p;
 	}

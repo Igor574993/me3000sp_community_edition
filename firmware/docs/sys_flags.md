@@ -12,6 +12,16 @@ bit. The image stayed byte-identical.
 both ways and that no C file declares `g_sysFlags` itself. Code that waits for another task to
 change a flag reads the whole byte with `SYS_FLAGS_NOW` (see the header).
 
+**Byte 2 is written under a lock.** Its bits have writers in several tasks (the energy bits:
+Task06, 07, 09 and 10; the other bits: Task06, 08, 09 and the Modbus tasks 07 and 10), and a bit
+write is a load, change and store of the byte, so a task preempted in between would store the old
+byte back. Tasks write it only through `SYSF_B2_SET(bit, on)` or `SysFlags_B2Write(mask, bits)`
+(an OS critical section, gcc/port/ce_menu.c); `forcedCharge` and `dischargeBlocked` change
+together in one call. Plain writes left, listed in `tools/stateflags.py`: `LinkWatchdog_Check`
+(the TIMER3 interrupt: a task's critical section masks it, so it never cuts into a locked write;
+the jump to the image follows), `main` (before the tasks start) and the two clears of all four
+bytes in `Settings_LoadAll` (one store each).
+
 Set / read: the functions that write and read the member in the C source. The DSP requests are
 made by macros: `ILINK_REQ` (src/app/ilink_req.c), `LINK_LOCKED` (src/app/ilink_locked.c).
 

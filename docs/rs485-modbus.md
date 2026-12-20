@@ -336,9 +336,9 @@ three and answers a longer read with exception 2.)
 | 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
 | 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400, CE 4.1 = 0x0401) | `CE_REG_VERSION` |
 | 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of System Information) | `CE_REG_FREE_HEAP` |
-| 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no cell data | `CE_REG_CELL_MIN_MV` |
-| 0x1276 | highest cell voltage, mV; 0 = no cell data | `CE_REG_CELL_MAX_MV` |
-| 0x1277 | seconds since the last plausible cell voltages arrived (a frame of zeros does not count); 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
+| 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no fresh plausible cell data (a reading outside 1500 .. 5500 mV, or lowest above highest, gives 0 too; the Cell Volt protections use a narrower range, 2000 .. 4500 mV) | `CE_REG_CELL_MIN_MV` |
+| 0x1276 | highest cell voltage, mV; 0 = no fresh plausible cell data | `CE_REG_CELL_MAX_MV` |
+| 0x1277 | seconds since the last plausible cell voltages arrived (1500 .. 5500 mV; a frame of zeros does not count); 0xFFFF = never since the start | `CE_REG_CELL_AGE_S` |
 | 0x1278 | state bits: 1 Cell Volt protections are on, 2 charging held by a high cell, 4 discharging held by a low cell, 8 Pause Battery Current is on, 0x10 Soft charge is on, 0x20 Soft charge: the battery rests (charging held at 0 A), 0x40 Cell Temp protections are on, 0x80 charging held by a cold cell, 0x100 charging held by a hot cell. More bits may be added: test single bits | `CE_REG_PROT_STATE`, `CE_PROTSTATE_*` |
 | 0x1279 | Max cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MAX_MV` |
 | 0x127A | Min cell voltage of Cell Volt protections, mV | `CE_REG_PROT_MIN_MV` |
@@ -360,7 +360,10 @@ three and answers a longer read with exception 2.)
 | 0x128B..0x128F | not used yet: 0 | |
 
 The cell voltages are what the battery sends in its CAN frame 0x373, about once a second; they
-read 0 when no such frame came for 10 s (the age then keeps counting). The low-cell bit follows
+read 0 when no plausible frame (1500 .. 5500 mV, lowest not above highest) came for 10 s, or when the
+latest frame is not plausible (the age then keeps counting from the last plausible one). The Cell Volt
+protections and Soft charge believe only 2000 .. 4500 mV: with a cell of 1800 mV, 0x1275 reads 1800 and
+0x1277 stays fresh while they have no cell data (0x1278 shows no block). The low-cell bit follows
 the rule of the protection itself: it is not set while EPS runs (a low cell stops EPS about 50 seconds later, and the bit is set
 once the inverter is in Standby). A block holds at least 30 minutes after the last reading at the limit and until the
 cell is 0.100 V back inside it; the two time registers give what is left of the 30 minutes, so 0

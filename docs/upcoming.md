@@ -26,6 +26,24 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
 
 ## Fixes
 
+- **No cell voltages from a reading that cannot be one.** While a battery starts it can send cell readings
+  that are clearly wrong (zeros, or values outside 1.500 .. 5.500 V). The protections never acted on them,
+  but the Modbus registers 0x1275 / 0x1276, the SD card log lines and the "Battery now" line of the Cell Volt
+  and Soft charge editors still used them. Until the next good reading the registers now read 0 (no cell
+  data), the editors show "--", the battery message lines leave the cells and their temperatures out, the
+  Soft charge rest line leaves the cells out, the EPS lines write 0.000 V and the Soft charge log (a build
+  option) writes 0 in its cell columns. The home screen's cell and Stack Details still
+  show what the battery sends. The Cell Volt protections and Soft charge still believe only 2.000 ..
+  4.500 V.
+- **Charge / discharge state no longer lost to a clash of two tasks.** The "charge now" and "no discharge"
+  flags share a byte with screen flags, and several parts of the firmware (the minute job, the menus,
+  Modbus) write it. A write could undo another one made at the same moment, for up to a minute. Every
+  write is now made in one step.
+- **Reboot Device can no longer hang on "Rebooting...".** If another part of the firmware held the settings
+  memory, or the link to the power boards, at just the wrong moment and never let it go, the reboot waited
+  for ever (or a minute, until another fallback restarted it). It now restarts anyway, whichever comes
+  first: about 11 seconds after it began to save, or 46 seconds after the reboot began, without the saves
+  that could not be made.
 - **Modbus: no more stall on a log read with no SD card.** A request for an SD card log record
   (function 0x60) with no card in the slot made the RS485 (or Wi-Fi) port stand still for about a second
   while the inverter tried to wake the missing card. It now gets no answer at once, as during an update.

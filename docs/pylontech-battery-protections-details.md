@@ -410,7 +410,11 @@ protections are on and where to set them.
   switch or one of the two voltages is changed; a stored OFF stays OFF through every update.
 - It acts when the battery's cell frame arrives (about once a second), not in the
   once-a-minute energy manager. A block starts after three readings in a row at or beyond the
-  limit; readings that cannot be a cell voltage (below 2.0 V, above 4.5 V) are ignored.
+  limit; readings that cannot be a cell voltage (below 2.0 V, above 4.5 V) are ignored. What is
+  shown and logged takes a wider range, 1.5 .. 5.5 V: a cell of 1.8 V appears as "Battery now
+  1.800" in the limit editor and in register 0x1275, while nothing is blocked and, after 10
+  seconds, the *Cell Volt protections* page says "No cell data: not active" (and counts the
+  reading under "Ignored bad readings").
 - "Blocked" means the current limit passed to the DSPs is set to 0. That is the same signal
   the battery itself uses to end a charge, so the DSPs handle it in normal operation.
 - A block is released when the cell is 0.100 V back inside the limit **and** 30 minutes have

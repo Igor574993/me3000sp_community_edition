@@ -443,7 +443,7 @@ void CtDir_Apply(void)
 	uint32_t v = (uint8_t)g_numEdit.value;
 
 	g_uiPeriodicFn = 0;
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	if (!InternalLink_SendLocked(1, (uint8_t *)&v, 1)) {
 		g_ctDirection = g_numEdit.value;
 		CtDirection_Save();

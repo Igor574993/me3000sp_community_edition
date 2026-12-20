@@ -517,12 +517,12 @@ A line is `hh:mm:ss,SC2,` and 27 values, then the 14 values the event log adds t
 |---|---|
 | phase, level, limit, reason | of Soft charge: phase 0 off, 1 bulk, 2 taper, 3 balancing, 4 rest; level 0..4; limit in 0.01 A, -1 = none; reason of the rest 0..6 |
 | ccl, ibms, vbms | the battery's charge limit (0.1 A), current (0.1 A) and voltage (0.01 V) |
-| cmin, cmax | lowest and highest cell, mV |
+| cmin, cmax | lowest and highest cell, mV; 0 = no fresh plausible reading (`softlog.py` leaves these out of its figures) |
 | flags | byte 0 of the battery's frame 0x35C, hex (charge / discharge enable, forced charge) |
 | idsp, state, alerts | battery current by the DSPs (0.01 A), inverter state, the DSPs' alert word in hex (bit 6: they refuse to charge) |
 | socref, soc | the SOC reference of the rest, the SOC |
 | active | the firmware's charge limit variable at that moment, 0.01 A. Between two exchanges it holds the battery's value or a step of Sofar's ramp. What the DSPs were given is *Ibcl*, the 13th of the event log's values |
-| cvl, tbms, tcmin, tcmax | the battery's charge voltage (0.1 V), its temperature (0.1 C), lowest and highest cell temperature (C) |
+| cvl, tbms, tcmin, tcmax | the battery's charge voltage (0.1 V), its temperature (0.1 C), lowest and highest cell temperature (C; 0 when the cell frame is more than 10 s old) |
 | prot | bytes 0..3 of frame 0x359, hex: the battery's protections and alarms |
 | chgw | the charge power the firmware asks of the DSPs, W |
 | upsec, upmv | the rule "up": seconds its 10 minutes have run (-1: not running), and the lowest cell value in them |

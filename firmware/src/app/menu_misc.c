@@ -48,7 +48,7 @@ void ForceChargeEn_Back(void)
 void EventPage_Open(void)
 {
 	SF_SET(b4, eventPage, 1);   /* CE_MODIFIED: SF_SET */
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_sysFlags.b0.inHome = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
@@ -75,7 +75,7 @@ PWD_GATE_KEEP(Settings_OkCtpvScale, Menu_CtpvScale)
 void EventPage_Open2(void)
 {
 	SF_SET(b4, eventPage, 1);   /* CE_MODIFIED: SF_SET */
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_sysFlags.b0.inHome = 0;
 	NAV_PUSH_SEL();
 	g_menuSel = g_menuLast = 0;
@@ -172,7 +172,7 @@ void WorkMode_SelectPassive(void)
 void Menu_PasswordThen26b60(void)
 {
 	SF_SET(b6, sysInfoPwd, 1);   /* CE_MODIFIED: SF_SET */
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_SystemInfoPages;
 	g_pwdOkScreen = SystemInfo_Draw;
@@ -299,7 +299,7 @@ void CtDir_Back(void)
 {
 	g_menuTimeout = 6000;
 	g_uiPeriodicFn = 0;
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	Menu_Back();
 }
 
@@ -323,7 +323,7 @@ void CountryNum_UpDown(void)
 /* 0x2E954 */
 void Wizard_Finish(void)
 {
-	g_sysFlags.b2.inWizard = 0;
+	SYSF_B2_SET(SYSF_B2_IN_WIZARD, 0);   /* CE_MODIFIED: locked */
 	Screen_Home();
 }
 
@@ -394,7 +394,7 @@ void LogicIf_Ok(void)
 /* 0x33020 */
 void StartParams_Open(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_menuSel = 0;
 	Menu_StartParams();
 }
@@ -503,7 +503,7 @@ void Menu_UpDownForward(void)
 /* 0x34260 - Back to the main menu */
 void Menu_BackToMain(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
 	LCD_Clear();

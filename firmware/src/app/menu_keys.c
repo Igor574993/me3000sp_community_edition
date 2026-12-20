@@ -17,7 +17,7 @@ void AutoTest_RunKeys(void)
 	g_menu[0].down = Menu_Nop;
 	g_menu[0].ok = Menu_Nop;
 	SF_SET(b6, autotest, 0);   /* CE_MODIFIED: SF_SET */
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	DspParam_Write(0x31, g_autoTestVoltLimits);
 	DspParam_Write(0x32, g_autoTestFreqLimits);
 	DspParam_Write(0x30, g_autoTestDspParams);

@@ -126,10 +126,12 @@ def notes(rows):
         if a["phase"] in (2, 3):
             last_taper = a
         if a["phase"] in (2, 3) and b["phase"] == 1:
-            out.append("%s  back to bulk from level %d with the highest cell at %d mV" % (hms(b["t"]), a["level"], b["cmax"]))
+            out.append("%s  back to bulk from level %d%s" % (hms(b["t"]), a["level"],
+                       " with the highest cell at %d mV" % b["cmax"] if b["cmax"] else ""))
         if a["phase"] in (2, 3) and b["phase"] in (2, 3) and b["level"] < a["level"]:
-            out.append("%s  step up, level %d -> %d (highest cell %d mV%s)" % (
-                hms(b["t"]), a["level"], b["level"], b["cmax"], ", lowest in the 10 minutes %d" % a["upmv"] if a["upmv"] else ""))
+            out.append("%s  step up, level %d -> %d (highest cell %s%s)" % (
+                hms(b["t"]), a["level"], b["level"], "%d mV" % b["cmax"] if b["cmax"] else "not read",
+                ", lowest in the 10 minutes %d" % a["upmv"] if a["upmv"] else ""))
     # more current than the level allows, 30 s after a change of level
     since = 0
     worst = None
@@ -221,14 +223,21 @@ def main():
             a, b = seg[0], seg[-1]
             mins = (b["t"] - a["t"]) / 60.0
             cur = sum(r["ibms"] for r in seg) / len(seg)
-            print("%s .. %s  %-9s level %d  %6.1f min  I %6.1f A (mean)  highest cell %d -> %d (max %d)  lowest %d -> %d  spread %d -> %d mV" % (
-                hms(a["t"]), hms(b["t"]), PHASE[min(a["phase"], 4)], a["level"], mins, cur, a["cmax"], b["cmax"],
-                max(r["cmax"] for r in seg), a["cmin"], b["cmin"], a["cmax"] - a["cmin"], b["cmax"] - b["cmin"]))
+            cs = [r for r in seg if r["cmin"] and r["cmax"]]    # 0 = no plausible cell reading in that row
+            ca, cb = (cs[0], cs[-1]) if cs else (None, None)
+            cells = ("highest cell %d -> %d (max %d)  lowest %d -> %d  spread %d -> %d mV" % (
+                ca["cmax"], cb["cmax"], max(r["cmax"] for r in cs), ca["cmin"], cb["cmin"], ca["cmax"] - ca["cmin"],
+                cb["cmax"] - cb["cmin"]) if cs else "no cell readings")
+            print("%s .. %s  %-9s level %d  %6.1f min  I %6.1f A (mean)  %s" % (
+                hms(a["t"]), hms(b["t"]), PHASE[min(a["phase"], 4)], a["level"], mins, cur, cells))
             start = i
     top = max(rows, key=lambda r: r["cmax"])
-    print("\nHighest cell seen: %d mV at %s (lowest %d, battery %.2f V, %.1f A, SOC %d %%, phase %s%s)" % (
-        top["cmax"], hms(top["t"]), top["cmin"], top["vbms"], top["ibms"], top["soc"], PHASE[min(top["phase"], 4)],
-        ", cell " + top["maxid"] if top["maxid"] else ""))
+    if not top["cmax"]:
+        print("\nHighest cell seen: no cell readings")
+    else:
+        print("\nHighest cell seen: %d mV at %s (lowest %d, battery %.2f V, %.1f A, SOC %d %%, phase %s%s)" % (
+            top["cmax"], hms(top["t"]), top["cmin"], top["vbms"], top["ibms"], top["soc"], PHASE[min(top["phase"], 4)],
+            ", cell " + top["maxid"] if top["maxid"] else ""))
     print("Rests begun (each is one change to 0 A): %d" % zeros)
     print("Inverter states seen: %s" % sorted(set(r["state"] for r in rows)))
     print("Alert words seen: %s" % ", ".join("%04X" % a for a in sorted(set(r["alerts"] for r in rows))))

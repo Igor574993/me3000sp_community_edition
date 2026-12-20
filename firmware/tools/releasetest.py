@@ -1074,6 +1074,40 @@ def cells(image):
     check("a block, then only readings of zeros (no cells): they are no cell data, the age counts on and after 10 s "
           "the block ends", blocked == (0.0, 50.0) and lim(m) == (50.0, 50.0) and b[8] & 6 == 0 and b[7] >= 10,
           (blocked, lim(m), b[7:9]))
+    # a reading that cannot be cells (1.500 / 3.600 V) right after good ones: the registers serve nothing (not the
+    # bad values; nor the older good ones), the age stays that of the last good reading; back with the next good one
+    m = start(image, ee)
+    m.cell[:] = 3300, 3320
+    run(m, 2)
+    good = ce_block(m)[5:7]
+    bad = []
+    for wrong in ((1400, 3600), (3400, 5600), (3400, 3300)):     # below 1.500 V; above 5.500 V; lowest above highest
+        m.cell[:] = wrong
+        run(m, 3)
+        bad.append(ce_block(m)[5:8])
+        m.cell[:] = 3300, 3320
+        run(m, 3)
+    back = ce_block(m)[5:7]
+    check("registers: readings that cannot be cells (1.400 V; 5.600 V; lowest above highest) after good ones: lowest / "
+          "highest 0, the age counts from the last good one; the values are back with the next good reading",
+          good == [3300, 3320] and all(x[:2] == [0, 0] and 2 <= x[2] <= 5 for x in bad) and back == [3300, 3320],
+          (good, bad, back))
+    # 1.800 V: outside the protections' range (2.000 .. 4.500 V) but shown: the registers serve it, the
+    # protections (on, low limit 3.145 V) ignore it and block nothing
+    m = start(image, lim_ee)
+    m.cell[:] = 1800, 3320
+    run(m, 15)
+    b = ce_block(m)
+    check("a cell of 1.800 V: served (0x1275 = 1800, age fresh), the protections ignore it (no block)",
+          b[5:7] == [1800, 3320] and b[7] <= 2 and b[8] & 6 == 0 and lim(m) == (50.0, 50.0), (b[5:9], lim(m)))
+    m.cell[:] = 3300, 4800                                       # above the protections' 4.500 V, below 5.500 V
+    run(m, 15)
+    b = ce_block(m)
+    check("a cell of 4.800 V: served (0x1276 = 4800), the protections ignore it (no block)",
+          b[5:7] == [3300, 4800] and b[8] & 6 == 0 and lim(m) == (50.0, 50.0), (b[5:9], lim(m)))
+    m.cell[:] = 1500, 5500                                       # the edges of the shown range are in it
+    run(m, 3)
+    check("cells of exactly 1.500 and 5.500 V: served", ce_block(m)[5:7] == [1500, 5500], ce_block(m)[5:7])
     m = start(image, put(lim_ee, 0x3E30, PAUSE))                 # Pause Battery Current on
     m.cell[1] = 3600
     run(m, 12)
@@ -2323,6 +2357,96 @@ def restart(image):
     why = ask(m, 3, 0x1288, 1)
     check("Reboot Device with the EEPROM bus held for good: restarts (Reboot Device, 0x1288 = 3) without an EEPROM write",
           found and free and took is not None and not calls and why[3:5] == b"\x00\x03", (found, free, took, calls[:4], why.hex()))
+
+    # The bus taken by a task between the probe's post and the first save (EnergyStats_StampAll): on the device the
+    # page write pends it for ever. The emulator's EEPROM shortcuts skip that pend, so while the bus is held they let
+    # Sofar's own code run (its OSMutexPend with no time-out). The deadline, 10 s once the saves begin (40 TIMER3
+    # calls, CE_ResetDeadline_Check), restarts the controller, "Last restart" Reboot Device (written by the check).
+    # Checked by hand (2026-12-20): an image without the deadline (36680e6) never restarts here.
+    m = machine(image, ee)
+    run(m, 20)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)
+    ev = m.mem.read32(m.syms.addr("g_mtx0"))
+    st = {"at": None, "armed": False}
+    a_st = m.syms.addr("EnergyStats_StampAll") & ~1
+    prev = m.cpu.hooks.get(a_st)
+
+    def take_bus(c, prev=prev):
+        if st["armed"] and st["at"] is None and m.mem.read8(m.syms.addr("OSPrioCur")) <= 6:   # the menu task's call
+            # owner priority 1 (no task has it: nobody posts) with Task13's TCB; 1 is above every pender, so no
+            # priority inheritance touches that TCB
+            m.mem.write16(ev + 2, (m.mem.read16(ev + 2) & 0xFF00) | 1)
+            m.mem.write32(ev + 4, m.mem.read32(m.syms.addr("OSTCBPrioTbl") + 4 * 13))
+            st["at"] = m.cpu.cycles
+        return prev(c) if prev else False
+    m.cpu.hooks[a_st] = take_bus
+    m.cpu.cache.pop(a_st, None)
+    for name in ("Eeprom_ReadRaw", "Eeprom_WritePage", "Eeprom_FillPage", "Eeprom_VerifyWrite"):
+        a_ee = m.syms.addr(name) & ~1
+        p_ee = m.cpu.hooks.get(a_ee)
+        if p_ee:                                                 # held: Sofar's code (it pends the bus); else the shortcut
+            m.cpu.hooks[a_ee] = (lambda c, p=p_ee: False if st["at"] is not None else p(c))
+            m.cpu.cache.pop(a_ee, None)
+    _ro_to_home(m)
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, "CE_Reboot_Ask", 12) and found
+    _key(m, "ok")                                                # "Reboot Device?"
+    r0 = m.reboots
+    st["armed"] = True                                           # from the answer on, not during the navigation
+    _key(m, "ok")                                                # yes
+    took = None
+    for i in range(160):                                         # 40 s in 0.25 s steps
+        run(m, 0.25)
+        if m.reboots > r0:
+            took = m.cpu.cycles
+            break
+    if m.cpu.hooks.get(a_st) is take_bus:                       # a restart builds the hooks anew
+        del m.cpu.hooks[a_st]
+        m.cpu.cache.pop(a_st, None)
+    after = (took - st["at"]) / CCLK if took is not None and st["at"] is not None else None
+    run(m, 20)
+    why = ask(m, 3, 0x1288, 1)
+    # the restart comes ~1.45 s after the deadline: TIMER3 checks it every 0.25 s, then the watchdog runs out its
+    # ~1 s time-out (no more feeds); the same offset made the 2 s final pend measure 3.45 s: 10 s -> ~11.45 s
+    check("Reboot Device with the EEPROM bus taken right after the probe: deadline 10 s (restart counted 11..12 s; "
+          "Reboot Device, 0x1288 = 3)",
+          found and after is not None and 11.0 <= after <= 12.0 and why[3:5] == b"\x00\x03", (found, after, why.hex()))
+
+    # The link to the DSPs held for good when Reboot Device begins: ILink_Exchange (bringing the battery to 0 A)
+    # pends it with no time-out. The first deadline, 45 s from the start, restarts the controller anyway.
+    # Checked by hand (2026-12-20): an image whose deadline is set after the battery wait restarts only after
+    # ~60 s, through Sofar's DSP-link watchdog (0x1288 = 6, "DSP link").
+    m = machine(image, ee)
+    run(m, 20)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)
+    _ro_to_home(m)
+    _key(m, "back")
+    found = _go_line(m, "CE_MainMenu_OkExtras", 8)
+    _key(m, "ok")
+    found = _go_line(m, "CE_Reboot_Ask", 12) and found
+    _key(m, "ok")                                                # "Reboot Device?"
+    ev = m.mem.read32(m.syms.addr("g_mtxInternalLink"))
+    for i in range(40):                                          # free (owner byte 0xFF): no task is in a frame
+        if m.mem.read16(ev + 2) & 0xFF == 0xFF:
+            break
+        run(m, 0.005)
+    m.mem.write16(ev + 2, (m.mem.read16(ev + 2) & 0xFF00) | 1)   # owner priority 1 (nobody posts) with Task13's TCB,
+    m.mem.write32(ev + 4, m.mem.read32(m.syms.addr("OSTCBPrioTbl") + 4 * 13))   # as for the EEPROM bus above
+    r0, t0 = m.reboots, m.cpu.cycles
+    _key(m, "ok")                                                # yes
+    took = None
+    for i in range(280):                                         # 70 s in 0.25 s steps
+        run(m, 0.25)
+        if m.reboots > r0:
+            took = (m.cpu.cycles - t0) / CCLK
+            break
+    run(m, 20)
+    why = ask(m, 3, 0x1288, 1)
+    check("Reboot Device with the link to the DSPs held for good: the 45 s deadline restarts it (counted 45..48 s; "
+          "Reboot Device, 0x1288 = 3)",
+          found and took is not None and 45.0 <= took <= 48.0 and why[3:5] == b"\x00\x03", (found, took, why.hex()))
 
     # A start before the battery has reported: Sofar's rule "force charge at SOC <= 15 % or under 46.6 V" read SOC 0
     # and 0 V, switched force charge on until its next pass (up to a minute), and every Passive command was BUSY.

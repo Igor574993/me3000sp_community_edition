@@ -321,7 +321,7 @@ void EventLog_CheckChange(void)
 			g_bmsAlarmMask[4] = g_mbInfoRegs[0x241 - 0x200];
 		}
 		if (g_stateFlags.b4.eventPage)
-			g_sysFlags.b2.redraw = 1;
+			SYSF_B2_SET(SYSF_B2_REDRAW, 1);   /* CE_MODIFIED: locked */
 	}
 	OSMutexPost(g_mtx3);
 }

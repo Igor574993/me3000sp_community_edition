@@ -11,7 +11,7 @@
 /* Back from Energy Statistic */
 void Menu_EnergyStat_Back(void)
 {
-	g_sysFlags.b2.energyPage = 0;
+	SYSF_B2_SET(SYSF_B2_ENERGY_PAGE, 0);   /* CE_MODIFIED: locked */
 	NAV_POP_SEL();
 	LCD_Clear();
 	Menu_Main();
@@ -25,7 +25,7 @@ void EventList_Ok(void)
 /* item 4: Energy Statistic */
 void Menu_Main_OkEnergyStat(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_EnergyStat();
@@ -47,7 +47,7 @@ void EventList_Ok2(void)
 /* item 3: Software Update (via the password screen) */
 void Menu_Main_OkUpdate(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(Menu_Main);
 	Menu_PasswordUpdate();
@@ -56,7 +56,7 @@ void Menu_Main_OkUpdate(void)
 /* item 0: Enter Setting */
 void Menu_Main_OkSettings(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_Settings();
@@ -65,7 +65,7 @@ void Menu_Main_OkSettings(void)
 /* item 2: System Information */
 void Menu_Main_OkSystemInfo(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_SystemInfo();
@@ -83,7 +83,7 @@ void Menu_EventList_Back(void)
 /* NOT 1:1 (Menu_Main): 3 bytes: the g_stateFlags +5 bit-3 clear is bic r0 / ldr r1 / strb r0,[r1] instead of bic r1 / ldr r0 / strb r1,[r0] (same value to the same byte; r0 and r1 are overwritten before they are read again - tools/deadregs.py SAFE) */
 void Menu_Main(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_sysFlags.b0.inHome = 0;
 	SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: SF_SET */
 	g_menuLast = 4;
@@ -192,7 +192,7 @@ void ClearEvents_Back(void)
 /* 0x312F4: clone of Menu_Main_OkEnergyStat (tools/clonegen.py) */
 void TwoLineSettings_OkEpsChangeover(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	Menu_EpsChangeoverTime();

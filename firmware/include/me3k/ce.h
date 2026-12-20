@@ -93,6 +93,7 @@ void CE_EventLog_Leave(void);
 /* the watchdog feed from a task, with interrupts kept out (WDT_Feed / WDT_UpdateTimeOut) */
 void CE_WdtFeed(void);
 void CE_WdtTimeOut(uint32_t us);
+void CE_ResetDeadline_Check(void);   /* TIMER3 (Timer3_Jobs): "Reboot Device" that hangs restarts anyway */
 /* A build with a developer option (gccbuild --define ...) is a debug build: the home screen says
  * "DBG" between the date and the time (src/app/date_line.c). Add every new option here.
  * CE_TEST_BUILD has no other effect: every test build gets it (tools/testrelease.py build). */

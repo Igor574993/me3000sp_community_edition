@@ -66,8 +66,7 @@ void InfoRegs_LoadStartValues(void)
 	g_lastReadings.idx = 0;
 	g_modbusAddr = 1;
 	g_dspChargePowerW = 0;
-	g_sysFlags.b2.forcedCharge = 0;
-	g_sysFlags.b2.dischargeBlocked = 0;
+	SysFlags_B2Write(SYSF_B2_ENERGY_BITS, 0);   /* CE_MODIFIED: locked */
 	g_sysFlags.b1.bmsCommOk = 0;
 	MemFill(g_touSchedule, 0, 0x90);
 	for (i = 0; i < 4; i++) {

@@ -19,8 +19,7 @@ void EnergyMode_Run(void)
 	g_ceEnergyRan = 1;   /* CE_MODIFIED: tells the Community Edition that this pass ran (ce.h) */
 	if (!g_stateFlags.b6.autotest) {
 		if (g_storageMode != g_storageModePrev && g_storageMode == WORKMODE_AUTO) {
-			g_sysFlags.b2.forcedCharge = 0;
-			g_sysFlags.b2.dischargeBlocked = 0;
+			SysFlags_B2Write(SYSF_B2_ENERGY_BITS, 0);   /* CE_MODIFIED: locked */
 			g_dspPowerOffsetW = g_dspChargePowerW = g_dspDischargePowerW = g_dspCmdMode = 0;
 		}
 		g_storageModePrev = g_storageMode;

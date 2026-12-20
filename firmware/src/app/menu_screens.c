@@ -55,7 +55,7 @@ void Menu_SystemInfo(void)
 	BatParams_FromDsp(0);
 	SystemInfo_Page(3);
 	g_uiPeriodicFn = SystemInfo_Refresh;
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
 }
 
 /* password prompt: 4 digits at text columns 11..14, row 4 */
@@ -134,7 +134,7 @@ void Menu_EnergyStat(void)
 	uint8_t i;
 
 	g_menuLast = 4;
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_menu[0].back = Menu_EnergyStat_Back;
 	g_menu[0].up = g_menu[0].ok = Menu_Nop;
 	g_menu[0].down = EnergyStat_UpDown;
@@ -150,7 +150,7 @@ void Menu_EnergyStat(void)
 	g_menu[4].down = Menu_Nop;
 	LCD_Clear();
 	Energy_DrawPage(g_menuSel);
-	g_sysFlags.b2.energyPage = 1;
+	SYSF_B2_SET(SYSF_B2_ENERGY_PAGE, 1);   /* CE_MODIFIED: locked */
 }
 
 /* uC/OS-II critical section through the SVC handler: 2 = enter, 3 = exit */
@@ -160,7 +160,7 @@ void Screen_Home(void)
 {
 	if (!(g_stateFlags.b2.byte & 1))
 		return;
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
 	g_sysFlags.b0.inHome = 1;
 	OS_ENTER_CRITICAL();
 	g_uiPeriodicFn = 0;
@@ -205,7 +205,7 @@ void Menu_EventList(void)
 	uint8_t i, row, page, last;
 
 	g_menuLast = 1;
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_menu[0].back = Menu_EventList_Back;
 	g_menu[0].ok = EventList_Ok;
 	g_menu[0].up = Menu_Nop;
@@ -223,7 +223,7 @@ void Menu_AutoTest(void)
 {
 	uint8_t i, row, page, last;
 
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	g_menuLast = 4;
 	LCD_Clear();
 	g_menu[0].back = AutoTestMenu_Back;
@@ -290,7 +290,7 @@ void Menu_Settings(void)
 {
 	uint8_t i, k, row, page, pages;
 
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	LCD_Clear();
 	i = 0;
 	g_menu[i].text = g_txtSettings[0][g_language];

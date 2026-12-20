@@ -95,7 +95,7 @@ void Task08_Supervisor(void *pdata)
 		OSMutexPend(g_mtx1, 0, &err);
 		if (err == 0) {
 			if ((g_sysFlags.b2.liveScreen || g_sysFlags.b2.redraw == 1) && !g_sysFlags.b2.energyPage && !g_sysFlags.b2.inWizard) {
-				g_sysFlags.b2.redraw = 0;
+				SYSF_B2_SET(SYSF_B2_REDRAW, 0);   /* CE_MODIFIED: locked */
 				if (g_uiPeriodicFn)
 					g_uiPeriodicFn();
 				else

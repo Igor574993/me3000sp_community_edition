@@ -88,8 +88,7 @@ void Settings_LoadAll(void)
 		/* CE_MODIFIED: also Run Once: standby from the start, until its saved run is checked
 		 * (CE_RunOnce_Step); else Auto for up to a minute after every restart */
 		if (g_storageMode == WORKMODE_PASSIVE || g_storageMode == WORKMODE_RUN_ONCE) {
-			g_sysFlags.b2.forcedCharge = 0;
-			g_sysFlags.b2.dischargeBlocked = 0;
+			SysFlags_B2Write(SYSF_B2_ENERGY_BITS, 0);   /* CE_MODIFIED: locked */
 			g_dspCmdMode = DSPCMD_STANDBY;
 			g_dspChargePowerW = 0;
 			g_dspDischargePowerW = 0;
@@ -102,11 +101,11 @@ void Settings_LoadAll(void)
 	if (g_armUpdateFlag != 0x55)
 		CE_UpdMark_Open();
 	g_sysFlags.w = 0;
-	g_sysFlags.b2.inWizard = 1;
+	SYSF_B2_SET(SYSF_B2_IN_WIZARD, 1);   /* CE_MODIFIED: locked */
 	if (CountryValid_Load())
-		g_sysFlags.b2.inWizard = 0;
+		SYSF_B2_SET(SYSF_B2_IN_WIZARD, 0);   /* CE_MODIFIED: locked */
 	else
-		g_sysFlags.b2.inWizard = 1;
+		SYSF_B2_SET(SYSF_B2_IN_WIZARD, 1);   /* CE_MODIFIED: locked */
 	g_menuTimeout = 6000;
 	g_energyStatsAtStart[0] = 0;
 	g_energyStatsAtStart[1] = 0;

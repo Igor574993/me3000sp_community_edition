@@ -26,6 +26,30 @@
   `rs485fast`.
 
 ### Fixed
+- **`g_sysFlags.b2` written under a lock** (`SysFlags_B2Write` / `SYSF_B2_SET`, me3k/sys_flags.h; ce_menu.c):
+  every task write of byte 2 (the energy bits from Task06 / 07 / 09 / 10, the others from Task06 / 08 / 09 and
+  Modbus) in an OS critical section; forcedCharge + dischargeBlocked in one call (`SYSF_B2_ENERGY_BITS`). Plain
+  writes left: `LinkWatchdog_Check` (TIMER3), `main` (before OSStart), `Settings_LoadAll`'s `.w = 0`. stateflags.py checks the writes. Image 456 bytes smaller.
+- **Cell values only from a plausible 0x373** (`CE_Cells_Get`, ce_menu.c): the latest frame when it passes
+  `CE_CELLS_SHOW_OK` (1500 .. 5500 mV, wider than the protections' 2000 .. 4500; its own tick
+  `s_cellShowTick`, set in `CE_Pyl_Record`) and the last such frame is within PYL_STALE, else nothing; the age latched (tick
+  before OSTime: 0x1277 no longer reads 0xFFFE once). Used by registers 0x1275..0x1277, `CE_Soft_Log` (had no
+  age check at all), `CE_EpsCut_Log`, `CE_BatMsg_Log`, the Soft / Cell Volt editors' "Battery now" and
+  `CE_Act_BeginText` (the voltages; `CE_Soft_Log` keeps the raw temperatures; `CE_BatMsg_Log` leaves the
+  temperatures out with the cells). `CE_CELLS_OK` is the one plausibility test (also in `CE_Prot_OnCells`,
+  `CE_Soft_Run`, `CE_Act_Ended`; their behaviour unchanged). Not using the helper: `CE_Soft_Run` (its own check),
+  `CE_Act_Ended`, CAN 0x305, the home cell line (`CE_Home_DrawCell`) and the Pylontech screens (raw on purpose).
+  tools/softlog.py and softplot.py: a cell value of 0 (no plausible reading) is left out of the stretch and
+  note figures and of the plotted cell lines and axis.
+  `CE_Soft_Log` takes the temperatures only from a 0x373 no older than PYL_STALE (else tcmin / tcmax 0). releasetest `cells`.
+- **Reboot Device: a deadline** (`CE_Reboot_Do`, ce_menu.c): `s_ceResetLeft`, counted down in TIMER3 calls
+  (not OSTime: it runs out even if the tick stops), 45 s from the start, 10 s once the saves begin (after
+  `CE_BatteryIdleBeforeReset`). `CE_ResetDeadline_Check`, called from `Timer3_Jobs` (gen_simple.c) before
+  `WDT_Feed`, writes the Reboot note once and stops the feed (the watchdog then runs out, ~1 s). A task that
+  took g_mtx0 between the probe's post and the saves (page writes pend it with no time-out) left
+  "Rebooting..." for ever; one holding g_mtxInternalLink (ILink_Exchange in the battery wait) left it until
+  Sofar's link watchdog jumped after 60 s ("DSP link"). Not for the daily restart (its own fallback).
+  releasetest `restart`: both cases.
 - **New Year: the yearly history moved back twice** (Sofar's code, soft_clock.c): `Energy_Update`
   stamps `g_lastDateStamp` (EEPROM 0x57) with the day that ended (and only with the DSPs alive), before
   Task09 moves the date on and does the new month / year. The first start of the new day saw the change

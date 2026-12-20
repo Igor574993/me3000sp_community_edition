@@ -95,7 +95,7 @@ void CE_MainMenu_UpDown(void)
 
 static void CE_MainMenu_OkExtras(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	NAV_PUSH_SEL();
 	g_menuSel = 0;
 	CE_Extras();
@@ -133,16 +133,54 @@ static void CE_Reboot_Back(void)
 
 static void CE_UpdMark_EndNow(void);
 
+void SysFlags_B2Write(uint8_t mask, uint8_t bits)   /* me3k/sys_flags.h */
+{
+	OS_ENTER_CRITICAL();
+	g_sysFlags.b2.byte = (uint8_t)((g_sysFlags.b2.byte & ~mask) | (bits & mask));
+	OS_EXIT_CRITICAL();
+}
+
+/* Reboot Device waits on locks with no time-out: the link to the DSPs (ILink_Exchange, while the battery is
+ * brought to 0 A) and the EEPROM bus (Eeprom_WritePage and the other islands, in the saves). A task that holds
+ * one for good would leave "Rebooting..." on the screen for ever, since TIMER3 keeps feeding the watchdog. So
+ * the reboot sets a deadline and TIMER3 stops the feed when it runs out (CE_ResetDeadline_Check, as
+ * Key_HoldAction does); the watchdog then resets when its time-out runs out (about a second), as in the branch
+ * "restart without saving". Counted in TIMER3 calls, not OSTime: it runs out even if the tick stops. 45 s from
+ * the start (the battery wait alone can take ~20 s), 10 s once the saves begin (normally the probe, at most
+ * 2 s, the saves, about 0.5 s, and the final pend, at most 2 s). Not used by the daily restart: a Task09 that
+ * hangs there has its own fallback. No update can start meanwhile: updates run in Task06, which is here.
+ * Plain .bss: zero after every reset. */
+#define CE_T3_PER_SEC 4                        /* TIMER3 runs Timer3_Jobs every 0.25 s */
+static volatile uint16_t s_ceResetLeft;        /* TIMER3 calls until the feed stops; 0 = no deadline */
+
+void CE_ResetDeadline_Check(void)
+{
+	uint16_t n = s_ceResetLeft;                  /* TIMER3 only: Task06 writes it, nothing cuts in here */
+
+	if (n)
+	{
+		s_ceResetLeft = --n;
+		if (!n)
+		{
+			CE_RESTART_NOTE(CE_RR_REBOOT);       /* "Last restart"; once, here and not before the saves: a
+			                                      * crash during them keeps its own note */
+			g_wdtFeedEnable = 0;                 /* no more feeds: the watchdog runs out (Key_HoldAction) */
+		}
+	}
+}
+
 static void CE_Reboot_Do(void)
 {
 	uint8_t err;
 	uint8_t i;
 
+	s_ceResetLeft = 45 * CE_T3_PER_SEC;          /* the deadline: see CE_ResetDeadline_Check */
 	LCD_Clear();
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Rebooting...", 0);
 	for (i = 0; i < 200 && g_energySaveBusy; i++)        /* let a running save finish (max 2 s) */
 		OSTimeDly(1);
 	CE_BatteryIdleBeforeReset(1, 5);
+	s_ceResetLeft = 10 * CE_T3_PER_SEC;          /* the saves begin: 10 s from here */
 	OSMutexPend(g_mtx0, 2 * OS_TICKS_PER_SEC, &err);   /* is the EEPROM bus free at all? */
 	if (err == OS_NO_ERR)
 	{
@@ -791,6 +829,13 @@ static volatile uint32_t s_pyl373Tick;       /* OSTime of the last 0x373 (cell v
 static volatile uint32_t s_pyl37FTick;       /* OSTime of the last 0x37F (the end of the modules with an alarm) */
 static volatile uint32_t s_pyl372Tick;       /* OSTime of the last 0x372 (module counts, Module State) */
 static volatile uint8_t s_pylAny;
+/* the cell voltages that are shown, served and logged (CE_Cells_Get): a wider range than the protections'
+ * (PROT_PLAUSIBLE_LO / HI) so that a cell outside it is still seen; zeros and the like are not */
+#define CELLS_SHOW_LO 1500                   /* mV */
+#define CELLS_SHOW_HI 5500
+#define CE_CELLS_SHOW_OK(mn, mx) ((mn) >= CELLS_SHOW_LO && (mx) <= CELLS_SHOW_HI && (mn) <= (mx))
+static volatile uint32_t s_cellShowTick;     /* OSTime of the last 0x373 that passes CE_CELLS_SHOW_OK */
+static volatile uint8_t s_cellShowSeen;      /* set after the tick: one seen has a valid tick */
 
 #define U16(b, i) ((uint16_t)((b)[i] | ((b)[(i) + 1] << 8)))
 #define S16(b, i) ((int16_t)U16(b, i))
@@ -844,6 +889,11 @@ void CE_Pyl_Record(uint32_t id, const uint8_t *d0, const uint8_t *d4, uint8_t le
 	if (i == PF_373)
 	{
 		s_pyl373Tick = s_pylTick;
+		if (CE_CELLS_SHOW_OK(U16(b, 0), U16(b, 2)))
+		{
+			s_cellShowTick = s_pylTick;
+			s_cellShowSeen = 1;
+		}
 		CE_Prot_OnCells(U16(b, 0), U16(b, 2));
 		CE_Temp_OnCells(U16(b, 4), U16(b, 6));
 	}
@@ -1652,7 +1702,7 @@ static void CE_Pyl_UpDown(void)
 
 static void CE_Pyl_Back(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
 	CE_PylMenu();
@@ -1685,7 +1735,7 @@ static void CE_Pyl_Install(uint8_t sel)
 	/* live refresh: Task08 calls g_uiPeriodicFn while this flag of the original is set (as
 	 * on the home screen); Screen_Home resets both when the menu times out */
 	g_uiPeriodicFn = CE_Pyl_Draw;
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);
 }
 
 static void CE_Pyl_Show(void)
@@ -2539,7 +2589,7 @@ static void CE_Mod_Back(void)
 		CE_Mod_Draw();
 		return;
 	}
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;                          /* from here on no request is sent */
 	s_modOpen = 0;
 	if (s_modFrom == 1)
@@ -2567,7 +2617,7 @@ static void CE_Mod_Open(uint8_t from)
 	CE_Mod_Start();
 	__asm volatile ("" ::: "memory");
 	g_uiPeriodicFn = CE_Mod_Draw;                /* Task08 every second; the poll sends while this is set */
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);
 	CE_Mod_Draw();
 }
 
@@ -2646,7 +2696,7 @@ static void CE_Ms_Ok(void)
 
 static void CE_Ms_Back(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;
 	if (s_msFrom == 2)
 	{
@@ -2675,7 +2725,7 @@ static void CE_Ms_Open(uint8_t from)
 	LCD_Clear();
 	CE_Ms_Draw();
 	g_uiPeriodicFn = CE_Ms_Draw;             /* live, as the other pages (Task08, every second) */
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);
 }
 
 /* ---- Cell Volt protections (Pylontech Batteries) ----
@@ -2722,6 +2772,8 @@ static void CE_Ms_Open(uint8_t from)
 #define PROT_CONFIRM      3                  /* readings in a row that start a block */
 #define PROT_PLAUSIBLE_LO 2000               /* mV: outside this a reading is not a cell voltage */
 #define PROT_PLAUSIBLE_HI 4500
+/* a reading that can be cell voltages (lowest, highest; mV) */
+#define CE_CELLS_OK(mn, mx) ((mn) >= PROT_PLAUSIBLE_LO && (mx) <= PROT_PLAUSIBLE_HI && (mn) <= (mx))
 
 
 /* ON until the EEPROM says otherwise: an inverter without a stored choice (a first installation,
@@ -2730,8 +2782,29 @@ static void CE_Ms_Open(uint8_t from)
 static volatile uint8_t s_protOn = 1;
 static volatile uint8_t s_idleForReset;      /* a restart is coming: 0 A to the DSPs, no daily restart */
 static volatile uint16_t s_protMax = PROT_MAX_DEFAULT, s_protMin = PROT_MIN_DEFAULT;
-static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;   /* OSTime: block begun / the last plausible 0x373 */
+/* OSTime: block begun / the last 0x373 within CE_CELLS_OK */
+static volatile uint32_t s_protChgTick, s_protDisTick, s_protCellTick;
 static volatile uint8_t s_protCellSeen;
+
+/* The cell voltages for what is served, logged or shown in an editor: the latest 0x373 when it passes
+ * CE_CELLS_SHOW_OK (1.500 .. 5.500 V, wider than the protections' CE_CELLS_OK) and the last such frame is at
+ * most PYL_STALE old; else 0, and the caller leaves the values out or writes 0 (an older frame is never used
+ * instead). age (may be 0): ticks since the last such frame, 0xFFFFFFFF before the first. Plain volatile reads
+ * in this order: seen, the tick, OSTime (a frame arriving meanwhile cannot wrap the age); any context. The
+ * home cell line and the Pylontech screens show the raw frame (s_pyl373Tick) on purpose; the protections
+ * and Soft charge keep CE_CELLS_OK and their own tick (CE_Prot_OnCells, CE_Prot_Clamp, CE_Soft_Run). */
+static uint8_t CE_Cells_Get(uint8_t *b, uint32_t *age)
+{
+	uint8_t seen = s_cellShowSeen;
+	uint32_t tick = s_cellShowTick;
+	uint32_t a = seen ? OSTime - tick : 0xFFFFFFFFUL;
+
+	if (age)
+		*age = a;
+	if (!seen || a > PYL_STALE || !CE_Pyl_Get(PF_373, b))
+		return 0;
+	return (uint8_t)CE_CELLS_SHOW_OK(U16(b, 0), U16(b, 2));
+}
 
 /* "1.4" -> 0x0104 */
 static uint16_t CE_VersionWord(void)
@@ -2816,12 +2889,13 @@ uint8_t CE_ReadHoldingReg(uint16_t *val, uint16_t reg)
 		break;
 	case CE_REG_CELL_MIN_MV:
 	case CE_REG_CELL_MAX_MV:
-		if (s_protCellSeen && OSTime - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+		if (CE_Cells_Get(b, 0))
 			*val = reg == CE_REG_CELL_MIN_MV ? U16(b, 0) : U16(b, 2);
 		break;
 	case CE_REG_CELL_AGE_S:
-		age = (OSTime - s_protCellTick) / OS_TICKS_PER_SEC;
-		*val = (uint16_t)(!s_protCellSeen ? 0xFFFF : age > 0xFFFE ? 0xFFFE : age);
+		CE_Cells_Get(b, &age);                   /* the tick read before OSTime: no wrap to 0xFFFE */
+		*val = (uint16_t)(age == 0xFFFFFFFFUL ? 0xFFFF
+			: age / OS_TICKS_PER_SEC > 0xFFFE ? 0xFFFE : age / OS_TICKS_PER_SEC);
 		break;
 	case CE_REG_PROT_STATE:
 		*val = (uint16_t)((s_protOn ? CE_PROTSTATE_ON : 0) | (CE_ChgBlockedByCell() ? CE_PROTSTATE_CHG_BLOCKED : 0)
@@ -3401,7 +3475,7 @@ void CE_Init(void)
 static void CE_Prot_OnCells(uint16_t minMv, uint16_t maxMv)
 {
 	uint32_t now = OSTime;
-	uint8_t ok = (uint8_t)(minMv >= PROT_PLAUSIBLE_LO && maxMv <= PROT_PLAUSIBLE_HI && minMv <= maxMv);
+	uint8_t ok = (uint8_t)CE_CELLS_OK(minMv, maxMv);
 
 	if (ok)
 	{
@@ -3947,7 +4021,7 @@ static void CE_Soft_Run(void)
 	{
 		cmin = U16(b, 0);
 		cmax = U16(b, 2);
-		if (cmin < PROT_PLAUSIBLE_LO || cmax > PROT_PLAUSIBLE_HI || cmin > cmax)
+		if (!CE_CELLS_OK(cmin, cmax))
 			haveCells = 0;                   /* no cell voltages, see CE_Prot_OnCells */
 	}
 
@@ -4163,7 +4237,7 @@ static void CE_Soft_Log(void)
 	char *p;
 	uint8_t sig = (uint8_t)(CE_Soft_Phase() * 40 + s_softLevel * 8 + s_softRest);
 	uint16_t lim = CE_Soft_Limit(), alerts = g_invStatusNow.alerts.w;
-	uint32_t now = OSTime;
+	uint32_t now = OSTime, tick;
 	int16_t ccl = 0, ibms = 0, tbms = 0, tcmin = 0, tcmax = 0;
 	uint16_t vbms = 0, cmin = 0, cmax = 0, soc = 0, cvl = 0;
 	uint8_t flags = 0, i;
@@ -4188,12 +4262,16 @@ static void CE_Soft_Log(void)
 		ibms = S16(b, 2);
 		tbms = S16(b, 4);
 	}
-	if (CE_Pyl_Get(PF_373, b))
+	tick = s_pyl373Tick;                     /* before OSTime: a frame arriving meanwhile cannot wrap the age */
+	if (tick && OSTime - tick <= PYL_STALE && CE_Pyl_Get(PF_373, b))   /* the temperatures as sent, while fresh */
+	{
+		tcmin = (int16_t)(U16(b, 4) - 273);
+		tcmax = (int16_t)(U16(b, 6) - 273);
+	}
+	if (CE_Cells_Get(b, 0))                  /* the voltages only when plausible and fresh, else 0 */
 	{
 		cmin = U16(b, 0);
 		cmax = U16(b, 2);
-		tcmin = (int16_t)(U16(b, 4) - 273);
-		tcmax = (int16_t)(U16(b, 6) - 273);
 	}
 	if (CE_Pyl_Get(PF_355, b))
 		soc = U16(b, 0);
@@ -4757,7 +4835,6 @@ static void CE_EpsCut_Log(void)
 	uint8_t ev = s_epsCutEv, bit;
 	uint8_t b[8];
 	uint16_t cmin = 0;
-	uint32_t tick;
 	char *p;
 
 	if (!ev || OSTime < 60UL * OS_TICKS_PER_SEC)   /* not in the first minute, see CE_Soft_Log */
@@ -4768,8 +4845,7 @@ static void CE_EpsCut_Log(void)
 	OS_EXIT_CRITICAL();
 	if (CE_EvLog_NoCard())
 		return;
-	tick = s_pyl373Tick;                     /* before OSTime: a frame arriving meanwhile cannot wrap the age */
-	if (tick && OSTime - tick <= PYL_STALE && CE_Pyl_Get(PF_373, b))   /* else 0.000 V: no fresh reading */
+	if (CE_Cells_Get(b, 0))                  /* else 0.000 V: no fresh plausible reading */
 		cmin = U16(b, 0);
 	if (bit == 1)
 	{
@@ -4960,11 +5036,10 @@ static int CE_BatMsg_Log(void)
 	static uint8_t count, full;              /* messages in it; the line "more not logged" is written */
 	uint8_t b[8], i, on = s_batMsgOn;
 	uint8_t todo = on ^ s_batMsgLogged;
-	uint32_t now, tick, tickCells;
+	uint32_t now, tick;
 	char *p;
 
 	tick = s_pyl37FTick;                     /* before OSTime, see CE_BatMsg_Step */
-	tickCells = s_pyl373Tick;
 	now = OSTime;
 	/* a battery that names the module does so a moment after 0x359: wait for it, 3 s at most */
 	if (s_pylLen[PF_37F] && now - tick <= PYL_STALE)
@@ -5006,7 +5081,7 @@ static int CE_BatMsg_Log(void)
 				p = CE_Str(CE_Bcd2(CE_Str(p, ":"), s_batMsg[i].min), ")");
 			}
 			p = CE_Str(p, ":");
-			if (CE_Pyl_Get(PF_373, b) && now - tickCells <= PYL_STALE)
+			if (CE_Cells_Get(b, 0))
 			{
 				p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
 				p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V, ");
@@ -5605,7 +5680,7 @@ static void CE_ProtEdit_Draw(void)
 	/* what the battery reports right now: the highest cell for the max limit, the lowest for
 	 * the min limit (refreshed with every key) */
 	p = CE_Str(line, "Battery now  ");
-	if (s_protCellSeen && OSTime - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+	if (CE_Cells_Get(b, 0))
 		p = CE_Str(CE_DecW(p, s_protEditMax ? U16(b, 2) : U16(b, 0), 3, 5), " V");
 	else
 		p = CE_Str(p, "   --");
@@ -5747,7 +5822,7 @@ static void CE_SoftEdit_Draw(void)
 		/* the end of Balancing ("cell full"): 20 mV over this voltage */
 		CE_Line(6, line, CE_Str(CE_DecW(CE_Str(line, "Charge ends  "), (uint16_t)(s_softEditVal + SOFT_OVER_MV), 3, 5), " V"));
 		p = CE_Str(line, "Battery now  ");   /* the highest cell */
-		if (s_protCellSeen && OSTime - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+		if (CE_Cells_Get(b, 0))
 			p = CE_Str(CE_DecW(p, U16(b, 2), 3, 5), " V");
 		else
 			p = CE_Str(p, "   --");
@@ -6973,7 +7048,7 @@ static void CE_TmMenu_Draw(void)
 /* leaving the overview: its row stops being redrawn */
 static void CE_TmMenu_Leave(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;
 }
 
@@ -7051,7 +7126,7 @@ static void CE_TmMenu(void)
 	LCD_Clear();
 	CE_TmMenu_Draw();
 	g_uiPeriodicFn = CE_TmMenu_Now;              /* Task08, every second; the menu timeout (Screen_Home) clears it */
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);
 }
 
 /* Work Mode Set -> Timing Mode (src/app/menu_screens.c): selecting it switches the work mode to
@@ -7475,7 +7550,7 @@ static void CE_Act_Ended(uint8_t i, uint32_t now, int stale)
 			CE_Pyl_Get(PF_373, b);
 			v = i == ACT_CHG ? U16(b, 2) : U16(b, 0);
 			/* a reading that cannot be cells came after the one that ended the block (CE_Prot_OnCells) */
-			if (U16(b, 0) < PROT_PLAUSIBLE_LO || U16(b, 2) > PROT_PLAUSIBLE_HI || U16(b, 0) > U16(b, 2))
+			if (!CE_CELLS_OK(U16(b, 0), U16(b, 2)))
 				why = "no cell data";
 			/* not where CE_Prot_OnCells ends a block: the same limit saved again, or the data was gone for a moment */
 			else if (i == ACT_CHG ? v + PROT_RELEASE_MV > s_protMax : v < s_protMin + PROT_RELEASE_MV)
@@ -7566,7 +7641,7 @@ static char *CE_Act_BeginText(char *p, uint8_t i, uint32_t now)
 	else if (i == ACT_REST)
 	{
 		p = CE_Str(CE_Str(CE_Str(p, " ("), CE_Soft_ReasonText((uint8_t)s_act[i].key)), ")");
-		if (!late && s_protCellSeen && now - s_protCellTick <= PYL_STALE && CE_Pyl_Get(PF_373, b))
+		if (!late && CE_Cells_Get(b, 0))
 		{
 			p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
 			p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V");
@@ -8038,7 +8113,7 @@ static void CE_Ro_Back(void)
 		CE_Ro_Draw();
 		return;
 	}
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;
 	Menu_WorkMode();                             /* back to Work Mode Set (the cursor on the mode in use) ... */
 	g_menuSel = WORKMODE_RUN_ONCE;               /* ... then on "Run Once Mode" */
@@ -8067,7 +8142,7 @@ static void CE_RoMenu(void)
 	CE_Ro_Draw();
 	/* live refresh: time left, power, the end of a run (Task08, every second; draws only) */
 	g_uiPeriodicFn = CE_Ro_Draw;
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);
 }
 
 /* Work Mode Set -> Run Once Mode: the last run's values to start from; "Then" back to the work
@@ -8251,14 +8326,14 @@ static char *CE_VerText(char *p, const uint8_t *v)
 
 static void CE_BuildInfo_Live(int on)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);     /* off before the function changes, then on: two writes */
 	g_uiPeriodicFn = on ? CE_Rs_Draw : 0;   /* page 4: Task08 every second; Screen_Home clears it */
-	g_sysFlags.b2.liveScreen = (uint8_t)(on != 0);
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, on != 0);
 }
 
 static void CE_BuildInfo_Back(void)
 {
-	g_sysFlags.b2.liveScreen = 0;            /* page 4's live draw off (as CE_Pyl_Back) */
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);     /* page 4's live draw off (as CE_Pyl_Back) */
 	g_uiPeriodicFn = 0;
 	NAV_POP_SEL();
 	CE_Extras();
@@ -9551,7 +9626,7 @@ static void CE_Can_Ok(void)
 
 static void CE_Can_Back(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;                      /* from here on the interrupt records nothing */
 	g_menuTimeout = MENU_TICKS;
 	NAV_POP_SEL();
@@ -9579,7 +9654,7 @@ static void CE_Can_Show(void)
 	LCD_Clear();
 	__asm volatile ("" ::: "memory");        /* the list is empty before the interrupt sees the screen */
 	g_uiPeriodicFn = CE_Can_Draw;
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);
 }
 
 static void CE_Can_Closed(void)
@@ -10028,7 +10103,7 @@ static void CE_WifiMenu(void);
 
 static void CE_Wifi_Back(void)
 {
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;                      /* a read that runs goes on to its end */
 	NAV_POP_SEL();
 	CE_WifiMenu();
@@ -10051,7 +10126,7 @@ static void CE_Wifi_Ask(void)
 static void CE_Wifi_Ok(void)
 {
 	CE_Wifi_Ask();
-	g_sysFlags.b2.redraw = 1;
+	SYSF_B2_SET(SYSF_B2_REDRAW, 1);
 }
 
 /* Down / Up: the passwords, behind the installer password */
@@ -10059,7 +10134,7 @@ static void CE_Wifi_Pwd(void)
 {
 	if (s_wfStep != WFS_IDLE || s_wfReq || s_wfResult != WFR_OK || s_wfCut)
 		return;
-	g_sysFlags.b2.liveScreen = 0;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(CE_Wifi_Page);
@@ -10079,8 +10154,7 @@ static void CE_Wifi_Page(void)
 	g_menu[0].down = g_menu[0].up = CE_Wifi_Pwd;
 	LCD_Clear();
 	g_uiPeriodicFn = CE_Wifi_Draw;
-	g_sysFlags.b2.liveScreen = 1;
-	g_sysFlags.b2.redraw = 1;
+	SysFlags_B2Write(SYSF_B2_LIVE_SCREEN | SYSF_B2_REDRAW, SYSF_B2_LIVE_SCREEN | SYSF_B2_REDRAW);
 }
 
 static void CE_Wifi_Show(void)

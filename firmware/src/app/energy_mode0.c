@@ -13,12 +13,11 @@
 #include "me3k/bms.h"
 #include "me3k/ce.h"
 
+/* CE_MODIFIED: both bits in one locked write (SysFlags_B2Write) */
 #define STOP_BOTH() \
-	g_sysFlags.b2.forcedCharge = 1; \
-	g_sysFlags.b2.dischargeBlocked = 1
+	SysFlags_B2Write(SYSF_B2_ENERGY_BITS, SYSF_B2_ENERGY_BITS)
 #define ALLOW_BOTH() \
-	g_sysFlags.b2.forcedCharge = 0; \
-	g_sysFlags.b2.dischargeBlocked = 0
+	SysFlags_B2Write(SYSF_B2_ENERGY_BITS, 0)
 #define FC_END() \
 	ALLOW_BOTH(); \
 	g_dspChargePowerW = 0; \
@@ -98,7 +97,7 @@ uint8_t EnergyMode_0(void)
 			ALLOW_BOTH();
 			g_dspChargePowerW = 0;
 		} else if (!(g_bms.perm.byte & BMSPERM_DIS_OK)) {
-			g_sysFlags.b2.dischargeBlocked = 1;
+			SYSF_B2_SET(SYSF_B2_DISCHARGE_BLOCKED, 1);   /* CE_MODIFIED: locked */
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else if (g_bms.type == BATTYPE_GENERAL || g_bms.type == BATTYPE_LG) {
@@ -112,7 +111,7 @@ uint8_t EnergyMode_0(void)
 				g_dspChargePowerW = 0;
 			}
 		} else if (!(g_bms.perm.byte & BMSPERM_DIS_OK)) {
-			g_sysFlags.b2.dischargeBlocked = 1;
+			SYSF_B2_SET(SYSF_B2_DISCHARGE_BLOCKED, 1);   /* CE_MODIFIED: locked */
 		}
 		g_dspCmdMode = DSPCMD_AUTO;
 	} else {
@@ -132,16 +131,16 @@ uint8_t EnergyMode_0(void)
 	}
 	if (!g_sysFlags.b2.forcedCharge) {
 		if (g_dspFlagsFA.epsOut) {
-			g_sysFlags.b2.dischargeBlocked = 0;
+			SYSF_B2_SET(SYSF_B2_DISCHARGE_BLOCKED, 0);   /* CE_MODIFIED: locked */
 		} else if (g_bms.type == BATTYPE_PYLON && !CE_PylValuesIn()) {
 			/* CE_MODIFIED: nor is the discharge depth applied to an SOC that has not arrived (original:
 			 * SOC 0 after a start blocked discharging until the next pass, and a Passive discharge
 			 * command was BUSY meanwhile) */
 		} else if (g_invStatus.soc < 100 - g_bms.depthOnGrid) {
-			g_sysFlags.b2.dischargeBlocked = 1;
+			SYSF_B2_SET(SYSF_B2_DISCHARGE_BLOCKED, 1);   /* CE_MODIFIED: locked */
 			g_dspPowerOffsetW = 0;
 		} else if (g_invStatus.soc > -g_bms.depthOnGrid + 101) {
-			g_sysFlags.b2.dischargeBlocked = 0;
+			SYSF_B2_SET(SYSF_B2_DISCHARGE_BLOCKED, 0);   /* CE_MODIFIED: locked */
 		}
 	}
 	if (g_forceChargeActive) {

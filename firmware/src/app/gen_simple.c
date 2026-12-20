@@ -9,6 +9,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/hw.h"
+#include "me3k/ce.h"   /* CE_MODIFIED: CE_ResetDeadline_Check */
 
 
 /* 0x221C4 */
@@ -66,6 +67,7 @@ void SoftClock_HourHook(void)
 /* 0x39BF0 */
 void Timer3_Jobs(void)
 {
+	CE_ResetDeadline_Check();   /* CE_MODIFIED: before the feed (gcc/port/ce_menu.c) */
 	WDT_Feed();
 	ExtHeartbeat_Watch();
 	LinkWatchdog_Check();

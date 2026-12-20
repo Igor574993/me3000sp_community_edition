@@ -80,10 +80,27 @@ extern SysFlags_t g_sysFlags;   /* 0x2007C148 */
 
 /* the bits of those whole-byte reads */
 enum {
-	SYSF_B0_BUSY          = 0x01,   /* b0.busy */
-	SYSF_B0_DSP_REPLIED   = 0x04,   /* b0.dspReplied */
-	SYSF_B0_DSP_READY     = 0x20,   /* b0.dspReady */
-	SYSF_B2_FORCED_CHARGE = 0x20    /* b2.forcedCharge */
+	SYSF_B0_BUSY              = 0x01,   /* b0.busy */
+	SYSF_B0_DSP_REPLIED       = 0x04,   /* b0.dspReplied */
+	SYSF_B0_DSP_READY         = 0x20,   /* b0.dspReady */
+	SYSF_B2_LIVE_SCREEN       = 0x02,   /* b2.liveScreen */
+	SYSF_B2_IN_WIZARD         = 0x08,   /* b2.inWizard */
+	SYSF_B2_ENERGY_PAGE       = 0x10,   /* b2.energyPage */
+	SYSF_B2_FORCED_CHARGE     = 0x20,   /* b2.forcedCharge */
+	SYSF_B2_DISCHARGE_BLOCKED = 0x40,   /* b2.dischargeBlocked */
+	SYSF_B2_REDRAW            = 0x80,   /* b2.redraw */
+	SYSF_B2_ENERGY_BITS       = 0x60    /* forcedCharge + dischargeBlocked, written together */
 };
+
+/* Byte b2 has writers in several tasks (the energy bits: Task06, 07, 09, 10; the other bits: Task06, 08,
+ * 09 and the Modbus tasks 07, 10), and a bit write is a load, change, store of the byte: a task
+ * preempted in between would store the old byte back. So every task writes b2 through these (an OS
+ * critical section, which nests; gcc/port/ce_menu.c): the bits of mask become those of bits. Also
+ * used before OSStart (InfoRegs_LoadStartValues: the SVC works there). Plain writes left, listed
+ * in tools/stateflags.py: LinkWatchdog_Check (TIMER3: a task's critical section masks it, so it
+ * never cuts into a locked write; the jump to the image follows), main (before OSStart) and the
+ * two clears of the whole block in Settings_LoadAll (one store each; on the roadmap). */
+void SysFlags_B2Write(uint8_t mask, uint8_t bits);
+#define SYSF_B2_SET(MASK, ON)   SysFlags_B2Write((MASK), (ON) ? (MASK) : 0)
 
 #endif

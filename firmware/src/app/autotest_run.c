@@ -91,7 +91,7 @@ void AutoTest_Run(void)
 	g_autoTestFreqStep = 10;
 	g_autoTestTimer = 0;
 	SF_SET(b7, f2, 0);   /* CE_MODIFIED: SF_SET */
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
 	SF_SET(b5, f6, 0);   /* CE_MODIFIED: SF_SET */
 	SF_SET(b7, f1, 0);   /* CE_MODIFIED: SF_SET */
 	OS_ENTER_CRITICAL();

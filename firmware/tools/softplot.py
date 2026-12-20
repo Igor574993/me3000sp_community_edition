@@ -60,7 +60,8 @@ def main():
     def X(s):
         return L + (s - t0) * (W - L - R) / (t1 - t0)
 
-    cells = [int(r["cmin"]) for _, r in rows] + [int(r["cmax"]) for _, r in rows]
+    crows = [(s, r) for s, r in rows if int(r["cmin"]) and int(r["cmax"])]   # 0 = no plausible cell reading
+    cells = [int(r["cmin"]) for _, r in crows] + [int(r["cmax"]) for _, r in crows] or [3300]
     v_lo = min(cells) // 20 * 20
     v_hi = max(max(cells), 3520) // 20 * 20 + 20
     amps = [float(r["ibms"]) for _, r in rows]
@@ -74,7 +75,7 @@ def main():
         return PB[1] - (amp - i_lo) * (PB[1] - PB[0]) / (i_hi - i_lo)
 
     def path(pts):
-        return "M" + " L".join("%.1f %.1f" % p for p in pts)
+        return "M" + " L".join("%.1f %.1f" % p for p in pts) if pts else ""
 
     o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" %s>'
          % (W, H, W, H, FONT),
@@ -129,8 +130,8 @@ def main():
     o.append('<text x="%d" y="%.1f" font-size="12" fill="%s">3.520 V</text>' % (W - R + 6, y + 12, INK2))
 
     # the lines
-    hi = [(X(s), YA(int(r["cmax"]))) for s, r in rows]
-    lo = [(X(s), YA(int(r["cmin"]))) for s, r in rows]
+    hi = [(X(s), YA(int(r["cmax"]))) for s, r in crows]
+    lo = [(X(s), YA(int(r["cmin"]))) for s, r in crows]
     cur = [(X(s), YB(float(r["ibms"]))) for s, r in rows]
     o.append('<path d="%s" fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round"/>' % (path(lo), C_LO))
     o.append('<path d="%s" fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round"/>' % (path(hi), C_HI))
@@ -148,7 +149,7 @@ def main():
         o.append('<path d="%s" fill="none" stroke="%s" stroke-width="1.5" stroke-dasharray="6 4"/>' % (path(lim), INK))
 
     # direct labels at the right end, kept apart
-    yh, yl = hi[-1][1], lo[-1][1]
+    yh, yl = (hi[-1][1], lo[-1][1]) if hi else (YA(3300), YA(3300))   # no cell reading in the window
     if yl - yh < 16:
         m = (yh + yl) / 2
         yh, yl = m - 8, m + 8

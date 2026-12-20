@@ -338,7 +338,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		if (val != 0) {
 			r = MB_EX_BAD_VALUE;
 		} else {
-			g_sysFlags.b2.inWizard = 0;
+			SYSF_B2_SET(SYSF_B2_IN_WIZARD, 0);   /* CE_MODIFIED: locked */
 			CountryValid_Save();
 		}
 		break;

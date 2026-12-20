@@ -93,8 +93,7 @@ void EnergyMode_4(void)
 	if (EnergyMode_0())
 		return;
 	PeakShave_SendToDsp(1);
-	g_sysFlags.b2.forcedCharge = 0;
-	g_sysFlags.b2.dischargeBlocked = 0;
+	SysFlags_B2Write(SYSF_B2_ENERGY_BITS, 0);   /* CE_MODIFIED: locked */
 	g_dspCmdMode = DSPCMD_AUTO;
 }
 /* 0x4CFF4 - reset: 0/1 = system reset request, 2 = core (VECTRESET) */

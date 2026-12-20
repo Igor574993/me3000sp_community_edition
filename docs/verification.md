@@ -31,7 +31,7 @@ From CE 1.1 each change is compared with the previous build.
 | `lockstep` | the emulator itself: its fast execution (code translated into Python) against its plain interpreter, side by side with the image under test, and with random programs; each special form of the random programs (calls and their returns, a branch in an IT block, TBB / TBH, LDR pc, BASEPRI, SVC, constant addresses) must run often enough, and a deliberately wrong translation of each must be found. Also a group of `releasetest` |
 | `abcheck` | a change to the emulator meant to change no result (speed): `releasetest` groups with the clock fixed (`ME3K_FIXED_CLOCK`), every slice and the end state of every machine compared with a recorded run |
 | `samebin` | for a change that must not alter the code (names, declarations, comments): is `ARM.bin` byte-identical to the build of a commit? |
-| `stateflags` | the declarations of the field blocks (`g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms`) against their documents in `firmware/docs/`; the bit-field bytes of `g_stateFlags` (written by the timer interrupt or by several tasks) are written by tasks only through `SF_SET` (a critical section) |
+| `stateflags` | the declarations of the field blocks (`g_stateFlags`, `g_sysFlags`, `g_invStatus`, `g_bms`) against their documents in `firmware/docs/`; the bit-field bytes of `g_stateFlags` (written by the timer interrupt or by several tasks) are written by tasks only through `SF_SET` (a critical section), and `g_sysFlags` byte 2 only through `SYSF_B2_SET` / `SysFlags_B2Write` |
 
 `uninitcheck` and the `-O0` / `-Og` comparison exist because GCC deletes code that depends on an
 uninitialised variable without any warning. Two real defects of the first GCC image were found

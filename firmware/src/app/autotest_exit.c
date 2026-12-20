@@ -16,7 +16,7 @@ void AutoTest_Exit(void)
 	if (g_uiPeriodicFn == AutoTest_Step) {
 		g_uiPeriodicFn = 0;
 		g_uiPeriodicFnShadow = 0;
-		g_sysFlags.b2.liveScreen = 0;
+		SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	}
 	OS_EXIT_CRITICAL();
 	g_autoTestTimer = 0;

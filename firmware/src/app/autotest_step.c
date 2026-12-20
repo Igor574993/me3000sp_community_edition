@@ -42,7 +42,7 @@ void AutoTest_Step(void)
 		SF_SET(b6, autotest, 1);   /* CE_MODIFIED: SF_SET */
 		g_autoTestTicks = 0;
 	}
-	g_sysFlags.b2.liveScreen = 1;
+	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
 	OS_ENTER_CRITICAL();
 	g_uiPeriodicFnShadow = g_uiPeriodicFn;
 	OS_EXIT_CRITICAL();
