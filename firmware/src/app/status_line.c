@@ -67,7 +67,7 @@ void Home_DrawStatus(void)
 	 * overwrite its middle character with every refresh */
 	if (CE_Row1InUse())
 		return;
-	if ((g_dspParam39.b[0] & 0x80) == 0x80)
+	if ((g_dspParam39.b[0] & DSPPARAM39_TEST_MODE) == DSPPARAM39_TEST_MODE)
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, "*", 0);
 	else
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 1, " ", 0);

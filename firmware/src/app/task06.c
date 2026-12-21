@@ -21,8 +21,6 @@
 #include "LPC17xx.h"
 #include "menu.h"
 
-#define LCD_BL (1 << 4)
-
 #define NAV_RESET() \
 	do { g_navSel.depth = 0; } while (0); \
 	do { g_navScr.depth = 0; } while (0)
@@ -50,7 +48,7 @@ void Task06_InternalLink(void *pdata)
 	Uart2_Setup();
 	BmsCan_Init();
 	tmo = 0;
-	LPC_GPIO1->FIOCLR = LCD_BL;
+	LPC_GPIO1->FIOCLR = P1_LCD_BACKLIGHT;
 	NAV_RESET();
 	if (g_sysFlags.b2.inWizard) {
 		Wizard_DateStep();
@@ -60,12 +58,12 @@ void Task06_InternalLink(void *pdata)
 		OSSemPend(g_semTask06, tmo, &err);
 		OSSemSet(g_semTask06, 0, &err2);
 		if (err != OS_TIMEOUT) {
-		LPC_GPIO1->FIOCLR = LCD_BL;
+		LPC_GPIO1->FIOCLR = P1_LCD_BACKLIGHT;
 		if (g_sysFlags.b0.menuIdle)
 			SYSF_B0_SET(SYSF_B0_MENU_IDLE, 0);   /* CE_MODIFIED: locked */
 		sel = g_menuSel;
-		if (sel >= 64)
-			sel = 63;
+		if (sel >= MENU_LINES)
+			sel = MENU_LINES - 1;
 		switch (g_key) {
 		case KEY_BACK: g_menu[sel].back(); break;
 		case KEY_OK: g_menu[sel].ok(); break;
@@ -82,7 +80,7 @@ void Task06_InternalLink(void *pdata)
 		OSSemPend(g_semTask06, tmo, &err);
 		OSSemSet(g_semTask06, 0, &err2);
 		OSMutexPend(g_mtx1, 0, &err3);
-		g_taskAlive[1]++;
+		g_taskAlive[TASKALIVE_UI]++;
 		/* CE_MODIFIED: Wi-Fi Link cut or Updates by Wi-Fi off: no serial update (its image would come
 		 * in on UART0), also when RS485 started it (gcc/port/ce_menu.c) */
 		if (g_fwUpdatePending && (CE_Wifi_Cut() || !CE_Wifi_UpdateAllowed()))
@@ -113,18 +111,18 @@ void Task06_InternalLink(void *pdata)
 				NAV_RESET();
 				tmo = 0;
 			} else if (g_menuTimeout != 0) {
-				LPC_GPIO1->FIOSET = LCD_BL;
+				LPC_GPIO1->FIOSET = P1_LCD_BACKLIGHT;
 				SYSF_B0_SET(SYSF_B0_MENU_IDLE, 1);   /* CE_MODIFIED: locked */
 				tmo = 1000;
 			}
 		} else {
 			SYSF_B0_SET(SYSF_B0_MENU_IDLE, 0);   /* CE_MODIFIED: locked */
-			if (LPC_GPIO1->FIOPIN & LCD_BL) {
-				LPC_GPIO1->FIOCLR = LCD_BL;
+			if (LPC_GPIO1->FIOPIN & P1_LCD_BACKLIGHT) {
+				LPC_GPIO1->FIOCLR = P1_LCD_BACKLIGHT;
 			} else {
 				sel = g_menuSel;
-				if (sel >= 64)
-					sel = 63;
+				if (sel >= MENU_LINES)
+					sel = MENU_LINES - 1;
 				/* CE_MODIFIED: Up on the first / Down on the last line of a list whose
 				 * handler for that key is Menu_Nop: wrap around (gcc/port/ce_menu.c) */
 				if (CE_MenuEdgeKey(sel))

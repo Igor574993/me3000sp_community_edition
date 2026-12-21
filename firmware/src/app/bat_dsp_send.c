@@ -56,13 +56,13 @@ uint8_t BatSet_SendToDsp(void)
 	g_dspParamBuf[0x29] = 0;
 	for (; j < 6; j++)
 	{
-		r = DspParam_Write(0x3B, g_dspParamBuf);
+		r = DspParam_Write(DSPPARAM_BATTERY, g_dspParamBuf);
 		if (r == 0)
 			break;
 	}
 	if (r == 0)
 	{
-		MemCopy(&g_bms, &g_batteryTypeSetting, 0x44);
+		MemCopy(&g_bms, &g_batteryTypeSetting, sizeof(Bms_t));
 		Bms_SetCurrentLimits(g_bms.maxChargeA, g_bms.maxDischargeA);
 		BatType_Save();
 		SF_SET(b2, f2, 0);   /* CE_MODIFIED: SF_SET */

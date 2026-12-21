@@ -26,8 +26,8 @@
 void Eeprom_WriteFwStamp(void)
 {
 	Eeprom_Write(k_fwSignature, 0, 8);
-	Eeprom_Write(k_fwSignature, 0x3FF8, 8);
-	Eeprom_Write(k_fwSignature, 0x7FF0, 8);
+	Eeprom_Write(k_fwSignature, EE_SIGNATURE_A, 8);
+	Eeprom_Write(k_fwSignature, EE_SIGNATURE_B, 8);
 }
 
 /* 0x24F80 */
@@ -52,9 +52,9 @@ void Bms26_Default(void)
 /* 0x24FAC */
 void ForceChargeState_Clear(void)
 {
-	g_forceChargeTimers[0] = 0;
-	g_forceChargeTimers[1] = 0;
-	g_forceChargeTimers[2] = 0;
+	g_forceChargeTimers[FORCECHG_IDLE] = 0;
+	g_forceChargeTimers[FORCECHG_RUN] = 0;
+	g_forceChargeTimers[FORCECHG_NOTFULL] = 0;
 	ForceChargeState_Save();
 }
 
@@ -86,7 +86,7 @@ void AntiReflux_Default(void)
 /* 0x2502C */
 void CountryCode_Default(void)
 {
-	g_countryCode = 0;
+	g_countryCode = COUNTRY_GERMANY_VDE4105;
 	CountryCode_Save();
 }
 
@@ -119,9 +119,9 @@ uint8_t Event_IsWatched(uint8_t v)
 void Rtc_StartOsc(void)
 {
 	uint8_t v;
-	if (Rtc_ReadRegs(&v, 0, 1) == 0)
-		v &= 0x7F;
-	Rtc_WriteRegs(&v, 0, 1);
+	if (Rtc_ReadRegs(&v, RTC0_REG_SEC, 1) == 0)
+		v &= ~RTC0_SEC_STOP;
+	Rtc_WriteRegs(&v, RTC0_REG_SEC, 1);
 }
 
 /* 0x24E88 - clock chip type 0 (DS1307 style): 5E C7 01 into its RAM at 0x20..0x22 and 0x63 into the
@@ -131,22 +131,22 @@ void Rtc0_WriteMarker(void)
 {
 	uint8_t v;
 	v = 0x5E;
-	Rtc_WriteRegs(&v, 0x20, 1);
+	Rtc_WriteRegs(&v, RTC0_RAM_MARKER, 1);
 	v = 0xC7;
-	Rtc_WriteRegs(&v, 0x21, 1);
+	Rtc_WriteRegs(&v, RTC0_RAM_MARKER + 1, 1);
 	v = 0x01;
-	Rtc_WriteRegs(&v, 0x22, 1);
+	Rtc_WriteRegs(&v, RTC0_RAM_MARKER + 2, 1);
 	v = 0x63;
-	Rtc_WriteRegs(&v, 0x07, 1);
+	Rtc_WriteRegs(&v, RTC0_REG_CONTROL, 1);
 }
 
 /* 0x24EC4 - set bit 7 of RTC register 0 */
 void Rtc_StopOsc(void)
 {
 	uint8_t v;
-	if (Rtc_ReadRegs(&v, 0, 1) == 0)
-		v |= 0x80;
-	Rtc_WriteRegs(&v, 0, 1);
+	if (Rtc_ReadRegs(&v, RTC0_REG_SEC, 1) == 0)
+		v |= RTC0_SEC_STOP;
+	Rtc_WriteRegs(&v, RTC0_REG_SEC, 1);
 }
 
 /* 0x24EE8 - clock chip type 0: 0x20 and 0x45 into registers 8 and 9 (RAM in a DS1307; never read) */
@@ -187,17 +187,17 @@ uint8_t Dsp_Update(uint8_t which)
 	if (which == 'M')
 	{
 		Uart1_Setup();
-		LPC_GPIO2->FIOCLR = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+		LPC_GPIO2->FIOCLR = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		r = DspUpg_Start(k_txtDspM);
 	}
 	else if (which == 'S')
 	{
 		Uart1_Setup();
-		LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+		LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		r = DspUpg_Start(k_txtDspS);
 	}
 	else
-		LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+		LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	return r;
 }
 
@@ -238,15 +238,15 @@ void ForceCharge_Request(void)
 		if (g_invStatus.soc < 95)
 		{
 			if (g_invStatus.battV > 400)
-				g_forceChargeTimers[2]++;
-			if (g_forceChargeTimers[2] >= 43200)
+				g_forceChargeTimers[FORCECHG_NOTFULL]++;
+			if (g_forceChargeTimers[FORCECHG_NOTFULL] >= FORCECHG_NOTFULL_MAX)
 			{
-				g_forceChargeTimers[2] = 43200;
+				g_forceChargeTimers[FORCECHG_NOTFULL] = FORCECHG_NOTFULL_MAX;
 				g_forceChargeDue = 1;
 			}
 		}
 		else
-			g_forceChargeTimers[2] = 0;
+			g_forceChargeTimers[FORCECHG_NOTFULL] = 0;
 		if (((g_forceChargeEnd > g_forceChargeStart && now <= g_forceChargeEnd && now >= g_forceChargeStart)
 			|| (g_forceChargeEnd <= g_forceChargeStart && (now <= g_forceChargeEnd || now >= g_forceChargeStart)))
 			&& g_forceChargeEn == SETTING_ON && g_forceChargeDue)
@@ -256,7 +256,7 @@ void ForceCharge_Request(void)
 	}
 	else
 	{
-		g_forceChargeTimers[2] = 0;
+		g_forceChargeTimers[FORCECHG_NOTFULL] = 0;
 		g_forceChargeDue = 0;
 		g_forceChargeActive = 0;
 	}
@@ -266,6 +266,7 @@ void ForceCharge_Request(void)
 	g_forceChargeReqOld = g_forceChargeReqNew;
 }
 #include <stdio.h>
+#include "me3k/hw.h"
 
 typedef struct {
 	uint8_t r0[3];
@@ -307,7 +308,7 @@ uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
 				r = 1;
 		}
 		g_activeEventCodes[g_activeEvents.count] = code;
-		if (g_activeEvents.count < 49)
+		if (g_activeEvents.count < ACTIVE_EVENTS_MAX - 1)
 			g_activeEvents.count++;
 		if (Event_IsWatched(code))
 			SF_SET(b4, f3, 1);   /* CE_MODIFIED: SF_SET */
@@ -329,22 +330,22 @@ uint8_t Event_Raise(uint8_t code, uint8_t on, uint8_t x, const char *name)
 void FaultOut_Update(uint8_t reset)
 {
 	if (reset)
-		g_faultOutTimer = 30;
+		g_faultOutTimer = FAULTOUT_ON_S;
 	if (g_st.fault1Hi.b6 || g_st.fault1Hi.b2 || g_st.fault1Hi.b3 || g_st.fault2Hi.b5 || g_st.fault2Hi.b6 || g_st.fault2Hi.b4
 		|| g_st.fault2Hi.b2 || g_st.fault5Lo.b5 || g_st.fault5Lo.b2)
 	{
 		g_faultOutTimer++;
-		if (g_faultOutTimer < 30)
-			LPC_GPIO2->FIOSET = 1 << 3;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+		if (g_faultOutTimer < FAULTOUT_ON_S)
+			LPC_GPIO2->FIOSET = P2_FAULT_OUT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		else
 		{
-			LPC_GPIO2->FIOCLR = 1 << 3;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
-			g_faultOutTimer = 30;
+			LPC_GPIO2->FIOCLR = P2_FAULT_OUT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+			g_faultOutTimer = FAULTOUT_ON_S;
 		}
 	}
 	else
 	{
-		LPC_GPIO2->FIOCLR = 1 << 3;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+		LPC_GPIO2->FIOCLR = P2_FAULT_OUT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 		g_faultOutTimer = 0;
 	}
 }
@@ -390,7 +391,7 @@ void Dsp_UpdateBothFromSd(void)
 	uint8_t row = 2;   /* CE_MODIFIED: one row higher than the original (3), as in DspUpg_SendFile */
 	char buf[40];
 	Uart1_Setup();
-	LPC_GPIO2->FIOCLR = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOCLR = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Sd_Mount();
 	/* CE_MODIFIED: "DSP1 skipped" in place of a failure message when its file is not on the card or
 	 * the user skips the DSPs; the else branch is the original */
@@ -417,7 +418,7 @@ void Dsp_UpdateBothFromSd(void)
 	}   /* CE_MODIFIED: the end of the else above */
 	row++;
 	SoftDelay(100);
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	if (Dsp_NoFileOnCard(k_pathDspSHex, k_pathDspSBin))   /* CE_MODIFIED: the same for DSP2 */
 	{
 		LCD_DrawText(0, row, "                           ", 0);

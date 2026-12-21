@@ -28,15 +28,15 @@ void BmsCan_Init(void)
 	{
 		CAN_Init(LPC_CAN2, 500000);
 	}
-	NVIC_SetPriorityEnable(25, 24);                   /* CAN_IRQn */
-	CAN_SetAFMode(LPC_CANAF, 2);                      /* CAN_AccBP */
+	NVIC_SetPriorityEnable(CAN_IRQn, 24);
+	CAN_SetAFMode(LPC_CANAF, CANDRV_AF_BYPASS);
 	if (g_canStarted)
 	{
-		CAN_IRQCmd(LPC_CAN2, 0, 1);                   /* CANINT_RIE, ENABLE */
+		CAN_IRQCmd(LPC_CAN2, CANDRV_INT_RX, 1);
 	}
 	else
 	{
-		CAN_IRQCmd(LPC_CAN2, 0, 0);
+		CAN_IRQCmd(LPC_CAN2, CANDRV_INT_RX, 0);
 	}
 }
 
@@ -51,15 +51,15 @@ void BmsCan_Reinit(void)
 	{
 		CAN_Init(LPC_CAN2, 500000);
 	}
-	NVIC_SetPriorityEnable(25, 24);
-	CAN_SetAFMode(LPC_CANAF, 2);
+	NVIC_SetPriorityEnable(CAN_IRQn, 24);
+	CAN_SetAFMode(LPC_CANAF, CANDRV_AF_BYPASS);
 	if (g_canStarted)
 	{
-		CAN_IRQCmd(LPC_CAN2, 0, 1);
+		CAN_IRQCmd(LPC_CAN2, CANDRV_INT_RX, 1);
 	}
 	else
 	{
-		CAN_IRQCmd(LPC_CAN2, 0, 0);
+		CAN_IRQCmd(LPC_CAN2, CANDRV_INT_RX, 0);
 	}
 }
 
@@ -77,7 +77,7 @@ void CAN_IRQHandler(void)
 		CAN_ReceiveMsg(LPC_CAN2, &g_canRxMsg);
 		g_bmsOps.onRx(g_canRxMsg);
 	}
-	status = CAN_GetCTRLStatus(LPC_CAN2, 3);          /* CANCTRL_STS: CAN2SR */
+	status = CAN_GetCTRLStatus(LPC_CAN2, CANDRV_STS_SR);
 	if ((status >> 6) & 1)                            /* SR.ES: error status -> reset controller */
 	{
 		g_canErrCount++;
@@ -94,7 +94,7 @@ void BmsCan_InitOps(void)
 {
 	g_bmsOps.testMode = 0;
 	g_bmsOps.txMsg.len = 8;
-	g_bmsOps.txMsg.type = 0;                          /* DATA_FRAME */
+	g_bmsOps.txMsg.type = CANMSG_DATA;
 	g_bmsOps.poll = BmsCan_Poll;
 	g_bmsOps.poll2 = BmsCan_Poll2;
 	g_bmsOps.onRx = BmsCan_OnRx;

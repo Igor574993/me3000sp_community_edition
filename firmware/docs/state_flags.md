@@ -46,7 +46,7 @@ Set / read: the functions that write and read the member in the C source.
 | +4 bit 5..7 | `pulse` `level` `last` | the external watchdog pin | `ExtHeartbeat_Watch` | `ExtHeartbeat_Watch` |
 | +5 bit 0 | `logOn` | the DSP link has delivered data: the energy log may run | `ILink_Exchange` | `EnergyLog_Tick` |
 | +5 bit 1 | `linkStarted` | the first good exchange with the DSPs is done (one-time loads: run clock, clock chip, energy bases) | `ILink_Exchange` | `ILink_Exchange` |
-| +5 bit 2 | *(unnamed)* | set at the first exchange when the run clock's date is today; no reader in the C source | `ILink_Exchange` | |
+| +5 bit 2 | *(unnamed)* | set at the first exchange when the run clock's date is not today; no reader in the C source | `ILink_Exchange` | |
 | +5 bit 3 | `serviceHold` | an update or a service screen runs. While set: no exchange with the DSPs, the daily restart and the link watchdog are held, the password screen accepts only the factory passwords | the SD card update, the battery update, the serial (XMODEM) update, the PCC unlock password screen; cleared at their end and by `Menu_Main` | `ILink_Exchange`, `DailyRestart_Check`, `LinkWatchdog_Check`, `Menu_PasswordCheck` |
 | +5 bit 6 | *(unnamed)* | a result flag of the auto test steps | `AutoTest_Step` | `AutoTest_Step` |
 | +6 bit 0 | `sysInfoPwd` | the password screen is the one of *System Information*: factory passwords | `Menu_PasswordThen26b60`; cleared by `Menu_SystemInfoPages` | `Menu_PasswordCheck` |

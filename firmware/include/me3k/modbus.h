@@ -269,6 +269,128 @@ void Meter_PollStep(MeterCfg_t *cfg);
  * 0x239..0x23C, alarm[] the BMS alarm registers from 0x23D (an own symbol in config/symbols.txt) */
 typedef struct { uint16_t a[4]; uint16_t alarm[8]; } MbReg0239_t;
 
+/* The live data registers, function 0x03 (docs/rs485-modbus.md): numbers as a client sends them,
+ * INFO_REG(INFOREG_SOC) is the register's word in g_mbInfoRegs, INFO_REG_S the same as int16_t */
+enum {
+	INFOREG_FIRST           = 0x200,
+	INFOREG_STATE           = 0x200,   /* INVSTATE_* */
+	INFOREG_FAULT1          = 0x201,   /* fault message lists 1..5 */
+	INFOREG_FAULT2          = 0x202,
+	INFOREG_FAULT3          = 0x203,
+	INFOREG_FAULT4          = 0x204,
+	INFOREG_FAULT5          = 0x205,
+	INFOREG_GRID_V          = 0x206,   /* 0.1 V */
+	INFOREG_GRID_I          = 0x207,   /* 0.01 A */
+	INFOREG_GRID_B_V        = 0x208,   /* 0x208..0x20B: three-phase models */
+	INFOREG_GRID_B_I        = 0x209,
+	INFOREG_GRID_C_V        = 0x20A,
+	INFOREG_GRID_C_I        = 0x20B,
+	INFOREG_GRID_FREQ       = 0x20C,   /* 0.01 Hz */
+	INFOREG_BATT_POWER      = 0x20D,   /* 0.01 kW, + = charge */
+	INFOREG_BATT_V          = 0x20E,   /* 0.01 V */
+	INFOREG_BATT_I          = 0x20F,   /* 0.01 A, + = charge */
+	INFOREG_SOC             = 0x210,   /* % */
+	INFOREG_BATT_TEMP       = 0x211,   /* C */
+	INFOREG_GRID_POWER      = 0x212,   /* 0.01 kW, + = export */
+	INFOREG_LOAD_POWER      = 0x213,   /* 0.01 kW */
+	INFOREG_INV_POWER       = 0x214,   /* 0.01 kW, inverter AC side */
+	INFOREG_PV_POWER        = 0x215,   /* 0.01 kW, generation */
+	INFOREG_EPS_V           = 0x216,   /* 0.1 V */
+	INFOREG_EPS_POWER       = 0x217,   /* 0.01 kW */
+	INFOREG_PV_TODAY        = 0x218,   /* 0x218..0x21B: 0.01 kWh */
+	INFOREG_SOLD_TODAY      = 0x219,   /* sold to the grid */
+	INFOREG_BOUGHT_TODAY    = 0x21A,   /* bought from the grid */
+	INFOREG_LOAD_TODAY      = 0x21B,
+	INFOREG_PV_TOTAL_HI     = 0x21C,   /* _HI / _LO: 32 bits, kWh */
+	INFOREG_PV_TOTAL_LO     = 0x21D,
+	INFOREG_SOLD_TOTAL_HI   = 0x21E,
+	INFOREG_SOLD_TOTAL_LO   = 0x21F,
+	INFOREG_BOUGHT_TOTAL_HI = 0x220,
+	INFOREG_BOUGHT_TOTAL_LO = 0x221,
+	INFOREG_LOAD_TOTAL_HI   = 0x222,
+	INFOREG_LOAD_TOTAL_LO   = 0x223,
+	INFOREG_CHG_TODAY       = 0x224,   /* 0x224..0x229: battery charge / discharge (Sofar: reserved) */
+	INFOREG_DISCHG_TODAY    = 0x225,
+	INFOREG_CHG_TOTAL_HI    = 0x226,
+	INFOREG_CHG_TOTAL_LO    = 0x227,
+	INFOREG_DISCHG_TOTAL_HI = 0x228,
+	INFOREG_DISCHG_TOTAL_LO = 0x229,
+	INFOREG_WAIT            = 0x22A,   /* countdown (reconnect wait) */
+	INFOREG_ALERTS          = 0x22B,   /* INVALERT_* */
+	INFOREG_BATT_CYCLES     = 0x22C,
+	INFOREG_BUS_V           = 0x22D,
+	INFOREG_LLC_V           = 0x22E,   /* LLC bus voltage */
+	INFOREG_BUCK_I          = 0x22F,
+	INFOREG_GRID_R_V        = 0x230,   /* 0x230..0x235: 0.1 V, 0.01 A */
+	INFOREG_GRID_R_I        = 0x231,
+	INFOREG_GRID_S_V        = 0x232,
+	INFOREG_GRID_S_I        = 0x233,
+	INFOREG_GRID_T_V        = 0x234,
+	INFOREG_GRID_T_I        = 0x235,
+	INFOREG_PV_I            = 0x236,   /* 0.01 A, generation */
+	INFOREG_SOH             = 0x237,   /* g_bms.soh, put there when a client reads (Sofar: reserved) */
+	INFOREG_INNER_TEMP      = 0x238,   /* C */
+	INFOREG_HEATSINK_TEMP   = 0x239,   /* C */
+	INFOREG_COUNTRY         = 0x23A,   /* g_countryCode */
+	INFOREG_DC_I            = 0x23B,   /* DC current component, mA */
+	INFOREG_DC_V            = 0x23C,   /* DC voltage component, 0.1 V */
+	INFOREG_BATT_FAULT1     = 0x23D,   /* battery fault messages 1..5 */
+	INFOREG_BATT_FAULT2     = 0x23E,
+	INFOREG_BATT_FAULT3     = 0x23F,
+	INFOREG_BATT_FAULT4     = 0x240,
+	INFOREG_BATT_FAULT5     = 0x241,
+	INFOREG_ARM_FAULTS      = 0x242,   /* ARMFAULT_* */
+	INFOREG_RUN_MIN_TODAY   = 0x243,   /* generation time today, minutes */
+	INFOREG_RUN_HOURS_HI    = 0x244,   /* total generation time, hours */
+	INFOREG_RUN_HOURS_LO    = 0x245,
+	INFOREG_DSP_TODAY       = 0x246,   /* 0x246..0x255: the DSPs' eight "today" energy counters, 32 bits each */
+	INFOREG_LAST            = 0x255,   /* the last one a client can read */
+	INFOREG_COUNT           = 88       /* words of g_mbInfoRegs: 0x200..0x257 */
+};
+#define INFO_REG(r)     (g_mbInfoRegs[(r) - INFOREG_FIRST])
+#define INFO_REG_S(r)   (((int16_t *)g_mbInfoRegs)[(r) - INFOREG_FIRST])
+
+/* Modbus frames of the slave (RS485 and UART0) */
+enum {
+	MB_HEAD_LEN        = 6,      /* address, function, register (2), count or value (2) */
+	MB_REQ_LEN         = 8,      /* a request without data: the head and the CRC; the functions that
+	                              * set something answer by sending it back */
+	MB_READ_MAX_REGS   = 97,     /* what fits in the 200-byte reply buffers: 3 + 2 * 97 + 2 = 199 */
+	MB_REPLY_UNHANDLED = 0xFF,   /* reply length of the dispatchers: no handler with a reply ran */
+	MB_RX_DATA_MAX     = 120,    /* longest rest of a request behind its head, with the CRC */
+	MB_RX_TIMEOUT      = 50,     /* 10 ms ticks after the last byte: the frame is given up */
+	MB_ACTIVITY_S      = 30      /* seconds the icon of a port stays after a frame (g_rs485ActivityTimer,
+	                              * g_uart0ActivityTimer) */
+};
+
+/* g_rs485RxState, g_uart0RxState: the byte of the frame that comes next */
+enum {
+	MBRX_ADDR   = 0,   /* idle: waits for a frame with an address of ours */
+	MBRX_FN     = 1,
+	MBRX_REG_HI = 2,
+	MBRX_REG_LO = 3,
+	MBRX_CNT_HI = 4,
+	MBRX_CNT_LO = 5,
+	MBRX_DATA   = 6    /* the rest, up to the CRC */
+};
+
+/* bytes of the energy history blocks: functions 0x50, 0x51 and 0x60 */
+enum {
+	MBLEN_ENERGY_HOURS  = 24 * 2,
+	MBLEN_ENERGY_DAYS   = 31 * 2,
+	MBLEN_ENERGY_MONTHS = 12 * 4,
+	MBLEN_ENERGY_TOTAL  = 4,       /* also one year */
+	MBLEN_ENERGY_YEARS  = 20 * 4
+};
+
+/* g_meterType: which registers the external meter has (Meter_Probe) */
+enum {
+	METERTYPE_NONE     = 0,      /* Meter Control switched off */
+	METERTYPE_MODEL_A6 = 0x55,   /* answers model id 0xA6: CT ratio at 8, power at 0x2004 */
+	METERTYPE_OTHER    = 0x5A,   /* any other id: CT ratio at 6, power at 0x2012 */
+	METER_REPLY_TMO    = 5       /* g_stateFlags.meterTmo: seconds without a reply until the meter is lost */
+};
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* uint16_t[88] test values for the Modbus info registers (InfoRegs_LoadStartValues) */
 extern const uint16_t k_mbTestRegs[88];   /* 0x59E04 */

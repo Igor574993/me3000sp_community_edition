@@ -42,13 +42,13 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 	retry = 0;
 	addr = 0;
 	flag = 0;
-	state = 0;
-	pkt[0] = 0x55;
-	pkt[1] = 0xAA;
-	pkt[2] = 1;
+	state = DSPUPG_ST_DATA;
+	pkt[0] = DSPLINK_HEAD_0;
+	pkt[1] = DSPLINK_HEAD_1;
+	pkt[2] = DSPLINK_ADDRESS;
 	pkt[3] = 7;
 	pkt[4] = 0x0D;
-	pkt[5] = 0x90;
+	pkt[5] = DSPLINK_UPDATE;
 	MemCopy16(&pkt[6], id, 5);
 	sum = ByteSum(&pkt[2], 9);
 	pkt[11] = sum;
@@ -83,46 +83,46 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 					LCD_DrawTextAligned(ALIGN_CENTER, 0, DSP1_ROW, g_txtUpdatingDsp1[g_language], 0);
 				g_fileStat.fsize = file.fsize;
 				remain = g_fileStat.fsize;
-				addr = 0x3E8000;
+				addr = DSPUPG_START_ADDR;
 				while (1) {
 					CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 					if (bin != 0) {
-						if (state == 2)
+						if (state == DSPUPG_ST_EOF_SENT)
 							break;
 						if (flag == 0) {
 							flag = 1;
 							n = 2;
-							g_dspUpgPacket[0] = 0x3A;
+							g_dspUpgPacket[0] = ':';
 							g_dspUpgPacket[1] = n;
 							g_dspUpgPacket[2] = 0;
 							g_dspUpgPacket[3] = 0;
-							g_dspUpgPacket[4] = 4;
+							g_dspUpgPacket[4] = HEXREC_EXT_ADDR;
 							g_dspUpgPacket[5] = addr >> 24;
 							g_dspUpgPacket[6] = addr >> 16;
 							g_dspUpgPacket[7] = 0xBC;
-						} else if (state == 1) {
-							state = 2;
+						} else if (state == DSPUPG_ST_SEND_EOF) {
+							state = DSPUPG_ST_EOF_SENT;
 							n = 0;
-							g_dspUpgPacket[0] = 0x3A;
+							g_dspUpgPacket[0] = ':';
 							g_dspUpgPacket[1] = n;
 							g_dspUpgPacket[2] = 0;
 							g_dspUpgPacket[3] = 0;
-							g_dspUpgPacket[4] = 1;
+							g_dspUpgPacket[4] = HEXREC_EOF;
 							g_dspUpgPacket[5] = 0xFF;
 						} else {
-							if (remain < 32) {
+							if (remain < DSPUPG_DATA_BYTES) {
 								n = remain;
-								state = 1;
+								state = DSPUPG_ST_SEND_EOF;
 								if (n == 0)
 									continue;
 							} else {
-								n = 32;
+								n = DSPUPG_DATA_BYTES;
 							}
-							g_dspUpgPacket[0] = 0x3A;
+							g_dspUpgPacket[0] = ':';
 							g_dspUpgPacket[1] = n;
 							g_dspUpgPacket[2] = addr >> 8;
 							g_dspUpgPacket[3] = addr;
-							g_dspUpgPacket[4] = 0;
+							g_dspUpgPacket[4] = HEXREC_DATA;
 							rr = File_ReadAll(&file, g_dspUpgPacket + 5, n);
 							if (rr == 1) {
 								f_close(&file);
@@ -143,7 +143,7 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 						g_dspUpgPacket[n + 5] = sum16;
 						while (retry <= 3) {
 							Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_dspUpgPacket, n + 6);
-							if (state == 2) {
+							if (state == DSPUPG_ST_EOF_SENT) {
 								remain = 0;
 								f_close(&file);
 								return 0;
@@ -181,7 +181,7 @@ uint8_t DspUpg_SendFile(const uint8_t *id, const char *path, int bin)
 							if (DspUpg_RxAnswer()) {
 								retry = 0;
 								remain = remain - (g_dspUpgPacket[1] + 5) * 2 - 3;
-								if (g_dspUpgPacket[4] == 1) {
+								if (g_dspUpgPacket[4] == HEXREC_EOF) {
 									remain = 0;
 									f_close(&file);
 									return 0;

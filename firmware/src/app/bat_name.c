@@ -8,7 +8,7 @@
 #include "me3k/ui.h"
 #include "me3k/bms.h"
 
-#define LANG01 (g_language > 1 ? 1 : g_language)
+#define LANG01 (g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language)
 
 void Bat_FormatName(char *out)
 {
@@ -41,8 +41,8 @@ void Bat_FormatName(char *out)
 	if (g_bms.type == BATTYPE_AMASS)
 	{
 		g_bmsMfrName[8] = 0;
-		if (g_productSN[0] == 'Z')
-			sprintf(out, "%s%s", g_batNamesAzzurro[0][0], ver);
+		if (g_productSN[0] == SERIAL_AZZURRO)
+			sprintf(out, "%s%s", g_batNamesAzzurro[BATTYPE_AMASS][LANG_CHINESE], ver);
 		else
 		{
 			for (i = 0; i < 8; i++)
@@ -67,7 +67,7 @@ void Bat_FormatName(char *out)
 	}
 	else if (g_oemTrina == 1)
 		sprintf(out, "%s%s", g_batNamesTrina[g_bms.type][LANG01], ver);
-	else if (g_productSN[0] == 'Z')
+	else if (g_productSN[0] == SERIAL_AZZURRO)
 		sprintf(out, "%s%s", g_batNamesAzzurro[g_bms.type][LANG01], ver);
 	else
 		sprintf(out, "%s%s", g_batNamesDefault[g_bms.type][LANG01], ver);

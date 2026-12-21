@@ -46,13 +46,13 @@ void AutoTest_Step(void)
 	OS_ENTER_CRITICAL();
 	g_uiPeriodicFnShadow = g_uiPeriodicFn;
 	OS_EXIT_CRITICAL();
-	if (g_autoTestStep == 0) {
-		g_autoTestStep = 1;
+	if (g_autoTestStep == AUTOTEST_BEGIN) {
+		g_autoTestStep = AUTOTEST_59_S1;
 		LCD_DrawText(0, 0, k_txtTesting59S1, 0);
 		SF_SET(b5, f6, 0);   /* CE_MODIFIED: SF_SET */
 		param = 0;
 		g_autoTestDir = 1;
-	} else if (g_autoTestStep == 1) {
+	} else if (g_autoTestStep == AUTOTEST_59_S1) {
 		if (g_at59S1Value - g_invStatus.gridV > g_autoTestVoltStep) {
 			g_at59S1Value = g_at59S1Value - g_autoTestVoltStep;
 		} else if (g_at59S1Value - g_invStatus.gridV > 10) {
@@ -62,10 +62,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
-		g_autoTestDspParamsSaved[1] = 1;
-		g_autoTestDspParamsSaved[2] = g_at59S1Value >> 8;
-		g_autoTestDspParamsSaved[2 + 1] = g_at59S1Value;
-		param = 49;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_OVER_S1;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S1] = g_at59S1Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S1 + 1] = g_at59S1Value;
+		param = DSPPARAM_VOLT;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail59(1);
@@ -73,7 +73,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTesting59S1, 0);
 		}
-	} else if (g_autoTestStep == 3) {
+	} else if (g_autoTestStep == AUTOTEST_59_S2) {
 		if (g_at59S2Value - g_invStatus.gridV > g_autoTestVoltStep) {
 			g_at59S2Value = g_at59S2Value - g_autoTestVoltStep;
 		} else if (g_at59S2Value - g_invStatus.gridV > 10) {
@@ -83,10 +83,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
-		g_autoTestDspParamsSaved[1] = 2;
-		g_autoTestDspParamsSaved[6] = g_at59S2Value >> 8;
-		g_autoTestDspParamsSaved[6 + 1] = g_at59S2Value;
-		param = 49;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_OVER_S2;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S2] = g_at59S2Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S2 + 1] = g_at59S2Value;
+		param = DSPPARAM_VOLT;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail59(2);
@@ -94,7 +94,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest59S2, 0);
 		}
-	} else if (g_autoTestStep == 5) {
+	} else if (g_autoTestStep == AUTOTEST_27_S1) {
 		if (g_invStatus.gridV - g_at27S1Value > g_autoTestVoltStep) {
 			g_at27S1Value = g_at27S1Value + g_autoTestVoltStep;
 		} else if (g_invStatus.gridV - g_at27S1Value > 10) {
@@ -104,10 +104,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
-		g_autoTestDspParamsSaved[1] = 4;
-		g_autoTestDspParamsSaved[10] = g_at27S1Value >> 8;
-		g_autoTestDspParamsSaved[10 + 1] = g_at27S1Value;
-		param = 49;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_UNDER_S1;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S1] = g_at27S1Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S1 + 1] = g_at27S1Value;
+		param = DSPPARAM_VOLT;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail27(1);
@@ -115,7 +115,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest27S1, 0);
 		}
-	} else if (g_autoTestStep == 7) {
+	} else if (g_autoTestStep == AUTOTEST_27_S2) {
 		if (g_invStatus.gridV - g_at27S2Value > g_autoTestVoltStep) {
 			g_at27S2Value = g_at27S2Value + g_autoTestVoltStep;
 		} else if (g_invStatus.gridV - g_at27S2Value > 10) {
@@ -125,10 +125,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestVoltLimits, 32);
-		g_autoTestDspParamsSaved[1] = 8;
-		g_autoTestDspParamsSaved[14] = g_at27S2Value >> 8;
-		g_autoTestDspParamsSaved[14 + 1] = g_at27S2Value;
-		param = 49;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_UNDER_S2;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S2] = g_at27S2Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S2 + 1] = g_at27S2Value;
+		param = DSPPARAM_VOLT;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail27(2);
@@ -136,7 +136,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest27S2, 0);
 		}
-	} else if (g_autoTestStep == 9) {
+	} else if (g_autoTestStep == AUTOTEST_81OVER_S1) {
 		if (g_at81oS1Value - g_invStatus.gridFreq > g_autoTestFreqStep) {
 			g_at81oS1Value = g_at81oS1Value - g_autoTestFreqStep;
 		} else if (g_at81oS1Value - g_invStatus.gridFreq > 3) {
@@ -146,10 +146,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
-		g_autoTestDspParamsSaved[1] = 1;
-		g_autoTestDspParamsSaved[2] = g_at81oS1Value >> 8;
-		g_autoTestDspParamsSaved[2 + 1] = g_at81oS1Value;
-		param = 50;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_OVER_S1;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S1] = g_at81oS1Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S1 + 1] = g_at81oS1Value;
+		param = DSPPARAM_FREQ;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail81Over(1);
@@ -157,7 +157,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81oS1, 0);
 		}
-	} else if (g_autoTestStep == 11) {
+	} else if (g_autoTestStep == AUTOTEST_81OVER_S2) {
 		if (g_at81oS2Value - g_invStatus.gridFreq > g_autoTestFreqStep) {
 			g_at81oS2Value = g_at81oS2Value - g_autoTestFreqStep;
 		} else if (g_at81oS2Value - g_invStatus.gridFreq > 3) {
@@ -167,10 +167,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
-		g_autoTestDspParamsSaved[1] = 2;
-		g_autoTestDspParamsSaved[6] = g_at81oS2Value >> 8;
-		g_autoTestDspParamsSaved[6 + 1] = g_at81oS2Value;
-		param = 50;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_OVER_S2;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S2] = g_at81oS2Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S2 + 1] = g_at81oS2Value;
+		param = DSPPARAM_FREQ;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail81Over(2);
@@ -178,7 +178,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81oS2, 0);
 		}
-	} else if (g_autoTestStep == 13) {
+	} else if (g_autoTestStep == AUTOTEST_81OVER_S2B) {
 		if (g_at81oS2bValue - g_invStatus.gridFreq > g_autoTestFreqStep) {
 			g_at81oS2bValue = g_at81oS2bValue - g_autoTestFreqStep;
 		} else if (g_at81oS2bValue - g_invStatus.gridFreq > 3) {
@@ -188,10 +188,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
-		g_autoTestDspParamsSaved[1] = 2;
-		g_autoTestDspParamsSaved[6] = g_at81oS2bValue >> 8;
-		g_autoTestDspParamsSaved[6 + 1] = g_at81oS2bValue;
-		param = 50;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_OVER_S2;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S2] = g_at81oS2bValue >> 8;
+		g_autoTestDspParamsSaved[ATLIM_OVER_S2 + 1] = g_at81oS2bValue;
+		param = DSPPARAM_FREQ;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail81Over(3);
@@ -199,7 +199,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81oS2, 0);
 		}
-	} else if (g_autoTestStep == 15) {
+	} else if (g_autoTestStep == AUTOTEST_81UNDER_S1) {
 		if (g_invStatus.gridFreq - g_at81uS1Value > g_autoTestFreqStep) {
 			g_at81uS1Value = g_at81uS1Value + g_autoTestFreqStep;
 		} else if (g_invStatus.gridFreq - g_at81uS1Value > 3) {
@@ -209,10 +209,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
-		g_autoTestDspParamsSaved[1] = 4;
-		g_autoTestDspParamsSaved[10] = g_at81uS1Value >> 8;
-		g_autoTestDspParamsSaved[10 + 1] = g_at81uS1Value;
-		param = 50;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_UNDER_S1;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S1] = g_at81uS1Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S1 + 1] = g_at81uS1Value;
+		param = DSPPARAM_FREQ;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail81Under(1);
@@ -220,7 +220,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81uS1, 0);
 		}
-	} else if (g_autoTestStep == 17) {
+	} else if (g_autoTestStep == AUTOTEST_81UNDER_S2) {
 		if (g_invStatus.gridFreq - g_at81uS2Value > g_autoTestFreqStep) {
 			g_at81uS2Value = g_at81uS2Value + g_autoTestFreqStep;
 		} else if (g_invStatus.gridFreq - g_at81uS2Value > 3) {
@@ -230,10 +230,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
-		g_autoTestDspParamsSaved[1] = 8;
-		g_autoTestDspParamsSaved[14] = g_at81uS2Value >> 8;
-		g_autoTestDspParamsSaved[14 + 1] = g_at81uS2Value;
-		param = 50;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_UNDER_S2;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S2] = g_at81uS2Value >> 8;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S2 + 1] = g_at81uS2Value;
+		param = DSPPARAM_FREQ;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail81Under(2);
@@ -241,7 +241,7 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81uS2, 0);
 		}
-	} else if (g_autoTestStep == 19) {
+	} else if (g_autoTestStep == AUTOTEST_81UNDER_S2B) {
 		if (g_invStatus.gridFreq - g_at81uS2bValue > g_autoTestFreqStep) {
 			g_at81uS2bValue = g_at81uS2bValue + g_autoTestFreqStep;
 		} else if (g_invStatus.gridFreq - g_at81uS2bValue > 3) {
@@ -251,10 +251,10 @@ void AutoTest_Step(void)
 			SF_SET(b5, f6, 1);   /* CE_MODIFIED: SF_SET */
 		}
 		MemCopy16(g_autoTestDspParamsSaved, g_autoTestFreqLimits, 32);
-		g_autoTestDspParamsSaved[1] = 8;
-		g_autoTestDspParamsSaved[14] = g_at81uS2bValue >> 8;
-		g_autoTestDspParamsSaved[14 + 1] = g_at81uS2bValue;
-		param = 50;
+		g_autoTestDspParamsSaved[ATLIM_STAGE + 1] = ATSTAGE_UNDER_S2;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S2] = g_at81uS2bValue >> 8;
+		g_autoTestDspParamsSaved[ATLIM_UNDER_S2 + 1] = g_at81uS2bValue;
+		param = DSPPARAM_FREQ;
 		if (g_autoTestDir == 1) {
 			g_autoTestDir = 0;
 			AutoTest_Detail81Under(3);
@@ -262,9 +262,11 @@ void AutoTest_Step(void)
 			g_autoTestDir = 1;
 			LCD_DrawText(0, 0, k_txtTest81uS2, 0);
 		}
-	} else if (g_autoTestStep == 2 || g_autoTestStep == 4 || g_autoTestStep == 6 || g_autoTestStep == 8
-		|| g_autoTestStep == 10 || g_autoTestStep == 12 || g_autoTestStep == 16 || g_autoTestStep == 18
-		|| g_autoTestStep == 14 || g_autoTestStep == 20) {
+	} else if (g_autoTestStep == AUTOTEST_59_S1_DONE || g_autoTestStep == AUTOTEST_59_S2_DONE
+		|| g_autoTestStep == AUTOTEST_27_S1_DONE || g_autoTestStep == AUTOTEST_27_S2_DONE
+		|| g_autoTestStep == AUTOTEST_81OVER_S1_DONE || g_autoTestStep == AUTOTEST_81OVER_S2_DONE
+		|| g_autoTestStep == AUTOTEST_81UNDER_S1_DONE || g_autoTestStep == AUTOTEST_81UNDER_S2_DONE
+		|| g_autoTestStep == AUTOTEST_81OVER_S2B_DONE || g_autoTestStep == AUTOTEST_81UNDER_S2B_DONE) {
 		g_autoTestTimer = 30;
 		AutoTest_StepDone();
 		SF_SET(b7, f2, 1);   /* CE_MODIFIED: SF_SET */
@@ -287,123 +289,123 @@ void AutoTest_Step(void)
 		SF_SET(b5, f6, 0);   /* CE_MODIFIED: SF_SET */
 		ILink_Exchange();
 		if (g_invStatus.state == INVSTATE_FAULT) {
-			if (g_autoTestStep == 1) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 1) {
-					g_autoTestStep = 2;
+			if (g_autoTestStep == AUTOTEST_59_S1) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_OVP) {
+					g_autoTestStep = AUTOTEST_59_S1_DONE;
 					param = 0;
-					r = DspParam_Write(49, g_autoTestVoltLimits);
+					r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(49, g_autoTestVoltLimits);
+						r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 3) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 1) {
-					g_autoTestStep = 4;
+			} else if (g_autoTestStep == AUTOTEST_59_S2) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_OVP) {
+					g_autoTestStep = AUTOTEST_59_S2_DONE;
 					param = 0;
-					r = DspParam_Write(49, g_autoTestVoltLimits);
+					r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(49, g_autoTestVoltLimits);
+						r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 5) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 2) {
-					g_autoTestStep = 6;
+			} else if (g_autoTestStep == AUTOTEST_27_S1) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_UVP) {
+					g_autoTestStep = AUTOTEST_27_S1_DONE;
 					param = 0;
-					r = DspParam_Write(49, g_autoTestVoltLimits);
+					r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(49, g_autoTestVoltLimits);
+						r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 7) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 2) {
-					g_autoTestStep = 8;
+			} else if (g_autoTestStep == AUTOTEST_27_S2) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_UVP) {
+					g_autoTestStep = AUTOTEST_27_S2_DONE;
 					param = 0;
-					r = DspParam_Write(49, g_autoTestVoltLimits);
+					r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(49, g_autoTestVoltLimits);
+						r = DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 9) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 4) {
-					g_autoTestStep = 10;
+			} else if (g_autoTestStep == AUTOTEST_81OVER_S1) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_OFP) {
+					g_autoTestStep = AUTOTEST_81OVER_S1_DONE;
 					param = 0;
-					r = DspParam_Write(50, g_autoTestFreqLimits);
+					r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(50, g_autoTestFreqLimits);
+						r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 11) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 4) {
-					g_autoTestStep = 12;
+			} else if (g_autoTestStep == AUTOTEST_81OVER_S2) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_OFP) {
+					g_autoTestStep = AUTOTEST_81OVER_S2_DONE;
 					param = 0;
-					r = DspParam_Write(50, g_autoTestFreqLimits);
+					r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(50, g_autoTestFreqLimits);
+						r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 13) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 4) {
-					g_autoTestStep = 14;
+			} else if (g_autoTestStep == AUTOTEST_81OVER_S2B) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_OFP) {
+					g_autoTestStep = AUTOTEST_81OVER_S2B_DONE;
 					param = 0;
-					r = DspParam_Write(50, g_autoTestFreqLimits);
+					r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(50, g_autoTestFreqLimits);
+						r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 15) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 8) {
-					g_autoTestStep = 16;
+			} else if (g_autoTestStep == AUTOTEST_81UNDER_S1) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_UFP) {
+					g_autoTestStep = AUTOTEST_81UNDER_S1_DONE;
 					param = 0;
-					r = DspParam_Write(50, g_autoTestFreqLimits);
+					r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(50, g_autoTestFreqLimits);
+						r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 17) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 8) {
-					g_autoTestStep = 18;
+			} else if (g_autoTestStep == AUTOTEST_81UNDER_S2) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_UFP) {
+					g_autoTestStep = AUTOTEST_81UNDER_S2_DONE;
 					param = 0;
-					r = DspParam_Write(50, g_autoTestFreqLimits);
+					r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(50, g_autoTestFreqLimits);
+						r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 						g_canIrqCount++;
 					}
 				}
-			} else if (g_autoTestStep == 19) {
-				if (((const uint8_t *)g_dspTripFlags)[0] & 8) {
-					g_autoTestStep = 20;
+			} else if (g_autoTestStep == AUTOTEST_81UNDER_S2B) {
+				if (((const uint8_t *)g_dspTripFlags)[0] & ATTRIP_GRID_UFP) {
+					g_autoTestStep = AUTOTEST_81UNDER_S2B_DONE;
 					param = 0;
-					r = DspParam_Write(50, g_autoTestFreqLimits);
+					r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 					g_canIrqCount++;
 					if (r) {
 						g_canErrCount++;
-						r = DspParam_Write(50, g_autoTestFreqLimits);
+						r = DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
 						g_canIrqCount++;
 					}
 				}

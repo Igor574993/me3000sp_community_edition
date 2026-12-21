@@ -25,8 +25,8 @@ void Task10_Uart0(void *pdata)
 	while (1) {
 		OSSemPend(g_semTask10, tmo, &err);
 		OSSemSet(g_semTask10, 0, &err);
-		g_taskAlive[5]++;
-		if (!(g_dspParam39.b[0] & 0x80)) {
+		g_taskAlive[TASKALIVE_WIFI]++;
+		if (!(g_dspParam39.b[0] & DSPPARAM39_TEST_MODE)) {
 			g_uart0SilentPolls = 0;
 			/* CE_MODIFIED: a read of Community Extras -> Wi-Fi Module has UART0 for its AT commands;
 			 * with the Wi-Fi Link cut, what comes in is thrown away unanswered (gcc/port/ce_menu.c) */

@@ -146,9 +146,9 @@ void Uart1_Setup(void)
 	UART_Init((LPC_UART_TypeDef *)LPC_UART1, &UARTConfigStruct);
 	UART_FIFOConfigStructInit(&UARTFIFOConfigStruct);
 	UART_FIFOConfig((LPC_UART_TypeDef *)LPC_UART1, &UARTFIFOConfigStruct);
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART1, 0, (void *)UART1_IntReceive);
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART1, 1, (void *)Uart1_IntTransmit);
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART1, 3, (void *)UART1_IntErr);
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART1, UART_CBS_RECEIVE, (void *)UART1_IntReceive);
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART1, UART_CBS_TRANSMIT, (void *)Uart1_IntTransmit);
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART1, UART_CBS_ERR, (void *)UART1_IntErr);
 	UART_TxCmd((LPC_UART_TypeDef *)LPC_UART1, ENABLE);
 	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_RBR, ENABLE);
 	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART1, UART_INTCFG_THRE, DISABLE);
@@ -214,9 +214,9 @@ void UART3_IntReceive(void)
 	UART_Init((LPC_UART_TypeDef *)LPC_UART3, &UARTConfigStruct); \
 	UART_FIFOConfigStructInit(&UARTFIFOConfigStruct); \
 	UART_FIFOConfig((LPC_UART_TypeDef *)LPC_UART3, &UARTFIFOConfigStruct); \
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART3, 0, (void *)UART3_IntReceive); \
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART3, 1, (void *)Uart3_IntTransmit); \
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART3, 3, (void *)UART3_IntErr); \
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART3, UART_CBS_RECEIVE, (void *)UART3_IntReceive); \
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART3, UART_CBS_TRANSMIT, (void *)Uart3_IntTransmit); \
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART3, UART_CBS_ERR, (void *)UART3_IntErr); \
 	UART_TxCmd((LPC_UART_TypeDef *)LPC_UART3, ENABLE); \
 	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_RBR, ENABLE); \
 	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE); \
@@ -230,7 +230,7 @@ void UART3_IntReceive(void)
 		rb.rx[i] = 0; \
 		rb.tx[i] = 0; \
 	} \
-	LPC_GPIO2->FIOCLR = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
+	LPC_GPIO2->FIOCLR = P2_RS485_TX;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	NVIC_SetPriorityEnable(UART3_IRQn, 0x12);
 
 
@@ -278,7 +278,7 @@ void Uart3_IntTransmit(void)
 		UART_IntConfig((LPC_UART_TypeDef *)LPC_UART3, UART_INTCFG_THRE, DISABLE);
 		TxIntStat = RESET;
 		SoftDelay(2);
-		LPC_GPIO2->FIOCLR = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+		LPC_GPIO2->FIOCLR = P2_RS485_TX;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	}
 	else{
 		TxIntStat = SET;
@@ -302,7 +302,7 @@ uint32_t Uart3_Send(LPC_UART_TypeDef *UARTPort, uint8_t *txbuf, uint8_t buflen)
 	uint8_t *data = (uint8_t *) txbuf;
 	uint32_t bytes = 0;
 
-	LPC_GPIO2->FIOSET = 1 << 13;   /* CE_MODIFIED: plain store, was |= (see above) */
+	LPC_GPIO2->FIOSET = P2_RS485_TX;   /* CE_MODIFIED: plain store, was |= (see above) */
 	UART_IntConfig(UARTPort, UART_INTCFG_THRE, DISABLE);
 	while ((buflen > 0) && (!__BUF_IS_FULL(rb.tx_head, rb.tx_tail)))
 	{
@@ -376,9 +376,9 @@ void Uart0_Setup(void)
 	UART_Init((LPC_UART_TypeDef *)LPC_UART0, &UARTConfigStruct);
 	UART_FIFOConfigStructInit(&UARTFIFOConfigStruct);
 	UART_FIFOConfig((LPC_UART_TypeDef *)LPC_UART0, &UARTFIFOConfigStruct);
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART0, 0, (void *)UART0_IntReceive);
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART0, 1, (void *)Uart0_IntTransmit);
-	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART0, 3, (void *)UART0_IntErr);
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART0, UART_CBS_RECEIVE, (void *)UART0_IntReceive);
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART0, UART_CBS_TRANSMIT, (void *)Uart0_IntTransmit);
+	UART_SetupCbs((LPC_UART_TypeDef *)LPC_UART0, UART_CBS_ERR, (void *)UART0_IntErr);
 	UART_TxCmd((LPC_UART_TypeDef *)LPC_UART0, ENABLE);
 	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_RBR, ENABLE);
 	UART_IntConfig((LPC_UART_TypeDef *)LPC_UART0, UART_INTCFG_THRE, DISABLE);

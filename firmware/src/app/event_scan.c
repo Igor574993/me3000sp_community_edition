@@ -14,6 +14,7 @@
 #include "me3k/bms.h"
 #include "me3k/dsplink.h"
 #include "me3k/modbus.h"
+#include "me3k/settings.h"
 
 #define B(sym, off, n) (((Bits8_t *)((uint8_t *)&(sym) + (off)))->b##n)
 
@@ -38,16 +39,16 @@ int code;
 	cnt = 0;
 	g_activeEvents.count = 0;
 	SF_SET(b4, f3, 0);   /* CE_MODIFIED: SF_SET */
-	MemFill(g_activeEventCodes, 0xAA, 50);
+	MemFill(g_activeEventCodes, EVENT_CODE_NONE, ACTIVE_EVENTS_MAX);
 	if (B(g_invStatus, 0x46, 7)) {
-		if (g_dspParam39.b[0] & 0x80) {
-			code = 0x62;
+		if (g_dspParam39.b[0] & DSPPARAM39_TEST_MODE) {
+			code = EVENT_SD_FAULT;
 			if (!B(g_armFaultsLogged, 0, 7)) {
 				if (!Event_Log(code))
 					cnt++;
 			}
 			g_activeEventCodes[g_activeEvents.count] = code;
-			if (g_activeEvents.count < 49)
+			if (g_activeEvents.count < ACTIVE_EVENTS_MAX - 1)
 				g_activeEvents.count++;
 		}
 		if (Event_IsWatched(code))
@@ -89,7 +90,7 @@ int code;
 	cnt += Event_Raise(0x1e, B(g_invStatus, 5, 5), B(g_dspTripFlags, 3, 5), k_ev_BuckOCP);
 	cnt += Event_Raise(0x1f, B(g_invStatus, 5, 6), B(g_dspTripFlags, 3, 6), k_ev_AcRmsOCP);
 	cnt += Event_Raise(0x22, B(g_invStatus, 6, 1), B(g_dspTripFlags, 4, 1), k_ev_Overload);
-	cnt += Event_Raise(0x23, B(g_invStatus, 6, 2), B(g_dspTripFlags, 4, 2), g_txtEvents[34][1]);
+	cnt += Event_Raise(0x23, B(g_invStatus, 6, 2), B(g_dspTripFlags, 4, 2), g_txtEvents[34][LANG_ENGLISH]);
 	cnt += Event_Raise(0x24, B(g_invStatus, 71, 3), B(g_armFaultsLogged, 1, 3), k_ev_MeterCommFault);
 	cnt += Event_Raise(0x31, B(g_invStatus, 8, 0), B(g_dspTripFlags, 6, 0), k_ev_Inconsistency_VGrid);
 	cnt += Event_Raise(0x32, B(g_invStatus, 8, 1), B(g_dspTripFlags, 6, 1), k_ev_Inconsistency_FGrid);
@@ -117,7 +118,7 @@ int code;
 	cnt += Event_Raise(0x57, B(g_invStatus, 67, 1), B(g_alertsLogged, 1, 1), k_ev_CLSRefluxLimitAlarm);
 	cnt += Event_Raise(0x5e, B(g_invStatus, 70, 3), B(g_armFaultsLogged, 0, 3), k_ev_SwVerNotConsistent);
 	cnt += Event_Raise(0x5f, B(g_invStatus, 70, 4), B(g_armFaultsLogged, 0, 4), k_ev_CommEEPROMfault);
-	if (g_dspParam39.b[0] & 0x80)
+	if (g_dspParam39.b[0] & DSPPARAM39_TEST_MODE)
 		cnt += Event_Raise(0x60, B(g_invStatus, 70, 5), B(g_armFaultsLogged, 0, 5), k_ev_RTCFault);
 	cnt += Event_Raise(0x64, B(g_bms, 42, 0), B(g_bmsAlarmMask, 0, 0), k_ev_BatOCD);
 	cnt += Event_Raise(0x65, B(g_bms, 42, 1), B(g_bmsAlarmMask, 0, 1), k_ev_BatSCD);
@@ -127,22 +128,22 @@ int code;
 	cnt += Event_Raise(0x69, B(g_bms, 42, 5), B(g_bmsAlarmMask, 0, 5), k_ev_BatOTC);
 	cnt += Event_Raise(0x6a, B(g_bms, 42, 6), B(g_bmsAlarmMask, 0, 6), k_ev_BatUTD);
 	cnt += Event_Raise(0x6b, B(g_bms, 42, 7), B(g_bmsAlarmMask, 0, 7), k_ev_BatUTC);
-	cnt += Event_Raise(0x6c, B(g_bms, 43, 0), B(g_bmsAlarmMask, 1, 0), g_txtEvents[107][1]);
-	cnt += Event_Raise(0x6d, B(g_bms, 43, 1), B(g_bmsAlarmMask, 1, 1), g_txtEvents[108][1]);
-	cnt += Event_Raise(0x6e, B(g_bms, 43, 2), B(g_bmsAlarmMask, 1, 2), g_txtEvents[109][1]);
-	cnt += Event_Raise(0x6f, B(g_bms, 43, 3), B(g_bmsAlarmMask, 1, 3), g_txtEvents[110][1]);
-	cnt += Event_Raise(0x70, B(g_bms, 43, 4), B(g_bmsAlarmMask, 1, 4), g_txtEvents[111][1]);
-	cnt += Event_Raise(0x71, B(g_bms, 43, 5), B(g_bmsAlarmMask, 1, 5), g_txtEvents[112][1]);
-	cnt += Event_Raise(0x72, B(g_bms, 43, 6), B(g_bmsAlarmMask, 1, 6), g_txtEvents[113][1]);
-	cnt += Event_Raise(0x73, B(g_bms, 43, 7), B(g_bmsAlarmMask, 1, 7), g_txtEvents[114][1]);
-	cnt += Event_Raise(0x74, B(g_mbInfoRegs, 127, 0), B(g_bmsAlarmMask, 5, 0), g_txtEvents[115][1]);
-	cnt += Event_Raise(0x75, B(g_mbInfoRegs, 127, 2), B(g_bmsAlarmMask, 5, 2), g_txtEvents[116][1]);
-	cnt += Event_Raise(0x76, B(g_mbInfoRegs, 128, 2), B(g_bmsAlarmMask, 6, 2), g_txtEvents[117][1]);
-	cnt += Event_Raise(0x77, B(g_mbInfoRegs, 128, 4), B(g_bmsAlarmMask, 6, 4), g_txtEvents[118][1]);
-	cnt += Event_Raise(0x78, B(g_mbInfoRegs, 131, 2), B(g_bmsAlarmMask, 9, 2), g_txtEvents[119][1]);
-	cnt += Event_Raise(0x79, B(g_mbInfoRegs, 130, 0), B(g_bmsAlarmMask, 8, 0), g_txtEvents[120][1]);
-	cnt += Event_Raise(0x7a, B(g_mbInfoRegs, 130, 6), B(g_bmsAlarmMask, 8, 6), g_txtEvents[121][1]);
-	cnt += Event_Raise(0x7b, B(g_mbInfoRegs, 131, 0), B(g_bmsAlarmMask, 9, 0), g_txtEvents[122][1]);
+	cnt += Event_Raise(0x6c, B(g_bms, 43, 0), B(g_bmsAlarmMask, 1, 0), g_txtEvents[107][LANG_ENGLISH]);
+	cnt += Event_Raise(0x6d, B(g_bms, 43, 1), B(g_bmsAlarmMask, 1, 1), g_txtEvents[108][LANG_ENGLISH]);
+	cnt += Event_Raise(0x6e, B(g_bms, 43, 2), B(g_bmsAlarmMask, 1, 2), g_txtEvents[109][LANG_ENGLISH]);
+	cnt += Event_Raise(0x6f, B(g_bms, 43, 3), B(g_bmsAlarmMask, 1, 3), g_txtEvents[110][LANG_ENGLISH]);
+	cnt += Event_Raise(0x70, B(g_bms, 43, 4), B(g_bmsAlarmMask, 1, 4), g_txtEvents[111][LANG_ENGLISH]);
+	cnt += Event_Raise(0x71, B(g_bms, 43, 5), B(g_bmsAlarmMask, 1, 5), g_txtEvents[112][LANG_ENGLISH]);
+	cnt += Event_Raise(0x72, B(g_bms, 43, 6), B(g_bmsAlarmMask, 1, 6), g_txtEvents[113][LANG_ENGLISH]);
+	cnt += Event_Raise(0x73, B(g_bms, 43, 7), B(g_bmsAlarmMask, 1, 7), g_txtEvents[114][LANG_ENGLISH]);
+	cnt += Event_Raise(0x74, B(g_mbInfoRegs, 127, 0), B(g_bmsAlarmMask, 5, 0), g_txtEvents[115][LANG_ENGLISH]);
+	cnt += Event_Raise(0x75, B(g_mbInfoRegs, 127, 2), B(g_bmsAlarmMask, 5, 2), g_txtEvents[116][LANG_ENGLISH]);
+	cnt += Event_Raise(0x76, B(g_mbInfoRegs, 128, 2), B(g_bmsAlarmMask, 6, 2), g_txtEvents[117][LANG_ENGLISH]);
+	cnt += Event_Raise(0x77, B(g_mbInfoRegs, 128, 4), B(g_bmsAlarmMask, 6, 4), g_txtEvents[118][LANG_ENGLISH]);
+	cnt += Event_Raise(0x78, B(g_mbInfoRegs, 131, 2), B(g_bmsAlarmMask, 9, 2), g_txtEvents[119][LANG_ENGLISH]);
+	cnt += Event_Raise(0x79, B(g_mbInfoRegs, 130, 0), B(g_bmsAlarmMask, 8, 0), g_txtEvents[120][LANG_ENGLISH]);
+	cnt += Event_Raise(0x7a, B(g_mbInfoRegs, 130, 6), B(g_bmsAlarmMask, 8, 6), g_txtEvents[121][LANG_ENGLISH]);
+	cnt += Event_Raise(0x7b, B(g_mbInfoRegs, 131, 0), B(g_bmsAlarmMask, 9, 0), g_txtEvents[122][LANG_ENGLISH]);
 	if (cnt)
 		return 0;
 	return 1;

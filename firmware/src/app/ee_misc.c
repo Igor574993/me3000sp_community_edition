@@ -49,9 +49,9 @@ uint8_t File_ReadAll(FIL_t *fp, uint8_t *buf, uint16_t n)
 /* 0x40C6C - EEPROM 0x27 (mirror 0x4027): values 3.. other than 0xAA -> SofarFc36Value_Default */
 void SofarFc36Value_Load(void)
 {
-	Eeprom_Read(&g_sofarFc36Value, 0x27, 1);
+	Eeprom_Read(&g_sofarFc36Value, EE_FC36, 1);
 	if (g_sofarFc36Value > 2 && g_sofarFc36Value != 0xAA) {
-		Eeprom_Read(&g_sofarFc36Value, 0x4027, 1);
+		Eeprom_Read(&g_sofarFc36Value, EE_FC36 + EE_MIRROR, 1);
 		if (g_sofarFc36Value > 2)
 			SofarFc36Value_Default();
 	}
@@ -60,9 +60,9 @@ void SofarFc36Value_Load(void)
 /* 0x3A598 - user password, EEPROM 0x23 (mirror 0x4023), default k_defaultUserPassword */
 void UserPassword_Load(void)
 {
-	Eeprom_Read(g_userPassword, 0x23, 4);
+	Eeprom_Read(g_userPassword, EE_USER_PASSWORD, 4);
 	if (Rec_CheckBad(g_userPassword)) {
-		Eeprom_Read(g_userPassword, 0x4023, 4);
+		Eeprom_Read(g_userPassword, EE_USER_PASSWORD + EE_MIRROR, 4);
 		if (Rec_CheckBad(g_userPassword)) {
 			MemCopy16(g_userPassword, k_defaultUserPassword, 4);
 			UserPassword_Save();
@@ -73,11 +73,11 @@ void UserPassword_Load(void)
 /* 0x40D40 - product serial number, EEPROM 0x08 (mirror 0x4008); 'T...' = Trina OEM variant */
 void ProductSN_Load(void)
 {
-	if (Eeprom_Read(g_productSN, 8, 14)) {
-		if (Eeprom_Read(g_productSN, 0x4008, 14))
+	if (Eeprom_Read(g_productSN, EE_SERIAL, 14)) {
+		if (Eeprom_Read(g_productSN, EE_SERIAL + EE_MIRROR, 14))
 			ProductSN_Default();
 	}
-	if (g_productSN[0] == 'T')
+	if (g_productSN[0] == SERIAL_TRINA)
 		g_oemTrina = 1;
 	else
 		g_oemTrina = 0;
@@ -91,8 +91,8 @@ void RunClock_Save(void)
 	b[1] = g_runClock.b[2];
 	b[2] = g_runClock.b[1];
 	b[3] = g_runClock.b[0];
-	Eeprom_Write(b, 0x65, 4);
-	Eeprom_Write(b, 0x4065, 4);
+	Eeprom_Write(b, EE_RUN_CLOCK, 4);
+	Eeprom_Write(b, EE_RUN_CLOCK + EE_MIRROR, 4);
 }
 
 /* g_stateFlags (0x100014B0, me3k/state_flags.h): the members this file uses (all of them:
@@ -146,12 +146,12 @@ uint8_t BatUpg_WaitAnswer(uint32_t tmo)
 			r = 1;
 			break;
 		}
-		if (g_batUpgState.state == 2) {
+		if (g_batUpgState.state == BATUPG_ANSWERED) {
 			r = 0;
 			break;
 		}
 	}
-	g_batUpgState.state = 0;
+	g_batUpgState.state = BATUPG_IDLE;
 	return r;
 }
 
@@ -171,7 +171,7 @@ void Hex8_ToText(uint32_t v, char *s)
 void RunClock_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x65, 4) && Eeprom_Read(b, 0x4065, 4))
+	if (Eeprom_Read(b, EE_RUN_CLOCK, 4) && Eeprom_Read(b, EE_RUN_CLOCK + EE_MIRROR, 4))
 		return;
 	g_runClock.b[3] = b[0];
 	g_runClock.b[2] = b[1];
@@ -220,7 +220,7 @@ uint16_t Crc16Ccitt(const uint8_t *p, uint32_t n)
 uint8_t Rtc_WriteRegs(uint8_t *src, uint8_t reg, uint8_t n)
 {
 	I2cRtc_Restart();
-	if (I2cRtc_WriteByte(0xD0) == 0 && I2cRtc_WriteByte(reg) == 0) {
+	if (I2cRtc_WriteByte(RTC0_I2C_WRITE) == 0 && I2cRtc_WriteByte(reg) == 0) {
 		do {
 			if (I2cRtc_WriteByte(*src++))
 				break;
@@ -240,17 +240,17 @@ void Energy_SaveHourly(void)
 	for (i = 0; i < 24; i++) {
 		b[0] = g_energyHourly[i];
 		b[1] = (unsigned)g_energyHourly[i] >> 8;
-		Eeprom_Write(b, 0xA0 + i * 2, 2);
-		Eeprom_Write(b, 0xA0 + i * 2 + 0x4000, 2);
+		Eeprom_Write(b, EE_ENERGY_HOURLY + i * 2, 2);
+		Eeprom_Write(b, EE_ENERGY_HOURLY + i * 2 + EE_MIRROR, 2);
 	}
 }
 
 /* 0x40DC4 - peak shaving thresholds, EEPROM 0x130D (mirror 0x530D), both <= 2500 */
 void PeakShave_Load(void)
 {
-	Eeprom_Read(&g_peakShave, 0x130D, 4);
+	Eeprom_Read(&g_peakShave, EE_PEAK_SHAVE, 4);
 	if (g_peakShave.chargeThresh > 2500 || g_peakShave.dischargeThresh > 2500) {
-		Eeprom_Read(&g_peakShave, 0x530D, 4);
+		Eeprom_Read(&g_peakShave, EE_PEAK_SHAVE + EE_MIRROR, 4);
 		if (g_peakShave.chargeThresh > 2500 || g_peakShave.dischargeThresh > 2500)
 			PeakShave_Default();
 	}
@@ -276,7 +276,7 @@ void BinToBcd16(void *dst, const void *src)   /* both point to a uint16_t */
 void SofarFc47Value_Load(void)
 {
 	uint8_t b[2];
-	if (Eeprom_Read(b, 0x2E, 2) && Eeprom_Read(b, 0x402E, 2)) {
+	if (Eeprom_Read(b, EE_FC47, 2) && Eeprom_Read(b, EE_FC47 + EE_MIRROR, 2)) {
 		g_sofarFc47Value = 0xAAAA;
 		return;
 	}
@@ -288,14 +288,14 @@ void SofarFc47Value_Load(void)
 /* 0x40C10 - the FC 0x38 block: length at EEPROM 0xB00 (<= 100), data at 0xB01 */
 void Fc38Block_Load(void)
 {
-	Eeprom_Read(&g_watchedEventCount, 0xB00, 1);
-	if (g_watchedEventCount > 100) {
-		Eeprom_Read(&g_watchedEventCount, 0x4B00, 1);
-		if (g_watchedEventCount > 100)
+	Eeprom_Read(&g_watchedEventCount, EE_WATCHED_COUNT, 1);
+	if (g_watchedEventCount > WATCHED_EVENTS_MAX) {
+		Eeprom_Read(&g_watchedEventCount, EE_WATCHED_COUNT + EE_MIRROR, 1);
+		if (g_watchedEventCount > WATCHED_EVENTS_MAX)
 			Fc38Block_Default();
 	}
-	if (Eeprom_Read(g_watchedEventCodes, 0xB01, g_watchedEventCount)) {
-		if (Eeprom_Read(g_watchedEventCodes, 0x4B01, g_watchedEventCount))
+	if (Eeprom_Read(g_watchedEventCodes, EE_WATCHED_CODES, g_watchedEventCount)) {
+		if (Eeprom_Read(g_watchedEventCodes, EE_WATCHED_CODES + EE_MIRROR, g_watchedEventCount))
 			Fc38Block_Default();
 	}
 }
@@ -304,7 +304,7 @@ void Fc38Block_Load(void)
 void CountryUnlock_Load(void)
 {
 	uint8_t b[2];
-	if (Eeprom_Read(b, 0x71, 2) && Eeprom_Read(b, 0x4071, 2))
+	if (Eeprom_Read(b, EE_COUNTRY_UNLOCK, 2) && Eeprom_Read(b, EE_COUNTRY_UNLOCK + EE_MIRROR, 2))
 		return;
 	g_countryUnlockMin = (b[1] << 8) | b[0];
 	if (g_countryUnlockMin)
@@ -321,10 +321,10 @@ uint8_t ForceChargeTime_Save(void)
 	if (ForceCharge_WindowLong()) {
 		g_forceChargeTimeEe.start = g_forceChargeStart;
 		g_forceChargeTimeEe.end = g_forceChargeEnd;
-		Eeprom_Write(&g_forceChargeTimeEe.start, 0x2020, 2);
-		Eeprom_Write(&g_forceChargeTimeEe.start, 0x6020, 2);
-		Eeprom_Write(&g_forceChargeTimeEe.end, 0x2022, 2);
-		Eeprom_Write(&g_forceChargeTimeEe.end, 0x6022, 2);
+		Eeprom_Write(&g_forceChargeTimeEe.start, EE_FORCE_CHG_START, 2);
+		Eeprom_Write(&g_forceChargeTimeEe.start, EE_FORCE_CHG_START + EE_MIRROR, 2);
+		Eeprom_Write(&g_forceChargeTimeEe.end, EE_FORCE_CHG_END, 2);
+		Eeprom_Write(&g_forceChargeTimeEe.end, EE_FORCE_CHG_END + EE_MIRROR, 2);
 	} else {
 		r = 1;
 	}
@@ -335,46 +335,46 @@ uint8_t ForceChargeTime_Save(void)
 /* 0x3A324 - start a new block 1 (EEPROM 0x2228): zero, date stamp, checksum, save */
 void EnergyStats_ResetBlk1(void)
 {
-	g_energyStats[1].v[0] = 0;
-	g_energyStats[1].v[1] = 0;
-	g_energyStats[1].v[2] = 0;
-	g_energyStats[1].v[3] = 0;
-	g_energyStats[1].v[4] = 0;
-	g_energyStats[1].v[5] = 0;
-	g_energyStats[1].v[6] = 0;
-	g_energyStats[1].v[7] = 0;
-	g_energyStats[1].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
-	g_energyStats[1].sum = SumWords(&g_energyStats[1].v[0], 9);
-	Eeprom_Write(&g_energyStats[1], 0x2228, 0x28);
-	Eeprom_Write(&g_energyStats[1], 0x6228, 0x28);
+	g_energyStats[ENERGYREC_WEEK].v[0] = 0;
+	g_energyStats[ENERGYREC_WEEK].v[1] = 0;
+	g_energyStats[ENERGYREC_WEEK].v[2] = 0;
+	g_energyStats[ENERGYREC_WEEK].v[3] = 0;
+	g_energyStats[ENERGYREC_WEEK].v[4] = 0;
+	g_energyStats[ENERGYREC_WEEK].v[5] = 0;
+	g_energyStats[ENERGYREC_WEEK].v[6] = 0;
+	g_energyStats[ENERGYREC_WEEK].v[7] = 0;
+	g_energyStats[ENERGYREC_WEEK].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
+	g_energyStats[ENERGYREC_WEEK].sum = SumWords(&g_energyStats[ENERGYREC_WEEK].v[0], 9);
+	Eeprom_Write(&g_energyStats[ENERGYREC_WEEK], EE_ENERGY_REC(ENERGYREC_WEEK), EE_ENERGY_REC_SIZE);
+	Eeprom_Write(&g_energyStats[ENERGYREC_WEEK], EE_ENERGY_REC(ENERGYREC_WEEK) + EE_MIRROR, EE_ENERGY_REC_SIZE);
 }
 
 /* 0x39B7C - the same for block 2 (EEPROM 0x2250), after Energy_ClearMonth */
 void EnergyStats_ResetBlk2(void)
 {
 	Energy_ClearMonth();
-	g_energyStats[2].v[0] = 0;
-	g_energyStats[2].v[1] = 0;
-	g_energyStats[2].v[2] = 0;
-	g_energyStats[2].v[3] = 0;
-	g_energyStats[2].v[4] = 0;
-	g_energyStats[2].v[5] = 0;
-	g_energyStats[2].v[6] = 0;
-	g_energyStats[2].v[7] = 0;
-	g_energyStats[2].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
-	g_energyStats[2].sum = SumWords(&g_energyStats[2].v[0], 9);
-	Eeprom_Write(&g_energyStats[2], 0x2250, 0x28);
-	Eeprom_Write(&g_energyStats[2], 0x6250, 0x28);
+	g_energyStats[ENERGYREC_MONTH].v[0] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[1] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[2] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[3] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[4] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[5] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[6] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[7] = 0;
+	g_energyStats[ENERGYREC_MONTH].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
+	g_energyStats[ENERGYREC_MONTH].sum = SumWords(&g_energyStats[ENERGYREC_MONTH].v[0], 9);
+	Eeprom_Write(&g_energyStats[ENERGYREC_MONTH], EE_ENERGY_REC(ENERGYREC_MONTH), EE_ENERGY_REC_SIZE);
+	Eeprom_Write(&g_energyStats[ENERGYREC_MONTH], EE_ENERGY_REC(ENERGYREC_MONTH) + EE_MIRROR, EE_ENERGY_REC_SIZE);
 }
 
 /* 0x400EC - CT/PV scale, EEPROM 0x130B (mirror 0x530B), 100..500, default 100 */
 void CtpvScale_Load(void)
 {
 	uint8_t b[2];
-	Eeprom_Read(b, 0x130B, 2);
+	Eeprom_Read(b, EE_CTPV_SCALE, 2);
 	g_ctpvScale = (b[1] << 8) | b[0];
 	if (g_ctpvScale < 100 || g_ctpvScale > 500) {
-		Eeprom_Read(b, 0x530B, 2);
+		Eeprom_Read(b, EE_CTPV_SCALE + EE_MIRROR, 2);
 		g_ctpvScale = (b[1] << 8) | b[0];
 		if (g_ctpvScale < 100 || g_ctpvScale > 500) {
 			g_ctpvScale = 100;
@@ -390,7 +390,7 @@ void Rs485_SendReadRegs(uint8_t addr, uint16_t reg, uint8_t *buf, uint8_t n)
 	uint8_t len = 0;
 	unsigned int crc;
 	buf[len++] = addr;
-	buf[len++] = 3;
+	buf[len++] = MBFN_READ_REGS;
 	buf[len++] = (unsigned)reg >> 8;
 	buf[len++] = reg;
 	buf[len++] = (unsigned)n >> 8;
@@ -411,7 +411,7 @@ void Energy_LoadMonthly(void)
 	month = BcdToBin(g_clockBcd.month);
 	if (month > 0 && month <= 12) {
 		for (i = 0; i < month; i++) {
-			if (Eeprom_Read(b, 0x10E + i * 4, 4) && Eeprom_Read(b, 0x10E + i * 4 + 0x4000, 4))
+			if (Eeprom_Read(b, EE_ENERGY_MONTHLY + i * 4, 4) && Eeprom_Read(b, EE_ENERGY_MONTHLY + i * 4 + EE_MIRROR, 4))
 				break;
 			g_energyMonthly[i] = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 		}
@@ -429,7 +429,7 @@ void Energy_LoadHourly(void)
 	hour = BcdToBin(g_clockBcd.hour);
 	if (hour < 24) {
 		for (i = 0; i <= hour; i++) {
-			if (Eeprom_Read(b, 0xA0 + i * 2, 2) && Eeprom_Read(b, 0xA0 + i * 2 + 0x4000, 2))
+			if (Eeprom_Read(b, EE_ENERGY_HOURLY + i * 2, 2) && Eeprom_Read(b, EE_ENERGY_HOURLY + i * 2 + EE_MIRROR, 2))
 				break;
 			g_energyHourly[i] = (b[1] << 8) | b[0];
 			if (i < hour)
@@ -445,19 +445,19 @@ void EventLog_Add(uint8_t *rec)
 	if (g_eventRingHead)
 		g_eventRingHead--;
 	else
-		g_eventRingHead = 99;
+		g_eventRingHead = EVENTREC_COUNT - 1;
 	{
 		uint8_t *p = g_eventRecs + EventRec_Offset(0);
-		MemCopy16(p, rec, 8);
+		MemCopy16(p, rec, EVENTREC_SIZE);
 	}
-	Eeprom_Write(&g_eventRingHead, 0x650, 1);
-	Eeprom_Write(&g_eventRingHead, 0x4650, 1);
+	Eeprom_Write(&g_eventRingHead, EE_EVENT_RING_HEAD, 1);
+	Eeprom_Write(&g_eventRingHead, EE_EVENT_RING_HEAD + EE_MIRROR, 1);
 	{
 		uint16_t a;
-		a = EventRec_Addr(0x651);
-		Eeprom_Write(rec, a, 10);
-		a = EventRec_Addr(0x651) + 0x4000;
-		Eeprom_Write(rec, a, 10);
+		a = EventRec_Addr(EE_EVENT_RING);
+		Eeprom_Write(rec, a, EVENTREC_EE_SIZE);
+		a = EventRec_Addr(EE_EVENT_RING) + EE_MIRROR;
+		Eeprom_Write(rec, a, EVENTREC_EE_SIZE);
 	}
 }
 
@@ -475,7 +475,7 @@ uint8_t BatUpg_Start(void)
 	g_batUpgStatus.wA = g_bms.modules;
 	g_batUpgBmsVer = g_bms.modules;
 	BatUpg_SetVersionWord(0);
-	BatUpg_Setup(0, 0x24, 0x4530, 0x1F, g_bms.modules);
+	BatUpg_Setup(0, 0x24, 0x4530, BATUPG_NODE_ALL, g_bms.modules);
 	r = BatUpg_Begin();
 	return r;
 }
@@ -509,19 +509,19 @@ uint8_t Rtc_SetTime(uint8_t *t)
 {
 	if (Rtc_ClearReg20())
 		return 1;
-	if (Rtc_WriteReg(t[0], 2))
+	if (Rtc_WriteReg(t[0], RTC1_REG_SEC))
 		return 1;
-	if (Rtc_WriteReg(t[1], 3))
+	if (Rtc_WriteReg(t[1], RTC1_REG_MIN))
 		return 1;
-	if (Rtc_WriteReg(t[2], 4))
+	if (Rtc_WriteReg(t[2], RTC1_REG_HOUR))
 		return 1;
-	if (Rtc_WriteReg(t[4], 5))
+	if (Rtc_WriteReg(t[4], RTC1_REG_DAY))
 		return 1;
-	if (Rtc_WriteReg(t[3], 6))
+	if (Rtc_WriteReg(t[3], RTC1_REG_WDAY))
 		return 1;
-	if (Rtc_WriteReg(t[5], 7))
+	if (Rtc_WriteReg(t[5], RTC1_REG_MONTH))
 		return 1;
-	if (Rtc_WriteReg(t[6], 8))
+	if (Rtc_WriteReg(t[6], RTC1_REG_YEAR))
 		return 1;
 	if (Rtc_ClearReg0())
 		return 1;
@@ -533,10 +533,10 @@ uint8_t Rtc_ReadClock(void)
 {
 	uint8_t n;
 	MemFill(g_rtcReadBuf, 0, 14);
-	Rtc_ReadRegs(g_rtcReadBuf, 0, 7);
+	Rtc_ReadRegs(g_rtcReadBuf, RTC0_REG_SEC, 7);
 	n = 10;
 	do {
-		Rtc_ReadRegs(g_rtcReadBuf + 7, 0, 7);
+		Rtc_ReadRegs(g_rtcReadBuf + 7, RTC0_REG_SEC, 7);
 		if (MemCmp(g_rtcReadBuf, g_rtcReadBuf + 7, 7)) {
 			MemCopy16(g_rtcReadBuf, g_rtcReadBuf + 7, 7);
 		} else {
@@ -560,10 +560,10 @@ void CtCalib_Load(void)
 	uint8_t b[2];
 	b[0] = g_ctCalib;
 	b[1] = (unsigned)g_ctCalib >> 8;
-	Eeprom_Read(b, 0x13B1, 2);
+	Eeprom_Read(b, EE_CT_CALIB, 2);
 	g_ctCalib = (b[1] << 8) | b[0];
 	if (g_ctCalib > 500 || g_ctCalib < -500) {
-		Eeprom_Read(b, 0x53B1, 2);
+		Eeprom_Read(b, EE_CT_CALIB + EE_MIRROR, 2);
 		g_ctCalib = (b[1] << 8) | b[0];
 		if (g_ctCalib > 500 || g_ctCalib < -500) {
 			g_ctCalib = 0;
@@ -578,16 +578,16 @@ void Energy_LoadYearly(void)
 	uint8_t b[4];
 	uint8_t i;
 	uint16_t a;
-	Eeprom_Read(&g_yearRecIdx, 0x13E, 1);
+	Eeprom_Read(&g_yearRecIdx, EE_YEAR_INDEX, 1);
 	if (g_yearRecIdx >= 20) {
-		Eeprom_Read(&g_yearRecIdx, 0x413E, 1);
+		Eeprom_Read(&g_yearRecIdx, EE_YEAR_INDEX + EE_MIRROR, 1);
 		if (g_yearRecIdx >= 20)
 			return;
 	}
 	for (i = 0; i < 20; i++) {
-		a = YearRec_Addr(4 * i + 0x13F);
+		a = YearRec_Addr(4 * i + EE_YEAR_RECS);
 		if (Eeprom_Read(b, a, 4)) {
-			a = YearRec_Addr(4 * i + 0x13F) + 0x4000;
+			a = YearRec_Addr(4 * i + EE_YEAR_RECS) + EE_MIRROR;
 			if (Eeprom_Read(b, a, 4))
 				return;
 		}
@@ -599,11 +599,11 @@ void Energy_LoadYearly(void)
  * known baud rate */
 void Rs485Cfg_Load(void)
 {
-	Eeprom_Read(&g_rs485Cfg, 0x1380, 12);
-	if (g_rs485Cfg.valid != 0xA5 || (g_rs485Cfg.baud != 9600 && g_rs485Cfg.baud != 19200
+	Eeprom_Read(&g_rs485Cfg, EE_RS485_CFG, 12);
+	if (g_rs485Cfg.valid != RS485CFG_VALID || (g_rs485Cfg.baud != 9600 && g_rs485Cfg.baud != 19200
 	    && g_rs485Cfg.baud != 38400 && g_rs485Cfg.baud != 57600 && g_rs485Cfg.baud != 115200)) {
-		Eeprom_Read(&g_rs485Cfg, 0x5380, 12);
-		if (g_rs485Cfg.valid != 0xA5 || (g_rs485Cfg.baud != 9600 && g_rs485Cfg.baud != 19200
+		Eeprom_Read(&g_rs485Cfg, EE_RS485_CFG + EE_MIRROR, 12);
+		if (g_rs485Cfg.valid != RS485CFG_VALID || (g_rs485Cfg.baud != 9600 && g_rs485Cfg.baud != 19200
 		    && g_rs485Cfg.baud != 38400 && g_rs485Cfg.baud != 57600 && g_rs485Cfg.baud != 115200))
 			Rs485Cfg_Default();
 	}
@@ -618,16 +618,16 @@ void AntiReflux_SaveAll(void)
 	a[1] = g_antiRefluxPower >> 8;
 	h[0] = g_hardRefluxPower;
 	h[1] = g_hardRefluxPower >> 8;
-	Eeprom_Write(a, 0x1301, 2);
-	Eeprom_Write(a, 0x5301, 2);
-	Eeprom_Write(&g_antiRefluxEn, 0x1303, 1);
-	Eeprom_Write(&g_antiRefluxEn, 0x5303, 1);
-	Eeprom_Write(h, 0x1304, 2);
-	Eeprom_Write(h, 0x5304, 2);
-	Eeprom_Write(&g_hardRefluxEn, 0x1306, 1);
-	Eeprom_Write(&g_hardRefluxEn, 0x5306, 1);
-	Eeprom_Write(&g_meterCtrl, 0x1307, 1);
-	Eeprom_Write(&g_meterCtrl, 0x5307, 1);
+	Eeprom_Write(a, EE_REFLUX_POWER, 2);
+	Eeprom_Write(a, EE_REFLUX_POWER + EE_MIRROR, 2);
+	Eeprom_Write(&g_antiRefluxEn, EE_REFLUX_EN, 1);
+	Eeprom_Write(&g_antiRefluxEn, EE_REFLUX_EN + EE_MIRROR, 1);
+	Eeprom_Write(h, EE_HARD_REFLUX_POWER, 2);
+	Eeprom_Write(h, EE_HARD_REFLUX_POWER + EE_MIRROR, 2);
+	Eeprom_Write(&g_hardRefluxEn, EE_HARD_REFLUX_EN, 1);
+	Eeprom_Write(&g_hardRefluxEn, EE_HARD_REFLUX_EN + EE_MIRROR, 1);
+	Eeprom_Write(&g_meterCtrl, EE_METER_CTRL, 1);
+	Eeprom_Write(&g_meterCtrl, EE_METER_CTRL + EE_MIRROR, 1);
 }
 
 
@@ -636,9 +636,9 @@ void Pcf8563_ReadTime(BcdClock_t *out)
 {
 	BcdClock_t t;
 	I2cRtc_Restart();
-	if (I2cRtc_WriteByte(0xA2) == 0 && I2cRtc_WriteByte(2) == 0) {
+	if (I2cRtc_WriteByte(RTC1_I2C_WRITE) == 0 && I2cRtc_WriteByte(RTC1_REG_SEC) == 0) {
 		I2cRtc_Start();
-		if (I2cRtc_WriteByte(0xA3) == 0) {
+		if (I2cRtc_WriteByte(RTC1_I2C_READ) == 0) {
 			t.sec = I2cRtc_ReadByte() & 0x7F;
 			I2cRtc_Ack();
 			t.min = I2cRtc_ReadByte() & 0x7F;
@@ -698,7 +698,7 @@ void DailyRestart_Check(void)
 	g_dailyRestartTicks = 0;
 	if (g_clockBcd.hour != 0 || g_clockBcd.min >= 5) {
 		if (g_dailyRestartDone == 0) {
-			if (g_invStatus.state == 0 || g_invStatus.state == 6 || g_invStatus.state == 7) {
+			if (g_invStatus.state == INVSTATE_STANDBY || g_invStatus.state == INVSTATE_FAULT || g_invStatus.state == INVSTATE_PERMANENT) {
 				/* CE_MODIFIED: a task saves first, see above. The original did it all here:
 				 *   g_dailyRestartDone = 1; DailyRestartDone_Save(); ForceChargeState_Save();
 				 *   read EEPROM 0x2000 and, unless it is 0x55, write 0x55 there and to 0x6000;
@@ -721,7 +721,7 @@ void DailyRestart_Check(void)
 /* the state test of the decision: 0 Wait, 6 Fault, 7 Permanent fault */
 int DailyRestart_StateOk(void)
 {
-	return g_invStatus.state == 0 || g_invStatus.state == 6 || g_invStatus.state == 7;
+	return g_invStatus.state == INVSTATE_STANDBY || g_invStatus.state == INVSTATE_FAULT || g_invStatus.state == INVSTATE_PERMANENT;
 }
 
 /* serviceHold: an update or a service screen runs; an update restarts by itself (the original
@@ -746,40 +746,40 @@ void EnergyStats_NewYear(void)
 	EeRing_StepBack();
 	Energy_ShiftYears();
 	Energy_ClearYear();
-	g_energyStats[2].v[0] = 0;
-	g_energyStats[2].v[1] = 0;
-	g_energyStats[2].v[2] = 0;
-	g_energyStats[2].v[3] = 0;
-	g_energyStats[2].v[4] = 0;
-	g_energyStats[2].v[5] = 0;
-	g_energyStats[2].v[6] = 0;
-	g_energyStats[2].v[7] = 0;
-	g_energyStats[2].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
-	g_energyStats[2].sum = SumWords(&g_energyStats[2].v[0], 9);
-	Eeprom_Write(&g_energyStats[2], 0x2250, 0x28);
-	Eeprom_Write(&g_energyStats[2], 0x6250, 0x28);
-	g_energyStats[3].v[0] = 0;
-	g_energyStats[3].v[1] = 0;
-	g_energyStats[3].v[2] = 0;
-	g_energyStats[3].v[3] = 0;
-	g_energyStats[3].v[4] = 0;
-	g_energyStats[3].v[5] = 0;
-	g_energyStats[3].v[6] = 0;
-	g_energyStats[3].v[7] = 0;
-	g_energyStats[3].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
-	g_energyStats[3].sum = SumWords(&g_energyStats[3].v[0], 9);
-	Eeprom_Write(&g_energyStats[3], 0x2278, 0x28);
-	Eeprom_Write(&g_energyStats[3], 0x6278, 0x28);
+	g_energyStats[ENERGYREC_MONTH].v[0] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[1] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[2] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[3] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[4] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[5] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[6] = 0;
+	g_energyStats[ENERGYREC_MONTH].v[7] = 0;
+	g_energyStats[ENERGYREC_MONTH].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
+	g_energyStats[ENERGYREC_MONTH].sum = SumWords(&g_energyStats[ENERGYREC_MONTH].v[0], 9);
+	Eeprom_Write(&g_energyStats[ENERGYREC_MONTH], EE_ENERGY_REC(ENERGYREC_MONTH), EE_ENERGY_REC_SIZE);
+	Eeprom_Write(&g_energyStats[ENERGYREC_MONTH], EE_ENERGY_REC(ENERGYREC_MONTH) + EE_MIRROR, EE_ENERGY_REC_SIZE);
+	g_energyStats[ENERGYREC_YEAR].v[0] = 0;
+	g_energyStats[ENERGYREC_YEAR].v[1] = 0;
+	g_energyStats[ENERGYREC_YEAR].v[2] = 0;
+	g_energyStats[ENERGYREC_YEAR].v[3] = 0;
+	g_energyStats[ENERGYREC_YEAR].v[4] = 0;
+	g_energyStats[ENERGYREC_YEAR].v[5] = 0;
+	g_energyStats[ENERGYREC_YEAR].v[6] = 0;
+	g_energyStats[ENERGYREC_YEAR].v[7] = 0;
+	g_energyStats[ENERGYREC_YEAR].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16) | (g_clockBcd.wday << 8) | g_clockBcd.day;
+	g_energyStats[ENERGYREC_YEAR].sum = SumWords(&g_energyStats[ENERGYREC_YEAR].v[0], 9);
+	Eeprom_Write(&g_energyStats[ENERGYREC_YEAR], EE_ENERGY_REC(ENERGYREC_YEAR), EE_ENERGY_REC_SIZE);
+	Eeprom_Write(&g_energyStats[ENERGYREC_YEAR], EE_ENERGY_REC(ENERGYREC_YEAR) + EE_MIRROR, EE_ENERGY_REC_SIZE);
 }
 
 /* 0x3DF90 - load the energy calibration (EEPROM 0x13B3, backup 0x53B3); entries 0 and 7 must be
  * in 50..150 (percent), else load the defaults */
 void EnergyCalib_Load(void)
 {
-	Eeprom_Read(g_energyCalib, 0x13B3, 8);
-	if (g_energyCalib[0] < 50 || g_energyCalib[0] > 150 || g_energyCalib[7] < 50 || g_energyCalib[7] > 150) {
-		Eeprom_Read(g_energyCalib, 0x53B3, 8);
-		if (g_energyCalib[0] < 50 || g_energyCalib[0] > 150 || g_energyCalib[7] < 50 || g_energyCalib[7] > 150)
+	Eeprom_Read(g_energyCalib, EE_ENERGY_CALIB, 8);
+	if (g_energyCalib[0] < ENERGY_CALIB_MIN || g_energyCalib[0] > ENERGY_CALIB_MAX || g_energyCalib[7] < ENERGY_CALIB_MIN || g_energyCalib[7] > ENERGY_CALIB_MAX) {
+		Eeprom_Read(g_energyCalib, EE_ENERGY_CALIB + EE_MIRROR, 8);
+		if (g_energyCalib[0] < ENERGY_CALIB_MIN || g_energyCalib[0] > ENERGY_CALIB_MAX || g_energyCalib[7] < ENERGY_CALIB_MIN || g_energyCalib[7] > ENERGY_CALIB_MAX)
 			EnergyCalib_Default();
 	}
 }
@@ -828,33 +828,33 @@ void AntiReflux_Load(void)
 {
 	uint8_t a[2];
 	uint8_t h[2];
-	Eeprom_Read(&g_meterCtrl, 0x1307, 1);
+	Eeprom_Read(&g_meterCtrl, EE_METER_CTRL, 1);
 	if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF) {   /* && : it was || in V3.60, always true */
-		Eeprom_Read(&g_meterCtrl, 0x5307, 1);
+		Eeprom_Read(&g_meterCtrl, EE_METER_CTRL + EE_MIRROR, 1);
 		if (g_meterCtrl != SETTING_ON && g_meterCtrl != SETTING_OFF)
 			g_meterCtrl = SETTING_OFF;   /* both invalid (updated from V3.40: FF FF): the slave runs */
 	}
-	Eeprom_Read(&g_antiRefluxEn, 0x1303, 1);
+	Eeprom_Read(&g_antiRefluxEn, EE_REFLUX_EN, 1);
 	if (g_antiRefluxEn > 1) {
-		Eeprom_Read(&g_antiRefluxEn, 0x5303, 1);
+		Eeprom_Read(&g_antiRefluxEn, EE_REFLUX_EN + EE_MIRROR, 1);
 		if (g_antiRefluxEn > 1) {
 			g_antiRefluxEn = 0;
 			AntiReflux_Default();
 		}
 	}
-	if (Eeprom_Read(a, 0x1301, 2) && Eeprom_Read(a, 0x5301, 2)) {
+	if (Eeprom_Read(a, EE_REFLUX_POWER, 2) && Eeprom_Read(a, EE_REFLUX_POWER + EE_MIRROR, 2)) {
 		AntiReflux_Default();
 		return;
 	}
-	Eeprom_Read(&g_hardRefluxEn, 0x1306, 1);
+	Eeprom_Read(&g_hardRefluxEn, EE_HARD_REFLUX_EN, 1);
 	if (g_hardRefluxEn > 1) {
-		Eeprom_Read(&g_hardRefluxEn, 0x5306, 1);
+		Eeprom_Read(&g_hardRefluxEn, EE_HARD_REFLUX_EN + EE_MIRROR, 1);
 		if (g_hardRefluxEn > 1) {
 			g_hardRefluxEn = 0;
 			AntiReflux_Default();
 		}
 	}
-	if (Eeprom_Read(h, 0x1304, 2) && Eeprom_Read(h, 0x5304, 2)) {
+	if (Eeprom_Read(h, EE_HARD_REFLUX_POWER, 2) && Eeprom_Read(h, EE_HARD_REFLUX_POWER + EE_MIRROR, 2)) {
 		AntiReflux_Default();
 		return;
 	}
@@ -877,13 +877,13 @@ uint8_t Rtc_ReadClockChecked(void)
 {
 	uint8_t n;
 	MemFill(g_rtcReadBuf, 0, 14);
-	Rtc_ReadRegs(g_rtcReadBuf, 0x20, 3);
-	Rtc_ReadRegs(g_rtcReadBuf + 3, 0x20, 3);
+	Rtc_ReadRegs(g_rtcReadBuf, RTC0_RAM_MARKER, 3);
+	Rtc_ReadRegs(g_rtcReadBuf + 3, RTC0_RAM_MARKER, 3);
 	if (MemCmp(g_rtcReadBuf, g_rtcReadBuf + 3, 3) == 0) {
-		Rtc_ReadRegs(g_rtcReadBuf, 0, 7);
+		Rtc_ReadRegs(g_rtcReadBuf, RTC0_REG_SEC, 7);
 		n = 10;
 		do {
-			Rtc_ReadRegs(g_rtcReadBuf + 7, 0, 7);
+			Rtc_ReadRegs(g_rtcReadBuf + 7, RTC0_REG_SEC, 7);
 			if (MemCmp(g_rtcReadBuf, g_rtcReadBuf + 7, 7)) {
 				MemCopy16(g_rtcReadBuf, g_rtcReadBuf + 7, 7);
 			} else {

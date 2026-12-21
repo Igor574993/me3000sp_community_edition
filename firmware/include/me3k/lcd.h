@@ -10,6 +10,45 @@
 
 #include <stdint.h>
 
+/* the LCD controller's commands that every drawing function uses; the ones of the initialisation
+ * are in src/app/lcd_init.c */
+enum {
+	LCDCMD_COLUMNS = 0x2A,   /* first and last column (3 pixels each) of the window */
+	LCDCMD_ROWS    = 0x2B,   /* first and last pixel row of the window */
+	LCDCMD_WRITE   = 0x2C    /* the picture data follows */
+};
+
+/* LCD_PutGlyph, LCD_PutGlyphInv: the pictures in g_glyph16. 0..9 are the digits, 0x12..0x2B 'A'..'Z',
+ * 0x2C..0x45 'a'..'z'; named here: the ones in use */
+enum {
+	GLYPH_DOT     = 0x0A,
+	GLYPH_MINUS   = 0x0B,
+	GLYPH_COLON   = 0x0C,
+	GLYPH_BLANK   = 0x0D,
+	GLYPH_STAR    = 0x0E,    /* a digit that is not entered yet */
+	GLYPH_EXCLAM  = 0x11,
+	GLYPH_A       = 0x12,
+	GLYPH_D       = 0x15,
+	GLYPH_H       = 0x19,
+	GLYPH_I       = 0x1A,
+	GLYPH_K       = 0x1C,
+	GLYPH_O       = 0x20,
+	GLYPH_S       = 0x24,
+	GLYPH_T       = 0x25,
+	GLYPH_V       = 0x27,
+	GLYPH_W       = 0x28,
+	GLYPH_LOWER_E = 0x30,
+	GLYPH_LOWER_H = 0x33,
+	GLYPH_LOWER_K = 0x36,
+	GLYPH_LOWER_M = 0x38,
+	GLYPH_LOWER_S = 0x3E,
+	GLYPH_LOWER_T = 0x3F,
+	GLYPH_LOWER_Z = 0x45,
+	GLYPH_GREATER = 0x47,
+	GLYPH_LESS    = 0x48,
+	GLYPH_PERCENT = 0x49
+};
+
 /* ---- src/app/lcd.c ---- */
 void LCD_BusWrite(uint8_t d);
 void LCD_WriteCmd(uint8_t c);

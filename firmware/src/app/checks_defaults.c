@@ -25,7 +25,7 @@ void Records_CountValid(void)
 	uint8_t i;
 	OSMutexPend(g_mtx3, 0, &err);
 	g_eventRecCount = 0;
-	for (i = 0; i < 100; i++)
+	for (i = 0; i < EVENTREC_COUNT; i++)
 	{
 		if (g_eventRecs[EventRec_Offset(i)] < 200)
 			g_eventRecCount++;
@@ -62,10 +62,10 @@ uint8_t WorkMode_Allowed(uint8_t mode)
 {
 	uint8_t r = 0;
 	uint8_t i;
-	if (mode == 0)
+	if (mode == WORKMODE_AUTO)
 	{
 	}
-	else if (mode == 1)
+	else if (mode == WORKMODE_TIME_OF_USE)
 	{
 		r = 1;
 		for (i = 0; i < 4; i++)
@@ -74,12 +74,12 @@ uint8_t WorkMode_Allowed(uint8_t mode)
 				r = 0;
 		}
 	}
-	else if (mode == 2)
+	else if (mode == WORKMODE_TIMING)
 	{
 		if (Timing_CheckWindows() == 0)
 			r = 1;
 	}
-	else if (mode != 3)
+	else if (mode != WORKMODE_PASSIVE)
 	{
 		r = 1;
 		return 1;
@@ -100,7 +100,7 @@ uint8_t EeSig_Bad(uint16_t addr)
 /* 0x1BD94 - no valid signature in any of the three copies: write all defaults */
 void EeSig_WriteDefaults(void)
 {
-	if (EeSig_Bad(0) && EeSig_Bad(0x3FF8) && EeSig_Bad(0x7FF0))
+	if (EeSig_Bad(0) && EeSig_Bad(EE_SIGNATURE_A) && EeSig_Bad(EE_SIGNATURE_B))
 	{
 		Eeprom_WriteFwStamp();
 		ProductSN_Default();
@@ -190,10 +190,10 @@ int AutoTest_Start(void)
 		return 0;
 	SF_SET(b6, autotest, 1);   /* CE_MODIFIED: SF_SET */
 	ILink_Exchange();
-	r = DspParam_Read(0x30, g_autoTestDspParams);
+	r = DspParam_Read(DSPPARAM_START, g_autoTestDspParams);
 	if (r)
 	{
-		r = DspParam_Read(0x30, g_autoTestDspParams);
+		r = DspParam_Read(DSPPARAM_START, g_autoTestDspParams);
 		if (r)
 		{
 			AutoTest_RunKeys();
@@ -205,10 +205,10 @@ int AutoTest_Start(void)
 	buf[1] = 10;
 	buf[4] = 0;
 	buf[5] = 10;
-	r = DspParam_Write(0x30, buf);
+	r = DspParam_Write(DSPPARAM_START, buf);
 	if (r)
 	{
-		r = DspParam_Write(0x30, buf);
+		r = DspParam_Write(DSPPARAM_START, buf);
 		if (r)
 		{
 			AutoTest_RunKeys();

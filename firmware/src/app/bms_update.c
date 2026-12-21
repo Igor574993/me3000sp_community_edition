@@ -12,6 +12,7 @@
 #include "me3k/fs.h"
 #include "me3k/ce.h"
 #include "LPC17xx.h"
+#include "me3k/hw.h"
 
 
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */
@@ -46,9 +47,9 @@ void Menu_StartBmsUpdate(void)
 		return;
 	}
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdate[0][g_language], 0);
-	LPC_GPIO0->FIOCLR = 1 << 22;
-	LPC_GPIO0->FIOCLR = 1 << 8;
-	LPC_GPIO0->FIOCLR = 1 << 9;
+	LPC_GPIO0->FIOCLR = P0_LED1;
+	LPC_GPIO0->FIOCLR = P0_LED0;
+	LPC_GPIO0->FIOCLR = P0_LED_FAULT;
 	g_bmsUpdateStarted = 1;
 	err = BatUpg_FlashApp();
 	if (err == 0)

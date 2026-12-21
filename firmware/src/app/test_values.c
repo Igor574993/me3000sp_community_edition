@@ -26,40 +26,40 @@ void InfoRegs_LoadStartValues(void)
 	 * memory anyway: the two clears below only say what the routine relies on. */
 	MemFill(g_energyStats, 0, sizeof(g_energyStats));
 	MemFill(g_dspEnergyAtHello, 0, sizeof(g_dspEnergyAtHello));
-	for (i = 0; i < 88; i++)
+	for (i = 0; i < INFOREG_COUNT; i++)
 		g_mbInfoRegs[i] = k_mbTestRegs[i];
-	g_invStatus.gridV = g_mbInfoRegs[0x206 - 0x200];
-	g_invStatus.gridI = g_mbInfoRegs[0x207 - 0x200];
-	g_invStatus.gridBV = g_mbInfoRegs[0x208 - 0x200];
-	g_invStatus.gridBI = g_mbInfoRegs[0x209 - 0x200];
-	g_invStatus.gridCV = g_mbInfoRegs[0x20A - 0x200];
-	g_invStatus.gridCI = g_mbInfoRegs[0x20B - 0x200];
-	g_invStatus.gridFreq = g_mbInfoRegs[0x20C - 0x200];
+	g_invStatus.gridV = INFO_REG(INFOREG_GRID_V);
+	g_invStatus.gridI = INFO_REG(INFOREG_GRID_I);
+	g_invStatus.gridBV = INFO_REG(INFOREG_GRID_B_V);
+	g_invStatus.gridBI = INFO_REG(INFOREG_GRID_B_I);
+	g_invStatus.gridCV = INFO_REG(INFOREG_GRID_C_V);
+	g_invStatus.gridCI = INFO_REG(INFOREG_GRID_C_I);
+	g_invStatus.gridFreq = INFO_REG(INFOREG_GRID_FREQ);
 	g_invStatus.battV = 0x237;
-	INV_SET_WORD(battI, g_mbInfoRegs[0x20F - 0x200]);
-	INV_SET_WORD(gridPower, g_mbInfoRegs[0x212 - 0x200]);
-	((int16_t *)g_mbInfoRegs)[0x212 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x212 - 0x200] / 10;
-	g_invStatus.loadPower = (int16_t)g_mbInfoRegs[0x213 - 0x200];
-	g_mbInfoRegs[0x213 - 0x200] = g_mbInfoRegs[0x213 - 0x200] / 10;
-	INV_SET_WORD(invPower, g_mbInfoRegs[0x214 - 0x200]);
-	((int16_t *)g_mbInfoRegs)[0x214 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x214 - 0x200] / 10;
-	INV_SET_WORD(pvPower, g_mbInfoRegs[0x215 - 0x200]);
-	((int16_t *)g_mbInfoRegs)[0x215 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x215 - 0x200] / 10;
-	g_invStatus.wait = g_mbInfoRegs[0x22A - 0x200];
-	g_invStatus.innerTempC = g_mbInfoRegs[0x238 - 0x200];
+	INV_SET_WORD(battI, INFO_REG(INFOREG_BATT_I));
+	INV_SET_WORD(gridPower, INFO_REG(INFOREG_GRID_POWER));
+	INFO_REG_S(INFOREG_GRID_POWER) = INFO_REG_S(INFOREG_GRID_POWER) / 10;
+	g_invStatus.loadPower = (int16_t)INFO_REG(INFOREG_LOAD_POWER);
+	INFO_REG(INFOREG_LOAD_POWER) = INFO_REG(INFOREG_LOAD_POWER) / 10;
+	INV_SET_WORD(invPower, INFO_REG(INFOREG_INV_POWER));
+	INFO_REG_S(INFOREG_INV_POWER) = INFO_REG_S(INFOREG_INV_POWER) / 10;
+	INV_SET_WORD(pvPower, INFO_REG(INFOREG_PV_POWER));
+	INFO_REG_S(INFOREG_PV_POWER) = INFO_REG_S(INFOREG_PV_POWER) / 10;
+	g_invStatus.wait = INFO_REG(INFOREG_WAIT);
+	g_invStatus.innerTempC = INFO_REG(INFOREG_INNER_TEMP);
 	MemCopy16(&g_invStatus, g_mbInfoRegs, 12);
-	MemCopy16(&g_invStatus.alerts.w, &g_mbInfoRegs[0x22B - 0x200], 2);
-	g_invStatus.soc = g_mbInfoRegs[0x210 - 0x200];
-	g_invStatus.battTempC = (int16_t)g_mbInfoRegs[0x211 - 0x200];
-	g_invStatus.battCycles = g_mbInfoRegs[0x22C - 0x200];
+	MemCopy16(&g_invStatus.alerts.w, &INFO_REG(INFOREG_ALERTS), 2);
+	g_invStatus.soc = INFO_REG(INFOREG_SOC);
+	g_invStatus.battTempC = (int16_t)INFO_REG(INFOREG_BATT_TEMP);
+	g_invStatus.battCycles = INFO_REG(INFOREG_BATT_CYCLES);
 	for (i = 0; i < 8; i++) {
 		g_pylonBatt[i].soc = 80;
 		g_pylonBatt[i].failCount = 6;
 	}
-	g_mbInfoRegs[0x23E - 0x200] = 0;
-	g_mbInfoRegs[0x23F - 0x200] = 0;
-	g_mbInfoRegs[0x240 - 0x200] = 0;
-	g_mbInfoRegs[0x241 - 0x200] = 0;
+	INFO_REG(INFOREG_BATT_FAULT2) = 0;
+	INFO_REG(INFOREG_BATT_FAULT3) = 0;
+	INFO_REG(INFOREG_BATT_FAULT4) = 0;
+	INFO_REG(INFOREG_BATT_FAULT5) = 0;
 	g_canStarted = 0;
 	g_bmsCanFrameCnt = 0;
 	g_unk_2007c164 = 0;

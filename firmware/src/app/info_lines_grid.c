@@ -63,9 +63,9 @@ void Info_DrawLoadPower(void)
 /* 0x202B8 - append the country name */
 void Info_AppendCountry(char *buf)
 {
-	if (g_countryCode == 10 && g_language == 0)
+	if (g_countryCode == COUNTRY_CHINA && g_language == LANG_CHINESE)
 		strcat(buf, "\xD6\xD0\xB9\xFA");
-	else if (g_countryCode < 0x82)
+	else if (g_countryCode < COUNTRY_COUNT)
 		strcat(buf, g_txtCountries[g_countryCode]);
 	else
 		strcat(buf, g_txtInvalidCountry[g_language]);
@@ -92,10 +92,10 @@ void Info_DrawEpsVoltage(void)
 	if (g_bcdScratch[1])
 		LCD_PutGlyph(0x15, g_msgRow, g_bcdScratch[1] & 0xF);
 	LCD_PutGlyph(0x16, g_msgRow, HI(g_bcdScratch[0]));
-	LCD_PutGlyph(0x17, g_msgRow, 0x0A);
+	LCD_PutGlyph(0x17, g_msgRow, GLYPH_DOT);
 	LCD_PutGlyph(0x18, g_msgRow, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(0x19, g_msgRow, 0x27);
-	LCD_PutGlyph(0x1A, g_msgRow, 0x0D);
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_V);
+	LCD_PutGlyph(0x1A, g_msgRow, GLYPH_BLANK);
 	g_msgRow++;
 }
 /* 0x208C0 - "Frequency:" line, dd.dd Hz */
@@ -105,11 +105,11 @@ void Info_DrawGridFreq(void)
 	LCD_DrawText(0, g_msgRow, g_txtInfoGridFreq[g_language], 0);
 	LCD_PutGlyph(0x13, g_msgRow, HI(g_bcdScratch[1]));
 	LCD_PutGlyph(0x14, g_msgRow, g_bcdScratch[1] & 0xF);
-	LCD_PutGlyph(0x15, g_msgRow, 0x0A);
+	LCD_PutGlyph(0x15, g_msgRow, GLYPH_DOT);
 	LCD_PutGlyph(0x16, g_msgRow, HI(g_bcdScratch[0]));
 	LCD_PutGlyph(0x17, g_msgRow, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(0x18, g_msgRow, 0x19);
-	LCD_PutGlyph(0x19, g_msgRow, 0x45);
+	LCD_PutGlyph(0x18, g_msgRow, GLYPH_H);
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_LOWER_Z);
 	g_msgRow++;
 }
 
@@ -121,10 +121,10 @@ void Info_DrawGridCurrent(void)
 	if (g_bcdScratch[1] & 0xF0)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
 	LCD_PutGlyph(0x15, g_msgRow, g_bcdScratch[1] & 0xF);
-	LCD_PutGlyph(0x16, g_msgRow, 0x0A);
+	LCD_PutGlyph(0x16, g_msgRow, GLYPH_DOT);
 	LCD_PutGlyph(0x17, g_msgRow, HI(g_bcdScratch[0]));
 	LCD_PutGlyph(0x18, g_msgRow, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(0x19, g_msgRow, 0x12);
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_A);
 	g_msgRow++;
 }
 
@@ -162,9 +162,9 @@ void Info_DrawGridVoltage(void)
 	if (g_bcdScratch[1])
 		LCD_PutGlyph(0x15, g_msgRow, g_bcdScratch[1] & 0xF);
 	LCD_PutGlyph(0x16, g_msgRow, HI(g_bcdScratch[0]));
-	LCD_PutGlyph(0x17, g_msgRow, 0x0A);
+	LCD_PutGlyph(0x17, g_msgRow, GLYPH_DOT);
 	LCD_PutGlyph(0x18, g_msgRow, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(0x19, g_msgRow, 0x27);
-	LCD_PutGlyph(0x1A, g_msgRow, 0x0D);
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_V);
+	LCD_PutGlyph(0x1A, g_msgRow, GLYPH_BLANK);
 	g_msgRow++;
 }

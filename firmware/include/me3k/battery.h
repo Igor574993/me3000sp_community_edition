@@ -12,6 +12,106 @@
 #include "me3k/hw.h"
 #include "me3k/fs.h"
 
+/* Constants only (me3k_enums.h says why): the variables keep their types.
+ * Frames of the battery on CAN2 with 11-bit identifiers (the number is in the name). Which type sends
+ * which, and the layouts: docs/battery_types.md, docs/pylontech-can.md. The bits and some bytes of a
+ * frame differ from battery type to battery type. */
+enum {
+	BMSCAN_305_KEEPALIVE   = 0x305,   /* from the inverter: 8 zero bytes; with 00..07 the link test */
+	BMSCAN_307_INVERTER_ID = 0x307,   /* from the inverter: who it is ("VIC") */
+	BMSCAN_30F_PERMISSIONS = 0x30F,   /* Sofar protocol: charging / discharging allowed */
+	BMSCAN_351_LIMITS      = 0x351,   /* charge voltage, charge / discharge current limits */
+	BMSCAN_355_SOC         = 0x355,   /* SOC, SOH */
+	BMSCAN_356_MEASURED    = 0x356,   /* voltage, current, temperature */
+	BMSCAN_359_STATUS      = 0x359,   /* number of modules, with the protection bits or (type 0) the version */
+	BMSCAN_35A_ALARMS      = 0x35A,
+	BMSCAN_35C_REQUESTS    = 0x35C,   /* PYL35C_* */
+	BMSCAN_35E_NAME        = 0x35E,   /* manufacturer */
+	BMSCAN_35F_CAPACITY    = 0x35F,
+	BMSCAN_370_TEMP        = 0x370,   /* Dowell */
+	BMSCAN_71C_LG          = 0x71C    /* only LG sends it; its capacity */
+};
+/* the 29-bit frames of an Alpha.ESS battery (BmsCan_RxType3) */
+enum {
+	ALPHACAN_LIMITS   = 0x0CF100C0,   /* permissions, power limits */
+	ALPHACAN_TEMP     = 0x181F17F3,
+	ALPHACAN_MEASURED = 0x18F212F3,   /* SOC, voltage, current */
+	ALPHACAN_ALARMS   = 0x18F214F3
+};
+/* frame 0x35C byte 0: what the battery allows and asks for */
+enum {
+	PYL35C_CHG_EN    = 0x80,   /* charge enabled */
+	PYL35C_DIS_EN    = 0x40,   /* discharge enabled */
+	PYL35C_FORCE1    = 0x20,   /* force charge I */
+	PYL35C_FORCE2    = 0x10,   /* force charge II */
+	PYL35C_FULL      = 0x08,   /* full charge request */
+	PYL35C_FORCE_ANY = PYL35C_FORCE1 | PYL35C_FORCE2,
+	PYL35C_REQUESTS  = PYL35C_FORCE1 | PYL35C_FORCE2 | PYL35C_FULL
+};
+/* what the receivers accept from a battery, 0.1 V: a frame 0x351 with a voltage outside VALID is
+ * ignored, the others are the ranges its values are cut to */
+enum {
+	BMS_V_VALID_MIN = 300,
+	BMS_V_VALID_MAX = 620,
+	BMS_CHGV_MIN    = 460,   /* max charge voltage */
+	BMS_CHGV_MAX    = 589,
+	BMS_DISV_MIN    = 450,   /* min discharge voltage; also when the frame has none */
+	BMS_DISV_MAX    = 520,
+	BMS_OVP_MARGIN  = 10,    /* over-voltage protection: this far above the max charge voltage */
+	BMS_OVP_MIN     = 470,
+	BMS_OVP_MAX     = 593
+};
+enum {
+	BMS_LIMIT_STEP     = 1000,   /* Bms_SetCurrentLimits: change per call, 0.01 A */
+	BMS_CAN_MAX_FRAMES = 10,     /* g_bmsCanFrameCnt: above it the receive interrupt goes off until the next round */
+	BMS_PERM_HOLD_MINUTES = 10      /* g_bmsType0Hold: how long the permissions of a 0x30F are kept */
+};
+/* Sofar battery with modules (BatCan_PollStep, SofarCan_RxCluster): the requests, g_batCanReqId */
+enum {
+	SOFARCAN_REQ_MODULE  = 0x605,    /* a module's record, g_batModules */
+	SOFARCAN_REQ_SUBREC  = 0x705,    /* one of its 5 sub records, g_sofarFn63Recs */
+	SOFARCAN_MODULE_ALL  = 0xFFFF,   /* g_batCanRx605Mask: all 16 frames of the answer are in */
+	SOFARCAN_SUBREC_ALL  = 0x7FFF,   /* g_batCanRx705Mask: all 15 */
+	SOFARCAN_MODULES_MAX = 8,
+	SOFARCAN_SUBRECS     = 5
+};
+/* Battery firmware update (bat_upg.c, batupg_cmd.c): the command in the 29-bit identifier, g_batUpgState.id.f.cmd */
+enum {
+	BATUPG_CMD_START   = 0x7FB,   /* last block number, block size */
+	BATUPG_CMD_BLOCK   = 0x7FC,   /* announces a block: number, size, CRC */
+	BATUPG_CMD_DATA    = 0x7FD,   /* 8 bytes of the block */
+	BATUPG_CMD_MISSING = 0x7FE,   /* asks a module for the blocks it has not got */
+	BATUPG_CMD_FINISH  = 0x7FF
+};
+enum {
+	BATUPG_NODE_ALL    = 0x1F,    /* id.f.b8: every module; else its number from 1 */
+	BATUPG_BLOCK_SIZE  = 0x400,
+	BATUPG_BUF_DATA    = 0x40     /* where the block's data starts in g_batUpgState.buf */
+};
+/* g_batUpgState.state */
+enum {
+	BATUPG_IDLE     = 0,
+	BATUPG_WAITING  = 1,   /* a command was sent */
+	BATUPG_ANSWERED = 2
+};
+/* the image, first argument of BatUpg_SendCmd7FF */
+enum {
+	BATUPG_IMG_APP  = 0,
+	BATUPG_IMG_CORE = 1
+};
+/* results of BatUpg_FlashApp / BatUpg_FlashCore, 0 = done */
+enum {
+	BATUPG_ERR_NO_FILE = 1,
+	BATUPG_ERR_NAME    = 2,
+	BATUPG_ERR_OPEN    = 3,
+	BATUPG_ERR_STAT    = 4,
+	BATUPG_ERR_EMPTY   = 5,
+	BATUPG_ERR_START   = 6,   /* start refused */
+	BATUPG_ERR_MISSING = 7,   /* a module still misses blocks, or does not answer */
+	BATUPG_ERR_FINISH  = 8,   /* finish refused */
+	BATUPG_ERR_VERSION = 1    /* BatUpg_FlashCore, after the update: a module reports another version */
+};
+
 /* ---- src/app/bat_can_cmd.c ---- */
 void BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id);
 /* one CAN2 frame 0x606 { a, FF FF FF, FF FF FF FF }, then wait up to 10 ticks */
@@ -393,7 +493,7 @@ extern uint8_t g_pylonTx[];   /* 0x2007F39E */
 /* ASCII frame buffer (TX, then RX) */
 extern uint8_t g_pylonAscii[];   /* 0x2007F3DE */
 extern PylonBatt_t g_pylonBatt[8];   /* 0x2007F4E0 the Pylontech modules (RS485) */
-extern BatModuleRec_t g_batModules[8];   /* 0x2007F5C8 the battery modules (up to 8), 100 bytes each; CE_MODIFIED: was declared [6], used up to [8] (the RAM to 0x2007F8E8 holds 8) */
-extern BatClusterRec_t g_sofarFn63Recs[8][5];   /* 0x2007F8E8 Sofar function 0x63: [8][5] records of 92 bytes; CE_MODIFIED: was [6][5] (the RAM to 0x20080748 holds 8) */
+extern BatModuleRec_t g_batModules[SOFARCAN_MODULES_MAX];   /* 0x2007F5C8 the battery modules (up to 8), 100 bytes each; CE_MODIFIED: was declared [6], used up to [8] (the RAM to 0x2007F8E8 holds 8) */
+extern BatClusterRec_t g_sofarFn63Recs[SOFARCAN_MODULES_MAX][SOFARCAN_SUBRECS];   /* 0x2007F8E8 Sofar function 0x63: [8][5] records of 92 bytes; CE_MODIFIED: was [6][5] (the RAM to 0x20080748 holds 8) */
 
 #endif

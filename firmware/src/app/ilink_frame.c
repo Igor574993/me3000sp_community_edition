@@ -16,14 +16,14 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 	uint32_t sum;
 	uint8_t n;
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Uart1_FlushRx();
-	g_ilinkTx[0] = 0x55;
-	g_ilinkTx[1] = 0xAA;
-	g_ilinkTx[2] = 1;
+	g_ilinkTx[0] = DSPLINK_HEAD_0;
+	g_ilinkTx[1] = DSPLINK_HEAD_1;
+	g_ilinkTx[2] = DSPLINK_ADDRESS;
 	g_ilinkTx[3] = len + 3;
 	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
-	g_ilinkTx[5] = 0xB2;
+	g_ilinkTx[5] = DSPLINK_WRITE_VARS;
 	g_ilinkTx[6] = sub;
 	MemCopy16(&g_ilinkTx[7], data, len);
 	len = len + 3;
@@ -34,7 +34,7 @@ uint8_t InternalLink_SendFrame(uint8_t sub, uint8_t *data, uint8_t len)
 	OSSemSet(g_semInternalLinkRx, 0, &err);
 	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
-		return 0xFF;
+		return DSPLINK_FAILED;
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_ilinkSendErrs = 0;
 	return g_ilinkSendErrs;
@@ -47,14 +47,14 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 	uint32_t sum;
 	uint8_t n;
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Uart1_FlushRx();
-	g_ilinkTx[0] = 0x55;
-	g_ilinkTx[1] = 0xAA;
-	g_ilinkTx[2] = 1;
+	g_ilinkTx[0] = DSPLINK_HEAD_0;
+	g_ilinkTx[1] = DSPLINK_HEAD_1;
+	g_ilinkTx[2] = DSPLINK_ADDRESS;
 	g_ilinkTx[3] = len + 3;
 	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
-	g_ilinkTx[5] = 0xB2;
+	g_ilinkTx[5] = DSPLINK_WRITE_VARS;
 	g_ilinkTx[6] = sub;
 	MemCopy16(&g_ilinkTx[7], data, len);
 	len = len + 3;
@@ -65,7 +65,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len)
 	OSSemSet(g_semInternalLinkRx, 0, &err);
 	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
-		return 0xFF;
+		return DSPLINK_FAILED;
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_ilinkSendErrs2 = 0;
 	return g_ilinkSendErrs2;

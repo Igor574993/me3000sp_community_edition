@@ -31,8 +31,8 @@ void Energy_SaveAll(void)
 			g_energyHourly[h] = v;
 			b[0] = v;
 			b[1] = (unsigned)v >> 8;
-			Eeprom_Write(b, 0xA0 + h * 2, 2);
-			Eeprom_Write(b, 0xA0 + h * 2 + 0x4000, 2);
+			Eeprom_Write(b, EE_ENERGY_HOURLY + h * 2, 2);
+			Eeprom_Write(b, EE_ENERGY_HOURLY + h * 2 + EE_MIRROR, 2);
 		}
 	}
 	OSTimeDly(20);
@@ -48,8 +48,8 @@ void Energy_SaveAll(void)
 		g_energyDaily[d - 1] = v;
 		b[0] = v;
 		b[1] = (unsigned)v >> 8;
-		Eeprom_Write(b, 0xD0 + (d - 1) * 2, 2);
-		Eeprom_Write(b, 0xD0 + (d - 1) * 2 + 0x4000, 2);
+		Eeprom_Write(b, EE_ENERGY_DAILY + (d - 1) * 2, 2);
+		Eeprom_Write(b, EE_ENERGY_DAILY + (d - 1) * 2 + EE_MIRROR, 2);
 	}
 	t = g_invStatus.pvToday + *(const uint16_t *)&g_pvEnergyMonthBase;   /* its low half, as built */
 	m = BcdToBin(g_clockBcd.month);
@@ -59,8 +59,8 @@ void Energy_SaveAll(void)
 		b[1] = (unsigned)t >> 8;
 		b[2] = 0;
 		b[3] = 0;
-		Eeprom_Write(b, 0x10E + (m - 1) * 4, 4);
-		Eeprom_Write(b, 0x10E + (m - 1) * 4 + 0x4000, 4);
+		Eeprom_Write(b, EE_ENERGY_MONTHLY + (m - 1) * 4, 4);
+		Eeprom_Write(b, EE_ENERGY_MONTHLY + (m - 1) * 4 + EE_MIRROR, 4);
 	}
 	t = g_invStatus.pvToday + *(const uint16_t *)&g_pvEnergyYearBase;   /* its low half, as built */
 	g_energyYearly[0] = t;

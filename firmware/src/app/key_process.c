@@ -11,6 +11,15 @@
 #include "me3k/os.h"
 #include "me3k/hw.h"
 #include "me3k/ce.h"
+#include "me3k_enums.h"
+
+/* counts of the key scan (TIMER0, every 20 ms) */
+enum {
+	KEY_DEBOUNCE     = 3,     /* scans until a key counts as pressed */
+	KEY_REPEAT_SCANS = 20,    /* held longer: released by itself, so that it repeats */
+	KEY_HOLD_RESTART = 200,   /* Back + OK held 4 s: Up then restarts */
+	KEY_HOLD_MAX     = 250
+};
 
 
 
@@ -21,29 +30,29 @@ void Key_Process(uint32_t back, uint32_t ok, uint32_t up, uint32_t down)
 {
 	int key = 0;
 
-	if (back) key |= 1;
-	if (ok) key |= 2;
-	if (up) key |= 4;
-	if (down) key |= 8;
-	if (g_stateFlags.code == 3)                 /* Back + OK held */
+	if (back) key |= KEY_BACK;
+	if (ok) key |= KEY_OK;
+	if (up) key |= KEY_UP;
+	if (down) key |= KEY_DOWN;
+	if (g_stateFlags.code == KEY_BACK_OK)       /* Back + OK held */
 	{
 		g_keyHoldCnt++;
-		if (g_keyHoldCnt > 250) g_keyHoldCnt = 250;
+		if (g_keyHoldCnt > KEY_HOLD_MAX) g_keyHoldCnt = KEY_HOLD_MAX;
 	}
 	else if (g_keyHoldCnt)
 	{
 		g_keyHoldCnt--;
 	}
-	if ((g_keyHoldCnt >= 200) && (g_stateFlags.code & 4))
+	if ((g_keyHoldCnt >= KEY_HOLD_RESTART) && (g_stateFlags.code & KEY_UP))
 	{
 		CE_RESTART_NOTE(CE_RR_KEYS);   /* CE_MODIFIED: "Last restart" (me3k/ce.h) */
 		Key_HoldAction();
 	}
-	if ((g_stateFlags.code == 4) || (g_stateFlags.code == 8) ||
-	    (g_stateFlags.code == 1) || (g_stateFlags.code == 2))
+	if ((g_stateFlags.code == KEY_UP) || (g_stateFlags.code == KEY_DOWN) ||
+	    (g_stateFlags.code == KEY_BACK) || (g_stateFlags.code == KEY_OK))
 	{
 		g_keyRepeatCnt++;
-		if (g_keyRepeatCnt > 20)                  /* held: auto-repeat */
+		if (g_keyRepeatCnt > KEY_REPEAT_SCANS)    /* held: auto-repeat */
 		{
 			g_keyRepeatCnt = 31;
 			key = 0;
@@ -74,7 +83,7 @@ void Key_Process(uint32_t back, uint32_t ok, uint32_t up, uint32_t down)
 	else
 	{
 		g_stateFlags.debounce++;
-		if (g_stateFlags.debounce >= 3)
+		if (g_stateFlags.debounce >= KEY_DEBOUNCE)
 		{
 			g_stateFlags.debounce = 0;
 			if (g_stateFlags.code < key)

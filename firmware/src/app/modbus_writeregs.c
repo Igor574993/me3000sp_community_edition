@@ -35,19 +35,19 @@ uint8_t Modbus_WriteRegs(uint8_t *rx, uint8_t *tx)
 			goto fail;
 	}
 	tx[0] = g_modbusAddr;
-	tx[1] = 0x10;
+	tx[1] = MBFN_WRITE_REGS;
 	tx[2] = rx[2];
 	tx[3] = rx[3];
 	tx[4] = rx[4];
 	tx[5] = rx[5];
-	crc = Modbus_CRC16(tx, 6);
+	crc = Modbus_CRC16(tx, MB_HEAD_LEN);
 	tx[6] = crc >> 8;
 	tx[7] = crc;
-	n = 8;
+	n = MB_REQ_LEN;
 	return n;
 fail:
 	tx[0] = g_modbusAddr;
-	tx[1] = 0x90;
+	tx[1] = MBFN_ERROR | MBFN_WRITE_REGS;
 	tx[2] = err;
 	crc = Modbus_CRC16(tx, 3);
 	tx[3] = crc >> 8;

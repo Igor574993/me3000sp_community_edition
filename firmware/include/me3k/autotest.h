@@ -10,6 +10,64 @@
 
 #include <stdint.h>
 
+/* g_autoTestStep: AUTOTEST_x = the protection stage under test, AUTOTEST_x_DONE = its result is
+ * shown. 59 over-voltage, 27 under-voltage, 81> over-frequency, 81< under-frequency; S1 / S2 the
+ * stage, S2B the second test of stage S2, with the longer trip time. */
+enum {
+	AUTOTEST_BEGIN             = 0,
+	AUTOTEST_59_S1             = 1,
+	AUTOTEST_59_S1_DONE        = 2,
+	AUTOTEST_59_S2             = 3,
+	AUTOTEST_59_S2_DONE        = 4,
+	AUTOTEST_27_S1             = 5,
+	AUTOTEST_27_S1_DONE        = 6,
+	AUTOTEST_27_S2             = 7,
+	AUTOTEST_27_S2_DONE        = 8,
+	AUTOTEST_81OVER_S1         = 9,
+	AUTOTEST_81OVER_S1_DONE    = 10,
+	AUTOTEST_81OVER_S2         = 11,
+	AUTOTEST_81OVER_S2_DONE    = 12,
+	AUTOTEST_81OVER_S2B        = 13,
+	AUTOTEST_81OVER_S2B_DONE   = 14,
+	AUTOTEST_81UNDER_S1        = 15,
+	AUTOTEST_81UNDER_S1_DONE   = 16,
+	AUTOTEST_81UNDER_S2        = 17,
+	AUTOTEST_81UNDER_S2_DONE   = 18,
+	AUTOTEST_81UNDER_S2B       = 19,
+	AUTOTEST_81UNDER_S2B_DONE  = 20    /* the last one: the test is complete */
+};
+
+/* Byte offsets in g_autoTestVoltLimits and g_autoTestFreqLimits, the DSP tables DSPPARAM_VOLT and
+ * DSPPARAM_FREQ (big-endian words; both have the same layout). Levels in 0.1 V or 0.01 Hz, times in 10 ms.
+ * docs/dsp_country_tables.md */
+enum {
+	ATLIM_STAGE         = 0,    /* the auto test writes the stage under test here: ATSTAGE_* */
+	ATLIM_OVER_S1       = 2,
+	ATLIM_OVER_S1_TIME  = 4,
+	ATLIM_OVER_S2       = 6,
+	ATLIM_OVER_S2_TIME  = 8,
+	ATLIM_UNDER_S1      = 10,
+	ATLIM_UNDER_S1_TIME = 12,
+	ATLIM_UNDER_S2      = 14,
+	ATLIM_UNDER_S2_TIME = 16,
+	ATLIM_OVER_10MIN    = 18    /* voltage only: the 10-minute over-voltage level, shown as 59.S1 */
+};
+
+enum {
+	ATSTAGE_OVER_S1  = 1,
+	ATSTAGE_OVER_S2  = 2,
+	ATSTAGE_UNDER_S1 = 4,
+	ATSTAGE_UNDER_S2 = 8
+};
+
+/* Low byte of g_dspTripFlags[0] (fault list 1): the grid faults the auto test waits for */
+enum {
+	ATTRIP_GRID_OVP = 0x01,
+	ATTRIP_GRID_UVP = 0x02,
+	ATTRIP_GRID_OFP = 0x04,
+	ATTRIP_GRID_UFP = 0x08
+};
+
 /* ---- src/app/autotest_csv_overfreq2.c ---- */
 void AutotestCsv_Freq1(uint8_t ph);
 

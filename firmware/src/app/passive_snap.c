@@ -29,11 +29,11 @@ ME3K_AS_BUILT(uint32_t, Clock_ToTimeT_u32, Clock_ToTimeT, (void));   /* defined 
 void PassiveCtrl_Apply(void)
 {
 	uint32_t t = 0;
-	if (g_passive.ctrlState == 0) {
+	if (g_passive.ctrlState == PASSIVECTRL_AUTO) {
 		g_passive.mode = PASSIVE_MODE_BAND_AUTO;
-	} else if (g_passive.ctrlState == 1) {
+	} else if (g_passive.ctrlState == PASSIVECTRL_BAND) {
 		Passive_ClampPower(g_invStatus.pvPower, g_invStatus.loadPower, g_passive.sp106, g_passive.sp108, g_passive.sp10A);
-	} else if (g_passive.ctrlState == 2) {
+	} else if (g_passive.ctrlState == PASSIVECTRL_WINDOW) {
 		if (g_stateFlags.b1.day)
 			return;
 		t = Clock_ToTimeT_u32();
@@ -44,11 +44,11 @@ void PassiveCtrl_Apply(void)
 			g_passive.mode = PASSIVE_MODE_BAND;
 			Passive_ClampPower(g_invStatus.pvPower, g_invStatus.loadPower, g_passive.sp112, g_passive.sp114, g_passive.sp116);
 		} else if (g_passive.sp118 + g_passive.sp11A < t) {
-			if (g_passiveSnap.ctrlState == 0 || g_passiveSnap.ctrlState == 3) {
+			if (g_passiveSnap.ctrlState == PASSIVECTRL_AUTO || g_passiveSnap.ctrlState == PASSIVECTRL_FIXED) {
 				g_passive.mode = g_passiveSnap.mode;
 				g_passive.powerW = g_passiveSnap.powerW;
 				g_passive.autoOffsetW = g_passiveSnap.autoOffsetW;
-			} else if (g_passiveSnap.ctrlState == 1) {
+			} else if (g_passiveSnap.ctrlState == PASSIVECTRL_BAND) {
 				g_passive.sp106 = g_passiveSnap.sp106;
 				g_passive.sp108 = g_passiveSnap.sp108;
 				g_passive.sp10A = g_passiveSnap.sp10A;

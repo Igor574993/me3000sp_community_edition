@@ -1,5 +1,6 @@
 /* 0x34E80 - Sofar FC 0x61 handler (own file: g_bms seen as a struct here). */
 #include <stdint.h>
+#include "me3k_enums.h"
 #include "me3k/modbus.h"
 #include "me3k/util.h"
 #include "me3k/bms.h"
@@ -20,10 +21,10 @@ uint8_t Sofar_Fn61_BatteryData(uint8_t *rx, uint8_t *tx)
 	cnt = rx[5] | rx[4] << 8;
 	if (cnt > 20)
 		return 0;
-	if (Modbus_CrcMismatch(rx, 6))
+	if (Modbus_CrcMismatch(rx, MB_HEAD_LEN))
 		return 0;
 	reg = rx[3] | rx[2] << 8;
-	if (reg >= 0xA070 && reg <= 0xA083) {
+	if (reg >= REG_BATT_DATA_FIRST && reg <= REG_BATT_DATA_LAST) {
 	n = cnt * 2;
 	tx[0] = rx[0];
 	tx[1] = rx[1];
@@ -57,14 +58,14 @@ uint8_t Sofar_Fn61_BatteryData(uint8_t *rx, uint8_t *tx)
 	tx[n++] = (uint8_t)g_pylonCan.soc;
 	tx[n++] = (unsigned)g_bms.soh >> 8;
 	tx[n++] = (uint8_t)g_bms.soh;
-	tx[n++] = (unsigned)g_mbInfoRegs[0x23E - 0x200] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x23E - 0x200];
-	tx[n++] = (unsigned)g_mbInfoRegs[0x23F - 0x200] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x23F - 0x200];
-	tx[n++] = (unsigned)g_mbInfoRegs[0x240 - 0x200] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x240 - 0x200];
-	tx[n++] = (unsigned)g_mbInfoRegs[0x241 - 0x200] >> 8;
-	tx[n++] = (uint8_t)g_mbInfoRegs[0x241 - 0x200];
+	tx[n++] = (unsigned)INFO_REG(INFOREG_BATT_FAULT2) >> 8;
+	tx[n++] = (uint8_t)INFO_REG(INFOREG_BATT_FAULT2);
+	tx[n++] = (unsigned)INFO_REG(INFOREG_BATT_FAULT3) >> 8;
+	tx[n++] = (uint8_t)INFO_REG(INFOREG_BATT_FAULT3);
+	tx[n++] = (unsigned)INFO_REG(INFOREG_BATT_FAULT4) >> 8;
+	tx[n++] = (uint8_t)INFO_REG(INFOREG_BATT_FAULT4);
+	tx[n++] = (unsigned)INFO_REG(INFOREG_BATT_FAULT5) >> 8;
+	tx[n++] = (uint8_t)INFO_REG(INFOREG_BATT_FAULT5);
 	crc = Modbus_CRC16(tx, n);
 	tx[n++] = crc >> 8;
 	tx[n++] = crc;

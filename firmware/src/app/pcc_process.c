@@ -45,7 +45,7 @@ void Pcc_Process(void)
 		g_pccTxBuf[n++] = g_pccCfg.flags.byte;
 		if (g_pccCfg.f0e) {
 			g_pccCfg.f0e = 0;
-			g_pccTxBuf[n - 1] |= 0x20;
+			g_pccTxBuf[n - 1] |= PCCFL_RESET;
 		}
 		g_pccTxBuf[n++] = g_pccCfg.f01;
 		g_pccTxBuf[n++] = g_pccCfg.f02;
@@ -57,17 +57,17 @@ void Pcc_Process(void)
 		g_pccTxBuf[n++] = a;
 		g_pccTxBuf[n++] = b >> 8;
 		g_pccTxBuf[n++] = b;
-		ILink_SendFrameLocked(4, g_pccTxBuf, n);
+		ILink_SendFrameLocked(DSPVARS_PCC, g_pccTxBuf, n);
 		if (g_pccCfg.f0c == 1 && g_pccCfg.flags.lockEn)
 			g_pccCfg.flags.byte |= 8;
-		if (g_pccCfg.state < 2 && g_pccCfg.deviceType == 1) {
+		if (g_pccCfg.state < PCCSTATE_LOW_POWER && g_pccCfg.deviceType == 1) {
 			g_pccCfg.f49 = 0;
 			Pcc_Save49();
 		}
 		Pcc_SaveFlags();
 		Pcc_SaveState();
 	}
-	if (g_pccCfg.state == 2 && g_pccCfg.deviceType == 1 && g_pccCfg.f0f == 0 && g_pccCfg.f49 == 0) {
+	if (g_pccCfg.state == PCCSTATE_LOW_POWER && g_pccCfg.deviceType == 1 && g_pccCfg.f0f == 0 && g_pccCfg.f49 == 0) {
 		{
 			if (g_pccCfg.flags.lockEn) {
 				g_pccCfg.f0f = 1;
@@ -106,7 +106,7 @@ void Pcc_Process(void)
 		g_pccCfg.flags.f3 = 0;
 		g_pccCfg.flags.locked = 0;
 		g_pccCfg.flags.reset = 0;
-		g_pccCfg.state = 0;
+		g_pccCfg.state = PCCSTATE_NORMAL;
 		g_pccCfg.resetCount = 0;
 		memset(&g_pccCfg.t4, 0, sizeof(BcdClock_t));
 		memset(&g_pccCfg.t5, 0, sizeof(BcdClock_t));
@@ -133,7 +133,7 @@ void Pcc_Process(void)
 		Pcc_SaveTime2();
 		Pcc_Save49();
 	}
-	if (g_pccCfg.state == 2 && (g_pccCfg.f01 >= 2 || g_pccCfg.f02 >= 4) && !g_pccCfg.flags.lockEn) {
+	if (g_pccCfg.state == PCCSTATE_LOW_POWER && (g_pccCfg.f01 >= 2 || g_pccCfg.f02 >= 4) && !g_pccCfg.flags.lockEn) {
 		g_pccCfg.resetReq = 1;
 		g_pccCfg.flags.byte |= PCCFL_RESET;
 	}
@@ -197,14 +197,14 @@ void Pcc_Process(void)
 			Pcc_SaveTime6();
 		}
 	}
-	if (g_pccCfg.f01 != 0 && g_pccCfg.state < 2) {
+	if (g_pccCfg.f01 != 0 && g_pccCfg.state < PCCSTATE_LOW_POWER) {
 		uint32_t t = BcdTime_ToTimeT_pcc(g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t0) >= 600) {
 			g_pccCfg.f01 = 0;
 			Pcc_Save01();
 		}
 	}
-	if (g_pccCfg.f02 != 0 && g_pccCfg.state < 2) {
+	if (g_pccCfg.f02 != 0 && g_pccCfg.state < PCCSTATE_LOW_POWER) {
 		uint32_t t = BcdTime_ToTimeT_pcc(g_clockBcd);
 		if (t - BcdTime_ToTimeT_pcc(g_pccCfg.t1) >= 86400) {
 			g_pccCfg.t1 = g_pccCfg.t2;
@@ -218,7 +218,7 @@ void Pcc_Process(void)
 			Pcc_Save02();
 		}
 	}
-	if (g_pccCfg.state == 1 && g_pccCfg.f01 < 2 && g_pccCfg.f02 < 4) {
+	if (g_pccCfg.state == PCCSTATE_CRITICAL && g_pccCfg.f01 < 2 && g_pccCfg.f02 < 4) {
 		g_pccLimitTimer++;
 		if (g_pccCfg.limitTime == g_pccLimitTimer) {
 			g_pccCfg.f01++;

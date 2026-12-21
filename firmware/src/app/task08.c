@@ -32,20 +32,20 @@ void Task08_Supervisor(void *pdata)
 	tmo = 150;
 	while (1) {
 		OSSemPend(g_semTask08, tmo, &err);
-		g_taskAlive[2]++;
+		g_taskAlive[TASKALIVE_SUPERVISOR]++;
 		OSSemPost(g_semTask11);
-		if (g_productSN[0] == 'T')
+		if (g_productSN[0] == SERIAL_TRINA)
 			g_oemTrina = 1;
 		else
 			g_oemTrina = 0;
 		if (err == OS_TIMEOUT && g_clockBcd.sec == 0) {
-			if (g_rtcType == 0) {
+			if (g_rtcType == RTCTYPE_DS1307) {
 				Rtc_StopOsc();
 				SoftDelay(100);
 				Rtc_StartOsc();
 				Rtc0_WriteRam89();
 				Rtc0_WriteMarker();
-			} else if (g_rtcType == 1) {
+			} else if (g_rtcType == RTCTYPE_PCF8563) {
 				Rtc1_Reset();
 				SoftDelay(100);
 				Rtc1_Init();
@@ -54,20 +54,20 @@ void Task08_Supervisor(void *pdata)
 		if (g_invStatus.armFaults.rtcFault) {
 			if (err != OS_TIMEOUT) {
 				g_invStatus.armFaults.rtcFault = 0;
-				if (g_rtcType == 0)
+				if (g_rtcType == RTCTYPE_DS1307)
 					Rtc_WriteClock();
-				else if (g_rtcType == 1)
+				else if (g_rtcType == RTCTYPE_PCF8563)
 					Rtc_SetFromClock();
 				tmo = 150;
 			}
 		} else if (err == OS_TIMEOUT) {
-			if (g_rtcType == 0) {
+			if (g_rtcType == RTCTYPE_DS1307) {
 				Rtc_StopOsc();
 				SoftDelay(100);
 				Rtc_StartOsc();
 				Rtc0_WriteRam89();
 				Rtc0_WriteMarker();
-			} else if (g_rtcType == 1) {
+			} else if (g_rtcType == RTCTYPE_PCF8563) {
 				Rtc1_Reset();
 				SoftDelay(100);
 				Rtc1_Init();
@@ -93,7 +93,7 @@ void Task08_Supervisor(void *pdata)
 			}
 		}
 		OSMutexPend(g_mtx1, 0, &err);
-		if (err == 0) {
+		if (err == OS_NO_ERR) {
 			if ((g_sysFlags.b2.liveScreen || g_sysFlags.b2.redraw == 1) && !g_sysFlags.b2.energyPage && !g_sysFlags.b2.inWizard) {
 				SYSF_B2_SET(SYSF_B2_REDRAW, 0);   /* CE_MODIFIED: locked */
 				if (g_uiPeriodicFn)

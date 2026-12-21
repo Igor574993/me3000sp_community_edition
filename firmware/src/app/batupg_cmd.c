@@ -13,10 +13,10 @@
 uint8_t BatUpg_SendCmd7FD(uint32_t *d)
 {
 	uint8_t r = 0;
-	g_batUpgState.id.f.cmd = 0x7FD;
+	g_batUpgState.id.f.cmd = BATUPG_CMD_DATA;
 	g_bmsOps.txMsg.id = g_batUpgState.id.w;
-	g_bmsOps.txMsg.format = 1;
-	g_bmsOps.txMsg.type = 0;
+	g_bmsOps.txMsg.format = CANMSG_EXT_ID;
+	g_bmsOps.txMsg.type = CANMSG_DATA;
 	g_bmsOps.txMsg.len = 8;
 	memcpy(g_bmsOps.txMsg.dataA, &d[0], 4);
 	memcpy(g_bmsOps.txMsg.dataB, &d[1], 4);
@@ -31,7 +31,7 @@ uint8_t BatUpg_Setup(uint8_t a, uint8_t b, uint16_t c, uint8_t d, uint8_t e)
 	g_batUpgState.b849 = e;
 	g_batUpgState.w0 = c;
 	g_batUpgState.b858 = b;
-	g_batUpgState.blockSize = 0x400;
+	g_batUpgState.blockSize = BATUPG_BLOCK_SIZE;
 	g_batUpgState.answer = (BatUpgMissing_t *)g_batUpgState.buf;
 	g_batUpgState.block = g_batUpgState.modules = 0;
 	size = g_bmsFileSize;
@@ -40,8 +40,8 @@ uint8_t BatUpg_Setup(uint8_t a, uint8_t b, uint16_t c, uint8_t d, uint8_t e)
 	g_batUpgState.id.f.b27 = 0;
 	g_batUpgState.id.f.b0 = 1;
 	g_batUpgState.id.f.b5 = 2;
-	g_batUpgState.id.f.cmd = 0x7FB;
-	g_batUpgState.blockSize = 0x400;
+	g_batUpgState.id.f.cmd = BATUPG_CMD_START;
+	g_batUpgState.blockSize = BATUPG_BLOCK_SIZE;
 	g_batUpgState.blocks = size % g_batUpgState.blockSize ? size / g_batUpgState.blockSize + 1 : size / g_batUpgState.blockSize;
 	return 0;
 }
@@ -56,10 +56,10 @@ uint8_t BatUpg_SendBlockHdr(uint16_t crc, uint32_t tmo)
 	h.block = g_batUpgState.block;
 	h.size = g_batUpgState.blockSize;
 	h.crc = crc;
-	g_batUpgState.id.f.cmd = 0x7FC;
+	g_batUpgState.id.f.cmd = BATUPG_CMD_BLOCK;
 	g_bmsOps.txMsg.id = g_batUpgState.id.w;
-	g_bmsOps.txMsg.format = 1;
-	g_bmsOps.txMsg.type = 0;
+	g_bmsOps.txMsg.format = CANMSG_EXT_ID;
+	g_bmsOps.txMsg.type = CANMSG_DATA;
 	g_bmsOps.txMsg.len = 8;
 	g_bmsOps.txMsg.dataA[0] = h.a;
 	g_bmsOps.txMsg.dataA[1] = h.b;
@@ -70,7 +70,7 @@ uint8_t BatUpg_SendBlockHdr(uint16_t crc, uint32_t tmo)
 	g_bmsOps.txMsg.dataB[2] = h.crc;
 	g_bmsOps.txMsg.dataB[3] = (unsigned)h.crc >> 8;
 	CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
-	g_batUpgState.state = 1;
+	g_batUpgState.state = BATUPG_WAITING;
 	r = BatUpg_WaitAnswer(tmo);
 	if (r == 0)
 		return r;
@@ -91,11 +91,11 @@ uint8_t BatUpg_SendStart(uint32_t tmo, uint8_t n)
 	h.c = g_batUpgState.w0;
 	h.last = g_batUpgState.blocks - 1;
 	h.size = g_batUpgState.blockSize;
-	g_batUpgState.id.f.cmd = 0x7FB;
-	g_batUpgState.id.f.b8 = 0x1F;
+	g_batUpgState.id.f.cmd = BATUPG_CMD_START;
+	g_batUpgState.id.f.b8 = BATUPG_NODE_ALL;
 	g_bmsOps.txMsg.id = g_batUpgState.id.w;
-	g_bmsOps.txMsg.format = 1;
-	g_bmsOps.txMsg.type = 0;
+	g_bmsOps.txMsg.format = CANMSG_EXT_ID;
+	g_bmsOps.txMsg.type = CANMSG_DATA;
 	g_bmsOps.txMsg.len = 8;
 	g_bmsOps.txMsg.dataA[0] = h.a;
 	g_bmsOps.txMsg.dataA[1] = h.b;
@@ -107,7 +107,7 @@ uint8_t BatUpg_SendStart(uint32_t tmo, uint8_t n)
 	g_bmsOps.txMsg.dataB[3] = (unsigned)h.size >> 8;
 	for (; i < n; i++) {
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
-		g_batUpgState.state = 1;
+		g_batUpgState.state = BATUPG_WAITING;
 		r = BatUpg_WaitAnswer(tmo);
 		if (r == 0 && (i > 5 || n <= 1))
 			break;
@@ -129,17 +129,17 @@ uint8_t BatUpg_SendCmd7FF(uint8_t a, uint32_t tmo, uint8_t n)
 	h.a = 0;
 	h.b = g_batUpgState.b858;
 	h.c = g_batUpgState.w0;
-	if (a == 0)
+	if (a == BATUPG_IMG_APP)
 		h.d = 3;
 	else
 		h.d = 2;
 	h.e = a;
 	for (i = 0; i < n; i++) {
-		g_batUpgState.id.f.b8 = 0x1F;
-		g_batUpgState.id.f.cmd = 0x7FF;
+		g_batUpgState.id.f.b8 = BATUPG_NODE_ALL;
+		g_batUpgState.id.f.cmd = BATUPG_CMD_FINISH;
 		g_bmsOps.txMsg.id = g_batUpgState.id.w;
-		g_bmsOps.txMsg.format = 1;
-		g_bmsOps.txMsg.type = 0;
+		g_bmsOps.txMsg.format = CANMSG_EXT_ID;
+		g_bmsOps.txMsg.type = CANMSG_DATA;
 		g_bmsOps.txMsg.len = 8;
 		g_bmsOps.txMsg.dataA[0] = h.a;
 		g_bmsOps.txMsg.dataA[1] = h.b;
@@ -149,7 +149,7 @@ uint8_t BatUpg_SendCmd7FF(uint8_t a, uint32_t tmo, uint8_t n)
 		g_bmsOps.txMsg.dataB[1] = h.e;
 		g_bmsOps.txMsg.dataB[3] = g_bmsOps.txMsg.dataB[2] = 0;
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
-		g_batUpgState.state = 1;
+		g_batUpgState.state = BATUPG_WAITING;
 		r = BatUpg_WaitAnswer(tmo);
 		if (r == 0)
 			return r;
@@ -169,39 +169,39 @@ void BatUpg_RxMsg(CanMsg_t msg)
 	id.w = msg.id;
 	if (g_bmsUpdateRunning == 1) {
 		n = msg.id;
-		if (g_batUpgState.modules < n && ((msg.id >> 16) & 0xFFF) == 0x7FC)
+		if (g_batUpgState.modules < n && ((msg.id >> 16) & 0xFFF) == BATUPG_CMD_BLOCK)
 			g_batUpgState.modules = n;
 		switch (id.f.cmd) {
-		case 0x7FB:
-			if (msg.dataA[0] == 1 && msg.dataA[1] == 1 && g_batUpgState.state == 1) {
+		case BATUPG_CMD_START:
+			if (msg.dataA[0] == 1 && msg.dataA[1] == 1 && g_batUpgState.state == BATUPG_WAITING) {
 				int sz = 0;
 				sz = msg.dataB[2] | msg.dataB[3] << 8;
 				if (g_batUpgState.blockSize > sz) {
 					g_batUpgState.blocks = g_bmsFileSize % g_batUpgState.blockSize ? g_bmsFileSize / g_batUpgState.blockSize + 1 : g_bmsFileSize / g_batUpgState.blockSize;
 					g_batUpgState.blocks++;
 				} else {
-					g_batUpgState.state = 2;
+					g_batUpgState.state = BATUPG_ANSWERED;
 				}
 			}
 			break;
-		case 0x7FC:
-			if (msg.dataA[0] == 1 && msg.dataA[1] == 1 && g_batUpgState.state == 1)
-				g_batUpgState.state = 2;
+		case BATUPG_CMD_BLOCK:
+			if (msg.dataA[0] == 1 && msg.dataA[1] == 1 && g_batUpgState.state == BATUPG_WAITING)
+				g_batUpgState.state = BATUPG_ANSWERED;
 			break;
-		case 0x7FE:
-			if (msg.dataA[0] == 1 && g_batUpgState.state == 1) {
+		case BATUPG_CMD_MISSING:
+			if (msg.dataA[0] == 1 && g_batUpgState.state == BATUPG_WAITING) {
 				g_bmsUpdModule = id.f.b0;
 				g_batUpgState.answer->a = msg.dataA[0];
 				g_batUpgState.answer->b = msg.dataA[1];
 				g_batUpgState.answer->c = msg.dataA[2] | msg.dataA[3] << 8;
 				g_batUpgState.answer->group = msg.dataB[0];
 				g_batUpgState.answer->missing = msg.dataB[3] << 16 | msg.dataB[2] << 8 | msg.dataB[1];
-				g_batUpgState.state = 2;
+				g_batUpgState.state = BATUPG_ANSWERED;
 			}
 			break;
-		case 0x7FF:
-			if (msg.dataA[0] == 1 && g_batUpgState.state == 1)
-				g_batUpgState.state = 2;
+		case BATUPG_CMD_FINISH:
+			if (msg.dataA[0] == 1 && g_batUpgState.state == BATUPG_WAITING)
+				g_batUpgState.state = BATUPG_ANSWERED;
 			break;
 		default:
 			break;
@@ -220,19 +220,19 @@ uint8_t BatUpg_SendBlock(FIL_t *f)
 	uint8_t rd;
 
 	f_lseek(f, g_batUpgState.block * g_batUpgState.blockSize);
-	rd = File_ReadAll(f, &g_batUpgState.buf[0x40], g_batUpgState.blockSize);
+	rd = File_ReadAll(f, &g_batUpgState.buf[BATUPG_BUF_DATA], g_batUpgState.blockSize);
 	if (rd == 1) {
 		f_close(f);
 		return r;
 	}
-	crc = CRC16_CCITT(&g_batUpgState.buf[0x40], g_batUpgState.blockSize);
-	g_batUpgState.x860 = CRC16_CCITT_Seed(&g_batUpgState.buf[0x40], g_batUpgState.blockSize, g_batUpgState.x860);
+	crc = CRC16_CCITT(&g_batUpgState.buf[BATUPG_BUF_DATA], g_batUpgState.blockSize);
+	g_batUpgState.x860 = CRC16_CCITT_Seed(&g_batUpgState.buf[BATUPG_BUF_DATA], g_batUpgState.blockSize, g_batUpgState.x860);
 	r = BatUpg_SendBlockHdr(crc, 200);
 	if (r)
 		return r;
 	SoftDelay(20);
 	for (i = 0; i < g_batUpgState.blockSize / 8; i++) {
-		r = BatUpg_SendCmd7FD((uint32_t *)(&g_batUpgState.buf[0x40] + i * 8));
+		r = BatUpg_SendCmd7FD((uint32_t *)(&g_batUpgState.buf[BATUPG_BUF_DATA] + i * 8));
 		if (r == 1)
 			return r;
 		SoftDelay(4);
@@ -265,10 +265,10 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 		wait = 0;
 		for (i = 0; i < g_batUpgState.modules; i++) {
 			g_batUpgState.id.f.b8 = i + 1;
-			g_batUpgState.id.f.cmd = 0x7FE;
+			g_batUpgState.id.f.cmd = BATUPG_CMD_MISSING;
 			g_bmsOps.txMsg.id = g_batUpgState.id.w;
-			g_bmsOps.txMsg.format = 1;
-			g_bmsOps.txMsg.type = 0;
+			g_bmsOps.txMsg.format = CANMSG_EXT_ID;
+			g_bmsOps.txMsg.type = CANMSG_DATA;
 			g_bmsOps.txMsg.len = 8;
 			g_bmsOps.txMsg.dataA[0] = h.a;
 			g_bmsOps.txMsg.dataA[1] = h.b;
@@ -280,7 +280,7 @@ int BatUpg_ResendMissing(void *fp, uint32_t tmo, uint8_t rounds)
 			g_bmsOps.txMsg.dataB[3] = (unsigned)h.missing >> 8;
 			for (;;) {
 				CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
-				g_batUpgState.state = 1;
+				g_batUpgState.state = BATUPG_WAITING;
 				r = BatUpg_WaitAnswer(tmo);
 				if (r == 0) {
 					if (g_batUpgState.answer->group == 0 && g_batUpgState.answer->missing == 0

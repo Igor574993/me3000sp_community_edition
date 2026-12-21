@@ -28,22 +28,22 @@ void EventList_Draw(void)
 		LCD_DrawText(0, 0, g_txtSysInfo[0][g_language], 0);
 	n = 0;
 	if (g_menuSel == g_menuLast)
-		n = g_eventRecCount % 8;
+		n = g_eventRecCount % EVENTS_PER_PAGE;
 	if (n == 0)
-		n = 8;
+		n = EVENTS_PER_PAGE;
 	for (i = 0; i < n; i++)
 	{
 		col = 0;
-		idx = i + g_menuSel * 8;
+		idx = i + g_menuSel * EVENTS_PER_PAGE;
 		v = g_eventRecs[EventRec_Offset(idx)];
 		BinToBcd16(g_bcdScratch, &v);
 		Record_DrawTime(idx);
-		if (idx == 99)
+		if (idx == EVENTREC_COUNT - 1)
 		{
 			LCD_PutGlyph(col++, i + 1, 1);
 			LCD_PutGlyph(col++, i + 1, 0);
 			LCD_PutGlyph(col++, i + 1, 0);
-			LCD_PutGlyph(col++, i + 1, 0x0A);
+			LCD_PutGlyph(col++, i + 1, GLYPH_DOT);
 		}
 		else if (idx > 8)
 		{
@@ -51,18 +51,18 @@ void EventList_Draw(void)
 			d2 = (idx + 1) % 10;
 			LCD_PutGlyph(col++, i + 1, d1);
 			LCD_PutGlyph(col++, i + 1, d2);
-			LCD_PutGlyph(col++, i + 1, 0x0A);
-			LCD_PutGlyph(col++, i + 1, 0x0D);
+			LCD_PutGlyph(col++, i + 1, GLYPH_DOT);
+			LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
 		}
 		else
 		{
 			LCD_PutGlyph(col++, i + 1, idx + 1);
-			LCD_PutGlyph(col++, i + 1, 0x0A);
-			LCD_PutGlyph(col++, i + 1, 0x0D);
-			LCD_PutGlyph(col++, i + 1, 0x0D);
+			LCD_PutGlyph(col++, i + 1, GLYPH_DOT);
+			LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
+			LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
 		}
-		LCD_PutGlyph(col++, i + 1, 0x1A);
-		LCD_PutGlyph(col++, i + 1, 0x15);
+		LCD_PutGlyph(col++, i + 1, GLYPH_I);
+		LCD_PutGlyph(col++, i + 1, GLYPH_D);
 		if (g_bcdScratch[1])
 		{
 			LCD_PutGlyph(col++, i + 1, g_bcdScratch[1] & 0xF);
@@ -73,16 +73,16 @@ void EventList_Draw(void)
 		{
 			LCD_PutGlyph(col++, i + 1, g_bcdScratch[0] >> 4);
 			LCD_PutGlyph(col++, i + 1, g_bcdScratch[0] & 0xF);
-			LCD_PutGlyph(col++, i + 1, 0x0D);
+			LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
 		}
-		LCD_PutGlyph(col++, i + 1, 0x0D);
+		LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
 		if (g_eventListView == 0)
 		{
 			for (j = 0; j < 16; j++)
 				LCD_PutGlyph(col++, i + 1, g_dateGlyphs[j]);
 		}
 		else if (*(uint8_t *)&v)
-			LCD_DrawText(col, i + 1, g_txtEvents[*(uint8_t *)&v - 1][g_language > 1 ? 1 : g_language], 0);
+			LCD_DrawText(col, i + 1, g_txtEvents[*(uint8_t *)&v - 1][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0);
 	}
 	OSMutexPost(g_mtx3);
 }
@@ -103,13 +103,13 @@ void EventList_DrawActive(void)
 	OSMutexPend(g_mtx3, 0, &err);
 	n = 0;
 	if (g_menuSel == g_menuLast)
-		n = g_activeEvents.count % 8;
+		n = g_activeEvents.count % EVENTS_PER_PAGE;
 	if (n == 0)
-		n = 8;
+		n = EVENTS_PER_PAGE;
 	for (i = 0; i < n; i++)
 	{
 		col = 0;
-		idx = i + g_menuSel * 8;
+		idx = i + g_menuSel * EVENTS_PER_PAGE;
 		v = g_activeEventRecs[idx][0];
 		BinToBcd16(g_bcdScratch, &v);
 		if (idx > 8)
@@ -118,25 +118,25 @@ void EventList_DrawActive(void)
 			d2 = (idx + 1) % 10;
 			LCD_PutGlyph(col++, i + 1, d1);
 			LCD_PutGlyph(col++, i + 1, d2);
-			LCD_PutGlyph(col++, i + 1, 0x0A);
+			LCD_PutGlyph(col++, i + 1, GLYPH_DOT);
 		}
 		else
 		{
 			LCD_PutGlyph(col++, i + 1, idx + 1);
-			LCD_PutGlyph(col++, i + 1, 0x0A);
-			LCD_PutGlyph(col++, i + 1, 0x0D);
+			LCD_PutGlyph(col++, i + 1, GLYPH_DOT);
+			LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
 		}
-		LCD_PutGlyph(col++, i + 1, 0x0D);
-		LCD_PutGlyph(col++, i + 1, 0x1A);
-		LCD_PutGlyph(col++, i + 1, 0x15);
+		LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
+		LCD_PutGlyph(col++, i + 1, GLYPH_I);
+		LCD_PutGlyph(col++, i + 1, GLYPH_D);
 		if (g_bcdScratch[1])
 			LCD_PutGlyph(col++, i + 1, g_bcdScratch[1] & 0xF);
 		LCD_PutGlyph(col++, i + 1, g_bcdScratch[0] >> 4);
 		LCD_PutGlyph(col++, i + 1, g_bcdScratch[0] & 0xF);
 		if (!g_bcdScratch[1])
-			LCD_PutGlyph(col++, i + 1, 0x0D);
+			LCD_PutGlyph(col++, i + 1, GLYPH_BLANK);
 		if (*(uint8_t *)&v)
-			LCD_DrawText(col + 1, i + 1, g_txtEvents[*(uint8_t *)&v - 1][g_language > 1 ? 1 : g_language], 0);
+			LCD_DrawText(col + 1, i + 1, g_txtEvents[*(uint8_t *)&v - 1][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0);
 	}
 	OSMutexPost(g_mtx3);
 }

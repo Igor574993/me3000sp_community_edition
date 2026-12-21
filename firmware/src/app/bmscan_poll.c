@@ -47,7 +47,7 @@ int BmsCan_Poll(void)
 		 * voltage, current, temperature and SOC in the layout of SMA's Sunny Island (original: 8 zero
 		 * bytes always; gcc/port/ce_menu.c, CE_Can305_Fill). A Pylontech that talks for 20 s without
 		 * cell data gets 5 zero frames once, so that it sends its extended frames again */
-		if (cfg.frames[i].id == 0x305 && cfg.format == 0)
+		if (cfg.frames[i].id == BMSCAN_305_KEEPALIVE && cfg.format == CANMSG_STD_ID)
 			CE_Can305_Fill(g_bmsOps.txMsg.dataA, g_bmsOps.txMsg.dataB);
 		CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 		OSSemPend(g_semUart2Rx, cfg.timeout, &err);
@@ -64,11 +64,11 @@ int BmsCan_Poll(void)
 	 * without 0x307 only 0x351..0x35E arrive. A US2000B sends them anyway, with or without it.
 	 * The values the inverter works with (0x351, 0x355, 0x356, 0x359, 0x35C) did not change.
 	 * Details: docs/pylontech-can.md. */
-	if (cfg.format == 0 && g_bms.type == BATTYPE_PYLON)
+	if (cfg.format == CANMSG_STD_ID && g_bms.type == BATTYPE_PYLON)
 	{
 		static const uint8_t vic[8] = { 0x12, 0x34, 0x56, 0x78, 'V', 'I', 'C', 0x00 };
 
-		g_bmsOps.txMsg.id = 0x307;
+		g_bmsOps.txMsg.id = BMSCAN_307_INVERTER_ID;
 		for (i = 0; i < 4; i++)
 		{
 			g_bmsOps.txMsg.dataA[i] = vic[i];
@@ -82,7 +82,7 @@ int BmsCan_Poll(void)
 		g_bmsOps.txMsg.id = CE_Mod_Request();
 		if (g_bmsOps.txMsg.id)
 		{
-			g_bmsOps.txMsg.format = 1;           /* EXT_ID_FORMAT */
+			g_bmsOps.txMsg.format = CANMSG_EXT_ID;
 			for (i = 0; i < 4; i++)
 			{
 				g_bmsOps.txMsg.dataA[i] = 0;
@@ -90,7 +90,7 @@ int BmsCan_Poll(void)
 			}
 			CAN_SendMsg(LPC_CAN2, &g_bmsOps.txMsg);
 			OSSemPend(g_semUart2Rx, cfg.timeout, &err);
-			g_bmsOps.txMsg.format = 0;
+			g_bmsOps.txMsg.format = CANMSG_STD_ID;
 		}
 	}
 	return 1;
@@ -103,7 +103,7 @@ int BmsCan_Poll2(void)
 	uint8_t err;
 	uint8_t i;
 
-	g_bmsOps.txMsg.format = 0;
+	g_bmsOps.txMsg.format = CANMSG_STD_ID;
 	g_bmsOps.testMode = 1;
 	for (i = 0; i < 1; i++)
 	{

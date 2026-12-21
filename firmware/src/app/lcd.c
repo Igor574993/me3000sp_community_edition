@@ -9,6 +9,7 @@
 #include "me3k/ce.h"
 #include "me3k/clock.h"
 #include "me3k/energy.h"
+#include "me3k/hw.h"
 #include "me3k/lcd.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
@@ -28,41 +29,41 @@ void LCD_BusWrite(uint8_t d)
 
 void LCD_WriteCmd(uint8_t c)
 {
-	LPC_GPIO0->FIOCLR |= 1 << 7;
-	LPC_GPIO1->FIOSET |= 1 << 8;
-	LPC_GPIO0->FIOSET |= 1 << 6;
-	LPC_GPIO1->FIOCLR |= 1 << 0;
+	LPC_GPIO0->FIOCLR |= P0_LCD_A0;
+	LPC_GPIO1->FIOSET |= P1_LCD_WR;
+	LPC_GPIO0->FIOSET |= P0_LCD_RD;
+	LPC_GPIO1->FIOCLR |= P1_LCD_CS;
 	LCD_BusWrite(c);
-	LPC_GPIO1->FIOCLR |= 1 << 8;
-	LPC_GPIO1->FIOSET |= 1 << 8;
-	LPC_GPIO1->FIOSET |= 1 << 0;
+	LPC_GPIO1->FIOCLR |= P1_LCD_WR;
+	LPC_GPIO1->FIOSET |= P1_LCD_WR;
+	LPC_GPIO1->FIOSET |= P1_LCD_CS;
 }
 
 void LCD_WriteData(uint8_t d)
 {
-	LPC_GPIO0->FIOSET |= 1 << 7;
-	LPC_GPIO1->FIOSET |= 1 << 8;
-	LPC_GPIO0->FIOSET |= 1 << 6;
-	LPC_GPIO1->FIOCLR |= 1 << 0;
+	LPC_GPIO0->FIOSET |= P0_LCD_A0;
+	LPC_GPIO1->FIOSET |= P1_LCD_WR;
+	LPC_GPIO0->FIOSET |= P0_LCD_RD;
+	LPC_GPIO1->FIOCLR |= P1_LCD_CS;
 	LCD_BusWrite(d);
-	LPC_GPIO1->FIOCLR |= 1 << 8;
-	LPC_GPIO1->FIOSET |= 1 << 8;
-	LPC_GPIO1->FIOSET |= 1 << 0;
+	LPC_GPIO1->FIOCLR |= P1_LCD_WR;
+	LPC_GPIO1->FIOSET |= P1_LCD_WR;
+	LPC_GPIO1->FIOSET |= P1_LCD_CS;
 }
 
 /* Window = columns x0..x1 (3-pixel units, after g_lcdColOffset), rows y0..y1, then memory write */
 #define LCD_WINDOW(x0, x1, y0, y1) \
-	LCD_WriteCmd(0x2A); \
+	LCD_WriteCmd(LCDCMD_COLUMNS); \
 	LCD_WriteData((g_lcdColOffset + (x0)) / 240); \
 	LCD_WriteData((g_lcdColOffset + (x0)) % 240); \
 	LCD_WriteData((g_lcdColOffset + (x1)) / 240); \
 	LCD_WriteData((g_lcdColOffset + (x1)) % 240); \
-	LCD_WriteCmd(0x2B); \
+	LCD_WriteCmd(LCDCMD_ROWS); \
 	LCD_WriteData(0); \
 	LCD_WriteData(y0); \
 	LCD_WriteData(0); \
 	LCD_WriteData(y1); \
-	LCD_WriteCmd(0x2C)
+	LCD_WriteCmd(LCDCMD_WRITE)
 
 /* 3 pixels -> one data byte, 2 bits per pixel */
 void LCD_Put3(uint8_t v)
@@ -104,17 +105,17 @@ void LCD_PutChar(uint8_t col, uint8_t row, uint8_t ch)
 		y = row * 17;
 		yEnd = y + 16;
 		for (j = 0; j < 16; j++) {
-			LCD_WriteCmd(0x2A);
+			LCD_WriteCmd(LCDCMD_COLUMNS);
 			LCD_WriteData((g_lcdColOffset + x) / 240);
 			LCD_WriteData((g_lcdColOffset + x) % 240);
 			LCD_WriteData((g_lcdColOffset + 8) / 240);
 			LCD_WriteData((g_lcdColOffset + 8) % 240);
-			LCD_WriteCmd(0x2B);
+			LCD_WriteCmd(LCDCMD_ROWS);
 			LCD_WriteData(0);
 			LCD_WriteData(y);
 			LCD_WriteData(0);
 			LCD_WriteData(yEnd);
-			LCD_WriteCmd(0x2C);
+			LCD_WriteCmd(LCDCMD_WRITE);
 			LCD_Put8(g->rows[j]);
 			y++;
 		}
@@ -547,7 +548,7 @@ uint8_t LCD_DrawText(uint8_t col, uint8_t row, const char *s, uint8_t inv)
 		off = x + off;
 		yEnd = y + 16;
 		for (j = 0; j < 16; j++) {
-			LCD_WriteCmd(0x2A);
+			LCD_WriteCmd(LCDCMD_COLUMNS);
 			LCD_WriteData(off / 240);
 			LCD_WriteData(off % 240);
 			if (ascii) {
@@ -557,12 +558,12 @@ uint8_t LCD_DrawText(uint8_t col, uint8_t row, const char *s, uint8_t inv)
 				LCD_WriteData((off + 17) / 240);
 				LCD_WriteData((off + 17) % 240);
 			}
-			LCD_WriteCmd(0x2B);
+			LCD_WriteCmd(LCDCMD_ROWS);
 			LCD_WriteData(0);
 			LCD_WriteData(y);
 			LCD_WriteData(0);
 			LCD_WriteData(yEnd);
-			LCD_WriteCmd(0x2C);
+			LCD_WriteCmd(LCDCMD_WRITE);
 			if (ascii) {
 				if (inv)
 					LCD_Put8Inv(g8[j]);   /* CE_MODIFIED (original: g_font8x16[idx].rows[j]) */
@@ -633,7 +634,7 @@ uint8_t LCD_DrawTextMask(uint8_t col, uint8_t row, uint32_t mask, const char *s)
 		off = x + off;
 		yEnd = y + 16;
 		for (j = 0; j < 16; j++) {
-			LCD_WriteCmd(0x2A);
+			LCD_WriteCmd(LCDCMD_COLUMNS);
 			LCD_WriteData(off / 240);
 			LCD_WriteData(off % 240);
 			if (ascii) {
@@ -643,12 +644,12 @@ uint8_t LCD_DrawTextMask(uint8_t col, uint8_t row, uint32_t mask, const char *s)
 				LCD_WriteData((off + 17) / 240);
 				LCD_WriteData((off + 17) % 240);
 			}
-			LCD_WriteCmd(0x2B);
+			LCD_WriteCmd(LCDCMD_ROWS);
 			LCD_WriteData(0);
 			LCD_WriteData(y);
 			LCD_WriteData(0);
 			LCD_WriteData(yEnd);
-			LCD_WriteCmd(0x2C);
+			LCD_WriteCmd(LCDCMD_WRITE);
 			if (ascii) {
 				if ((1 << col) & mask)
 					LCD_Put8Inv(g_font8x16[idx].rows[j]);
@@ -701,9 +702,9 @@ void LCD_DrawTextAligned(uint8_t mode, uint8_t col, uint8_t row, const char *s, 
 			}
 		}
 	}
-	if (mode == 1)
+	if (mode == ALIGN_CENTER)
 		col = (unsigned)(27 - w) >> 1;
-	else if (mode == 2)
+	else if (mode == ALIGN_RIGHT)
 		col = 26 - w;
 	LCD_DrawText(col, row, s, inv);
 }
@@ -746,28 +747,28 @@ void Pcc_ApplyProtectTime(void)
 
 void NumEdit_OkOption(void)
 {
-	if (!NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 2, g_numEdit.options))
+	if (!NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OK, g_numEdit.options))
 		g_numEdit.apply();
 }
 
 void NumEdit_UpDownOption(void)
 {
 	switch (g_key) {
-	case KEY_UP: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 0, g_numEdit.options); break;
-	case KEY_DOWN: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 1, g_numEdit.options); break;
+	case KEY_UP: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_UP, g_numEdit.options); break;
+	case KEY_DOWN: NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_DOWN, g_numEdit.options); break;
 	default: break;
 	}
 }
 
 void NumEdit_Ok(void)
 {
-	if (!NumEdit_Step(g_numEdit.col, g_numEdit.row, 2, g_numEdit.unit))
+	if (!NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OK, g_numEdit.unit))
 		g_numEdit.apply();
 }
 
 void NumEdit_Back(void)
 {
-	if (!NumEdit_Step(g_numEdit.col, g_numEdit.row, 3, g_numEdit.unit)) {
+	if (!NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_BACK, g_numEdit.unit)) {
 		NAV_POP();
 		g_curScreen();
 	}
@@ -776,8 +777,8 @@ void NumEdit_Back(void)
 void NumEdit_UpDown(void)
 {
 	switch (g_key) {
-	case KEY_UP: NumEdit_Step(g_numEdit.col, g_numEdit.row, 0, g_numEdit.unit); break;
-	case KEY_DOWN: NumEdit_Step(g_numEdit.col, g_numEdit.row, 1, g_numEdit.unit); break;
+	case KEY_UP: NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_UP, g_numEdit.unit); break;
+	case KEY_DOWN: NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_DOWN, g_numEdit.unit); break;
 	default: break;
 	}
 }
@@ -788,24 +789,24 @@ void Menu_Back(void)
 	g_curScreen();
 }
 
-/* number-editor key steps with a fixed unit: (col 10, row 3), 0 = up, 1 = down */
+/* number-editor key steps with a fixed unit: (col 10, row 3) */
 #define NUM_STEP(name, dir, unit) void name(void) { uint8_t row = 3; NumEdit_Step(10, row, dir, unit); }
-NUM_STEP(BatAmps_Down, 1, "A")
-NUM_STEP(BatAmps_Up, 0, "A")
-NUM_STEP(BatOverVProt_Down, 1, "V")
-NUM_STEP(BatOverVProt_Up, 0, "V")
-NUM_STEP(BatMaxChargeA_Down, 1, "A")
-NUM_STEP(BatMaxChargeA_Up, 0, "A")
-NUM_STEP(BatMaxChargeV_Down, 1, "V")
-NUM_STEP(BatMaxChargeV_Up, 0, "V")
-NUM_STEP(BatMinDischargeV_Down, 1, "V")
-NUM_STEP(BatMinDischargeV_Up, 0, "V")
-NUM_STEP(BatLowVProt_Down, 1, "V")
-NUM_STEP(BatLowVProt_Up, 0, "V")
-NUM_STEP(BatEmptyV_Down, 1, "V")
-NUM_STEP(BatEmptyV_Up, 0, "V")
-NUM_STEP(BatFullV_Down, 1, "V")
-NUM_STEP(BatFullV_Up, 0, "V")
+NUM_STEP(BatAmps_Down, NUMEDIT_DOWN, "A")
+NUM_STEP(BatAmps_Up, NUMEDIT_UP, "A")
+NUM_STEP(BatOverVProt_Down, NUMEDIT_DOWN, "V")
+NUM_STEP(BatOverVProt_Up, NUMEDIT_UP, "V")
+NUM_STEP(BatMaxChargeA_Down, NUMEDIT_DOWN, "A")
+NUM_STEP(BatMaxChargeA_Up, NUMEDIT_UP, "A")
+NUM_STEP(BatMaxChargeV_Down, NUMEDIT_DOWN, "V")
+NUM_STEP(BatMaxChargeV_Up, NUMEDIT_UP, "V")
+NUM_STEP(BatMinDischargeV_Down, NUMEDIT_DOWN, "V")
+NUM_STEP(BatMinDischargeV_Up, NUMEDIT_UP, "V")
+NUM_STEP(BatLowVProt_Down, NUMEDIT_DOWN, "V")
+NUM_STEP(BatLowVProt_Up, NUMEDIT_UP, "V")
+NUM_STEP(BatEmptyV_Down, NUMEDIT_DOWN, "V")
+NUM_STEP(BatEmptyV_Up, NUMEDIT_UP, "V")
+NUM_STEP(BatFullV_Down, NUMEDIT_DOWN, "V")
+NUM_STEP(BatFullV_Up, NUMEDIT_UP, "V")
 
 /* list line: "n." (n capped at 99, digits from `zero`) then the text, rest of the line blanked */
 void Menu_DrawItem(uint8_t n, uint8_t zero, uint8_t sep, uint8_t row, const char *text, uint8_t inv)
@@ -844,28 +845,28 @@ void Msg_SysInit(void)
 }
 
 /* 0x25F7C / 0x25F94 */
-void BatCapacity_Down(void) { uint8_t row, col; col = 10; row = 3; NumEdit_Step(col, row, 1, "Ah"); }
-void BatCapacity_Up(void) { uint8_t row, col; col = 10; row = 3; NumEdit_Step(col, row, 0, "Ah"); }
+void BatCapacity_Down(void) { uint8_t row, col; col = 10; row = 3; NumEdit_Step(col, row, NUMEDIT_DOWN, "Ah"); }
+void BatCapacity_Up(void) { uint8_t row, col; col = 10; row = 3; NumEdit_Step(col, row, NUMEDIT_UP, "Ah"); }
 /* 0x26F98 / 0x26FB0 */
-void EpsChangeover_Down(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, 1, "s"); }
-void EpsChangeover_Up(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, 0, "s"); }
+void EpsChangeover_Down(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, NUMEDIT_DOWN, "s"); }
+void EpsChangeover_Up(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, NUMEDIT_UP, "s"); }
 /* 0x26B00 - number step on row 2 or 6 */
 void NumStep_Row2or6(void)
 {
 	uint8_t row = 2;
 	if (g_menuSel == 0)
-		NumEdit_Step(10, row, 1, "%");
+		NumEdit_Step(10, row, NUMEDIT_DOWN, "%");
 	else
-		NumEdit_Step(10, row + 4, 1, "%");
+		NumEdit_Step(10, row + 4, NUMEDIT_DOWN, "%");
 }
 /* 0x26B30: clone of NumStep_Row2or6 (tools/clonegen.py) */
 void BatDischargeDepth_Up(void)
 {
 	uint8_t row = 2;
 	if (g_menuSel == 0)
-		NumEdit_Step(10, row, 0x0, "%");
+		NumEdit_Step(10, row, NUMEDIT_UP, "%");
 	else
-		NumEdit_Step(10, row + 4, 0x0, "%");
+		NumEdit_Step(10, row + 4, NUMEDIT_UP, "%");
 }
 
 /* 0x26120 - clear the whole screen */
@@ -878,7 +879,7 @@ void LCD_FillPixelRow(uint8_t row, uint8_t v)
 {
 	uint8_t i;
 	uint8_t t;
-	LCD_WriteCmd(0x2A);
+	LCD_WriteCmd(LCDCMD_COLUMNS);
 	t = g_lcdColOffset / 240;
 	LCD_WriteData(t);
 	t = g_lcdColOffset % 240;
@@ -887,12 +888,12 @@ void LCD_FillPixelRow(uint8_t row, uint8_t v)
 	LCD_WriteData(t);
 	t = (g_lcdColOffset + 0x4F) % 240;
 	LCD_WriteData(t);
-	LCD_WriteCmd(0x2B);
+	LCD_WriteCmd(LCDCMD_ROWS);
 	LCD_WriteData(0);
 	LCD_WriteData(row);
 	LCD_WriteData(0);
 	LCD_WriteData(0x9F);
-	LCD_WriteCmd(0x2C);
+	LCD_WriteCmd(LCDCMD_WRITE);
 	for (i = 0; i < 80; i++)
 		LCD_WriteData(v);
 	SoftDelay(1);
@@ -901,5 +902,5 @@ void LCD_FillPixelRow(uint8_t row, uint8_t v)
  * Rtc_SetTime tests it). Clone of LCD_Clear (tools/clonegen.py). */
 uint8_t Rtc_ClearReg0(void)
 {
-	return Rtc_WriteReg(0, 0);
+	return Rtc_WriteReg(0, RTC1_REG_CONTROL1);
 }

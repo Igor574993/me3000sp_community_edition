@@ -30,13 +30,13 @@ uint8_t name(uint8_t *data) \
 	uint8_t i; \
 	uint16_t tmo; \
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */ \
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	tmo = 100; \
 	Uart1_FlushRx(); \
 	len = (LEN); \
-	g_ilinkTx[0] = 0x55; \
-	g_ilinkTx[1] = 0xAA; \
-	g_ilinkTx[2] = 1; \
+	g_ilinkTx[0] = DSPLINK_HEAD_0; \
+	g_ilinkTx[1] = DSPLINK_HEAD_1; \
+	g_ilinkTx[2] = DSPLINK_ADDRESS; \
 	g_ilinkTx[3] = len + 2; \
 	g_ilinkTx[4] = BcdToBin(g_clockBcd.day); \
 	g_ilinkTx[5] = (CMD); \
@@ -53,32 +53,32 @@ uint8_t name(uint8_t *data) \
 		if (err == OS_TIMEOUT) { \
 			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */ \
 			cnt++; \
-			if (cnt >= 3) { \
+			if (cnt >= DSPLINK_MAX_ERRS) { \
 				cnt = 0; \
 				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
-				return 0xFF; \
+				return DSPLINK_FAILED; \
 			} \
 			return cnt; \
 		} \
 	} \
 	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */ \
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 6); \
-	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
+	if (g_ilinkRx[0] != DSPLINK_ADDRESS || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			cnt = 0; \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
 	if (g_ilinkRx[1] != 2) { \
 		Uart1_FlushRx(); \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			cnt = 0; \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
@@ -87,20 +87,20 @@ uint8_t name(uint8_t *data) \
 	if (ByteSum(g_ilinkRx, len + 2) != sum) { \
 		Uart1_FlushRx(); \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
-	if (g_ilinkRx[3] != 0x55) { \
+	if (g_ilinkRx[3] != DSPLINK_ACK) { \
 		Uart1_FlushRx(); \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
@@ -119,13 +119,13 @@ uint8_t name(void) \
 	uint8_t i; \
 	uint16_t tmo; \
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */ \
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */ \
 	tmo = 100; \
 	Uart1_FlushRx(); \
 	len = 2; \
-	g_ilinkTx[0] = 0x55; \
-	g_ilinkTx[1] = 0xAA; \
-	g_ilinkTx[2] = 1; \
+	g_ilinkTx[0] = DSPLINK_HEAD_0; \
+	g_ilinkTx[1] = DSPLINK_HEAD_1; \
+	g_ilinkTx[2] = DSPLINK_ADDRESS; \
 	g_ilinkTx[3] = len; \
 	g_ilinkTx[4] = BcdToBin(g_clockBcd.day); \
 	g_ilinkTx[5] = (CMD); \
@@ -140,32 +140,32 @@ uint8_t name(void) \
 		if (err == OS_TIMEOUT) { \
 			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */ \
 			cnt++; \
-			if (cnt >= 3) { \
+			if (cnt >= DSPLINK_MAX_ERRS) { \
 				cnt = 0; \
 				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
-				return 0xFF; \
+				return DSPLINK_FAILED; \
 			} \
 			return cnt; \
 		} \
 	} \
 	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */ \
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 6); \
-	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != (RXCMD)) { \
+	if (g_ilinkRx[0] != DSPLINK_ADDRESS || g_ilinkRx[2] != (RXCMD)) { \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			cnt = 0; \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
 	if (g_ilinkRx[1] != 2) { \
 		Uart1_FlushRx(); \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			cnt = 0; \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
@@ -174,20 +174,20 @@ uint8_t name(void) \
 	if (ByteSum(g_ilinkRx, len + 2) != sum) { \
 		Uart1_FlushRx(); \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
-	if (g_ilinkRx[3] != 0x55) { \
+	if (g_ilinkRx[3] != DSPLINK_ACK) { \
 		Uart1_FlushRx(); \
 		cnt++; \
-		if (cnt >= 3) { \
+		if (cnt >= DSPLINK_MAX_ERRS) { \
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */ \
 			cnt = 0; \
-			return 0xFF; \
+			return DSPLINK_FAILED; \
 		} \
 		return cnt; \
 	} \
@@ -198,24 +198,24 @@ uint8_t name(void) \
 
 /* 0x1A650 - command 0x81, 2 data bytes: word 1 of DSP parameter table 0x34, the active power limit in
  * percent of the rated power (used by the DSPs when bit 0 of word 0 is set; docs/dsp.md) */
-ILINK_REQ(ILink_SetPowerLimitPct, 0x81, 0x81, 2, g_ilinkSetPowerLimitPctErrs)
+ILINK_REQ(ILink_SetPowerLimitPct, DSPLINK_SET_POWER_LIMIT, DSPLINK_SET_POWER_LIMIT, 2, g_ilinkSetPowerLimitPctErrs)
 /* 0x3CB34 - command 0x84, but the answer is checked for 0x83 (as found): word 0 of DSP parameter table
  * 0x36, the reactive power mode bits (the controller sends 3 = on, 0 = off; docs/dsp.md) */
-ILINK_REQ(ILink_SetReactiveMode, 0x84, 0x83, 2, g_ilinkSetReactiveModeErrs)
-/* 0x3CD74 - command 0x82: word 1 of DSP parameter table 0x36; default 100, likely the power factor
- * (its use in the DSPs was not traced, hence the name) */
-ILINK_REQ(likely_ILink_SetPowerFactor, 0x82, 0x82, 2, likely_g_ilinkSetPowerFactorErrs)
+ILINK_REQ(ILink_SetReactiveMode, DSPLINK_SET_REACTIVE_MODE, DSPLINK_SET_REACTIVE_POWER, 2, g_ilinkSetReactiveModeErrs)
+/* 0x3CD74 - command 0x82: word 1 of DSP parameter table 0x36; the power factor in percent,
+ * signed, default 100 (DSPM computes Q = P * tan(phi) from it) */
+ILINK_REQ(ILink_SetPowerFactor, DSPLINK_SET_POWER_FACTOR, DSPLINK_SET_POWER_FACTOR, 2, g_ilinkSetPowerFactorErrs)
 /* 0x3CFB4 - command 0x83: word 2 of DSP parameter table 0x36, the reactive power set-point */
-ILINK_REQ(ILink_SetReactivePower, 0x83, 0x83, 2, g_ilinkSetReactivePowerErrs)
+ILINK_REQ(ILink_SetReactivePower, DSPLINK_SET_REACTIVE_POWER, DSPLINK_SET_REACTIVE_POWER, 2, g_ilinkSetReactivePowerErrs)
 /* 0x42864 - command 0x80, 1 data byte: word 2 of DSP parameter table 0x34, the remote switch: 0x55 run,
  * 0x66 stop (acted on when bit 1 of word 0 is set; alert bit 3 of register 0x22B) */
-ILINK_REQ(ILink_SetRemoteSwitch, 0x80, 0x80, 1, g_ilinkSetRemoteSwitchErrs)
+ILINK_REQ(ILink_SetRemoteSwitch, DSPLINK_SET_REMOTE_SWITCH, DSPLINK_SET_REMOTE_SWITCH, 1, g_ilinkSetRemoteSwitchErrs)
 
 /* 0x1C680 - command 0x50, no data: the DSPs clear their eight "today" energy counters (docs/dsp.md) */
-ILINK_REQ0(ILink_ClearEnergy, 0x50, 0x50, g_ilinkClearEnergyErrs)
+ILINK_REQ0(ILink_ClearEnergy, DSPLINK_CLEAR_ENERGY, DSPLINK_CLEAR_ENERGY, g_ilinkClearEnergyErrs)
 /* 0x42B08 - command 0x40, no data: the DSPs copy the default parameter tables of the set country from
  * their flash (docs/dsp_country_tables.md) */
-ILINK_REQ0(ILink_CountryDefaults, 0x40, 0x40, g_ilinkCountryDefaultsErrs)
+ILINK_REQ0(ILink_CountryDefaults, DSPLINK_COUNTRY_DEFAULTS, DSPLINK_COUNTRY_DEFAULTS, g_ilinkCountryDefaultsErrs)
 
 /* 0x40F9C - read DSP parameter id (command 0x60): 64 data bytes for 0x36/0x37/0x3A/0x3B, else
  * 32 (0x39: 2 bytes, also kept in g_dspParam39) into dst; error counting as above */
@@ -227,16 +227,16 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	uint8_t i;
 	uint16_t tmo;
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	tmo = 100;
 	Uart1_FlushRx();
 	len = 3;
-	g_ilinkTx[0] = 0x55;
-	g_ilinkTx[1] = 0xAA;
-	g_ilinkTx[2] = 1;
+	g_ilinkTx[0] = DSPLINK_HEAD_0;
+	g_ilinkTx[1] = DSPLINK_HEAD_1;
+	g_ilinkTx[2] = DSPLINK_ADDRESS;
 	g_ilinkTx[3] = len;
 	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
-	g_ilinkTx[5] = 0x60;
+	g_ilinkTx[5] = DSPLINK_READ_PARAM;
 	g_ilinkTx[6] = id;
 	sum = ByteSum(&g_ilinkTx[2], len + 2);
 	g_ilinkTx[4 + len] = sum;
@@ -244,8 +244,8 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
 	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
-	if (id == 0x3A || id == 0x36 || id == 0x3B || id == 0x37)
-		len = 0x42;
+	if (DSPPARAM_IS_LONG(id))
+		len = DSPPARAM_SIZE_LONG + 2;
 	else
 		len = 0x24;
 	for (i = 0; i < len + 4; i++) {
@@ -253,32 +253,32 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 		if (err == OS_TIMEOUT) {
 			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */
 			g_ilinkReadErrs++;
-			if (g_ilinkReadErrs >= 3) {
+			if (g_ilinkReadErrs >= DSPLINK_MAX_ERRS) {
 				g_ilinkReadErrs = 0;
 				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
-				return 0xFF;
+				return DSPLINK_FAILED;
 			}
 			return g_ilinkReadErrs;
 		}
 	}
 	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
 	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, len + 4);
-	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x60 || g_ilinkRx[3] != id) {
+	if (g_ilinkRx[0] != DSPLINK_ADDRESS || g_ilinkRx[2] != DSPLINK_READ_PARAM || g_ilinkRx[3] != id) {
 		g_ilinkReadErrs++;
-		if (g_ilinkReadErrs >= 3) {
+		if (g_ilinkReadErrs >= DSPLINK_MAX_ERRS) {
 			g_ilinkReadErrs = 0;
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
-			return 0xFF;
+			return DSPLINK_FAILED;
 		}
 		return g_ilinkReadErrs;
 	}
 	if (g_ilinkRx[1] != len) {
 		Uart1_FlushRx();
 		g_ilinkReadErrs++;
-		if (g_ilinkReadErrs >= 3) {
+		if (g_ilinkReadErrs >= DSPLINK_MAX_ERRS) {
 			g_ilinkReadErrs = 0;
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
-			return 0xFF;
+			return DSPLINK_FAILED;
 		}
 		return g_ilinkReadErrs;
 	}
@@ -287,20 +287,20 @@ uint8_t ILink_ReadParam(uint8_t id, uint8_t *dst)
 	if (ByteSum(g_ilinkRx, len + 2) != sum) {
 		Uart1_FlushRx();
 		g_ilinkReadErrs++;
-		if (g_ilinkReadErrs >= 3) {
+		if (g_ilinkReadErrs >= DSPLINK_MAX_ERRS) {
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			g_ilinkReadErrs = 0;
-			return 0xFF;
+			return DSPLINK_FAILED;
 		}
 		return g_ilinkReadErrs;
 	}
-	if (id == 0x3A || id == 0x36 || id == 0x3B || id == 0x37) {
-		MemCopy16(dst, &g_ilinkRx[4], 0x40);
+	if (DSPPARAM_IS_LONG(id)) {
+		MemCopy16(dst, &g_ilinkRx[4], DSPPARAM_SIZE_LONG);
 	} else if (id == 0x39) {
 		g_dspParam39.w = g_ilinkRx[5] | (g_ilinkRx[4] << 8);
 		MemCopy16(dst, &g_ilinkRx[4], 2);
 	} else {
-		MemCopy16(dst, &g_ilinkRx[4], 0x20);
+		MemCopy16(dst, &g_ilinkRx[4], DSPPARAM_SIZE);
 	}
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 	g_ilinkReadErrs = 0;
@@ -318,19 +318,19 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	uint8_t n;
 	uint16_t tmo;
 	SYSF_B1_SET(SYSF_B1_REQ_DONE, 0);   /* CE_MODIFIED: locked */
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	tmo = 50;
 	Uart1_FlushRx();
-	if (id == 0x3A || id == 0x36 || id == 0x3B || id == 0x37)
-		len = 0x40;
+	if (DSPPARAM_IS_LONG(id))
+		len = DSPPARAM_SIZE_LONG;
 	else
-		len = 0x20;
-	g_ilinkTx[0] = 0x55;
-	g_ilinkTx[1] = 0xAA;
-	g_ilinkTx[2] = 1;
+		len = DSPPARAM_SIZE;
+	g_ilinkTx[0] = DSPLINK_HEAD_0;
+	g_ilinkTx[1] = DSPLINK_HEAD_1;
+	g_ilinkTx[2] = DSPLINK_ADDRESS;
 	g_ilinkTx[3] = len + 3;
 	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
-	g_ilinkTx[5] = 6;
+	g_ilinkTx[5] = DSPLINK_WRITE_PARAM;
 	g_ilinkTx[6] = id;
 	MemCopy16(&g_ilinkTx[7], src, len);
 	len = len + 3;
@@ -341,16 +341,16 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	OSSemSet(g_semInternalLinkRx, 0, &err);
 	n = Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
 	if (n != len)
-		return 0xFF;
+		return DSPLINK_FAILED;
 	for (i = 0; i < 7; i++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
 			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */
 			g_ilinkWriteErrs++;
-			if (g_ilinkWriteErrs >= 3) {
+			if (g_ilinkWriteErrs >= DSPLINK_MAX_ERRS) {
 				g_ilinkWriteErrs = 0;
 				SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
-				return 0xFF;
+				return DSPLINK_FAILED;
 			}
 			return g_ilinkWriteErrs;
 		}
@@ -358,23 +358,23 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
 	n = Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 7);
 	if (n != 7)
-		return 0xFF;
-	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 6 || g_ilinkRx[3] != id) {
+		return DSPLINK_FAILED;
+	if (g_ilinkRx[0] != DSPLINK_ADDRESS || g_ilinkRx[2] != DSPLINK_WRITE_PARAM || g_ilinkRx[3] != id) {
 		g_ilinkWriteErrs++;
-		if (g_ilinkWriteErrs >= 3) {
+		if (g_ilinkWriteErrs >= DSPLINK_MAX_ERRS) {
 			g_ilinkWriteErrs = 0;
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
-			return 0xFF;
+			return DSPLINK_FAILED;
 		}
 		return g_ilinkWriteErrs;
 	}
 	if (g_ilinkRx[1] != 3) {
 		Uart1_FlushRx();
 		g_ilinkWriteErrs++;
-		if (g_ilinkWriteErrs >= 3) {
+		if (g_ilinkWriteErrs >= DSPLINK_MAX_ERRS) {
 			g_ilinkWriteErrs = 0;
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
-			return 0xFF;
+			return DSPLINK_FAILED;
 		}
 		return g_ilinkWriteErrs;
 	}
@@ -383,20 +383,20 @@ uint8_t ILink_WriteParam(uint8_t id, uint8_t *src)
 	if (ByteSum(g_ilinkRx, len + 2) != sum) {
 		Uart1_FlushRx();
 		g_ilinkWriteErrs++;
-		if (g_ilinkWriteErrs >= 3) {
+		if (g_ilinkWriteErrs >= DSPLINK_MAX_ERRS) {
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			g_ilinkWriteErrs = 0;
-			return 0xFF;
+			return DSPLINK_FAILED;
 		}
 		return g_ilinkWriteErrs;
 	}
-	if (g_ilinkRx[4] != 0x55) {
+	if (g_ilinkRx[4] != DSPLINK_ACK) {
 		Uart1_FlushRx();
 		g_ilinkWriteErrs++;
-		if (g_ilinkWriteErrs >= 3) {
+		if (g_ilinkWriteErrs >= DSPLINK_MAX_ERRS) {
 			SYSF_B1_SET(SYSF_B1_REQ_DONE, 1);   /* CE_MODIFIED: locked */
 			g_ilinkWriteErrs = 0;
-			return 0xFF;
+			return DSPLINK_FAILED;
 		}
 		return g_ilinkWriteErrs;
 	}
@@ -419,7 +419,7 @@ void ILink_Hello(void)
 	uint8_t i;
 	uint16_t tmo;
 
-	if (!(LPC_GPIO2->FIOPIN & 0x800)) {
+	if (!(LPC_GPIO2->FIOPIN & P2_DSP_READY)) {
 		SYSF_B0_SET(SYSF_B0_DSP_READY, 0);   /* CE_MODIFIED: locked */
 		g_canStarted = 0;
 		return;
@@ -428,14 +428,14 @@ void ILink_Hello(void)
 		return;
 	tmo = 80;
 	Uart1_FlushRx();
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	len = 5;
-	g_ilinkTx[0] = 0x55;
-	g_ilinkTx[1] = 0xAA;
-	g_ilinkTx[2] = 1;
+	g_ilinkTx[0] = DSPLINK_HEAD_0;
+	g_ilinkTx[1] = DSPLINK_HEAD_1;
+	g_ilinkTx[2] = DSPLINK_ADDRESS;
 	g_ilinkTx[3] = len;
 	g_ilinkTx[4] = BcdToBin(g_clockBcd.day);
-	g_ilinkTx[5] = 0x10;
+	g_ilinkTx[5] = DSPLINK_HELLO;
 	g_ilinkTx[6] = g_countryCode;
 	g_ilinkTx[7] = g_invStatus.b44;
 	g_ilinkTx[8] = g_ctDirection;
@@ -445,7 +445,7 @@ void ILink_Hello(void)
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
 	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
-	for (len = 0; len < 0x2F; len++) {
+	for (len = 0; len < DSPLINK_HELLO_LEN + DSPLINK_FRAME_EXTRA; len++) {
 		OSSemPend(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
 			SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 0);   /* CE_MODIFIED: locked */
@@ -453,8 +453,8 @@ void ILink_Hello(void)
 		}
 	}
 	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
-	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 0x2F);
-	if (g_ilinkRx[0] != 1 || g_ilinkRx[1] != 0x2B)
+	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, DSPLINK_HELLO_LEN + DSPLINK_FRAME_EXTRA);
+	if (g_ilinkRx[0] != DSPLINK_ADDRESS || g_ilinkRx[1] != DSPLINK_HELLO_LEN)
 		return;
 	len = g_ilinkRx[1];
 	sum = g_ilinkRx[len + 2] | (g_ilinkRx[len + 3] << 8);
@@ -462,9 +462,9 @@ void ILink_Hello(void)
 		Uart1_FlushRx();
 		return;
 	}
-	if (g_ilinkRx[0x2C] == 0x55) {
+	if (g_ilinkRx[0x2C] == DSPLINK_ACK) {
 		SYSF_B0_SET(SYSF_B0_DSP_READY, 1);   /* CE_MODIFIED: locked */
-	} else if (g_ilinkRx[0x2C] == 0x66) {
+	} else if (g_ilinkRx[0x2C] == DSPLINK_REFUSED) {
 		SYSF_B0_SET(SYSF_B0_DSP_READY, 0);   /* CE_MODIFIED: locked */
 		g_canStarted = 0;
 		return;

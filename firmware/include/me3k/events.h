@@ -136,6 +136,24 @@ typedef struct { uint8_t sum; uint8_t head; uint8_t b[9]; } EeRing_t;
 #define CSV_BCD_HI(k) CSV_PUT('0' + ((unsigned)g_bcdScratch[k] >> 4))
 #define CSV_BCD_LO(k) CSV_PUT((g_bcdScratch[k] & 0x0F) + '0')
 
+/* Event codes used outside the table of Event_ScanAll (the IDs of docs/rs485-modbus.md) */
+enum {
+	EVENT_HW_BAT_OCP = 0x0C,   /* ID 12 HwBatOCP */
+	EVENT_SD_FAULT   = 0x62,   /* ID 98 SDfault */
+	EVENT_CODE_NONE  = 0xAA    /* unused entry of g_activeEventCodes */
+};
+
+enum {
+	EVENTREC_COUNT     = 100,   /* records of the event ring: g_eventRecs and the EEPROM */
+	EVENTREC_SIZE      = 8,     /* one in g_eventRecs: code, BCD date / time */
+	EVENTREC_EE_SIZE   = 10,    /* one in the EEPROM: the same and two marks */
+	EVENTS_PER_PAGE    = 8,     /* event lists: rows 1..8, the title on row 0 */
+	ACTIVE_EVENTS_MAX  = 50,    /* g_activeEventCodes */
+	WATCHED_EVENTS_MAX = 100,   /* g_watchedEventCodes */
+	EELOG_SLOTS        = 10,    /* records of the rings of g_eventLogState, g_clrProdLog, g_clrEventsLog */
+	FAULTOUT_ON_S      = 30     /* the fault output (P2_FAULT_OUT) goes off after this many seconds (g_faultOutTimer) */
+};
+
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
 /* default BCD clock; default clock */
 extern const uint8_t k_defaultClock[7];   /* 0x5A324 */
@@ -290,9 +308,14 @@ extern uint16_t g_dspTripFlags[5];   /* 0x100014CC trip flags from the DSPs (sec
 extern EventLog_t g_eventLogState;   /* 0x10001684 the event log record being written */
 extern EeRing_t g_clrProdLog;   /* 0x10001695 'clear production data' log, EEPROM 0x107D (ring 0x1082) */
 extern EeRing_t g_clrEventsLog;   /* 0x100016A0 'clear events' log, EEPROM 0x10BE (ring 0x10C3) */
+/* g_logicIfState and the remote switch (REG_REMOTE_SWITCH). Constants only (me3k_enums.h says why). */
+enum {
+	LOGICIF_RUN  = 0x55,
+	LOGICIF_STOP = 0x66
+};
 /* logic interface input state 0x55 / 0x66 (sent to the DSP) */
 extern uint8_t g_logicIfState;   /* 0x2007C067 */
-/* uint8_t Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A */
+/* uint8_t Logic interface: SETTING_ON / SETTING_OFF, EEPROM 0x3A */
 extern uint8_t g_logicIf;   /* 0x2007C068 */
 /* logic interface (DRM) power limit 1 in % (100 = none), sent to the DSP */
 extern uint8_t g_logicIfExportPct;   /* 0x2007C069 */

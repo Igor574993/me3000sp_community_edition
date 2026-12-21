@@ -25,14 +25,14 @@ void Task05_Keys(void *pdata)
 	while (1)
 	{
 		OSSemPend(g_semTask05, timeout, &err);
-		g_taskAlive[0]++;
+		g_taskAlive[TASKALIVE_KEYS]++;
 		g_key = g_keyEvent;
 		g_keyEvent = 0;
 		if (g_key == KEY_BACK_OK)                    /* Back + OK: next language */
 		{
-			if (++g_language >= 10)
+			if (++g_language >= LANG_COUNT)
 			{
-				g_language = 0;
+				g_language = LANG_CHINESE;
 			}
 			Language_Save();
 			g_key = KEY_BACK;

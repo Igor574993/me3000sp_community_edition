@@ -36,13 +36,13 @@ void LogPending_Flush(void)
 void Fc38Block_Default(void)
 {
 	g_watchedEventCount = 2;
-	g_watchedEventCodes[0] = 0x0C;
+	g_watchedEventCodes[0] = EVENT_HW_BAT_OCP;
 	g_watchedEventCodes[1] = 0x38;
-	MemFill(&g_watchedEventCodes[2], 0, 98);
-	Eeprom_Write(&g_watchedEventCount, 0xB00, 1);
-	Eeprom_Write(&g_watchedEventCount, 0x4B00, 1);
-	Eeprom_Write(g_watchedEventCodes, 0xB01, 100);
-	Eeprom_Write(g_watchedEventCodes, 0x4B01, 100);
+	MemFill(&g_watchedEventCodes[2], 0, WATCHED_EVENTS_MAX - 2);
+	Eeprom_Write(&g_watchedEventCount, EE_WATCHED_COUNT, 1);
+	Eeprom_Write(&g_watchedEventCount, EE_WATCHED_COUNT + EE_MIRROR, 1);
+	Eeprom_Write(g_watchedEventCodes, EE_WATCHED_CODES, WATCHED_EVENTS_MAX);
+	Eeprom_Write(g_watchedEventCodes, EE_WATCHED_CODES + EE_MIRROR, WATCHED_EVENTS_MAX);
 }
 
 /* 0x568F4 - FatFs time stamp from the BCD clock */
@@ -112,9 +112,9 @@ uint8_t Ymd_Less(Ymd_t a, Ymd_t b)
 uint8_t Rtc_ReadRegs(uint8_t *dst, uint8_t reg, uint8_t n)
 {
 	I2cRtc_Restart();
-	if (I2cRtc_WriteByte(0xD0) == 0 && I2cRtc_WriteByte(reg) == 0) {
+	if (I2cRtc_WriteByte(RTC0_I2C_WRITE) == 0 && I2cRtc_WriteByte(reg) == 0) {
 		I2cRtc_Start();
-		if (I2cRtc_WriteByte(0xD1) == 0) {
+		if (I2cRtc_WriteByte(RTC0_I2C_READ) == 0) {
 			do {
 				*dst++ = I2cRtc_ReadByte();
 				if (n == 1)
@@ -158,7 +158,7 @@ void Energy_LoadDaily(void)
 	day = BcdToBin(g_clockBcd.day);
 	if (day <= 31) {
 		for (i = 0; i < day; i++) {
-			if (Eeprom_Read(b, 0xD0 + i * 2, 2) && Eeprom_Read(b, 0xD0 + i * 2 + 0x4000, 2))
+			if (Eeprom_Read(b, EE_ENERGY_DAILY + i * 2, 2) && Eeprom_Read(b, EE_ENERGY_DAILY + i * 2 + EE_MIRROR, 2))
 				break;
 			g_energyDaily[i] = (b[1] << 8) | b[0];
 		}
@@ -168,10 +168,10 @@ void Energy_LoadDaily(void)
 /* 0x3D370 - EEPROM 0x13A0 (mirror 0x53A0): three uint16_t limits 2880 / 30 / 43200 */
 void ForceChargeState_Load(void)
 {
-	Eeprom_Read(g_forceChargeTimers, 0x13A0, 6);
-	if (g_forceChargeTimers[0] > 2880 || g_forceChargeTimers[1] > 30 || g_forceChargeTimers[2] > 43200) {
-		Eeprom_Read(g_forceChargeTimers, 0x53A0, 6);
-		if (g_forceChargeTimers[0] > 2880 || g_forceChargeTimers[1] > 30 || g_forceChargeTimers[2] > 43200)
+	Eeprom_Read(g_forceChargeTimers, EE_FORCE_CHG_TIMERS, 6);
+	if (g_forceChargeTimers[FORCECHG_IDLE] > 2880 || g_forceChargeTimers[FORCECHG_RUN] > 30 || g_forceChargeTimers[FORCECHG_NOTFULL] > FORCECHG_NOTFULL_MAX) {
+		Eeprom_Read(g_forceChargeTimers, EE_FORCE_CHG_TIMERS + EE_MIRROR, 6);
+		if (g_forceChargeTimers[FORCECHG_IDLE] > 2880 || g_forceChargeTimers[FORCECHG_RUN] > 30 || g_forceChargeTimers[FORCECHG_NOTFULL] > FORCECHG_NOTFULL_MAX)
 			ForceChargeState_Clear();
 	}
 }

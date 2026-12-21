@@ -13,6 +13,36 @@ typedef struct LPC_CAN_TypeDef LPC_CAN_TypeDef;
 typedef struct LPC_CANAF_TypeDef LPC_CANAF_TypeDef;
 typedef struct LPC_TIM_TypeDef LPC_TIM_TypeDef;
 
+/* GPIO pins, as masks: Pn_ = port n. docs/hardware.md */
+#define P0_LED0        (1 << 8)
+#define P0_LED1        (1 << 22)
+#define P0_LED_FAULT   (1 << 9)
+#define P0_SD_CS       (1 << 16)
+#define P0_LCD_RD      (1 << 6)     /* /RD, held high */
+#define P0_LCD_A0      (1 << 7)     /* 0 command, 1 data */
+#define P1_LCD_CS      (1 << 0)     /* /CS */
+#define P1_LCD_RESET   (1 << 1)
+#define P1_LCD_BACKLIGHT (1 << 4)   /* low = on */
+#define P1_LCD_WR      (1 << 8)     /* /WR */
+#define P0_KEY_DOWN    (1 << 23)    /* the keys of the older board (g_keyPinsAlt 0) */
+#define P0_KEY_OK      (1 << 24)
+#define P0_KEY_BACK    (1 << 25)
+#define P0_KEY_UP      (1 << 26)
+#define P1_KEY_DOWN    (1 << 18)    /* the keys of the newer board (g_keyPinsAlt 1) */
+#define P1_KEY_OK      (1 << 19)
+#define P1_KEY_BACK    (1 << 20)
+#define P1_KEY_UP      (1 << 21)
+#define P0_STRAP_REV_A (1 << 19)    /* board straps, read once by main: either one high = the newer revision */
+#define P0_STRAP_REV_B (1 << 20)
+#define P0_STRAP_RTC   (1 << 21)    /* clock chip type, g_rtcType */
+#define P2_HEARTBEAT   (1 << 2)     /* input, ExtHeartbeat_Watch */
+#define P2_FAULT_OUT   (1 << 3)
+#define P2_UART2_TX    (1 << 4)     /* RS485 driver of UART2: high = send */
+#define P2_DSP_SELECT  (1 << 10)
+#define P2_DSP_READY   (1 << 11)    /* input */
+#define P2_RS485_TX    (1 << 13)    /* RS485 driver of UART3: high = send */
+#define P3_EXT_WDOG    (1 << 26)
+
 /* a CAN message as lpc17xx_can.c of this build has it (NXP v3.1's CAN_MSG_Type has dataB at +8).
  * The BMS receivers name the data bytes d0 / d4 and some unused bytes unkN: both name sets. */
 typedef struct {
@@ -25,6 +55,23 @@ typedef struct {
 	union { uint8_t type; uint32_t unk10; };
 } CanMsg_t;
 typedef CanMsg_t BmsCanMsg_t;
+/* CanMsg_t.format (also BmsCanPollCfg_t.format) and .type */
+enum {
+	CANMSG_STD_ID = 0,   /* 11-bit identifier */
+	CANMSG_EXT_ID = 1,   /* 29-bit identifier */
+	CANMSG_DATA   = 0    /* .type: a data frame */
+};
+/* arguments of the CAN driver calls below (lpc17xx_can.h has them as enums; it cannot be included) */
+enum {
+	CANDRV_INT_RX    = 0,   /* CAN_IRQCmd: the receive interrupt (CANINT_RIE) */
+	CANDRV_AF_BYPASS = 2,   /* CAN_SetAFMode: every frame is received (CAN_AccBP) */
+	CANDRV_STS_SR    = 3    /* CAN_GetCTRLStatus: the status register CANxSR (CANCTRL_STS) */
+};
+
+/* the callback types of UART_SetupCbs (NXP driver library v2.x, removed in v3) */
+#define UART_CBS_RECEIVE    0
+#define UART_CBS_TRANSMIT   1
+#define UART_CBS_ERR        3
 
 /* the ring buffers of the UARTs (src/app/uart_ring.c, uart2.c, uart_getbyte.c) */
 #define UART_RING_BUFSIZE 256

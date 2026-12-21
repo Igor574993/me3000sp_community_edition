@@ -18,28 +18,26 @@ void Pin29State_Update(void)
 			g_pin29HighCnt = 0;
 			if (g_pin29LowCnt >= 5) {
 				g_pin29LowCnt = 0;
-				g_logicIfState = 0x55;
+				g_logicIfState = LOGICIF_RUN;
 			}
 		} else {
 			g_pin29LowCnt = 0;
 			g_pin29HighCnt++;
 			if (g_pin29HighCnt >= 5) {
 				g_pin29HighCnt = 0;
-				g_logicIfState = 0x66;
+				g_logicIfState = LOGICIF_STOP;
 			}
 		}
 	} else if (g_keyPinsAlt == 1) {
-		if (g_countryCode == 2 || g_countryCode == 27 || g_countryCode == 45 || g_countryCode == 49
-		    || g_countryCode == 100 || g_countryCode == 101 || g_countryCode == 102
-		    || g_countryCode == 103 || g_countryCode == 104 || g_countryCode == 105) {
+		if (COUNTRY_IS_AS4777(g_countryCode)) {
 			if (g_adcMv[0] < 200 || g_adcMv[0] > 1000)
-				g_logicIfState = 0x66;
+				g_logicIfState = LOGICIF_STOP;
 			else
-				g_logicIfState = 0x55;
+				g_logicIfState = LOGICIF_RUN;
 		} else {
-			g_logicIfState = 0x55;
+			g_logicIfState = LOGICIF_RUN;
 		}
 	} else {
-		g_logicIfState = 0x55;
+		g_logicIfState = LOGICIF_RUN;
 	}
 }

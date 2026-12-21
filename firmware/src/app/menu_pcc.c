@@ -30,7 +30,7 @@ void name(void) \
 	g_numEdit.dec = 0; \
 	g_numEdit.value = g_pccCfg.field; \
 	LCD_DrawText(0, 0, title[g_language], 0); \
-	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit); \
+	NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit); \
 }
 
 PCC_EDIT_SCREEN(Menu_PccImportLimit, Pcc_ApplyImportLimit, "(%)", 100, importLimit, g_txtPccImport)
@@ -62,7 +62,7 @@ void name(void) \
 	g_numEdit.dec = 0; \
 	g_numEdit.value = valexpr; \
 	LCD_DrawText(0, 0, title[g_language], 0); \
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options); \
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options); \
 }
 
 PCC_OPTION_SCREEN(Menu_PccDeviceType, Pcc_ApplyDeviceType, g_optDeviceType, g_pccCfg.deviceType == 1 ? 1 : 0, g_txtPccDeviceType)
@@ -91,7 +91,7 @@ void Menu_PccLockFlagClear(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_pccCfg.lockClearReq == 1 ? 1 : 0;
 	LCD_DrawText(0, 0, g_txtPccLockFlagClear[g_language], 0);
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options);
 }
 
 /* ---- Menu_Pcc (0x31BC0): "PCC Limit Scheme Config" list ---- */
@@ -129,10 +129,10 @@ void Menu_Pcc(void)
 		g_menu[i].up = TextList_UpDownClear;
 		g_menu[i].down = TextList_UpDownClear;
 	}
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -163,10 +163,10 @@ void MenuList_UpDown(void)
 	if (g_menuListPage != g_menuListPageShown)
 		LCD_Clear();
 	g_menuListPageShown = g_menuListPage;
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -176,7 +176,7 @@ void Menu_Language(void)
 	uint8_t i, k, row, page, pages;
 
 	NAV_PUSH_SEL();
-	g_menuLast = 9;
+	g_menuLast = LANG_COUNT - 1;
 	g_menuSel = g_language > g_menuLast ? g_menuLast : g_language;
 	for (i = 0; i < g_menuLast + 1; i++) {
 		g_menu[i].back = Language_Back;
@@ -186,9 +186,9 @@ void Menu_Language(void)
 	g_menu[g_menuLast].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
 	page = 0;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_txtLanguages[k], g_menuSel == k ? 1 : 0);
 }
 
@@ -207,13 +207,13 @@ void Menu_PccStatus(void)
 	g_menu[0].up = Menu_Nop;
 	g_menu[0].down = Menu_Nop;
 	LCD_DrawText(0, 0, ((const char *(*)[10])g_txtPccLockFlagClear)[1][g_language], 0);
-	if (g_pccCfg.state == 0) {
+	if (g_pccCfg.state == PCCSTATE_NORMAL) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Normal state", 0);
-	} else if (g_pccCfg.state == 1) {
+	} else if (g_pccCfg.state == PCCSTATE_CRITICAL) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Critical state", 0);
-	} else if (g_pccCfg.state == 2) {
+	} else if (g_pccCfg.state == PCCSTATE_LOW_POWER) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Low power state", 0);
-	} else if (g_pccCfg.state == 3) {
+	} else if (g_pccCfg.state == PCCSTATE_FAULT) {
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Fault state", 0);
 		if (g_pccCfg.faultBits & 1)
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "Communication fault", 0);

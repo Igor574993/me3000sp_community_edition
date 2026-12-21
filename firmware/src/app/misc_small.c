@@ -2,6 +2,7 @@
  * CE_MODIFIED (whole file): the original's __nop() fillers are left out (one cycle each, no timing role).
  */
 #include <stdint.h>
+#include "me3k_enums.h"
 #include "me3k/battery.h"
 #include "me3k/clock.h"
 #include "me3k/dsplink.h"
@@ -20,7 +21,7 @@
 /* 0x42E74 - write the BCD clock g_clockBcd to the RTC (registers 0..6) */
 void Rtc_WriteClock(void)
 {
-	Rtc_WriteRegs(g_clockBcd.b, 0, 7);
+	Rtc_WriteRegs(g_clockBcd.b, RTC0_REG_SEC, 7);
 }
 
 /* 0x3A60C */
@@ -77,7 +78,7 @@ void BatType_CopyName(void)
 void EventLogState_Save(void)
 {
 	g_eventLogState.sum = ByteSum_Plus1(&g_eventLogState.count, 16);
-	Eeprom_Write(&g_eventLogState.sum, 0x1000, 1);
+	Eeprom_Write(&g_eventLogState.sum, EE_EVENT_LOG, 1);
 }
 
 /* 0x427D4 - new year: shift the yearly values up by one */
@@ -120,9 +121,9 @@ uint8_t Rs485_CollectRx(uint8_t *dst)
 int DspParam30_Write(uint8_t *p)
 {
 	uint8_t r;
-	r = DspParam_Write(0x30, p);
+	r = DspParam_Write(DSPPARAM_START, p);
 	if (r) {
-		r = DspParam_Write(0x30, p);
+		r = DspParam_Write(DSPPARAM_START, p);
 		if (r)
 			return -1;
 	}
@@ -133,14 +134,14 @@ int DspParam30_Write(uint8_t *p)
 void ClrEventsLog_Read(uint8_t idx, uint8_t *dst)
 {
 	uint16_t a;
-	a = ClrEventsLog_Addr(0x10C3 + (idx - 1) * 6);
+	a = ClrEventsLog_Addr(EE_CLREVENTS_RECS + (idx - 1) * 6);
 	Eeprom_Read(dst, a, 6);
 }
 
 /* 0x3D2E4 - select battery type t (< 7) and copy its name */
 uint8_t BatType_Set(uint16_t t)
 {
-	if (t >= 7)
+	if (t >= BATTYPE_COUNT)
 		return 1;
 	g_batteryTypeSetting.type = t;
 	MemCopyHalf(&g_batteryTypeSetting.h[1], k_batTypes[g_batteryTypeSetting.type].s, 18);
@@ -154,7 +155,7 @@ void Rtc_SyncEvery3(void)
 		g_stateFlags.rtcSyncCnt = 0;
 		Rtc0_WriteRam89();
 		Rtc0_WriteMarker();
-		Rtc_WriteRegs(g_clockBcd.b, 0, 7);
+		Rtc_WriteRegs(g_clockBcd.b, RTC0_REG_SEC, 7);
 	}
 }
 
@@ -231,9 +232,9 @@ void Rtc_SetFromClock(void)
 /* 0x3D33C - load the 7-byte BCD time stamp at EEPROM 0x57 (mirror 0x4057); both bad -> default */
 void LastDateStamp_Load(void)
 {
-	Eeprom_Read(g_lastDateStamp, 0x57, 7);
+	Eeprom_Read(g_lastDateStamp, EE_DATE_STAMP, 7);
 	if (BcdTime_Invalid(g_lastDateStamp)) {
-		Eeprom_Read(g_lastDateStamp, 0x4057, 7);
+		Eeprom_Read(g_lastDateStamp, EE_DATE_STAMP + EE_MIRROR, 7);
 		if (BcdTime_Invalid(g_lastDateStamp))
 			LastDateStamp_Default();
 	}
@@ -243,7 +244,7 @@ void LastDateStamp_Load(void)
 uint8_t Rtc_WriteReg(uint8_t val, uint8_t reg)
 {
 	I2cRtc_Restart();
-	if (I2cRtc_WriteByte(0xA2) == 0 && I2cRtc_WriteByte(reg) == 0) {
+	if (I2cRtc_WriteByte(RTC1_I2C_WRITE) == 0 && I2cRtc_WriteByte(reg) == 0) {
 		I2cRtc_WriteByte(val);
 		I2cRtc_Stop();
 		return 0;
@@ -255,10 +256,10 @@ uint8_t Rtc_WriteReg(uint8_t val, uint8_t reg)
 /* 0x56B74 - 1 when the country-valid marker (EEPROM 0x37 / 0x4037) is 0xA5 */
 uint8_t CountryValid_Load(void)
 {
-	Eeprom_Read(&g_countryValid, 0x37, 1);
-	if (g_countryValid != 0xA5) {
-		Eeprom_Read(&g_countryValid, 0x4037, 1);
-		if (g_countryValid != 0xA5)
+	Eeprom_Read(&g_countryValid, EE_COUNTRY_VALID, 1);
+	if (g_countryValid != COUNTRY_VALID) {
+		Eeprom_Read(&g_countryValid, EE_COUNTRY_VALID + EE_MIRROR, 1);
+		if (g_countryValid != COUNTRY_VALID)
 			return 0;
 		else
 			return 1;

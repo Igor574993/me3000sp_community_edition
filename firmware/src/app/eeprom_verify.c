@@ -27,10 +27,10 @@ int Eeprom_VerifyWrite(const uint8_t *src, uint16_t addr, uint16_t len)
 	p = buf;
 	OSMutexPend(g_mtx0, 0, &err);
 	I2cEe_Restart();
-	if (I2cEe_WriteByte(0xA0) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
+	if (I2cEe_WriteByte(EECHIP_I2C_WRITE) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
 	{
 		I2cEe_Start();
-		if (I2cEe_WriteByte(0xA1) == 0)
+		if (I2cEe_WriteByte(EECHIP_I2C_READ) == 0)
 		{
 			do
 			{

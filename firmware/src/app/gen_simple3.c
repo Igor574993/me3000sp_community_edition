@@ -6,21 +6,21 @@
 /* 0x57A4A */
 void Rtc1_ResetRegs(void)
 {
-	Rtc_WriteReg(0x0, 0x1);
-	Rtc_WriteReg(0x3, 0xe);
+	Rtc_WriteReg(0x0, RTC1_REG_CONTROL2);
+	Rtc_WriteReg(0x3, RTC1_REG_TIMER_CTL);
 }
 
 /* 0x57A5E */
 void Rtc1_InitRegs(void)
 {
-	Rtc_WriteReg(0x11, 0x1);
-	Rtc_WriteReg(0x81, 0xe);
-	Rtc_WriteReg(0x40, 0xf);
+	Rtc_WriteReg(0x11, RTC1_REG_CONTROL2);
+	Rtc_WriteReg(0x81, RTC1_REG_TIMER_CTL);
+	Rtc_WriteReg(0x40, RTC1_REG_TIMER);
 }
 
 /* 0x57A8E - clock chip register 0 (control) = 0x20; returns Rtc_WriteReg's result (a tail call in the
  * original; Rtc_SetTime tests it) */
 uint8_t Rtc_ClearReg20(void)
 {
-	return Rtc_WriteReg(0x20, 0x0);
+	return Rtc_WriteReg(RTC1_CONTROL1_STOP, RTC1_REG_CONTROL1);
 }

@@ -30,23 +30,23 @@ void SystemInfo_Page(uint8_t key)
 	else
 		g_infoPageMax = 6;
 	switch (key) {
-	case 1:
+	case SYSINFO_NEXT:
 		if (g_infoPage < g_infoPageMax)
 			g_infoPage++;
 		else
 			g_infoPage = 0;
 		break;
-	case 2:
+	case SYSINFO_PREV:
 		if (g_infoPage)
 			g_infoPage--;
 		else
 			g_infoPage = g_infoPageMax;
 		break;
-	case 3:
+	case SYSINFO_FIRST:
 		g_infoPage = 0;
 		break;
-	case 4:
-		if (g_infoPage < 4)
+	case SYSINFO_REFRESH:
+		if (g_infoPage < SYSINFO_BAT_PAGE)
 			return;
 		break;
 	default:
@@ -54,7 +54,7 @@ void SystemInfo_Page(uint8_t key)
 	}
 	LCD_Clear();
 	SysInfo_PageHook();
-	if (g_infoPage < 4)
+	if (g_infoPage < SYSINFO_BAT_PAGE)
 		sprintf(buf, "%s(%d)", g_txtMainMenu[2][g_language], g_infoPage + 1);
 	else
 		sprintf(buf, "%s(%d)", g_txtSysInfo[10][g_language], g_infoPage - 3);

@@ -10,6 +10,34 @@
 
 #include <stdint.h>
 
+/* The clock chip: g_rtcType, the I2C address bytes and the registers that are used */
+enum {
+	RTCTYPE_DS1307     = 0,      /* DS1307 style, the chip itself not identified; functions Rtc_ReadRegs, Rtc_WriteRegs, Rtc0_* */
+	RTCTYPE_PCF8563    = 1,      /* PCF8563 layout; functions Rtc_WriteReg, Pcf8563_ReadTime, Rtc1_* */
+
+	RTC0_I2C_WRITE     = 0xD0,
+	RTC0_I2C_READ      = 0xD1,
+	RTC0_REG_SEC       = 0,      /* then min, hour, week day, day, month, year */
+	RTC0_SEC_STOP      = 0x80,   /* in RTC0_REG_SEC: the oscillator stands */
+	RTC0_REG_CONTROL   = 7,
+	RTC0_RAM_MARKER    = 0x20,   /* 3 bytes (Rtc0_WriteMarker) */
+
+	RTC1_I2C_WRITE     = 0xA2,
+	RTC1_I2C_READ      = 0xA3,
+	RTC1_REG_CONTROL1  = 0,
+	RTC1_CONTROL1_STOP = 0x20,   /* the clock stands */
+	RTC1_REG_CONTROL2  = 1,
+	RTC1_REG_SEC       = 2,
+	RTC1_REG_MIN       = 3,
+	RTC1_REG_HOUR      = 4,
+	RTC1_REG_DAY       = 5,
+	RTC1_REG_WDAY      = 6,
+	RTC1_REG_MONTH     = 7,
+	RTC1_REG_YEAR      = 8,
+	RTC1_REG_TIMER_CTL = 0x0E,
+	RTC1_REG_TIMER     = 0x0F
+};
+
 /* ---- src/app/date_dow.c ---- */
 /* day of the week 1..7 from a BCD year, a binary month and a BCD day */
 uint8_t Bcd_DayOfWeek(uint8_t yBcd, uint8_t mon, uint8_t dBcd);

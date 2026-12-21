@@ -7,84 +7,84 @@
 /* 0x2D560 */
 void Wizard_CountryStep(void)
 {
-	g_wizardStep = 0x1;
+	g_wizardStep = WIZSTEP_COUNTRY;
 	Menu_CountryList();
 }
 
 /* 0x2D600 */
 void Wizard_NumStep1(void)
 {
-	g_wizardNumStep = 0x1;
+	g_wizardNumStep = WIZNUM_CAPACITY;
 	Wizard_NumScreen();
 }
 
 /* 0x2DE4C */
 void Wizard_NumStep9(void)
 {
-	g_wizardNumStep = 0x9;
+	g_wizardNumStep = WIZNUM_DEPTH_OFF_GRID;
 	Wizard_NumScreen();
 }
 
 /* 0x2DE60 */
 void Wizard_NumStep7(void)
 {
-	g_wizardNumStep = 0x7;
+	g_wizardNumStep = WIZNUM_MAX_DISCHARGE_A;
 	Wizard_NumScreen();
 }
 
 /* 0x2DE74 */
 void Wizard_NumStep5(void)
 {
-	g_wizardNumStep = 0x5;
+	g_wizardNumStep = WIZNUM_OVER_V_PROT;
 	Wizard_NumScreen();
 }
 
 /* 0x2DE88 */
 void Wizard_NumStep4(void)
 {
-	g_wizardNumStep = 0x4;
+	g_wizardNumStep = WIZNUM_MAX_CHARGE_A;
 	Wizard_NumScreen();
 }
 
 /* 0x2DE9C */
 void Wizard_NumStep3(void)
 {
-	g_wizardNumStep = 0x3;
+	g_wizardNumStep = WIZNUM_MAX_CHARGE_V;
 	Wizard_NumScreen();
 }
 
 /* 0x2DEB0 */
 void Wizard_NumStep6(void)
 {
-	g_wizardNumStep = 0x6;
+	g_wizardNumStep = WIZNUM_MIN_DISCHARGE_V;
 	Wizard_NumScreen();
 }
 
 /* 0x2DEC4 */
 void Wizard_NumStep8(void)
 {
-	g_wizardNumStep = 0x8;
+	g_wizardNumStep = WIZNUM_LOW_V_PROT;
 	Wizard_NumScreen();
 }
 
 /* 0x2E92C */
 void Wizard_NumStep11(void)
 {
-	g_wizardNumStep = 0xb;
+	g_wizardNumStep = WIZNUM_EMPTY_V;
 	Wizard_NumScreen();
 }
 
 /* 0x2E940 */
 void Wizard_NumStep12(void)
 {
-	g_wizardNumStep = 0xc;
+	g_wizardNumStep = WIZNUM_FULL_V;
 	Wizard_NumScreen();
 }
 
 /* 0x2E994 */
 void Wizard_DateStep(void)
 {
-	g_wizardStep = 0x0;
+	g_wizardStep = WIZSTEP_TIME;
 	DateEdit_Open();
 }
 

@@ -187,6 +187,16 @@ extern uint8_t g_ledMode2;   /* 0x10000011 */
 extern uint8_t g_rx359SeenType4;   /* 0x10000424 the same for the battery type 4 receiver */
 /* "AM" seen once (AMASS) */
 extern uint8_t g_rx359Seen;   /* 0x10000425 0x359 received since the last 0x35E (battery type detection: 'AM' then means Amass) */
+/* index of g_taskAlive (not the task's number) */
+enum {
+	TASKALIVE_KEYS       = 0,   /* Task05 */
+	TASKALIVE_UI         = 1,   /* Task06 */
+	TASKALIVE_SUPERVISOR = 2,   /* Task08 */
+	TASKALIVE_CLOCK      = 3,   /* soft_clock.c */
+	TASKALIVE_RS485      = 4,   /* Task07 */
+	TASKALIVE_WIFI       = 5,   /* Task10 */
+	TASKALIVE_LEDS       = 6    /* Task11 */
+};
 extern uint16_t g_taskAlive[8];   /* 0x10001668 alive counters of the tasks */
 /* ADC channels 0,1,2,3,5 in mV */
 extern uint32_t g_adcMv[5];   /* 0x10005F68 */
@@ -199,6 +209,20 @@ extern uint32_t SystemFrequency;   /* 0x2007C004 */
 extern uint16_t g_timer1Cnt1;   /* 0x2007C008 */
 /* TIMER1 interrupt counter (wraps at 15) */
 extern uint16_t g_timer1Cnt2;   /* 0x2007C00A */
+/* g_armUpdateFlag. Constants only (me3k_enums.h says why). */
+enum {
+	ARMUPD_NONE   = 0x55,
+	ARMUPD_SERIAL = 0xA5,   /* the boot loader takes the image over UART0 */
+	ARMUPD_CARD   = 0xAA    /* ... from the SD card */
+};
+
+/* g_fwUpdateReq.mode, register REG_FW_UPDATE_TARGET */
+enum {
+	FWUPD_ARM   = 1,
+	FWUPD_DSP_M = 2,
+	FWUPD_DSP_S = 3
+};
+
 /* ARM update flag, EEPROM 0x2000 (0xA5 requested, 0xAA pending, 0x55 none); = ARM update pending
  * (EEPROM 0x2000); = ARM update requested (EEPROM 0x2000) */
 extern uint8_t g_armUpdateFlag;   /* 0x2007C0A2 */

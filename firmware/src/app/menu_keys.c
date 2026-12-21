@@ -18,9 +18,9 @@ void AutoTest_RunKeys(void)
 	g_menu[0].ok = Menu_Nop;
 	SF_SET(b6, autotest, 0);   /* CE_MODIFIED: SF_SET */
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
-	DspParam_Write(0x31, g_autoTestVoltLimits);
-	DspParam_Write(0x32, g_autoTestFreqLimits);
-	DspParam_Write(0x30, g_autoTestDspParams);
+	DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
+	DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
+	DspParam_Write(DSPPARAM_START, g_autoTestDspParams);
 	LCD_DrawText(0, 0, k_txtBreakEsc, 0);
 }
 
@@ -38,5 +38,5 @@ void Menu_SystemInfoPages(void)
 		g_menu[i].up = Menu_UpDownForward;
 		g_menu[i].down = Menu_UpDownForward;
 	}
-	SystemInfo_Page(4);
+	SystemInfo_Page(SYSINFO_REFRESH);
 }

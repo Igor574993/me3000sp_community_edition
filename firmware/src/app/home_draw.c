@@ -22,7 +22,7 @@ void Home_Draw(void)
 		g_homeSel = g_menuSel;
 		return;
 	}
-	if (g_menuSel == 0) {
+	if (g_menuSel == HOMEPAGE_FLOW) {
 		Info_DrawLevelIcon();
 		if (g_stateFlags.b2.blink) {
 			/* CE_MODIFIED: a plain line in place of the battery arrows when no current flows in
@@ -86,7 +86,7 @@ void Home_Draw(void)
 		LCD_Bar56(0x32, 0x38);
 		LCD_Bar56(0x0A, 0x6E);
 		LCD_Bar56(0x32, 0x6E);
-	} else if (g_menuSel == 1) {
+	} else if (g_menuSel == HOMEPAGE_VALUES) {
 		g_msgRow = 0;
 		switch (g_invStatus.state) {
 		case INVSTATE_EPS:

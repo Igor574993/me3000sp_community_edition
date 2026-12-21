@@ -8,6 +8,27 @@
 #include "me3k/inv_status.h"
 #include "me3k/os.h"
 #include "me3k/hw.h"
+
+/* what to ask the meter for */
+enum {
+	METER_REQ_CT    = 0xA0,
+	METER_REQ_POWER = 0xA1
+};
+
+enum {
+	METER_ADDR       = 1,
+	METER_REG_MODEL  = 0x000B,   /* the meter's model id */
+	METER_MODEL_A6   = 0xA6,
+	METER_REPLY_WAIT = 15,       /* ticks from a request to reading its reply */
+	METER_POLL_STEPS = 60        /* a round: METER_REQ_CT once, then METER_REQ_POWER */
+};
+
+/* results of Meter_Probe */
+enum {
+	METER_PROBE_OTHER    = 0,    /* another model id */
+	METER_PROBE_NONE     = 1,    /* no or a bad reply */
+	METER_PROBE_MODEL_A6 = 0x55
+};
 ME3K_AS_BUILT(int, Modbus_CrcMismatch_int, Modbus_CrcMismatch, (const uint8_t *buf, uint16_t len));   /* defined uint8_t (uint8_t *buf, uint8_t len); see me3k/as_built.h */
 
 /* 0x22680 - FC 3 reply with one register: the CT ratio */
@@ -61,12 +82,12 @@ void Meter_SendRequest(MeterCfg_t *cfg, uint8_t req)
 	uint8_t n;
 	switch (req)
 	{
-	case 0xA0:
+	case METER_REQ_CT:
 		reg = cfg->reg1;
 		n = cfg->n1;
 		Rs485_SendReadRegs(addr, reg, g_rs485TxBuf, n);
 		break;
-	case 0xA1:
+	case METER_REQ_POWER:
 		reg = cfg->reg2;
 		n = cfg->n2;
 		Rs485_SendReadRegs(addr, reg, g_rs485TxBuf, n);
@@ -93,9 +114,9 @@ void Meter_ReplyTimeout(void)
 /* 0x2279C - meter protocol by type */
 void Meter_SetProtocol(void)
 {
-	if (g_meterType == 0x55)
+	if (g_meterType == METERTYPE_MODEL_A6)
 	{
-		g_meterProto.addr = 1;
+		g_meterProto.addr = METER_ADDR;
 		g_meterProto.n1 = 1;
 		g_meterProto.n2 = 2;
 		g_meterProto.b3 = 12;
@@ -105,9 +126,9 @@ void Meter_SetProtocol(void)
 		g_meterProto.tx = Meter_SendRequest;
 		g_meterProto.rx = Meter_CheckReply;
 	}
-	else if (g_meterType == 0x5A)
+	else if (g_meterType == METERTYPE_OTHER)
 	{
-		g_meterProto.addr = 1;
+		g_meterProto.addr = METER_ADDR;
 		g_meterProto.n1 = 1;
 		g_meterProto.n2 = 2;
 		g_meterProto.b3 = 4;
@@ -119,7 +140,7 @@ void Meter_SetProtocol(void)
 	}
 	else
 	{
-		g_meterProto.addr = 1;
+		g_meterProto.addr = METER_ADDR;
 		g_meterProto.n1 = 1;
 		g_meterProto.n2 = 2;
 		g_meterProto.b3 = 12;
@@ -129,7 +150,7 @@ void Meter_SetProtocol(void)
 		g_meterProto.tx = Meter_SendRequest;
 		g_meterProto.rx = Meter_CheckReply;
 	}
-	g_stateFlags.meterTmo = 5;
+	g_stateFlags.meterTmo = METER_REPLY_TMO;
 }
 
 
@@ -220,10 +241,10 @@ uint8_t Meter_Probe(void)
 	unsigned int reg, n, crc;
 	uint16_t val;
 	val = 0;
-	reg = 11;
+	reg = METER_REG_MODEL;
 	n = 1;
-	buf[len++] = 1;
-	buf[len++] = 3;
+	buf[len++] = METER_ADDR;
+	buf[len++] = MBFN_READ_REGS;
 	buf[len++] = reg >> 8;
 	buf[len++] = reg;
 	buf[len++] = n >> 8;
@@ -233,25 +254,25 @@ uint8_t Meter_Probe(void)
 	buf[len++] = crc;
 	OSSemSet(g_semTask07, 0, &err);
 	Uart3_Send((void *)0x4009C000, buf, len);   /* LPC_UART3: this file defines NVIC_EnableIRQ itself and cannot include LPC17xx.h */
-	OSTimeDly(15);
-	memset(g_rs485RxBuf, 0, 150);
+	OSTimeDly(METER_REPLY_WAIT);
+	memset(g_rs485RxBuf, 0, sizeof(g_rs485RxBuf));
 	len = Rs485_CollectRx(g_rs485RxBuf);
 	if (len == 7) {
 		if (Modbus_CrcMismatch_int(g_rs485RxBuf, 7))
-			return 1;
-		if (g_rs485RxBuf[0] != 1 || g_rs485RxBuf[1] != MBFN_READ_REGS)
-			return 1;
+			return METER_PROBE_NONE;
+		if (g_rs485RxBuf[0] != METER_ADDR || g_rs485RxBuf[1] != MBFN_READ_REGS)
+			return METER_PROBE_NONE;
 		g_invStatus.armFaults.meterLost = 0;
 		len = g_rs485RxBuf[2];
 		if (len != 2)
-			return 1;
-		if (g_rs485RxBuf[0] == 1 && g_rs485RxBuf[1] == MBFN_READ_REGS && g_rs485RxBuf[2] == 2)
+			return METER_PROBE_NONE;
+		if (g_rs485RxBuf[0] == METER_ADDR && g_rs485RxBuf[1] == MBFN_READ_REGS && g_rs485RxBuf[2] == 2)
 			val = (g_rs485RxBuf[3] << 8) | g_rs485RxBuf[4];
-		if (val == 0xA6)
-			return 0x55;
-		return 0;
+		if (val == METER_MODEL_A6)
+			return METER_PROBE_MODEL_A6;
+		return METER_PROBE_OTHER;
 	}
-	return 1;
+	return METER_PROBE_NONE;
 }
 
 /* 0x55268 - meter polling step (meter enabled: g_meterCtrl == 0x55): detect the meter model
@@ -269,10 +290,10 @@ void Meter_PollStep(MeterCfg_t *cfg)
 	}
 	for (i = 0; i < 3; i++) {
 		r = Meter_Probe();
-		if (r == 0x55) {
+		if (r == METER_PROBE_MODEL_A6) {
 			g_invStatus.armFaults.meterLost = 0;
-			g_meterType = 0x55;
-			g_meterProto.addr = 1;
+			g_meterType = METERTYPE_MODEL_A6;
+			g_meterProto.addr = METER_ADDR;
 			g_meterProto.n1 = 1;
 			g_meterProto.n2 = 2;
 			g_meterProto.b3 = 12;
@@ -282,8 +303,8 @@ void Meter_PollStep(MeterCfg_t *cfg)
 			g_meterProto.tx = Meter_SendRequest;
 			g_meterProto.rx = Meter_CheckReply;
 			break;
-		} else if (r == 0) {
-			g_meterProto.addr = 1;
+		} else if (r == METER_PROBE_OTHER) {
+			g_meterProto.addr = METER_ADDR;
 			g_meterProto.n1 = 1;
 			g_meterProto.n2 = 2;
 			g_meterProto.b3 = 4;
@@ -293,35 +314,35 @@ void Meter_PollStep(MeterCfg_t *cfg)
 			g_meterProto.tx = Meter_SendRequest;
 			g_meterProto.rx = Meter_CheckReply2;
 			g_invStatus.armFaults.meterLost = 0;
-			g_meterType = 0x5A;
+			g_meterType = METERTYPE_OTHER;
 			break;
 		}
 	}
-	if (g_meterProbeCnt < 60) {
+	if (g_meterProbeCnt < METER_POLL_STEPS) {
 		if (g_meterProbeCnt == 0) {
-			cfg->tx(cfg, 0xA0);
-			OSTimeDly(15);
-			memset(g_rs485RxBuf, 0, 150);
+			cfg->tx(cfg, METER_REQ_CT);
+			OSTimeDly(METER_REPLY_WAIT);
+			memset(g_rs485RxBuf, 0, sizeof(g_rs485RxBuf));
 			len = Rs485_CollectRx(g_rs485RxBuf);
 			want = cfg->n1 * 2;
 			if (len == want + 5) {
 				if (cfg->rx((const uint8_t *)cfg, g_rs485RxBuf) == 0) {
-					g_stateFlags.meterTmo = 5;
+					g_stateFlags.meterTmo = METER_REPLY_TMO;
 					g_meterProbeCnt++;
 				}
 			}
 		} else {
-			cfg->tx(cfg, 0xA1);
-			OSTimeDly(15);
-			memset(g_rs485RxBuf, 0, 150);
+			cfg->tx(cfg, METER_REQ_POWER);
+			OSTimeDly(METER_REPLY_WAIT);
+			memset(g_rs485RxBuf, 0, sizeof(g_rs485RxBuf));
 			len = Rs485_CollectRx(g_rs485RxBuf);
 			want = cfg->n2 * 2;
 			if (len == want + 5) {
 				if (cfg->rx((const uint8_t *)cfg, g_rs485RxBuf) == 0) {
-					g_stateFlags.meterTmo = 5;
+					g_stateFlags.meterTmo = METER_REPLY_TMO;
 					g_invStatus.armFaults.meterLost = 0;
 					g_meterProbeCnt++;
-					if (g_meterProbeCnt == 60)
+					if (g_meterProbeCnt == METER_POLL_STEPS)
 						g_meterProbeCnt = 0;
 				}
 			}

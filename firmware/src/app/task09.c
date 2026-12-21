@@ -58,11 +58,11 @@ void Task09_PeriodicJobs(void)
 	{
 		g_invStatus.armFaults.eepromFault = Eeprom_CheckMarker();
 	}
-	if (g_clockBcd.sec == '0')
+	if (g_clockBcd.sec == 0x30)
 	{
 		RtcChip_Read();
 	}
-	if (g_sysFlags.b2.inWizard && (g_dspParam39.b[0] & 0x80))
+	if (g_sysFlags.b2.inWizard && (g_dspParam39.b[0] & DSPPARAM39_TEST_MODE))
 	{
 		SYSF_B2_SET(SYSF_B2_IN_WIZARD, 0);   /* CE_MODIFIED: locked */
 		OSSemPost(g_semTask06);
@@ -75,14 +75,14 @@ void Task09_PeriodicJobs(void)
 		if ((ILink_Exchange() == 0) && (g_canStarted == 0))
 		{
 			g_canStarted = 1;
-			CAN_IRQCmd(LPC_CAN2, 0, 1);       /* CANINT_RIE, ENABLE */
+			CAN_IRQCmd(LPC_CAN2, CANDRV_INT_RX, 1);
 		}
 	}
 	else
 	{
 		__aeabi_memclr(g_rs485TxBuf, 150);
 		g_rs485ReplyLen = Modbus_SlaveDispatchFull(g_rs485RxBuf, g_rs485TxBuf);
-		if ((g_rs485ReplyLen != 0xFF) && (g_rs485ReplyLen != 0))
+		if ((g_rs485ReplyLen != MB_REPLY_UNHANDLED) && (g_rs485ReplyLen != 0))
 		{
 			Uart3_Send((LPC_UART_TypeDef *)LPC_UART3, g_rs485TxBuf, g_rs485ReplyLen);
 		}
@@ -118,10 +118,10 @@ void Task09_PeriodicJobs(void)
 		{
 			thr = 10;
 		}
-		if (g_bmsCanFrameCnt > 10)
+		if (g_bmsCanFrameCnt > BMS_CAN_MAX_FRAMES)
 		{
 			g_bmsCanFrameCnt = 0;
-			CAN_IRQCmd(LPC_CAN2, 0, 1);       /* CANINT_RIE, ENABLE */
+			CAN_IRQCmd(LPC_CAN2, CANDRV_INT_RX, 1);
 		}
 		if (g_bmsFailCnt > 10)
 		{
@@ -199,7 +199,7 @@ void Task09_PeriodicJobs(void)
 			}
 		}
 	}
-	else if ((g_bms.type == BATTYPE_DEFAULT) && (g_dspParam39.b[0] & 0x80) && ((g_sofarFc46Value & 1) == 0))
+	else if ((g_bms.type == BATTYPE_DEFAULT) && (g_dspParam39.b[0] & DSPPARAM39_TEST_MODE) && ((g_sofarFc46Value & 1) == 0))
 	{
 		if (Pylon_LinkTest() == 0)
 		{
@@ -272,7 +272,7 @@ void Task09_PeriodicJobs(void)
 			rec[1] = g_bms.capacity;
 			rec[2] = g_bms.overVProt >> 8;
 			rec[3] = g_bms.overVProt;
-			if (InternalLink_SendLocked(6, rec, 4) == 0)
+			if (InternalLink_SendLocked(DSPVARS_BATTERY, rec, 4) == 0)
 			{
 				g_bmsCapChangePending = 0;
 			}
@@ -315,7 +315,7 @@ void Task09_PeriodicJobs(void)
 		g_autoTestTimer--;
 		if (g_autoTestTimer == 0)
 		{
-			if (g_autoTestStep == 0x14)
+			if (g_autoTestStep == AUTOTEST_81UNDER_S2B_DONE)
 			{
 				if (g_stateFlags.b7.f1 == 0)
 				{
@@ -345,7 +345,7 @@ void Task09_PeriodicJobs(void)
 	/* Passive mode remote-control timeout (passive command 0x104). */
 	if (g_storageMode == WORKMODE_PASSIVE)
 	{
-		if ((g_passive.remoteAlive == 1) || (g_passive.cmd104Value == 0xFFFF))
+		if ((g_passive.remoteAlive == 1) || (g_passive.cmd104Value == PASSIVE_TIMEOUT_NEVER))
 		{
 			g_passive.remoteAlive = 0;
 			g_remoteTimeoutCnt = 0;

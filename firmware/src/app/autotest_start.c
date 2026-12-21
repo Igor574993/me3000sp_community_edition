@@ -24,7 +24,7 @@ void AutoTest_Begin(void)
 	else
 	{
 		g_menuSel = 0;
-		g_autoTestStep = 0;
+		g_autoTestStep = AUTOTEST_BEGIN;
 		SF_SET(b6, autotestBegin1, 1);   /* CE_MODIFIED: SF_SET */
 		SF_SET(b7, f0, 0);   /* CE_MODIFIED: SF_SET */
 		OSTimeDlyHMSM(0, 0, 2, 0);
@@ -49,7 +49,7 @@ void AutoTest_Begin2(void)
 	else
 	{
 		g_menuSel = 0;
-		g_autoTestStep = 0;
+		g_autoTestStep = AUTOTEST_BEGIN;
 		SF_SET(b6, autotestBegin1, 0);   /* CE_MODIFIED: SF_SET */
 		SF_SET(b7, f0, 1);   /* CE_MODIFIED: SF_SET */
 		OSTimeDlyHMSM(0, 0, 2, 0);

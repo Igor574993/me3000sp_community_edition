@@ -28,7 +28,7 @@ void Settings_LoadAll(void)
 {
 	CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
 	MemFill(&g_stateFlags, 0, 0x1C);
-	MemFill(&g_bms, 0, 0x44);
+	MemFill(&g_bms, 0, sizeof(Bms_t));
 	g_sysFlags.w = 0;
 	g_invStatus.armFaults.rtcFault = 0;
 	if (Eeprom_CheckMarker())
@@ -94,11 +94,11 @@ void Settings_LoadAll(void)
 			g_dspDischargePowerW = 0;
 		}
 	}
-	Eeprom_Read(&g_armUpdateFlag, 0x2000, 1);
+	Eeprom_Read(&g_armUpdateFlag, EE_ARM_UPDATE, 1);
 	/* CE_MODIFIED: with boot loader 2.0 an update from the card is not ended here but after 45 s
 	 * (CE_UpdMark_Step, gcc/port/ce_menu.c). The original always wrote 0x55 to 0x2000 and 0x6000
 	 * at this point; in all other cases CE_UpdMark_Open does the same. */
-	if (g_armUpdateFlag != 0x55)
+	if (g_armUpdateFlag != ARMUPD_NONE)
 		CE_UpdMark_Open();
 	g_sysFlags.w = 0;
 	SYSF_B2_SET(SYSF_B2_IN_WIZARD, 1);   /* CE_MODIFIED: locked */
@@ -106,7 +106,7 @@ void Settings_LoadAll(void)
 		SYSF_B2_SET(SYSF_B2_IN_WIZARD, 0);   /* CE_MODIFIED: locked */
 	else
 		SYSF_B2_SET(SYSF_B2_IN_WIZARD, 1);   /* CE_MODIFIED: locked */
-	g_menuTimeout = 6000;
+	g_menuTimeout = MENU_TICKS;
 	g_energyStatsAtStart[0] = 0;
 	g_energyStatsAtStart[1] = 0;
 	g_energyStatsAtStart[2] = 0;
@@ -131,7 +131,7 @@ void Settings_LoadAll(void)
 	SF_SET(b6, autotestBegin1, 0);   /* CE_MODIFIED: SF_SET */
 	SF_SET(b7, f0, 0);   /* CE_MODIFIED: SF_SET */
 	g_autoTestTimer = 0;
-	g_logicIfState = 0x55;
+	g_logicIfState = LOGICIF_RUN;
 	g_logicIfImportPct = 100;
 	g_logicIfExportPct = 100;
 	if (g_meterCtrl == SETTING_ON)

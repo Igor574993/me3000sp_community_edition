@@ -37,7 +37,7 @@ EE_DEFAULT(SofarFc47Value_Default, g_sofarFc47Value, 0xAAAA, SofarFc47Value_Save
 EE_DEFAULT(ModbusAddr_Default, g_modbusAddr, 1, ModbusAddr_Save)
 EE_DEFAULT(PfTime_Default, g_pfTime, 0, PfTime_Save)
 EE_DEFAULT(CtpvScale_Default, g_ctpvScale, 100, CtpvScale_Save)
-EE_DEFAULT(AhChoice_Default, g_bms.ahChoice.w, 0, AhChoice_Save)
+EE_DEFAULT(AhChoice_Default, g_bms.ahChoice.w, AHCHOICE_50AH, AhChoice_Save)
 EE_DEFAULT(Cmd104Value_Default, g_passive.cmd104Value, 60, Rs485Cfg_Save)      /* slip: wrong save */
 EE_DEFAULT(QvTime_Default, g_qvTime, 3, PfTime_Save)                     /* slip: wrong save */
 
@@ -47,7 +47,7 @@ void Rs485Cfg_Default(void)
 	g_rs485Cfg.dataBits = 3;
 	g_rs485Cfg.parity = 0;
 	g_rs485Cfg.stopBits = 0;
-	g_rs485Cfg.valid = 0xA5;
+	g_rs485Cfg.valid = RS485CFG_VALID;
 	Rs485Cfg_Save();
 }
 
@@ -63,7 +63,7 @@ void PeakShave_Default(void)
 EE_DEFAULT(DailyRestartDone_Default, g_dailyRestartDone, 0, DailyRestartDone_Save)
 EE_DEFAULT(ForceChargeDue_Default, g_forceChargeDue, 0, ForceChargeState_Save)               /* slip: wrong save */
 EE_DEFAULT(SofarFc46Value_Default, g_sofarFc46Value, 0, SofarFc46Value_Save)
-EE_DEFAULT(Language_Default, g_language, 1, Language_Save)
+EE_DEFAULT(Language_Default, g_language, LANG_ENGLISH, Language_Save)
 
 /* EEPROM 0x16 default "V100" */
 void Ee16_Default(void)
@@ -77,8 +77,8 @@ void Ee16_Default(void)
 
 void Ee16_Save(void)
 {
-	Eeprom_Write(g_versionEe16, 0x16, 4);
-	Eeprom_Write(g_versionEe16, 0x16 + 0x4000, 4);
+	Eeprom_Write(g_versionEe16, EE_VERSION, 4);
+	Eeprom_Write(g_versionEe16, EE_VERSION + EE_MIRROR, 4);
 }
 
 /* 1 if all n bytes at p equal v */
@@ -94,13 +94,13 @@ int MemAllEqual(const uint8_t *p, uint16_t n, uint8_t v)
 /* 0x4B130: clone of Ee16_Save (tools/clonegen.py) */
 void ProductSN_Save(void)
 {
-	Eeprom_Write(g_productSN, 0x8, 0xe);
-	Eeprom_Write(g_productSN, 0x8 + 0x4000, 0xe);
+	Eeprom_Write(g_productSN, EE_SERIAL, 0xe);
+	Eeprom_Write(g_productSN, EE_SERIAL + EE_MIRROR, 0xe);
 }
 
 /* 0x4FA44: clone of Ee16_Save (tools/clonegen.py) */
 void UserPassword_Save(void)
 {
-	Eeprom_Write(g_userPassword, 0x23, 4);
-	Eeprom_Write(g_userPassword, 0x23 + 0x4000, 4);
+	Eeprom_Write(g_userPassword, EE_USER_PASSWORD, 4);
+	Eeprom_Write(g_userPassword, EE_USER_PASSWORD + EE_MIRROR, 4);
 }

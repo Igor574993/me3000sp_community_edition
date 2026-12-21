@@ -15,15 +15,15 @@ void EnergyTotalB_Save(void)
 	b[1] = g_energyTotalB >> 8;
 	b[2] = g_energyTotalB >> 16;
 	b[3] = g_energyTotalB >> 24;
-	Eeprom_Write(b, 0x19B, 4);
-	Eeprom_Write(b, 0x19B + 0x4000, 4);
+	Eeprom_Write(b, EE_TOTAL_B, 4);
+	Eeprom_Write(b, EE_TOTAL_B + EE_MIRROR, 4);
 }
 
 /* 0x3D71C - load g_energyTotalB from EEPROM 0x19B (either copy) */
 void EnergyTotalB_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x19B, 4) != 0 && Eeprom_Read(b, 0x19B + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_TOTAL_B, 4) != 0 && Eeprom_Read(b, EE_TOTAL_B + EE_MIRROR, 4) != 0)
 		return;
 	g_energyTotalB = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
@@ -32,7 +32,7 @@ void EnergyTotalB_Load(void)
 void EnergyTotalBBase_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x19f, 4) != 0 && Eeprom_Read(b, 0x19f + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_TOTAL_B_BASE, 4) != 0 && Eeprom_Read(b, EE_TOTAL_B_BASE + EE_MIRROR, 4) != 0)
 		return;
 	g_energyTotalBBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
@@ -41,7 +41,7 @@ void EnergyTotalBBase_Load(void)
 void EnergyTotalC_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x1a3, 4) != 0 && Eeprom_Read(b, 0x1a3 + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_TOTAL_C, 4) != 0 && Eeprom_Read(b, EE_TOTAL_C + EE_MIRROR, 4) != 0)
 		return;
 	g_energyTotalC = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
@@ -50,7 +50,7 @@ void EnergyTotalC_Load(void)
 void EnergyTotalCBase_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x1a7, 4) != 0 && Eeprom_Read(b, 0x1a7 + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_TOTAL_C_BASE, 4) != 0 && Eeprom_Read(b, EE_TOTAL_C_BASE + EE_MIRROR, 4) != 0)
 		return;
 	g_energyTotalCBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
@@ -59,7 +59,7 @@ void EnergyTotalCBase_Load(void)
 void PvEnergyTotal_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x18f, 4) != 0 && Eeprom_Read(b, 0x18f + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_PV_TOTAL, 4) != 0 && Eeprom_Read(b, EE_PV_TOTAL + EE_MIRROR, 4) != 0)
 		return;
 	g_pvEnergyTotal = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
@@ -68,7 +68,7 @@ void PvEnergyTotal_Load(void)
 void PvEnergyTotalBase_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x193, 4) != 0 && Eeprom_Read(b, 0x193 + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_PV_TOTAL_BASE, 4) != 0 && Eeprom_Read(b, EE_PV_TOTAL_BASE + EE_MIRROR, 4) != 0)
 		return;
 	g_pvEnergyTotalBase = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
@@ -77,7 +77,7 @@ void PvEnergyTotalBase_Load(void)
 void PvEnergyTodaySaved_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x197, 4) != 0 && Eeprom_Read(b, 0x197 + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_PV_TODAY_SAVED, 4) != 0 && Eeprom_Read(b, EE_PV_TODAY_SAVED + EE_MIRROR, 4) != 0)
 		return;
 	g_pvEnergyTodaySaved = (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
 }
@@ -90,8 +90,8 @@ void EnergyTotalBBase_Save(void)
 	b[1] = g_energyTotalBBase >> 8;
 	b[2] = g_energyTotalBBase >> 16;
 	b[3] = g_energyTotalBBase >> 24;
-	Eeprom_Write(b, 0x19f, 4);
-	Eeprom_Write(b, 0x19f + 0x4000, 4);
+	Eeprom_Write(b, EE_TOTAL_B_BASE, 4);
+	Eeprom_Write(b, EE_TOTAL_B_BASE + EE_MIRROR, 4);
 }
 
 /* 0x4FF34: clone of EnergyTotalB_Save (tools/clonegen.py) */
@@ -102,8 +102,8 @@ void EnergyTotalC_Save(void)
 	b[1] = g_energyTotalC >> 8;
 	b[2] = g_energyTotalC >> 16;
 	b[3] = g_energyTotalC >> 24;
-	Eeprom_Write(b, 0x1a3, 4);
-	Eeprom_Write(b, 0x1a3 + 0x4000, 4);
+	Eeprom_Write(b, EE_TOTAL_C, 4);
+	Eeprom_Write(b, EE_TOTAL_C + EE_MIRROR, 4);
 }
 
 /* 0x4FF7C: clone of EnergyTotalB_Save (tools/clonegen.py) */
@@ -114,8 +114,8 @@ void EnergyTotalCBase_Save(void)
 	b[1] = g_energyTotalCBase >> 8;
 	b[2] = g_energyTotalCBase >> 16;
 	b[3] = g_energyTotalCBase >> 24;
-	Eeprom_Write(b, 0x1a7, 4);
-	Eeprom_Write(b, 0x1a7 + 0x4000, 4);
+	Eeprom_Write(b, EE_TOTAL_C_BASE, 4);
+	Eeprom_Write(b, EE_TOTAL_C_BASE + EE_MIRROR, 4);
 }
 
 /* 0x4FFC4: clone of EnergyTotalB_Save (tools/clonegen.py) */
@@ -126,8 +126,8 @@ void PvEnergyTotal_Save(void)
 	b[1] = g_pvEnergyTotal >> 8;
 	b[2] = g_pvEnergyTotal >> 16;
 	b[3] = g_pvEnergyTotal >> 24;
-	Eeprom_Write(b, 0x18f, 4);
-	Eeprom_Write(b, 0x18f + 0x4000, 4);
+	Eeprom_Write(b, EE_PV_TOTAL, 4);
+	Eeprom_Write(b, EE_PV_TOTAL + EE_MIRROR, 4);
 }
 
 /* 0x5000C: clone of EnergyTotalB_Save (tools/clonegen.py) */
@@ -138,8 +138,8 @@ void PvEnergyTotalBase_Save(void)
 	b[1] = g_pvEnergyTotalBase >> 8;
 	b[2] = g_pvEnergyTotalBase >> 16;
 	b[3] = g_pvEnergyTotalBase >> 24;
-	Eeprom_Write(b, 0x193, 4);
-	Eeprom_Write(b, 0x193 + 0x4000, 4);
+	Eeprom_Write(b, EE_PV_TOTAL_BASE, 4);
+	Eeprom_Write(b, EE_PV_TOTAL_BASE + EE_MIRROR, 4);
 }
 
 /* 0x50054: clone of EnergyTotalB_Save (tools/clonegen.py) */
@@ -150,15 +150,15 @@ void PvEnergyTodaySaved_Save(void)
 	b[1] = g_pvEnergyTodaySaved >> 8;
 	b[2] = g_pvEnergyTodaySaved >> 16;
 	b[3] = g_pvEnergyTodaySaved >> 24;
-	Eeprom_Write(b, 0x197, 4);
-	Eeprom_Write(b, 0x197 + 0x4000, 4);
+	Eeprom_Write(b, EE_PV_TODAY_SAVED, 4);
+	Eeprom_Write(b, EE_PV_TODAY_SAVED + EE_MIRROR, 4);
 }
 
 /* 0x4005C - load g_runTime from EEPROM 0x6D (either copy): byte 0 -> .min, bytes 1..3 -> .hours */
 void RunTime_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x6D, 4) != 0 && Eeprom_Read(b, 0x6D + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_RUN_TIME, 4) != 0 && Eeprom_Read(b, EE_RUN_TIME + EE_MIRROR, 4) != 0)
 		return;
 	g_runTime.hours = (b[3] << 16) | (b[2] << 8) | b[1];
 	g_runTime.min = b[0];
@@ -168,7 +168,7 @@ void RunTime_Load(void)
 void ChargeTime_Load(void)
 {
 	uint8_t b[4];
-	if (Eeprom_Read(b, 0x69, 4) != 0 && Eeprom_Read(b, 0x69 + 0x4000, 4) != 0)
+	if (Eeprom_Read(b, EE_CHARGE_TIME, 4) != 0 && Eeprom_Read(b, EE_CHARGE_TIME + EE_MIRROR, 4) != 0)
 		return;
 	g_chargeTime.hours = (b[3] << 16) | (b[2] << 8) | b[1];
 	g_chargeTime.min = b[0];
@@ -179,9 +179,9 @@ void ChargeTime_Load(void)
 void YearRec_Save(const uint8_t *p)
 {
 	uint16_t a;
-	a = YearRec_Addr(0x13F);
+	a = YearRec_Addr(EE_YEAR_RECS);
 	Eeprom_Write(p, a, 4);
-	a = YearRec_Addr(0x13F) + 0x4000;
+	a = YearRec_Addr(EE_YEAR_RECS) + EE_MIRROR;
 	Eeprom_Write(p, a, 4);
 }
 
@@ -192,15 +192,15 @@ void EeRing_StepBack(void)
 		g_yearRecIdx--;
 	else
 		g_yearRecIdx = 19;
-	Eeprom_Write(&g_yearRecIdx, 0x13E, 1);
-	Eeprom_Write(&g_yearRecIdx, 0x413E, 1);
+	Eeprom_Write(&g_yearRecIdx, EE_YEAR_INDEX, 1);
+	Eeprom_Write(&g_yearRecIdx, EE_YEAR_INDEX + EE_MIRROR, 1);
 }
 
 /* 0x4AC7C - save the count g_watchedEventCount and its g_watchedEventCodes bytes at 0xB00 */
 void Fc38Block_Save(void)
 {
-	Eeprom_Write(&g_watchedEventCount, 0xB00, 1);
-	Eeprom_Write(&g_watchedEventCount, 0x4B00, 1);
-	Eeprom_Write(g_watchedEventCodes, 0xB01, g_watchedEventCount);
-	Eeprom_Write(g_watchedEventCodes, 0x4B01, g_watchedEventCount);
+	Eeprom_Write(&g_watchedEventCount, EE_WATCHED_COUNT, 1);
+	Eeprom_Write(&g_watchedEventCount, EE_WATCHED_COUNT + EE_MIRROR, 1);
+	Eeprom_Write(g_watchedEventCodes, EE_WATCHED_CODES, g_watchedEventCount);
+	Eeprom_Write(g_watchedEventCodes, EE_WATCHED_CODES + EE_MIRROR, g_watchedEventCount);
 }

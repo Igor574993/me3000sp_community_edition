@@ -405,14 +405,15 @@ void CE_DailyRestart_Task(void)
 #define CE_BOOT_V2_CRC_B 0xFFE9C95EUL        /* v2 compiled again (an older board, 2019) */
 #define CE_BOOT_V2_CRC_C 0xE31D6B26UL        /* v2 compiled again (SD sectors read faster) */
 
-/* 1 = v1, 2 = v2, 0 = not known */
+/* CE_BootKind: how the boot loader behaves */
+enum { BOOTKIND_UNKNOWN, BOOTKIND_V1, BOOTKIND_V2 };
 static uint8_t CE_BootKind(uint32_t crc)
 {
 	if (crc == CE_BOOT_V1_CRC)
-		return 1;
+		return BOOTKIND_V1;
 	if (crc == CE_BOOT_V2_CRC || crc == CE_BOOT_V2_CRC_B || crc == CE_BOOT_V2_CRC_C)
-		return 2;
-	return 0;
+		return BOOTKIND_V2;
+	return BOOTKIND_UNKNOWN;
 }
 
 static volatile uint8_t s_updOpen;           /* 1: an update is to be ended */
@@ -437,9 +438,9 @@ static uint32_t CE_UpdMark_Left(void)
 
 static void CE_UpdMark_End(void)
 {
-	g_armUpdateFlag = 0x55;
-	Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
-	Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
+	g_armUpdateFlag = ARMUPD_NONE;
+	Eeprom_Write(&g_armUpdateFlag, EE_ARM_UPDATE, 1);
+	Eeprom_Write(&g_armUpdateFlag, EE_ARM_UPDATE + EE_MIRROR, 1);
 }
 
 static uint8_t s_rrMark;                      /* the update mark at the start when it was not 0x55 (CE_Rr_Step) */
@@ -450,7 +451,7 @@ static uint16_t CE_Rr_Before(void);
 void CE_UpdMark_Open(void)
 {
 	s_rrMark = g_armUpdateFlag;
-	if (g_armUpdateFlag == 0xAA && CE_BootKind(CE_BootCrc()) == 2)
+	if (g_armUpdateFlag == ARMUPD_CARD && CE_BootKind(CE_BootCrc()) == BOOTKIND_V2)
 		s_updOpen = 1;
 	else
 		CE_UpdMark_End();
@@ -462,7 +463,7 @@ void CE_UpdMark_Open(void)
  * the way out of a new firmware whose menus do not work, and 2.0 then installs again. */
 static void CE_UpdMark_EndNow(void)
 {
-	if (g_armUpdateFlag != 0xAA || s_updNew)
+	if (g_armUpdateFlag != ARMUPD_CARD || s_updNew)
 		return;
 	s_updOpen = 0;
 	CE_UpdMark_End();
@@ -487,22 +488,22 @@ void CE_UpdMark_New(uint8_t mark)
 
 void CE_UpdMark_Step(void)
 {
-	uint8_t v = 0x55;
+	uint8_t v = ARMUPD_NONE;
 
 	s_updBusy = 1;                           /* first: see CE_UpdMark_New */
 	if (s_updOpen && OSTime >= UPDMARK_TICKS)
 	{
-		Eeprom_Write(&v, 0x2000, 1);
-		Eeprom_Write(&v, 0x6000, 1);
+		Eeprom_Write(&v, EE_ARM_UPDATE, 1);
+		Eeprom_Write(&v, EE_ARM_UPDATE + EE_MIRROR, 1);
 		OS_ENTER_CRITICAL();                 /* no "Start Update" (Task06) between the test and the store */
 		v = s_updNew;
 		if (!v)
-			g_armUpdateFlag = 0x55;
+			g_armUpdateFlag = ARMUPD_NONE;
 		OS_EXIT_CRITICAL();
 		if (v)                               /* an update started during the writes: its mark again */
 		{
-			Eeprom_Write(&v, 0x2000, 1);
-			Eeprom_Write(&v, 0x6000, 1);
+			Eeprom_Write(&v, EE_ARM_UPDATE, 1);
+			Eeprom_Write(&v, EE_ARM_UPDATE + EE_MIRROR, 1);
 		}
 		s_updOpen = 0;                       /* after the writes: the "Keep SD card in" line goes with it (CE_UpdMark_Left) */
 	}
@@ -521,23 +522,23 @@ void CE_UpdMark_Daily(void)
 	uint8_t v = 0, mark, wrote = 0;
 
 	s_updBusy = 1;                           /* first: see CE_UpdMark_New */
-	Eeprom_Read(&v, 0x2000, 1);
-	if (v != 0x55 && !s_updNew)
+	Eeprom_Read(&v, EE_ARM_UPDATE, 1);
+	if (v != ARMUPD_NONE && !s_updNew)
 	{
-		v = 0x55;
-		Eeprom_Write(&v, 0x2000, 1);
-		Eeprom_Write(&v, 0x6000, 1);
+		v = ARMUPD_NONE;
+		Eeprom_Write(&v, EE_ARM_UPDATE, 1);
+		Eeprom_Write(&v, EE_ARM_UPDATE + EE_MIRROR, 1);
 		wrote = 1;
 	}
 	OS_ENTER_CRITICAL();                     /* no "Start Update" (Task06) between the test and the store */
 	mark = s_updNew;
 	if (!mark)
-		g_armUpdateFlag = 0x55;
+		g_armUpdateFlag = ARMUPD_NONE;
 	OS_EXIT_CRITICAL();
 	if (mark && wrote)                       /* an update started during the writes: its mark again */
 	{
-		Eeprom_Write(&mark, 0x2000, 1);
-		Eeprom_Write(&mark, 0x6000, 1);
+		Eeprom_Write(&mark, EE_ARM_UPDATE, 1);
+		Eeprom_Write(&mark, EE_ARM_UPDATE + EE_MIRROR, 1);
 	}
 	s_updBusy = 0;
 }
@@ -554,7 +555,8 @@ void CE_UpdMark_Daily(void)
 
 
 static uint8_t s_pwd[4];
-static uint8_t s_pwdState;               /* 0 not read yet, 1 none stored, 2 stored */
+enum { PWDST_NOT_READ, PWDST_NONE, PWDST_STORED };
+static uint8_t s_pwdState;               /* PWDST_... */
 static uint8_t s_pwdPrefilled;           /* the password screen shows the stored password */
 static uint8_t s_pwdNoPrefill;           /* open the next password screen empty */
 
@@ -578,7 +580,7 @@ static int CE_Pwd_Decode(const uint8_t *r)
 static void CE_Rec_Save(const void *r, uint16_t addr, uint16_t len)
 {
 	Eeprom_Write(r, addr, len);
-	Eeprom_Write(r, (uint16_t)(addr + 0x4000), len);
+	Eeprom_Write(r, (uint16_t)(addr + EE_MIRROR), len);
 }
 
 static void CE_Pwd_Load(void)
@@ -588,13 +590,13 @@ static void CE_Pwd_Load(void)
 
 	if (s_pwdState)
 		return;
-	s_pwdState = 1;
+	s_pwdState = PWDST_NONE;
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_PWD_ADDR + k * 0x4000, 8) == 0 && CE_Pwd_Decode(r))
+		if (Eeprom_Read(r, CE_PWD_ADDR + k * EE_MIRROR, 8) == 0 && CE_Pwd_Decode(r))
 		{
 			for (i = 0; i < 4; i++)
 				s_pwd[i] = r[2 + i];
-			s_pwdState = 2;
+			s_pwdState = PWDST_STORED;
 			return;
 		}
 }
@@ -617,7 +619,7 @@ static void CE_Pwd_Save(int store)
 		r[7] = sum % 10;
 	}
 	CE_Rec_Save(r, CE_PWD_ADDR, 8);
-	s_pwdState = store ? 2 : 1;
+	s_pwdState = store ? PWDST_STORED : PWDST_NONE;
 }
 
 /* Hook in Menu_Password, after it has blanked the four digits and before it draws them */
@@ -629,7 +631,7 @@ void CE_Pwd_Prefill(void)
 	if (s_pwdNoPrefill || s_pwdAsking)
 		return;
 	CE_Pwd_Load();
-	if (s_pwdState != 2)
+	if (s_pwdState != PWDST_STORED)
 		return;
 	for (i = 0; i < 4; i++)
 		g_pwdDigits[i] = g_pwdShown[i] = s_pwd[i];
@@ -695,7 +697,7 @@ static void CE_Pwd_Forget(void)
 	NAV_PUSH_SEL();
 	NAV_PUSH_SCR(g_curScreen);
 	CE_Pwd_Load();
-	if (s_pwdState == 2)
+	if (s_pwdState == PWDST_STORED)
 	{
 		CE_Pwd_Save(0);
 		CE_Msg("Password removed");
@@ -758,7 +760,7 @@ static void CE_PwdMenu(void)
 
 	CE_List_Show(CE_PwdMenu, items, sizeof items / sizeof items[0], CE_PwdMenu_Back);
 	CE_Pwd_Load();                           /* status line below the list */
-	LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, s_pwdState == 2 ? "Password is remembered" : "No password remembered", 0);
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, s_pwdState == PWDST_STORED ? "Password is remembered" : "No password remembered", 0);
 }
 
 static void CE_PwdMenu_Open(void)
@@ -793,17 +795,8 @@ static void CE_PwdMenu_Open(void)
  *          or offline), blocking discharge (the same), offline (seen - online: also a module with
  *          both MOSFETs off); Pylontech's extended set, not every battery (Module State)
  * A value whose frame has not arrived is shown as "--".
- */
-/* frame 0x35C byte 0: what the battery allows and asks for */
-enum {
-	PYL35C_CHG_EN    = 0x80,   /* charge enabled */
-	PYL35C_DIS_EN    = 0x40,   /* discharge enabled */
-	PYL35C_FORCE1    = 0x20,   /* force charge I */
-	PYL35C_FORCE2    = 0x10,   /* force charge II */
-	PYL35C_FULL      = 0x08,   /* full charge request */
-	PYL35C_FORCE_ANY = PYL35C_FORCE1 | PYL35C_FORCE2,
-	PYL35C_REQUESTS  = PYL35C_FORCE1 | PYL35C_FORCE2 | PYL35C_FULL
-};
+ * The bits of 0x35C: PYL35C_*, me3k/battery.h. */
+#define KELVIN_0C   273                      /* 0 C in the battery's cell temperatures (K) */
 enum { PF_351, PF_355, PF_356, PF_359, PF_35C, PF_35E, PF_35F, PF_373, PF_374, PF_375, PF_376, PF_377,
        PF_379, PF_372, PF_37A, PF_37B, PF_37C, PF_37D, PF_37E, PF_37F, PF_COUNT };
 static const uint16_t k_pylIds[PF_COUNT] = {
@@ -1177,7 +1170,8 @@ static void CE_Line(uint8_t row, char *line, char *p)
 	LCD_DrawText(0, row, line, 0);
 }
 
-static uint8_t s_pylShown;                   /* on the screen: 0 nothing, 1 data, 2.. a message */
+enum { PYLSHOW_NONE = 0, PYLSHOW_DATA = 1, PYLSHOW_NOTPYLON = 3, PYLSHOW_NODATA = 4 };   /* s_pylShown; the last two: a message */
+static uint8_t s_pylShown;                   /* what is on the screen, to clear on change */
 
 static void CE_Pyl_DrawPage(uint8_t page)
 {
@@ -1189,19 +1183,19 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	char *p;
 	const char *msg = 0;
 	int have;
-	uint8_t kind = 1;
+	uint8_t kind = PYLSHOW_DATA;
 	uint32_t t373 = s_pyl373Tick;            /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 	uint8_t fresh373 = (uint8_t)(t373 != 0 && OSTime - t373 <= PYL_STALE);   /* cell values not older than 10 s */
 
 	if (g_bms.type != BATTYPE_PYLON)
 	{
 		msg = "Battery type is not PYLON";
-		kind = 3;
+		kind = PYLSHOW_NOTPYLON;
 	}
 	else if (!s_pylAny || OSTime - s_pylTick > PYL_STALE)
 	{
 		msg = "No data from the battery";
-		kind = 4;
+		kind = PYLSHOW_NODATA;
 	}
 	if (s_pylShown != kind)
 		LCD_Clear();
@@ -1209,7 +1203,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 	if (msg)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, msg, 0);
-		if (kind == 3)
+		if (kind == PYLSHOW_NOTPYLON)
 		{
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "This screen needs battery", 0);
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "type PYLON (Settings,", 0);
@@ -1335,7 +1329,7 @@ static void CE_Pyl_DrawPage(uint8_t page)
 			{
 				/* rows 2, 3 the voltages (3 decimals), 5, 6 the temperatures (kelvin) */
 				const char *label = i & 1 ? " high" : " low";
-				int32_t v = i < 2 ? U16(b, i * 2) : (int32_t)U16(b, i * 2) - 273;
+				int32_t v = i < 2 ? U16(b, i * 2) : (int32_t)U16(b, i * 2) - KELVIN_0C;
 				uint8_t row = (uint8_t)(i < 2 ? 2 + i : 3 + i);
 
 				p = CE_Str(CE_DecW(CE_Str(line, label), v, i < 2 ? 3 : 0, i & 1 ? 8 : 9), i < 2 ? " V" : " C");
@@ -1647,6 +1641,8 @@ static void CE_Pyl_Draw(void)
 
 static void CE_Mod_Open(uint8_t from);
 static void CE_Ms_Open(uint8_t from);
+enum { MODFROM_LIST = 0, MODFROM_STATE = 1 };                 /* s_modFrom, CE_Mod_Open */
+enum { MSFROM_KEEP = 0, MSFROM_MENU = 1, MSFROM_HOME = 2 };   /* s_msFrom, CE_Ms_Open; KEEP: back from Per-Module Details */
 static void CE_Pyl_HomeOk(void);
 
 #ifdef CE_CAN_MONITOR
@@ -1654,7 +1650,6 @@ static void CE_Can_Closed(void);
 #endif
 static void CE_Mod_Closed(void);
 
-#define MENU_TICKS     6000                  /* the original's menu timeout */
 #define CE_URL         "tiny.cc/me3000sp"    /* -> docs/unbricking.md */
 #define CE_BOOT_URL    "tiny.cc/me3000boot"  /* -> docs/bootloader.md, the section on sharing one */
 #define UPD_WARN_TICKS 30000                 /* the warning before an update: 5 minutes, time to type the address */
@@ -1701,7 +1696,7 @@ static void CE_Pyl_UpDown(void)
 		g_menuSel = g_menuSel ? g_menuSel - 1 : PYL_PAGES - 1;
 	else if (g_key == KEY_DOWN)
 		g_menuSel = g_menuSel + 1 < PYL_PAGES ? g_menuSel + 1 : 0;
-	s_pylShown = 0;                          /* other page: clear first */
+	s_pylShown = PYLSHOW_NONE;               /* other page: clear first */
 	CE_Pyl_Draw();
 }
 
@@ -1716,8 +1711,8 @@ static void CE_Pyl_Back(void)
 /* OK: on page 1, while it shows the battery's values, Module State (Back there returns to page 1) */
 static void CE_Pyl_Ok(void)
 {
-	if (g_menuSel == 0 && s_pylShown == 1)
-		CE_Ms_Open(1);
+	if (g_menuSel == 0 && s_pylShown == PYLSHOW_DATA)
+		CE_Ms_Open(MSFROM_MENU);
 	else
 		CE_Pyl_Draw();
 }
@@ -1735,7 +1730,7 @@ static void CE_Pyl_Install(uint8_t sel)
 		g_menu[i].ok = CE_Pyl_Ok;
 		g_menu[i].down = g_menu[i].up = CE_Pyl_UpDown;
 	}
-	s_pylShown = 0;
+	s_pylShown = PYLSHOW_NONE;
 	CE_Pyl_Draw();
 	/* live refresh: Task08 calls g_uiPeriodicFn while this flag of the original is set (as
 	 * on the home screen); Screen_Home resets both when the menu times out */
@@ -1771,6 +1766,39 @@ static void CE_Pyl_Show(void)
 #define MOD_NOCAN    (5UL * OS_TICKS_PER_SEC)  /* open without a request sent: the CAN poll is not running */
 #define MOD_STALE    (25UL * OS_TICKS_PER_SEC) /* a module's values older than this (two requests missed) are not shown */
 #define MOD_SERTRIES 3
+#define MODREQ_ID_DATA     0x4000000UL       /* the requests, and their answers without module and k (group 1) */
+#define MODREQ_ID_SERIAL   0x5000000UL
+#define MODANS_ID_MASK     0x1FFF0000UL
+#define MODANS_ID_DATA     0x04010000UL
+#define MODANS_ID_SERIAL   0x05010000UL
+enum { MODREQ_NONE = 0, MODREQ_DATA = 4, MODREQ_SERIAL = 5 };   /* kind of a request / an answer */
+/* the four data frames of a module, k - 1 (CE_Mod_Get) */
+enum {
+	MODF_CELLS  = 0,   /* lowest / highest cell, current, voltage */
+	MODF_TEMPS  = 1,   /* cells, MOSFETs, BMS */
+	MODF_SOC    = 2,   /* SOC, SOH, capacity */
+	MODF_STATUS = 3    /* status bits, flags, error code */
+};
+/* s_modPage; Up / Down change between the first two, OK on the second opens the status page */
+enum { MODPAGE_1 = 0, MODPAGE_2 = 1, MODPAGE_STATUS = 2 };
+/* s_modShown */
+enum {
+	MODSHOW_NONE      = 0,
+	MODSHOW_NOTPYLON  = 3,
+	MODSHOW_WAITING   = 4,
+	MODSHOW_NOANSWER  = 5,
+	MODSHOW_NOCAN     = 6,
+	MODSHOW_LIST      = 10,
+	MODSHOW_MODULE    = 12    /* + s_modPage */
+};
+/* s_mbPhase: a Modbus read of the modules */
+enum {
+	MBPHASE_IDLE       = 0,
+	MBPHASE_ASK        = 1,   /* waiting to send 0x4000000 */
+	MBPHASE_COLLECT    = 2,
+	MBPHASE_ASK_SER    = 3,   /* waiting to send 0x5000000 */
+	MBPHASE_COLLECT_SER = 4
+};
 
 static volatile uint8_t s_modData[MOD_MAX][4][8];    /* 0x4000000: [module - 1][k - 1] */
 static volatile uint8_t s_modSer[MOD_MAX][16];       /* 0x5000000 k 1, 2: the barcode */
@@ -1782,7 +1810,7 @@ static volatile uint8_t s_modRestart;                /* menu -> poll: start over
 static uint32_t s_modReqTick;                        /* poll task: OSTime of the last 0x4000000 */
 static uint8_t s_modReqState;                        /* poll task: 0 no 0x4000000 sent since the screen opened */
 static uint32_t s_modLastTick;                       /* poll task: OSTime of the last request of either kind */
-static uint8_t s_modLastKind;                        /* poll task: that request, 4 / 5; 0 = none since power-on */
+static uint8_t s_modLastKind;                        /* poll task: that request, MODREQ_; NONE since power-on */
 static uint8_t s_modSerTries;                        /* poll task: 0x5000000 sent since the screen opened */
 static volatile uint32_t s_modStart;                 /* OSTime of the first request since the screen opened */
 static volatile uint8_t s_modStarted;
@@ -1818,8 +1846,7 @@ static volatile uint8_t s_mbState;                   /* poll task: CE_MODSTATE_ 
 static volatile uint16_t s_mbReads;                  /* poll task: finished reads */
 static volatile uint32_t s_mbDoneTick;               /* poll task: OSTime of the last finished read */
 static volatile uint16_t s_mbMask;                   /* poll task: modules with all 4 frames in the last read */
-static volatile uint8_t s_mbPhase;                   /* poll task: 0 idle, 1 waiting to send 0x4000000, 2 collecting,
-                                                      * 3 waiting to send 0x5000000, 4 collecting the serials */
+static volatile uint8_t s_mbPhase;                   /* poll task: MBPHASE_ */
 static volatile uint8_t s_mbGot[MOD_MAX];            /* frames of the current read (bits as s_modHave) */
 static uint32_t s_mbStartSeq;                        /* poll task: s_mbWriteSeq when this read began */
 static uint8_t s_mbSer;                              /* poll task: this read asks for the serial numbers */
@@ -1858,7 +1885,7 @@ static void CE_Mb_Finish(uint32_t now, uint8_t result)
 	s_mbState = result;
 	s_mbReads++;
 	s_mbDoneTick = now;
-	s_mbPhase = 0;
+	s_mbPhase = MBPHASE_IDLE;
 	s_mbDoneSeq = s_mbStartSeq;                  /* last: from here on the state is no longer "busy" */
 }
 
@@ -1868,15 +1895,15 @@ static void CE_Mb_Step(uint32_t now)
 	uint8_t m, n, all;
 	uint16_t mask;
 
-	if (s_mbPhase == 0)
+	if (s_mbPhase == MBPHASE_IDLE)
 	{
 		if (s_mbWriteSeq == s_mbDoneSeq)
 			return;
 		s_mbSer = 0;
-		s_mbPhase = 1;                           /* waiting for the request (10 s after the last) */
+		s_mbPhase = MBPHASE_ASK;                 /* waiting for the request (10 s after the last) */
 		return;
 	}
-	if (s_mbPhase == 2)
+	if (s_mbPhase == MBPHASE_COLLECT)
 	{
 		n = CE_Mod_Reported();
 		all = n != 0;
@@ -1898,12 +1925,12 @@ static void CE_Mb_Step(uint32_t now)
 			s_mbAskSer = 0;
 		}
 		if (s_mbSer && mask)
-			s_mbPhase = 3;
+			s_mbPhase = MBPHASE_ASK_SER;
 		else
 			CE_Mb_Finish(now, s_mbResult);
 		return;
 	}
-	if (s_mbPhase == 4)
+	if (s_mbPhase == MBPHASE_COLLECT_SER)
 	{
 		all = 1;
 		for (m = 0; m < MOD_MAX; m++)
@@ -1932,12 +1959,12 @@ uint32_t CE_Mod_Request(void)
 		s_modReqState = 0;
 		s_modSerTries = 0;
 	}
-	if (!screen && s_mbPhase != 1 && s_mbPhase != 3)
+	if (!screen && s_mbPhase != MBPHASE_ASK && s_mbPhase != MBPHASE_ASK_SER)
 		return 0;
 	if (s_modLastKind && now - s_modLastTick < MOD_GAP)
 		return 0;                                /* whatever was sent last, and for which opening */
 	if ((screen && (s_modReqState == 0 || now - s_modReqTick >= MOD_EVERY))
-		|| (s_mbPhase == 1 && (!s_mod4Sent || now - s_mod4Tick >= MOD_EVERY)))
+		|| (s_mbPhase == MBPHASE_ASK && (!s_mod4Sent || now - s_mod4Tick >= MOD_EVERY)))
 	{
 		if (screen)
 		{
@@ -1949,7 +1976,7 @@ uint32_t CE_Mod_Request(void)
 			s_modReqTick = now;
 			s_modReqState = 1;
 		}
-		if (s_mbPhase == 1)
+		if (s_mbPhase == MBPHASE_ASK)
 		{
 			s_mbStartSeq = s_mbWriteSeq;         /* every write up to here is served by this request */
 			if (s_mbAskSer)
@@ -1960,30 +1987,30 @@ uint32_t CE_Mod_Request(void)
 			for (m = 0; m < MOD_MAX; m++)
 				s_mbGot[m] = 0;
 			s_mbTick = now;
-			s_mbPhase = 2;                       /* after the clearing: the replies count from here */
+			s_mbPhase = MBPHASE_COLLECT;         /* after the clearing: the replies count from here */
 		}
 		s_mod4Tick = now;
 		s_mod4Sent = 1;
-		kind = 4;
+		kind = MODREQ_DATA;
 	}
-	else if (s_mbPhase == 3)
+	else if (s_mbPhase == MBPHASE_ASK_SER)
 	{
 		for (m = 0; m < MOD_MAX; m++)
 			s_mbGot[m] &= MODHAVE_FRAMES;
 		s_mbTick = now;
-		s_mbPhase = 4;
-		kind = 5;
+		s_mbPhase = MBPHASE_COLLECT_SER;
+		kind = MODREQ_SERIAL;
 	}
-	else if (screen && s_modLastKind == 4 && s_modSerTries < MOD_SERTRIES && CE_Mod_SerialMissing())
+	else if (screen && s_modLastKind == MODREQ_DATA && s_modSerTries < MOD_SERTRIES && CE_Mod_SerialMissing())
 	{
 		s_modSerTries++;                         /* once after each 0x4000000 until the barcodes are in */
-		kind = 5;
+		kind = MODREQ_SERIAL;
 	}
 	else
 		return 0;
 	s_modLastTick = now;
 	s_modLastKind = kind;
-	return kind == 4 ? 0x4000000UL : 0x5000000UL;
+	return kind == MODREQ_DATA ? MODREQ_ID_DATA : MODREQ_ID_SERIAL;
 }
 
 /* CAN interrupt (BmsCan_OnRx), every frame: keep the replies while the screen is open or a Modbus
@@ -1992,17 +2019,17 @@ void CE_Mod_Record(uint32_t id, uint8_t ext, const uint8_t *d0, const uint8_t *d
 {
 	uint8_t kind, m, k, i, b[8];
 
-	if (!ext || (!s_modOpen && s_mbPhase < 2))
+	if (!ext || (!s_modOpen && s_mbPhase < MBPHASE_COLLECT))
 		return;
-	kind = (id & 0x1FFF0000UL) == 0x04010000UL ? 4 : (id & 0x1FFF0000UL) == 0x05010000UL ? 5 : 0;
+	kind = (id & MODANS_ID_MASK) == MODANS_ID_DATA ? MODREQ_DATA : (id & MODANS_ID_MASK) == MODANS_ID_SERIAL ? MODREQ_SERIAL : MODREQ_NONE;
 	m = (uint8_t)(id >> 8);
 	k = (uint8_t)id;
-	if (!kind || m < 1 || m > MOD_MAX || k < 1 || k > (kind == 4 ? 4 : 5))
+	if (!kind || m < 1 || m > MOD_MAX || k < 1 || k > (kind == MODREQ_DATA ? 4 : 5))
 		return;
 	for (i = 0; i < 8; i++)
 		b[i] = i >= len ? 0 : i < 4 ? d0[i] : d4[i - 4];
 	m--;
-	if (kind == 4)
+	if (kind == MODREQ_DATA)
 	{
 		for (i = 0; i < 8; i++)
 			s_modData[m][k - 1][i] = b[i];
@@ -2194,7 +2221,7 @@ static char *CE_Mod_Model(char *p, uint8_t m)
 	uint8_t b[8];
 	uint16_t ah;
 
-	if (!CE_Mod_Get(m, 2, b) || !MOD_HAS(b, 6))
+	if (!CE_Mod_Get(m, MODF_SOC, b) || !MOD_HAS(b, 6))
 		return CE_Str(p, "--");
 	ah = U16(b, 6);
 	if (ah == 50)
@@ -2221,7 +2248,7 @@ static int CE_Mod_Bits(uint8_t m, uint16_t *st, uint16_t *fl, uint32_t *err)
 {
 	uint8_t b[8];
 
-	if (!CE_Mod_Get(m, 3, b) || (!MOD_HAS(b, 0) && !MOD_HAS(b, 2)))
+	if (!CE_Mod_Get(m, MODF_STATUS, b) || (!MOD_HAS(b, 0) && !MOD_HAS(b, 2)))
 		return 0;                                /* missing, or FF: not supported */
 	*st = U16(b, 0);
 	*fl = U16(b, 2);
@@ -2298,7 +2325,7 @@ static void CE_Mod_DrawList(void)
 		p = CE_DecW(line, m + 1, 0, 2);
 		*p++ = ' ';
 		p = CE_Pad(line, CE_Mod_Model(p, m), 10);
-		have = CE_Mod_Get(m, 2, b);
+		have = CE_Mod_Get(m, MODF_SOC, b);
 		p = have && MOD_HAS(b, 2) ? CE_Str(CE_DecW(p, U16(b, 2), 0, 3), "%") : CE_Str(p, " --");
 		p = CE_StrW(p, CE_Mod_State(m, 0), (uint8_t)(PYL_COLS - (p - line)));
 		*p = 0;
@@ -2334,13 +2361,13 @@ static void CE_Mod_DrawModule(void)
 	int have;
 
 	CE_Mod_Title(m, s_modPage ? "2 of 2" : "1 of 2");
-	if (s_modPage == 0)
+	if (s_modPage == MODPAGE_1)
 	{
-		have = CE_Mod_Get(m, 2, b);
+		have = CE_Mod_Get(m, MODF_SOC, b);
 		CE_RowNum(1, "SOC", have && MOD_HAS(b, 2), U16(b, 2), 0, "%");
 		CE_RowNum(2, "SOH", have && MOD_HAS(b, 4) && U16(b, 4), U16(b, 4), 0, "%");   /* 0: only the master sends its SOH */
 		CE_RowNum(3, "Capacity", have && MOD_HAS(b, 6), U16(b, 6), 0, "Ah");
-		have = CE_Mod_Get(m, 0, b);
+		have = CE_Mod_Get(m, MODF_CELLS, b);
 		CE_RowNum(4, "Voltage", have && MOD_HAS(b, 6), U16(b, 6), 2, "V");
 		CE_RowNum(5, "Current", have && MOD_HAS(b, 4), S16(b, 4), 1, "A");
 		have = have && MOD_HAS(b, 0) && MOD_HAS(b, 2);
@@ -2349,14 +2376,14 @@ static void CE_Mod_DrawModule(void)
 		*p = 0;
 		CE_Row(6, "Cells", val, have ? "V" : "");
 		CE_RowNum(7, "Cell spread", have, (int32_t)U16(b, 2) - U16(b, 0), 0, "mV");
-		have = CE_Mod_Get(m, 1, b) && MOD_HAS(b, 0) && MOD_HAS(b, 2);
+		have = CE_Mod_Get(m, MODF_TEMPS, b) && MOD_HAS(b, 0) && MOD_HAS(b, 2);
 		p = val;
 		p = have ? CE_Dec(CE_Str(CE_Dec(p, S16(b, 2), 1), ".."), S16(b, 0), 1) : CE_Str(p, "--");
 		*p = 0;
 		CE_Row(8, "Cell temp", val, have ? "C" : "");
 		return;
 	}
-	have = CE_Mod_Get(m, 1, b);
+	have = CE_Mod_Get(m, MODF_TEMPS, b);
 	CE_RowNum(1, "MOSFET temp", have && MOD_HAS(b, 4) && S16(b, 4) > -400, S16(b, 4), 1, "C");   /* -100.0: no sensor */
 	CE_RowNum(2, "BMS temp", have && MOD_HAS(b, 6), S16(b, 6), 1, "C");
 	have = CE_Mod_Bits(m, &st, &fl, &err);
@@ -2468,33 +2495,33 @@ static void CE_Mod_Draw(void)
 		if (CE_Mod_Fresh(m))
 			fresh = 1;
 	if (g_bms.type != BATTYPE_PYLON)
-		kind = 3;
+		kind = MODSHOW_NOTPYLON;
 	else if (!s_modStarted)
-		kind = now - open >= MOD_NOCAN ? 6 : 4;  /* no request has gone out: the CAN poll is not running */
+		kind = now - open >= MOD_NOCAN ? MODSHOW_NOCAN : MODSHOW_WAITING; /* no request has gone out: the CAN poll is not running */
 	else if (fresh && now - start >= OS_TICKS_PER_SEC)
-		kind = (uint8_t)(s_modView ? 12 + s_modPage : 10);  /* data: list 10, module page 1, 2, status: 12..14 */
+		kind = (uint8_t)(s_modView ? MODSHOW_MODULE + s_modPage : MODSHOW_LIST);  /* data */
 	else if (!fresh && now - start >= MOD_NOANSWER)
-		kind = 5;                                /* never answered, or stopped answering */
+		kind = MODSHOW_NOANSWER;                 /* never answered, or stopped answering */
 	else
-		kind = 4;
+		kind = MODSHOW_WAITING;
 	if (s_modShown != kind)
 		LCD_Clear();
 	s_modShown = kind;
-	if (kind == 3)
+	if (kind == MODSHOW_NOTPYLON)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, "Battery type is not PYLON", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "This screen needs battery", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "type PYLON (Settings,", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 6, "Battery Parameter).", 0);
 	}
-	else if (kind == 4)
+	else if (kind == MODSHOW_WAITING)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "Per-Module Details", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, "Sending CAN request", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 4, "0x4000000", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 5, "Waiting for the modules...", 0);
 	}
-	else if (kind == 5)
+	else if (kind == MODSHOW_NOANSWER)
 	{
 		/* a Pace BMS ("pN" in 0x359) has no CAN receive code at all */
 		static const char *const k_noAns[2][4] = {
@@ -2509,7 +2536,7 @@ static void CE_Mod_Draw(void)
 			LCD_DrawTextAligned(ALIGN_CENTER, 0, (uint8_t)(3 + i), k_noAns[pace][i], 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 7, "OK: try again", 0);
 	}
-	else if (kind == 6)
+	else if (kind == MODSHOW_NOCAN)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, "Per-Module Details", 0);
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 2, "No CAN communication", 0);
@@ -2520,7 +2547,7 @@ static void CE_Mod_Draw(void)
 	}
 	else if (s_modView == 0)
 		CE_Mod_DrawList();
-	else if (s_modPage == 2)
+	else if (s_modPage == MODPAGE_STATUS)
 		CE_Mod_DrawStatus();
 	else
 		CE_Mod_DrawModule();
@@ -2555,7 +2582,7 @@ static void CE_Mod_UpDown(void)
 
 	if (s_modView)
 	{
-		if (s_modPage < 2)
+		if (s_modPage < MODPAGE_STATUS)
 			s_modPage ^= 1;                      /* the status page: Back returns */
 	}
 	else if (n)
@@ -2564,22 +2591,22 @@ static void CE_Mod_UpDown(void)
 			s_modSel = s_modSel ? s_modSel - 1 : n - 1;
 		else if (g_key == KEY_DOWN)
 			s_modSel = s_modSel + 1 < n ? s_modSel + 1 : 0;
-		s_modShown = 0;                          /* the page may change: clear */
+		s_modShown = MODSHOW_NONE;               /* the page may change: clear */
 	}
 	CE_Mod_Draw();
 }
 
 static void CE_Mod_Ok(void)
 {
-	if (s_modShown == 5 || s_modShown == 6)
+	if (s_modShown == MODSHOW_NOANSWER || s_modShown == MODSHOW_NOCAN)
 		CE_Mod_Start();
-	else if (s_modShown == 10)
+	else if (s_modShown == MODSHOW_LIST)
 	{
 		s_modView = 1;
-		s_modPage = 0;
+		s_modPage = MODPAGE_1;
 	}
-	else if (s_modShown == 13 && CE_Mod_HasDetails(s_modSel))
-		s_modPage = 2;
+	else if (s_modShown == MODSHOW_MODULE + MODPAGE_2 && CE_Mod_HasDetails(s_modSel))
+		s_modPage = MODPAGE_STATUS;
 	CE_Mod_Draw();
 }
 
@@ -2587,8 +2614,8 @@ static void CE_Mod_Back(void)
 {
 	if (s_modView)
 	{
-		if (s_modPage == 2)
-			s_modPage = 1;                       /* status page -> page 2 of the module */
+		if (s_modPage == MODPAGE_STATUS)
+			s_modPage = MODPAGE_2;               /* status page -> page 2 of the module */
 		else
 			s_modView = 0;
 		CE_Mod_Draw();
@@ -2597,8 +2624,8 @@ static void CE_Mod_Back(void)
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;                          /* from here on no request is sent */
 	s_modOpen = 0;
-	if (s_modFrom == 1)
-		CE_Ms_Open(0);                           /* back to Module State, which keeps where it came from */
+	if (s_modFrom == MODFROM_STATE)
+		CE_Ms_Open(MSFROM_KEEP);                 /* back to Module State, which keeps where it came from */
 	else
 	{
 		NAV_POP_SEL();
@@ -2609,7 +2636,7 @@ static void CE_Mod_Back(void)
 static void CE_Mod_Open(uint8_t from)
 {
 	s_modFrom = from;
-	if (from == 0)
+	if (from == MODFROM_LIST)
 		NAV_PUSH_SEL();
 	SYSF_B0_SET(SYSF_B0_IN_HOME, 0);    /* from the home screen: its own drawing stops */
 	g_menuSel = g_menuLast = 0;
@@ -2618,7 +2645,7 @@ static void CE_Mod_Open(uint8_t from)
 	g_menu[0].down = g_menu[0].up = CE_Mod_UpDown;
 	s_modView = 0;
 	s_modSel = 0;
-	s_modShown = 0;
+	s_modShown = MODSHOW_NONE;
 	CE_Mod_Start();
 	__asm volatile ("" ::: "memory");
 	g_uiPeriodicFn = CE_Mod_Draw;                /* Task08 every second; the poll sends while this is set */
@@ -2629,14 +2656,14 @@ static void CE_Mod_Open(uint8_t from)
 /* from the list Pylontech Batteries */
 static void CE_Mod_Show(void)
 {
-	CE_Mod_Open(0);
+	CE_Mod_Open(MODFROM_LIST);
 }
 
 /* OK on Stack Details page 1 of the home screen, while it shows the battery's values */
 static void CE_Pyl_HomeOk(void)
 {
-	if (s_pylShown == 1)
-		CE_Ms_Open(2);
+	if (s_pylShown == PYLSHOW_DATA)
+		CE_Ms_Open(MSFROM_HOME);
 }
 
 /* ---- Module State ----
@@ -2696,14 +2723,14 @@ static void CE_Ms_Draw(void)
 
 static void CE_Ms_Ok(void)
 {
-	CE_Mod_Open(1);
+	CE_Mod_Open(MODFROM_STATE);
 }
 
 static void CE_Ms_Back(void)
 {
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);
 	g_uiPeriodicFn = 0;
-	if (s_msFrom == 2)
+	if (s_msFrom == MSFROM_HOME)
 	{
 		Screen_Home();
 		if (g_sysFlags.b0.inHome)
@@ -3023,13 +3050,13 @@ static void CE_Timing_RepairAfterUpdate(void)
 {
 	uint8_t a[2], b[2];
 
-	if (Eeprom_Read(a, 0x2010, 2) != 0 || Eeprom_Read(b, 0x6010, 2) != 0)
+	if (Eeprom_Read(a, EE_TIMING, 2) != 0 || Eeprom_Read(b, EE_TIMING + EE_MIRROR, 2) != 0)
 		return;
 	if (a[0] != 0x55 || b[0] == 0x55 || a[1] != b[1])
 		return;                              /* not the pattern */
 	if (b[1] > 0x23 || (b[1] & 0x0F) > 9 || b[0] > 0x59 || (b[0] & 0x0F) > 9)
 		return;                              /* the backup is no time of day */
-	Eeprom_Write(b, 0x2010, 2);
+	Eeprom_Write(b, EE_TIMING, 2);
 	g_timingCfg[0].val = (uint16_t)(b[0] | (b[1] << 8));
 }
 
@@ -3062,7 +3089,7 @@ static void CE_EvLog_Load(void)
 	uint8_t k;
 
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_EVLOG_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+		if (Eeprom_Read(r, CE_EVLOG_ADDR + k * EE_MIRROR, 8) == 0 && r[0] == 'C' && r[1] == 'E'
 			&& r[2] <= 1 && r[3] == 0x34 && r[7] == 0x34 + r[2])
 		{
 			s_evLogOn = r[2];
@@ -3204,6 +3231,7 @@ static void CE_EvLogMenu_Open(void)
  * the user's back. The home screen says that it is paused.
  *   'C' 'E'  on  0x35  0 0 0  0x35 + on */
 #define CE_PAUSE_ADDR 0x3E30
+#define CE_PAUSE_TAG   0x35                  /* the record's byte 3 */
 
 static void CE_Pause_Load(void)
 {
@@ -3211,8 +3239,8 @@ static void CE_Pause_Load(void)
 	uint8_t k;
 
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_PAUSE_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
-			&& r[2] <= 1 && r[3] == 0x35 && r[7] == 0x35 + r[2])
+		if (Eeprom_Read(r, CE_PAUSE_ADDR + k * EE_MIRROR, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+			&& r[2] <= 1 && r[3] == CE_PAUSE_TAG && r[7] == CE_PAUSE_TAG + r[2])
 		{
 			s_pauseOn = r[2];
 			return;
@@ -3223,7 +3251,7 @@ static void CE_PauseMenu(void);
 
 static void CE_Pause_Toggle(void)
 {
-	uint8_t r[8] = { 'C', 'E', 0, 0x35, 0, 0, 0, 0 };
+	uint8_t r[8] = { 'C', 'E', 0, CE_PAUSE_TAG, 0, 0, 0, 0 };
 	char line[PYL_COLS + 1];
 
 	if (!s_pauseOn && CE_InEps())            /* it would cut the backup supply */
@@ -3234,7 +3262,7 @@ static void CE_Pause_Toggle(void)
 	}
 	s_pauseOn = !s_pauseOn;                 /* acts with the next exchange with the DSPs (1 s) */
 	r[2] = s_pauseOn;
-	r[7] = 0x35 + s_pauseOn;
+	r[7] = CE_PAUSE_TAG + s_pauseOn;
 	CE_Rec_Save(r, CE_PAUSE_ADDR, 8);
 	CE_PauseMenu();
 }
@@ -3303,6 +3331,7 @@ static void CE_WfUpd_Load(void);            /* Updates by Wi-Fi, further down */
  * then; while cell data arrives, never. Again only after the cell data has come back or the
  * battery has been silent (CAN305_GONE), so an old battery that never sends 0x373 gets one burst. */
 #define CE_CAN305_ADDR 0x3E70
+#define CE_CAN305_TAG  0x39                  /* the record's byte 3 */
 #define CAN305_WAIT  2000                    /* OS ticks (20 s) of battery frames without 0x373 */
 #define CAN305_GONE  500                     /* OS ticks (5 s) without 0x351: the battery is gone */
 #define CAN305_ZEROS 5                       /* zero frames in the burst (one a second) */
@@ -3320,8 +3349,8 @@ static void CE_Can305_Load(void)
 	uint8_t k;
 
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_CAN305_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
-			&& r[2] <= 1 && r[3] == 0x39 && r[7] == 0x39 + r[2])
+		if (Eeprom_Read(r, CE_CAN305_ADDR + k * EE_MIRROR, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+			&& r[2] <= 1 && r[3] == CE_CAN305_TAG && r[7] == CE_CAN305_TAG + r[2])
 		{
 			s_can305On = r[2];
 			return;
@@ -3343,7 +3372,7 @@ static void CE_Put16(uint8_t *p, int16_t v)
  * the battery's signed value goes out. */
 static int16_t CE_Can305_Temp(void)
 {
-	uint16_t reg = g_mbInfoRegs[0x211 - 0x200];
+	uint16_t reg = INFO_REG(INFOREG_BATT_TEMP);
 	uint16_t bat = g_pylonCan.temp;
 
 	if ((int16_t)bat / 10 == (int16_t)reg || bat / 10 == reg)
@@ -3384,10 +3413,10 @@ int CE_Can305_Fill(uint8_t *d0, uint8_t *d4)
 		s_can305ZeroSent++;
 		return 0;                            /* the frame stays 8 zero bytes */
 	}
-	CE_Put16(d0, (int16_t)(g_mbInfoRegs[0x20E - 0x200] / 10));                       /* 0.01 V -> 0.1 V */
-	CE_Put16(d0 + 2, (int16_t)-((int16_t)g_mbInfoRegs[0x20F - 0x200] / 10));        /* 0.01 A, + = charge -> 0.1 A, - = charge */
+	CE_Put16(d0, (int16_t)(INFO_REG(INFOREG_BATT_V) / 10));                       /* 0.01 V -> 0.1 V */
+	CE_Put16(d0 + 2, (int16_t)-((int16_t)INFO_REG(INFOREG_BATT_I) / 10));        /* 0.01 A, + = charge -> 0.1 A, - = charge */
 	CE_Put16(d4, CE_Can305_Temp());
-	CE_Put16(d4 + 2, (int16_t)(g_mbInfoRegs[0x210 - 0x200] * 10));                   /* 1 % -> 0.1 % */
+	CE_Put16(d4 + 2, (int16_t)(INFO_REG(INFOREG_SOC) * 10));                   /* 1 % -> 0.1 % */
 	s_can305Sent++;
 	return 1;
 }
@@ -3396,11 +3425,11 @@ static void CE_Can305Menu(void);
 
 static void CE_Can305_Toggle(void)
 {
-	uint8_t r[8] = { 'C', 'E', 0, 0x39, 0, 0, 0, 0 };
+	uint8_t r[8] = { 'C', 'E', 0, CE_CAN305_TAG, 0, 0, 0, 0 };
 
 	s_can305On = !s_can305On;
 	r[2] = s_can305On;
-	r[7] = 0x39 + s_can305On;
+	r[7] = CE_CAN305_TAG + s_can305On;
 	CE_Rec_Save(r, CE_CAN305_ADDR, 8);
 	CE_Can305Menu();
 }
@@ -3455,7 +3484,7 @@ void CE_Init(void)
 	s_ceInitDone = 1;                        /* the update mark is read: CE_Rr_Step may decide */
 	for (k = 0; k < 2; k++)
 	{
-		if (Eeprom_Read(r, CE_PROT_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
+		if (Eeprom_Read(r, CE_PROT_ADDR + k * EE_MIRROR, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
 			continue;
 		sum = 0;
 		for (i = 2; i < 7; i++)
@@ -3609,7 +3638,7 @@ static void CE_Temp_Load(void)
 
 	for (k = 0; k < 2; k++)
 	{
-		if (Eeprom_Read(r, CE_TEMP_ADDR + k * 0x4000, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
+		if (Eeprom_Read(r, CE_TEMP_ADDR + k * EE_MIRROR, 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[2] > 1)
 			continue;
 		sum = 0;
 		for (i = 2; i < 7; i++)
@@ -3634,8 +3663,8 @@ static void CE_Temp_OnCells(uint16_t minK, uint16_t maxK)
 
 	if (minK < TEMP_PLAUSIBLE_LO || maxK > TEMP_PLAUSIBLE_HI || minK > maxK)
 		return;                              /* not a temperature */
-	lo = (int16_t)(minK - 273);
-	hi = (int16_t)(maxK - 273);
+	lo = (int16_t)(minK - KELVIN_0C);
+	hi = (int16_t)(maxK - KELVIN_0C);
 	s_tempLo = lo;
 	s_tempHi = hi;
 	s_tempTick = now;
@@ -3732,6 +3761,8 @@ static void CE_Temp_OnCells(uint16_t minK, uint16_t maxK)
  * Sofar's firmware does not use these addresses. */
 #define SOFT_ADDR           0x3E50
 #define SOFT_STATE_ADDR     0x3E60
+#define SOFT_TAG            0x37             /* byte 6 of the two records */
+#define SOFT_STATE_TAG      0x38
 #define SOFT_TARGET_DEFAULT 3520             /* mV */
 #define SOFT_TARGET_LO      3450
 #define SOFT_TARGET_HI      3540
@@ -3883,7 +3914,7 @@ static int CE_Soft_Get(uint16_t addr, uint8_t *r, uint8_t tag)
 
 	for (k = 0; k < 2; k++)
 	{
-		if (Eeprom_Read(r, (uint16_t)(addr + k * 0x4000), 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[6] != tag)
+		if (Eeprom_Read(r, (uint16_t)(addr + k * EE_MIRROR), 8) != 0 || r[0] != 'C' || r[1] != 'E' || r[6] != tag)
 			continue;
 		sum = 0;
 		for (i = 2; i < 7; i++)
@@ -3902,7 +3933,7 @@ static void CE_Soft_Save(void)
 	r[3] = CE_Bcd((uint8_t)(s_softTarget / 100));
 	r[4] = CE_Bcd((uint8_t)(s_softTarget % 100));
 	r[5] = CE_Bcd(s_softDrop);
-	r[6] = 0x37;
+	r[6] = SOFT_TAG;
 	CE_Soft_Put(SOFT_ADDR, r);
 }
 
@@ -3914,7 +3945,7 @@ static void CE_Soft_SaveState(void)
 	r[3] = CE_Bcd((uint8_t)(s_softSocRef / 100));
 	r[4] = CE_Bcd((uint8_t)(s_softSocRef % 100));
 	r[5] = 0;
-	r[6] = 0x38;
+	r[6] = SOFT_STATE_TAG;
 	CE_Soft_Put(SOFT_STATE_ADDR, r);
 }
 
@@ -3924,7 +3955,7 @@ static void CE_Soft_Load(void)
 	uint16_t t;
 	uint8_t d;
 
-	if (CE_Soft_Get(SOFT_ADDR, r, 0x37))
+	if (CE_Soft_Get(SOFT_ADDR, r, SOFT_TAG))
 	{
 		t = (uint16_t)(CE_Bin(r[3]) * 100 + CE_Bin(r[4]));
 		d = CE_Bin(r[5]);
@@ -3935,7 +3966,7 @@ static void CE_Soft_Load(void)
 			s_softOn = r[2];
 		}
 	}
-	if (s_softOn && CE_Soft_Get(SOFT_STATE_ADDR, r, 0x38))
+	if (s_softOn && CE_Soft_Get(SOFT_STATE_ADDR, r, SOFT_STATE_TAG))
 	{
 		t = (uint16_t)(CE_Bin(r[3]) * 100 + CE_Bin(r[4]));
 		if (r[2] >= CE_SOFTREST_BALANCED && r[2] <= CE_SOFTREST_INVERTER && t <= 100)
@@ -4271,8 +4302,8 @@ static void CE_Soft_Log(void)
 	tick = s_pyl373Tick;                     /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 	if (tick && OSTime - tick <= PYL_STALE && CE_Pyl_Get(PF_373, b))   /* the temperatures as sent, while fresh */
 	{
-		tcmin = (int16_t)(U16(b, 4) - 273);
-		tcmax = (int16_t)(U16(b, 6) - 273);
+		tcmin = (int16_t)(U16(b, 4) - KELVIN_0C);
+		tcmax = (int16_t)(U16(b, 6) - KELVIN_0C);
 	}
 	if (CE_Cells_Get(b, 0))                  /* the voltages only when plausible and fresh, else 0 */
 	{
@@ -4294,7 +4325,7 @@ static void CE_Soft_Log(void)
 	p = CE_Str(CE_Dec(p, cmin, 0), ",");
 	p = CE_Str(CE_Dec(p, cmax, 0), ",");
 	p = CE_Soft_Hex(p, flags);
-	p = CE_Str(CE_Dec(CE_Str(p, ","), (int16_t)g_mbInfoRegs[0x20F - 0x200], 0), ",");
+	p = CE_Str(CE_Dec(CE_Str(p, ","), (int16_t)INFO_REG(INFOREG_BATT_I), 0), ",");
 	p = CE_Str(CE_Dec(p, g_invStatus.state, 0), ",");
 	p = CE_Soft_Hex(CE_Soft_Hex(p, (uint8_t)(alerts >> 8)), (uint8_t)alerts);
 	p = CE_Str(CE_Dec(CE_Str(p, ","), s_softSocRef, 0), ",");
@@ -4428,7 +4459,14 @@ static void CE_Energy_Log(void)
 }
 #endif
 
-static volatile uint8_t s_epsCutEv;          /* lines to write: bit 0 begun, 1 the DSPs stopped, 2 over without a stop, 3 grid back, 4 not started */
+static volatile uint8_t s_epsCutEv;          /* lines to write, EPSCUT_EV_ */
+enum {
+	EPSCUT_EV_BEGUN      = 1,
+	EPSCUT_EV_STOPPED    = 2,    /* the DSPs stopped EPS */
+	EPSCUT_EV_OVER       = 4,    /* over without a stop */
+	EPSCUT_EV_GRIDBACK   = 8,
+	EPSCUT_EV_NOTSTARTED = 16
+};
 static void CE_EpsCut_Log(void);
 static int CE_BatMsg_Step(int wrote);
 static void CE_Act_Step(int wrote);
@@ -4643,19 +4681,19 @@ static void CE_EpsCut_Update(uint8_t eps)
 	if (cut && !s_epsCut)
 	{
 		s_epsCutTick = OSTime;
-		s_epsCutEv |= 1;
+		s_epsCutEv |= EPSCUT_EV_BEGUN;
 		g_ilinkSetIdx = 2;                       /* this frame carries the SOC */
 	}
 	else if (!cut && s_epsCut)
 	{
 		s_epsCutSecs = (uint16_t)((OSTime - s_epsCutTick) / OS_TICKS_PER_SEC);
-		s_epsCutEv |= (!eps && s_protDisBlock) ? 2 : 4;
+		s_epsCutEv |= (!eps && s_protDisBlock) ? EPSCUT_EV_STOPPED : EPSCUT_EV_OVER;
 		s_epsCutEndTick = OSTime;
 		s_epsCutSeen = 1;
 		g_ilinkSetIdx = 2;                       /* the battery's SOC again, in this frame */
 	}
 	s_epsCut = cut;
-	if (s_epsCutEv & 2)
+	if (s_epsCutEv & EPSCUT_EV_STOPPED)
 	{
 		s_epsCutHold = 1;
 		s_epsGridOk = 0;
@@ -4671,7 +4709,7 @@ static void CE_EpsCut_Update(uint8_t eps)
 		{
 			s_epsCutHold = 1;
 			s_epsGridOk = 0;
-			s_epsCutEv |= 16;
+			s_epsCutEv |= EPSCUT_EV_NOTSTARTED;
 		}
 	}
 	else
@@ -4684,7 +4722,7 @@ static void CE_EpsCut_Update(uint8_t eps)
 			if (++s_epsGridOk >= EPSCUT_GRID_N)
 			{
 				s_epsCutHold = 0;
-				s_epsCutEv |= 8;
+				s_epsCutEv |= EPSCUT_EV_GRIDBACK;
 			}
 		}
 		else
@@ -4719,7 +4757,7 @@ uint16_t CE_SocForDsp(uint16_t soc)
 void CE_SocEcho(void)
 {
 	if (s_epsCut || (s_epsCutSeen && OSTime - s_epsCutEndTick < EPSCUT_ECHO_TICKS))
-		g_mbInfoRegs[0x210 - 0x200] = g_invStatus.soc;
+		INFO_REG(INFOREG_SOC) = g_invStatus.soc;
 	else
 		s_epsCutSeen = 0;
 }
@@ -4845,7 +4883,8 @@ static void CE_EpsCut_Log(void)
 
 	if (!ev || OSTime < 60UL * OS_TICKS_PER_SEC)   /* not in the first minute, see CE_Soft_Log */
 		return;
-	bit = (ev & 1) ? 1 : (ev & 2) ? 2 : (ev & 4) ? 4 : (ev & 16) ? 16 : 8;
+	bit = (ev & EPSCUT_EV_BEGUN) ? EPSCUT_EV_BEGUN : (ev & EPSCUT_EV_STOPPED) ? EPSCUT_EV_STOPPED
+		: (ev & EPSCUT_EV_OVER) ? EPSCUT_EV_OVER : (ev & EPSCUT_EV_NOTSTARTED) ? EPSCUT_EV_NOTSTARTED : EPSCUT_EV_GRIDBACK;
 	OS_ENTER_CRITICAL();
 	s_epsCutEv &= (uint8_t)~bit;
 	OS_EXIT_CRITICAL();
@@ -4853,22 +4892,22 @@ static void CE_EpsCut_Log(void)
 		return;
 	if (CE_Cells_Get(b, 0))                  /* else 0.000 V: no fresh plausible reading */
 		cmin = U16(b, 0);
-	if (bit == 1)
+	if (bit == EPSCUT_EV_BEGUN)
 	{
 		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS low cell "), cmin, 3), "V: SOC 0 to DSPs, is ");
 		p = CE_Dec(p, g_invStatus.soc, 0);
 	}
-	else if (bit == 2)
+	else if (bit == EPSCUT_EV_STOPPED)
 	{
 		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS stopped by DSPs after "), s_epsCutSecs, 0), "s, cell ");
 		p = CE_Str(CE_Dec(p, cmin, 3), "V");
 	}
-	else if (bit == 4)
+	else if (bit == EPSCUT_EV_OVER)
 	{
 		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS low cell over after "), s_epsCutSecs, 0), "s, no stop, cell ");
 		p = CE_Str(CE_Dec(p, cmin, 3), "V");
 	}
-	else if (bit == 16)
+	else if (bit == EPSCUT_EV_NOTSTARTED)
 	{
 		p = CE_Str(CE_Dec(CE_Str(line, "CE EPS not started: low cell block, cell "), cmin, 3), "V");
 	}
@@ -5091,8 +5130,8 @@ static int CE_BatMsg_Log(void)
 			{
 				p = CE_Dec(CE_Str(p, " cells "), U16(b, 0), 3);
 				p = CE_Str(CE_Dec(CE_Str(p, " "), U16(b, 2), 3), "V, ");
-				p = CE_Dec(p, (int32_t)U16(b, 4) - 273, 0);
-				p = CE_Str(CE_Dec(CE_Str(p, " "), (int32_t)U16(b, 6) - 273, 0), "C,");
+				p = CE_Dec(p, (int32_t)U16(b, 4) - KELVIN_0C, 0);
+				p = CE_Str(CE_Dec(CE_Str(p, " "), (int32_t)U16(b, 6) - KELVIN_0C, 0), "C,");
 			}
 			if (CE_Pyl_Get(PF_356, b))
 				p = CE_Str(CE_Dec(CE_Str(p, " "), S16(b, 2), 1), "A,");
@@ -5239,7 +5278,7 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
 	if (g_bms.type != BATTYPE_PYLON || !CE_Pyl_Get(PF_351, b) || OSTime - s_pyl351Tick > PYL_STALE)
 		return 0;
 	v = U16(b, 0);
-	if (v < 300 || v > 620)
+	if (v < BMS_V_VALID_MIN || v > BMS_V_VALID_MAX)
 		return 0;
 	*chg = U16(b, 2);
 	*dis = U16(b, 4);
@@ -5259,6 +5298,8 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
 #define FORCE_VOLT_ON  466                   /* 0.1 V */
 #define FORCE_VOLT_OFF 496
 
+enum { FORCE_NONE = 0, FORCE_CHARGING = 1, FORCE_DISCHARGING = 2 };   /* the result */
+
 static uint8_t CE_Force_Find(void)
 {
 	uint8_t gridChg = (SYS_FLAGS_NOW.b2.byte >> 5) & 1;   /* b2.forcedCharge */
@@ -5266,23 +5307,23 @@ static uint8_t CE_Force_Find(void)
 	char *p = s_reasonLine;
 
 	if (g_bms.type != BATTYPE_PYLON || !CE_Force_OwnRules())
-		return 0;
+		return FORCE_NONE;
 	if (CE_Force_24hRun())
 	{
 		if (gridChg)
 		{
 			*CE_Str(p, "24h standby: charging") = 0;
-			return 1;
+			return FORCE_CHARGING;
 		}
 		if (g_dspCmdMode == DSPCMD_DISCHARGE)
 		{
 			*CE_Str(p, "24h standby: discharging") = 0;
-			return 2;
+			return FORCE_DISCHARGING;
 		}
-		return 0;
+		return FORCE_NONE;
 	}
 	if (!gridChg)
-		return 0;
+		return FORCE_NONE;
 	if (soc <= FORCE_SOC_ON && g_oemTrina != 1)
 		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg: SOC "), soc, 0), "%");
 	else if (volt < FORCE_VOLT_ON)
@@ -5294,7 +5335,7 @@ static uint8_t CE_Force_Find(void)
 	else
 		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg until "), FORCE_VOLT_OFF, 1), "V");
 	*p = 0;
-	return 1;
+	return FORCE_CHARGING;
 }
 
 static const char *CE_RunOnce_Reason(void);  /* Run Once, further down */
@@ -5373,7 +5414,7 @@ static void CE_Reason_Update(uint8_t held)
 			r = CE_Reason_Find(held);
 		else if (state >= INVSTATE_CHECK_CHARGE && state <= INVSTATE_DISCHARGE && g_ceEnergyRan)   /* (check) charge 1, 2; discharge 3, 4 */
 		{
-			if (CE_Force_Find() == (state <= INVSTATE_CHARGE ? 1 : 2))
+			if (CE_Force_Find() == (state <= INVSTATE_CHARGE ? FORCE_CHARGING : FORCE_DISCHARGING))
 				r = s_reasonLine;
 		}
 	}
@@ -6242,6 +6283,8 @@ static int CE_BcdTimeBad(uint16_t hhmm)
 #define CE_TMON_ADDR 0x3E40
 #define CE_TM3_ADDR  0x3E80
 #define CE_TM_WINS   3
+#define CE_POWER_MAX_W 3000                  /* the largest power Timing Mode and Run Once take */
+#define NO_DIGIT     0xFF                    /* s_tmDigit, s_roDigit: no value is being edited */
 #define CE_TM_TYPES  6                       /* the types until changed: Charge, Discharge, Discharge */
 
 /* g_timingCfg (TimingCfg_t): start, end, power of window 1; the same of window 2 */
@@ -6252,7 +6295,7 @@ static uint8_t s_tmType = CE_TM_TYPES;       /* bit n: window n + 1 discharges, 
 #define CE_TM_AUTO(t, w) ((t) >> ((w) + 4) & 1)
 /* window w uses no power: OFF or Auto; its power p is shown "--" and kept, unless it is above 3000 W,
  * which Save refuses (it then stays shown and editable) */
-#define CE_TM_NOPOWER(on, t, w, p) ((!((on) >> (w) & 1) || CE_TM_AUTO(t, w)) && (p) <= 3000)
+#define CE_TM_NOPOWER(on, t, w, p) ((!((on) >> (w) & 1) || CE_TM_AUTO(t, w)) && (p) <= CE_POWER_MAX_W)
 /* window w is ON with start = end (v: start, end, power per window): the energy manager would make it
  * one minute, Sofar's overlap test all day; refused everywhere (menu Save, 0x1200 = 2, 0x1287) */
 #define CE_TM_EMPTY(on, v, w) (((on) >> (w) & 1) && (v)[(w) * 3] == (v)[(w) * 3 + 1])
@@ -6260,7 +6303,7 @@ static uint16_t s_tm3[3];                    /* window 3: start, end (BCD hh << 
 static uint16_t s_tmEdit[3 * CE_TM_WINS];    /* the values being edited: start, end, power per window */
 static uint8_t s_tmEditOn, s_tmEditType;
 static uint8_t s_tmWin;                      /* the window being edited, 0..2 */
-static uint8_t s_tmDigit = 0xFF;             /* 0..3 while a value is edited, 0xFF choosing a line */
+static uint8_t s_tmDigit = NO_DIGIT;         /* 0..3 while a value is edited, 0xFF choosing a line */
 static uint8_t s_tmDig[4];
 /* Modbus: the values written to CE_REG_TM_ON..CE_REG_TM3_POWER, taken over by CE_REG_TM_APPLY */
 static uint8_t s_tmRegOn, s_tmRegType;
@@ -6297,7 +6340,7 @@ static void CE_TmOn_Load(void)
 	uint16_t s, e, p;
 
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_TMON_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+		if (Eeprom_Read(r, CE_TMON_ADDR + k * EE_MIRROR, 8) == 0 && r[0] == 'C' && r[1] == 'E'
 			&& r[2] <= 3 && r[3] == 0x36 && r[7] == 0x36 + r[2])
 		{
 			s_tmOn = r[2];
@@ -6314,12 +6357,12 @@ static void CE_TmOn_Load(void)
 			break;
 		}
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, CE_TM3_ADDR + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E')
+		if (Eeprom_Read(r, CE_TM3_ADDR + k * EE_MIRROR, 8) == 0 && r[0] == 'C' && r[1] == 'E')
 		{
 			s = (uint16_t)(r[2] << 8 | r[3]);
 			e = (uint16_t)(r[4] << 8 | r[5]);
 			p = (uint16_t)(r[6] << 8 | r[7]);
-			if (!CE_BcdTimeBad(s) && !CE_BcdTimeBad(e) && p <= 3000)
+			if (!CE_BcdTimeBad(s) && !CE_BcdTimeBad(e) && p <= CE_POWER_MAX_W)
 			{
 				s_tm3[0] = s;
 				s_tm3[1] = e;
@@ -6457,7 +6500,7 @@ static uint16_t CE_Tm_Now(void)
 }
 
 /* EnergyMode_2 (src/app/energy_mode1.c): the first window that is ON and holds the time;
- * 1 charge, 2 discharge (*power set), 3 Auto, 0 none (standby) */
+ * TMCMD_...; *power set for charge and discharge; TMCMD_NONE = standby */
 int CE_Timing_Command(uint16_t *power)
 {
 	uint16_t now = CE_Tm_Now();
@@ -6474,11 +6517,11 @@ int CE_Timing_Command(uint16_t *power)
 		if ((on >> w & 1) && CE_Tm_In(v[w * 3], v[w * 3 + 1], now))
 		{
 			if (CE_TM_AUTO(type, w))
-				return 3;
+				return TMCMD_AUTO;
 			*power = v[w * 3 + 2];
-			return (type >> w & 1) ? 2 : 1;
+			return (type >> w & 1) ? TMCMD_DISCHARGE : TMCMD_CHARGE;
 		}
-	return 0;
+	return TMCMD_NONE;
 }
 
 /* now inside a window that is OFF (for the home screen's reason); a window whose start and end
@@ -6493,6 +6536,9 @@ int CE_Tm_OffNow(void)
 			return 1;
 	return 0;
 }
+
+/* the lines of the window screen */
+enum { TMLINE_WINDOW, TMLINE_START, TMLINE_END, TMLINE_POWER, TMLINE_SAVE };
 
 /* ---- Timing Mode over Modbus (CE_REG_TM_*, me3k_enums.h) ---- */
 
@@ -6600,7 +6646,7 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 		s_tmReg3[reg - CE_REG_TM3_START] = (uint16_t)((h / 10) << 12 | (h % 10) << 8 | (m / 10) << 4 | (m % 10));
 		break;
 	case CE_REG_TM3_POWER:
-		if (val > 3000)
+		if (val > CE_POWER_MAX_W)
 			goto bad;
 		OS_ENTER_CRITICAL();
 		s_tmReg3[2] = val;
@@ -6661,20 +6707,20 @@ static int CE_Tm_Check(const char **l1, const char **l2, char *l3, uint8_t *fiel
 			{
 				*CE_Str(p, i ? "end is not" : "start is not") = 0;
 				*l2 = "a time (00:00 .. 23:59).";
-				*field = (uint8_t)(1 + i);
+				*field = (uint8_t)(TMLINE_START + i);
 				break;
 			}
-		if (*field == 0xFF && s_tmEdit[w * 3 + 2] > 3000)
+		if (*field == 0xFF && s_tmEdit[w * 3 + 2] > CE_POWER_MAX_W)
 		{
 			*CE_Str(p, "power is above") = 0;
 			*l2 = "3000 W.";
-			*field = 3;
+			*field = TMLINE_POWER;
 		}
 		if (*field == 0xFF && CE_TM_EMPTY(s_tmEditOn, s_tmEdit, w))
 		{
 			*CE_Str(p, "start and end") = 0;
 			*l2 = "are equal.";
-			*field = 2;
+			*field = TMLINE_END;
 		}
 		if (*field != 0xFF)
 		{
@@ -6693,7 +6739,7 @@ static int CE_Tm_Check(const char **l1, const char **l2, char *l3, uint8_t *fiel
 	*p++ = (char)('1' + b);
 	*CE_Str(p, " overlap") = 0;
 	*l2 = "(the end minute counts).";
-	*field = 1;
+	*field = TMLINE_START;
 	*win = s_tmWin == a || s_tmWin == b ? s_tmWin : b;
 	if (s_tmEdit[b * 3] == s_tmEdit[a * 3 + 1] || s_tmEdit[a * 3] == s_tmEdit[b * 3 + 1])
 	{
@@ -6738,7 +6784,7 @@ static void CE_Tm_StoreAll(void)
 	OS_EXIT_CRITICAL();
 	for (i = 0; i < 6; i++)
 		if (cfg >> i & 1)
-			CE_Rec_Save(&g_timingCfg[i], (uint16_t)(0x2010 + i * 2), 2);   /* Sofar's own place and copy */
+			CE_Rec_Save(&g_timingCfg[i], (uint16_t)(EE_TIMING + i * 2), 2);   /* Sofar's own place and copy */
 	if (changed)
 		CE_Tm3_Save();
 	if (onChanged)
@@ -6759,7 +6805,7 @@ static void CE_Tm_EditLoad(void)
 
 static void CE_Tm_ToOverview(void)
 {
-	s_tmDigit = 0xFF;
+	s_tmDigit = NO_DIGIT;
 	g_menuSel = s_tmWin;
 	CE_TmMenu();
 }
@@ -6785,7 +6831,7 @@ static uint8_t s_tmRetryField;
 
 static void CE_Tm_Retry(void)
 {
-	s_tmDigit = 0xFF;
+	s_tmDigit = NO_DIGIT;
 	g_menuSel = s_tmRetryField;
 	CE_TmWin();
 }
@@ -6794,7 +6840,7 @@ static void CE_Tm_Retry(void)
 
 static uint8_t CE_Tm_DigitMax(uint8_t f, uint8_t i)
 {
-	if (f == 3)                                  /* power 0000..3000 */
+	if (f == TMLINE_POWER)                       /* power 0000..3000 */
 		return i == 0 ? 3 : (s_tmDig[0] >= 3 ? 0 : 9);
 	switch (i)                                   /* time hh:mm */
 	{
@@ -6817,20 +6863,20 @@ static void CE_TmWin_Draw(void)
 	{
 		p = CE_Pad(line, CE_Str(line, label[f]), 17);
 		v = f ? s_tmEdit[s_tmWin * 3 + f - 1] : 0;
-		if (f == 0)
+		if (f == TMLINE_WINDOW)
 			p = CE_Str(p, CE_Tm_Mode(s_tmEditOn, s_tmEditType, s_tmWin));
-		else if (s_tmDigit != 0xFF && f == g_menuSel)
+		else if (s_tmDigit != NO_DIGIT && f == g_menuSel)
 		{
 			for (i = 0; i < 4; i++)              /* the digits being edited */
 			{
-				if (f < 3 && i == 2)
+				if (f < TMLINE_POWER && i == 2)
 					*p++ = ':';
 				*p++ = (char)('0' + s_tmDig[i]);
 			}
-			if (f == 3)
+			if (f == TMLINE_POWER)
 				p = CE_Str(p, " W");
 		}
-		else if (f < 3)
+		else if (f < TMLINE_POWER)
 			p = CE_Tm_Time(p, v);
 		else if (CE_TM_NOPOWER(s_tmEditOn, s_tmEditType, s_tmWin, v))
 			p = CE_Str(p, "--");                 /* OFF or Auto: no power */
@@ -6838,18 +6884,18 @@ static void CE_TmWin_Draw(void)
 			p = CE_Str(CE_Dec(p, v, 0), " W");
 		p = CE_Pad(line, p, PYL_COLS);
 		*p = 0;
-		LCD_DrawText(0, (uint8_t)(2 + f), line, s_tmDigit == 0xFF && f == g_menuSel);
-		if (s_tmDigit != 0xFF && f == g_menuSel)
+		LCD_DrawText(0, (uint8_t)(2 + f), line, s_tmDigit == NO_DIGIT && f == g_menuSel);
+		if (s_tmDigit != NO_DIGIT && f == g_menuSel)
 		{
 			char d[2] = { (char)('0' + s_tmDig[s_tmDigit]), 0 };
 
-			LCD_DrawText((uint8_t)(17 + s_tmDigit + (f < 3 && s_tmDigit >= 2)), (uint8_t)(2 + f), d, 1);
+			LCD_DrawText((uint8_t)(17 + s_tmDigit + (f < TMLINE_POWER && s_tmDigit >= 2)), (uint8_t)(2 + f), d, 1);
 		}
 	}
 	p = CE_Pad(line, CE_Str(line, "Save"), PYL_COLS);
 	*p = 0;
-	LCD_DrawText(0, 6, line, s_tmDigit == 0xFF && g_menuSel == 4);
-	if (s_tmDigit == 0xFF)
+	LCD_DrawText(0, 6, line, s_tmDigit == NO_DIGIT && g_menuSel == TMLINE_SAVE);
+	if (s_tmDigit == NO_DIGIT)
 	{
 		CE_Line(7, line, CE_Str(line, ""));
 		CE_Line(8, line, CE_Str(line, "OK: change   Back: cancel"));
@@ -6865,7 +6911,7 @@ static void CE_TmWin_UpDown(void)
 {
 	uint8_t f = g_menuSel, mx, i;
 
-	if (s_tmDigit == 0xFF)
+	if (s_tmDigit == NO_DIGIT)
 	{
 		CE_ListStep();
 		CE_TmWin_Draw();
@@ -6906,14 +6952,14 @@ static void CE_TmWin_Ok(void)
 	uint8_t f = g_menuSel;
 	uint16_t v;
 
-	if (s_tmDigit == 0xFF && f == 4)
+	if (s_tmDigit == NO_DIGIT && f == TMLINE_SAVE)
 	{
 		CE_TmWin_Save();
 		return;
 	}
-	if (s_tmDigit == 0xFF)
+	if (s_tmDigit == NO_DIGIT)
 	{
-		if (f == 0)                                  /* OFF -> Charge -> Discharge -> Auto -> OFF, at once */
+		if (f == TMLINE_WINDOW)                      /* OFF -> Charge -> Discharge -> Auto -> OFF, at once */
 		{
 			uint8_t b = (uint8_t)(1 << s_tmWin);
 
@@ -6932,12 +6978,12 @@ static void CE_TmWin_Ok(void)
 			else
 				s_tmEditType |= (uint8_t)(b << 4);
 		}
-		else if (f == 3 && CE_TM_NOPOWER(s_tmEditOn, s_tmEditType, s_tmWin, s_tmEdit[s_tmWin * 3 + 2]))
+		else if (f == TMLINE_POWER && CE_TM_NOPOWER(s_tmEditOn, s_tmEditType, s_tmWin, s_tmEdit[s_tmWin * 3 + 2]))
 			;                                        /* OFF or Auto: no power to edit */
 		else
 		{
 			v = s_tmEdit[s_tmWin * 3 + f - 1];
-			if (f < 3)
+			if (f < TMLINE_POWER)
 			{
 				s_tmDig[0] = (uint8_t)((v >> 12) & 0x0F);
 				s_tmDig[1] = (uint8_t)((v >> 8) & 0x0F);
@@ -6946,8 +6992,8 @@ static void CE_TmWin_Ok(void)
 			}
 			else
 			{
-				if (v > 3000)
-					v = 3000;
+				if (v > CE_POWER_MAX_W)
+					v = CE_POWER_MAX_W;
 				s_tmDig[0] = (uint8_t)(v / 1000);
 				s_tmDig[1] = (uint8_t)(v / 100 % 10);
 				s_tmDig[2] = (uint8_t)(v / 10 % 10);
@@ -6963,22 +7009,22 @@ static void CE_TmWin_Ok(void)
 		s_tmDigit++;
 	else
 	{
-		if (f < 3)
+		if (f < TMLINE_POWER)
 			v = (uint16_t)(s_tmDig[0] << 12 | s_tmDig[1] << 8 | s_tmDig[2] << 4 | s_tmDig[3]);
 		else
 			v = (uint16_t)(s_tmDig[0] * 1000 + s_tmDig[1] * 100 + s_tmDig[2] * 10 + s_tmDig[3]);
 		s_tmEdit[s_tmWin * 3 + f - 1] = v;
-		s_tmDigit = 0xFF;
+		s_tmDigit = NO_DIGIT;
 	}
 	CE_TmWin_Draw();
 }
 
 static void CE_TmWin_Back(void)
 {
-	if (s_tmDigit != 0xFF)
+	if (s_tmDigit != NO_DIGIT)
 	{
 		if (s_tmDigit == 0)
-			s_tmDigit = 0xFF;                    /* cancel: the value stays as it was */
+			s_tmDigit = NO_DIGIT;                /* cancel: the value stays as it was */
 		else
 			s_tmDigit--;
 		CE_TmWin_Draw();
@@ -6994,7 +7040,7 @@ static void CE_TmWin(void)
 	uint8_t i, o, row = 0;
 
 	g_curScreen = CE_TmWin;
-	g_menuLast = 4;                              /* Window, Start, End, Power, Save */
+	g_menuLast = TMLINE_SAVE;                    /* Window, Start, End, Power, Save */
 	for (i = 0; i < 5; i++)
 	{
 		g_menu[i].ok = CE_TmWin_Ok;
@@ -7038,11 +7084,11 @@ static void CE_TmMenu_Now(void)
 
 	if (g_storageMode != WORKMODE_TIMING)
 		p = CE_Str(line, "Correct a window, Save.");
-	else if (now == 1)
+	else if (now == TMCMD_CHARGE)
 		p = CE_Str(CE_Dec(CE_Str(line, "Now: charge, "), pw, 0), " W");
-	else if (now == 2)
+	else if (now == TMCMD_DISCHARGE)
 		p = CE_Str(CE_Dec(CE_Str(line, "Now: discharge, "), pw, 0), " W");
-	else if (now == 3)
+	else if (now == TMCMD_AUTO)
 		p = CE_Str(line, "Now: Auto");                  /* the overview shows which window */
 	else
 		p = CE_Str(line, CE_Tm_OffNow() ? "Now: standby (window OFF)" : "Now: standby (no window)");
@@ -7136,7 +7182,7 @@ static void CE_TmMenu_Ok(void)
 	CE_TmMenu_Leave();
 	s_tmWin = g_menuSel;
 	CE_Tm_EditLoad();
-	s_tmDigit = 0xFF;
+	s_tmDigit = NO_DIGIT;
 	g_menuSel = 0;
 	CE_TmWin();
 }
@@ -7242,7 +7288,7 @@ static uint8_t s_roEps;                      /* EPS as seen by the last CE_RunOn
 /* the screen */
 static uint8_t s_roEdDir, s_roEdSoc, s_roEdPrev, s_roEdThen;
 static uint16_t s_roEdPower, s_roEdMin;      /* minutes */
-static uint8_t s_roDigit = 0xFF, s_roDig[4], s_roShownRun;
+static uint8_t s_roDigit = NO_DIGIT, s_roDig[4], s_roShownRun;
 static const char *s_roMsg;
 
 static void CE_Ro_Save(void)
@@ -7277,13 +7323,13 @@ static void CE_RunOnce_Load(void)
 
 	for (k = 0; k < 2; k++)
 	{
-		if (Eeprom_Read(r, CE_RO_ADDR + k * 0x4000, 16) != 0 || r[0] != 'C' || r[1] != 'E')
+		if (Eeprom_Read(r, CE_RO_ADDR + k * EE_MIRROR, 16) != 0 || r[0] != 'C' || r[1] != 'E')
 			continue;
 		for (i = 0, sum = 0; i < 15; i++)
 			sum = (uint8_t)(sum + r[i]);
 		p = (uint16_t)(r[4] << 8 | r[5]);
 		m = (uint16_t)(r[6] << 8 | r[7]);
-		if (sum != r[15] || r[2] > CE_RO_STOPPED || r[3] > 1 || p < 1 || p > 3000 || m < 1 || m > CE_RO_MAX_MIN
+		if (sum != r[15] || r[2] > CE_RO_STOPPED || r[3] > 1 || p < 1 || p > CE_POWER_MAX_W || m < 1 || m > CE_RO_MAX_MIN
 			|| (r[8] && (r[8] < 5 || r[8] > 100)) || r[13] > WORKMODE_PEAK_SHAVING || r[14] > 1)
 			continue;
 		s_roState = r[2];
@@ -7824,12 +7870,14 @@ static char *CE_Ro_Then(char *p, uint8_t then, uint8_t prev)
 
 static void CE_RoMenu(void);
 
-/* field f (1 power, 2 time, 3 SOC), digit i: the largest value */
+enum { ROLINE_DIRECTION, ROLINE_POWER, ROLINE_TIME, ROLINE_SOC, ROLINE_THEN, ROLINE_START };
+
+/* field f (ROLINE_POWER, _TIME, _SOC), digit i: the largest value */
 static uint8_t CE_Ro_DigitMax(uint8_t f, uint8_t i)
 {
-	if (f == 1)                                  /* power 0000..3000 */
+	if (f == ROLINE_POWER)                       /* power 0000..3000 */
 		return i == 0 ? 3 : (s_roDig[0] >= 3 ? 0 : 9);
-	if (f == 2)                                  /* time hh:mm, up to 24:00 */
+	if (f == ROLINE_TIME)                        /* time hh:mm, up to 24:00 */
 		switch (i)
 		{
 		case 0: return 2;
@@ -7842,7 +7890,7 @@ static uint8_t CE_Ro_DigitMax(uint8_t f, uint8_t i)
 
 static uint8_t CE_Ro_Digits(uint8_t f)
 {
-	return f == 3 ? 3 : 4;
+	return f == ROLINE_SOC ? 3 : 4;
 }
 
 static void CE_Ro_DrawRunning(void)
@@ -7920,38 +7968,38 @@ static void CE_Ro_Draw(void)
 	}
 	for (f = 0; f < 5; f++)
 	{
-		if (s_roDigit != 0xFF && f == g_menuSel)
+		if (s_roDigit != NO_DIGIT && f == g_menuSel)
 		{
 			for (i = 0, p = v; i < CE_Ro_Digits(f); i++)   /* the digits being edited */
 			{
-				if (f == 2 && i == 2)
+				if (f == ROLINE_TIME && i == 2)
 					*p++ = ':';
 				*p++ = (char)('0' + s_roDig[i]);
 			}
-			*CE_Str(p, f == 1 ? " W" : f == 3 ? " %" : "") = 0;
+			*CE_Str(p, f == ROLINE_POWER ? " W" : f == ROLINE_SOC ? " %" : "") = 0;
 		}
-		else if (f == 0)
+		else if (f == ROLINE_DIRECTION)
 			*CE_Str(v, s_roEdDir ? "Discharge" : "Charge") = 0;
-		else if (f == 1)
+		else if (f == ROLINE_POWER)
 			*CE_Str(CE_Dec(v, s_roEdPower, 0), " W") = 0;
-		else if (f == 2)
+		else if (f == ROLINE_TIME)
 			*CE_Ro_Dur(v, s_roEdMin) = 0;
-		else if (f == 3)
+		else if (f == ROLINE_SOC)
 			*(s_roEdSoc ? CE_Str(CE_Dec(v, s_roEdSoc, 0), " %") : CE_Str(v, "none")) = 0;
 		else
 			*CE_Ro_Then(v, s_roEdThen, s_roEdPrev) = 0;
-		c = CE_Ro_Row((uint8_t)(1 + f), label[f], v, s_roDigit == 0xFF && f == g_menuSel);
-		if (s_roDigit != 0xFF && f == g_menuSel)
+		c = CE_Ro_Row((uint8_t)(1 + f), label[f], v, s_roDigit == NO_DIGIT && f == g_menuSel);
+		if (s_roDigit != NO_DIGIT && f == g_menuSel)
 		{
 			char d[2] = { (char)('0' + s_roDig[s_roDigit]), 0 };
 
-			LCD_DrawText((uint8_t)(c + s_roDigit + (f == 2 && s_roDigit >= 2)), (uint8_t)(1 + f), d, 1);
+			LCD_DrawText((uint8_t)(c + s_roDigit + (f == ROLINE_TIME && s_roDigit >= 2)), (uint8_t)(1 + f), d, 1);
 		}
 	}
 	p = CE_Pad(line, CE_Str(line, "Start"), PYL_COLS);
 	*p = 0;
-	LCD_DrawText(0, 6, line, s_roDigit == 0xFF && g_menuSel == 5);
-	if (s_roDigit != 0xFF)
+	LCD_DrawText(0, 6, line, s_roDigit == NO_DIGIT && g_menuSel == ROLINE_START);
+	if (s_roDigit != NO_DIGIT)
 	{
 		CE_Line(7, line, CE_Str(line, "Up, Down: digit  OK: next"));
 		CE_Line(8, line, CE_Str(line, "Back: previous digit"));
@@ -7986,7 +8034,7 @@ static void CE_Ro_UpDown(void)
 	if (CE_Ro_Stale())
 		return;
 	s_roMsg = 0;
-	if (s_roDigit == 0xFF)
+	if (s_roDigit == NO_DIGIT)
 	{
 		CE_ListStep();
 		CE_Ro_Draw();
@@ -8083,21 +8131,21 @@ static void CE_Ro_Ok(void)
 		CE_Ro_Stop();
 		return;
 	}
-	if (s_roDigit == 0xFF)
+	if (s_roDigit == NO_DIGIT)
 	{
-		if (f == 5)
+		if (f == ROLINE_START)
 		{
 			CE_Ro_Start();
 			return;
 		}
-		if (f == 0)
+		if (f == ROLINE_DIRECTION)
 			s_roEdDir ^= 1;
-		else if (f == 4)
+		else if (f == ROLINE_THEN)
 			s_roEdThen ^= 1;
 		else
 		{
-			v = f == 1 ? s_roEdPower : f == 2 ? (uint16_t)(s_roEdMin / 60 * 100 + s_roEdMin % 60) : s_roEdSoc;
-			if (f == 3)
+			v = f == ROLINE_POWER ? s_roEdPower : f == ROLINE_TIME ? (uint16_t)(s_roEdMin / 60 * 100 + s_roEdMin % 60) : s_roEdSoc;
+			if (f == ROLINE_SOC)
 			{
 				s_roDig[0] = (uint8_t)(v / 100);
 				s_roDig[1] = (uint8_t)(v / 10 % 10);
@@ -8120,13 +8168,13 @@ static void CE_Ro_Ok(void)
 		s_roDigit++;
 	else
 	{
-		if (f == 1)
+		if (f == ROLINE_POWER)
 			s_roEdPower = (uint16_t)(s_roDig[0] * 1000 + s_roDig[1] * 100 + s_roDig[2] * 10 + s_roDig[3]);
-		else if (f == 2)
+		else if (f == ROLINE_TIME)
 			s_roEdMin = (uint16_t)((s_roDig[0] * 10 + s_roDig[1]) * 60 + s_roDig[2] * 10 + s_roDig[3]);
 		else
 			s_roEdSoc = (uint8_t)(s_roDig[0] * 100 + s_roDig[1] * 10 + s_roDig[2]);
-		s_roDigit = 0xFF;
+		s_roDigit = NO_DIGIT;
 	}
 	CE_Ro_Draw();
 }
@@ -8136,10 +8184,10 @@ static void CE_Ro_Back(void)
 	if (CE_Ro_Stale())
 		return;
 	s_roMsg = 0;
-	if (s_roDigit != 0xFF)
+	if (s_roDigit != NO_DIGIT)
 	{
 		if (s_roDigit == 0)
-			s_roDigit = 0xFF;                    /* cancel: the value stays as it was */
+			s_roDigit = NO_DIGIT;                /* cancel: the value stays as it was */
 		else
 			s_roDigit--;
 		CE_Ro_Draw();
@@ -8159,9 +8207,9 @@ static void CE_RoMenu(void)
 	uint8_t i;
 
 	s_roShownRun = (uint8_t)CE_Ro_Running();
-	s_roDigit = 0xFF;
+	s_roDigit = NO_DIGIT;
 	g_curScreen = CE_RoMenu;
-	g_menuLast = s_roShownRun ? 0 : 5;          /* Stop, or Direction, Power, Time, Stop at SOC, Then, Start */
+	g_menuLast = s_roShownRun ? 0 : ROLINE_START;   /* Stop, or Direction, Power, Time, Stop at SOC, Then, Start */
 	if (g_menuSel > g_menuLast)
 		g_menuSel = 0;
 	for (i = 0; i <= g_menuLast; i++)
@@ -8213,11 +8261,19 @@ void CE_RunOnceMenu_Open(void)
  * from the TIMER3 interrupt starts the new firmware in handler mode, and that start most likely ends in a
  * watchdog reset a moment later; the note is cleared only after 5 s, so the second start still finds it.
  * Display and records only: nothing here can delay or stop a restart. */
-uint8_t g_ceRsid;                            /* RSID as main() read it: 1 POR, 2 EXTR, 4 WDTR, 8 BODR */
+/* the bits of RSID, the chip's reset source */
+enum {
+	RSID_POR  = 1,                           /* power-on */
+	RSID_EXTR = 2,                           /* reset pin */
+	RSID_WDTR = 4,                           /* watchdog */
+	RSID_BODR = 8                            /* brown-out: a power dip */
+};
+uint8_t g_ceRsid;                            /* RSID as main() read it: RSID_... */
 static uint8_t s_rrWhy = CE_RR_UNKNOWN;
 static uint32_t s_rrBefore = 0xFFFFFFFFUL;   /* minutes it ran before; 0xFFFFFFFF = not known */
 static uint32_t s_rrNote;                    /* GPREG0 as found: cleared after 5 s only if it is still that */
-static uint8_t s_rrState;                    /* 0 not decided, 1 decided, 2 the note cleared */
+enum { RRST_OPEN, RRST_DECIDED, RRST_CLEARED };
+static uint8_t s_rrState;                    /* RRST_...: not decided, decided, the note cleared */
 static uint32_t s_rrMinute;                  /* the minutes last written to GPREG1 */
 
 static uint16_t CE_Rr_Why(void)
@@ -8293,21 +8349,21 @@ static void CE_Rr_Step(void)
 		if (m == ~CE_GPREG2 && !other)           /* the minutes of another firmware are not ours */
 			s_rrBefore = m;
 		s_rrNote = note;
-		if (r & 1)
+		if (r & RSID_POR)
 			s_rrWhy = CE_RR_POWER;               /* what GPREG holds is from before: only the minutes, if a cell kept them */
-		else if (r & 8)
+		else if (r & RSID_BODR)
 			s_rrWhy = CE_RR_DIP;
-		else if (s_rrMark == 0xAA)               /* boot loader 2.0 keeps the mark open for 45 s: also an older firmware's update */
+		else if (s_rrMark == ARMUPD_CARD)               /* boot loader 2.0 keeps the mark open for 45 s: also an older firmware's update */
 			s_rrWhy = CE_RR_UPDATE;
-		else if (s_rrMark == 0xA5)
+		else if (s_rrMark == ARMUPD_SERIAL)
 			s_rrWhy = CE_RR_SERIAL;
 		else if (valid)
 			s_rrWhy = code;
 		else if (other)                          /* e.g. from CE 1.8 with boot loader 1.0, which writes 0x55 itself */
 			s_rrWhy = CE_RR_UPDATE;
-		else if (r & 4)
+		else if (r & RSID_WDTR)
 			s_rrWhy = CE_RR_WATCHDOG;
-		else if (r & 2)
+		else if (r & RSID_EXTR)
 			s_rrWhy = CE_RR_PIN;
 		else
 			s_rrWhy = CE_RR_UNKNOWN;
@@ -8315,14 +8371,14 @@ static void CE_Rr_Step(void)
 		CE_GPREG1 = 0;
 		CE_GPREG2 = ~0UL;
 		CE_GPREG3 = stamp;
-		s_rrState = 1;
+		s_rrState = RRST_DECIDED;
 		return;
 	}
-	if (s_rrState == 1 && now >= 5UL * OS_TICKS_PER_SEC)
+	if (s_rrState == RRST_DECIDED && now >= 5UL * OS_TICKS_PER_SEC)
 	{
 		if (CE_GPREG0 == s_rrNote)               /* not a note of a restart that is just under way (Back+OK+Up) */
 			CE_GPREG0 = 0;
-		s_rrState = 2;
+		s_rrState = RRST_CLEARED;
 	}
 	m = now / (60UL * OS_TICKS_PER_SEC);
 	if (m != s_rrMinute)
@@ -8335,7 +8391,7 @@ static void CE_Rr_Step(void)
 
 /* ---- System Information: page 1 Build Information, page 2 Boot Loader, page 3 Restarts, page 4 RS485 ---- */
 
-#define CE_BI_PAGES 4
+enum { BIPAGE_BUILD, BIPAGE_BOOT, BIPAGE_RESTARTS, BIPAGE_RS485, CE_BI_PAGES };
 static void CE_Rs_Draw(void);
 static void CE_Rs_Reset(void);
 
@@ -8439,7 +8495,7 @@ static char *CE_Hex8(char *p, uint32_t v)
  * watchdog is fed from the Timer3 interrupt; a second feed from here could break its sequence. */
 #define BOOT_BYTES     0x18000UL
 #define BOOTSAVE_TICKS (15UL * OS_TICKS_PER_SEC)
-#define BOOTSAVE_MODE  0x0A                  /* FA_WRITE | FA_CREATE_ALWAYS (src/fatfs/ff.h) */
+#define BOOTSAVE_MODE  (FA_WRITE | FA_CREATE_ALWAYS)
 
 static void CE_Update_FindCard(void);        /* Software Update, below */
 
@@ -8536,7 +8592,7 @@ static void CE_BuildInfo(void)
 	g_menu[0].back = g_menu[0].ok = CE_BuildInfo_Back;
 	g_menu[0].down = CE_BuildInfo_Down;        /* page 2: the boot loader, page 3: restarts, page 4: RS485 */
 	g_menu[0].up = CE_BuildInfo_Up;
-	s_biPage = 0;
+	s_biPage = BIPAGE_BUILD;
 	CE_BuildInfo_Draw();
 }
 
@@ -8547,14 +8603,14 @@ static void CE_BuildInfo_Draw(void)
 
 	LCD_Clear();
 	g_menu[0].ok = CE_BuildInfo_Back;
-	CE_BuildInfo_Live(s_biPage == 3);
-	if (s_biPage == 3)
+	CE_BuildInfo_Live(s_biPage == BIPAGE_RS485);
+	if (s_biPage == BIPAGE_RS485)
 	{
 		g_menu[0].ok = CE_Rs_Reset;
 		CE_Rs_Draw();
 		return;
 	}
-	if (s_biPage == 2)
+	if (s_biPage == BIPAGE_RESTARTS)
 	{
 		/* CE_MODIFIED (added): why it restarted (CE_Rr_Step); the running time and the bus guard count are
 		 * also registers 0x1270..0x1272. Drawn when the page is opened (and on Down / Up), not live. */
@@ -8621,7 +8677,7 @@ static void CE_BuildInfo_Draw(void)
  * OK: all counters 0 (carried out by Task07 within 0.16 s). */
 static int CE_Rs_Live(void)
 {
-	return s_biPage == 3 && g_uiPeriodicFn == CE_Rs_Draw;
+	return s_biPage == BIPAGE_RS485 && g_uiPeriodicFn == CE_Rs_Draw;
 }
 
 static void CE_Rs_Draw(void)
@@ -9127,7 +9183,7 @@ static uint8_t CE_Update_Content(uint32_t boot, uint8_t hex, uint8_t bin)
 {
 	uint32_t t0 = OSTime, len = 0, crc = 0;
 	uint8_t kind = CE_BootKind(boot);
-	uint8_t k, r, res = UPD_OK, isHex = !(kind == 2 && bin == FILE_THERE), err;
+	uint8_t k, r, res = UPD_OK, isHex = !(kind == BOOTKIND_V2 && bin == FILE_THERE), err;
 
 	LCD_Clear();
 	LCD_DrawText(0, 2, "Checking the files on the", 0);
@@ -9142,7 +9198,7 @@ static uint8_t CE_Update_Content(uint32_t boot, uint8_t hex, uint8_t bin)
 			r = CE_UpdFile_Read(isHex, t0);
 		if (r == CHK_LEFT)
 			res = UPD_LEFT;
-		else if (k == 0 || kind == 0)
+		else if (k == 0 || kind == BOOTKIND_UNKNOWN)
 		{
 			if (r == CHK_BAD)
 				res = isHex ? UPD_BAD_HEX : UPD_BAD_BIN;
@@ -9176,9 +9232,9 @@ static uint8_t CE_Update_Check(void)
 	bin = CE_Update_HasFile(k_pathArmBin);
 	if (hex == FILE_NONE && bin == FILE_NONE)
 		return UPD_NO_FILES;                 /* not a brick: the DSPs at most, then "Update ARM Fail!" */
-	if (CE_BootKind(boot) == 1)              /* ARM.hex only */
+	if (CE_BootKind(boot) == BOOTKIND_V1)    /* ARM.hex only */
 		res = hex == FILE_THERE ? UPD_OK : UPD_NO_HEX;
-	else if (CE_BootKind(boot) == 2)         /* ARM.bin when it is there, also an empty one; else ARM.hex */
+	else if (CE_BootKind(boot) == BOOTKIND_V2)   /* ARM.bin when it is there, also an empty one; else ARM.hex */
 	{
 		if (bin != FILE_NONE)
 			res = bin == FILE_THERE ? UPD_OK : UPD_EMPTY_BIN;
@@ -9197,9 +9253,9 @@ static int CE_Update_ReadMarker(char *ver, uint8_t *dsp)
 	char ver2[ME3K_CE_MARK_LEN];
 	uint8_t dsp2[4], i;
 
-	if (CE_BootKind(boot) == 1)
+	if (CE_BootKind(boot) == BOOTKIND_V1)
 		return CE_Update_FileMarker(1, ver, dsp);
-	if (CE_BootKind(boot) == 2)
+	if (CE_BootKind(boot) == BOOTKIND_V2)
 	{
 		Sd_Mount();
 		return CE_Update_FileMarker(CE_Update_HasFile(k_pathArmBin) == FILE_NONE, ver, dsp);
@@ -9396,7 +9452,7 @@ static void CE_UpdWarn_Show(void)
 	};
 	static const char *const unknown[4] = { "This could BRICK the", inv, "", "Boot loader not known." };
 	uint32_t boot = CE_BootCrc();
-	uint8_t i, kind = CE_BootKind(boot), known = kind != 0;
+	uint8_t i, kind = CE_BootKind(boot), known = kind != BOOTKIND_UNKNOWN;
 
 	g_menuSel = g_menuLast = 0;
 	g_menu[0].back = CE_UpdWarn_Back;
@@ -9408,7 +9464,7 @@ static void CE_UpdWarn_Show(void)
 		LCD_DrawText(0, (uint8_t)(i + 1), !known && i < 4 && (s_updWarn == UPD_BAD_HEX || s_updWarn == UPD_BAD_BIN)
 			? unknown[i] : text[s_updWarn - 1][i], 0);
 	if (s_updWarn == UPD_DIFFER && known)    /* with both on the card */
-		LCD_DrawText(0, 7, kind == 1 ? "This inverter uses ARM.hex" : "This inverter uses ARM.bin", 0);
+		LCD_DrawText(0, 7, kind == BOOTKIND_V1 ? "This inverter uses ARM.hex" : "This inverter uses ARM.bin", 0);
 	if (s_updWarn == UPD_NO_FILES && Dsp_AnyFileOnCard())
 		LCD_DrawText(0, 7, "DSP files will be written.", 0);
 	LCD_DrawText(0, 8, "OK: next      Back: cancel", 0);
@@ -9469,7 +9525,8 @@ typedef struct
 static volatile CanSeen_t s_can[CAN_IDS];
 static volatile uint8_t s_canN, s_canMore;
 static uint32_t s_canStart, s_canErr0;
-static uint8_t s_canSave;                    /* 0 no, 1.. next line to save, 0xFF done, 0xFE no card */
+enum { CANSAVE_NOCARD = 0xFE, CANSAVE_DONE = 0xFF };
+static uint8_t s_canSave;                    /* 0 no, 1.. next line to save, CANSAVE_ */
 static uint8_t s_canWriting;                 /* 1 during the call of the event log's writer */
 
 static void CE_Can_Draw(void);
@@ -9585,12 +9642,12 @@ static void CE_Can_SaveLine(void)
 
 	if (CE_EvLog_NoCard())
 	{
-		s_canSave = 0xFE;
+		s_canSave = CANSAVE_NOCARD;
 		return;
 	}
 	if (!CE_Can_Get(s_canSave - 1, &c))
 	{
-		s_canSave = 0xFF;
+		s_canSave = CANSAVE_DONE;
 		return;
 	}
 	p = CE_Can_Text(CE_Str(line, "CAN "), &c, 1);
@@ -9627,11 +9684,11 @@ static void CE_Can_Draw(void)
 			p = CE_Str(line, "No CAN frame received");
 		CE_Line(i + 1, line, p);
 	}
-	if (s_canSave && s_canSave < 0xFE)
+	if (s_canSave && s_canSave < CANSAVE_NOCARD)
 		CE_Can_SaveLine();
-	if (s_canSave == 0xFF)
+	if (s_canSave == CANSAVE_DONE)
 		p = CE_Str(line, "Saved in the event log");
-	else if (s_canSave == 0xFE)
+	else if (s_canSave == CANSAVE_NOCARD)
 		p = CE_Str(line, "No SD card found");
 	else if (s_canSave)
 		p = CE_Dec(CE_Str(line, "Saving line "), s_canSave - 1, 0);
@@ -9652,7 +9709,7 @@ static void CE_Can_UpDown(void)
 
 static void CE_Can_Ok(void)
 {
-	if (s_canSave == 0 || s_canSave >= 0xFE)
+	if (s_canSave == 0 || s_canSave >= CANSAVE_NOCARD)
 		s_canSave = 1;
 }
 
@@ -9773,7 +9830,7 @@ static uint8_t CE_Switch_Load(uint16_t addr, uint8_t tag)
 	uint8_t k;
 
 	for (k = 0; k < 2; k++)
-		if (Eeprom_Read(r, addr + k * 0x4000, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+		if (Eeprom_Read(r, addr + k * EE_MIRROR, 8) == 0 && r[0] == 'C' && r[1] == 'E'
 			&& r[2] <= 1 && r[3] == tag && r[7] == tag + r[2])
 			return r[2];
 	return 0;
@@ -10120,14 +10177,14 @@ static void CE_Wifi_Draw(void)
 	for (r = 0; r < 6; r++)
 		if (busy || s_wfResult != WFR_OK || s_wfCut)
 			CE_Line(r + 1, line, CE_Str(line, r != 2 ? "" : s_wfCut && !busy ? "Wi-Fi link is cut"
-			                                     : (g_dspParam39.b[0] & 0x80) ? "Not in the test mode"
+			                                     : (g_dspParam39.b[0] & DSPPARAM39_TEST_MODE) ? "Not in the test mode"
 			                                     : busy ? "Reading the module ..."
 			                                     : s_wfResult == WFR_NOANSWER ? "The module does not answer" : ""));
 		else
 			CE_Wifi_Row(r + 1, k_wfRows[r].label, k_wfRows[r].q, k_wfRows[r].part);
 	/* only the keys that do something: no read in the test mode, the passwords only after a good read */
 	CE_Line(8, line, CE_Str(line, busy || s_wfCut ? ""
-	                              : (g_dspParam39.b[0] & 0x80) ? (s_wfResult == WFR_OK ? "Down: passwords" : "")
+	                              : (g_dspParam39.b[0] & DSPPARAM39_TEST_MODE) ? (s_wfResult == WFR_OK ? "Down: passwords" : "")
 	                              : s_wfResult == WFR_OK ? "OK: read  Down: passwords" : "OK: read"));
 }
 
@@ -10148,7 +10205,7 @@ static void CE_Wifi_Page(void);
  * UART0 for its own test and would never run it */
 static void CE_Wifi_Ask(void)
 {
-	if (s_wfStep == WFS_IDLE && !(g_dspParam39.b[0] & 0x80) && !s_wfCut)
+	if (s_wfStep == WFS_IDLE && !(g_dspParam39.b[0] & DSPPARAM39_TEST_MODE) && !s_wfCut)
 	{
 		s_wfAliveTick = OSTime;              /* first: the timer interrupt (CE_Wifi_ReadBusy) reads both */
 		s_wfReq = 1;
@@ -10409,7 +10466,7 @@ int CE_MenuEdgeKey(uint8_t sel)
 	Fn_t h;
 	unsigned i;
 
-	if (g_menuLast == 0 || g_menuLast > 63)
+	if (g_menuLast == 0 || g_menuLast > MENU_LINES - 1)
 		return 0;
 	if (g_key == KEY_UP && sel == 0 && g_menu[sel].up == Menu_Nop)
 		h = g_menu[sel].down;

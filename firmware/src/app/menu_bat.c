@@ -35,7 +35,7 @@ void Menu_BatMaxDischargeA(void)
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_batteryTypeSetting.maxDischargeA;
 	LCD_DrawText(0, 0, g_txtBatMaxDischargeA[g_language], 0);
-	NumEdit_Step(10, row, 4, "A");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "A");
 }
 
 /* 0x2A99C - Max Charge(A) 0..65.00 */
@@ -55,7 +55,7 @@ void Menu_BatMaxChargeA(void)
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_batteryTypeSetting.maxChargeA;
 	LCD_DrawText(0, 0, g_txtBatMaxChargeA[0][g_language], 0);
-	NumEdit_Step(10, row, 4, "A");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "A");
 }
 
 /* 0x2A874 - Over(V)Protection: at least the max charge voltage (47.0 V) .. 59.3 V */
@@ -77,7 +77,7 @@ void Menu_BatOverVProt(void)
 	g_numEdit.dec = 1;
 	g_numEdit.value = g_batteryTypeSetting.overVProt;
 	LCD_DrawText(0, 0, g_txtBatOverVProt[g_language], 0);
-	NumEdit_Step(10, row, 4, "V");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
 	CE_Prot_DrawHint();   /* CE_MODIFIED: where the per-cell limits are (gcc/port/ce_menu.c) */
 }
 
@@ -122,7 +122,7 @@ void Menu_BatEmptyV(void)
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_batteryTypeSetting.emptyV;
 	LCD_DrawText(0, 0, g_txtBatEmptyV[g_language], 0);
-	NumEdit_Step(10, row, 4, "V");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
 }
 
 /* 0x2B20C - Full Charged(V) max(47.01, empty + 0.01) .. 58.90 */
@@ -145,7 +145,7 @@ void Menu_BatFullV(void)
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_batteryTypeSetting.fullV;
 	LCD_DrawText(0, 0, g_txtBatVoltLimits[0][g_language], 0);
-	NumEdit_Step(10, row, 4, "V");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
 }
 
 /* 0x2AAC0 - Max Charge(V): max(46.0, min discharge + 0.1) .. min(58.9, over protection - 0.1) */
@@ -170,7 +170,7 @@ void Menu_BatMaxChargeV(void)
 	g_numEdit.dec = 1;
 	g_numEdit.value = g_batteryTypeSetting.maxChargeV;
 	LCD_DrawText(0, 0, g_txtBatMaxChargeV[g_language], 0);
-	NumEdit_Step(10, row, 4, "V");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
 }
 
 /* 0x2AC04 - Min Discharge(V): limits depend on the battery type */
@@ -210,7 +210,7 @@ void Menu_BatMinDischargeV(void)
 	g_numEdit.dec = 1;
 	g_numEdit.value = g_batteryTypeSetting.minDischargeV;
 	LCD_DrawText(0, 0, g_txtBatMinDischargeV[g_language], 0);
-	NumEdit_Step(10, row, 4, "V");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
 }
 
 /* 0x2ADB8 - Low(V)Protection: below the min discharge voltage (max 54.0 V) */
@@ -244,7 +244,7 @@ void Menu_BatLowVProt(void)
 	g_numEdit.dec = 1;
 	g_numEdit.value = g_batteryTypeSetting.lowVProt;
 	LCD_DrawText(0, 0, g_txtBatLowVProt[g_language], 0);
-	NumEdit_Step(10, row, 4, "V");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
 }
 
 /* 0x2A598 - Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (80 % for type 1 unless Trina) */
@@ -273,10 +273,10 @@ void Menu_BatDischargeDepth(void)
 	LCD_DrawText(4, row + 2, g_txtBatDischargeDepth[g_language], 0);
 	g_numEdit.value = g_bms.depthOffGrid;
 	LCD_DrawText(0, row + 3, "(off-grid)", 0);
-	NumEdit_Step(10, row + 4, 6, "%");
+	NumEdit_Step(10, row + 4, NUMEDIT_SHOW, "%");
 	g_numEdit.value = g_bms.depthOnGrid;
 	LCD_DrawText(0, row - 1, "(on-grid)", 0);
-	NumEdit_Step(10, row, 4, "%");
+	NumEdit_Step(10, row, NUMEDIT_OPEN, "%");
 }
 
 /* 0x30D20 - password, then the Battery Parameter screen */
@@ -303,9 +303,9 @@ void Bat_ApplySettings(void)
 {
 	*(uint16_t *)&g_bms = g_menuSel;
 	BatType_Save();
-	MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
+	MemCopy(&g_batteryTypeSetting, &g_bms, sizeof(g_bms));
 	BatType_CopyName();
-	MemCopy(&g_bms, &g_batteryTypeSetting, 0x44);
+	MemCopy(&g_bms, &g_batteryTypeSetting, sizeof(g_bms));
 	Uart2_Setup();
 	BmsCan_Init();
 	SetupWizard_Next();
@@ -317,7 +317,7 @@ void Menu_BatteryParam_Ok(void)
 {
 	uint8_t i;
 	g_batTypeApplied = 0;
-	MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
+	MemCopy(&g_batteryTypeSetting, &g_bms, sizeof(g_bms));
 	if (g_oemTrina == 1) {
 		if (g_menuSel == 0)
 			g_batteryTypeSetting.type = BATTYPE_AMASS;
@@ -327,7 +327,7 @@ void Menu_BatteryParam_Ok(void)
 			g_batteryTypeSetting.type = BATTYPE_GENERAL;
 		else
 			g_batteryTypeSetting.type = BATTYPE_DEFAULT;
-	} else if (g_productSN[0] == 0x5A) {
+	} else if (g_productSN[0] == SERIAL_AZZURRO) {
 		if (g_menuSel == 0)
 			g_batteryTypeSetting.type = BATTYPE_AMASS;
 		else if (g_menuSel == 1)
@@ -357,7 +357,7 @@ void Menu_BatteryParam_Ok(void)
 			g_batteryTypeSetting.type = BATTYPE_DEFAULT;
 	}
 	BatType_CopyName();
-	for (i = 0; i < 7; i++) {
+	for (i = 0; i < BATTYPE_COUNT; i++) {
 		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
 		g_menu[i].back = Menu_SettingsList;
 		g_menu[i].down = Menu_Nop;
@@ -454,7 +454,7 @@ void Menu_BatteryParamListFull(void)
 		g_menu[i].ok = Menu_BatBrand;
 		g_menu[i++].text = C5A8[4][g_language];
 	}
-	if (g_batteryTypeSetting.type == BATTYPE_AMASS || (g_productSN[0] == 'Z'
+	if (g_batteryTypeSetting.type == BATTYPE_AMASS || (g_productSN[0] == SERIAL_AZZURRO
 		&& (g_batteryTypeSetting.type == BATTYPE_GENERAL || g_batteryTypeSetting.type == BATTYPE_PYLON))) {
 		g_menu[i].text = g_txtForceCharge[0][g_language];
 		g_menu[i++].ok = Menu_ForceChargeEn;
@@ -475,7 +475,7 @@ void Menu_BatteryParamListFull(void)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
-#define LANG2 (g_language > 1 ? 1 : g_language)
+#define LANG2 (g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language)
 
 /* CE_MODIFIED: Back on the Battery Type list when it was opened from Enter Setting: leave without
  * a change, to the Battery Parameter line of Enter Setting. Undoes the selection that
@@ -500,47 +500,47 @@ void Menu_BatteryParam(void)
 	} while (0);
 	if (g_oemTrina == 1)
 		g_menuLast = 3;
-	else if (g_productSN[0] == 'Z')
+	else if (g_productSN[0] == SERIAL_AZZURRO)
 		g_menuLast = 5;
 	else
 		g_menuLast = 6;
-	g_menuSel = *(const uint8_t *)&g_bms.type;   /* its low byte */
+	g_menuSel = *(const uint8_t *)&g_bms.type;   /* its low byte; below: the type becomes its line */
 	if (g_oemTrina == 1) {
-		if (g_menuSel == 0)
+		if (g_menuSel == BATTYPE_AMASS)
 			g_menuSel = 0;
-		else if (g_menuSel == 1)
+		else if (g_menuSel == BATTYPE_PYLON)
 			g_menuSel = 1;
-		else if (g_menuSel == 4)
+		else if (g_menuSel == BATTYPE_GENERAL)
 			g_menuSel = 2;
-		else if (g_menuSel == 6)
+		else if (g_menuSel == BATTYPE_DEFAULT)
 			g_menuSel = 3;
-	} else if (g_productSN[0] == 'Z') {
-		if (g_menuSel == 0)
+	} else if (g_productSN[0] == SERIAL_AZZURRO) {
+		if (g_menuSel == BATTYPE_AMASS)
 			g_menuSel = 0;
-		else if (g_menuSel == 2)
+		else if (g_menuSel == BATTYPE_LG)
 			g_menuSel = 1;
-		else if (g_menuSel == 1)
+		else if (g_menuSel == BATTYPE_PYLON)
 			g_menuSel = 2;
-		else if (g_menuSel == 4)
+		else if (g_menuSel == BATTYPE_GENERAL)
 			g_menuSel = 3;
-		else if (g_menuSel == 5)
+		else if (g_menuSel == BATTYPE_DOWELL)
 			g_menuSel = 4;
-		else if (g_menuSel == 6)
+		else if (g_menuSel == BATTYPE_DEFAULT)
 			g_menuSel = 5;
 	} else {
-		if (g_menuSel == 0)
+		if (g_menuSel == BATTYPE_AMASS)
 			g_menuSel = 0;
-		else if (g_menuSel == 2)
+		else if (g_menuSel == BATTYPE_LG)
 			g_menuSel = 1;
-		else if (g_menuSel == 1)
+		else if (g_menuSel == BATTYPE_PYLON)
 			g_menuSel = 2;
-		else if (g_menuSel == 3)
+		else if (g_menuSel == BATTYPE_ALPHA)
 			g_menuSel = 3;
-		else if (g_menuSel == 4)
+		else if (g_menuSel == BATTYPE_GENERAL)
 			g_menuSel = 4;
-		else if (g_menuSel == 5)
+		else if (g_menuSel == BATTYPE_DOWELL)
 			g_menuSel = 5;
-		else if (g_menuSel == 6)
+		else if (g_menuSel == BATTYPE_DEFAULT)
 			g_menuSel = 6;
 	}
 	if (g_menuSel > g_menuLast)
@@ -554,41 +554,41 @@ void Menu_BatteryParam(void)
 		g_menu[i].down = g_menu[i].up = TextList_UpDown;
 		if (g_oemTrina == 1) {
 			if (i == 0)
-				g_menu[i].text = g_batNamesTrina[0][LANG2];
+				g_menu[i].text = g_batNamesTrina[BATTYPE_AMASS][LANG2];
 			else if (i == 1)
-				g_menu[i].text = g_batNamesTrina[1][LANG2];
+				g_menu[i].text = g_batNamesTrina[BATTYPE_PYLON][LANG2];
 			else if (i == 2)
-				g_menu[i].text = g_batNamesTrina[4][LANG2];
+				g_menu[i].text = g_batNamesTrina[BATTYPE_GENERAL][LANG2];
 			else
-				g_menu[i].text = g_batNamesTrina[6][LANG2];
-		} else if (g_productSN[0] == 'Z') {
+				g_menu[i].text = g_batNamesTrina[BATTYPE_DEFAULT][LANG2];
+		} else if (g_productSN[0] == SERIAL_AZZURRO) {
 			if (i == 0)
-				g_menu[i].text = g_batNamesAzzurro[0][LANG2];
+				g_menu[i].text = g_batNamesAzzurro[BATTYPE_AMASS][LANG2];
 			else if (i == 1)
-				g_menu[i].text = g_batNamesAzzurro[2][LANG2];
+				g_menu[i].text = g_batNamesAzzurro[BATTYPE_LG][LANG2];
 			else if (i == 2)
-				g_menu[i].text = g_batNamesAzzurro[1][LANG2];
+				g_menu[i].text = g_batNamesAzzurro[BATTYPE_PYLON][LANG2];
 			else if (i == 3)
-				g_menu[i].text = g_batNamesAzzurro[4][LANG2];
+				g_menu[i].text = g_batNamesAzzurro[BATTYPE_GENERAL][LANG2];
 			else if (i == 4)
-				g_menu[i].text = g_batNamesAzzurro[5][LANG2];
+				g_menu[i].text = g_batNamesAzzurro[BATTYPE_DOWELL][LANG2];
 			else
-				g_menu[i].text = g_batNamesAzzurro[6][LANG2];
+				g_menu[i].text = g_batNamesAzzurro[BATTYPE_DEFAULT][LANG2];
 		} else {
 			if (i == 0)
-				g_menu[i].text = g_batNamesDefault[0][LANG2];
+				g_menu[i].text = g_batNamesDefault[BATTYPE_AMASS][LANG2];
 			else if (i == 1)
-				g_menu[i].text = g_batNamesDefault[2][LANG2];
+				g_menu[i].text = g_batNamesDefault[BATTYPE_LG][LANG2];
 			else if (i == 2)
-				g_menu[i].text = g_batNamesDefault[1][LANG2];
+				g_menu[i].text = g_batNamesDefault[BATTYPE_PYLON][LANG2];
 			else if (i == 3)
-				g_menu[i].text = g_batNamesDefault[3][LANG2];
+				g_menu[i].text = g_batNamesDefault[BATTYPE_ALPHA][LANG2];
 			else if (i == 4)
-				g_menu[i].text = g_batNamesDefault[4][LANG2];
+				g_menu[i].text = g_batNamesDefault[BATTYPE_GENERAL][LANG2];
 			else if (i == 5)
-				g_menu[i].text = g_batNamesDefault[5][LANG2];
+				g_menu[i].text = g_batNamesDefault[BATTYPE_DOWELL][LANG2];
 			else
-				g_menu[i].text = g_batNamesDefault[6][LANG2];
+				g_menu[i].text = g_batNamesDefault[BATTYPE_DEFAULT][LANG2];
 		}
 	}
 	LCD_Clear();

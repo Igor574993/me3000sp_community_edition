@@ -899,7 +899,7 @@ entry,name,size,body_min,body_max,decompiled
 0x0003cab4,Rs485_HandleFrame,64,0x0003cab4,0x0003caf3,true
 0x0003cb0c,Rs485_CollectRx,38,0x0003cb0c,0x0003cb31,true
 0x0003cb34,ILink_SetReactiveMode,542,0x0003cb34,0x0003cd51,true
-0x0003cd74,likely_ILink_SetPowerFactor,542,0x0003cd74,0x0003cf91,true
+0x0003cd74,ILink_SetPowerFactor,542,0x0003cd74,0x0003cf91,true
 0x0003cfb4,ILink_SetReactivePower,542,0x0003cfb4,0x0003d1d1,true
 0x0003d1f4,likely_BatCan_Send606,88,0x0003d1f4,0x0003d24b,true
 0x0003d254,Bms26_Load,64,0x0003d254,0x0003d293,true

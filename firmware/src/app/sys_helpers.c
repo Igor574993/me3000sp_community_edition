@@ -58,7 +58,7 @@ void Uart0_SendAt(void)
 /* 0x4FCB4 - Wi-Fi module test, every 4 s from Task09: only when DSP parameter 0x39 bit 7 is set */
 void Uart0_AtPoll(void)
 {
-	if ((g_dspParam39.b[0] & 0x80) != 0x80)
+	if ((g_dspParam39.b[0] & DSPPARAM39_TEST_MODE) != DSPPARAM39_TEST_MODE)
 		return;
 	if (CE_Wifi_Cut())   /* CE_MODIFIED: Wi-Fi Link cut, nothing goes to the module (gcc/port/ce_menu.c) */
 		return;
@@ -68,9 +68,9 @@ void Uart0_AtPoll(void)
 /* 0x4FC68 - answer a Modbus frame from the Wi-Fi module (g_uart0RxBuf) on UART0; 1 = nothing to send */
 uint8_t Uart0_HandleFrame(void)
 {
-	__aeabi_memclr(g_uart0TxBuf, 200);
+	__aeabi_memclr(g_uart0TxBuf, sizeof(g_uart0TxBuf));
 	g_uart0TxLen = Modbus_SlaveDispatchFull(g_uart0RxBuf, g_uart0TxBuf);
-	if (g_uart0TxLen != 0xFF && g_uart0TxLen != 0)
+	if (g_uart0TxLen != MB_REPLY_UNHANDLED && g_uart0TxLen != 0)
 		Uart0_Send(LPC_UART0, g_uart0TxBuf, g_uart0TxLen);
 	else
 		return 1;
@@ -83,7 +83,7 @@ void SystemInfo_Refresh(void)
 	if (++g_sysInfoRefreshCnt > 5)
 	{
 		g_sysInfoRefreshCnt = 0;
-		SystemInfo_Page(4);
+		SystemInfo_Page(SYSINFO_REFRESH);
 	}
 }
 
@@ -104,11 +104,11 @@ void Sys_Reset(uint8_t mode)
 	case 0:
 	case 1:
 		OS_SET_PRIVILEGED();
-		SCB->AIRCR = 0x05FA0004;
+		SCB->AIRCR = (0x5FA << SCB_AIRCR_VECTKEY_Pos) | SCB_AIRCR_SYSRESETREQ_Msk;
 		break;
 	case 2:
 		OS_SET_PRIVILEGED();
-		SCB->AIRCR = 0x05FA0001;
+		SCB->AIRCR = (0x5FA << SCB_AIRCR_VECTKEY_Pos) | SCB_AIRCR_VECTRESET_Msk;
 		break;
 	default:
 		break;
@@ -121,12 +121,12 @@ void Sys_Reset(uint8_t mode)
 void StorageMode_SaveIfChanged(void)
 {
 	uint8_t b;
-	Eeprom_Read(&b, 0x3E, 1);
+	Eeprom_Read(&b, EE_WORK_MODE, 1);
 	if (g_storageMode != b)
 	{
 		b = g_storageMode;
-		Eeprom_Write(&b, 0x3E, 1);
-		Eeprom_Write(&b, 0x403E, 1);
+		Eeprom_Write(&b, EE_WORK_MODE, 1);
+		Eeprom_Write(&b, EE_WORK_MODE + EE_MIRROR, 1);
 	}
 	EnergyMode_Run();
 }
@@ -150,12 +150,14 @@ void ProductSN_Default(void)
 	ProductSN_Save();
 }
 
+#define CMD9 9   /* SEND_CSD; the other SD commands: mmc_sd.c */
+
 /* 0x49230 - read the SD card CSD (CMD9); sets/clears the SD fault flag */
 uint8_t Sd_ReadCsd(void)
 {
 	uint8_t buf[16];
 	uint8_t r;
-	r = SD_SendCommand(9, 0, 0xFF);
+	r = SD_SendCommand(CMD9, 0, 0xFF);
 	if (r)
 	{
 		g_invStatus.armFaults.sdFault = 1;
@@ -175,7 +177,7 @@ uint8_t PeakShave_SendToDsp(uint8_t on)
 	buf[2] = g_peakShave.dischargeThresh >> 8;
 	buf[3] = g_peakShave.dischargeThresh;
 	buf[4] = on ? 1 : 0;
-	if (InternalLink_SendLocked(2, buf, 5) == 0)
+	if (InternalLink_SendLocked(DSPVARS_PEAK_SHAVE, buf, 5) == 0)
 		return 0;
 	return 1;
 }

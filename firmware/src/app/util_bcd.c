@@ -42,8 +42,8 @@ uint8_t BcdToBin2(uint8_t b)
 /* 0x1AF68 - save 7 bytes to EEPROM 0x57 */
 void LastDateStamp_Save(void)
 {
-	Eeprom_Write(g_lastDateStamp, 0x57, 7);
-	Eeprom_Write(g_lastDateStamp, 0x57 + 0x4000, 7);
+	Eeprom_Write(g_lastDateStamp, EE_DATE_STAMP, 7);
+	Eeprom_Write(g_lastDateStamp, EE_DATE_STAMP + EE_MIRROR, 7);
 }
 
 /* 0x1AF88 - compare n bytes from the end; no return statement after the loop (r0 is then 0) */
@@ -111,10 +111,10 @@ uint8_t ByteSum_Plus1(const uint8_t *p, uint16_t n)
 
 uint16_t ClrProdLog_Addr(uint16_t v)
 {
-	if (g_clrProdLog.head < 10)
+	if (g_clrProdLog.head < EELOG_SLOTS)
 	{
 		v = v + g_clrProdLog.head * 6;
-		if (v >= 0x10BEu)
+		if (v >= EE_CLRPROD_LOG_END)
 			v -= 60;
 	}
 	return v;
@@ -122,10 +122,10 @@ uint16_t ClrProdLog_Addr(uint16_t v)
 
 uint16_t ClrEventsLog_Addr(uint16_t v)
 {
-	if (g_clrEventsLog.head < 10)
+	if (g_clrEventsLog.head < EELOG_SLOTS)
 	{
 		v = v + g_clrEventsLog.head * 6;
-		if (v >= 0x10FFu)
+		if (v >= EE_CLREVENTS_LOG_END)
 			v -= 60;
 	}
 	return v;
@@ -133,11 +133,11 @@ uint16_t ClrEventsLog_Addr(uint16_t v)
 
 uint16_t EventRec_Addr(uint16_t v)
 {
-	if (g_eventRingHead < 100)
+	if (g_eventRingHead < EVENTREC_COUNT)
 	{
-		v = v + g_eventRingHead * 10;
-		if (v >= 0xA39)
-			v -= 1000;
+		v = v + g_eventRingHead * EVENTREC_EE_SIZE;
+		if (v >= EE_EVENT_RING_END)
+			v -= EVENTREC_COUNT * EVENTREC_EE_SIZE;
 	}
 	return v;
 }
@@ -145,11 +145,11 @@ uint16_t EventRec_Addr(uint16_t v)
 int EventRec_Offset(uint8_t x)
 {
 	int r;
-	if (x < 100)
+	if (x < EVENTREC_COUNT)
 	{
 		x += g_eventRingHead;
-		if (x >= 100)
-			x -= 100;
+		if (x >= EVENTREC_COUNT)
+			x -= EVENTREC_COUNT;
 	}
 	r = x << 3;
 	return r;
@@ -171,7 +171,7 @@ uint16_t EventLogRec_Addr(uint16_t v)
 	if (g_eventLogState.count < 10)
 	{
 		v = v + g_eventLogState.count * 12;
-		if (v >= 0x107Du)
+		if (v >= EE_EVENT_LOG_END)
 			v -= 120;
 	}
 	return v;

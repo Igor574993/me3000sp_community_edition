@@ -18,7 +18,7 @@ uint8_t BatParams_FromDsp(uint8_t keep)
 	a = g_bms.bmsCapacity;
 	b = g_bms.maxChargeV;
 	c = g_bms.minDischargeV;
-	r = DspParam_Read(0x3B, buf);
+	r = DspParam_Read(DSPPARAM_BATTERY, buf);
 	if (r == 0)
 	{
 		oldType = g_bms.type;
@@ -30,7 +30,7 @@ uint8_t BatParams_FromDsp(uint8_t keep)
 		}
 		g_bms.x24 = g_bms.type;
 		g_bms.type = BATTYPE_PYLON;
-		for (j = 0; j < 7; j++)
+		for (j = 0; j < BATTYPE_COUNT; j++)
 		{
 			if (k_batTypes[j].code == g_bms.x24)
 			{

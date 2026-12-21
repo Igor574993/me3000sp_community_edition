@@ -131,7 +131,7 @@ void Pylon_GetAnalog(int idx)
 		tmp = (int16_t)((g_pylonRx[0x31] << 8) | g_pylonRx[0x32]);
 		g_bms.tempC = (tmp - 2731) / 10;
 		g_invStatus.battTempC = g_bms.tempC;
-		g_mbInfoRegs[0x211 - 0x200] = g_invStatus.battTempC;
+		INFO_REG(INFOREG_BATT_TEMP) = g_invStatus.battTempC;
 		tmp = (g_pylonRx[0x33] << 8) | g_pylonRx[0x34];
 		g_bms.current = tmp * 10;
 		v = (g_pylonRx[0x35] << 8) | g_pylonRx[0x36];

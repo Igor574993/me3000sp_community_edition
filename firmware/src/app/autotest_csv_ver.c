@@ -25,7 +25,7 @@ void AutotestCsv_Version(void)
 	CSV_PUT('.');
 	CSV_PUT('0');
 	CSV_PUT('0');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	AutotestCsv_Append();
 }

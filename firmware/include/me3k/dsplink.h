@@ -10,6 +10,86 @@
 
 #include <stdint.h>
 
+/* Constants only (me3k_enums.h says why): the variables keep their types.
+ * Commands on the link: byte 5 of a request, byte 2 of the answer. docs/dsp.md */
+enum {
+	DSPLINK_WRITE_PARAM        = 0x06,   /* a parameter table, DSPPARAM_* */
+	DSPLINK_HELLO              = 0x10,
+	DSPLINK_EXCHANGE           = 0x20,   /* once a second */
+	DSPLINK_COUNTRY_DEFAULTS   = 0x40,
+	DSPLINK_CLEAR_ENERGY       = 0x50,
+	DSPLINK_READ_PARAM         = 0x60,
+	DSPLINK_SET_REMOTE_SWITCH  = 0x80,
+	DSPLINK_SET_POWER_LIMIT    = 0x81,
+	DSPLINK_SET_POWER_FACTOR   = 0x82,
+	DSPLINK_SET_REACTIVE_POWER = 0x83,
+	DSPLINK_SET_REACTIVE_MODE  = 0x84,
+	DSPLINK_UPDATE             = 0x90,   /* start of a software update (dspupg_hex.c, dspupg_file.c) */
+	DSPLINK_WRITE_VARS         = 0xB2    /* DSPVARS_* */
+};
+
+/* What DSPLINK_WRITE_VARS writes: the first argument of InternalLink_SendLocked / ILink_SendFrameLocked */
+enum {
+	DSPVARS_POWER_CMD    = 0,   /* charge / discharge command of the passive mode */
+	DSPVARS_CT_DIRECTION = 1,
+	DSPVARS_PEAK_SHAVE   = 2,
+	DSPVARS_ANTI_REFLUX  = 3,
+	DSPVARS_PCC          = 4,
+	DSPVARS_BATTERY      = 6    /* capacity, over-voltage protection */
+};
+
+/* Parameter tables of the DSPs (DspParam_Read / DspParam_Write). 0x33, 0x37, 0x39 and 0x3A are not
+ * decoded and stay numbers. docs/dsp.md */
+enum {
+	DSPPARAM_START       = 0x30,   /* conditions for connecting to the grid */
+	DSPPARAM_VOLT        = 0x31,   /* grid voltage limits */
+	DSPPARAM_FREQ        = 0x32,   /* grid frequency limits */
+	DSPPARAM_POWER_LIMIT = 0x34,
+	DSPPARAM_OVERFREQ    = 0x35,
+	DSPPARAM_REACTIVE    = 0x36,
+	DSPPARAM_INSULATION  = 0x38,
+	DSPPARAM_BATTERY     = 0x3B
+};
+/* the tables of 64 bytes; the others have 32 */
+#define DSPPARAM_IS_LONG(id) \
+	((id) == 0x3A || (id) == DSPPARAM_REACTIVE || (id) == DSPPARAM_BATTERY || (id) == 0x37)
+
+/* The frames. Request: 55 AA, address, length, day, command, data, sum16. Answer: address, length,
+ * command, data, sum16; the length counts the bytes between itself and the sum. */
+enum {
+	DSPLINK_HEAD_0       = 0x55,
+	DSPLINK_HEAD_1       = 0xAA,
+	DSPLINK_ADDRESS      = 1,
+	DSPLINK_ACK          = 0x55,   /* answer to a write; hello: the link is up */
+	DSPLINK_REFUSED      = 0x66,   /* hello only */
+	DSPLINK_FRAME_EXTRA  = 4,      /* an answer is this much longer than its length byte */
+	DSPLINK_HELLO_LEN    = 0x2B,   /* length byte of the answers */
+	DSPLINK_EXCHANGE_LEN = 0x86,
+	DSPPARAM_SIZE        = 32,     /* data bytes of a parameter table */
+	DSPPARAM_SIZE_LONG   = 64,     /* DSPPARAM_IS_LONG */
+	/* results of the request functions: 0 ok, 1 .. = tries so far (call again) */
+	DSPLINK_MAX_ERRS     = 3,
+	DSPLINK_FAILED       = 0xFF
+};
+
+/* DSP updates: Intel HEX records */
+enum {
+	DSPUPG_START_ADDR  = 0x3E8000,   /* flash of the DSPs */
+	DSPUPG_DATA_BYTES  = 32,         /* a data record: 16 words */
+
+	HEXREC_DATA        = 0,          /* record types */
+	HEXREC_EOF         = 1,
+	HEXREC_EXT_ADDR    = 4,
+
+	DSPUPG_MODE_DATA   = 0,          /* DspUpg_SendHex: mode */
+	DSPUPG_MODE_FINISH = 1,          /* send the end record */
+	DSPUPG_MODE_START  = 2,
+
+	DSPUPG_ST_DATA     = 0,          /* g_dspUpgState */
+	DSPUPG_ST_SEND_EOF = 1,
+	DSPUPG_ST_EOF_SENT = 2
+};
+
 /* ---- src/app/bat_dsp_send.c ---- */
 /* send the edited battery settings (big-endian words) to the DSP, up to 6 tries; on success make them ... */
 uint8_t BatSet_SendToDsp(void);
@@ -44,7 +124,7 @@ uint8_t ILink_SendFrame2(uint8_t sub, uint8_t *data, uint8_t len);
 uint8_t ILink_SetReactiveModeLocked(uint8_t *x);
 uint8_t ILink_SetPowerLimitPctLocked(uint8_t *x);
 uint8_t ILink_ClearEnergyLocked(void);
-uint8_t likely_ILink_SetPowerFactorLocked(uint8_t *x);
+uint8_t ILink_SetPowerFactorLocked(uint8_t *x);
 uint8_t ILink_SetReactivePowerLocked(uint8_t *x);
 /* read DSP parameter block id into buf */
 uint8_t DspParam_Read(uint8_t id, uint8_t *buf);
@@ -65,7 +145,7 @@ uint8_t ILink_SetPowerLimitPct(uint8_t *data);
 /* command 0x84, but the answer is checked for 0x83 (as found) */
 uint8_t ILink_SetReactiveMode(uint8_t *data);
 /* command 0x82 */
-uint8_t likely_ILink_SetPowerFactor(uint8_t *data);
+uint8_t ILink_SetPowerFactor(uint8_t *data);
 /* command 0x83 */
 uint8_t ILink_SetReactivePower(uint8_t *data);
 /* command 0x80, 1 data byte */
@@ -132,6 +212,7 @@ typedef union {
 	uint16_t w;
 	uint8_t b[2];
 } DspParam39_t;
+enum { DSPPARAM39_TEST_MODE = 0x80 };   /* .b[0]: the factory test mode (docs/wifi-interface.md) */
 
 /* g_dspCmdQueue: commands waiting for the DSPs */
 typedef struct { uint16_t cmd; uint16_t val; } DspCmd_t;
@@ -159,7 +240,7 @@ typedef union {
 typedef struct { DspReading_t r[4]; uint8_t idx; } LastReadings_t;
 
 /* error counters of the ILINK_REQ requests (src/app/ilink_req.c) */
-extern uint8_t g_ilinkCountryDefaultsErrs, g_ilinkClearEnergyErrs, g_ilinkSetRemoteSwitchErrs, g_ilinkSetPowerLimitPctErrs, likely_g_ilinkSetPowerFactorErrs,
+extern uint8_t g_ilinkCountryDefaultsErrs, g_ilinkClearEnergyErrs, g_ilinkSetRemoteSwitchErrs, g_ilinkSetPowerLimitPctErrs, g_ilinkSetPowerFactorErrs,
 	g_ilinkSetReactivePowerErrs, g_ilinkSetReactiveModeErrs;
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */

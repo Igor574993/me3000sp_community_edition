@@ -171,7 +171,7 @@ uint8_t Energy_SetMonthly(uint8_t *d);
 uint8_t Energy_SetYearly(uint8_t *d);
 
 /* ---- src/app/menu_apply.c ---- */
-/* Set ForceCharge Enable: option 0 = on (0xAA), 1 = off (0x55) */
+/* Set ForceCharge Enable: option 0 = off (0xAA), 1 = on (0x55) */
 void ForceCharge_ApplyEnable(void);
 /* CTpv Scale Factor */
 void Ctpv_ApplyScale(void);
@@ -332,7 +332,7 @@ typedef struct
 	int32_t  sp116;          /* +0x2C  +-3000, max of pair */
 	int32_t  sp118;          /* +0x30  no range check */
 	int32_t  sp11A;          /* +0x34  no range check */
-	uint16_t ctrlState;      /* +0x38  3 after standby/charge/discharge, 0 auto, 1 set-points */
+	uint16_t ctrlState;      /* +0x38  PASSIVECTRL_* */
 } PassiveCtrl_t;
 
 /* g_pccCfg: the PCC export / import limitation (G100 style), EEPROM 0x13BD.. one byte per field */
@@ -481,6 +481,68 @@ enum {
 	PCCFL_RESET    = 0x20    /* flags.reset */
 };
 
+/* g_pccCfg.state (Sofar's words on the PCC pages), and the mark of a valid record. Constants only
+ * (me3k_enums.h says why). */
+enum {
+	PCCSTATE_NORMAL    = 0,
+	PCCSTATE_CRITICAL  = 1,
+	PCCSTATE_LOW_POWER = 2,
+	PCCSTATE_FAULT     = 3,
+	PCCCFG_VALID       = 0xAA
+};
+
+/* g_passive.ctrlState: who sets g_passive.mode (PassiveCtrl_Apply) */
+enum {
+	PASSIVECTRL_AUTO   = 0,   /* after SOFAR_FN_AUTO: always PASSIVE_MODE_BAND_AUTO */
+	PASSIVECTRL_BAND   = 1,   /* the power band */
+	PASSIVECTRL_WINDOW = 2,   /* the band before and during a time window, then the state before it */
+	PASSIVECTRL_FIXED  = 3    /* a standby, charge or discharge command: the mode stays */
+};
+
+/* the records of g_energyStats, and the counters in one (EnergyRec_t v[], g_dspEnergyAtHello,
+ * g_energyCalib; [6] and [7] are not used) */
+enum {
+	ENERGYREC_TODAY = 0,
+	ENERGYREC_WEEK  = 1,
+	ENERGYREC_MONTH = 2,
+	ENERGYREC_YEAR  = 3,
+	ENERGYREC_TOTAL = 4,
+
+	ENERGYCNT_DISCHARGE  = 0,   /* battery */
+	ENERGYCNT_CHARGE     = 1,   /* battery */
+	ENERGYCNT_BOUGHT     = 2,
+	ENERGYCNT_SOLD       = 3,
+	ENERGYCNT_GENERATION = 4,
+	ENERGYCNT_LOAD       = 5
+};
+
+/* g_timingCfg: the fields of the Timing Mode (times BCD hhmm, powers in W) */
+enum {
+	TIMINGCFG_CHG_START = 0,
+	TIMINGCFG_CHG_END   = 1,
+	TIMINGCFG_CHG_POWER = 2,
+	TIMINGCFG_DIS_START = 3,
+	TIMINGCFG_DIS_END   = 4,
+	TIMINGCFG_DIS_POWER = 5
+};
+
+/* g_forceChargeTimers, in minutes, and their full values */
+enum {
+	FORCECHG_IDLE    = 0,       /* time in Standby or Fault */
+	FORCECHG_RUN     = 1,       /* what is left of the short run after it */
+	FORCECHG_NOTFULL = 2,       /* time with the SOC below 95 % */
+	FORCECHG_IDLE_MAX    = 1440,    /* 24 h */
+	FORCECHG_RUN_LEN     = 5,
+	FORCECHG_NOTFULL_MAX = 43200    /* 30 days */
+};
+
+/* g_pccCfg: factory values, in seconds */
+enum {
+	PCCCFG_DEF_LIMIT_TIME   = 15,
+	PCCCFG_DEF_PROTECT_TIME = 60
+};
+enum { PASSIVE_TIMEOUT_NEVER = 0xFFFF };   /* g_passive.cmd104Value: no time-out of the remote control */
+
 extern PccCfg_t g_pccCfg;   /* 0x100016BC PCC limitation settings (PccCfg_t above) */
 /* EEPROM 0x2250 record buffer (40 bytes) */
 extern uint8_t g_energyBlk2Buf[40];   /* 0x10004D10 */
@@ -503,7 +565,8 @@ extern uint16_t g_epsChangeoverTime;   /* 0x2007C0E8 */
 /* uint8_t[8] per-field scale factors in % applied to g_energyStats for display / Modbus; EEPROM 0x13B3
  * (8 bytes) */
 extern uint8_t g_energyCalib[8];   /* 0x2007C0ED */
-/* uint8_t EPS Mode Control: 0xAA on, EEPROM 0x35 */
+enum { ENERGY_CALIB_MIN = 50, ENERGY_CALIB_MAX = 150 };   /* % */
+/* uint8_t EPS Mode Control: SETTING_ON / SETTING_OFF, EEPROM 0x35 */
 extern uint8_t g_epsMode;   /* 0x2007C0F9 */
 /* 4 version characters, EEPROM 0x16 */
 extern uint8_t g_versionEe16[4];   /* 0x2007C102 */
@@ -541,7 +604,7 @@ extern uint32_t g_energyStatsDate;   /* 0x2007C14C */
 /* uint8_t CT Direction (0/1), EEPROM 0x1311 */
 extern uint8_t g_ctDirection;   /* 0x2007C156 */
 extern int16_t g_ctCalib;   /* 0x2007C160 CT calibration, max 300, EEPROM 0x13B1 */
-/* uint8_t Set ForceCharge Enable: 0xAA on, EEPROM 0x13BB */
+/* uint8_t Set ForceCharge Enable: SETTING_ON / SETTING_OFF, EEPROM 0x13BB */
 extern uint8_t g_forceChargeEn;   /* 0x2007C165 */
 extern uint16_t g_forceChargeTimers[3];   /* 0x2007C16C three minute counters, EEPROM 0x13A0 (6 bytes): [0] minutes in Standby / Fault, up to 1440;
  * at 1440 [1] = 5; [1] minutes left of the short battery run that follows a day of standing still (PYLON, Auto

@@ -168,27 +168,63 @@ enum {
  *   reads of registers above 0x1000 are not answered, most other functions still reply.
  * - MODBUS_ADDR_SOFAR: Sofar's service address. As the broadcast, and the passive-mode functions
  *   0x42 / 0x49 are not answered either; the service functions take only this address (0x01 DSP
- *   link commands, setting the clock). docs/rs485-modbus.md. */
+ *   link commands, setting the clock). docs/rs485-modbus.md.
+ * MODBUS_ADDR_WIFI: the address of every inverter on UART0 (the Wi-Fi module) only. */
 enum {
 	MODBUS_ADDR_BROADCAST = 0x00,
+	MODBUS_ADDR_WIFI      = 0x01,
 	MODBUS_ADDR_SOFAR     = 0x88
 };
 
-/* Modbus function codes (second byte of a request) that the receivers in uart0_rx.c need to know:
- * the request length depends on them (the bytes after the 6-byte header). Also MBFN_READ_REGS
- * from the energy meter. Modbus_SlaveDispatch / Modbus_SlaveDispatchFull (modbus_dispatch.c)
- * list every function code with its handler. docs/rs485-modbus.md */
+/* Modbus function codes (second byte of a request; MBFN_READ_REGS also from the energy meter).
+ * modbus_dispatch.c lists them with their handlers. The receivers in uart0_rx.c need the ones with a
+ * byte count, because the request length depends on it (the bytes after the 6-byte header).
+ * MBFN_35, _36 and _44.._48 read or set values whose meaning is not known; 0x08 is swallowed and has no name.
+ * An error reply has MBFN_ERROR set. docs/rs485-modbus.md */
 enum {
+	MBFN_DSP_SETTING        = 0x01,   /* the setting: FN01_* */
 	MBFN_SET_CLOCK          = 0x02,   /* Modbus_Fn02_Handler: fixed length */
 	MBFN_READ_REGS          = 0x03,
+	MBFN_READ_INPUT_REGS    = 0x04,
 	MBFN_WRITE_PARAM_3A     = 0x07,   /* register count n, then 2 n bytes */
 	MBFN_WRITE_REGS         = 0x10,   /* register count n, byte count, 2 n bytes */
 	MBFN_WRITE_DSP_PARAMS   = 0x13,   /* register count n, then 2 n bytes */
 	MBFN_WRITE_SERIAL       = 0x21,   /* register count n, then 2 n bytes */
+	MBFN_CLEAR_ALL          = 0x30,
+	MBFN_CLEAR_ENERGY       = 0x31,
+	MBFN_COUNTRY_DEFAULTS   = 0x32,
+	MBFN_CLEAR_PRODUCTION   = 0x33,
+	MBFN_CLEAR_EVENTS       = 0x34,
+	MBFN_35                 = 0x35,
+	MBFN_36                 = 0x36,
+	MBFN_GET_WATCHED_EVENTS = 0x37,
 	MBFN_SET_WATCHED_EVENTS = 0x38,   /* byte count in [4] */
+	MBFN_SET_ADDRESS        = 0x39,
+	MBFN_SET_COUNTRY        = 0x40,
 	MBFN_SET_EPS_MODE       = 0x41,
+	MBFN_PASSIVE_CMD        = 0x42,   /* the command: SOFAR_FN_* */
+	MBFN_SET_LANGUAGE       = 0x43,
+	MBFN_44                 = 0x44,
+	MBFN_45                 = 0x45,
+	MBFN_46                 = 0x46,
+	MBFN_47                 = 0x47,
+	MBFN_48                 = 0x48,
+	MBFN_HEARTBEAT          = 0x49,
+	MBFN_ENERGY_HISTORY     = 0x50,
 	MBFN_SET_ENERGY_HISTORY = 0x51,   /* byte count in [5] (UART0 reads [4..5]) */
-	MBFN_READ_SD_RECORD     = 0x60
+	MBFN_READ_SD_RECORD     = 0x60,
+	MBFN_BATTERY_DATA       = 0x61,
+	MBFN_BATTERY_MODULES    = 0x62,
+	MBFN_BATTERY_CLUSTERS   = 0x63,
+	MBFN_ERROR              = 0x80
+};
+
+/* MBFN_DSP_SETTING: the setting to change (Sofar_Fn01_DspSetting) */
+enum {
+	FN01_POWER_LIMIT    = 0x41,
+	FN01_REMOTE_SWITCH  = 0x42,
+	FN01_POWER_FACTOR   = 0x61,
+	FN01_REACTIVE_POWER = 0x62
 };
 
 /* Modbus exception codes of a register write or read (reply addr 0x90 / 0x83, code); 0 = done.
@@ -209,6 +245,7 @@ enum {
 enum {
 	REG_FW_UPDATE_TARGET = 0x0438,   /* 1 controller, 2 DSPM, 3 DSPS */
 	REG_FW_UPDATE_START  = 0x0439,   /* 0x60 (9600 baud) or 0: starts it, right after REG_FW_UPDATE_TARGET */
+	FWUPD_BAUD_9600      = 0x60,     /* its value: 1/100 of the baud rate */
 	REG_REMOTE_SWITCH    = 0x1042,   /* DSP link request 0x80 with 0x55 or 0x66 */
 	REG_WORK_MODE        = 0x1200,   /* 3 = Passive; [CE] 5 = Run Once */
 	REG_TIMING_CHG_START = 0x1201,   /* Timing Mode window 1 / 2: hh << 8 | mm, or W */
@@ -272,6 +309,58 @@ enum {
 	REG_REACTIVE_POWER   = 0x1601,   /* DSP command: -1450..1450 */
 	REG_COUNTRY_INVALID  = 0x1F00    /* write 0: mark the country setting invalid */
 };
+
+/* The register blocks of the other functions, first and last register. docs/rs485-modbus.md */
+enum {
+	/* functions 0x04 (read) and 0x13 (write): the DSP parameter tables (DSPPARAM_*); the registers
+	 * at which a table starts, REG_PARAM_33 / _37 / _39 / _3A by table number */
+	REG_PARAM_FIRST       = 0x1000,
+	REG_PARAM_START       = 0x1000,
+	REG_PARAM_VOLT        = 0x1010,
+	REG_PARAM_FREQ        = 0x1020,
+	REG_PARAM_33          = 0x1030,
+	REG_PARAM_POWER_LIMIT = 0x1040,
+	REG_PARAM_OVERFREQ    = 0x1050,
+	REG_PARAM_REACTIVE    = 0x1060,
+	REG_PARAM_37          = 0x1080,
+	REG_PARAM_INSULATION  = 0x10A0,
+	REG_PARAM_BATTERY     = 0x10B0,
+	REG_PARAM_LAST        = 0x10CF,
+	REG_PARAM_3A_FIRST    = 0x3000,   /* written with function 0x07 */
+	REG_PARAM_3A_LAST     = 0x301F,
+	REG_PARAM_39          = 0x3100,
+	/* function 0x04: device info; function 0x21 writes the serial number there */
+	REG_DEVINFO_FIRST     = 0x2000,
+	REG_DEVINFO_LAST      = 0x200F,
+	/* functions 0x50 (read) and 0x51 (write, up to REG_ENERGY_YEARS): the energy history and the logs */
+	REG_ENERGY_HOURS      = 0x6000,
+	REG_ENERGY_DAYS       = 0x6001,
+	REG_ENERGY_MONTHS     = 0x6002,
+	REG_ENERGY_TOTAL      = 0x6003,
+	REG_ENERGY_YEARS      = 0x6004,   /* year 1..20, or ENERGY_YEARS_ALL */
+	REG_EVENT_RECORDS     = 0x6005,   /* ten records from record n on */
+	REG_EVENT_LOG         = 0x6006,   /* record n = 1..10, as the next two */
+	REG_CLRPROD_LOG       = 0x6007,
+	REG_CLREVENTS_LOG     = 0x6008,
+	ENERGY_YEARS_ALL      = 0xFF,
+	/* function 0x60: PV energy from the CSV files on the SD card */
+	REG_SD_DAY            = 0x7000,   /* the hours of a day */
+	REG_SD_MONTH          = 0x7001,   /* the days of a month */
+	REG_SD_YEAR           = 0x7002,   /* the months of a year */
+	/* function 0x10 with register count 0: clock read */
+	REG_CLOCK             = 0x8000,
+	REG_DATE_STAMP        = 0x8001,   /* g_lastDateStamp */
+	/* function 0x61 */
+	REG_BATT_DATA_FIRST   = 0xA070,
+	REG_BATT_DATA_LAST    = 0xA083,
+	/* registers of one block of functions 0x62 / 0x63 */
+	BATT_MODULE_REGS      = 44,
+	BATT_CLUSTER_REGS     = 43
+};
+/* function 0x62: first register of battery module m (0..5), g_batModules[m] */
+#define REG_BATT_MODULE(m)       (0xA0B0 + (m) * 0x40)
+/* function 0x63: first register of block k (0..4) of group g (0..5), g_sofarFn63Recs[g][k] */
+#define REG_BATT_CLUSTER(g, k)   (0xA230 + (g) * 0xF0 + (k) * 0x30)
 
 /* CE_MODIFIED (added): the Community Edition's block of holding registers, CE_REG_FIRST..CE_REG_LAST
  * (32 registers, read only except Timing Mode below, function 0x03 from the own address: `01 03 12 70 00 20` reads all of

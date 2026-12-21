@@ -8,17 +8,21 @@
 #include "me3k/events.h"
 #include "me3k/settings.h"
 #include "LPC17xx.h"
+#include "me3k/hw.h"
 
 /* 0x25040 - logic interface default: on (0x55) for these country codes when the alternate key
  * pins are fitted */
 void LogicIf_Default(void)
 {
 	g_logicIf = SETTING_OFF;
-	if (g_countryCode == 0 || g_countryCode == 4 || g_countryCode == 6 || g_countryCode == 7
-		|| g_countryCode == 8 || g_countryCode == 9 || g_countryCode == 0x0B || g_countryCode == 0x0C
-		|| g_countryCode == 0x10 || g_countryCode == 0x11 || g_countryCode == 0x16
-		|| g_countryCode == 0x1D || g_countryCode == 0x1E || g_countryCode == 0x1F
-		|| g_countryCode == 0x21 || g_countryCode == 0x27 || g_countryCode == 0x2B)
+	if (g_countryCode == COUNTRY_GERMANY_VDE4105 || g_countryCode == COUNTRY_TURKEY
+		|| g_countryCode == COUNTRY_GREECE_CONTINENT || g_countryCode == COUNTRY_NETHERLANDS
+		|| g_countryCode == COUNTRY_BELGIUM || g_countryCode == COUNTRY_UK_G99
+		|| g_countryCode == COUNTRY_FRANCE || g_countryCode == COUNTRY_POLAND || g_countryCode == COUNTRY_UK_G98
+		|| g_countryCode == COUNTRY_GREECE_ISLAND || g_countryCode == COUNTRY_EUROPE_GENERAL
+		|| g_countryCode == COUNTRY_SLOVAKIA_VSD || g_countryCode == COUNTRY_SLOVAKIA_SSE
+		|| g_countryCode == COUNTRY_SLOVAKIA_ZSD || g_countryCode == COUNTRY_UKRAINE
+		|| g_countryCode == COUNTRY_IRELAND_EN50549 || g_countryCode == COUNTRY_EU_EN50549)
 	{
 		if (g_keyPinsAlt == 1)
 			g_logicIf = SETTING_ON;
@@ -30,9 +34,9 @@ void LogicIf_Default(void)
 /* 0x254DC - LCD reset pulse on P1.1, controller init, clear */
 void LCD_Reset(void)
 {
-	LPC_GPIO1->FIOCLR |= 1 << 1;
+	LPC_GPIO1->FIOCLR |= P1_LCD_RESET;
 	Delay1ms();
-	LPC_GPIO1->FIOSET |= 1 << 1;
+	LPC_GPIO1->FIOSET |= P1_LCD_RESET;
 	Delay1ms();
 	LCD_InitController();
 	LCD_Clear();

@@ -23,7 +23,7 @@ void AutoTest_DrawDfltRslt(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t r
 void ClrProdLog_Read(uint8_t idx, uint8_t *buf)
 {
 	uint16_t a;
-	a = ClrProdLog_Addr(0x1082 + 6 * (idx - 1));
+	a = ClrProdLog_Addr(EE_CLRPROD_RECS + 6 * (idx - 1));
 	Eeprom_Read(buf, a, 6);
 }
 
@@ -44,6 +44,6 @@ void AutoTest_DrawFreqResult(uint8_t row, uint16_t dflt, uint16_t dfmt, uint16_t
 void EventLogRec_Read(uint8_t idx, uint8_t *buf)
 {
 	uint16_t a;
-	a = EventLogRec_Addr(0x1005 + 0xc * (idx - 1));
+	a = EventLogRec_Addr(EE_EVENT_LOG_RECS + 0xc * (idx - 1));
 	Eeprom_Read(buf, a, 0xc);
 }

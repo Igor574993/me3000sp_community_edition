@@ -10,6 +10,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/bms.h"
 #include "me3k/os.h"
+#include "me3k/hw.h"
 
 
 
@@ -29,13 +30,13 @@ void Task11_Indicators(void *pdata)
 	pdata = pdata;
 	g_semTask11 = OSSemCreate(0);
 	timeout = 0;
-	LPC_GPIO0->FIODIR |= 1 << 9;
-	LPC_GPIO0->FIODIR |= 1 << 8;
-	LPC_GPIO0->FIODIR |= 1 << 22;
+	LPC_GPIO0->FIODIR |= P0_LED_FAULT;
+	LPC_GPIO0->FIODIR |= P0_LED0;
+	LPC_GPIO0->FIODIR |= P0_LED1;
 	while (1)
 	{
 		OSSemPend(g_semTask11, timeout, &err);
-		g_taskAlive[6]++;
+		g_taskAlive[TASKALIVE_LEDS]++;
 		switch (g_invStatus.state)
 		{
 		case INVSTATE_STANDBY:
@@ -43,10 +44,10 @@ void Task11_Indicators(void *pdata)
 			g_ledMode1 = LED_BLINK;
 			g_ledMode2 = LED_OFF;
 			/* blink in phase: if only LED 0 is lit, switch both off */
-			if ((LPC_GPIO0->FIOPIN & (1 << 8)) && !(LPC_GPIO0->FIOPIN & (1 << 22)))
+			if ((LPC_GPIO0->FIOPIN & P0_LED0) && !(LPC_GPIO0->FIOPIN & P0_LED1))
 			{
-				LPC_GPIO0->FIOCLR = 1 << 8;
-				LPC_GPIO0->FIOCLR = 1 << 22;
+				LPC_GPIO0->FIOCLR = P0_LED0;
+				LPC_GPIO0->FIOCLR = P0_LED1;
 			}
 			break;
 		case INVSTATE_CHECK_CHARGE:
@@ -87,8 +88,9 @@ void Task11_Indicators(void *pdata)
 			break;
 		}
 		if (g_invStatus.fault1.w || g_invStatus.fault2 || g_invStatus.fault3 ||
-		    g_invStatus.fault4 || g_invStatus.fault5 || (g_invStatus.alerts.byte & 0x0E) ||
-		    (g_invStatus.armFaults.w & 0xFF5F) || g_bms.alarms.w || !g_sysFlags.b0.dspReady
+		    g_invStatus.fault4 || g_invStatus.fault5 ||
+		    (g_invStatus.alerts.byte & (INVALERT_OVERFREQ_DERATING | INVALERT_REMOTE_DERATING | INVALERT_REMOTE_OFF)) ||
+		    (g_invStatus.armFaults.w & ARMFAULT_NOT_SD_RTC) || g_bms.alarms.w || !g_sysFlags.b0.dspReady
 		    /* CE_MODIFIED: also while the home screen names a protection of the battery: over voltage is
 		     * not in g_bms.alarms for PYLON, and the light goes off together with the text */
 		    || CE_BatMsg_Shown())
@@ -98,16 +100,16 @@ void Task11_Indicators(void *pdata)
 		switch (g_ledMode0)
 		{
 		case LED_OFF:
-			LPC_GPIO0->FIOCLR = 1 << 8;
+			LPC_GPIO0->FIOCLR = P0_LED0;
 			break;
 		case LED_BLINK:
-			if (LPC_GPIO0->FIOPIN & (1 << 8))
-				LPC_GPIO0->FIOCLR = 1 << 8;
+			if (LPC_GPIO0->FIOPIN & P0_LED0)
+				LPC_GPIO0->FIOCLR = P0_LED0;
 			else
-				LPC_GPIO0->FIOSET = 1 << 8;
+				LPC_GPIO0->FIOSET = P0_LED0;
 			break;
 		case LED_ON:
-			LPC_GPIO0->FIOSET = 1 << 8;
+			LPC_GPIO0->FIOSET = P0_LED0;
 			break;
 		default:
 			break;
@@ -115,16 +117,16 @@ void Task11_Indicators(void *pdata)
 		switch (g_ledMode1)
 		{
 		case LED_OFF:
-			LPC_GPIO0->FIOCLR = 1 << 22;
+			LPC_GPIO0->FIOCLR = P0_LED1;
 			break;
 		case LED_BLINK:
-			if (LPC_GPIO0->FIOPIN & (1 << 22))
-				LPC_GPIO0->FIOCLR = 1 << 22;
+			if (LPC_GPIO0->FIOPIN & P0_LED1)
+				LPC_GPIO0->FIOCLR = P0_LED1;
 			else
-				LPC_GPIO0->FIOSET = 1 << 22;
+				LPC_GPIO0->FIOSET = P0_LED1;
 			break;
 		case LED_ON:
-			LPC_GPIO0->FIOSET = 1 << 22;
+			LPC_GPIO0->FIOSET = P0_LED1;
 			break;
 		default:
 			break;
@@ -132,16 +134,16 @@ void Task11_Indicators(void *pdata)
 		switch (g_ledMode2)
 		{
 		case LED_OFF:
-			LPC_GPIO0->FIOCLR = 1 << 9;
+			LPC_GPIO0->FIOCLR = P0_LED_FAULT;
 			break;
 		case LED_BLINK:
-			if (LPC_GPIO0->FIOPIN & (1 << 9))
-				LPC_GPIO0->FIOCLR = 1 << 9;
+			if (LPC_GPIO0->FIOPIN & P0_LED_FAULT)
+				LPC_GPIO0->FIOCLR = P0_LED_FAULT;
 			else
-				LPC_GPIO0->FIOSET = 1 << 9;
+				LPC_GPIO0->FIOSET = P0_LED_FAULT;
 			break;
 		case LED_ON:
-			LPC_GPIO0->FIOSET = 1 << 9;
+			LPC_GPIO0->FIOSET = P0_LED_FAULT;
 			break;
 		default:
 			break;

@@ -13,7 +13,7 @@ void Rs485_RxTimeoutTick(void)
 		if (g_rs485RxTimeout == 0) {
 			if (g_rs485RxState)
 				CE_Rs485_Timeout();   /* CE_MODIFIED (added): a frame cut short, RS485 statistics */
-			g_rs485RxState = 0;
+			g_rs485RxState = MBRX_ADDR;
 		}
 	}
 }
@@ -24,7 +24,7 @@ void Uart0_RxTimeoutTick(void)
 	if (g_uart0RxTimeout) {
 		g_uart0RxTimeout--;
 		if (g_uart0RxTimeout == 0)
-			g_uart0RxState = 0;
+			g_uart0RxState = MBRX_ADDR;
 	}
 }
 
@@ -33,5 +33,5 @@ void LCD_FillRow13(uint8_t row)
 {
 	uint8_t i;
 	for (i = 0; i < 30; i++)
-		LCD_PutGlyph(i, row, 13);
+		LCD_PutGlyph(i, row, GLYPH_BLANK);
 }

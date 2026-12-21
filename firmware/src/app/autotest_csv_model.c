@@ -33,7 +33,7 @@ void AutotestCsv_Model(void)
 		APPEND4('6', '0', '0', '0');
 	}
 	CSV_PUT('W');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	AutotestCsv_Append();
 }

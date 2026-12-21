@@ -13,8 +13,8 @@ typedef struct { union { uint16_t val; uint8_t lo; }; uint16_t pad; } FcTimeEntr
 #define g_forceChargeTimeEntry ((FcTimeEntry_t *)&g_forceChargeTimeEe)   /* only val / lo are used: the pad of [1] lies behind the object */
 
 #define TCFG_SAVE(i) \
-	Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2); \
-	Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2 + 0x4000, 2)
+	Eeprom_Write(&g_timingCfg[i], EE_TIMING + i * 2, 2); \
+	Eeprom_Write(&g_timingCfg[i], EE_TIMING + i * 2 + EE_MIRROR, 2)
 #define TCFG_CHECK(i) \
 	if (i % 3 == 2) { \
 		if (g_timingCfg[i].val > 3000) { \
@@ -32,10 +32,10 @@ typedef struct { union { uint16_t val; uint8_t lo; }; uint16_t pad; } FcTimeEntr
 #define FC_RESET() \
 	g_forceChargeTimeEntry[0].val = 0; \
 	g_forceChargeTimeEntry[1].val = 0x800; \
-	Eeprom_Write(&g_forceChargeTimeEntry[0], 0x2020, 2); \
-	Eeprom_Write(&g_forceChargeTimeEntry[0], 0x6020, 2); \
-	Eeprom_Write(&g_forceChargeTimeEntry[1], 0x2022, 2); \
-	Eeprom_Write(&g_forceChargeTimeEntry[1], 0x6022, 2)
+	Eeprom_Write(&g_forceChargeTimeEntry[0], EE_FORCE_CHG_START, 2); \
+	Eeprom_Write(&g_forceChargeTimeEntry[0], EE_FORCE_CHG_START + EE_MIRROR, 2); \
+	Eeprom_Write(&g_forceChargeTimeEntry[1], EE_FORCE_CHG_END, 2); \
+	Eeprom_Write(&g_forceChargeTimeEntry[1], EE_FORCE_CHG_END + EE_MIRROR, 2)
 
 /* NO BIN MATCH, SAME EFFECT (StorageCfg_Load): temp register of the 0x2010 constant in the timing-table addresses (original r3, here r2); 8 bytes shorter */
 void StorageCfg_Load(void)
@@ -48,8 +48,8 @@ void StorageCfg_Load(void)
 	uint8_t j;
 
 	for (i = 0; i < 6; i++) {
-		if (Eeprom_Read(&g_timingCfg[i], 0x2010 + i * 2, 2)) {
-			if (Eeprom_Read(&g_timingCfg[i], 0x2010 + i * 2 + 0x4000, 2)) {
+		if (Eeprom_Read(&g_timingCfg[i], EE_TIMING + i * 2, 2)) {
+			if (Eeprom_Read(&g_timingCfg[i], EE_TIMING + i * 2 + EE_MIRROR, 2)) {
 				TCFG_CHECK(i)
 			} else {
 				TCFG_CHECK(i)
@@ -59,8 +59,8 @@ void StorageCfg_Load(void)
 		}
 	}
 	for (i = 0; i < 2; i++) {
-		if (Eeprom_Read(&g_forceChargeTimeEntry[i], 0x2020 + i * 2, 2)) {
-			if (Eeprom_Read(&g_forceChargeTimeEntry[i], 0x2020 + i * 2 + 0x4000, 2)) {
+		if (Eeprom_Read(&g_forceChargeTimeEntry[i], EE_FORCE_CHG_START + i * 2, 2)) {
+			if (Eeprom_Read(&g_forceChargeTimeEntry[i], EE_FORCE_CHG_START + i * 2 + EE_MIRROR, 2)) {
 				hi = g_forceChargeTimeEntry[i].val >> 8;
 				lo = g_forceChargeTimeEntry[i].lo;
 				if (hi > 0x23 || lo > 0x59) {
@@ -77,8 +77,8 @@ void StorageCfg_Load(void)
 			}
 		}
 	}
-	if (Eeprom_Read(&mode, 0x3E, 1)) {
-		if (Eeprom_Read(&mode, 0x403E, 1)) {
+	if (Eeprom_Read(&mode, EE_WORK_MODE, 1)) {
+		if (Eeprom_Read(&mode, EE_WORK_MODE + EE_MIRROR, 1)) {
 			g_storageMode = WORKMODE_AUTO;
 			StorageMode_SaveIfChanged();
 		}
@@ -90,14 +90,14 @@ void StorageCfg_Load(void)
 		}
 	}
 	for (i = 0; i < 4; i++) {
-		if (Eeprom_Read(slot, 0x1200 + i * 36, 36)) {
-			if (Eeprom_Read(slot, 0x1200 + i * 36 + 0x4000, 36)) {
-				Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36, 36);
-				Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36 + 0x4000, 36);
+		if (Eeprom_Read(slot, EE_TOU + i * 36, 36)) {
+			if (Eeprom_Read(slot, EE_TOU + i * 36 + EE_MIRROR, 36)) {
+				Eeprom_Write(&g_touSchedule[i], EE_TOU + i * 36, 36);
+				Eeprom_Write(&g_touSchedule[i], EE_TOU + i * 36 + EE_MIRROR, 36);
 			}
 		} else if (slot[0] > 1) {
-			Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36, 36);
-			Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36 + 0x4000, 36);
+			Eeprom_Write(&g_touSchedule[i], EE_TOU + i * 36, 36);
+			Eeprom_Write(&g_touSchedule[i], EE_TOU + i * 36 + EE_MIRROR, 36);
 		} else {
 			for (j = 0; j < 18; j++)
 				g_touSchedule[i].h[j] = slot[j];

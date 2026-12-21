@@ -1,6 +1,7 @@
 /* 0x56F10 - main: reset cause, watchdog, key pins, peripherals, then the uC/OS-II tasks
  * (stack top = last word of each g_stkTaskNN array) and the five mutexes. */
 #include <stdint.h>
+#include "lpc17xx_wdt.h"
 #include "me3k/clock.h"
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
@@ -29,17 +30,17 @@ int main(void)
 	LPC_SC->RSID = LPC_SC->RSID & 0xF;
 	SoftDelay(50);
 	SystemInit();
-	WDT_Init(1, 1);
+	WDT_Init(WDT_CLKSRC_PCLK, WDT_MODE_RESET);
 	WDT_Start(1000000);
 	g_keyPinsAlt = 0;
-	g_keyPinsAlt = (LPC_GPIO0->FIOPIN & (1 << 19)) || (LPC_GPIO0->FIOPIN & (1 << 20)) ? 1 : 0;
+	g_keyPinsAlt = (LPC_GPIO0->FIOPIN & P0_STRAP_REV_A) || (LPC_GPIO0->FIOPIN & P0_STRAP_REV_B) ? 1 : 0;
 	Gpio_Init();
 	Uart0Timeout_Init();
-	if (LPC_GPIO0->FIOPIN & (1 << 21)) {
-		g_rtcType = 1;
+	if (LPC_GPIO0->FIOPIN & P0_STRAP_RTC) {
+		g_rtcType = RTCTYPE_PCF8563;
 		Rtc1_Init();
 	} else {
-		g_rtcType = 0;
+		g_rtcType = RTCTYPE_DS1307;
 	}
 	InfoRegs_LoadStartValues();
 	g_sysFlags.b2.inWizard = 1;

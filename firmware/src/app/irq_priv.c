@@ -20,7 +20,7 @@ void Info_DrawBattCycles(void)
 	LCD_PutGlyph(0x16, g_msgRow, g_bcdScratch[1] & 0xF);
 	LCD_PutGlyph(0x17, g_msgRow, (unsigned)g_bcdScratch[0] >> 4);
 	LCD_PutGlyph(0x18, g_msgRow, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(0x19, g_msgRow, 0x25);
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_T);
 	g_msgRow++;
 }
 

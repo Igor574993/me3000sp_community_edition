@@ -131,11 +131,11 @@ void DateEdit_Ok(void)
 			MemCopy16(g_clockBcd.b, g_clockSaved.b, 7);
 			Clock_Set();
 			if (old[6] != g_clockBcd.year) {
-				MemFill(&g_energyStats[3], 0, 32);
-				MemFill(&g_energyStats[2], 0, 32);
+				MemFill(&g_energyStats[ENERGYREC_YEAR], 0, 32);
+				MemFill(&g_energyStats[ENERGYREC_MONTH], 0, 32);
 			}
 			if (old[5] != g_clockBcd.month)
-				MemFill(&g_energyStats[2], 0, 32);
+				MemFill(&g_energyStats[ENERGYREC_MONTH], 0, 32);
 			EnergyStats_StampAll();
 			if (g_runClock.b[0] != g_clockBcd.month)
 				Energy_ClearMonth();

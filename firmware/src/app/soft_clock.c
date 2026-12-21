@@ -69,7 +69,7 @@ void Task09_Calendar(void *pdata)
 	while (1)
 	{
 		OSSemPend(g_semTask09, timeout, &err);
-		g_taskAlive[3]++;
+		g_taskAlive[TASKALIVE_CLOCK]++;
 		if (g_stateFlags.b1.day) {
 			SF_SET(b1, day, 0);   /* CE_MODIFIED: SF_SET */
 			newDay = 1;

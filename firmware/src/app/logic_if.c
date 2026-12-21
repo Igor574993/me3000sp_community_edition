@@ -12,9 +12,7 @@
 
 void LogicIf_Update(void)
 {
-	if (g_countryCode == 2 || g_countryCode == 27 || g_countryCode == 45 || g_countryCode == 49
-	    || g_countryCode == 100 || g_countryCode == 101 || g_countryCode == 102
-	    || g_countryCode == 103 || g_countryCode == 104 || g_countryCode == 105) {
+	if (COUNTRY_IS_AS4777(g_countryCode)) {
 		if (g_adcMv[1] < 200)
 			g_logicIfImportPct = 3;
 		else if (g_adcMv[2] < 200)
@@ -33,7 +31,7 @@ void LogicIf_Update(void)
 			g_logicIfExportPct = 100;
 		if (g_adcMv[1] > 1000 && g_adcMv[2] > 1000 && g_adcMv[3] > 1000 && g_adcMv[4] > 1000)
 			g_logicIfExportPct = g_logicIfImportPct = 100;
-	} else if (g_countryCode == 0) {
+	} else if (g_countryCode == COUNTRY_GERMANY_VDE4105) {
 		if (g_adcMv[1] < 200)
 			g_logicIfExportPct = 3;
 		else if (g_adcMv[2] < 200)
@@ -44,17 +42,20 @@ void LogicIf_Update(void)
 			g_logicIfExportPct = 100;
 		else
 			g_logicIfImportPct = g_logicIfExportPct = 100;
-	} else if (g_countryCode == 4 || g_countryCode == 6 || g_countryCode == 7 || g_countryCode == 8
-	           || g_countryCode == 9 || g_countryCode == 11 || g_countryCode == 12
-	           || g_countryCode == 16 || g_countryCode == 17 || g_countryCode == 22
-	           || g_countryCode == 29 || g_countryCode == 30 || g_countryCode == 31
-	           || g_countryCode == 33 || g_countryCode == 43) {
+	} else if (g_countryCode == COUNTRY_TURKEY || g_countryCode == COUNTRY_GREECE_CONTINENT
+	           || g_countryCode == COUNTRY_NETHERLANDS || g_countryCode == COUNTRY_BELGIUM
+	           || g_countryCode == COUNTRY_UK_G99 || g_countryCode == COUNTRY_FRANCE
+	           || g_countryCode == COUNTRY_POLAND || g_countryCode == COUNTRY_UK_G98
+	           || g_countryCode == COUNTRY_GREECE_ISLAND || g_countryCode == COUNTRY_EUROPE_GENERAL
+	           || g_countryCode == COUNTRY_SLOVAKIA_VSD || g_countryCode == COUNTRY_SLOVAKIA_SSE
+	           || g_countryCode == COUNTRY_SLOVAKIA_ZSD || g_countryCode == COUNTRY_UKRAINE
+	           || g_countryCode == COUNTRY_EU_EN50549) {
 		if (g_adcMv[1] < 200)
 			g_logicIfExportPct = 3;
 		else
 			g_logicIfImportPct = g_logicIfExportPct = 100;
 	} else {
 		g_logicIfImportPct = g_logicIfExportPct = 100;
-		g_logicIfState = 0x55;
+		g_logicIfState = LOGICIF_RUN;
 	}
 }

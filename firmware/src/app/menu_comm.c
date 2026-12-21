@@ -1,6 +1,7 @@
 /* Communication parameter editors (RS485 Modbus address, data bits, parity, stop bits). */
 #include <stdint.h>
 #include "menu.h"
+#include "lpc17xx_uart.h"
 #include "me3k/lcd.h"
 #include "me3k/modbus.h"
 #include "me3k/ui.h"
@@ -27,7 +28,7 @@ void Menu_CommAddr(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_modbusAddr;
 	LCD_DrawText(0, 0, g_txtComm[0][g_language], 0);
-	NumEdit_Step(12, row + 1, 4, "");
+	NumEdit_Step(12, row + 1, NUMEDIT_OPEN, "");
 }
 
 /* 0x33BEC - baud rate 9600 / 19200 / 38400 / 57600 / 115200 (option list) */
@@ -49,7 +50,7 @@ void Menu_CommBaud(void)
 	default: g_numEdit.value = 3; break;
 	}
 	LCD_DrawText(0, 0, g_txtComm[1][g_language], 0);
-	NumEdit_StepOption(9, row + 1, 4, (const char *)g_txtBaud);
+	NumEdit_StepOption(9, row + 1, NUMEDIT_OPEN, (const char *)g_txtBaud);
 }
 /* 0x33D20 - data bits 5..8 */
 void Menu_CommDataBits(void)
@@ -62,7 +63,7 @@ void Menu_CommDataBits(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_rs485Cfg.dataBits + 5;
 	LCD_DrawText(0, 0, g_txtComm[2][g_language], 0);
-	NumEdit_Step(12, row + 1, 4, "");
+	NumEdit_Step(12, row + 1, NUMEDIT_OPEN, "");
 }
 
 /* 0x33DFC - parity None / Odd / Even */
@@ -76,7 +77,7 @@ void Menu_CommParity(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_rs485Cfg.parity;
 	LCD_DrawText(0, 0, g_txtComm[3][g_language], 0);
-	NumEdit_StepOption(9, row + 1, 4, (const char *)g_txtParity);
+	NumEdit_StepOption(9, row + 1, NUMEDIT_OPEN, (const char *)g_txtParity);
 }
 
 /* 0x33ED4 - stop bits 1..2 */
@@ -90,7 +91,7 @@ void Menu_CommStopBits(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_rs485Cfg.stopBits + 1;
 	LCD_DrawText(0, 0, g_txtComm[4][g_language], 0);
-	NumEdit_Step(12, row + 1, 4, "");
+	NumEdit_Step(12, row + 1, NUMEDIT_OPEN, "");
 }
 
 /* ---- apply handlers (OK on the editors above), 0x2D1F8..0x2D3DF ---- */
@@ -100,7 +101,7 @@ void Comm_ApplyAddr(void)
 {
 	uint8_t v;
 	uint8_t row = 3;
-	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
+	if (NumEdit_Step(12, row + 1, NUMEDIT_OK, "") == 0) {
 		v = g_numEdit.value;
 		if (v <= 99) {
 			if (v != g_modbusAddr)
@@ -117,7 +118,7 @@ void Comm_ApplyAddr(void)
 void Comm_ApplyBaud(void)
 {
 	uint8_t row = 3;
-	if (NumEdit_StepOption(9, row + 1, 2, (const char *)g_txtBaud) == 0) {
+	if (NumEdit_StepOption(9, row + 1, NUMEDIT_OK, (const char *)g_txtBaud) == 0) {
 		switch (g_numEdit.value) {
 		case 0: g_rs485Cfg.baud = 9600; break;
 		case 1: g_rs485Cfg.baud = 19200; break;
@@ -136,13 +137,13 @@ void Comm_ApplyBaud(void)
 void Comm_ApplyDataBits(void)
 {
 	uint8_t row = 3;
-	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
+	if (NumEdit_Step(12, row + 1, NUMEDIT_OK, "") == 0) {
 		switch (g_numEdit.value) {
-		case 5: g_rs485Cfg.dataBits = 0; break;
-		case 6: g_rs485Cfg.dataBits = 1; break;
-		case 7: g_rs485Cfg.dataBits = 2; break;
-		case 8: g_rs485Cfg.dataBits = 3; break;
-		default: g_rs485Cfg.dataBits = 3;
+		case 5: g_rs485Cfg.dataBits = UART_DATABIT_5; break;
+		case 6: g_rs485Cfg.dataBits = UART_DATABIT_6; break;
+		case 7: g_rs485Cfg.dataBits = UART_DATABIT_7; break;
+		case 8: g_rs485Cfg.dataBits = UART_DATABIT_8; break;
+		default: g_rs485Cfg.dataBits = UART_DATABIT_8;
 		}
 		Rs485Cfg_Save();
 		Uart3_SetupFromSettings();
@@ -154,12 +155,12 @@ void Comm_ApplyDataBits(void)
 void Comm_ApplyParity(void)
 {
 	uint8_t row = 3;
-	if (NumEdit_StepOption(9, row + 1, 2, (const char *)g_txtParity) == 0) {
+	if (NumEdit_StepOption(9, row + 1, NUMEDIT_OK, (const char *)g_txtParity) == 0) {
 		switch (g_numEdit.value) {
-		case 0: g_rs485Cfg.parity = 0; break;
-		case 1: g_rs485Cfg.parity = 1; break;
-		case 2: g_rs485Cfg.parity = 2; break;
-		default: g_rs485Cfg.parity = 0;
+		case 0: g_rs485Cfg.parity = UART_PARITY_NONE; break;
+		case 1: g_rs485Cfg.parity = UART_PARITY_ODD; break;
+		case 2: g_rs485Cfg.parity = UART_PARITY_EVEN; break;
+		default: g_rs485Cfg.parity = UART_PARITY_NONE;
 		}
 		Uart3_SetupFromSettings();
 		Rs485Cfg_Save();
@@ -171,11 +172,11 @@ void Comm_ApplyParity(void)
 void Comm_ApplyStopBits(void)
 {
 	uint8_t row = 3;
-	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
+	if (NumEdit_Step(12, row + 1, NUMEDIT_OK, "") == 0) {
 		switch (g_numEdit.value) {
-		case 1: g_rs485Cfg.stopBits = 0; break;
-		case 2: g_rs485Cfg.stopBits = 1; break;
-		default: g_rs485Cfg.stopBits = 0;
+		case 1: g_rs485Cfg.stopBits = UART_STOPBIT_1; break;
+		case 2: g_rs485Cfg.stopBits = UART_STOPBIT_2; break;
+		default: g_rs485Cfg.stopBits = UART_STOPBIT_1;
 		}
 		Rs485Cfg_Save();
 		Uart3_SetupFromSettings();

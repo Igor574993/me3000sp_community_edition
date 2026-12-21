@@ -24,11 +24,11 @@ void Info_DrawInvPower(void)
 	v = v / 10;
 	BinToBcd16(g_bcdScratch, &v);
 	LCD_PutGlyph(col++, row, g_bcdScratch[1] & 0xF);
-	LCD_PutGlyph(col++, row, 0x0A);
+	LCD_PutGlyph(col++, row, GLYPH_DOT);
 	LCD_PutGlyph(col++, row, HI(g_bcdScratch[0]));
 	LCD_PutGlyph(col++, row, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(col++, row, 0x36);
-	LCD_PutGlyph(col++, row, 0x28);
+	LCD_PutGlyph(col++, row, GLYPH_LOWER_K);
+	LCD_PutGlyph(col++, row, GLYPH_W);
 }
 
 /* "dd.dd" + unit 0x12 at columns 0x14.. */
@@ -38,12 +38,12 @@ void Info_DrawInvPower(void)
 	if (g_bcdScratch[1] & 0xF0) \
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1])); \
 	else \
-		LCD_PutGlyph(0x14, g_msgRow, 0x0D); \
+		LCD_PutGlyph(0x14, g_msgRow, GLYPH_BLANK); \
 	LCD_PutGlyph(0x15, g_msgRow, g_bcdScratch[1] & 0xF); \
-	LCD_PutGlyph(0x16, g_msgRow, 0x0A); \
+	LCD_PutGlyph(0x16, g_msgRow, GLYPH_DOT); \
 	LCD_PutGlyph(0x17, g_msgRow, HI(g_bcdScratch[0])); \
 	LCD_PutGlyph(0x18, g_msgRow, g_bcdScratch[0] & 0xF); \
-	LCD_PutGlyph(0x19, g_msgRow, 0x12); \
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_A); \
 	g_msgRow++;
 
 /* 0x1F7C4 - "Batt Chrg Cur:" line: the positive part of battI */
@@ -85,7 +85,7 @@ void Info_DrawBattTemp(void)
 	BinToBcd16(g_bcdScratch, &v);
 	LCD_DrawText(0, g_msgRow, g_txtInfoBattTemp[g_language], 0);
 	if (g_invStatus.battTempC < 0)
-		LCD_PutGlyph(0x15, g_msgRow, 0x0B);
+		LCD_PutGlyph(0x15, g_msgRow, GLYPH_MINUS);
 	LCD_PutGlyph(0x16, g_msgRow, HI(g_bcdScratch[0]));
 	LCD_PutGlyph(0x17, g_msgRow, g_bcdScratch[0] & 0xF);
 	LCD_DrawText(0x18, g_msgRow, "\xA1\xE6", 0);
@@ -101,12 +101,12 @@ void Info_DrawBattVoltage(void)
 		LCD_PutGlyph(0x14, g_msgRow, HI(g_bcdScratch[1]));
 	LCD_PutGlyph(0x15, g_msgRow, g_bcdScratch[1] & 0xF);
 	LCD_PutGlyph(0x16, g_msgRow, HI(g_bcdScratch[0]));
-	LCD_PutGlyph(0x17, g_msgRow, 0x0A);
-	if (g_menuSel != 1)
+	LCD_PutGlyph(0x17, g_msgRow, GLYPH_DOT);
+	if (g_menuSel != HOMEPAGE_VALUES)
 		return;
 	LCD_PutGlyph(0x18, g_msgRow, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(0x19, g_msgRow, 0x27);
-	LCD_PutGlyph(0x1A, g_msgRow, 0x0D);
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_V);
+	LCD_PutGlyph(0x1A, g_msgRow, GLYPH_BLANK);
 	g_msgRow++;
 }
 
@@ -120,6 +120,6 @@ void Info_DrawSoc(void)
 	if (g_bcdScratch[1] || (g_bcdScratch[0] & 0xF0))
 		LCD_PutGlyph(0x17, g_msgRow, HI(g_bcdScratch[0]));
 	LCD_PutGlyph(0x18, g_msgRow, g_bcdScratch[0] & 0xF);
-	LCD_PutGlyph(0x19, g_msgRow, 0x49);
+	LCD_PutGlyph(0x19, g_msgRow, GLYPH_PERCENT);
 	g_msgRow++;
 }

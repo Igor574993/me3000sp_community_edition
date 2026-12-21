@@ -7,6 +7,7 @@
 #include "me3k/dsplink.h"
 #include "me3k/energy.h"
 #include "me3k/lcd.h"
+#include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/bms.h"
@@ -23,7 +24,7 @@ void Bat_ApplyCapacity(void)
 	row = 3;
 	uint16_t v;
 
-	if (!NumEdit_Step(col, row, 2, "Ah")) {
+	if (!NumEdit_Step(col, row, NUMEDIT_OK, "Ah")) {
 		v = g_numEdit.value;
 		if (v < 1000) {
 			g_batteryTypeSetting.capacity = v;
@@ -44,7 +45,7 @@ void Bat_ApplyMaxDischargeA(void)
 	uint8_t row = 3;
 	uint16_t v;
 
-	if (!NumEdit_Step(10, row, 2, "A")) {
+	if (!NumEdit_Step(10, row, NUMEDIT_OK, "A")) {
 		v = g_numEdit.value;
 		if (v <= 7000) {
 			g_batteryTypeSetting.maxDischargeA = v;
@@ -59,7 +60,7 @@ void Bat_ApplyMaxDischargeA(void)
 	}
 }
 
-/* Set ForceCharge Enable: option 0 = on (0xAA), 1 = off (0x55) */
+/* Set ForceCharge Enable: option 0 = off (0xAA), 1 = on (0x55) */
 void ForceCharge_ApplyEnable(void)
 {
 	g_forceChargeEn = g_numEdit.value ? SETTING_ON : SETTING_OFF;
@@ -87,7 +88,7 @@ void name(void) \
 { \
 	uint8_t row = 3; \
 	uint16_t v; \
-	if (!NumEdit_Step(10, row, 2, unit)) { \
+	if (!NumEdit_Step(10, row, NUMEDIT_OK, unit)) { \
 		v = g_numEdit.value; \
 		if (v <= (hi)) { \
 			g_batteryTypeSetting.field = v; \
@@ -107,7 +108,7 @@ void name(void) \
 { \
 	uint8_t row = 3; \
 	uint16_t v; \
-	if (!NumEdit_Step(10, row, 2, unit)) { \
+	if (!NumEdit_Step(10, row, NUMEDIT_OK, unit)) { \
 		v = g_numEdit.value; \
 		if (v >= (lo) && v <= (hi)) { \
 			g_batteryTypeSetting.field = v; \
@@ -135,7 +136,7 @@ void Bat_ApplyMaxChargeV(void)
 	uint8_t row = 3;
 	uint16_t v;
 
-	if (!NumEdit_Step(10, row, 2, "V")) {
+	if (!NumEdit_Step(10, row, NUMEDIT_OK, "V")) {
 		v = g_numEdit.value;
 		if (BAT_KNOWN_TYPE(g_batteryTypeSetting.type)) {
 			if (v <= 589) {
@@ -169,7 +170,7 @@ void Bat_ApplyMinDischargeV(void)
 	uint8_t row = 3;
 	uint16_t v;
 
-	if (!NumEdit_Step(10, row, 2, "V")) {
+	if (!NumEdit_Step(10, row, NUMEDIT_OK, "V")) {
 		v = g_numEdit.value;
 		if (BAT_KNOWN_TYPE(g_batteryTypeSetting.type)) {
 			if (v >= 470 && v <= 520) {
@@ -200,7 +201,7 @@ void Bat_ApplyLowVProt(void)
 	uint16_t lo, hi;
 	uint8_t row = 3;
 
-	if (!NumEdit_Step(10, row, 2, "V")) {
+	if (!NumEdit_Step(10, row, NUMEDIT_OK, "V")) {
 		v = g_numEdit.value;
 		if (BAT_KNOWN_TYPE(g_batteryTypeSetting.type)) {
 			lo = 460;
@@ -236,7 +237,7 @@ void Bat_ApplyLowVProt(void)
 		buf[2] = g_hardRefluxPower >> 8; \
 		buf[3] = g_hardRefluxPower; \
 	} \
-	InternalLink_SendLocked(3, buf, 4); \
+	InternalLink_SendLocked(DSPVARS_ANTI_REFLUX, buf, 4); \
 	AntiReflux_SaveAll(); \
 	Msg_SetOk(); \
 	g_menu[0].ok = g_menu[0].back = Menu_Back; \
@@ -287,7 +288,7 @@ void AntiReflux_ApplyHardPower(void)
 /* Device type */
 void Pcc_ApplyDeviceType(void)
 {
-	if (g_pccCfg.flags.locked || g_pccCfg.state == 2) {
+	if (g_pccCfg.flags.locked || g_pccCfg.state == PCCSTATE_LOW_POWER) {
 		Msg_SetDisabled();
 	} else {
 		if (g_numEdit.value == 1)
@@ -324,7 +325,7 @@ void Pcc_ApplyLockFlagClear(void)
 /* Reset flag bit */
 void Pcc_ApplyResetFlag(void)
 {
-	if (g_numEdit.value == 1 && g_pccCfg.state == 2 && !g_pccCfg.flags.locked && !g_pccCfg.f0f &&
+	if (g_numEdit.value == 1 && g_pccCfg.state == PCCSTATE_LOW_POWER && !g_pccCfg.flags.locked && !g_pccCfg.f0f &&
 	    !g_pccCfg.deviceType) {
 		if (g_pccCfg.resetCount >= 3 && g_pccCfg.flags.lockEn) {
 			g_pccCfg.flags.byte |= PCCFL_LOCKED;
@@ -361,7 +362,7 @@ void Pcc_ApplyLimitBit(void)
 /* Lock enable bit */
 void Pcc_ApplyLockEnable(void)
 {
-	if (g_pccCfg.flags.locked || g_pccCfg.state == 2) {
+	if (g_pccCfg.flags.locked || g_pccCfg.state == PCCSTATE_LOW_POWER) {
 		Msg_SetDisabled();
 	} else {
 		if (g_numEdit.value == 1)
@@ -388,8 +389,8 @@ void Comm_BaudUpDown(void)
 	uint8_t row = 3;
 
 	switch (g_key) {
-	case KEY_UP: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtBaud); break;
-	case KEY_DOWN: NumEdit_StepOption(9, row + 1, 1, (const char *)g_txtBaud); break;
+	case KEY_UP: NumEdit_StepOption(9, row + 1, NUMEDIT_UP, (const char *)g_txtBaud); break;
+	case KEY_DOWN: NumEdit_StepOption(9, row + 1, NUMEDIT_DOWN, (const char *)g_txtBaud); break;
 	default: break;
 	}
 }
@@ -444,7 +445,7 @@ void CtDir_Apply(void)
 
 	g_uiPeriodicFn = 0;
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
-	if (!InternalLink_SendLocked(1, (uint8_t *)&v, 1)) {
+	if (!InternalLink_SendLocked(DSPVARS_CT_DIRECTION, (uint8_t *)&v, 1)) {
 		g_ctDirection = g_numEdit.value;
 		CtDirection_Save();
 		Msg_SetOk();
@@ -461,7 +462,7 @@ void EpsChangeover_Apply(void)
 	uint8_t row = 3;
 	uint16_t v;
 
-	if (!NumEdit_Step(12, row + 1, 2, "s")) {
+	if (!NumEdit_Step(12, row + 1, NUMEDIT_OK, "s")) {
 		v = g_numEdit.value;
 		if (v > 0 && v <= 600) {
 			g_epsChangeoverTime = v;
@@ -540,13 +541,13 @@ void Control81S1_Apply(void)
 {
 	uint8_t r = 0xFF;
 
-	r = DspParam_Read(0x32, g_dspParamBuf);
+	r = DspParam_Read(DSPPARAM_FREQ, g_dspParamBuf);
 	if (r) {
 		Msg_SetDisabled();
 		return;
 	}
 	g_dspParamBuf[1] = g_ctrl81S1;
-	r = DspParam_Write(0x32, g_dspParamBuf);
+	r = DspParam_Write(DSPPARAM_FREQ, g_dspParamBuf);
 	if (r) {
 		Msg_SetDisabled();
 		return;
@@ -566,7 +567,7 @@ void PeakShave_Apply(void)
 		g_menuSel = 1;
 		g_numEdit.value = g_peakShave.dischargeThresh;
 		g_numEdit.row += 3;
-		NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
+		NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit);
 	} else {
 		g_peakShave.dischargeThresh = g_numEdit.value;
 		if (!PeakShave_SendToDsp(1)) {
@@ -594,7 +595,7 @@ void ForceChargeTime_Apply(void)
 		g_numEdit.dec = 0;
 		g_numEdit.value = g_forceChargeTime[g_menuSel];
 		g_numEdit.unit = g_forceChargeTimeEdit[g_menuSel].unit;
-		NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
+		NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit);
 	} else {
 		if (!ForceChargeTime_Save())
 			Msg_SetOk();
@@ -638,8 +639,8 @@ void CommParity_UpDown(void)
 	uint8_t row = 3;
 
 	switch (g_key) {
-	case KEY_UP: NumEdit_StepOption(9, row + 1, 0, (const char *)g_txtParity); break;
-	case KEY_DOWN: NumEdit_StepOption(9, row + 1, 1, (const char *)g_txtParity); break;
+	case KEY_UP: NumEdit_StepOption(9, row + 1, NUMEDIT_UP, (const char *)g_txtParity); break;
+	case KEY_DOWN: NumEdit_StepOption(9, row + 1, NUMEDIT_DOWN, (const char *)g_txtParity); break;
 	default: break;
 	}
 }
@@ -647,7 +648,7 @@ void CommParity_UpDown(void)
 /* 0x2950C - force charge time editor Back/step: previous field, or leave */
 void ForceChargeTime_Back(void)
 {
-	if (NumEdit_Step(g_numEdit.col, g_numEdit.row, 3, g_numEdit.unit) == 0)
+	if (NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_BACK, g_numEdit.unit) == 0)
 	{
 		if (g_menuSel > 0)
 		{
@@ -659,7 +660,7 @@ void ForceChargeTime_Back(void)
 			g_numEdit.dec = 0;
 			g_numEdit.value = g_forceChargeTime[g_menuSel];
 			g_numEdit.unit = g_forceChargeTimeEdit[g_menuSel].unit;
-			NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
+			NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit);
 		}
 		else
 		{
@@ -697,9 +698,9 @@ void TouEdit_Back(void)
 	else
 	{
 		if (k_touEditFields[g_menuSel].unit)
-			done = NumEdit_Step(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, 3, k_touEditFields[g_menuSel].unit) == 0;
+			done = NumEdit_Step(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, NUMEDIT_BACK, k_touEditFields[g_menuSel].unit) == 0;
 		else
-			done = NumEdit_StepOption(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, 3, g_txtTouOptions[g_menuSel][g_language]) == 0;
+			done = NumEdit_StepOption(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, NUMEDIT_BACK, g_txtTouOptions[g_menuSel][g_language]) == 0;
 		if (done)
 		{
 			g_touEditRec.h[g_menuSel - 1] = (uint16_t)g_numEdit.value;
@@ -719,11 +720,11 @@ void TouEdit_UpDown(void)
 {
 	if (g_key == KEY_UP)
 	{
-		TOU_STEP(0)
+		TOU_STEP(NUMEDIT_UP)
 	}
 	else if (g_key == KEY_DOWN)
 	{
-		TOU_STEP(1)
+		TOU_STEP(NUMEDIT_DOWN)
 	}
 	if (g_menuSel == 0 && g_numEdit.value != g_touEditIdx)
 	{
@@ -756,9 +757,9 @@ void TouEdit_DrawRows(void)
 			{
 				TOU_DIGIT(j + i * 4 - 2, j)
 			}
-			LCD_PutGlyph(g_timingCfg[i].col + 2, g_timingCfg[i].row, 0x33);
-			LCD_PutGlyph(g_timingCfg[i].col + 3, g_timingCfg[i].row, 0x0D);
-			LCD_PutGlyph(g_timingCfg[i].col + 6, g_timingCfg[i].row, 0x38);
+			LCD_PutGlyph(g_timingCfg[i].col + 2, g_timingCfg[i].row, GLYPH_LOWER_H);
+			LCD_PutGlyph(g_timingCfg[i].col + 3, g_timingCfg[i].row, GLYPH_BLANK);
+			LCD_PutGlyph(g_timingCfg[i].col + 6, g_timingCfg[i].row, GLYPH_LOWER_M);
 		}
 		else
 		{
@@ -766,7 +767,7 @@ void TouEdit_DrawRows(void)
 			{
 				TOU_DIGIT(j + i * 4, j)
 			}
-			LCD_PutGlyph(g_timingCfg[i].col + 4, g_timingCfg[i].row, 0x28);
+			LCD_PutGlyph(g_timingCfg[i].col + 4, g_timingCfg[i].row, GLYPH_W);
 		}
 	}
 }
@@ -800,7 +801,7 @@ void TouEdit_DrawPage(uint8_t redraw)
 			g_numEdit.min = k_touEditFields[i].min;
 			g_numEdit.dec = 0;
 			g_numEdit.value = g_touEditRec.h[i - 1];
-			TOU_FIELD(i, 6)
+			TOU_FIELD(i, NUMEDIT_SHOW)
 		}
 	}
 	if (Tou_RuleInactive(g_clockBcd) == 0)
@@ -814,7 +815,7 @@ void TouEdit_DrawPage(uint8_t redraw)
 		g_numEdit.value = g_touEditRec.h[g_menuSel - 1];
 	else
 		g_numEdit.value = g_touEditIdx;
-	TOU_FIELD(g_menuSel, 4)
+	TOU_FIELD(g_menuSel, NUMEDIT_OPEN)
 }
 
 /* 0x2961C - timing editor: split the 6 values into digits (BCD times, decimal for every third) and draw */
@@ -863,9 +864,9 @@ void TimingEdit_Open(void)
 			{
 				TOU_DIGIT(j + i * 4 - 2, j)
 			}
-			LCD_PutGlyph(g_timingCfg[i].col + 2, g_timingCfg[i].row, 0x33);
-			LCD_PutGlyph(g_timingCfg[i].col + 3, g_timingCfg[i].row, 0x0D);
-			LCD_PutGlyph(g_timingCfg[i].col + 6, g_timingCfg[i].row, 0x38);
+			LCD_PutGlyph(g_timingCfg[i].col + 2, g_timingCfg[i].row, GLYPH_LOWER_H);
+			LCD_PutGlyph(g_timingCfg[i].col + 3, g_timingCfg[i].row, GLYPH_BLANK);
+			LCD_PutGlyph(g_timingCfg[i].col + 6, g_timingCfg[i].row, GLYPH_LOWER_M);
 		}
 		else
 		{
@@ -873,7 +874,7 @@ void TimingEdit_Open(void)
 			{
 				TOU_DIGIT(j + i * 4, j)
 			}
-			LCD_PutGlyph(g_timingCfg[i].col + 4, g_timingCfg[i].row, 0x28);
+			LCD_PutGlyph(g_timingCfg[i].col + 4, g_timingCfg[i].row, GLYPH_W);
 		}
 	}
 }
@@ -882,9 +883,9 @@ void TouEdit_Ok(void)
 {
 	uint8_t done;
 	if (k_touEditFields[g_menuSel].unit)
-		done = NumEdit_Step(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, 2, k_touEditFields[g_menuSel].unit) == 0;
+		done = NumEdit_Step(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, NUMEDIT_OK, k_touEditFields[g_menuSel].unit) == 0;
 	else
-		done = NumEdit_StepOption(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, 2, g_txtTouOptions[g_menuSel][g_language]) == 0;
+		done = NumEdit_StepOption(k_touEditFields[g_menuSel].b1, k_touEditFields[g_menuSel].b0, NUMEDIT_OK, g_txtTouOptions[g_menuSel][g_language]) == 0;
 	if (done)
 	{
 		if (g_menuSel == 0)
@@ -1079,9 +1080,9 @@ void BatPctPair_Apply(void)
 	int r;
 
 	if (g_menuSel == 0)
-		r = NumEdit_Step(10, row, 2, "%");
+		r = NumEdit_Step(10, row, NUMEDIT_OK, "%");
 	else
-		r = NumEdit_Step(10, row + 4, 2, "%");
+		r = NumEdit_Step(10, row + 4, NUMEDIT_OK, "%");
 	if (r == 0) {
 		if (g_menuSel == 0) {
 			g_menuSel = 1;
@@ -1090,7 +1091,7 @@ void BatPctPair_Apply(void)
 			g_numEdit._0d = 0;
 			g_numEdit.min = v;
 			g_numEdit.value = v;
-			NumEdit_Step(10, row + 4, 4, "%");
+			NumEdit_Step(10, row + 4, NUMEDIT_OPEN, "%");
 		} else {
 			*(uint16_t *)((uint8_t *)&g_batteryTypeSetting + 0x12) = g_numEdit.value;
 			Msg_SetOk();
@@ -1126,10 +1127,10 @@ void Menu_PeakShaveThresh(void)
 	LCD_DrawText(0, 0, g_txtWorkMode[4][g_language], 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_numEdit.row + 2, g_txtMisc[4][g_language], 0);
 	g_numEdit.value = g_peakShave.dischargeThresh;
-	NumEdit_Step(g_numEdit.col, g_numEdit.row + 3, 6, g_numEdit.unit);
+	NumEdit_Step(g_numEdit.col, g_numEdit.row + 3, NUMEDIT_SHOW, g_numEdit.unit);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_numEdit.row - 1, g_txtMisc[3][g_language], 0);
 	g_numEdit.value = g_peakShave.chargeThresh;
-	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
+	NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit);
 }
 
 /* 0x2AF3C - battery brand list (3 lines, the stored one selected) */
@@ -1138,7 +1139,7 @@ void Menu_BatBrand(void)
 	uint8_t i, k, row, page, pages;
 
 	NAV_PUSH_SEL();
-	g_menuLast = 2;
+	g_menuLast = AHCHOICE_LAST;
 	g_menuSel = g_bms.ahChoice.byte;
 	if (g_menuSel > g_menuLast)
 		g_menuSel = g_menuLast;
@@ -1146,13 +1147,13 @@ void Menu_BatBrand(void)
 		g_menu[i].back = BatBrand_Back;
 		g_menu[i].ok = Bat_RememberLine;
 		g_menu[i].down = g_menu[i].up = TextList_UpDownClear;
-		g_menu[i].text = g_txtBatBrands[i][g_language > 1 ? 1 : g_language];
+		g_menu[i].text = g_txtBatBrands[i][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language];
 	}
 	LCD_Clear();
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -1178,7 +1179,7 @@ void Menu_ForceChargeTime(void)
 		g_numEdit.value = g_forceChargeTime[i];
 		g_numEdit.unit = g_forceChargeTimeEdit[i].unit;
 		g_numEdit.apply = ForceChargeTime_Apply;
-		NumEdit_Step(g_numEdit.col, g_numEdit.row, 6, g_numEdit.unit);
+		NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_SHOW, g_numEdit.unit);
 	}
 	g_numEdit.max = g_forceChargeTimeEdit[0].max;
 	g_numEdit.min = g_forceChargeTimeEdit[0].min;
@@ -1188,7 +1189,7 @@ void Menu_ForceChargeTime(void)
 	g_numEdit.value = g_forceChargeTime[0];
 	g_numEdit.unit = g_forceChargeTimeEdit[0].unit;
 	g_numEdit.apply = ForceChargeTime_Apply;
-	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
+	NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit);
 	for (i = 0; i < 4; i++) {
 		g_menu[i].back = ForceChargeTime_Back;
 		g_menu[i].ok = NumEdit_Ok;

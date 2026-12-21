@@ -19,22 +19,22 @@ uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 	uint8_t i;
 
 	left = len;
-	if (mode == 1) {
-		g_dspUpgState = 1;
-	} else if (mode == 2) {
-		g_dspUpgAddr = 0x3E8000;
+	if (mode == DSPUPG_MODE_FINISH) {
+		g_dspUpgState = DSPUPG_ST_SEND_EOF;
+	} else if (mode == DSPUPG_MODE_START) {
+		g_dspUpgAddr = DSPUPG_START_ADDR;
 		g_dspUpgState = g_dspUpgExtSent = 0;
 	}
-	while (g_dspUpgState != 2) {
+	while (g_dspUpgState != DSPUPG_ST_EOF_SENT) {
 		CE_WdtFeed();   /* CE_MODIFIED: interrupts kept out (gcc/port/ce_menu.c, CE_WdtFeed); original: WDT_Feed() */
-		if (g_dspUpgState == 1) {
-			g_dspUpgState = 2;
+		if (g_dspUpgState == DSPUPG_ST_SEND_EOF) {
+			g_dspUpgState = DSPUPG_ST_EOF_SENT;
 			n = 0;
 			g_dspUpgPacket[0] = ':';
 			g_dspUpgPacket[1] = n;
 			g_dspUpgPacket[2] = 0;
 			g_dspUpgPacket[3] = 0;
-			g_dspUpgPacket[4] = 1;
+			g_dspUpgPacket[4] = HEXREC_EOF;
 		} else if (g_dspUpgExtSent == 0) {
 			g_dspUpgExtSent = 1;
 			n = 2;
@@ -42,19 +42,19 @@ uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 			g_dspUpgPacket[1] = n;
 			g_dspUpgPacket[2] = 0;
 			g_dspUpgPacket[3] = 0;
-			g_dspUpgPacket[4] = 4;
+			g_dspUpgPacket[4] = HEXREC_EXT_ADDR;
 			g_dspUpgPacket[5] = g_dspUpgAddr >> 24;
 			g_dspUpgPacket[6] = g_dspUpgAddr >> 16;
 		} else {
-			if (left < 32)
+			if (left < DSPUPG_DATA_BYTES)
 				n = left;
 			else
-				n = 32;
+				n = DSPUPG_DATA_BYTES;
 			g_dspUpgPacket[0] = ':';
 			g_dspUpgPacket[1] = n;
 			g_dspUpgPacket[2] = (uint16_t)g_dspUpgAddr >> 8;
 			g_dspUpgPacket[3] = (uint8_t)g_dspUpgAddr;
-			g_dspUpgPacket[4] = 0;
+			g_dspUpgPacket[4] = HEXREC_DATA;
 			MemCopy(g_dspUpgPacket + 5, data + (len - left), n);
 			left -= n;
 			g_dspUpgAddr += 16;
@@ -76,9 +76,9 @@ uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 			Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_dspUpgPacket, n + 6);
 			if (DspUpg_RxAnswer()) {
 				tries = 0;
-				if (g_dspUpgState == 2) {
+				if (g_dspUpgState == DSPUPG_ST_EOF_SENT) {
 					left = 0;
-					g_dspUpgAddr = 0x3E8000;
+					g_dspUpgAddr = DSPUPG_START_ADDR;
 					g_dspUpgState = g_dspUpgExtSent = 0;
 					return 0;
 				}
@@ -88,13 +88,13 @@ uint8_t DspUpg_SendHex(const uint8_t *data, uint32_t len, uint8_t mode)
 			}
 			tries++;
 			if (tries > 3) {
-				g_dspUpgAddr = 0x3E8000;
+				g_dspUpgAddr = DSPUPG_START_ADDR;
 				g_dspUpgState = g_dspUpgExtSent = 0;
 				return 7;
 			}
 		}
 	}
-	g_dspUpgAddr = 0x3E8000;
+	g_dspUpgAddr = DSPUPG_START_ADDR;
 	g_dspUpgState = g_dspUpgExtSent = 0;
 	return 4;
 }
@@ -113,12 +113,12 @@ uint8_t DspUpg_Start(const uint8_t *id)
 	tmo = 0;    /* never set: in the original it is r8, untouched since the task started (0 = wait
 	             * for the answer without a timeout) */
 
-	buf[0] = 0x55;
-	buf[1] = 0xAA;
-	buf[2] = 1;
+	buf[0] = DSPLINK_HEAD_0;
+	buf[1] = DSPLINK_HEAD_1;
+	buf[2] = DSPLINK_ADDRESS;
 	buf[3] = 7;
 	buf[4] = 0x0D;
-	buf[5] = 0x90;
+	buf[5] = DSPLINK_UPDATE;
 	MemCopy16(buf + 6, id, 5);
 	sum = ByteSum(buf + 2, 9);
 	buf[11] = sum;

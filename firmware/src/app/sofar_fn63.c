@@ -1,6 +1,7 @@
 /* 0x35660 - Sofar FC 0x63: registers 0xA230..0xA7CA (at most 0x30) = 6 groups of 0xF0, each
  * 5 blocks of 0x2B registers; the block goes to Sofar_Fn63_Record (rx, tx, group, block) */
 #include <stdint.h>
+#include "me3k_enums.h"
 #include "me3k/modbus.h"
 #include "me3k/util.h"
 #include "me3k/battery.h"
@@ -17,88 +18,88 @@ uint8_t Sofar_Fn63_BatClusters(uint8_t *rx, uint8_t *tx)
 	if (cnt > 0x30)
 		return 0;
 	reg = rx[2] << 8 | rx[3];
-	if (reg >= 0xA230 && reg <= 0xA7CA) {
-		if (reg >= 0xA230 && reg <= 0xA31A) {
+	if (reg >= REG_BATT_CLUSTER(0, 0) && reg <= REG_BATT_CLUSTER(5, 4) + BATT_CLUSTER_REGS - 1) {
+		if (reg >= REG_BATT_CLUSTER(0, 0) && reg <= REG_BATT_CLUSTER(0, 4) + BATT_CLUSTER_REGS - 1) {
 			g = 0;
-			if (reg >= 0xA230 && reg <= 0xA25A)
+			if (reg >= REG_BATT_CLUSTER(0, 0) && reg <= REG_BATT_CLUSTER(0, 0) + BATT_CLUSTER_REGS - 1)
 				k = 0;
-			else if (reg >= 0xA260 && reg <= 0xA28A)
+			else if (reg >= REG_BATT_CLUSTER(0, 1) && reg <= REG_BATT_CLUSTER(0, 1) + BATT_CLUSTER_REGS - 1)
 				k = 1;
-			else if (reg >= 0xA290 && reg <= 0xA2BA)
+			else if (reg >= REG_BATT_CLUSTER(0, 2) && reg <= REG_BATT_CLUSTER(0, 2) + BATT_CLUSTER_REGS - 1)
 				k = 2;
-			else if (reg >= 0xA2C0 && reg <= 0xA2EA)
+			else if (reg >= REG_BATT_CLUSTER(0, 3) && reg <= REG_BATT_CLUSTER(0, 3) + BATT_CLUSTER_REGS - 1)
 				k = 3;
-			else if (reg >= 0xA2F0 && reg <= 0xA31A)
+			else if (reg >= REG_BATT_CLUSTER(0, 4) && reg <= REG_BATT_CLUSTER(0, 4) + BATT_CLUSTER_REGS - 1)
 				k = 4;
 			else
 				return 0;
-		} else if (reg >= 0xA320 && reg <= 0xA40A) {
+		} else if (reg >= REG_BATT_CLUSTER(1, 0) && reg <= REG_BATT_CLUSTER(1, 4) + BATT_CLUSTER_REGS - 1) {
 			g = 1;
-			if (reg >= 0xA320 && reg <= 0xA34A)
+			if (reg >= REG_BATT_CLUSTER(1, 0) && reg <= REG_BATT_CLUSTER(1, 0) + BATT_CLUSTER_REGS - 1)
 				k = 0;
-			else if (reg >= 0xA350 && reg <= 0xA37A)
+			else if (reg >= REG_BATT_CLUSTER(1, 1) && reg <= REG_BATT_CLUSTER(1, 1) + BATT_CLUSTER_REGS - 1)
 				k = 1;
-			else if (reg >= 0xA380 && reg <= 0xA3AA)
+			else if (reg >= REG_BATT_CLUSTER(1, 2) && reg <= REG_BATT_CLUSTER(1, 2) + BATT_CLUSTER_REGS - 1)
 				k = 2;
-			else if (reg >= 0xA3B0 && reg <= 0xA3DA)
+			else if (reg >= REG_BATT_CLUSTER(1, 3) && reg <= REG_BATT_CLUSTER(1, 3) + BATT_CLUSTER_REGS - 1)
 				k = 3;
-			else if (reg >= 0xA3E0 && reg <= 0xA40A)
+			else if (reg >= REG_BATT_CLUSTER(1, 4) && reg <= REG_BATT_CLUSTER(1, 4) + BATT_CLUSTER_REGS - 1)
 				k = 4;
 			else
 				return 0;
-		} else if (reg >= 0xA410 && reg <= 0xA4FA) {
+		} else if (reg >= REG_BATT_CLUSTER(2, 0) && reg <= REG_BATT_CLUSTER(2, 4) + BATT_CLUSTER_REGS - 1) {
 			g = 2;
-			if (reg >= 0xA410 && reg <= 0xA43A)
+			if (reg >= REG_BATT_CLUSTER(2, 0) && reg <= REG_BATT_CLUSTER(2, 0) + BATT_CLUSTER_REGS - 1)
 				k = 0;
-			else if (reg >= 0xA440 && reg <= 0xA46A)
+			else if (reg >= REG_BATT_CLUSTER(2, 1) && reg <= REG_BATT_CLUSTER(2, 1) + BATT_CLUSTER_REGS - 1)
 				k = 1;
-			else if (reg >= 0xA470 && reg <= 0xA49A)
+			else if (reg >= REG_BATT_CLUSTER(2, 2) && reg <= REG_BATT_CLUSTER(2, 2) + BATT_CLUSTER_REGS - 1)
 				k = 2;
-			else if (reg >= 0xA4A0 && reg <= 0xA4CA)
+			else if (reg >= REG_BATT_CLUSTER(2, 3) && reg <= REG_BATT_CLUSTER(2, 3) + BATT_CLUSTER_REGS - 1)
 				k = 3;
-			else if (reg >= 0xA4D0 && reg <= 0xA4FA)
+			else if (reg >= REG_BATT_CLUSTER(2, 4) && reg <= REG_BATT_CLUSTER(2, 4) + BATT_CLUSTER_REGS - 1)
 				k = 4;
 			else
 				return 0;
-		} else if (reg >= 0xA500 && reg <= 0xA5EA) {
+		} else if (reg >= REG_BATT_CLUSTER(3, 0) && reg <= REG_BATT_CLUSTER(3, 4) + BATT_CLUSTER_REGS - 1) {
 			g = 3;
-			if (reg >= 0xA500 && reg <= 0xA52A)
+			if (reg >= REG_BATT_CLUSTER(3, 0) && reg <= REG_BATT_CLUSTER(3, 0) + BATT_CLUSTER_REGS - 1)
 				k = 0;
-			else if (reg >= 0xA530 && reg <= 0xA55A)
+			else if (reg >= REG_BATT_CLUSTER(3, 1) && reg <= REG_BATT_CLUSTER(3, 1) + BATT_CLUSTER_REGS - 1)
 				k = 1;
-			else if (reg >= 0xA560 && reg <= 0xA58A)
+			else if (reg >= REG_BATT_CLUSTER(3, 2) && reg <= REG_BATT_CLUSTER(3, 2) + BATT_CLUSTER_REGS - 1)
 				k = 2;
-			else if (reg >= 0xA590 && reg <= 0xA5BA)
+			else if (reg >= REG_BATT_CLUSTER(3, 3) && reg <= REG_BATT_CLUSTER(3, 3) + BATT_CLUSTER_REGS - 1)
 				k = 3;
-			else if (reg >= 0xA5C0 && reg <= 0xA5EA)
+			else if (reg >= REG_BATT_CLUSTER(3, 4) && reg <= REG_BATT_CLUSTER(3, 4) + BATT_CLUSTER_REGS - 1)
 				k = 4;
 			else
 				return 0;
-		} else if (reg >= 0xA5F0 && reg <= 0xA6DA) {
+		} else if (reg >= REG_BATT_CLUSTER(4, 0) && reg <= REG_BATT_CLUSTER(4, 4) + BATT_CLUSTER_REGS - 1) {
 			g = 4;
-			if (reg >= 0xA5F0 && reg <= 0xA61A)
+			if (reg >= REG_BATT_CLUSTER(4, 0) && reg <= REG_BATT_CLUSTER(4, 0) + BATT_CLUSTER_REGS - 1)
 				k = 0;
-			else if (reg >= 0xA620 && reg <= 0xA64A)
+			else if (reg >= REG_BATT_CLUSTER(4, 1) && reg <= REG_BATT_CLUSTER(4, 1) + BATT_CLUSTER_REGS - 1)
 				k = 1;
-			else if (reg >= 0xA650 && reg <= 0xA67A)
+			else if (reg >= REG_BATT_CLUSTER(4, 2) && reg <= REG_BATT_CLUSTER(4, 2) + BATT_CLUSTER_REGS - 1)
 				k = 2;
-			else if (reg >= 0xA680 && reg <= 0xA6AA)
+			else if (reg >= REG_BATT_CLUSTER(4, 3) && reg <= REG_BATT_CLUSTER(4, 3) + BATT_CLUSTER_REGS - 1)
 				k = 3;
-			else if (reg >= 0xA6B0 && reg <= 0xA6DA)
+			else if (reg >= REG_BATT_CLUSTER(4, 4) && reg <= REG_BATT_CLUSTER(4, 4) + BATT_CLUSTER_REGS - 1)
 				k = 4;
 			else
 				return 0;
-		} else if (reg >= 0xA6E0 && reg <= 0xA7CA) {
+		} else if (reg >= REG_BATT_CLUSTER(5, 0) && reg <= REG_BATT_CLUSTER(5, 4) + BATT_CLUSTER_REGS - 1) {
 			g = 5;
-			if (reg >= 0xA6E0 && reg <= 0xA70A)
+			if (reg >= REG_BATT_CLUSTER(5, 0) && reg <= REG_BATT_CLUSTER(5, 0) + BATT_CLUSTER_REGS - 1)
 				k = 0;
-			else if (reg >= 0xA710 && reg <= 0xA73A)
+			else if (reg >= REG_BATT_CLUSTER(5, 1) && reg <= REG_BATT_CLUSTER(5, 1) + BATT_CLUSTER_REGS - 1)
 				k = 1;
-			else if (reg >= 0xA740 && reg <= 0xA76A)
+			else if (reg >= REG_BATT_CLUSTER(5, 2) && reg <= REG_BATT_CLUSTER(5, 2) + BATT_CLUSTER_REGS - 1)
 				k = 2;
-			else if (reg >= 0xA770 && reg <= 0xA79A)
+			else if (reg >= REG_BATT_CLUSTER(5, 3) && reg <= REG_BATT_CLUSTER(5, 3) + BATT_CLUSTER_REGS - 1)
 				k = 3;
-			else if (reg >= 0xA7A0 && reg <= 0xA7CA)
+			else if (reg >= REG_BATT_CLUSTER(5, 4) && reg <= REG_BATT_CLUSTER(5, 4) + BATT_CLUSTER_REGS - 1)
 				k = 4;
 			else
 				return 0;
@@ -128,7 +129,7 @@ uint8_t Sofar_Fn63_Record(uint8_t *rx, uint8_t *tx, uint8_t g, uint8_t k)
 	uint16_t crc;
 
 	cnt = rx[4] << 8 | rx[5];
-	if (Modbus_CrcMismatch(rx, 6))
+	if (Modbus_CrcMismatch(rx, MB_HEAD_LEN))
 		return 0;
 	n = cnt * 2;
 	tx[0] = rx[0];
@@ -205,7 +206,7 @@ uint8_t Sofar_Fn62_Record(uint8_t *rx, uint8_t *tx, uint8_t b)
 	uint16_t crc;
 
 	cnt = rx[4] << 8 | rx[5];
-	if (Modbus_CrcMismatch(rx, 6))
+	if (Modbus_CrcMismatch(rx, MB_HEAD_LEN))
 		return 0;
 	n = cnt * 2;
 	tx[0] = rx[0];

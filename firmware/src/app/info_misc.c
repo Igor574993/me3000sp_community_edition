@@ -27,7 +27,7 @@ void Info_DrawLevelIcon(void)
 void CtDir_Text(char *buf)
 {
 	if (g_ctDirection)
-		sprintf(buf, g_txtMiscPairs[g_language > 1 ? 1 : g_language][1]);
+		sprintf(buf, g_txtMiscPairs[g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language][1]);
 	else
-		sprintf(buf, g_txtMiscPairs[g_language > 1 ? 1 : g_language][0]);
+		sprintf(buf, g_txtMiscPairs[g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language][0]);
 }

@@ -178,7 +178,7 @@ uint8_t Modbus_ReadHoldingReg(uint16_t *val, uint16_t reg)
 		break;
 	case 0x1400:
 	case 0x1401:
-		*val = g_mbInfoRegs[0x256 - 0x200];
+		*val = INFO_REG(0x256);
 		break;
 	case REG_BMS_DIS_LIMIT:
 		*val = g_bmsDischgLimitActive;

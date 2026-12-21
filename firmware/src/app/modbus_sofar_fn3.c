@@ -20,7 +20,7 @@ uint8_t Sofar_Fn38_SetWatchedEvents(uint8_t *req, uint8_t *resp)
 		return 0;
 	/* CE_MODIFIED (bug of the original fixed): the block holds 100 bytes, the frame
 	 * can carry up to 119. A longer block is refused (no reply), like a frame with a bad CRC. */
-	if (req[4] > 100)
+	if (req[4] > WATCHED_EVENTS_MAX)
 		return 0;
 	g_watchedEventCount = req[4];
 	MemCopy16(g_watchedEventCodes, req + 5, g_watchedEventCount);
@@ -35,7 +35,7 @@ uint8_t Sofar_Fn39_SetAddress(uint8_t *req, uint8_t *resp)
 {
 	uint8_t v;
 	uint8_t r = 0;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	v = req[5];
 	if (v <= 99) {
@@ -50,15 +50,15 @@ uint8_t Sofar_Fn39_SetAddress(uint8_t *req, uint8_t *resp)
 uint8_t Sofar_Fn44_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint8_t v;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	v = req[5];
 	if (v < 10 || v > 15)
 		return 0;
 	g_sofarFc44Value = v;
 	SofarFc44Value_Save();
-	MemCopy16(resp, req, 8);
-	return 8;
+	MemCopy16(resp, req, MB_REQ_LEN);
+	return MB_REQ_LEN;
 }
 
 /* 0x36914 - FC 0x41: EPS mode, [6..7] = 0x0055 enables, anything else disables (0xAA); echo 10 */
@@ -69,7 +69,7 @@ uint8_t Sofar_Fn41_SetEpsMode(uint8_t *req, uint8_t *resp)
 	if (Modbus_CrcMismatch(req, 8))
 		return 0;
 	v = req[7];
-	if (req[6] == 0 && v == 0x55)
+	if (req[6] == 0 && v == SETTING_ON)
 		g_epsMode = v;
 	else
 		g_epsMode = SETTING_OFF;
@@ -83,56 +83,56 @@ uint8_t Sofar_Fn41_SetEpsMode(uint8_t *req, uint8_t *resp)
 uint8_t Sofar_Fn43_SetLanguage(uint8_t *req, uint8_t *resp)
 {
 	uint8_t v;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	v = req[5];
-	if (v < 10) {
+	if (v < LANG_COUNT) {
 		g_language = v;
 		Language_Save();
 	}
-	MemCopy16(resp, req, 8);
-	return 8;
+	MemCopy16(resp, req, MB_REQ_LEN);
+	return MB_REQ_LEN;
 }
 
 /* 0x370BC - FC 0x46: g_sofarFc46Value (EEPROM 0x2B) = [5] <= 7, echo */
 uint8_t Sofar_Fn46_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint8_t v;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	v = req[5];
 	if (v > 7)
 		return 0;
 	g_sofarFc46Value = v;
 	SofarFc46Value_Save();
-	MemCopy16(resp, req, 8);
-	return 8;
+	MemCopy16(resp, req, MB_REQ_LEN);
+	return MB_REQ_LEN;
 }
 
 /* 0x36C08 - FC 0x47: g_sofarFc47Value (EEPROM 0x2E) = [4..5] <= 500 or 0xAAAA, echo */
 uint8_t Sofar_Fn47_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint16_t v;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	v = (req[4] << 8) | req[5];
 	if (v > 500 && v != 0xAAAA)
 		return 0;
 	g_sofarFc47Value = v;
 	SofarFc47Value_Save();
-	MemCopy16(resp, req, 8);
-	return 8;
+	MemCopy16(resp, req, MB_REQ_LEN);
+	return MB_REQ_LEN;
 }
 
 /* 0x37128 - FC 0x36: g_sofarFc36Value (EEPROM 0x27) = [5], echo */
 uint8_t Sofar_Fn36_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	g_sofarFc36Value = req[5];
 	SofarFc36Value_Save();
-	n = 8;
+	n = MB_REQ_LEN;
 	MemCopy16(resp, req, n);
 	return n;
 }
@@ -141,21 +141,21 @@ uint8_t Sofar_Fn36_Handler(uint8_t *req, uint8_t *resp)
 uint8_t Sofar_Fn01_DspSetting(uint8_t *req)
 {
 	uint8_t r;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	if (req[0] != MODBUS_ADDR_SOFAR)
 		return 0;
 	if (req[2] != 1)
 		return 0;
-	if (req[3] == 0x42) {
+	if (req[3] == FN01_REMOTE_SWITCH) {
 		if (req[4] != 0)
 			return 0;
 		ILink_SetRemoteSwitchLocked(req + 5);
-	} else if (req[3] == 0x41) {
+	} else if (req[3] == FN01_POWER_LIMIT) {
 		ILink_SetPowerLimitPctLocked(req + 4);
-	} else if (req[3] == 0x61) {
-		likely_ILink_SetPowerFactorLocked(req + 4);
-	} else if (req[3] == 0x62) {
+	} else if (req[3] == FN01_POWER_FACTOR) {
+		ILink_SetPowerFactorLocked(req + 4);
+	} else if (req[3] == FN01_REACTIVE_POWER) {
 		ILink_SetReactivePowerLocked(req + 4);
 	}
 	r = 0;
@@ -167,11 +167,11 @@ uint8_t Sofar_Fn37_GetWatchedEvents(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	uint16_t crc;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
-	n = 100;
+	n = WATCHED_EVENTS_MAX;
 	resp[0] = g_modbusAddr;
-	resp[1] = 0x37;
+	resp[1] = MBFN_GET_WATCHED_EVENTS;
 	resp[2] = n;
 	/* CE_MODIFIED (bug of the original fixed): MemFill counts down from its length
 	 * before testing it, so a length of 0 (block of exactly 100 bytes) fills 65536 bytes, and a
@@ -179,10 +179,10 @@ uint8_t Sofar_Fn37_GetWatchedEvents(uint8_t *req, uint8_t *resp)
 	 * reply buffer; Modbus stopped answering afterwards. Original:
 	 *   MemCopy16(resp + 3, g_watchedEventCodes, g_watchedEventCount); MemFill(resp + 3 + g_watchedEventCount, 0xFF, 100 - g_watchedEventCount); */
 	{
-		uint8_t len = g_watchedEventCount > 100 ? 100 : g_watchedEventCount;
+		uint8_t len = g_watchedEventCount > WATCHED_EVENTS_MAX ? WATCHED_EVENTS_MAX : g_watchedEventCount;
 		MemCopy16(resp + 3, g_watchedEventCodes, len);
-		if (len < 100)
-			MemFill(resp + 3 + len, 0xFF, 100 - len);
+		if (len < WATCHED_EVENTS_MAX)
+			MemFill(resp + 3 + len, 0xFF, WATCHED_EVENTS_MAX - len);
 	}
 	crc = Modbus_CRC16(resp, resp[2] + 3);
 	resp[n + 3] = crc >> 8;
@@ -196,11 +196,11 @@ uint8_t Sofar_Fn35_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
 	uint16_t crc;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	n = 1;
 	resp[0] = g_modbusAddr;
-	resp[1] = 0x35;
+	resp[1] = MBFN_35;
 	resp[2] = n;
 	resp[3] = g_sofarFc36Value;
 	crc = Modbus_CRC16(resp, resp[2] + 3);
@@ -219,21 +219,21 @@ uint8_t Sofar_Fn21_WriteSerial(uint8_t *req, uint8_t *resp)
 	n = req[4];
 	n <<= 8;
 	n |= req[5];
-	len = 6 + n * 2;
+	len = MB_HEAD_LEN + n * 2;
 	if (Modbus_CrcMismatch(req, len))
 		return 0;
 	len = n * 2;
 	reg = req[2];
 	reg <<= 8;
 	reg |= req[3];
-	if (reg >= 0x2000 && reg <= 0x200F) {
-		if (reg + n > 0x2010)
+	if (reg >= REG_DEVINFO_FIRST && reg <= REG_DEVINFO_LAST) {
+		if (reg + n > REG_DEVINFO_LAST + 1)
 			return 0;
-		Sofar_Fn21_StoreSerial(req + 6);
+		Sofar_Fn21_StoreSerial(req + MB_HEAD_LEN);
 	} else {
 		return 0;
 	}
-	len = len + 8;
+	len = len + MB_REQ_LEN;
 	MemCopy16(resp, req, len);
 	return len;
 }
@@ -248,23 +248,23 @@ uint8_t Sofar_Fn07_WriteParam3A(uint8_t *req, uint8_t *resp)
 	n = req[4];
 	n <<= 8;
 	n |= req[5];
-	len = 6 + n * 2;
+	len = MB_HEAD_LEN + n * 2;
 	if (Modbus_CrcMismatch(req, len))
 		return 0;
 	len = n * 2;
 	reg = req[2];
 	reg <<= 8;
 	reg |= req[3];
-	if (reg >= 0x3000 && reg <= 0x301F) {
-		if (reg + n > 0x3020)
+	if (reg >= REG_PARAM_3A_FIRST && reg <= REG_PARAM_3A_LAST) {
+		if (reg + n > REG_PARAM_3A_LAST + 1)
 			return 0;
 	} else {
 		return 0;
 	}
-	r = ILink_WriteParam3ALocked(req + 6);
+	r = ILink_WriteParam3ALocked(req + MB_HEAD_LEN);
 	if (r)
 		return 0;
-	len = len + 8;
+	len = len + MB_REQ_LEN;
 	MemCopy16(resp, req, len);
 	return len;
 }
@@ -278,20 +278,20 @@ uint8_t Sofar_Fn51_SetEnergyHistory(uint8_t *req, uint8_t *resp)
 	reg = req[2];
 	reg <<= 8;
 	reg |= req[3];
-	len = req[5] + 6;
+	len = req[5] + MB_HEAD_LEN;
 	if (Modbus_CrcMismatch(req, len))
 		return 0;
 	switch (reg) {
-	case 0x6000: r = Energy_SetHourly(req + 5); break;
-	case 0x6001: r = Energy_SetDaily(req + 5); break;
-	case 0x6002: r = Energy_SetMonthly(req + 5); break;
-	case 0x6003: r = Energy_SetTotal(req + 5); break;
-	case 0x6004: r = Energy_SetYearly(req + 4); break;
+	case REG_ENERGY_HOURS: r = Energy_SetHourly(req + 5); break;
+	case REG_ENERGY_DAYS: r = Energy_SetDaily(req + 5); break;
+	case REG_ENERGY_MONTHS: r = Energy_SetMonthly(req + 5); break;
+	case REG_ENERGY_TOTAL: r = Energy_SetTotal(req + 5); break;
+	case REG_ENERGY_YEARS: r = Energy_SetYearly(req + 4); break;
 	default: r = 1;
 	}
 	if (r)
 		return 0;
-	len = req[5] + 8;
+	len = req[5] + MB_REQ_LEN;
 	MemCopy16(resp, req, len);
 	return len;
 }
@@ -302,27 +302,26 @@ uint8_t Sofar_Fn40_SetCountry(uint8_t *req, uint8_t *resp)
 {
 	uint8_t cc;
 	uint8_t n = 0;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
-	if (req[5] > 49 && req[5] < 100)
+	if (req[5] > COUNTRY_AU_VIC && req[5] < COUNTRY_AU_SA)
 		return 0;
 	cc = req[5];
-	if (g_productSN[0] != 'Z' && (cc == 1 || cc == 15 || cc == 23 || cc == 32))
-		cc = 0x83;
-	if (cc >= 50 && cc <= 99)
-		cc = 0x83;
-	if (cc >= 110 && cc < 116)
+	if (g_productSN[0] != SERIAL_AZZURRO && COUNTRY_HIDDEN(cc))
+		cc = COUNTRY_REFUSED;
+	if (cc >= COUNTRY_REPEAT_FIRST && cc <= COUNTRY_REPEAT_LAST)
+		cc = COUNTRY_REFUSED;
+	if (cc >= COUNTRY_LIST_SKIP_FIRST && cc < COUNTRY_AUSTRALIA_B)
 		return 0;
-	if (cc > 117 && cc <= 127)
+	if (cc > COUNTRY_AUSTRALIA_C && cc <= COUNTRY_RESERVED_LAST)
 		return 0;
-	if (cc >= 100 && cc <= 104)
+	if (cc >= COUNTRY_AU_SA && cc <= COUNTRY_AU_HORIZON)
 		return 0;
-	if (cc < 130 && cc != 34 && cc != 35 && cc != 36 && cc != 37 && cc != 38 && cc != 40
-	    && cc != 41 && cc != 42 && cc != 44 && cc != 46 && cc != 47 && cc != 48) {
+	if (cc < COUNTRY_COUNT && COUNTRY_NOT_UNUSED(cc)) {
 		g_countryCode = cc;
 		CountryCode_Save();
 		LogicIf_Default();
-		n = 8;
+		n = MB_REQ_LEN;
 	} else {
 		n = 0;
 	}
@@ -355,29 +354,29 @@ uint8_t Sofar_Fn60_ReadSdRecord(uint8_t *req, uint8_t *resp)
 	reg <<= 8;
 	reg |= req[3];
 	switch (reg) {
-	case 0x7000:
+	case REG_SD_DAY:
 		r = Log_ReadDayFile(req + 4, resp + 3);
 		if (r == 1)
 			return 0;
-		n = 0x30;
+		n = MBLEN_ENERGY_HOURS;
 		break;
-	case 0x7001:
+	case REG_SD_MONTH:
 		r = Log_ReadMonthFile(req + 4, resp + 3);
 		if (r == 1)
 			return 0;
-		n = 0x3E;
+		n = MBLEN_ENERGY_DAYS;
 		break;
-	case 0x7002:
+	case REG_SD_YEAR:
 		r = Log_ReadYearFile(req + 4, resp + 3);
 		if (r == 1)
 			return 0;
-		n = 0x30;
+		n = MBLEN_ENERGY_MONTHS;
 		break;
 	default:
 		return 0;
 	}
 	resp[0] = g_modbusAddr;
-	resp[1] = 0x60;
+	resp[1] = MBFN_READ_SD_RECORD;
 	resp[2] = n;
 	crc = Modbus_CRC16(resp, resp[2] + 3);
 	resp[n + 3] = crc >> 8;

@@ -287,7 +287,7 @@
 0x23870 Energy_SaveAll code
 0x23A60 MbInfoRegs_Clear code   # keeps regs 0x218..0x21B
 0x23A88 ILink_SetReactiveModeLocked code
-0x23B44 likely_ILink_SetPowerFactorLocked code
+0x23B44 ILink_SetPowerFactorLocked code
 0x23C00 ILink_SetReactivePowerLocked code   # ILink_SetReactivePower under the internal-link mutex
 0x23CBC DspParam_Read code   # (id, buf): read a parameter block from the DSP over the internal link (0 = ok)
 0x23D7C BatParams_FromDsp code   # BatParams_FromDsp
@@ -624,7 +624,7 @@
 0x3CAB4 Rs485_HandleFrame code   # clear 200-byte reply, Modbus_SlaveDispatch, send on UART3, g_remoteAlive = 1
 0x3CB0C Rs485_CollectRx code
 0x3CB34 ILink_SetReactiveMode code   # cmd 0x84, answer checked for 0x83
-0x3CD74 likely_ILink_SetPowerFactor code
+0x3CD74 ILink_SetPowerFactor code
 0x3CFB4 ILink_SetReactivePower code
 0x3D1F4 BatCan_Send606 code
 0x3D254 Bms26_Load code   # EEPROM 0x30 -> g_bms+0x26, <= 31 else 1 (saved with ModbusAddr_Save: firmware slip)
@@ -1528,9 +1528,9 @@
 0x2007C154 g_ctpvScale data   # u16 CTpv Scale Factor x100 (1.00..5.00), EEPROM 0x130B
 0x2007C156 g_ctDirection data   # u8 CT Direction (0/1), EEPROM 0x1311
 0x2007C160 g_ctCalib data   # u16 CT Calibration, max 300, EEPROM 0x13B1
-0x2007C068 g_logicIf data   # u8 Logic interface: 0xAA on / 0x55 off, EEPROM 0x3A
-0x2007C0F9 g_epsMode data   # u8 EPS Mode Control: 0xAA on, EEPROM 0x35
-0x2007C165 g_forceChargeEn data   # u8 Set ForceCharge Enable: 0xAA on, EEPROM 0x13BB
+0x2007C068 g_logicIf data   # u8 Logic interface: 0x55 on / 0xAA off, EEPROM 0x3A
+0x2007C0F9 g_epsMode data   # u8 EPS Mode Control: 0x55 on / 0xAA off, EEPROM 0x35
+0x2007C165 g_forceChargeEn data   # u8 Set ForceCharge Enable: 0x55 on / 0xAA off, EEPROM 0x13BB
 0x2007C2C8 g_peakShave data   # struct { u16 chargeThresh, dischargeThresh; } Peak Shaving Mode thresholds (W, 100..2500), EEPROM 0x130D (4 bytes)
 0x10005E90 g_touSchedule data   # Time-of-use Mode: 4 records x 36 bytes, EEPROM 0x1200 + 36n (mirror 0x5200)
 0x2007C24A g_timingCfg data   # Timing Mode: 6 records x 6 bytes, first u16 of each saved at EEPROM 0x2010 + 2n
@@ -1941,7 +1941,7 @@
 0x2007C1F4 g_ilinkSetPowerLimitPctErrs data
 0x2007E398 g_ilinkRx data   # internal link rx frame
 0x2007C1F3 g_ilinkSetRemoteSwitchErrs data
-0x2007C1F5 likely_g_ilinkSetPowerFactorErrs data
+0x2007C1F5 g_ilinkSetPowerFactorErrs data
 0x2007C1F6 g_ilinkSetReactivePowerErrs data
 0x2007C1F7 g_ilinkSetReactiveModeErrs data
 0x2007C1F1 g_ilinkClearEnergyErrs data

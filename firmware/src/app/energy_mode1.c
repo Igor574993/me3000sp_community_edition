@@ -80,26 +80,26 @@ void EnergyMode_2(void)
 	int k;
 
 	if (EnergyMode_0() == 0) {
-		g_tmChgStart = g_timingCfg[0].val;
-		g_tmChgEnd = g_timingCfg[1].val;
-		g_tmChgPower = g_timingCfg[2].val;
-		g_tmDisStart = g_timingCfg[3].val;
-		g_tmDisEnd = g_timingCfg[4].val;
-		g_tmDisPower = g_timingCfg[5].val;
+		g_tmChgStart = g_timingCfg[TIMINGCFG_CHG_START].val;
+		g_tmChgEnd = g_timingCfg[TIMINGCFG_CHG_END].val;
+		g_tmChgPower = g_timingCfg[TIMINGCFG_CHG_POWER].val;
+		g_tmDisStart = g_timingCfg[TIMINGCFG_DIS_START].val;
+		g_tmDisEnd = g_timingCfg[TIMINGCFG_DIS_END].val;
+		g_tmDisPower = g_timingCfg[TIMINGCFG_DIS_POWER].val;
 		g_tmNow = g_clockBcd.min + (g_clockBcd.hour << 8);
 		/* CE_MODIFIED: three windows, each Charge, Discharge or Auto, and a window switched OFF counts as
 		 * no window (gcc/port/ce_menu.c, Timing Mode). The original: the charge window, else the
 		 * discharge window (windows may wrap past midnight; the end minute belongs to the window). */
 		k = CE_Timing_Command(&pw);
-		if (k == 1) {
+		if (k == TMCMD_CHARGE) {
 			g_dspCmdMode = DSPCMD_CHARGE;
 			g_dspDischargePowerW = 0;
 			g_dspChargePowerW = pw;
-		} else if (k == 2) {
+		} else if (k == TMCMD_DISCHARGE) {
 			g_dspCmdMode = DSPCMD_DISCHARGE;
 			g_dspDischargePowerW = pw;
 			g_dspChargePowerW = 0;
-		} else if (k == 3) {
+		} else if (k == TMCMD_AUTO) {
 			/* an Auto window: what EnergyMode_0 decided, as in work mode Auto; no power left over
 			 * from a charge or discharge window (with forcedCharge 0 and AUTO, Auto sends 0 too) */
 			if (g_dspCmdMode == DSPCMD_AUTO)

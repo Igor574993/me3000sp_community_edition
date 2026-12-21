@@ -75,7 +75,7 @@ void BmsCan_OnRx(BmsCanMsg_t msg)
 		}
 		g_bmsOps.rx[g_bmsCanRxIndex[g_bms.type]](msg);
 	}
-	else if (msg.id == 0x305)
+	else if (msg.id == BMSCAN_305_KEEPALIVE)
 	{
 		if ((msg.d0[0] == g_canTestFrame[0].data[0]) && (msg.d0[1] == g_canTestFrame[0].data[1]) &&
 		    (msg.d0[2] == g_canTestFrame[0].data[2]) && (msg.d0[3] == g_canTestFrame[0].data[3]) &&
@@ -94,7 +94,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 
 	switch (msg.id)
 	{
-	case 0x359:     /* protection / alarm flags, module count, "PN" */
+	case BMSCAN_359_STATUS:     /* protection / alarm flags, module count, "PN" */
 		g_pylonCan.alarm.w[0] = msg.d0[0] | (msg.d0[1] << 8);
 		g_pylonCan.alarm.w[1] = msg.d0[2] | (msg.d0[3] << 8);
 		g_bms.alarms.a0 = (uint8_t)g_pylonCan.alarm.w[0] >> 7;
@@ -148,7 +148,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		if ((g_bmsCapChangePending == 0) && (msg.len > 4))
 		{
 			/* Pylontech CAN carries no capacity: modules x configured module size. */
-			if (g_bms.ahChoice.w == 1)
+			if (g_bms.ahChoice.w == AHCHOICE_74AH)
 			{
 				if (g_bms.capacity != 74 * msg.d4[0])
 				{
@@ -156,7 +156,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 					g_bmsCapChangePending = 1;
 				}
 			}
-			else if (g_bms.ahChoice.w == 0)
+			else if (g_bms.ahChoice.w == AHCHOICE_50AH)
 			{
 				if (g_bms.capacity != 50 * msg.d4[0])
 				{
@@ -164,7 +164,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 					g_bmsCapChangePending = 1;
 				}
 			}
-			else if (g_bms.ahChoice.w == 2)
+			else if (g_bms.ahChoice.w == AHCHOICE_100AH)
 			{
 				if (g_bms.capacity != 100 * msg.d4[0])
 				{
@@ -180,9 +180,9 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 			g_pylonNameSeen = 1;
 		}
 		break;
-	case 0x351:     /* charge voltage, charge / discharge current limits */
+	case BMSCAN_351_LIMITS:     /* charge voltage, charge / discharge current limits */
 		g_pylonCan.chgVoltage = msg.d0[0] | (msg.d0[1] << 8);
-		if ((g_pylonCan.chgVoltage < 300) || (g_pylonCan.chgVoltage > 620))
+		if ((g_pylonCan.chgVoltage < BMS_V_VALID_MIN) || (g_pylonCan.chgVoltage > BMS_V_VALID_MAX))
 		{
 			bad = 1;
 			break;
@@ -190,33 +190,33 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		g_pylonCan.chgCurrent = msg.d0[2] | (msg.d0[3] << 8);
 		g_pylonCan.dischgCurrent = msg.d4[0] | (msg.d4[1] << 8);
 		Bms_SetCurrentLimits(g_pylonCan.chgCurrent * 10, g_pylonCan.dischgCurrent * 10);
-		if (g_pylonCan.chgVoltage < 460)
+		if (g_pylonCan.chgVoltage < BMS_CHGV_MIN)
 		{
-			g_pylonCan.chgVoltage = 460;
+			g_pylonCan.chgVoltage = BMS_CHGV_MIN;
 		}
-		else if (g_pylonCan.chgVoltage > 589)
+		else if (g_pylonCan.chgVoltage > BMS_CHGV_MAX)
 		{
-			g_pylonCan.chgVoltage = 589;
+			g_pylonCan.chgVoltage = BMS_CHGV_MAX;
 		}
 		g_bms.maxChargeV = g_pylonCan.chgVoltage;
-		g_bms.overVProt = g_pylonCan.chgVoltage + 10;
-		if (g_bms.overVProt > 593)
+		g_bms.overVProt = g_pylonCan.chgVoltage + BMS_OVP_MARGIN;
+		if (g_bms.overVProt > BMS_OVP_MAX)
 		{
-			g_bms.overVProt = 593;
+			g_bms.overVProt = BMS_OVP_MAX;
 		}
-		else if (g_bms.overVProt < 470)
+		else if (g_bms.overVProt < BMS_OVP_MIN)
 		{
-			g_bms.overVProt = 470;
+			g_bms.overVProt = BMS_OVP_MIN;
 		}
 		g_bmsCapChangePending = 1;
 		break;
-	case 0x355:     /* SOC, SOH */
+	case BMSCAN_355_SOC:     /* SOC, SOH */
 		g_pylonCan.soc = msg.d0[0];
 		g_pylonCan.soh = msg.d0[2] | (msg.d0[3] << 8);
 		g_invStatus.soc = g_pylonCan.soc;
 		g_bms.soh = g_pylonCan.soh;
 		break;
-	case 0x356:     /* voltage, current, temperature */
+	case BMSCAN_356_MEASURED:     /* voltage, current, temperature */
 		g_pylonCan.voltage = msg.d0[0] | (msg.d0[1] << 8);
 		g_bms.voltage = g_pylonCan.voltage / 10;
 		g_pylonCan.current = (int16_t)(msg.d0[2] | (msg.d0[3] << 8));
@@ -225,7 +225,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		g_invStatus.battTempC = g_pylonCan.temp / 10;
 		g_bms.tempC = g_pylonCan.temp / 10;
 		break;
-	case 0x35A:     /* a General Lithium (Sofar protocol) battery - but Pylontech sends it too */
+	case BMSCAN_35A_ALARMS:     /* a General Lithium (Sofar protocol) battery - but Pylontech sends it too */
 		if (g_pylonNameSeen)
 		{
 			break;
@@ -244,7 +244,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		g_batTypeChangeReq = 1;
 		g_batTypeRequested = BATTYPE_GENERAL;
 		break;
-	case 0x71C:     /* battery type 2 */
+	case BMSCAN_71C_LG:     /* battery type 2 */
 		if (g_bms.type != BATTYPE_LG)
 		{
 			g_batTypeChangeReq = 1;
@@ -278,7 +278,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 			}
 		}
 		break;
-	case 0x35E:     /* manufacturer name */
+	case BMSCAN_35E_NAME:     /* manufacturer name */
 		if ((msg.d0[0] == 'P') && (msg.d0[1] == 'Y') && (msg.d0[2] == 'L') && (msg.d0[3] == 'O') &&
 		    (msg.d4[0] == 'N'))
 		{
@@ -317,7 +317,7 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 void BmsCan_RxType6(BmsCanMsg_t m)
 {
 	switch (m.id) {
-	case 0x359:
+	case BMSCAN_359_STATUS:
 		if (m.d4[1] == 'P' && m.d4[2] == 'N') {
 			g_batTypeChangeReq = 1;
 			g_pylonNameSeen = 1;
@@ -325,11 +325,11 @@ void BmsCan_RxType6(BmsCanMsg_t m)
 		}
 		g_rx359Seen = 1;
 		break;
-	case 0x71C:
+	case BMSCAN_71C_LG:
 		g_batTypeChangeReq = 1;
 		g_batTypeRequested = BATTYPE_LG;
 		break;
-	case 0x35E:
+	case BMSCAN_35E_NAME:
 		if (m.d0[0] == 'P' && m.d0[1] == 'Y' && m.d0[2] == 'L' && m.d0[3] == 'O' && m.d4[0] == 'N') {
 			g_batTypeChangeReq = 1;
 			g_pylonNameSeen = 1;

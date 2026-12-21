@@ -55,7 +55,7 @@ void CE_Rs485_BusGuard(void)
 	if (s_fastPass)
 		return;                             /* counted on the 160 ms passes only: three calls = ~480 ms */
 
-	if (!(LPC_GPIO2->FIOPIN & (1 << 13)) || UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART3) == SET)
+	if (!(LPC_GPIO2->FIOPIN & P2_RS485_TX) || UART_CheckBusy((LPC_UART_TypeDef *)LPC_UART3) == SET)
 	{
 		s_calls = 0;                        /* receiving, or sending: nothing wrong */
 		return;
@@ -74,7 +74,7 @@ void CE_Rs485_BusGuard(void)
 	__BUF_RESET(g_uart3Ring.tx_head);       /* what was left of a reply is too old to be sent */
 	__BUF_RESET(g_uart3Ring.tx_tail);
 	g_uart3TxIntStat = RESET;               /* the transmit state of UART3 */
-	LPC_GPIO2->FIOCLR = 1 << 13;            /* listen again */
+	LPC_GPIO2->FIOCLR = P2_RS485_TX;            /* listen again */
 	if (s_guardCount != 0xFFFF)
 		s_guardCount++;
 }
@@ -110,12 +110,9 @@ uint16_t CE_Rs485_GuardCount(void)
  * Writers: Task07 (answered .. other, slowest, gap, the reset), TIMER1 (s_brokenTmo), UART3
  * (s_lineErr, s_lastRxTick): each counter has one writer; the reset of the interrupt ones runs in
  * an OS critical section. The page only reads (32-bit reads are whole). */
-#define CE_LSR_ERRORS 0x1E                    /* LSR: OE, PE, FE, BI */
-#define CE_FN_SD_RECORD 0x60
-#define CE_RX_MAX       (4 + 120)             /* the CRC's position at most: Rs485_RxFrame takes 120 after the header */
+#define CE_LSR_ERRORS (UART_LSR_OE | UART_LSR_PE | UART_LSR_FE | UART_LSR_BI)
+#define CE_RX_MAX       (4 + MB_RX_DATA_MAX)  /* the CRC's position at most: Rs485_RxFrame takes 120 after the header */
 #define CE_FRAME_SKIP   2                     /* CE_Rs485_FrameIn: length out of range, the CRC not read */
-#define CE_FN_PASSIVE   0x42                  /* Sofar's passive mode commands */
-#define CE_FN_HEARTBEAT 0x49                  /* ... and its heartbeat */
 
 static uint32_t s_answered, s_badCrc, s_shifted, s_brokenLen, s_other;
 static uint32_t s_slowest, s_gap, s_lastReq, s_lastPass, s_brokenTmoBase, s_lineErrBase;
@@ -193,7 +190,7 @@ void CE_Rs485_FrameDone(const uint8_t *rx, uint8_t bad, uint8_t sent)
 	{
 		s_badCrc++;
 		if (rx[0] != g_modbusAddr || (rx[1] == g_modbusAddr && (rx[2] == MBFN_READ_REGS
-		    || rx[2] == MBFN_WRITE_REGS || rx[2] == CE_FN_PASSIVE || rx[2] == CE_FN_HEARTBEAT)))
+		    || rx[2] == MBFN_WRITE_REGS || rx[2] == MBFN_PASSIVE_CMD || rx[2] == MBFN_HEARTBEAT)))
 			s_shifted++;
 		return;
 	}
@@ -203,7 +200,7 @@ void CE_Rs485_FrameDone(const uint8_t *rx, uint8_t bad, uint8_t sent)
 		return;
 	s_answered++;
 	d = now - s_frameTick;
-	if (rx[1] != CE_FN_SD_RECORD && (int32_t)d >= 0 && (!s_slowKnown || d > s_slowest))
+	if (rx[1] != MBFN_READ_SD_RECORD && (int32_t)d >= 0 && (!s_slowKnown || d > s_slowest))
 	{
 		s_slowest = d;
 		s_slowKnown = 1;
@@ -336,10 +333,10 @@ void CE_Rs485_Parse(int fast)
 	if (g_uart3Ring.rx_tail == tail)
 		return;
 	counted = s_badCrc != bad || s_other != oth || s_brokenLen != len;
-	if (!counted && s_answered == ans && g_rs485RxState != 0)
+	if (!counted && s_answered == ans && g_rs485RxState != MBRX_ADDR)
 		return;                               /* only a frame's start taken (a 160 ms pass in the middle of a
 		                                       * request): the pass that closes it decides */
-	s_ownTalk = s_answered != ans && !counted && g_rs485RxState == 0;
+	s_ownTalk = s_answered != ans && !counted && g_rs485RxState == MBRX_ADDR;
 	if (fast && s_answered != ans)
 		s_fastAnswered++;
 }

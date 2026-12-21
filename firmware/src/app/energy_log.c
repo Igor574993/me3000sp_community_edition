@@ -13,13 +13,13 @@
 #include "me3k/ce.h"
 
 #define SNAP() \
-	g_energyStatsAtStart[0] = g_energyStats[0].w[4]; \
-	g_energyStatsAtStart[2] = g_energyStats[0].w[2]; \
-	g_energyStatsAtStart[1] = g_energyStats[0].w[3]; \
-	g_energyStatsAtStart[3] = g_energyStats[0].w[5]; \
-	g_energyStatsAtStart[4] = g_energyStats[0].w[1]; \
-	g_energyStatsAtStart[5] = g_energyStats[0].w[0]
-#define DELTA(d, s) g_energyDelta.v[d] = g_energyStats[0].w[s] > g_energyStatsAtStart[d] ? g_energyStats[0].w[s] - g_energyStatsAtStart[d] : 0
+	g_energyStatsAtStart[0] = g_energyStats[ENERGYREC_TODAY].w[ENERGYCNT_GENERATION]; \
+	g_energyStatsAtStart[2] = g_energyStats[ENERGYREC_TODAY].w[ENERGYCNT_BOUGHT]; \
+	g_energyStatsAtStart[1] = g_energyStats[ENERGYREC_TODAY].w[ENERGYCNT_SOLD]; \
+	g_energyStatsAtStart[3] = g_energyStats[ENERGYREC_TODAY].w[ENERGYCNT_LOAD]; \
+	g_energyStatsAtStart[4] = g_energyStats[ENERGYREC_TODAY].w[ENERGYCNT_CHARGE]; \
+	g_energyStatsAtStart[5] = g_energyStats[ENERGYREC_TODAY].w[ENERGYCNT_DISCHARGE]
+#define DELTA(d, s) g_energyDelta.v[d] = g_energyStats[ENERGYREC_TODAY].w[s] > g_energyStatsAtStart[d] ? g_energyStats[ENERGYREC_TODAY].w[s] - g_energyStatsAtStart[d] : 0
 
 void EnergyLog_Tick(void)
 {
@@ -52,8 +52,8 @@ void EnergyLog_Tick(void)
 			g_energyHourly[hour] = v;
 			b[0] = v;
 			b[1] = (unsigned)v >> 8;
-			Eeprom_Write(b, 0xA0 + hour * 2, 2);
-			Eeprom_Write(b, 0xA0 + hour * 2 + 0x4000, 2);
+			Eeprom_Write(b, EE_ENERGY_HOURLY + hour * 2, 2);
+			Eeprom_Write(b, EE_ENERGY_HOURLY + hour * 2 + EE_MIRROR, 2);
 		}
 	}
 	if (g_clockBcd.min == 0x59 && g_clockBcd.sec >= 0x58)
@@ -65,8 +65,8 @@ void EnergyLog_Tick(void)
 			g_energyDaily[day - 1] = v;
 			b[0] = v;
 			b[1] = (unsigned)v >> 8;
-			Eeprom_Write(b, 0xD0 + (day - 1) * 2, 2);
-			Eeprom_Write(b, 0xD0 + (day - 1) * 2 + 0x4000, 2);
+			Eeprom_Write(b, EE_ENERGY_DAILY + (day - 1) * 2, 2);
+			Eeprom_Write(b, EE_ENERGY_DAILY + (day - 1) * 2 + EE_MIRROR, 2);
 		}
 	}
 	if (min % 5 == 4 && g_clockBcd.sec == 0x47) {
@@ -78,8 +78,8 @@ void EnergyLog_Tick(void)
 			b[1] = sum >> 8;
 			b[2] = sum >> 16;
 			b[3] = sum >> 24;
-			Eeprom_Write(b, 0x10E + (mon - 1) * 4, 4);
-			Eeprom_Write(b, 0x10E + (mon - 1) * 4 + 0x4000, 4);
+			Eeprom_Write(b, EE_ENERGY_MONTHLY + (mon - 1) * 4, 4);
+			Eeprom_Write(b, EE_ENERGY_MONTHLY + (mon - 1) * 4 + EE_MIRROR, 4);
 		}
 	}
 	if (min % 5 == 4 && g_clockBcd.sec == 0x45) {
@@ -106,12 +106,12 @@ void EnergyLog_Tick(void)
 	/* CE_MODIFIED: no CSV line while an update or a service screen has the card (CE_Card_Taken,
 	 * gcc/port/ce_menu.c): that line is left out; the EEPROM part goes on (original: no such test) */
 	if (min % 15 == 8 && g_clockBcd.sec == 0x10) {
-		DELTA(0, 4);
-		DELTA(2, 2);
-		DELTA(1, 3);
-		DELTA(3, 5);
-		DELTA(4, 1);
-		DELTA(5, 0);
+		DELTA(0, ENERGYCNT_GENERATION);
+		DELTA(2, ENERGYCNT_BOUGHT);
+		DELTA(1, ENERGYCNT_SOLD);
+		DELTA(3, ENERGYCNT_LOAD);
+		DELTA(4, ENERGYCNT_CHARGE);
+		DELTA(5, ENERGYCNT_DISCHARGE);
 		SNAP();
 		if (!CE_Card_Taken())   /* CE_MODIFIED */
 			EnergyCsv_AddDay(g_energyDelta);

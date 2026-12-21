@@ -105,6 +105,10 @@ typedef struct {
 
 /* the bits of alerts.byte for whole-byte tests */
 enum {
+	INVALERT_OVERTEMP_DERATING = 0x01,   /* ID 81 */
+	INVALERT_OVERFREQ_DERATING = 0x02,   /* ID 82 */
+	INVALERT_REMOTE_DERATING   = 0x04,   /* ID 83 */
+	INVALERT_REMOTE_OFF        = 0x08,   /* ID 84 */
 	INVALERT_CHG_BLOCKED = 0x40,   /* alerts.chargeBlocked */
 	INVALERT_DIS_BLOCKED = 0x80    /* alerts.dischargeBlocked */
 };
@@ -123,7 +127,8 @@ enum {
 	ARMFAULT_BMS_COMM         = 0x0040,     /* the BMS does not answer */
 	ARMFAULT_SD               = 0x0080,     /* ID 98: no SD card, or it does not answer */
 	ARMFAULT_UART0_SILENT     = 0x0200,     /* Wi-Fi module test (DSP parameter 0x39 bit 7): no byte from UART0 for 200 polls */
-	ARMFAULT_METER_LOST       = 0x0800      /* the external energy meter does not answer */
+	ARMFAULT_METER_LOST       = 0x0800,     /* the external energy meter does not answer */
+	ARMFAULT_NOT_SD_RTC       = 0xFF5F      /* mask: every bit but SD and RTC */
 };
 
 #define INV_SET_WORD(member, value)   (*(uint16_t *)&g_invStatus.member = (value))

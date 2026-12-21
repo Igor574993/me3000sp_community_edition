@@ -10,6 +10,29 @@
 
 #include <stdint.h>
 
+/* SystemInfo_Page: key, and the pages of g_infoPage */
+enum {
+	SYSINFO_NEXT     = 1,
+	SYSINFO_PREV     = 2,
+	SYSINFO_FIRST    = 3,
+	SYSINFO_REFRESH  = 4,    /* draw again, the battery pages only */
+	SYSINFO_BAT_PAGE = 4     /* 0..3 the system, from here on the battery */
+};
+
+/* the pages of the home screen (g_menuSel while it is shown, g_homeSel) */
+enum {
+	HOMEPAGE_FLOW   = 0,     /* the power flow picture */
+	HOMEPAGE_VALUES = 1,     /* grid and battery values */
+	HOMEPAGE_CT     = 2      /* the CT powers */
+};
+
+enum {
+	MENU_TICKS      = 6000,  /* g_menuTimeout: 60 s without a key */
+	DIGIT_BLANK     = 10,    /* g_pwdDigits, g_digitEdit, g_digitEdit2: not entered yet */
+	CTRL81_ENABLE   = 0x0F,  /* g_ctrl81S1, as sent to the DSP */
+	CTRL81_DISABLE  = 0x0A
+};
+
 /* ---- src/app/bms_update.c ---- */
 /* "Start Update BMS": check the SD card, then flash the BMS application and core */
 void Menu_StartBmsUpdate(void);
@@ -606,6 +629,40 @@ void Wizard_NumUp(void);
 void Wizard_NumDown(void);
 /* setup wizard number step: open the editor for the g_bms value of the step (digits from its current value), ... */
 void Wizard_NumScreen(void);
+
+/* g_wizardStep: the step, index into k_wizardSteps. With a battery that has a BMS (BATTYPE_AMASS..
+ * BATTYPE_DOWELL) the wizard ends before WIZSTEP_CAPACITY. */
+enum {
+	WIZSTEP_TIME            = 0,
+	WIZSTEP_COUNTRY         = 1,
+	WIZSTEP_BATTERY_TYPE    = 2,
+	WIZSTEP_CAPACITY        = 3,
+	WIZSTEP_MAX_CHARGE_V    = 4,
+	WIZSTEP_MAX_CHARGE_A    = 5,
+	WIZSTEP_OVER_V_PROT     = 6,
+	WIZSTEP_MIN_DISCHARGE_V = 7,
+	WIZSTEP_MAX_DISCHARGE_A = 8,
+	WIZSTEP_LOW_V_PROT      = 9,
+	WIZSTEP_DEPTH           = 10,
+	WIZSTEP_EMPTY_V         = 11,
+	WIZSTEP_FULL_V          = 12,
+	WIZSTEP_COUNT           = 13
+};
+
+/* g_wizardNumStep: the value a number step edits, as index into k_wizNumSteps and as word of the
+ * battery settings (g_bms.h[]) */
+enum {
+	WIZNUM_CAPACITY        = 1,
+	WIZNUM_MAX_CHARGE_V    = 3,
+	WIZNUM_MAX_CHARGE_A    = 4,
+	WIZNUM_OVER_V_PROT     = 5,
+	WIZNUM_MIN_DISCHARGE_V = 6,
+	WIZNUM_MAX_DISCHARGE_A = 7,
+	WIZNUM_LOW_V_PROT      = 8,
+	WIZNUM_DEPTH_OFF_GRID  = 9,
+	WIZNUM_EMPTY_V         = 11,
+	WIZNUM_FULL_V          = 12
+};
 
 /* k_wizardSteps: the setup wizard's steps */
 typedef struct { int id; const char *text[10]; } WizOpt_t;

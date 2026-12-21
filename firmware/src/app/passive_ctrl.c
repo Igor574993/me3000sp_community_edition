@@ -80,7 +80,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		{
 			g_passive.mode = PASSIVE_MODE_STANDBY;
 			g_passive.powerW = 0;
-			g_passive.ctrlState = 3;
+			g_passive.ctrlState = PASSIVECTRL_FIXED;
 		}
 		else
 		{
@@ -95,7 +95,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			ret = src ? MB_EX_LOCKED : SOFAR_LO_BYTE_BUSY;
 		}
 		g_passive.mode = PASSIVE_MODE_DISCHARGE;
-		g_passive.ctrlState = 3;
+		g_passive.ctrlState = PASSIVECTRL_FIXED;
 		if ((value >= 0) && (value <= 3000))
 		{
 			g_passive.powerW = value;
@@ -115,7 +115,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 			ret = src ? MB_EX_LOCKED : SOFAR_LO_BYTE_BUSY;
 		}
 		g_passive.mode = PASSIVE_MODE_CHARGE;
-		g_passive.ctrlState = 3;
+		g_passive.ctrlState = PASSIVECTRL_FIXED;
 		if ((value >= 0) && (value <= 3000))
 		{
 			g_passive.powerW = value;
@@ -130,14 +130,14 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		{
 			g_passive.autoOffsetW = 0;
 			g_passive.mode = PASSIVE_MODE_AUTO;
-			g_passive.ctrlState = 0;
+			g_passive.ctrlState = PASSIVECTRL_AUTO;
 			g_passive.powerW = 0;
 		}
 		else if (((value > 0) ? value : -value) < 10000)
 		{
 			g_passive.autoOffsetW = value;
 			g_passive.mode = PASSIVE_MODE_AUTO;
-			g_passive.ctrlState = 0;
+			g_passive.ctrlState = PASSIVECTRL_AUTO;
 			g_passive.powerW = 0;
 		}
 		else
@@ -168,7 +168,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		else
 		{
 			g_passive.sp106 = g_cmdLatch32;
-			g_passive.ctrlState = 1;
+			g_passive.ctrlState = PASSIVECTRL_BAND;
 			g_passive.mode = PASSIVE_MODE_BAND;
 		}
 		break;
@@ -184,7 +184,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		else
 		{
 			g_passive.sp108 = g_cmdLatch32;
-			g_passive.ctrlState = 1;
+			g_passive.ctrlState = PASSIVECTRL_BAND;
 			g_passive.mode = PASSIVE_MODE_BAND;
 			if (g_passive.sp108 > g_passive.sp10A)
 			{
@@ -204,7 +204,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		else
 		{
 			g_passive.sp10A = g_cmdLatch32;
-			g_passive.ctrlState = 1;
+			g_passive.ctrlState = PASSIVECTRL_BAND;
 			g_passive.mode = PASSIVE_MODE_BAND;
 			if (g_passive.sp108 > g_passive.sp10A)
 			{
@@ -327,13 +327,13 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		g_passive.sp11A = g_cmdLatch32;
 		break;
 	case SOFAR_FN_CTRL_STATE:
-		if ((value >= 3) || (value < 0))
+		if ((value >= PASSIVECTRL_FIXED) || (value < 0))
 		{
 			ret = 3;
 		}
 		else
 		{
-			if ((g_passive.ctrlState != 2) && (value == 2))
+			if ((g_passive.ctrlState != PASSIVECTRL_WINDOW) && (value == PASSIVECTRL_WINDOW))
 			{
 				PassiveCtrl_Snapshot();
 			}
@@ -365,7 +365,7 @@ uint8_t Sofar_ExecPassiveCmd(uint16_t cmd, int16_t value, uint8_t src)
 		rec[4] = g_dspPowerOffsetW >> 8;
 		rec[5] = g_dspPowerOffsetW;
 		rec[6] = (uint8_t)(g_sysFlags.b2.forcedCharge + (g_sysFlags.b2.dischargeBlocked << 1) + (g_dspCmdMode << 2));
-		InternalLink_SendLocked(0, rec, 7);
+		InternalLink_SendLocked(DSPVARS_POWER_CMD, rec, 7);
 	}
 	return ret;
 }

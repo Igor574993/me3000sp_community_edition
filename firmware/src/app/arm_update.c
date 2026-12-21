@@ -16,6 +16,7 @@
 #include "me3k/inv_status.h"
 #include "me3k/fs.h"
 #include "LPC17xx.h"
+#include "me3k/hw.h"
 
 
 /* 0x272C8 - "Start Update": find ARM.hex / ARM.bin on the SD card and mark the update for the boot loader */
@@ -52,9 +53,9 @@ void ArmUpdate_Start(void)
 	EnergyStats_StampAll();
 	CE_Card_WaitFree();   /* CE_MODIFIED: the 0 A wait and the EEPROM writes let the lower tasks run: off the card first */
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtStartUpdate[g_language], 0);
-	LPC_GPIO0->FIOCLR = 1 << 8;
-	LPC_GPIO0->FIOCLR = 1 << 22;
-	LPC_GPIO0->FIOCLR = 1 << 9;
+	LPC_GPIO0->FIOCLR = P0_LED0;
+	LPC_GPIO0->FIOCLR = P0_LED1;
+	LPC_GPIO0->FIOCLR = P0_LED_FAULT;
 	Dsp_UpdateBothFromSd();
 	/* CE_MODIFIED: a note when a DSP did not take its file. Text only, no wait: that is a common sight (see
 	 * docs/flashing.md), and the cure is to run the same update once more. The ARM part goes
@@ -69,10 +70,10 @@ void ArmUpdate_Start(void)
 	if (res == 0)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtUpdating[0][g_language], 0);
-		CE_UpdMark_New(0xAA);   /* CE_MODIFIED: the 45 s of an earlier update must not end this one */
-		g_armUpdateFlag = 0xAA;
-		Eeprom_Write(&g_armUpdateFlag, 0x2000, 1);
-		Eeprom_Write(&g_armUpdateFlag, 0x6000, 1);
+		CE_UpdMark_New(ARMUPD_CARD);   /* CE_MODIFIED: the 45 s of an earlier update must not end this one */
+		g_armUpdateFlag = ARMUPD_CARD;
+		Eeprom_Write(&g_armUpdateFlag, EE_ARM_UPDATE, 1);
+		Eeprom_Write(&g_armUpdateFlag, EE_ARM_UPDATE + EE_MIRROR, 1);
 		SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: SF_SET */
 	}
 	else

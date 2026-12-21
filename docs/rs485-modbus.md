@@ -214,7 +214,7 @@ complement). 32-bit values: high word in the lower register.
 | 0x21E/0x21F | total sold to the grid | 32 bit, 1 kWh | ARM |
 | 0x220/0x221 | total bought from the grid | 32 bit, 1 kWh | ARM |
 | 0x222/0x223 | total load consumption | 32 bit, 1 kWh | ARM |
-| 0x224..0x229 | reserved | | **[not in Sofar's documents]** the firmware fills them: two more "today" counters (0.01 kWh) and their 32-bit totals (kWh); the battery energies, not confirmed |
+| 0x224..0x229 | reserved | | **[not in Sofar's documents]** the firmware fills them: two more "today" counters (0.01 kWh) and their 32-bit totals (kWh); the battery energies: charge today (0x224), discharge today (0x225), charge total (0x226 high, 0x227 low), discharge total (0x228 high, 0x229 low) |
 | 0x22A | countdown time | uint | DSP (reconnect wait) |
 | 0x22B | inverter alert message | bits | DSP; [alert bits](#fault-and-alert-bits) |
 | 0x22C | battery cycle times | uint | DSP (Amass battery: from the BMS) |
@@ -223,7 +223,7 @@ complement). 32-bit values: high word in the lower register.
 | 0x22F | buck current | uint | DSP |
 | 0x230..0x235 | grid R / S / T voltage (0.1 V) and current (0.01 A) | uint | three-phase models; DSP |
 | 0x236 | generation current | uint, 0.01 A | DSP |
-| 0x237 | battery power (Sofar: reserved) | int | ARM: a value of the BMS data (`g_bms` +0x18) |
+| 0x237 | battery state of health (Sofar: reserved) | % | ARM: the SOH of the BMS (`g_bms.soh`, +0x30) |
 | 0x238 | inner temperature | int, 1 °C | DSP |
 | 0x239 | heat-sink temperature | int, 1 °C | DSP |
 | 0x23A | country code | uint | ARM; list in Sofar's document (0 Germany VDE4105, 9 UK G59, 12 Poland, ...) |
@@ -233,7 +233,7 @@ complement). 32-bit values: high word in the lower register.
 | 0x242 | communication board inner message | bits | ARM; [bits](#fault-and-alert-bits) |
 | 0x243 | generation time today | uint, 1 min | ARM |
 | 0x244/0x245 | total generation time | 32 bit, 1 h | ARM |
-| 0x246..0x255 | | | **[not in Sofar's documents]** eight 32-bit values from the DSPs; not identified |
+| 0x246..0x255 | | | **[not in Sofar's documents]** the DSPs' eight "today" energy counters, 32 bits each: battery discharge, battery charge, bought, sold, generation, load, two unused |
 
 The energy registers are multiplied by the calibration factors (registers 0x1250..0x1257,
 50..150 %), like the *Energy Statistic* screens. Some AC values have another scale on models

@@ -11,7 +11,7 @@ void EventLog_StampWrite(void)
 {
 	uint16_t a;
 	BcdTime_CopyNoWday(g_eventLogState.time);
-	a = EventLogRec_Addr(0x1005);
+	a = EventLogRec_Addr(EE_EVENT_LOG_RECS);
 	Eeprom_Write(g_eventLogState.rec, a, 12);
 	EventLogState_Save();
 }
@@ -21,7 +21,7 @@ void EventLog_Clear(void)
 {
 	__aeabi_memclr(&g_eventLogState, 0x11);
 	g_eventLogState.count = 0;
-	Eeprom_Fill(0x1000, 0x7D, 0);
+	Eeprom_Fill(EE_EVENT_LOG, 0x7D, 0);
 	EventLogState_Save();
 }
 
@@ -29,10 +29,10 @@ void EventLog_Clear(void)
 void EventLog_LoadHeader(void)
 {
 	uint16_t a;
-	Eeprom_Read(&g_eventLogState, 0x1000, 5);
-	a = EventLogRec_Addr(0x1005);
+	Eeprom_Read(&g_eventLogState, EE_EVENT_LOG, 5);
+	a = EventLogRec_Addr(EE_EVENT_LOG_RECS);
 	Eeprom_Read(g_eventLogState.rec, a, 12);
-	if (g_eventLogState.count >= 10 || ByteSum_Plus1(&g_eventLogState.count, 16) != g_eventLogState.sum)
+	if (g_eventLogState.count >= EELOG_SLOTS || ByteSum_Plus1(&g_eventLogState.count, 16) != g_eventLogState.sum)
 		EventLog_Clear();
 }
 
@@ -44,11 +44,11 @@ void EventLog_NewRecord(void)
 	if (g_eventLogState.count)
 		g_eventLogState.count--;
 	else
-		g_eventLogState.count = 9;
-	Eeprom_Write(&g_eventLogState.count, 0x1001, 4);
+		g_eventLogState.count = EELOG_SLOTS - 1;
+	Eeprom_Write(&g_eventLogState.count, EE_EVENT_LOG + 1, 4);
 	BcdTime_CopyNoWday(g_eventLogState.rec);
 	MemFill(g_eventLogState.time, 0, 6);
-	a = EventLogRec_Addr(0x1005);
+	a = EventLogRec_Addr(EE_EVENT_LOG_RECS);
 	Eeprom_Write(g_eventLogState.rec, a, 12);
 	EventLogState_Save();
 }

@@ -105,7 +105,7 @@ int xmodemReceive(uint8_t *buf, int n)   /* buf, n: unused, the packets go to Ds
 		    FrameCheck(crc, &g_xmodemBuf[3], bufsz)) {
 			if (g_xmodemBuf[1] == packetno) {
 				if (bufsz) {
-					if (DspUpg_SendHex(&g_xmodemBuf[3], bufsz, 0)) {
+					if (DspUpg_SendHex(&g_xmodemBuf[3], bufsz, DSPUPG_MODE_DATA)) {
 						Xm_FlushInput();
 						Xm_OutByte(CAN);
 						Xm_OutByte(CAN);

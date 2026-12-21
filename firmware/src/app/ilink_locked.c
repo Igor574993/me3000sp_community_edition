@@ -34,7 +34,7 @@ uint8_t name params \
 	while (r < 3 && g_sysFlags.b1.reqDone == 0) \
 	{ \
 		r = call; \
-		if (r == 0xFF || (g_sysFlags.b1.reqDone && r)) \
+		if (r == DSPLINK_FAILED || (g_sysFlags.b1.reqDone && r)) \
 		{ \
 			SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */ \
 			return 1; \
@@ -54,7 +54,7 @@ LINK_LOCKED(ILink_SetPowerLimitPctLocked, (uint8_t *x), ILink_SetPowerLimitPct(x
 /* 0x237B8 */
 LINK_LOCKED(ILink_ClearEnergyLocked, (void), ILink_ClearEnergy())
 /* 0x23B44 */
-LINK_LOCKED(likely_ILink_SetPowerFactorLocked, (uint8_t *x), likely_ILink_SetPowerFactor(x))
+LINK_LOCKED(ILink_SetPowerFactorLocked, (uint8_t *x), ILink_SetPowerFactor(x))
 /* 0x23C00 */
 LINK_LOCKED(ILink_SetReactivePowerLocked, (uint8_t *x), ILink_SetReactivePower(x))
 /* 0x23CBC - read DSP parameter block id into buf */

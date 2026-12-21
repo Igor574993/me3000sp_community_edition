@@ -3,6 +3,7 @@
 #include "me3k_enums.h"
 #include "me3k/energy.h"
 #include "me3k/modbus.h"
+#include "me3k/settings.h"
 #include "me3k/ui.h"
 #include "me3k/events.h"
 #define g_txtMiscPairs ((const char *(*)[2])g_txtMisc)   /* the table (me3k/ui.h: [n][10]) as [n][2] pairs */
@@ -32,7 +33,7 @@ void Menu_MeterCtrl(void)
 	g_numEdit.row = 4;
 	g_numEdit.apply = MeterCtrl_Apply;
 	LCD_DrawText(0, 0, g_txtMeterCtrl[g_language], 0);
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options);
 }
 
 /* 0x2F484 - Logic interface on/off */
@@ -52,7 +53,7 @@ void Menu_LogicInterface(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_logicIf == SETTING_ON ? 1 : 0;
 	LCD_DrawText(0, 0, g_txtLogicIf[g_language], 0);
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options);
 }
 
 /* 0x2F530 - EPS mode on/off */
@@ -80,7 +81,7 @@ void Menu_EpsModeCtrl(void)
 	g_numEdit.row = 4;
 	g_numEdit.apply = EpsMode_Ok;
 	LCD_DrawText(0, 0, g_txtEpsMode[0][g_language], 0);
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options);
 }
 
 #define EDIT_KEYS() \
@@ -102,7 +103,7 @@ void Menu_CtCalibration(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_ctCalib;
 	LCD_DrawText(0, 0, "CT Calibration", 0);
-	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
+	NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit);
 }
 
 /* 0x32D84 - CTpv Scale Factor 1.00..5.00 */
@@ -118,7 +119,7 @@ void Menu_CtpvScale(void)
 	g_numEdit.dec = 2;
 	g_numEdit.value = g_ctpvScale;
 	LCD_DrawText(0, 0, g_txtCtpvScale[0][g_language], 0);
-	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit);
+	NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit);
 }
 
 /* 0x3133C - Set EPS Changeover Time 1..600 s */
@@ -143,7 +144,7 @@ void Menu_EpsChangeoverTime(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_epsChangeoverTime;
 	LCD_DrawText(0, 0, g_txtEps[0][g_language], 0);
-	NumEdit_Step(12, row + 1, 4, "s");
+	NumEdit_Step(12, row + 1, NUMEDIT_OPEN, "s");
 }
 
 /* 0x31AC0 - Set ForceCharge Enable on/off */
@@ -165,7 +166,7 @@ void Menu_ForceChargeEn(void)
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_forceChargeEn == SETTING_ON ? 1 : 0;
 	LCD_DrawText(0, 0, g_txtForceCharge[0][g_language], 0);
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options);
 }
 
 /* 0x30EDC - CT Direction: option editor and the CT A/B/C power lines */
@@ -179,7 +180,7 @@ void Menu_CtDirection(void)
 	g_numEdit.max = 1;
 	g_numEdit.col = 8;
 	g_numEdit.row = 8;
-	g_numEdit.options = (const char *)g_txtMiscPairs[g_language > 1 ? 1 : g_language];
+	g_numEdit.options = (const char *)g_txtMiscPairs[g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language];
 	g_numEdit.apply = CtDir_Apply;
 	g_numEdit.value = g_ctDirection;
 	LCD_Clear();
@@ -190,7 +191,7 @@ void Menu_CtDirection(void)
 	LCD_DrawText(3, 4, " PF", 0);
 	LCD_DrawText(3, 5, "CTC", 0);
 	LCD_DrawText(3, 6, " PF", 0);
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options);
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options);
 	*(uint32_t *)&g_uiPeriodicFn = (uint32_t)CtDirPage_Refresh;   /* stored as the integer it was built with */
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
 	g_menuTimeout = 0;

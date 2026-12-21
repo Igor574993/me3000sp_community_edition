@@ -36,9 +36,9 @@ void AutoTest_Run(void)
 	AutotestCsv_Version();
 	AutotestCsv_DateTime();
 	AutotestCsv_Serial();
-	r = DspParam_Read(0x30, g_autoTestDspParams);
+	r = DspParam_Read(DSPPARAM_START, g_autoTestDspParams);
 	if (r) {
-		r = DspParam_Read(0x30, g_autoTestDspParams);
+		r = DspParam_Read(DSPPARAM_START, g_autoTestDspParams);
 		if (r) {
 			AutoTest_RunKeys();
 			return;
@@ -56,9 +56,9 @@ void AutoTest_Run(void)
 		g_autoTestDspParamsSaved[6] = 0;
 		g_autoTestDspParamsSaved[7] = 9;
 	}
-	r = DspParam_Write(0x30, g_autoTestDspParamsSaved);
+	r = DspParam_Write(DSPPARAM_START, g_autoTestDspParamsSaved);
 	if (r) {
-		r = DspParam_Write(0x30, g_autoTestDspParamsSaved);
+		r = DspParam_Write(DSPPARAM_START, g_autoTestDspParamsSaved);
 		if (r) {
 			AutoTest_RunKeys();
 			return;
@@ -67,26 +67,26 @@ void AutoTest_Run(void)
 	ILink_Exchange();
 	g_autoTestGridV = g_invStatus.gridV;
 	g_autoTestGridF = g_invStatus.gridFreq;
-	r = DspParam_Read(0x31, g_autoTestVoltLimits);
+	r = DspParam_Read(DSPPARAM_VOLT, g_autoTestVoltLimits);
 	if (r) {
 		AutoTest_RunKeys();
 		return;
 	}
-	r = DspParam_Read(0x32, g_autoTestFreqLimits);
+	r = DspParam_Read(DSPPARAM_FREQ, g_autoTestFreqLimits);
 	if (r) {
 		AutoTest_RunKeys();
 		return;
 	}
-	g_at59S1Value = g_autoTestVoltLimits[18] << 8 | g_autoTestVoltLimits[19];
-	g_at59S2Value = g_autoTestVoltLimits[6] << 8 | g_autoTestVoltLimits[7];
-	g_at27S1Value = g_autoTestVoltLimits[10] << 8 | g_autoTestVoltLimits[11];
-	g_at27S2Value = g_autoTestVoltLimits[14] << 8 | g_autoTestVoltLimits[15];
-	g_at81oS1Value = g_autoTestFreqLimits[2] << 8 | g_autoTestFreqLimits[3];
-	g_at81oS2Value = g_autoTestFreqLimits[6] << 8 | g_autoTestFreqLimits[7];
-	g_at81oS2bValue = g_autoTestFreqLimits[6] << 8 | g_autoTestFreqLimits[7];
-	g_at81uS1Value = g_autoTestFreqLimits[10] << 8 | g_autoTestFreqLimits[11];
-	g_at81uS2Value = g_autoTestFreqLimits[14] << 8 | g_autoTestFreqLimits[15];
-	g_at81uS2bValue = g_autoTestFreqLimits[14] << 8 | g_autoTestFreqLimits[15];
+	g_at59S1Value = g_autoTestVoltLimits[ATLIM_OVER_10MIN] << 8 | g_autoTestVoltLimits[ATLIM_OVER_10MIN + 1];
+	g_at59S2Value = g_autoTestVoltLimits[ATLIM_OVER_S2] << 8 | g_autoTestVoltLimits[ATLIM_OVER_S2 + 1];
+	g_at27S1Value = g_autoTestVoltLimits[ATLIM_UNDER_S1] << 8 | g_autoTestVoltLimits[ATLIM_UNDER_S1 + 1];
+	g_at27S2Value = g_autoTestVoltLimits[ATLIM_UNDER_S2] << 8 | g_autoTestVoltLimits[ATLIM_UNDER_S2 + 1];
+	g_at81oS1Value = g_autoTestFreqLimits[ATLIM_OVER_S1] << 8 | g_autoTestFreqLimits[ATLIM_OVER_S1 + 1];
+	g_at81oS2Value = g_autoTestFreqLimits[ATLIM_OVER_S2] << 8 | g_autoTestFreqLimits[ATLIM_OVER_S2 + 1];
+	g_at81oS2bValue = g_autoTestFreqLimits[ATLIM_OVER_S2] << 8 | g_autoTestFreqLimits[ATLIM_OVER_S2 + 1];
+	g_at81uS1Value = g_autoTestFreqLimits[ATLIM_UNDER_S1] << 8 | g_autoTestFreqLimits[ATLIM_UNDER_S1 + 1];
+	g_at81uS2Value = g_autoTestFreqLimits[ATLIM_UNDER_S2] << 8 | g_autoTestFreqLimits[ATLIM_UNDER_S2 + 1];
+	g_at81uS2bValue = g_autoTestFreqLimits[ATLIM_UNDER_S2] << 8 | g_autoTestFreqLimits[ATLIM_UNDER_S2 + 1];
 	g_autoTestVoltStep = g_invStatus.gridV / 20;
 	g_autoTestFreqStep = 10;
 	g_autoTestTimer = 0;

@@ -15,7 +15,7 @@ void SofarCan_RxCluster(BmsCanMsg_t m)
 {
 	uint8_t x = 0;
 
-	if (g_batCanReqId == 0x605) {
+	if (g_batCanReqId == SOFARCAN_REQ_MODULE) {
 		switch (m.id) {
 		case 0x670:
 		x = m.d0[0];
@@ -176,7 +176,7 @@ void SofarCan_RxCluster(BmsCanMsg_t m)
 	default:
 		return;
 		}
-	} else if (g_batCanReqId == 0x705) {
+	} else if (g_batCanReqId == SOFARCAN_REQ_SUBREC) {
 		switch (m.id) {
 		case 0x770:
 		Q2.id = m.d0[0];

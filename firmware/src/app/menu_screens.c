@@ -53,7 +53,7 @@ void Menu_SystemInfo(void)
 	g_menu[2].up = Menu_UpDownForward;
 	g_menu[2].down = Menu_Nop;
 	BatParams_FromDsp(0);
-	SystemInfo_Page(3);
+	SystemInfo_Page(SYSINFO_FIRST);
 	g_uiPeriodicFn = SystemInfo_Refresh;
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 1);   /* CE_MODIFIED: locked */
 }
@@ -73,9 +73,9 @@ void Menu_Password(void)
 		g_menu[i].down = Password_DigitDown;
 	}
 	for (j = 0; j < 4; j++)
-		g_pwdShown[j] = 14;
+		g_pwdShown[j] = GLYPH_STAR;
 	for (i = 0; i < 4; i++)
-		g_pwdDigits[i] = 10;
+		g_pwdDigits[i] = DIGIT_BLANK;
 	CE_Pwd_Prefill();   /* CE_MODIFIED: show the remembered password (gcc/port/ce_menu.c) */
 	for (j = 0; j < 4; j++) {
 		if (j == g_menuSel)
@@ -92,7 +92,7 @@ void Password_DigitDown(void)
 	uint8_t j;
 
 	CE_Pwd_EditKey();   /* CE_MODIFIED: a remembered password on the screen is dropped first */
-	if (g_pwdDigits[g_menuSel] == 10)
+	if (g_pwdDigits[g_menuSel] == DIGIT_BLANK)
 		g_pwdDigits[g_menuSel] = 0;
 	else if (g_pwdDigits[g_menuSel] > 0)
 		g_pwdDigits[g_menuSel]--;
@@ -114,7 +114,7 @@ void Password_DigitUp(void)
 	uint8_t j;
 
 	CE_Pwd_EditKey();   /* CE_MODIFIED: a remembered password on the screen is dropped first */
-	if (g_pwdDigits[g_menuSel] == 10)
+	if (g_pwdDigits[g_menuSel] == DIGIT_BLANK)
 		g_pwdDigits[g_menuSel] = 0;
 	else if (g_pwdDigits[g_menuSel] < 9)
 		g_pwdDigits[g_menuSel]++;
@@ -165,8 +165,8 @@ void Screen_Home(void)
 	OS_ENTER_CRITICAL();
 	g_uiPeriodicFn = 0;
 	OS_EXIT_CRITICAL();
-	g_menuLast = 2;
-	g_menuSel = 0;
+	g_menuLast = HOMEPAGE_CT;
+	g_menuSel = HOMEPAGE_FLOW;
 	g_homeSel = 1;
 	g_menu[0].back = Home_Back;
 	g_menu[0].ok = Menu_Nop;
@@ -184,19 +184,19 @@ void Screen_Home(void)
 
 /* draw a list of up to 9 lines per page from a text-table array */
 #define MENU_DRAW_LIST(txt) \
-	page = g_menuSel / 9; \
-	last = (g_menuLast + 1) / 9; \
-	i = page * 9; \
-	for (row = 0; row < (last != page ? 9 : g_menuLast + 1 - last * 9); row++, i++) \
+	page = g_menuSel / MENU_ROWS; \
+	last = (g_menuLast + 1) / MENU_ROWS; \
+	i = page * MENU_ROWS; \
+	for (row = 0; row < (last != page ? MENU_ROWS : g_menuLast + 1 - last * MENU_ROWS); row++, i++) \
 		Menu_DrawLine(i + 1, row, txt[i][g_language], g_menuSel == i ? 1 : 0)
 
 /* CE_MODIFIED: the work modes through CE_WorkModeName: Sofar's g_txtWorkMode has 5 rows, Run Once
  * is the 6th (original: MENU_DRAW_LIST(g_txtWorkMode)) */
 #define MENU_DRAW_WORKMODES() \
-	page = g_menuSel / 9; \
-	last = (g_menuLast + 1) / 9; \
-	i = page * 9; \
-	for (row = 0; row < (last != page ? 9 : g_menuLast + 1 - last * 9); row++, i++) \
+	page = g_menuSel / MENU_ROWS; \
+	last = (g_menuLast + 1) / MENU_ROWS; \
+	i = page * MENU_ROWS; \
+	for (row = 0; row < (last != page ? MENU_ROWS : g_menuLast + 1 - last * MENU_ROWS); row++, i++) \
 		Menu_DrawLine(i + 1, row, CE_WorkModeName(i), g_menuSel == i ? 1 : 0)
 
 /* Event List: Current EventList / history */
@@ -249,30 +249,30 @@ void Menu_WorkMode(void)
 {
 	uint8_t i, row, page, last;
 
-	g_menuLast = 5;   /* CE_MODIFIED: 6th line Run Once (original: 4) */
+	g_menuLast = WORKMODE_RUN_ONCE;   /* CE_MODIFIED: 6th line Run Once (original: 4) */
 	SYSF_B3_SET(SYSF_B3_IN_WORK_MODE, 1);   /* CE_MODIFIED: locked */
 	g_menuSel = g_storageMode;
 	LCD_Clear();
-	g_menu[0].back = WorkMode_Back;
-	g_menu[0].ok = WorkMode_ApplyAuto;
-	g_menu[0].up = Menu_Nop;
-	g_menu[0].down = WorkModeMenu_UpDown;
-	g_menu[1].back = WorkMode_Back;
-	g_menu[1].ok = TouEdit_Open;
-	g_menu[1].down = g_menu[1].up = WorkModeMenu_UpDown;
-	g_menu[2].back = WorkMode_Back;
-	g_menu[2].ok = CE_TimingMenu_Open;   /* CE_MODIFIED: overview and window editor (gcc/port/ce_menu.c); original: TimingEdit_Open */
-	g_menu[2].down = g_menu[2].up = WorkModeMenu_UpDown;
-	g_menu[3].back = WorkMode_Back;
-	g_menu[3].ok = WorkMode_SelectPassive;
-	g_menu[3].down = g_menu[3].up = WorkModeMenu_UpDown;
-	g_menu[4].back = WorkMode_Back;
-	g_menu[4].ok = Menu_PeakShaveThresh;
-	g_menu[4].down = g_menu[4].up = WorkModeMenu_UpDown;   /* CE_MODIFIED: Run Once follows (original: down Menu_Nop) */
-	g_menu[5].back = WorkMode_Back;                         /* CE_MODIFIED: Run Once (gcc/port/ce_menu.c) */
-	g_menu[5].ok = CE_RunOnceMenu_Open;
-	g_menu[5].up = WorkModeMenu_UpDown;
-	g_menu[5].down = Menu_Nop;
+	g_menu[WORKMODE_AUTO].back = WorkMode_Back;
+	g_menu[WORKMODE_AUTO].ok = WorkMode_ApplyAuto;
+	g_menu[WORKMODE_AUTO].up = Menu_Nop;
+	g_menu[WORKMODE_AUTO].down = WorkModeMenu_UpDown;
+	g_menu[WORKMODE_TIME_OF_USE].back = WorkMode_Back;
+	g_menu[WORKMODE_TIME_OF_USE].ok = TouEdit_Open;
+	g_menu[WORKMODE_TIME_OF_USE].down = g_menu[WORKMODE_TIME_OF_USE].up = WorkModeMenu_UpDown;
+	g_menu[WORKMODE_TIMING].back = WorkMode_Back;
+	g_menu[WORKMODE_TIMING].ok = CE_TimingMenu_Open;   /* CE_MODIFIED: overview and window editor (gcc/port/ce_menu.c); original: TimingEdit_Open */
+	g_menu[WORKMODE_TIMING].down = g_menu[WORKMODE_TIMING].up = WorkModeMenu_UpDown;
+	g_menu[WORKMODE_PASSIVE].back = WorkMode_Back;
+	g_menu[WORKMODE_PASSIVE].ok = WorkMode_SelectPassive;
+	g_menu[WORKMODE_PASSIVE].down = g_menu[WORKMODE_PASSIVE].up = WorkModeMenu_UpDown;
+	g_menu[WORKMODE_PEAK_SHAVING].back = WorkMode_Back;
+	g_menu[WORKMODE_PEAK_SHAVING].ok = Menu_PeakShaveThresh;
+	g_menu[WORKMODE_PEAK_SHAVING].down = g_menu[WORKMODE_PEAK_SHAVING].up = WorkModeMenu_UpDown;   /* CE_MODIFIED: Run Once follows (original: down Menu_Nop) */
+	g_menu[WORKMODE_RUN_ONCE].back = WorkMode_Back;         /* CE_MODIFIED: Run Once (gcc/port/ce_menu.c) */
+	g_menu[WORKMODE_RUN_ONCE].ok = CE_RunOnceMenu_Open;
+	g_menu[WORKMODE_RUN_ONCE].up = WorkModeMenu_UpDown;
+	g_menu[WORKMODE_RUN_ONCE].down = Menu_Nop;
 	g_curScreen = Menu_WorkMode;
 	MENU_DRAW_WORKMODES();
 }
@@ -308,14 +308,14 @@ void Menu_Settings(void)
 	SET_ITEM(g_txtSettings[7][g_language], Menu_SetTime);      /* Set Time */
 	SET_ITEM(g_txtSettings[8][g_language], Settings_OkEpsMode);      /* Set EPS Mode */
 	SET_ITEM(g_txtSettings[9][g_language], Settings_OkLogicIf);      /* Logic interface */
-	if (g_countryCode == 1 || g_countryCode == 15 || g_countryCode == 23 || g_countryCode == 32) {
+	if (COUNTRY_IS_ITALY(g_countryCode)) {
 		SET_ITEM(g_txtSettings[10][g_language], Menu_Settings_OkAutoTest);   /* Auto Test (Italy) */
 	}
 	SET_ITEM(g_txtSettings[13][g_language], Settings_OkCtpvScale);     /* CTpv Scale Factor */
 	SET_ITEM(g_txtSettings[14][g_language], Menu_PasswordCtDir);     /* CT Direction */
 	SET_ITEM(g_txtSettings[12][g_language], Settings_OkSafetyParams);     /* Safety Param. Settings */
 	SET_ITEM(g_txtSettings[16][g_language], Settings_OkCtCalib);     /* CT Calibration */
-	if (g_countryCode == 2 || g_countryCode == 27) {
+	if (g_countryCode == COUNTRY_AUSTRALIA || g_countryCode == COUNTRY_NEW_ZEALAND) {
 		g_menu[i].text = "Anti Reflux";
 		g_menu[i].back = Menu_BackToMain2;
 		g_menu[i].ok = Menu_AntiRefluxFromTop;
@@ -333,11 +333,11 @@ void Menu_Settings(void)
 	 * noting which page is on the screen. Menu_ListUpDown then compares with the page of an
 	 * earlier visit and does not clear the screen on a page change, so line 9 of the first page
 	 * stays visible under the eight lines of the second one. */
-	g_listPageShown = g_menuSel < 9 ? 0 : 1;
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	g_listPageShown = g_menuSel < MENU_ROWS ? 0 : 1;
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -404,7 +404,7 @@ void Insulation_LoadAndSend(void)
 			Msg_SetDisabled();
 			return;
 		}
-		r = DspParam_Write(0x38, buf);
+		r = DspParam_Write(DSPPARAM_INSULATION, buf);
 		if (r == 1)
 		{
 			Msg_SetDisabled();
@@ -439,7 +439,7 @@ void SafetyStart_LoadAndSend(void)
 			Msg_SetDisabled();
 			return;
 		}
-		r = DspParam_Write(0x30, buf);
+		r = DspParam_Write(DSPPARAM_START, buf);
 		if (r == 1)
 		{
 			Msg_SetDisabled();
@@ -475,7 +475,7 @@ void SafetyFreq_LoadAndSend(void)
 			Msg_SetDisabled();
 			return;
 		}
-		r = DspParam_Write(0x32, buf);
+		r = DspParam_Write(DSPPARAM_FREQ, buf);
 		if (r == 1)
 		{
 			Msg_SetDisabled();
@@ -511,7 +511,7 @@ void SafetyVolt_LoadAndSend(void)
 			Msg_SetDisabled();
 			return;
 		}
-		r = DspParam_Write(0x31, buf);
+		r = DspParam_Write(DSPPARAM_VOLT, buf);
 		if (r == 1)
 		{
 			Msg_SetDisabled();
@@ -614,11 +614,11 @@ void Menu_BackToSettingsList(void)
 		Menu_BatteryParamListFull();
 }
 
-/* 0x26170 - Up in the country list */
+/* 0x26170 - one code down in the country list (the Down key; the name is swapped, as found) */
 void CountryList_Up(void)
 {
 	uint8_t row = 3;
-	NumEdit_StepCodes(12, row + 1, 1, "");
+	NumEdit_StepCodes(12, row + 1, NUMEDIT_DOWN, "");
 	LCD_DrawText(0, row, "                           ", 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
@@ -653,11 +653,11 @@ void BatBrand_Back(void)
 		Menu_BatteryParamListFull();
 }
 
-/* 0x261D0 - Down in the country list */
+/* 0x261D0 - one code up in the country list (the Up key; the name is swapped, as found) */
 void CountryList_Down(void)
 {
 	uint8_t row = 3;
-	NumEdit_StepCodes(12, row + 1, 0, "");
+	NumEdit_StepCodes(12, row + 1, NUMEDIT_UP, "");
 	LCD_DrawText(0, row, "                           ", 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
@@ -676,11 +676,11 @@ void Menu_SetCountry(void)
 		g_menu[i].up = CountryList_Down;
 		g_menu[i].down = CountryList_Up;
 	}
-	g_numEdit.max = 0x81;
+	g_numEdit.max = COUNTRY_LAST;
 	g_numEdit.min = 0;
 	g_numEdit.dec = 0;
 	g_numEdit.value = g_countryCode;
-	NumEdit_Step(12, row + 1, 4, "");
+	NumEdit_Step(12, row + 1, NUMEDIT_OPEN, "");
 	LCD_DrawText(0, row, "                           ", 0);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, row, g_txtCountries[g_numEdit.value], 0);
 }
@@ -692,7 +692,7 @@ void Menu_Control81S1(void)
 	NAV_PUSH_SEL();
 	g_menuLast = 1;
 	g_menuSel = 0;
-	g_ctrl81S1 = 0x0F;
+	g_ctrl81S1 = CTRL81_ENABLE;
 	g_menu[0].back = Control81S1_Back;
 	g_menu[0].ok = Control81S1_Apply;
 	g_menu[0].up = Menu_Nop;
@@ -714,24 +714,24 @@ void Ctrl81S1_UpDown(void)
 		if (g_menuSel == 1)
 		{
 			g_menuSel = 0;
-			g_ctrl81S1 = 0x0F;
+			g_ctrl81S1 = CTRL81_ENABLE;
 		}
 		else                              /* CE_MODIFIED: wrap around (the original has no else: the key did nothing here) */
 		{
 			g_menuSel = 1;
-			g_ctrl81S1 = 0x0A;
+			g_ctrl81S1 = CTRL81_DISABLE;
 		}
 		break;
 	case KEY_DOWN:
 		if (g_menuSel == 0)
 		{
 			g_menuSel = 1;
-			g_ctrl81S1 = 0x0A;
+			g_ctrl81S1 = CTRL81_DISABLE;
 		}
 		else                              /* CE_MODIFIED: wrap around */
 		{
 			g_menuSel = 0;
-			g_ctrl81S1 = 0x0F;
+			g_ctrl81S1 = CTRL81_ENABLE;
 		}
 		break;
 	default:
@@ -762,17 +762,17 @@ void Menu_ListUpDown(void)
 	default:
 		break;
 	}
-	if (g_menuSel < 9)
+	if (g_menuSel < MENU_ROWS)
 		g_listPage = 0;
 	else
 		g_listPage = 1;
 	if (g_listPage != g_listPageShown)
 		LCD_Clear();
 	g_listPageShown = g_listPage;
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -794,26 +794,26 @@ void Menu_QvTime(void)
 	g_menuSel = 0;
 	DIGIT_KEYS(QvTime_Back, QvTime_Apply, QvTime_DigitUp, QvTime_DigitDown)
 	LCD_Clear();
-	g_qvTimeGlyphs[0] = 14;
-	g_qvTimeGlyphs[1] = 14;
-	g_digitEdit2[0] = 10;
-	g_digitEdit2[1] = 10;
-	LCD_PutGlyph(0, 2, 0x24);
-	LCD_PutGlyph(1, 2, 0x30);
-	LCD_PutGlyph(2, 2, 0x3F);
-	LCD_PutGlyph(3, 2, 0x0C);
-	LCD_PutGlyph(4, 2, 0x0D);
+	g_qvTimeGlyphs[0] = GLYPH_STAR;
+	g_qvTimeGlyphs[1] = GLYPH_STAR;
+	g_digitEdit2[0] = DIGIT_BLANK;
+	g_digitEdit2[1] = DIGIT_BLANK;
+	LCD_PutGlyph(0, 2, GLYPH_S);
+	LCD_PutGlyph(1, 2, GLYPH_LOWER_E);
+	LCD_PutGlyph(2, 2, GLYPH_LOWER_T);
+	LCD_PutGlyph(3, 2, GLYPH_COLON);
+	LCD_PutGlyph(4, 2, GLYPH_BLANK);
 	LCD_PutGlyph(5, 2, g_qvTimeGlyphs[0]);
 	LCD_PutGlyph(6, 2, g_qvTimeGlyphs[1]);
-	LCD_PutGlyph(7, 2, 0x0D);
-	LCD_PutGlyph(8, 2, 0x3E);
-	LCD_PutGlyph(9, 2, 0x0D);
-	LCD_PutGlyph(10, 2, 0x0D);
-	LCD_PutGlyph(11, 2, 0x0D);
-	LCD_PutGlyph(12, 2, 0x0D);
-	LCD_PutGlyph(13, 2, 0x0D);
-	LCD_PutGlyph(14, 2, 0x0D);
-	LCD_PutGlyph(15, 2, 0x0D);
+	LCD_PutGlyph(7, 2, GLYPH_BLANK);
+	LCD_PutGlyph(8, 2, GLYPH_LOWER_S);
+	LCD_PutGlyph(9, 2, GLYPH_BLANK);
+	LCD_PutGlyph(10, 2, GLYPH_BLANK);
+	LCD_PutGlyph(11, 2, GLYPH_BLANK);
+	LCD_PutGlyph(12, 2, GLYPH_BLANK);
+	LCD_PutGlyph(13, 2, GLYPH_BLANK);
+	LCD_PutGlyph(14, 2, GLYPH_BLANK);
+	LCD_PutGlyph(15, 2, GLYPH_BLANK);
 }
 
 /* 0x32BF4 - PF Time Setting: four digits "d.ddd s" */
@@ -825,30 +825,30 @@ void Menu_PfTime(void)
 	g_menuSel = 0;
 	DIGIT_KEYS(PfTime_Back, PfTime_Apply, PfTime_DigitUp, PfTime_DigitDown)
 	LCD_Clear();
-	g_pfTimeGlyphs[0] = 14;
-	g_pfTimeGlyphs[1] = 14;
-	g_pfTimeGlyphs[2] = 14;
-	g_pfTimeGlyphs[3] = 14;
-	g_digitEdit[0] = 10;
-	g_digitEdit[1] = 10;
-	g_digitEdit[2] = 10;
-	g_digitEdit[3] = 10;
-	LCD_PutGlyph(0, 2, 0x24);
-	LCD_PutGlyph(1, 2, 0x30);
-	LCD_PutGlyph(2, 2, 0x3F);
-	LCD_PutGlyph(3, 2, 0x0C);
-	LCD_PutGlyph(4, 2, 0x0D);
+	g_pfTimeGlyphs[0] = GLYPH_STAR;
+	g_pfTimeGlyphs[1] = GLYPH_STAR;
+	g_pfTimeGlyphs[2] = GLYPH_STAR;
+	g_pfTimeGlyphs[3] = GLYPH_STAR;
+	g_digitEdit[0] = DIGIT_BLANK;
+	g_digitEdit[1] = DIGIT_BLANK;
+	g_digitEdit[2] = DIGIT_BLANK;
+	g_digitEdit[3] = DIGIT_BLANK;
+	LCD_PutGlyph(0, 2, GLYPH_S);
+	LCD_PutGlyph(1, 2, GLYPH_LOWER_E);
+	LCD_PutGlyph(2, 2, GLYPH_LOWER_T);
+	LCD_PutGlyph(3, 2, GLYPH_COLON);
+	LCD_PutGlyph(4, 2, GLYPH_BLANK);
 	LCD_PutGlyph(5, 2, g_pfTimeGlyphs[0]);
-	LCD_PutGlyph(6, 2, 0x0A);
+	LCD_PutGlyph(6, 2, GLYPH_DOT);
 	LCD_PutGlyph(7, 2, g_pfTimeGlyphs[1]);
 	LCD_PutGlyph(8, 2, g_pfTimeGlyphs[2]);
 	LCD_PutGlyph(9, 2, g_pfTimeGlyphs[3]);
-	LCD_PutGlyph(10, 2, 0x3E);
-	LCD_PutGlyph(11, 2, 0x0D);
-	LCD_PutGlyph(12, 2, 0x0D);
-	LCD_PutGlyph(13, 2, 0x0D);
-	LCD_PutGlyph(14, 2, 0x0D);
-	LCD_PutGlyph(15, 2, 0x0D);
+	LCD_PutGlyph(10, 2, GLYPH_LOWER_S);
+	LCD_PutGlyph(11, 2, GLYPH_BLANK);
+	LCD_PutGlyph(12, 2, GLYPH_BLANK);
+	LCD_PutGlyph(13, 2, GLYPH_BLANK);
+	LCD_PutGlyph(14, 2, GLYPH_BLANK);
+	LCD_PutGlyph(15, 2, GLYPH_BLANK);
 }
 
 /* 0x28FE0 - Up/Down in a g_menu[].text list (no page-change clear) */
@@ -870,10 +870,10 @@ void TextList_UpDown(void)
 	default:
 		break;
 	}
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -913,10 +913,10 @@ void CommMenu_UpDown(void)
 	default:
 		break;
 	}
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -929,7 +929,7 @@ void TextList_UpDownClear(void)
 	case KEY_UP:
 		if (g_menuSel > 0)
 		{
-			if (g_menuSel % 9 == 0)
+			if (g_menuSel % MENU_ROWS == 0)
 				LCD_Clear();
 			g_menuSel--;
 		}
@@ -938,7 +938,7 @@ void TextList_UpDownClear(void)
 	case KEY_DOWN:
 		if (g_menuSel < g_menuLast)
 		{
-			if (g_menuSel % 9 == 8)
+			if (g_menuSel % MENU_ROWS == MENU_ROWS - 1)
 				LCD_Clear();
 			g_menuSel++;
 		}
@@ -947,10 +947,10 @@ void TextList_UpDownClear(void)
 	default:
 		break;
 	}
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -1005,10 +1005,10 @@ void Menu_AntiReflux(void)
 		g_menu[i].back = Menu_Back;
 		g_menu[i].down = g_menu[i].up = TextList_UpDownClear;
 	}
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -1032,10 +1032,10 @@ void LanguageList_UpDown(void)
 		break;
 	}
 	LCD_Clear();
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_txtLanguages[k], g_menuSel == k ? 1 : 0);
 }
 
@@ -1046,16 +1046,16 @@ void Record_DrawTime(uint8_t idx)
 	g_dateGlyphs[1] = 0;
 	g_dateGlyphs[2] = g_eventRecs[EventRec_Offset(idx) + 1] >> 4;
 	g_dateGlyphs[3] = g_eventRecs[EventRec_Offset(idx) + 1] & 0x0F;
-	g_dateGlyphs[4] = 11;
+	g_dateGlyphs[4] = GLYPH_MINUS;
 	g_dateGlyphs[5] = g_eventRecs[EventRec_Offset(idx) + 2] >> 4;
 	g_dateGlyphs[6] = g_eventRecs[EventRec_Offset(idx) + 2] & 0x0F;
-	g_dateGlyphs[7] = 11;
+	g_dateGlyphs[7] = GLYPH_MINUS;
 	g_dateGlyphs[8] = g_eventRecs[EventRec_Offset(idx) + 3] >> 4;
 	g_dateGlyphs[9] = g_eventRecs[EventRec_Offset(idx) + 3] & 0x0F;
-	g_dateGlyphs[10] = 13;
+	g_dateGlyphs[10] = GLYPH_BLANK;
 	g_dateGlyphs[11] = g_eventRecs[EventRec_Offset(idx) + 5] >> 4;
 	g_dateGlyphs[12] = g_eventRecs[EventRec_Offset(idx) + 5] & 0x0F;
-	g_dateGlyphs[13] = 12;
+	g_dateGlyphs[13] = GLYPH_COLON;
 	g_dateGlyphs[14] = g_eventRecs[EventRec_Offset(idx) + 6] >> 4;
 	g_dateGlyphs[15] = g_eventRecs[EventRec_Offset(idx) + 6] & 0x0F;
 }
@@ -1127,17 +1127,17 @@ void TextList_UpDownPage(void)
 	default:
 		break;
 	}
-	if (g_menuSel < 9)
+	if (g_menuSel < MENU_ROWS)
 		g_textListPage = 0;
 	else
 		g_textListPage = 1;
 	if (g_textListPage != g_textListPageShown)
 		LCD_Clear();
 	g_textListPageShown = g_textListPage;
-	page = g_menuSel / 9;
-	pages = (g_menuLast + 1) / 9;
-	k = page * 9;
-	for (row = 0; row < (pages != page ? 9 : g_menuLast + 1 - pages * 9); row++, k++)
+	page = g_menuSel / MENU_ROWS;
+	pages = (g_menuLast + 1) / MENU_ROWS;
+	k = page * MENU_ROWS;
+	for (row = 0; row < (pages != page ? MENU_ROWS : g_menuLast + 1 - pages * MENU_ROWS); row++, k++)
 		Menu_DrawLine(k + 1, row, g_menu[k].text, g_menuSel == k ? 1 : 0);
 }
 
@@ -1162,69 +1162,69 @@ void Menu_TwoLineSettings(void)
 /* 0x28770 - QV Time digit Down: blank (10) -> 0, else count down to 0 (no wrap); redraw */
 void QvTime_DigitDown(void)
 {
-	if (g_digitEdit2[g_menuSel] == 10)
+	if (g_digitEdit2[g_menuSel] == DIGIT_BLANK)
 		g_digitEdit2[g_menuSel] = 0;
 	else if (g_digitEdit2[g_menuSel] > 0)
 		g_digitEdit2[g_menuSel]--;
 	g_qvTimeGlyphs[g_menuSel] = g_digitEdit2[g_menuSel];
-	LCD_PutGlyph(0, 2, 0x24);
-	LCD_PutGlyph(1, 2, 0x30);
-	LCD_PutGlyph(2, 2, 0x3F);
-	LCD_PutGlyph(3, 2, 0x0C);
-	LCD_PutGlyph(4, 2, 0x0D);
+	LCD_PutGlyph(0, 2, GLYPH_S);
+	LCD_PutGlyph(1, 2, GLYPH_LOWER_E);
+	LCD_PutGlyph(2, 2, GLYPH_LOWER_T);
+	LCD_PutGlyph(3, 2, GLYPH_COLON);
+	LCD_PutGlyph(4, 2, GLYPH_BLANK);
 	LCD_PutGlyph(5, 2, g_qvTimeGlyphs[0]);
 	LCD_PutGlyph(6, 2, g_qvTimeGlyphs[1]);
-	LCD_PutGlyph(7, 2, 0x0D);
-	LCD_PutGlyph(8, 2, 0x3E);
-	LCD_PutGlyph(9, 2, 0x0D);
-	LCD_PutGlyph(10, 2, 0x0D);
-	LCD_PutGlyph(11, 2, 0x0D);
-	LCD_PutGlyph(12, 2, 0x0D);
-	LCD_PutGlyph(13, 2, 0x0D);
-	LCD_PutGlyph(14, 2, 0x0D);
-	LCD_PutGlyph(15, 2, 0x0D);
+	LCD_PutGlyph(7, 2, GLYPH_BLANK);
+	LCD_PutGlyph(8, 2, GLYPH_LOWER_S);
+	LCD_PutGlyph(9, 2, GLYPH_BLANK);
+	LCD_PutGlyph(10, 2, GLYPH_BLANK);
+	LCD_PutGlyph(11, 2, GLYPH_BLANK);
+	LCD_PutGlyph(12, 2, GLYPH_BLANK);
+	LCD_PutGlyph(13, 2, GLYPH_BLANK);
+	LCD_PutGlyph(14, 2, GLYPH_BLANK);
+	LCD_PutGlyph(15, 2, GLYPH_BLANK);
 }
 
 #define PF_TIME_DRAW() \
-	LCD_PutGlyph(0, 2, 0x24); \
-	LCD_PutGlyph(1, 2, 0x30); \
-	LCD_PutGlyph(2, 2, 0x3F); \
-	LCD_PutGlyph(3, 2, 0x0C); \
-	LCD_PutGlyph(4, 2, 0x0D); \
+	LCD_PutGlyph(0, 2, GLYPH_S); \
+	LCD_PutGlyph(1, 2, GLYPH_LOWER_E); \
+	LCD_PutGlyph(2, 2, GLYPH_LOWER_T); \
+	LCD_PutGlyph(3, 2, GLYPH_COLON); \
+	LCD_PutGlyph(4, 2, GLYPH_BLANK); \
 	LCD_PutGlyph(5, 2, g_pfTimeGlyphs[0]); \
-	LCD_PutGlyph(6, 2, 0x0A); \
+	LCD_PutGlyph(6, 2, GLYPH_DOT); \
 	LCD_PutGlyph(7, 2, g_pfTimeGlyphs[1]); \
 	LCD_PutGlyph(8, 2, g_pfTimeGlyphs[2]); \
 	LCD_PutGlyph(9, 2, g_pfTimeGlyphs[3]); \
-	LCD_PutGlyph(10, 2, 0x3E); \
-	LCD_PutGlyph(11, 2, 0x0D); \
-	LCD_PutGlyph(12, 2, 0x0D); \
-	LCD_PutGlyph(13, 2, 0x0D); \
-	LCD_PutGlyph(14, 2, 0x0D); \
-	LCD_PutGlyph(15, 2, 0x0D)
+	LCD_PutGlyph(10, 2, GLYPH_LOWER_S); \
+	LCD_PutGlyph(11, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(12, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(13, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(14, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(15, 2, GLYPH_BLANK)
 
 #define QV_TIME_DRAW() \
-	LCD_PutGlyph(0, 2, 0x24); \
-	LCD_PutGlyph(1, 2, 0x30); \
-	LCD_PutGlyph(2, 2, 0x3F); \
-	LCD_PutGlyph(3, 2, 0x0C); \
-	LCD_PutGlyph(4, 2, 0x0D); \
+	LCD_PutGlyph(0, 2, GLYPH_S); \
+	LCD_PutGlyph(1, 2, GLYPH_LOWER_E); \
+	LCD_PutGlyph(2, 2, GLYPH_LOWER_T); \
+	LCD_PutGlyph(3, 2, GLYPH_COLON); \
+	LCD_PutGlyph(4, 2, GLYPH_BLANK); \
 	LCD_PutGlyph(5, 2, g_qvTimeGlyphs[0]); \
 	LCD_PutGlyph(6, 2, g_qvTimeGlyphs[1]); \
-	LCD_PutGlyph(7, 2, 0x0D); \
-	LCD_PutGlyph(8, 2, 0x3E); \
-	LCD_PutGlyph(9, 2, 0x0D); \
-	LCD_PutGlyph(10, 2, 0x0D); \
-	LCD_PutGlyph(11, 2, 0x0D); \
-	LCD_PutGlyph(12, 2, 0x0D); \
-	LCD_PutGlyph(13, 2, 0x0D); \
-	LCD_PutGlyph(14, 2, 0x0D); \
-	LCD_PutGlyph(15, 2, 0x0D)
+	LCD_PutGlyph(7, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(8, 2, GLYPH_LOWER_S); \
+	LCD_PutGlyph(9, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(10, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(11, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(12, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(13, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(14, 2, GLYPH_BLANK); \
+	LCD_PutGlyph(15, 2, GLYPH_BLANK)
 
 /* 0x282F8 - PF Time digit Down: blank -> 0, else count down to 0; redraw "d.ddd" */
 void PfTime_DigitDown(void)
 {
-	if (g_digitEdit[g_menuSel] == 10)
+	if (g_digitEdit[g_menuSel] == DIGIT_BLANK)
 		g_digitEdit[g_menuSel] = 0;
 	else if (g_digitEdit[g_menuSel] > 0)
 		g_digitEdit[g_menuSel]--;
@@ -1235,7 +1235,7 @@ void PfTime_DigitDown(void)
 /* 0x283F4 - PF Time digit Up: the first digit is 0 or 1 and with 1 the rest stay 0 (max 1.000) */
 void PfTime_DigitUp(void)
 {
-	if (g_digitEdit[g_menuSel] == 10)
+	if (g_digitEdit[g_menuSel] == DIGIT_BLANK)
 		g_digitEdit[g_menuSel] = 0;
 	else if (g_menuSel == 0) {
 		if (g_digitEdit[0] == 0)
@@ -1251,7 +1251,7 @@ void PfTime_DigitUp(void)
 /* 0x28868 - QV Time digit Up: the first digit is 0..3 and with 3 the second stays 0 (max 30) */
 void QvTime_DigitUp(void)
 {
-	if (g_digitEdit2[g_menuSel] == 10)
+	if (g_digitEdit2[g_menuSel] == DIGIT_BLANK)
 		g_digitEdit2[g_menuSel] = 0;
 	else if (g_menuSel == 0) {
 		if (g_digitEdit2[0] <= 2)
@@ -1272,7 +1272,7 @@ void Menu_PasswordCheck(void)
 	int bad;
 	uint8_t row;
 
-	if (g_pwdShown[g_menuSel] == 14)
+	if (g_pwdShown[g_menuSel] == GLYPH_STAR)
 		return;
 	row = 4;
 	if (g_menuSel < 3) {

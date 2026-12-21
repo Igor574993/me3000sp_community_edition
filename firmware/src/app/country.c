@@ -15,7 +15,7 @@
 void Menu_CountryList(void)
 {
 	uint8_t i;
-	g_menuLast = 0x81;
+	g_menuLast = COUNTRY_LAST;
 	g_menuSel = 0;
 	for (i = 0; i < 64; i++)
 	{
@@ -34,9 +34,7 @@ void Country_ListOk(void)
 {
 	uint8_t row = 3;
 	g_countryCode = g_menuSel;
-	if (g_countryCode != 0x22 && g_countryCode != 0x23 && g_countryCode != 0x24 && g_countryCode != 0x25
-		&& g_countryCode != 0x26 && g_countryCode != 0x28 && g_countryCode != 0x29 && g_countryCode != 0x2A
-		&& g_countryCode != 0x2C && g_countryCode != 0x2E && g_countryCode != 0x2F && g_countryCode != 0x30)
+	if (COUNTRY_NOT_UNUSED(g_countryCode))
 	{
 		CountryCode_Save();
 		SetupWizard_Next();
@@ -48,7 +46,6 @@ void Country_ListOk(void)
 	}
 }
 
-#define COUNTRY_HIDDEN(c) ((c) == 1 || (c) == 0x0F || (c) == 0x17 || (c) == 0x20)
 #define COUNTRY_DRAW() \
 	LCD_Clear(); \
 	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0); \
@@ -60,21 +57,21 @@ void Country_ListUp(void)
 	if (g_menuSel == 0)
 	{
 		g_menuSel = g_menuLast;
-		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(g_menuSel))
+		if (g_productSN[0] != SERIAL_AZZURRO && COUNTRY_HIDDEN(g_menuSel))
 			g_menuSel--;
 	}
 	else
 	{
 		g_menuSel--;
-		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(g_menuSel))
+		if (g_productSN[0] != SERIAL_AZZURRO && COUNTRY_HIDDEN(g_menuSel))
 			g_menuSel--;
-		if (g_menuSel >= 50 && g_menuSel <= 99)
+		if (g_menuSel >= COUNTRY_REPEAT_FIRST && g_menuSel <= COUNTRY_REPEAT_LAST)
 		{
 			g_menuSel -= 50;
 			if (g_menuSel == 0)
 				g_menuSel = g_menuLast;
 		}
-		if (g_menuSel >= 110 && g_menuSel <= 127)
+		if (g_menuSel >= COUNTRY_LIST_SKIP_FIRST && g_menuSel <= COUNTRY_RESERVED_LAST)
 		{
 			g_menuSel -= 110;
 			if (g_menuSel == 0)
@@ -92,19 +89,19 @@ void Country_ListDown(void)
 	else
 	{
 		g_menuSel++;
-		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(g_menuSel))
+		if (g_productSN[0] != SERIAL_AZZURRO && COUNTRY_HIDDEN(g_menuSel))
 		{
 			g_menuSel++;
 			if (g_menuSel > g_menuLast)
 				g_menuSel = 0;
 		}
-		if (g_menuSel >= 50 && g_menuSel <= 99)
+		if (g_menuSel >= COUNTRY_REPEAT_FIRST && g_menuSel <= COUNTRY_REPEAT_LAST)
 		{
 			g_menuSel += 50;
 			if (g_menuSel > g_menuLast)
 				g_menuSel = 0;
 		}
-		if (g_menuSel >= 110 && g_menuSel <= 127)
+		if (g_menuSel >= COUNTRY_LIST_SKIP_FIRST && g_menuSel <= COUNTRY_RESERVED_LAST)
 		{
 			g_menuSel += 110;
 			if (g_menuSel > g_menuLast)
@@ -120,22 +117,22 @@ void SetupWizard_Next(void)
 {
 	uint8_t tries;
 	uint8_t r;
-	uint8_t steps = 13;
+	uint8_t steps = WIZSTEP_COUNT;
 	tries = 3;
 	if (g_bms.type == BATTYPE_AMASS || g_bms.type == BATTYPE_PYLON || g_bms.type == BATTYPE_ALPHA || g_bms.type == BATTYPE_LG || g_bms.type == BATTYPE_GENERAL
 		|| g_bms.type == BATTYPE_DOWELL)
-		steps = 3;
+		steps = WIZSTEP_CAPACITY;   /* done after the battery type */
 	if (++g_wizardStep >= steps) {
 		LCD_Clear();
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, 3, g_txtSysInit[3][g_language], 0);
 		g_bms.depthOnGrid = g_bms.depthOffGrid;
-		MemCopy(&g_batteryTypeSetting, &g_bms, 0x44);
+		MemCopy(&g_batteryTypeSetting, &g_bms, sizeof(g_bms));
 		while (tries) {
 			r = BatSet_SendToDsp();
 			if (r == 0) {
 				Msg_SetOk();
 				CountryValid_Save();
-				g_wizardDone = 0x55;
+				g_wizardDone = WIZARD_DONE;
 				WizardDone_Save();
 				g_menuSel = 0;
 				g_menu[0].back = Menu_Nop;
@@ -160,8 +157,8 @@ void SetupWizard_Next(void)
 void Wizard_BatteryType(void)
 {
 	uint8_t i;
-	g_menuLast = 7;
-	g_menuSel = 1;
+	g_menuLast = BATTYPE_COUNT;
+	g_menuSel = BATTYPE_PYLON;
 	g_menu[0].back = Wizard_CountryStep;
 	g_menu[0].ok = Bat_ApplySettings;
 	g_menu[0].up = Wizard_BatteryTypeUp;
@@ -175,11 +172,11 @@ void Wizard_BatteryType(void)
 	LCD_Clear();
 	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0);
 	if (g_oemTrina == 1)
-		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0);
-	else if (g_productSN[0] == 0x5A)
-		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0);
+	else if (g_productSN[0] == SERIAL_AZZURRO)
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0);
 	else
-		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0);
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0);
 }
 
 #define WIZ_BAT_DRAW() \
@@ -187,54 +184,54 @@ void Wizard_BatteryType(void)
 	LCD_DrawText(0, 0, k_wizardSteps[g_wizardStep].title[g_language], 0); \
 	LCD_DrawText(0, 3, "                           ", 0); \
 	if (g_oemTrina == 1) \
-		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
-	else if (g_productSN[0] == 0x5A) \
-		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > 1 ? 1 : g_language], 0); \
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesTrina[g_menuSel][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0); \
+	else if (g_productSN[0] == SERIAL_AZZURRO) \
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesAzzurro[g_menuSel][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0); \
 	else \
-		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > 1 ? 1 : g_language], 0)
+		LCD_DrawTextAligned(ALIGN_CENTER, 10, 3, g_batNamesDefault[g_menuSel][g_language > LANG_ENGLISH ? LANG_ENGLISH : g_language], 0)
 
 /* 0x2E130 - setup wizard battery type list: Down (next entry in the list order of the model) */
 void Wizard_BatteryTypeDown(void)
 {
 	if (g_oemTrina == 1) {
-		if (g_menuSel == 0)
-			g_menuSel = 1;
-		else if (g_menuSel == 1)
-			g_menuSel = 4;
-		else if (g_menuSel == 6)
-			g_menuSel = 4;
+		if (g_menuSel == BATTYPE_AMASS)
+			g_menuSel = BATTYPE_PYLON;
+		else if (g_menuSel == BATTYPE_PYLON)
+			g_menuSel = BATTYPE_GENERAL;
+		else if (g_menuSel == BATTYPE_DEFAULT)
+			g_menuSel = BATTYPE_GENERAL;
 		else
-			g_menuSel = 0;
-	} else if (g_productSN[0] == 0x5A) {
-		if (g_menuSel == 0)
-			g_menuSel = 2;
-		else if (g_menuSel == 2)
-			g_menuSel = 1;
-		else if (g_menuSel == 1)
-			g_menuSel = 4;
-		else if (g_menuSel == 4)
-			g_menuSel = 6;
-		else if (g_menuSel == 6)
-			g_menuSel = 0;
+			g_menuSel = BATTYPE_AMASS;
+	} else if (g_productSN[0] == SERIAL_AZZURRO) {
+		if (g_menuSel == BATTYPE_AMASS)
+			g_menuSel = BATTYPE_LG;
+		else if (g_menuSel == BATTYPE_LG)
+			g_menuSel = BATTYPE_PYLON;
+		else if (g_menuSel == BATTYPE_PYLON)
+			g_menuSel = BATTYPE_GENERAL;
+		else if (g_menuSel == BATTYPE_GENERAL)
+			g_menuSel = BATTYPE_DEFAULT;
+		else if (g_menuSel == BATTYPE_DEFAULT)
+			g_menuSel = BATTYPE_AMASS;
 		else
-			g_menuSel = 0;
+			g_menuSel = BATTYPE_AMASS;
 	} else {
-		if (g_menuSel == 0)
-			g_menuSel = 2;
-		else if (g_menuSel == 2)
-			g_menuSel = 1;
-		else if (g_menuSel == 1)
-			g_menuSel = 3;
-		else if (g_menuSel == 3)
-			g_menuSel = 4;
-		else if (g_menuSel == 4)
-			g_menuSel = 5;
-		else if (g_menuSel == 5)
-			g_menuSel = 6;
-		else if (g_menuSel == 6)
-			g_menuSel = 0;
+		if (g_menuSel == BATTYPE_AMASS)
+			g_menuSel = BATTYPE_LG;
+		else if (g_menuSel == BATTYPE_LG)
+			g_menuSel = BATTYPE_PYLON;
+		else if (g_menuSel == BATTYPE_PYLON)
+			g_menuSel = BATTYPE_ALPHA;
+		else if (g_menuSel == BATTYPE_ALPHA)
+			g_menuSel = BATTYPE_GENERAL;
+		else if (g_menuSel == BATTYPE_GENERAL)
+			g_menuSel = BATTYPE_DOWELL;
+		else if (g_menuSel == BATTYPE_DOWELL)
+			g_menuSel = BATTYPE_DEFAULT;
+		else if (g_menuSel == BATTYPE_DEFAULT)
+			g_menuSel = BATTYPE_AMASS;
 		else
-			g_menuSel = 0;
+			g_menuSel = BATTYPE_AMASS;
 	}
 	WIZ_BAT_DRAW();
 }
@@ -243,49 +240,47 @@ void Wizard_BatteryTypeDown(void)
 void Wizard_BatteryTypeUp(void)
 {
 	if (g_oemTrina == 1) {
-		if (g_menuSel == 0)
-			g_menuSel = 6;
-		else if (g_menuSel == 1)
-			g_menuSel = 0;
-		else if (g_menuSel == 4)
-			g_menuSel = 1;
+		if (g_menuSel == BATTYPE_AMASS)
+			g_menuSel = BATTYPE_DEFAULT;
+		else if (g_menuSel == BATTYPE_PYLON)
+			g_menuSel = BATTYPE_AMASS;
+		else if (g_menuSel == BATTYPE_GENERAL)
+			g_menuSel = BATTYPE_PYLON;
 		else
-			g_menuSel = 6;
-	} else if (g_productSN[0] == 0x5A) {
-		if (g_menuSel == 0)
-			g_menuSel = 6;
-		else if (g_menuSel == 2)
-			g_menuSel = 0;
-		else if (g_menuSel == 1)
-			g_menuSel = 2;
-		else if (g_menuSel == 4)
-			g_menuSel = 1;
-		else if (g_menuSel == 6)
-			g_menuSel = 4;
+			g_menuSel = BATTYPE_DEFAULT;
+	} else if (g_productSN[0] == SERIAL_AZZURRO) {
+		if (g_menuSel == BATTYPE_AMASS)
+			g_menuSel = BATTYPE_DEFAULT;
+		else if (g_menuSel == BATTYPE_LG)
+			g_menuSel = BATTYPE_AMASS;
+		else if (g_menuSel == BATTYPE_PYLON)
+			g_menuSel = BATTYPE_LG;
+		else if (g_menuSel == BATTYPE_GENERAL)
+			g_menuSel = BATTYPE_PYLON;
+		else if (g_menuSel == BATTYPE_DEFAULT)
+			g_menuSel = BATTYPE_GENERAL;
 		else
-			g_menuSel = 6;
+			g_menuSel = BATTYPE_DEFAULT;
 	} else {
-		if (g_menuSel == 0)
-			g_menuSel = 6;
-		else if (g_menuSel == 2)
-			g_menuSel = 0;
-		else if (g_menuSel == 1)
-			g_menuSel = 2;
-		else if (g_menuSel == 3)
-			g_menuSel = 1;
-		else if (g_menuSel == 4)
-			g_menuSel = 3;
-		else if (g_menuSel == 6)
-			g_menuSel = 4;
+		if (g_menuSel == BATTYPE_AMASS)
+			g_menuSel = BATTYPE_DEFAULT;
+		else if (g_menuSel == BATTYPE_LG)
+			g_menuSel = BATTYPE_AMASS;
+		else if (g_menuSel == BATTYPE_PYLON)
+			g_menuSel = BATTYPE_LG;
+		else if (g_menuSel == BATTYPE_ALPHA)
+			g_menuSel = BATTYPE_PYLON;
+		else if (g_menuSel == BATTYPE_GENERAL)
+			g_menuSel = BATTYPE_ALPHA;
+		else if (g_menuSel == BATTYPE_DEFAULT)
+			g_menuSel = BATTYPE_GENERAL;
 		else
-			g_menuSel = 6;
+			g_menuSel = BATTYPE_DEFAULT;
 	}
 	WIZ_BAT_DRAW();
 }
 
-#define COUNTRY_LOCKED(c) ((c) >= 0x82 || (c) == 0x22 || (c) == 0x23 || (c) == 0x24 || (c) == 0x25 \
-	|| (c) == 0x26 || (c) == 0x28 || (c) == 0x29 || (c) == 0x2A || (c) == 0x2C || (c) == 0x2E \
-	|| (c) == 0x2F || (c) == 0x30)
+#define COUNTRY_LOCKED(c) ((c) >= COUNTRY_COUNT || COUNTRY_UNUSED(c))
 
 /* 0x2D020 - OK on the country code editor: hidden codes become 0x83 (refused) unless SN 0x5A;
  * from the menu: save and confirm; inside the setup wizard (g_sysFlags.b2.inWizard): save and go to
@@ -295,10 +290,10 @@ void Country_ApplyCode(void)
 {
 	uint8_t row = 3;
 	uint8_t c;
-	if (NumEdit_Step(12, row + 1, 2, "") == 0) {
+	if (NumEdit_Step(12, row + 1, NUMEDIT_OK, "") == 0) {
 		c = (uint8_t)g_numEdit.value;
-		if (g_productSN[0] != 0x5A && COUNTRY_HIDDEN(c))
-			c = 0x83;
+		if (g_productSN[0] != SERIAL_AZZURRO && COUNTRY_HIDDEN(c))
+			c = COUNTRY_REFUSED;
 		if (g_sysFlags.b2.inWizard == 0) {
 			if (!COUNTRY_LOCKED(c)) {
 				g_countryCode = c;

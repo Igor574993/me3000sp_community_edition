@@ -9,7 +9,7 @@
 #define ABS(x) ((x) >= 0 ? (x) : -(x))
 
 #define PHASE_PCT(p, rated, row) \
-	d = rated * g_mbInfoRegs[0x206 - 0x200]; \
+	d = rated * INFO_REG(INFOREG_GRID_V); \
 	if (d == 0) \
 		pct = 100; \
 	else \
@@ -55,7 +55,7 @@ void PowerPage_DrawPhases(void)
 	else
 		LCD_DrawText(16, e.row, "IMPORT", 0);
 
-	PHASE_PCT(g_phasePowerR, g_mbInfoRegs[0x231 - 0x200], 1)
+	PHASE_PCT(g_phasePowerR, INFO_REG(INFOREG_GRID_R_I), 1)
 	e.min = 0;
 	e.max = 100;
 	e.col = 10;
@@ -64,18 +64,18 @@ void PowerPage_DrawPhases(void)
 	e.value = pct;
 	e.dec = 0;
 	NumEdit_DrawValue(e);
-	PHASE_PCT(g_phasePowerS, g_mbInfoRegs[0x233 - 0x200], 3)
+	PHASE_PCT(g_phasePowerS, INFO_REG(INFOREG_GRID_S_I), 3)
 	e.value = pct;
 	e.row = 4;
 	NumEdit_DrawValue(e);
-	PHASE_PCT(g_phasePowerT, g_mbInfoRegs[0x235 - 0x200], 5)
+	PHASE_PCT(g_phasePowerT, INFO_REG(INFOREG_GRID_T_I), 5)
 	e.value = pct;
 	e.row = 6;
 	NumEdit_DrawValue(e);
 }
 
 #define PHASE_PCT2(p, rated, scale, row) \
-	d = rated * g_mbInfoRegs[0x206 - 0x200]; \
+	d = rated * INFO_REG(INFOREG_GRID_V); \
 	if (d == 0) \
 		pct = 100; \
 	else \
@@ -125,10 +125,10 @@ void Info_DrawCtPowers(void)
 	e.value = ABS(g_phasePowerT / 10);
 	POWER_ROW(g_phasePowerT)
 	e.row = 7;
-	e.value = ABS((int16_t)g_mbInfoRegs[0x215 - 0x200]);
-	POWER_ROW((int16_t)g_mbInfoRegs[0x215 - 0x200])
+	e.value = ABS((int16_t)INFO_REG(INFOREG_PV_POWER));
+	POWER_ROW((int16_t)INFO_REG(INFOREG_PV_POWER))
 
-	PHASE_PCT2(g_phasePowerR, g_mbInfoRegs[0x231 - 0x200], 100000, 1)
+	PHASE_PCT2(g_phasePowerR, INFO_REG(INFOREG_GRID_R_I), 100000, 1)
 	e.min = 0;
 	e.max = 100;
 	e.col = 10;
@@ -137,15 +137,15 @@ void Info_DrawCtPowers(void)
 	e.value = pct;
 	e.dec = 0;
 	NumEdit_DrawValue(e);
-	PHASE_PCT2(g_phasePowerS, g_mbInfoRegs[0x233 - 0x200], 100000, 3)
+	PHASE_PCT2(g_phasePowerS, INFO_REG(INFOREG_GRID_S_I), 100000, 3)
 	e.value = pct;
 	e.row = 4;
 	NumEdit_DrawValue(e);
-	PHASE_PCT2(g_phasePowerT, g_mbInfoRegs[0x235 - 0x200], 100000, 5)
+	PHASE_PCT2(g_phasePowerT, INFO_REG(INFOREG_GRID_T_I), 100000, 5)
 	e.value = pct;
 	e.row = 6;
 	NumEdit_DrawValue(e);
-	PHASE_PCT2((int16_t)g_mbInfoRegs[0x215 - 0x200], (int16_t)g_mbInfoRegs[0x236 - 0x200], 1000000, 7)
+	PHASE_PCT2((int16_t)INFO_REG(INFOREG_PV_POWER), (int16_t)INFO_REG(INFOREG_PV_I), 1000000, 7)
 	e.value = pct;
 	e.row = 8;
 	NumEdit_DrawValue(e);

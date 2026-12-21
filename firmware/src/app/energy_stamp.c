@@ -18,8 +18,8 @@ void EnergyStats_StampAll(void)
 			MemCopy16(&g_energyBlkCopy[i], &g_energyStats[i], 32);
 			g_energyBlkCopy[i].date = g_energyStats[i].date;
 			g_energyBlkCopy[i].sum = SumWords(&g_energyBlkCopy[i], 9);
-			Eeprom_Write(&g_energyBlkCopy[i], 0x2200 + i * 40, 40);
-			Eeprom_Write(&g_energyBlkCopy[i], 0x2200 + i * 40 + 0x4000, 40);
+			Eeprom_Write(&g_energyBlkCopy[i], EE_ENERGY_REC(i), EE_ENERGY_REC_SIZE);
+			Eeprom_Write(&g_energyBlkCopy[i], EE_ENERGY_REC(i) + EE_MIRROR, EE_ENERGY_REC_SIZE);
 			g_energySaveBusy = 0;
 		}
 	}

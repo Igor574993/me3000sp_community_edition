@@ -130,6 +130,12 @@
   (the previous build keeps the older record).
 
 ### Changed (code only)
+- **Names for magic numbers** (the image is byte-identical): country codes `COUNTRY_*`, languages `LANG_*`, Modbus function
+  codes `MBFN_*` / `FN01_*`, register blocks `REG_*`, information registers `INFO_REG(INFOREG_*)`, events, DSP link
+  `DSPLINK_*` / `DSPVARS_*` / `DSPPARAM_*`, DSP and battery updates `DSPUPG_*` / `BATUPG_*`, CAN identifiers `BMSCAN_*`,
+  energy counters `ENERGYREC_*` / `ENERGYCNT_*`, states (`ARMUPD_*`, `PCCSTATE_*`, `PASSIVECTRL_*`, `LOGICIF_*`,
+  `AUTOTEST_*`), EEPROM addresses `EE_*`, clock chip, SD card, GPIO pins, LCD glyphs, menu editors. `ILink_SetPowerFactor`
+  lost its `likely_`. Comments with on / off the wrong way round corrected.
 - **`g_stateFlags`: task writes of its bit-field bytes (b0, b1, b2, b4..b7) in an OS critical
   section** (`SF_SET`, include/me3k/state_flags.h; 89 places in Sofar's code, two in ce_menu.c). A
   bit write is a load, change, store of the byte: the interrupt's flag set in between was undone (a

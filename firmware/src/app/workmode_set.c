@@ -18,20 +18,20 @@ uint8_t WorkMode_Set(uint8_t mode)
 		for (i = 0; i < 4; i++) {
 			if (g_touSchedule[i].enable)
 				err = 0;
-			Eeprom_Write(&g_touSchedule[i], 0x1200 + i * 36, 36);
-			Eeprom_Write(&g_touSchedule[i], (uint16_t)(0x1200 + i * 36) + 0x4000, 36);
+			Eeprom_Write(&g_touSchedule[i], EE_TOU + i * 36, 36);
+			Eeprom_Write(&g_touSchedule[i], (uint16_t)(EE_TOU + i * 36) + EE_MIRROR, 36);
 		}
 	} else if (mode == WORKMODE_TIMING) {
 		if (Timing_CheckWindows()) {
-			g_timingCfg[0].val = g_tmChgStart;
-			g_timingCfg[1].val = g_tmChgEnd;
-			g_timingCfg[2].val = g_tmChgPower;
-			g_timingCfg[3].val = g_tmDisStart;
-			g_timingCfg[4].val = g_tmDisEnd;
-			g_timingCfg[5].val = g_tmDisPower;
+			g_timingCfg[TIMINGCFG_CHG_START].val = g_tmChgStart;
+			g_timingCfg[TIMINGCFG_CHG_END].val = g_tmChgEnd;
+			g_timingCfg[TIMINGCFG_CHG_POWER].val = g_tmChgPower;
+			g_timingCfg[TIMINGCFG_DIS_START].val = g_tmDisStart;
+			g_timingCfg[TIMINGCFG_DIS_END].val = g_tmDisEnd;
+			g_timingCfg[TIMINGCFG_DIS_POWER].val = g_tmDisPower;
 			for (i = 0; i < 6; i++) {
-				Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2, 2);
-				Eeprom_Write(&g_timingCfg[i], 0x2010 + i * 2 + 0x4000, 2);
+				Eeprom_Write(&g_timingCfg[i], EE_TIMING + i * 2, 2);
+				Eeprom_Write(&g_timingCfg[i], EE_TIMING + i * 2 + EE_MIRROR, 2);
 			}
 		} else {
 			err = 1;

@@ -40,10 +40,10 @@ void AutotestCsv_Serial(void)
 	CSV_PUT(g_productSN[11]);
 	CSV_PUT(g_productSN[12]);
 	CSV_PUT(g_productSN[13]);
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	CSV_PUT(' ');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	AutotestCsv_Append();
 }

@@ -30,34 +30,34 @@ uint8_t BatUpg_FlashApp(void)
 	g_bmsUpdatePct = 0;
 	res = f_findfirst(&dir, &g_bmsFileInfo, "0:/ES3000firmware", k_bmsAppPattern);
 	if (res) {
-		r = 1;
+		r = BATUPG_ERR_NO_FILE;
 		goto fail;
 	}
 	if (memcmp(g_bmsFileInfo.fname, k_bmsAppPattern, 12) != 0
 	    || memcmp(&g_bmsFileInfo.fname[20], k_bmsAppPattern + 13, 4) != 0) {
-		r = 2;
+		r = BATUPG_ERR_NAME;
 		goto fail;
 	}
 	MemCopy(&path[16], g_bmsFileInfo.fname, 25);
 	res = f_open(&fil, path, FA_READ);
 	if (res) {
-		r = 3;
+		r = BATUPG_ERR_OPEN;
 		goto fail;
 	}
 	f_lseek(&fil, 0);
 	res = f_stat(path, &fno);
 	if (res) {
-		r = 4;
+		r = BATUPG_ERR_STAT;
 		goto fail;
 	}
 	g_bmsFileSize = fno.fsize;
 	if (g_bmsFileSize == 0) {
-		r = 5;
+		r = BATUPG_ERR_EMPTY;
 		goto fail;
 	}
 	st = BatUpg_Start();
 	if (st) {
-		r = 6;
+		r = BATUPG_ERR_START;
 		goto fail;
 	}
 	SoftDelay(200);
@@ -74,12 +74,12 @@ uint8_t BatUpg_FlashApp(void)
 	}
 	r = BatUpg_ResendMissing_u8(&fil, 0x20, 10);
 	if (r) {
-		r = 7;
+		r = BATUPG_ERR_MISSING;
 		goto fail;
 	}
-	r = BatUpg_SendCmd7FF(0, 800, 10);
+	r = BatUpg_SendCmd7FF(BATUPG_IMG_APP, 800, 10);
 	if (r) {
-		r = 8;
+		r = BATUPG_ERR_FINISH;
 		goto fail;
 	}
 	OSTimeDly(500);
@@ -108,34 +108,34 @@ uint8_t BatUpg_FlashCore(void)
 
 	res = f_findfirst(&dir, &info, "0:/ES3000firmware", k_bmsCorePattern);
 	if (res) {
-		r = 1;
+		r = BATUPG_ERR_NO_FILE;
 		goto fail;
 	}
 	if (memcmp(info.fname, k_bmsCorePattern, 12) != 0
 	    || memcmp(&info.fname[21], k_bmsCorePattern + 14, 4) != 0) {
-		r = 2;
+		r = BATUPG_ERR_NAME;
 		goto fail;
 	}
 	MemCopy(&path[16], info.fname, 25);
 	res = f_open(&fil, path, FA_READ);
 	if (res) {
-		r = 3;
+		r = BATUPG_ERR_OPEN;
 		goto fail;
 	}
 	f_lseek(&fil, 0);
 	res = f_stat(path, &fno);
 	if (res) {
-		r = 4;
+		r = BATUPG_ERR_STAT;
 		goto fail;
 	}
 	g_bmsFileSize = fno.fsize;
 	if (g_bmsFileSize == 0) {
-		r = 5;
+		r = BATUPG_ERR_EMPTY;
 		goto fail;
 	}
 	st = BatUpg_Start();
 	if (st) {
-		r = 6;
+		r = BATUPG_ERR_START;
 		goto fail;
 	}
 	SoftDelay(200);
@@ -152,12 +152,12 @@ uint8_t BatUpg_FlashCore(void)
 	}
 	r = BatUpg_ResendMissing_u8(&fil, 0x20, 10);
 	if (r) {
-		r = 7;
+		r = BATUPG_ERR_MISSING;
 		goto fail;
 	}
-	r = BatUpg_SendCmd7FF(1, 800, 10);
+	r = BatUpg_SendCmd7FF(BATUPG_IMG_CORE, 800, 10);
 	if (r) {
-		r = 8;
+		r = BATUPG_ERR_FINISH;
 		goto fail;
 	}
 	g_bmsUpdateRunning = 0;
@@ -176,7 +176,7 @@ uint8_t BatUpg_FlashCore(void)
 	if (g_batUpgState.modules == ok)
 		r = 0;
 	else
-		r = 1;
+		r = BATUPG_ERR_VERSION;
 	OSTimeDly(500);
 	f_close(&fil);
 	return r;

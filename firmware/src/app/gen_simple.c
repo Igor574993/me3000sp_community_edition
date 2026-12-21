@@ -35,7 +35,7 @@ void EventPage_Refresh(void)
 /* 0x295F0 */
 void WorkModeTiming_Back(void)
 {
-	g_menuSel = 0x2;
+	g_menuSel = WORKMODE_TIMING;
 	Menu_WorkMode();
 }
 

@@ -10,10 +10,10 @@ uint8_t Sofar_Fn48_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint16_t crc;
 	uint8_t len;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	resp[0] = g_modbusAddr;
-	resp[1] = 0x48;
+	resp[1] = MBFN_48;
 	resp[2] = 2;
 	resp[3] = g_sofarFc47Value >> 8;
 	resp[4] = g_sofarFc47Value;
@@ -29,10 +29,10 @@ uint8_t Sofar_Fn45_Handler(uint8_t *req, uint8_t *resp)
 {
 	uint16_t crc;
 	uint8_t len;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	resp[0] = g_modbusAddr;
-	resp[1] = 0x45;
+	resp[1] = MBFN_45;
 	resp[2] = 1;
 	resp[3] = g_sofarFc46Value;
 	crc = Modbus_CRC16(resp, 4);
@@ -50,22 +50,22 @@ uint8_t Sofar_Fn62_BatModules(uint8_t *req, uint8_t *resp)
 	uint16_t cnt;
 	uint8_t len;
 	cnt = (req[4] << 8) | req[5];
-	if (cnt > 44)
+	if (cnt > BATT_MODULE_REGS)
 		return 0;
 	reg = (req[2] << 8) | req[3];
-	if (reg >= 0xA0B0 && reg <= 0xA21B)
+	if (reg >= REG_BATT_MODULE(0) && reg <= REG_BATT_MODULE(5) + BATT_MODULE_REGS - 1)
 	{
-		if (reg >= 0xA0B0 && reg <= 0xA0DB)
+		if (reg >= REG_BATT_MODULE(0) && reg <= REG_BATT_MODULE(0) + BATT_MODULE_REGS - 1)
 			block = 0;
-		else if (reg >= 0xA0F0 && reg <= 0xA11B)
+		else if (reg >= REG_BATT_MODULE(1) && reg <= REG_BATT_MODULE(1) + BATT_MODULE_REGS - 1)
 			block = 1;
-		else if (reg >= 0xA130 && reg <= 0xA15B)
+		else if (reg >= REG_BATT_MODULE(2) && reg <= REG_BATT_MODULE(2) + BATT_MODULE_REGS - 1)
 			block = 2;
-		else if (reg >= 0xA170 && reg <= 0xA19B)
+		else if (reg >= REG_BATT_MODULE(3) && reg <= REG_BATT_MODULE(3) + BATT_MODULE_REGS - 1)
 			block = 3;
-		else if (reg >= 0xA1B0 && reg <= 0xA1DB)
+		else if (reg >= REG_BATT_MODULE(4) && reg <= REG_BATT_MODULE(4) + BATT_MODULE_REGS - 1)
 			block = 4;
-		else if (reg >= 0xA1F0 && reg <= 0xA21B)
+		else if (reg >= REG_BATT_MODULE(5) && reg <= REG_BATT_MODULE(5) + BATT_MODULE_REGS - 1)
 			block = 5;
 		else
 			return 0;
@@ -89,7 +89,7 @@ uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt)
 	/* CE_MODIFIED: the reply buffer has 200 bytes (3 + 2 * 97 + 2 = 199). The original only
 	 * refused 150 and more; it never wrote behind the buffer because no run of existing
 	 * registers was that long. Exception 3 (illegal data value) for a longer request. */
-	if (cnt > 97)
+	if (cnt > MB_READ_MAX_REGS)
 	{
 		err = MB_EX_BAD_VALUE;
 		goto fail;
@@ -103,7 +103,7 @@ uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt)
 		resp[i * 2 + 4] = v;
 	}
 	resp[0] = g_modbusAddr;
-	resp[1] = 3;
+	resp[1] = MBFN_READ_REGS;
 	len = cnt * 2;
 	resp[2] = len;
 	crc = Modbus_CRC16(resp, resp[2] + 3);
@@ -113,7 +113,7 @@ uint8_t Modbus_Fn03_ReadRegsExt(uint8_t *resp, uint16_t reg, uint16_t cnt)
 	return len;
 fail:
 	resp[0] = g_modbusAddr;
-	resp[1] = 0x83;
+	resp[1] = MBFN_ERROR | MBFN_READ_REGS;
 	resp[2] = err;
 	crc = Modbus_CRC16(resp, 3);
 	resp[3] = crc >> 8;

@@ -17,7 +17,7 @@ void BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id)
 	CanMsg_t msg;
 	uint8_t i;
 
-	msg.format = 0;
+	msg.format = CANMSG_STD_ID;
 	msg.id = id;
 	msg.len = 8;
 	msg.dataA[0] = a;
@@ -32,7 +32,7 @@ void BatCan_SendBurst(uint8_t a, uint8_t b, uint32_t id)
 		msg.dataA[1] = i;
 		CAN_SendMsg(LPC_CAN2, &msg);
 		OSSemPend(g_semUart2Rx, 10, &err);
-		if (err == OS_TIMEOUT && i == 0 && id == 0x705) {
+		if (err == OS_TIMEOUT && i == 0 && id == SOFARCAN_REQ_SUBREC) {
 			CAN_SendMsg(LPC_CAN2, &msg);
 			OSSemPend(g_semUart2Rx, 250, &err);
 			if (err == OS_TIMEOUT) {
@@ -49,8 +49,8 @@ void BatCan_Send606(uint8_t a)
 	uint8_t err;
 	CanMsg_t msg;
 
-	msg.format = 0;
-	msg.type = 0;
+	msg.format = CANMSG_STD_ID;
+	msg.type = CANMSG_DATA;
 	msg.id = 0x606;
 	msg.len = 8;
 	msg.dataA[0] = a;
@@ -91,8 +91,8 @@ void BatCan_PollStep(void)
 	} else {
 		g_batCanPollCnt++;
 		if (g_batCanPollCnt % 2 == 0) {
-			if (g_bms.modules > 8)
-				g_bms.modules = 8;
+			if (g_bms.modules > SOFARCAN_MODULES_MAX)
+				g_bms.modules = SOFARCAN_MODULES_MAX;
 			if (g_bms.modules == 0) {
 				g_bms.modules = 1;
 				return;
@@ -100,13 +100,13 @@ void BatCan_PollStep(void)
 			if (g_bms.modules > g_batCanPollIdx || g_batUpgState.verCheck == 1) {
 				g_batCanModule = g_batCanPollIdx;
 				g_batCanSubIdx = 0;
-				g_batCanReqId = 0x605;
-			} else if (g_bms.modules * 5 + g_bms.modules > g_batCanPollIdx) {
+				g_batCanReqId = SOFARCAN_REQ_MODULE;
+			} else if (g_bms.modules * SOFARCAN_SUBRECS + g_bms.modules > g_batCanPollIdx) {
 				if (g_bms.modules > g_batCanPollGroup) {
-					g_batCanReqId = 0x705;
-					if ((g_batCanPollGroup + 1) * 5 + g_bms.modules > g_batCanPollIdx) {
+					g_batCanReqId = SOFARCAN_REQ_SUBREC;
+					if ((g_batCanPollGroup + 1) * SOFARCAN_SUBRECS + g_bms.modules > g_batCanPollIdx) {
 						g_batCanModule = g_batCanPollGroup;
-						g_batCanSubIdx = (uint8_t)g_batCanPollIdx - (g_batCanPollGroup * 5 + g_bms.modules);
+						g_batCanSubIdx = (uint8_t)g_batCanPollIdx - (g_batCanPollGroup * SOFARCAN_SUBRECS + g_bms.modules);
 					}
 				} else {
 					g_batCanPollCnt = g_batCanPollIdx = g_batCanPollGroup = 0;
@@ -117,9 +117,9 @@ void BatCan_PollStep(void)
 				return;
 			}
 			BatCan_SendBurst(g_batCanModule, g_batCanSubIdx, g_batCanReqId);
-			if (g_batCanRx605Mask == 0xFFFF || g_batCanRx705Mask == 0x7FFF) {
+			if (g_batCanRx605Mask == SOFARCAN_MODULE_ALL || g_batCanRx705Mask == SOFARCAN_SUBREC_ALL) {
 				g_batCanPollIdx++;
-				if (g_batCanSubIdx == 4)
+				if (g_batCanSubIdx == SOFARCAN_SUBRECS - 1)
 					g_batCanPollGroup++;
 				g_batCanRx705Mask = g_batCanRx605Mask = 0;
 			} else {

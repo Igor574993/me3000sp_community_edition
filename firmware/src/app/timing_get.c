@@ -13,30 +13,30 @@ uint16_t TimingCfg_GetValue(uint8_t n)
 	int hi, lo;
 	switch (n) {
 	case 0:
-		hi = g_timingCfg[0].val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[0].lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[TIMINGCFG_CHG_START].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[TIMINGCFG_CHG_START].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 1:
-		hi = g_timingCfg[1].val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[1].lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[TIMINGCFG_CHG_END].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[TIMINGCFG_CHG_END].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 3:
-		hi = g_timingCfg[3].val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[3].lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[TIMINGCFG_DIS_START].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[TIMINGCFG_DIS_START].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 4:
-		hi = g_timingCfg[4].val >> 8; hi = BCD2BIN(hi);
-		lo = g_timingCfg[4].lo; lo = BCD2BIN(lo);
+		hi = g_timingCfg[TIMINGCFG_DIS_END].val >> 8; hi = BCD2BIN(hi);
+		lo = g_timingCfg[TIMINGCFG_DIS_END].lo; lo = BCD2BIN(lo);
 		r = lo | hi << 8;
 		break;
 	case 2:
-		r = g_timingCfg[2].val;
+		r = g_timingCfg[TIMINGCFG_CHG_POWER].val;
 		break;
 	case 5:
-		r = g_timingCfg[5].val;
+		r = g_timingCfg[TIMINGCFG_DIS_POWER].val;
 		break;
 	default:
 		break;

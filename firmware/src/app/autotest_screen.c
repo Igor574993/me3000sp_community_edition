@@ -103,16 +103,16 @@ void AutoTest_RunUpDown(void)
 	}
 	switch (g_autoTestStep)
 	{
-	case 2: g_autoTestTimer = 15; AutoTest_ResultPage1(); break;
-	case 4: g_autoTestTimer = 15; AutoTest_ResultPage2(); break;
-	case 6: g_autoTestTimer = 15; AutoTest_ResultPage3(); break;
-	case 8: g_autoTestTimer = 15; AutoTest_ResultPage4(); break;
-	case 10: g_autoTestTimer = 15; AutoTest_ResultPage5(); break;
-	case 12: g_autoTestTimer = 15; AutoTest_ResultPage6(); break;
-	case 14: g_autoTestTimer = 15; AutoTest_ResultPage7(); break;
-	case 16: g_autoTestTimer = 15; AutoTest_ResultPage8(); break;
-	case 18: g_autoTestTimer = 15; AutoTest_ResultPage9(); break;
-	case 20: g_autoTestTimer = 30; AutoTest_ResultPage10(); break;
+	case AUTOTEST_59_S1_DONE: g_autoTestTimer = 15; AutoTest_ResultPage1(); break;
+	case AUTOTEST_59_S2_DONE: g_autoTestTimer = 15; AutoTest_ResultPage2(); break;
+	case AUTOTEST_27_S1_DONE: g_autoTestTimer = 15; AutoTest_ResultPage3(); break;
+	case AUTOTEST_27_S2_DONE: g_autoTestTimer = 15; AutoTest_ResultPage4(); break;
+	case AUTOTEST_81OVER_S1_DONE: g_autoTestTimer = 15; AutoTest_ResultPage5(); break;
+	case AUTOTEST_81OVER_S2_DONE: g_autoTestTimer = 15; AutoTest_ResultPage6(); break;
+	case AUTOTEST_81OVER_S2B_DONE: g_autoTestTimer = 15; AutoTest_ResultPage7(); break;
+	case AUTOTEST_81UNDER_S1_DONE: g_autoTestTimer = 15; AutoTest_ResultPage8(); break;
+	case AUTOTEST_81UNDER_S2_DONE: g_autoTestTimer = 15; AutoTest_ResultPage9(); break;
+	case AUTOTEST_81UNDER_S2B_DONE: g_autoTestTimer = 30; AutoTest_ResultPage10(); break;
 	default:
 		break;
 	}
@@ -124,15 +124,15 @@ void AutoTest_NextStep(void)
 {
 	switch (g_autoTestStep)
 	{
-	case 2: g_autoTestStep = 3; LCD_DrawText(0, 0, k_txtTest59S2, 0); break;
-	case 4: g_autoTestStep = 5; LCD_DrawText(0, 0, k_txtTest27S1, 0); break;
-	case 6: g_autoTestStep = 7; LCD_DrawText(0, 0, k_txtTest27S2, 0); break;
-	case 8: g_autoTestStep = 9; LCD_DrawText(0, 0, k_txtTest81oS1, 0); break;
-	case 10: g_autoTestStep = 11; LCD_DrawText(0, 0, k_txtTest81oS2, 0); break;
-	case 12: g_autoTestStep = 13; LCD_DrawText(0, 0, k_txtTest81uS1, 0); break;
-	case 14: g_autoTestStep = 15; LCD_DrawText(0, 0, k_txtTest81uS1, 0); break;
-	case 16: g_autoTestStep = 17; LCD_DrawText(0, 0, k_txtTest81uS2, 0); break;
-	case 18: g_autoTestStep = 19; LCD_DrawText(0, 0, k_txtTest81uS2, 0); break;
+	case AUTOTEST_59_S1_DONE: g_autoTestStep = AUTOTEST_59_S2; LCD_DrawText(0, 0, k_txtTest59S2, 0); break;
+	case AUTOTEST_59_S2_DONE: g_autoTestStep = AUTOTEST_27_S1; LCD_DrawText(0, 0, k_txtTest27S1, 0); break;
+	case AUTOTEST_27_S1_DONE: g_autoTestStep = AUTOTEST_27_S2; LCD_DrawText(0, 0, k_txtTest27S2, 0); break;
+	case AUTOTEST_27_S2_DONE: g_autoTestStep = AUTOTEST_81OVER_S1; LCD_DrawText(0, 0, k_txtTest81oS1, 0); break;
+	case AUTOTEST_81OVER_S1_DONE: g_autoTestStep = AUTOTEST_81OVER_S2; LCD_DrawText(0, 0, k_txtTest81oS2, 0); break;
+	case AUTOTEST_81OVER_S2_DONE: g_autoTestStep = AUTOTEST_81OVER_S2B; LCD_DrawText(0, 0, k_txtTest81uS1, 0); break;
+	case AUTOTEST_81OVER_S2B_DONE: g_autoTestStep = AUTOTEST_81UNDER_S1; LCD_DrawText(0, 0, k_txtTest81uS1, 0); break;
+	case AUTOTEST_81UNDER_S1_DONE: g_autoTestStep = AUTOTEST_81UNDER_S2; LCD_DrawText(0, 0, k_txtTest81uS2, 0); break;
+	case AUTOTEST_81UNDER_S2_DONE: g_autoTestStep = AUTOTEST_81UNDER_S2B; LCD_DrawText(0, 0, k_txtTest81uS2, 0); break;
 	default:
 		break;
 	}
@@ -156,52 +156,52 @@ void AutoTest_StepDone(void)
 	g_menuLast = 2;
 	g_menuSel = 0;
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
-	if (g_autoTestStep == 2) {
+	if (g_autoTestStep == AUTOTEST_59_S1_DONE) {
 		g_at59S1Value = g_autoTestGridV - 1;
 		v = 90;
 		g_at59S1Time = v * 10 + j;
 		AutoTest_ResultPage1();
-	} else if (g_autoTestStep == 4) {
+	} else if (g_autoTestStep == AUTOTEST_59_S2_DONE) {
 		g_at59S2Value = g_autoTestGridV - 1;
-		v = g_autoTestVoltLimits[9] | g_autoTestVoltLimits[8] << 8;
+		v = g_autoTestVoltLimits[ATLIM_OVER_S2_TIME + 1] | g_autoTestVoltLimits[ATLIM_OVER_S2_TIME] << 8;
 		g_at59S2Time = v * 10 + j;
 		AutoTest_ResultPage2();
-	} else if (g_autoTestStep == 6) {
+	} else if (g_autoTestStep == AUTOTEST_27_S1_DONE) {
 		g_at27S1Value = g_autoTestGridV + 1;
-		v = g_autoTestVoltLimits[0xD] | g_autoTestVoltLimits[0xC] << 8;
+		v = g_autoTestVoltLimits[ATLIM_UNDER_S1_TIME + 1] | g_autoTestVoltLimits[ATLIM_UNDER_S1_TIME] << 8;
 		g_at27S1Time = v * 10 + j;
 		AutoTest_ResultPage3();
-	} else if (g_autoTestStep == 8) {
+	} else if (g_autoTestStep == AUTOTEST_27_S2_DONE) {
 		g_at27S2Value = g_autoTestGridV + 1;
-		v = g_autoTestVoltLimits[0x11] | g_autoTestVoltLimits[0x10] << 8;
+		v = g_autoTestVoltLimits[ATLIM_UNDER_S2_TIME + 1] | g_autoTestVoltLimits[ATLIM_UNDER_S2_TIME] << 8;
 		g_at27S2Time = v * 10 + j;
 		AutoTest_ResultPage4();
-	} else if (g_autoTestStep == 10) {
+	} else if (g_autoTestStep == AUTOTEST_81OVER_S1_DONE) {
 		g_at81oS1Value = g_autoTestGridF - 1;
-		v = g_autoTestFreqLimits[5] | g_autoTestFreqLimits[4] << 8;
+		v = g_autoTestFreqLimits[ATLIM_OVER_S1_TIME + 1] | g_autoTestFreqLimits[ATLIM_OVER_S1_TIME] << 8;
 		g_at81oS1Time = v * 10 + j;
 		AutoTest_ResultPage5();
-	} else if (g_autoTestStep == 12) {
+	} else if (g_autoTestStep == AUTOTEST_81OVER_S2_DONE) {
 		g_at81oS2Value = g_autoTestGridF - 1;
 		v = 10;
 		g_at81oS2Time = v * 10 - j;
 		AutoTest_ResultPage6();
-	} else if (g_autoTestStep == 14) {
+	} else if (g_autoTestStep == AUTOTEST_81OVER_S2B_DONE) {
 		g_at81oS2bValue = g_autoTestGridF - 1;
 		v = 100;
 		g_at81oS2bTime = v * 10 - j;
 		AutoTest_ResultPage7();
-	} else if (g_autoTestStep == 16) {
+	} else if (g_autoTestStep == AUTOTEST_81UNDER_S1_DONE) {
 		g_at81uS1Value = g_autoTestGridF + 1;
-		v = g_autoTestFreqLimits[0xD] | g_autoTestFreqLimits[0xC] << 8;
+		v = g_autoTestFreqLimits[ATLIM_UNDER_S1_TIME + 1] | g_autoTestFreqLimits[ATLIM_UNDER_S1_TIME] << 8;
 		g_at81uS1Time = v * 10 + j;
 		AutoTest_ResultPage8();
-	} else if (g_autoTestStep == 18) {
+	} else if (g_autoTestStep == AUTOTEST_81UNDER_S2_DONE) {
 		g_at81uS2Value = g_autoTestGridF + 1;
 		v = 10;
 		g_at81uS2Time = v * 10 - j;
 		AutoTest_ResultPage9();
-	} else if (g_autoTestStep == 20) {
+	} else if (g_autoTestStep == AUTOTEST_81UNDER_S2B_DONE) {
 		g_at81uS2bValue = g_autoTestGridF + 1;
 		v = 400;
 		g_at81uS2bTime = v * 10 + j;
@@ -218,9 +218,9 @@ void AutoTest_StepDone(void)
 		AutotestCsv_Freq3(2);
 		g_autoTestCount++;
 		AutoTestCount_Save();
-		DspParam_Write(0x31, g_autoTestVoltLimits);
-		DspParam_Write(0x32, g_autoTestFreqLimits);
-		DspParam_Write(0x30, g_autoTestDspParams);
+		DspParam_Write(DSPPARAM_VOLT, g_autoTestVoltLimits);
+		DspParam_Write(DSPPARAM_FREQ, g_autoTestFreqLimits);
+		DspParam_Write(DSPPARAM_START, g_autoTestDspParams);
 		g_autoTestTimer = 30;
 	}
 	g_menu[0].back = AutoTest_Exit;

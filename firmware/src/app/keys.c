@@ -18,13 +18,13 @@ void Key_TimerIsr(void)
 	TIM_ClearIntPending(LPC_TIM0, 0);             /* TIM_MR0_INT */
 	if (g_keyPinsAlt == 0)
 	{
-		Key_Process(LPC_GPIO0->FIOPIN & (1 << 25), LPC_GPIO0->FIOPIN & (1 << 24),
-		            LPC_GPIO0->FIOPIN & (1 << 26), LPC_GPIO0->FIOPIN & (1 << 23));
+		Key_Process(LPC_GPIO0->FIOPIN & P0_KEY_BACK, LPC_GPIO0->FIOPIN & P0_KEY_OK,
+		            LPC_GPIO0->FIOPIN & P0_KEY_UP, LPC_GPIO0->FIOPIN & P0_KEY_DOWN);
 	}
 	else
 	{
-		Key_Process(LPC_GPIO1->FIOPIN & (1 << 20), LPC_GPIO1->FIOPIN & (1 << 19),
-		            LPC_GPIO1->FIOPIN & (1 << 21), LPC_GPIO1->FIOPIN & (1 << 18));
+		Key_Process(LPC_GPIO1->FIOPIN & P1_KEY_BACK, LPC_GPIO1->FIOPIN & P1_KEY_OK,
+		            LPC_GPIO1->FIOPIN & P1_KEY_UP, LPC_GPIO1->FIOPIN & P1_KEY_DOWN);
 	}
 	OSIntExit();
 }

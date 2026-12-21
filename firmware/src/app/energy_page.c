@@ -25,31 +25,31 @@ void Energy_DrawPage(uint8_t page)
 
 	if (page > 5)
 		return;
-	CAL(0, 1);
-	CAL(0, 0);
-	CAL(0, 6);
-	CAL(0, 7);
-	CAL(0, 2);
-	CAL(0, 3);
-	CAL(0, 5);
-	CAL(0, 4);
-	if (page != 0) {
-		CAL(page, 1);
-		CAL(page, 0);
+	CAL(ENERGYREC_TODAY, ENERGYCNT_CHARGE);
+	CAL(ENERGYREC_TODAY, ENERGYCNT_DISCHARGE);
+	CAL(ENERGYREC_TODAY, 6);
+	CAL(ENERGYREC_TODAY, 7);
+	CAL(ENERGYREC_TODAY, ENERGYCNT_BOUGHT);
+	CAL(ENERGYREC_TODAY, ENERGYCNT_SOLD);
+	CAL(ENERGYREC_TODAY, ENERGYCNT_LOAD);
+	CAL(ENERGYREC_TODAY, ENERGYCNT_GENERATION);
+	if (page != ENERGYREC_TODAY) {
+		CAL(page, ENERGYCNT_CHARGE);
+		CAL(page, ENERGYCNT_DISCHARGE);
 		CAL(page, 6);
 		CAL(page, 7);
-		CAL(page, 2);
-		CAL(page, 3);
-		CAL(page, 5);
-		CAL(page, 4);
-		e[page].v[1] += e[0].v[1];
-		e[page].v[0] += e[0].v[0];
-		e[page].v[6] += e[0].v[6];
-		e[page].v[7] += e[0].v[7];
-		e[page].v[2] += e[0].v[2];
-		e[page].v[3] += e[0].v[3];
-		e[page].v[5] += e[0].v[5];
-		e[page].v[4] += e[0].v[4];
+		CAL(page, ENERGYCNT_BOUGHT);
+		CAL(page, ENERGYCNT_SOLD);
+		CAL(page, ENERGYCNT_LOAD);
+		CAL(page, ENERGYCNT_GENERATION);
+		e[page].v[ENERGYCNT_CHARGE] += e[ENERGYREC_TODAY].v[ENERGYCNT_CHARGE];
+		e[page].v[ENERGYCNT_DISCHARGE] += e[ENERGYREC_TODAY].v[ENERGYCNT_DISCHARGE];
+		e[page].v[6] += e[ENERGYREC_TODAY].v[6];
+		e[page].v[7] += e[ENERGYREC_TODAY].v[7];
+		e[page].v[ENERGYCNT_BOUGHT] += e[ENERGYREC_TODAY].v[ENERGYCNT_BOUGHT];
+		e[page].v[ENERGYCNT_SOLD] += e[ENERGYREC_TODAY].v[ENERGYCNT_SOLD];
+		e[page].v[ENERGYCNT_LOAD] += e[ENERGYREC_TODAY].v[ENERGYCNT_LOAD];
+		e[page].v[ENERGYCNT_GENERATION] += e[ENERGYREC_TODAY].v[ENERGYCNT_GENERATION];
 	}
 	for (i = 0; i < 12; i++)
 		s[i] = txt[i];
@@ -64,7 +64,7 @@ void Energy_DrawPage(uint8_t page)
 	Pct_Format(r.inv2, s[7]);
 	Energy_FormatKwh(r.part2, s[8]);
 	Pct_Format(r.pct2, s[9]);
-	Energy_FormatKwh(g_dspEnergyAtHello[5], s[10]);
+	Energy_FormatKwh(g_dspEnergyAtHello[ENERGYCNT_LOAD], s[10]);
 	Hex8_ToText(g_energyStatsDate, s[11]);
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, g_energyPeriodNames[page].text[g_language], 0);
 	for (i = 0; i < 10; i++) {

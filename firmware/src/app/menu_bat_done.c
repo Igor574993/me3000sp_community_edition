@@ -31,7 +31,7 @@ void BatParam_Apply(void)
 	if (g_bms.type == BATTYPE_AMASS)
 		g_batCanWakeAmass = 1;
 	AhChoice_Save();
-	g_wizardDone = 0x55;
+	g_wizardDone = WIZARD_DONE;
 	WizardDone_Save();
 	g_menuSel = 0;
 	/* CE_MODIFIED: OK closes the message like Back (Sofar: OK did nothing) */

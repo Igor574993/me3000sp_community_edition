@@ -39,7 +39,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		return MB_EX_LOCKED;
 	switch (reg) {
 	case REG_REMOTE_SWITCH:
-		if (val == 0x55 || val == 0x66) {
+		if (val == LOGICIF_RUN || val == LOGICIF_STOP) {
 			t = (uint8_t)val;
 			ILink_SetRemoteSwitchLocked((uint8_t *)&t);
 		} else {
@@ -242,7 +242,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		r = Sofar_ExecPassiveCmd(SOFAR_FN_CTRL_STATE, (int16_t)val, 1);
 		break;
 	case REG_EPS_MODE:
-		if (val == 0x55 || val == 0xAA) {
+		if (val == SETTING_ON || val == SETTING_OFF) {
 			g_epsMode = val;
 			EpsMode_Save();
 		} else {
@@ -260,7 +260,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 	case 0x1245:
 		break;
 	case REG_LOGIC_IF:
-		if (val == 0x55 || val == 0xAA) {
+		if (val == SETTING_ON || val == SETTING_OFF) {
 			g_logicIf = val;
 			LogicIf_Save();
 		} else {
@@ -291,7 +291,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 	case REG_ENERGY_CALIB_FIRST + 5:
 	case REG_ENERGY_CALIB_FIRST + 6:
 	case REG_ENERGY_CALIB_FIRST + 7:
-		if (val >= 50 && val <= 150) {
+		if (val >= ENERGY_CALIB_MIN && val <= ENERGY_CALIB_MAX) {
 			g_energyCalib[reg - REG_ENERGY_CALIB_FIRST] = val;
 			EnergyCalib_Save();
 		} else {
@@ -299,7 +299,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		}
 		break;
 	case REG_FORCE_CHG_EN:
-		if (val == 0x55 || val == 0xAA) {
+		if (val == SETTING_ON || val == SETTING_OFF) {
 			g_forceChargeEn = val;
 			ForceChargeEn_Save();
 		} else {
@@ -345,7 +345,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 	case REG_FW_UPDATE_TARGET:
 		if (!CE_Wifi_UpdateAllowed())   /* CE_MODIFIED: Updates by Wi-Fi off (the default): refused, nothing stored */
 			r = MB_EX_LOCKED;
-		else if (val != 1 && val != 2 && val != 3)
+		else if (val != FWUPD_ARM && val != FWUPD_DSP_M && val != FWUPD_DSP_S)
 			r = MB_EX_LOCKED;
 		else
 			g_fwUpdateReq.mode = val;
@@ -355,7 +355,7 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 			r = MB_EX_LOCKED;
 		} else if (reg - 1 != g_mbLastWriteReg) {
 			r = MB_EX_BAD_REG;
-		} else if (val != 0x60 && val != 0) {
+		} else if (val != FWUPD_BAUD_9600 && val != 0) {
 			r = MB_EX_BAD_FW_VALUE;
 		} else {
 			g_fwUpdateReq.baud = 100 * val;

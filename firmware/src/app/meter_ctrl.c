@@ -23,8 +23,8 @@ void MeterCtrl_Apply(void)
 		g_invStatus.armFaults.meterLost = 0;
 		g_meterPowerW = 0;
 		g_meterScale.ratio = 1;
-		g_stateFlags.meterTmo = 5;
-		g_meterType = 0;
+		g_stateFlags.meterTmo = METER_REPLY_TMO;
+		g_meterType = METERTYPE_NONE;
 	}
 	else
 		Uart3_SetupDefault();

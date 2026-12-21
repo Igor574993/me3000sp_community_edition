@@ -151,8 +151,8 @@ void EnergyStats_ClearAll(void)
 		g_energyStats[i].date = (g_clockBcd.year << 24) | (g_clockBcd.month << 16)
 			| (g_clockBcd.wday << 8) | g_clockBcd.day;
 		g_energyStats[i].sum = SumWords((uint8_t *)&g_energyStats[i], 9);
-		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40, 40);
-		Eeprom_Write(&g_energyStats[i], 0x2200 + i * 40 + 0x4000, 40);
+		Eeprom_Write(&g_energyStats[i], EE_ENERGY_REC(i), EE_ENERGY_REC_SIZE);
+		Eeprom_Write(&g_energyStats[i], EE_ENERGY_REC(i) + EE_MIRROR, EE_ENERGY_REC_SIZE);
 	}
 }
 
@@ -221,8 +221,8 @@ void RunTime_Save(void)
 	b[1] = g_runTime.hours;
 	b[2] = g_runTime.hours >> 8;
 	b[3] = g_runTime.hours >> 16;
-	Eeprom_Write(b, 0x6D, 4);
-	Eeprom_Write(b, 0x6D + 0x4000, 4);
+	Eeprom_Write(b, EE_RUN_TIME, 4);
+	Eeprom_Write(b, EE_RUN_TIME + EE_MIRROR, 4);
 }
 /* 0x3AD20: clone of RunTime_Tick (tools/clonegen.py) */
 void ChargeTime_Tick(void)
@@ -248,6 +248,6 @@ void ChargeTime_Save(void)
 	b[1] = g_chargeTime.hours;
 	b[2] = g_chargeTime.hours >> 8;
 	b[3] = g_chargeTime.hours >> 16;
-	Eeprom_Write(b, 0x69, 4);
-	Eeprom_Write(b, 0x69 + 0x4000, 4);
+	Eeprom_Write(b, EE_CHARGE_TIME, 4);
+	Eeprom_Write(b, EE_CHARGE_TIME + EE_MIRROR, 4);
 }

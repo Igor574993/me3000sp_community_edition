@@ -68,7 +68,7 @@ uint8_t ILink_Exchange(void)
 	OSMutexPost(g_mtxInternalLink);
 	tmo = 100;
 	Uart1_FlushRx();
-	LPC_GPIO2->FIOSET = 1 << 10;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
+	LPC_GPIO2->FIOSET = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	if (g_invStatus.armFaults.bmsCommFault) {
 		/* CE_MODIFIED. The original answers a battery communication fault
 		 * (no frame from the BMS for 60 s, 10 s for some types) by sending the configured
@@ -91,9 +91,9 @@ uint8_t ILink_Exchange(void)
 	 * g_ilinkSetIdx at the end of the frame */
 	set = CE_Prot_Latch(&chgLim, &disLim);
 	len = 30;
-	g_ilinkTx[0] = 0x55;
-	g_ilinkTx[1] = 0xAA;
-	g_ilinkTx[2] = 1;
+	g_ilinkTx[0] = DSPLINK_HEAD_0;
+	g_ilinkTx[1] = DSPLINK_HEAD_1;
+	g_ilinkTx[2] = DSPLINK_ADDRESS;
 	g_ilinkTx[3] = len;
 	if (g_sysFlags.b1.dspNewDay) {
 		if (Bcd_DaysInMonth(g_clockBcd.year, g_clockBcd.month) > g_clockBcd.day)
@@ -131,7 +131,7 @@ uint8_t ILink_Exchange(void)
 	default:
 		break;
 	}
-	g_ilinkTx[5] = 0x20;
+	g_ilinkTx[5] = DSPLINK_EXCHANGE;
 	n = 6;
 	g_ilinkTx[n++] = 100;
 	g_ilinkTx[n++] = g_logicIfImportPct;
@@ -165,14 +165,14 @@ uint8_t ILink_Exchange(void)
 		g_ilinkTx[n++] = 0xAA;
 		g_ilinkTx[n++] = 0xAA;
 	}
-	g_ilinkTx[n++] = (g_invStatus.armFaults.w & 0x800) >> 8;
+	g_ilinkTx[n++] = (g_invStatus.armFaults.w & ARMFAULT_METER_LOST) >> 8;
 	sum = ByteSum(g_ilinkTx + 2, len + 2);
 	g_ilinkTx[4 + len] = sum;
 	g_ilinkTx[5 + len] = sum >> 8;
 	len = len + 6;
 	OSSemSet(g_semInternalLinkRx, 0, &err);
 	Uart1_Send((LPC_UART_TypeDef *)LPC_UART1, g_ilinkTx, len);
-	for (len = 0; len < 0x8A; len++) {
+	for (len = 0; len < DSPLINK_EXCHANGE_LEN + DSPLINK_FRAME_EXTRA; len++) {
 		OSSemPend_tmo32(g_semInternalLinkRx, tmo, &err);
 		if (err == OS_TIMEOUT) {
 			SysFlags_Write(0, SYSF_B0_DSP_REPLIED | SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked, both in one */
@@ -180,12 +180,12 @@ uint8_t ILink_Exchange(void)
 		}
 	}
 	SYSF_B0_SET(SYSF_B0_DSP_REPLIED, 1);   /* CE_MODIFIED: locked */
-	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, 0x8A);
-	if (g_ilinkRx[0] != 1 || g_ilinkRx[2] != 0x20) {
+	Uart1_Read((LPC_UART_TypeDef *)LPC_UART1, g_ilinkRx, DSPLINK_EXCHANGE_LEN + DSPLINK_FRAME_EXTRA);
+	if (g_ilinkRx[0] != DSPLINK_ADDRESS || g_ilinkRx[2] != DSPLINK_EXCHANGE) {
 		SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */
 		return 1;
 	}
-	if (g_ilinkRx[1] != 0x86) {
+	if (g_ilinkRx[1] != DSPLINK_EXCHANGE_LEN) {
 		Uart1_FlushRx();
 		SYSF_B0_SET(SYSF_B0_BUSY, 0);   /* CE_MODIFIED: locked */
 		return 1;
@@ -198,83 +198,83 @@ uint8_t ILink_Exchange(void)
 		return 1;
 	}
 	n = 3;
-	g_mbInfoRegs[0x200 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_STATE) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x201 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_FAULT1) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x202 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_FAULT2) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x203 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_FAULT3) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x204 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_FAULT4) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x205 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_FAULT5) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x206 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_GRID_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridV = g_mbInfoRegs[0x206 - 0x200];
-	((int16_t *)g_mbInfoRegs)[0x207 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridV = INFO_REG(INFOREG_GRID_V);
+	INFO_REG_S(INFOREG_GRID_I) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.gridI = g_mbInfoRegs[0x207 - 0x200];
-	g_mbInfoRegs[0x208 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.gridI = INFO_REG(INFOREG_GRID_I);
+	INFO_REG(INFOREG_GRID_B_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridBV = g_mbInfoRegs[0x208 - 0x200];
-	((int16_t *)g_mbInfoRegs)[0x209 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridBV = INFO_REG(INFOREG_GRID_B_V);
+	INFO_REG_S(INFOREG_GRID_B_I) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.gridBI = g_mbInfoRegs[0x209 - 0x200];
-	g_mbInfoRegs[0x20A - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.gridBI = INFO_REG(INFOREG_GRID_B_I);
+	INFO_REG(INFOREG_GRID_C_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridCV = g_mbInfoRegs[0x20A - 0x200];
-	((int16_t *)g_mbInfoRegs)[0x20B - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridCV = INFO_REG(INFOREG_GRID_C_V);
+	INFO_REG_S(INFOREG_GRID_C_I) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.gridCI = g_mbInfoRegs[0x20B - 0x200];
-	g_mbInfoRegs[0x20C - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.gridCI = INFO_REG(INFOREG_GRID_C_I);
+	INFO_REG(INFOREG_GRID_FREQ) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.gridFreq = g_mbInfoRegs[0x20C - 0x200];
-	((int16_t *)g_mbInfoRegs)[0x20D - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.gridFreq = INFO_REG(INFOREG_GRID_FREQ);
+	INFO_REG_S(INFOREG_BATT_POWER) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_mbInfoRegs[0x20E - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_BATT_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.battV = g_mbInfoRegs[0x20E - 0x200];
-	g_mbInfoRegs[0x20E - 0x200] = g_mbInfoRegs[0x20E - 0x200] * 10;
-	((int16_t *)g_mbInfoRegs)[0x20F - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.battV = INFO_REG(INFOREG_BATT_V);
+	INFO_REG(INFOREG_BATT_V) = INFO_REG(INFOREG_BATT_V) * 10;
+	INFO_REG_S(INFOREG_BATT_I) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	INV_SET_WORD(battI, g_mbInfoRegs[0x20F - 0x200]);
-	g_mbInfoRegs[0x210 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INV_SET_WORD(battI, INFO_REG(INFOREG_BATT_I));
+	INFO_REG(INFOREG_SOC) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	w22 = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[0x212 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	INFO_REG_S(INFOREG_GRID_POWER) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	INV_SET_WORD(gridPower, g_mbInfoRegs[0x212 - 0x200]);
-	g_mbInfoRegs[0x213 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INV_SET_WORD(gridPower, INFO_REG(INFOREG_GRID_POWER));
+	INFO_REG(INFOREG_LOAD_POWER) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.loadPower = (int16_t)g_mbInfoRegs[0x213 - 0x200];
-	((int16_t *)g_mbInfoRegs)[0x214 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.loadPower = (int16_t)INFO_REG(INFOREG_LOAD_POWER);
+	INFO_REG_S(INFOREG_INV_POWER) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	INV_SET_WORD(invPower, g_mbInfoRegs[0x214 - 0x200]);
-	((int16_t *)g_mbInfoRegs)[0x215 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	INV_SET_WORD(invPower, INFO_REG(INFOREG_INV_POWER));
+	INFO_REG_S(INFOREG_PV_POWER) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	if (((int16_t *)g_mbInfoRegs)[0x215 - 0x200] < 0)
-		((int16_t *)g_mbInfoRegs)[0x215 - 0x200] = -g_mbInfoRegs[0x215 - 0x200];
-	INV_SET_WORD(pvPower, g_mbInfoRegs[0x215 - 0x200]);
-	g_mbInfoRegs[0x216 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	if (INFO_REG_S(INFOREG_PV_POWER) < 0)
+		INFO_REG_S(INFOREG_PV_POWER) = -INFO_REG(INFOREG_PV_POWER);
+	INV_SET_WORD(pvPower, INFO_REG(INFOREG_PV_POWER));
+	INFO_REG(INFOREG_EPS_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x217 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_EPS_POWER) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	if (g_productSN[3] == 'F') {
-		((int16_t *)g_mbInfoRegs)[0x20F - 0x200] = g_invStatus.battV % 2 + g_mbInfoRegs[0x20F - 0x200] * 2;
+		INFO_REG_S(INFOREG_BATT_I) = g_invStatus.battV % 2 + INFO_REG(INFOREG_BATT_I) * 2;
 	} else {
-		((int16_t *)g_mbInfoRegs)[0x20D - 0x200] = ((int16_t *)g_mbInfoRegs)[0x20D - 0x200] / 10;
-		((int16_t *)g_mbInfoRegs)[0x212 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x212 - 0x200] / 10;
-		g_mbInfoRegs[0x213 - 0x200] = g_mbInfoRegs[0x213 - 0x200] / 10;
-		((int16_t *)g_mbInfoRegs)[0x214 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x214 - 0x200] / 10;
-		((int16_t *)g_mbInfoRegs)[0x215 - 0x200] = ((int16_t *)g_mbInfoRegs)[0x215 - 0x200] / 10;
-		g_mbInfoRegs[0x217 - 0x200] = g_mbInfoRegs[0x217 - 0x200] / 10;
+		INFO_REG_S(INFOREG_BATT_POWER) = INFO_REG_S(INFOREG_BATT_POWER) / 10;
+		INFO_REG_S(INFOREG_GRID_POWER) = INFO_REG_S(INFOREG_GRID_POWER) / 10;
+		INFO_REG(INFOREG_LOAD_POWER) = INFO_REG(INFOREG_LOAD_POWER) / 10;
+		INFO_REG_S(INFOREG_INV_POWER) = INFO_REG_S(INFOREG_INV_POWER) / 10;
+		INFO_REG_S(INFOREG_PV_POWER) = INFO_REG_S(INFOREG_PV_POWER) / 10;
+		INFO_REG(INFOREG_EPS_POWER) = INFO_REG(INFOREG_EPS_POWER) / 10;
 	}
 	g_dspFlagsFA.byte = g_ilinkRx[n];
 	n += 2;
-	g_mbInfoRegs[0x256 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(0x256) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
 	g_phasePowerR = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
@@ -284,63 +284,63 @@ uint8_t ILink_Exchange(void)
 	g_phasePowerT = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
 	n += 2;
-	g_mbInfoRegs[0x22A - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_WAIT) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_invStatus.wait = g_mbInfoRegs[0x22A - 0x200];
-	g_mbInfoRegs[0x22B - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	g_invStatus.wait = INFO_REG(INFOREG_WAIT);
+	INFO_REG(INFOREG_ALERTS) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x22C - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_BATT_CYCLES) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x22D - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_BUS_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x22E - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_LLC_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x22F - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_BUCK_I) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x230 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_GRID_R_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x231 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_GRID_R_I) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x232 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_GRID_S_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x233 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_GRID_S_I) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x234 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_GRID_T_V) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	g_mbInfoRegs[0x235 - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_GRID_T_I) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[0x236 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	INFO_REG_S(INFOREG_PV_I) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
 	if (g_productSN[3] == 'F')
-		((int16_t *)g_mbInfoRegs)[0x236 - 0x200] = g_mbInfoRegs[0x236 - 0x200] * 10;
-	((int16_t *)g_mbInfoRegs)[0x237 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+		INFO_REG_S(INFOREG_PV_I) = INFO_REG(INFOREG_PV_I) * 10;
+	INFO_REG_S(0x237) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[0x238 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	INFO_REG_S(INFOREG_INNER_TEMP) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_invStatus.innerTempC = g_mbInfoRegs[0x238 - 0x200];
-	((int16_t *)g_mbInfoRegs)[0x239 - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	g_invStatus.innerTempC = INFO_REG(INFOREG_INNER_TEMP);
+	INFO_REG_S(INFOREG_HEATSINK_TEMP) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	g_mbInfoRegs[0x23A - 0x200] = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
+	INFO_REG(INFOREG_COUNTRY) = (g_ilinkRx[n] << 8) | g_ilinkRx[n + 1];
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[0x23B - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	INFO_REG_S(INFOREG_DC_I) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	((int16_t *)g_mbInfoRegs)[0x23C - 0x200] = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
+	INFO_REG_S(INFOREG_DC_V) = (int16_t)((g_ilinkRx[n] << 8) | g_ilinkRx[n + 1]);
 	n += 2;
-	*(uint32_t *)&g_mbInfoRegs[0x246 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[0x248 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY + 2) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[0x24A - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY + 4) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[0x24C - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY + 6) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[0x24E - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY + 8) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[0x250 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY + 10) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[0x252 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY + 12) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
-	*(uint32_t *)&g_mbInfoRegs[0x254 - 0x200] = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
+	*(uint32_t *)&INFO_REG(INFOREG_DSP_TODAY + 14) = g_ilinkRx[n] << 24 | g_ilinkRx[n + 1] << 16 | g_ilinkRx[n + 2] << 8 | g_ilinkRx[n + 3];
 	n += 4;
 	g_pccCfg.state = g_ilinkRx[n];
 	n++;
@@ -349,38 +349,38 @@ uint8_t ILink_Exchange(void)
 	g_pccCfg.f0c = g_ilinkRx[n];
 	n++;
 	MemCopy16(&g_invStatus, g_mbInfoRegs, 12);
-	MemCopy16((uint8_t *)&g_invStatus + 0x42, (uint8_t *)g_mbInfoRegs + 0x56, 2);
+	MemCopy16(&g_invStatus.alerts, &INFO_REG(INFOREG_ALERTS), 2);
 	/* CE_MODIFIED: was MemCopy16(g_energyStats, (uint8_t *)g_mbInfoRegs + 0x8C, 32). The "today" counters no
 	 * longer go back when the DSPs reload theirs at a hello (gcc/port/ce_menu.c). */
-	CE_Energy_Take((uint8_t *)g_mbInfoRegs + 0x8C);
+	CE_Energy_Take(&INFO_REG(INFOREG_DSP_TODAY));
 	if (g_bms.type != BATTYPE_AMASS && g_bms.type != BATTYPE_PYLON && g_bms.type != BATTYPE_ALPHA && g_bms.type != BATTYPE_LG && g_bms.type != BATTYPE_GENERAL && g_bms.type != BATTYPE_DOWELL) {
-		g_invStatus.soc = g_mbInfoRegs[0x210 - 0x200];
-		g_mbInfoRegs[0x211 - 0x200] = w22;
-		g_invStatus.battTempC = (int16_t)g_mbInfoRegs[0x211 - 0x200];
+		g_invStatus.soc = INFO_REG(INFOREG_SOC);
+		INFO_REG(INFOREG_BATT_TEMP) = w22;
+		g_invStatus.battTempC = (int16_t)INFO_REG(INFOREG_BATT_TEMP);
 	} else {
-		g_mbInfoRegs[0x211 - 0x200] = g_invStatus.battTempC;
+		INFO_REG(INFOREG_BATT_TEMP) = g_invStatus.battTempC;
 	}
 	CE_SocEcho();   /* CE_MODIFIED: register 0x210 keeps the battery's SOC while the DSPs are sent 0 (gcc/port/ce_menu.c) */
 	if (g_bms.type == BATTYPE_AMASS) {
-		g_mbInfoRegs[0x22C - 0x200] = g_bms.cycles;
-		g_invStatus.battCycles = g_mbInfoRegs[0x22C - 0x200];
+		INFO_REG(INFOREG_BATT_CYCLES) = g_bms.cycles;
+		g_invStatus.battCycles = INFO_REG(INFOREG_BATT_CYCLES);
 	} else if (g_bms.cycles == 0) {
-		g_invStatus.battCycles = g_mbInfoRegs[0x22C - 0x200];
+		g_invStatus.battCycles = INFO_REG(INFOREG_BATT_CYCLES);
 	}
 	if ((g_invStatus.fault1.f2 || g_invStatus.fault1.f3) && g_invStatus.gridV < 500)
 		g_invStatus.gridFreq = 0;
 	g_lastReadings.r[g_lastReadings.idx].gridV = (int16_t)g_invStatus.gridV;
 	g_lastReadings.r[g_lastReadings.idx].gridFreq = (int16_t)g_invStatus.gridFreq;
-	g_lastReadings.r[g_lastReadings.idx].outI = ((int16_t *)g_mbInfoRegs)[0x207 - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].busV = (int16_t)g_mbInfoRegs[0x22D - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].midV = (int16_t)g_mbInfoRegs[0x22E - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].ibb = (int16_t)g_mbInfoRegs[0x22F - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].battV = (int16_t)g_mbInfoRegs[0x20E - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].battI = ((int16_t *)g_mbInfoRegs)[0x20F - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].invTemp = ((int16_t *)g_mbInfoRegs)[0x238 - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].battTemp = (int16_t)g_mbInfoRegs[0x211 - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].soc = (int16_t)g_mbInfoRegs[0x210 - 0x200];
-	g_lastReadings.r[g_lastReadings.idx].dci = ((int16_t *)g_mbInfoRegs)[0x23B - 0x200];
+	g_lastReadings.r[g_lastReadings.idx].outI = INFO_REG_S(INFOREG_GRID_I);
+	g_lastReadings.r[g_lastReadings.idx].busV = (int16_t)INFO_REG(INFOREG_BUS_V);
+	g_lastReadings.r[g_lastReadings.idx].midV = (int16_t)INFO_REG(INFOREG_LLC_V);
+	g_lastReadings.r[g_lastReadings.idx].ibb = (int16_t)INFO_REG(INFOREG_BUCK_I);
+	g_lastReadings.r[g_lastReadings.idx].battV = (int16_t)INFO_REG(INFOREG_BATT_V);
+	g_lastReadings.r[g_lastReadings.idx].battI = INFO_REG_S(INFOREG_BATT_I);
+	g_lastReadings.r[g_lastReadings.idx].invTemp = INFO_REG_S(INFOREG_INNER_TEMP);
+	g_lastReadings.r[g_lastReadings.idx].battTemp = (int16_t)INFO_REG(INFOREG_BATT_TEMP);
+	g_lastReadings.r[g_lastReadings.idx].soc = (int16_t)INFO_REG(INFOREG_SOC);
+	g_lastReadings.r[g_lastReadings.idx].dci = INFO_REG_S(INFOREG_DC_I);
 	g_lastReadings.r[g_lastReadings.idx].chgLimit = (int16_t)g_bmsChgLimitActive;
 	g_lastReadings.r[g_lastReadings.idx].dischgLimit = (int16_t)g_bmsDischgLimitActive;
 	do {

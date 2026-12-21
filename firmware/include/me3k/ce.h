@@ -130,7 +130,8 @@ int CE_Home_StatusText(void);
 int CE_BatMsg_Shown(void);
 /* Hook in Menu_BatOverVProt (the vendor's "Over(V)Protection" setting of the battery, a limit on the stack ... */
 void CE_Prot_DrawHint(void);
-/* Timing Mode, three windows (gcc/port/ce_menu.c): EnergyMode_2 -> 1 charge, 2 discharge (*power set), 0 none */
+/* Timing Mode, three windows (gcc/port/ce_menu.c): EnergyMode_2 -> TMCMD_* (*power set for charge and discharge) */
+enum { TMCMD_NONE = 0, TMCMD_CHARGE = 1, TMCMD_DISCHARGE = 2, TMCMD_AUTO = 3 };
 int CE_Timing_Command(uint16_t *power);
 /* Timing_CheckWindows: windows 1 and 2 as given (BCD hh << 8 | mm); 1 = no two windows that are ON overlap */
 int CE_Timing_WindowsOk(uint16_t s1, uint16_t e1, uint16_t s2, uint16_t e2);

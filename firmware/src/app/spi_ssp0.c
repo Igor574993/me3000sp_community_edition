@@ -1,13 +1,15 @@
 /* SSP0 as the SD card SPI bus (separate module, at 0x57BF0). */
 #include "LPC17xx.h"
+#include "lpc17xx_clkpwr.h"
 #include "me3k/events.h"
+#include "me3k/hw.h"
 
 /* 0x00057BF0 */
 void SSP0_Init(void)
 {
-	LPC_SC->PCONP |= 1 << 21;                 /* PCSSP0 */
-	LPC_GPIO0->FIODIR |= 1 << 16;             /* P0.16 = SD chip select, output */
-	LPC_GPIO0->FIOPIN |= 1 << 16;
+	LPC_SC->PCONP |= CLKPWR_PCONP_PCSSP0;       /* PCSSP0 */
+	LPC_GPIO0->FIODIR |= P0_SD_CS;             /* P0.16 = SD chip select, output */
+	LPC_GPIO0->FIOPIN |= P0_SD_CS;
 	LPC_PINCON->PINSEL1 &= ~0x3;              /* P0.16 GPIO */
 	LPC_PINCON->PINSEL0 &= ~0xC0000000;
 	LPC_PINCON->PINSEL0 |= 0x80000000;        /* P0.15 SCK0 */

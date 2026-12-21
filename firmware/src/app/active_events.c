@@ -20,11 +20,11 @@ void ActiveEvents_Collect(void)
 
 	OSMutexPend(g_mtx3, 0, &err);
 	for (i = 0; i < g_activeEvents.count; i++) {
-		if (g_activeEventCodes[i] > 0 && g_activeEventCodes[i] < 0xAA) {
-			for (j = 0; j < 100; j++) {
+		if (g_activeEventCodes[i] > 0 && g_activeEventCodes[i] < EVENT_CODE_NONE) {
+			for (j = 0; j < EVENTREC_COUNT; j++) {
 				idx = EventRec_Offset_u8(j);
 				if (g_eventRecs[idx] == g_activeEventCodes[i]) {
-					MemCopy16(g_activeEventRecs[n], &g_eventRecs[idx], 8);
+					MemCopy16(g_activeEventRecs[n], &g_eventRecs[idx], EVENTREC_SIZE);
 					n++;
 					if (g_activeEvents.count == n) {
 						OSMutexPost(g_mtx3);
@@ -42,20 +42,21 @@ void ActiveEvents_Collect(void)
 
 void CountryStdVersion_Text(uint8_t *buf)
 {
-	if (g_countryCode == 0 || g_countryCode == 13 || g_countryCode == 14 || g_countryCode == 28
-	    || g_countryCode == 34 || g_countryCode == 105 || g_countryCode == 106) {
+	if (g_countryCode == COUNTRY_GERMANY_VDE4105 || g_countryCode == COUNTRY_GERMANY_BDEW
+	    || g_countryCode == COUNTRY_GERMANY_VDE0126 || g_countryCode == COUNTRY_BRAZIL
+	    || g_countryCode == COUNTRY_BRAZIL_LV || g_countryCode == COUNTRY_BRAZIL_230 || g_countryCode == COUNTRY_BRAZIL_254) {
 		buf[0] = 'V';
 		buf[1] = '2';
 		buf[2] = '.';
 		buf[3] = '6';
 		buf[4] = '0';
-	} else if (g_countryCode == 8 || g_countryCode == 43) {
+	} else if (g_countryCode == COUNTRY_BELGIUM || g_countryCode == COUNTRY_EU_EN50549) {
 		buf[0] = 'V';
 		buf[1] = '2';
 		buf[2] = '.';
 		buf[3] = '8';
 		buf[4] = '0';
-	} else if (g_countryCode == 1) {
+	} else if (g_countryCode == COUNTRY_CEI021_INTERNAL) {
 		buf[0] = 'V';
 		buf[1] = '2';
 		buf[2] = '.';

@@ -46,19 +46,19 @@ void Task09_MinuteJobs(void)
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
-		if (g_forceChargeTimers[1])
-			g_forceChargeTimers[1]--;
-		if (g_forceChargeTimers[1] == 0)
-			g_forceChargeTimers[0] = 0;
+		if (g_forceChargeTimers[FORCECHG_RUN])
+			g_forceChargeTimers[FORCECHG_RUN]--;
+		if (g_forceChargeTimers[FORCECHG_RUN] == 0)
+			g_forceChargeTimers[FORCECHG_IDLE] = 0;
 	} else {
 		if (g_clockBcd.min % 0x30 == 0) {
 			n = strlen(g_txtState[g_invStatus.state]);
 			EventCsv_Add(g_txtState[g_invStatus.state], n);
 		}
-		if (g_forceChargeTimers[0] < 1440)
-			g_forceChargeTimers[0]++;
+		if (g_forceChargeTimers[FORCECHG_IDLE] < FORCECHG_IDLE_MAX)
+			g_forceChargeTimers[FORCECHG_IDLE]++;
 		else
-			g_forceChargeTimers[1] = 5;
+			g_forceChargeTimers[FORCECHG_RUN] = FORCECHG_RUN_LEN;
 	}
 	if (g_invStatus.state != g_lastState) {
 		n = strlen(g_txtState[g_invStatus.state]);
@@ -75,9 +75,9 @@ void Task09_MinuteJobs(void)
 		(g_taskAlive + 7)[i] = g_taskAlive[i];
 		g_taskAlive[i] = 0;
 	}
-	if (g_productSN[0] == 0x5A) {
+	if (g_productSN[0] == SERIAL_AZZURRO) {
 		ForceCharge_Request();
 	} else {
-		g_forceChargeActive = g_forceChargeDue = g_forceChargeTimers[2] = 0;
+		g_forceChargeActive = g_forceChargeDue = g_forceChargeTimers[FORCECHG_NOTFULL] = 0;
 	}
 }

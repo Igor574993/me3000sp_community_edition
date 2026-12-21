@@ -34,7 +34,7 @@ void Msg_InputPassword(void)
 void Info_DrawPfTimeLine(char *buf)
 {
 	BinToBcd16(g_bcdScratch, &g_pfTime);
-	if (g_language == 0)
+	if (g_language == LANG_CHINESE)
 		strcat(buf, "\xC4\xAC\xC8\xCF:0.000s \xC9\xE8\xD6\xC3: .   s");
 	else
 		strcat(buf, "DFLT:0.000s  SET: .   s");
@@ -64,7 +64,7 @@ void Msg_PasswordLine(void)
 void Info_DrawPowerFactor(char *buf)
 {
 	int16_t v, w;
-	DspParam_Read(0x36, g_dspParamBuf);
+	DspParam_Read(DSPPARAM_REACTIVE, g_dspParamBuf);
 	v = (g_dspParamBuf[2] << 8) | g_dspParamBuf[3];
 	if (v > 100)
 		v = 100;
@@ -91,7 +91,7 @@ void Home_Open(void)
 void Info_DrawQvTimeLine(char *buf)
 {
 	BinToBcd16(g_bcdScratch, &g_qvTime);
-	if (g_language == 0)
+	if (g_language == LANG_CHINESE)
 		strcat(buf, "\xC4\xAC\xC8\xCF:  3.0s \xC9\xE8\xD6\xC3:   .0s");
 	else
 		strcat(buf, "DFLT:  3.0s  SET:   .0s");

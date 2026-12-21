@@ -100,6 +100,14 @@ enum {
 	BMSPERM_FORCE_CHG = 0x04    /* perm.forceChg */
 };
 
+/* ahChoice: the size of a Pylontech module (menu PYLON-AH, its lines) */
+enum {
+	AHCHOICE_50AH  = 0,
+	AHCHOICE_74AH  = 1,
+	AHCHOICE_100AH = 2,
+	AHCHOICE_LAST  = 2
+};
+
 extern Bms_t g_bms;   /* 0x2007F49C */
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */

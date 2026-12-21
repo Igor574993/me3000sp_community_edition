@@ -27,13 +27,13 @@ void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg)
 	v = g_bmsChgLimitActive;
 	if (v != chg)
 	{
-		if (v > chg + 1000)
+		if (v > chg + BMS_LIMIT_STEP)
 		{
-			v = v - 1000;
+			v = v - BMS_LIMIT_STEP;
 		}
-		else if (v + 1000 < chg)
+		else if (v + BMS_LIMIT_STEP < chg)
 		{
-			v = v + 1000;
+			v = v + BMS_LIMIT_STEP;
 		}
 		else
 		{
@@ -51,13 +51,13 @@ void Bms_SetCurrentLimits(uint16_t chg, uint16_t dischg)
 	v = g_bmsDischgLimitActive;
 	if (v != dischg)
 	{
-		if (v > dischg + 1000)
+		if (v > dischg + BMS_LIMIT_STEP)
 		{
-			v = v - 1000;
+			v = v - BMS_LIMIT_STEP;
 		}
-		else if (v + 1000 < dischg)
+		else if (v + BMS_LIMIT_STEP < dischg)
 		{
-			v = v + 1000;
+			v = v + BMS_LIMIT_STEP;
 		}
 		else
 		{
@@ -83,22 +83,22 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 	uint8_t unknown = 0;
 
 	switch (m.id) {
-	case 0x0CF100C0:
+	case ALPHACAN_LIMITS:
 		g_bms.perm.w = 0;
 		if ((m.d0[0] & 0xC0) == 0x40)
-			g_bms.perm.w |= 1;
+			g_bms.perm.w |= BMSPERM_CHG_OK;
 		else if ((m.d0[0] & 0xC0) == 0x80)
-			g_bms.perm.w |= 4;
+			g_bms.perm.w |= BMSPERM_FORCE_CHG;
 		if ((m.d0[0] & 0x30) == 0x10)
-			g_bms.perm.w |= 2;
-		if (!g_bms.perm.chgOk && !(g_bms.perm.w & 4))
+			g_bms.perm.w |= BMSPERM_DIS_OK;
+		if (!g_bms.perm.chgOk && !(g_bms.perm.w & BMSPERM_FORCE_CHG))
 			chg = 0;
 		else if (g_bms.voltage > 300) {
 			v = m.d0[3] << 8 | m.d4[0];
 			chg = 1000 * v / g_bms.voltage;
 		} else
 			chg = g_bmsChgLimitActive;
-		if (!(g_bms.perm.w & 2))
+		if (!(g_bms.perm.w & BMSPERM_DIS_OK))
 			dis = 0;
 		else if (g_bms.voltage > 300) {
 			v = m.d0[1] << 8 | m.d0[2];
@@ -117,7 +117,7 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 			}
 		}
 		break;
-	case 0x18F212F3:
+	case ALPHACAN_MEASURED:
 		v = m.d0[0] * 4 / 10;
 		if (g_bms.perm.chgOk && g_invStatus.state == INVSTATE_CHARGE && v >= 100)
 			v = 99;
@@ -143,11 +143,11 @@ void BmsCan_RxType3(BmsCanMsg_t m)
 			}
 		}
 		break;
-	case 0x181F17F3:
+	case ALPHACAN_TEMP:
 		v = m.d4[0] - 40;
 		g_bms.tempC = g_invStatus.battTempC = (int16_t)v;
 		break;
-	case 0x18F214F3:
+	case ALPHACAN_ALARMS:
 g_bms.alarms.a0 = ((m.d0[2] & 0x20) >> 5) | ((m.d0[3] & 0x20) >> 5);
 g_bms.alarms.a2 = (m.d4[0] & 0x20) >> 5;
 		g_bms.alarms.a3 = (m.d4[2] & 0x20) >> 5;

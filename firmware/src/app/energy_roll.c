@@ -28,8 +28,8 @@ ME3K_AS_BUILT(int, Days_Between_date, Days_Between, (Date_t a, Date_t b));   /* 
 #define SAVE(r, ee) \
 	g_energyStats[r].w[8] = STAMP; \
 	g_energyStats[r].w[9] = SumWords(g_energyStats[r].w, 9); \
-	Eeprom_Write(g_energyStats[r].w, ee, 40); \
-	Eeprom_Write(g_energyStats[r].w, ee + 0x4000, 40)
+	Eeprom_Write(g_energyStats[r].w, ee, EE_ENERGY_REC_SIZE); \
+	Eeprom_Write(g_energyStats[r].w, ee + EE_MIRROR, EE_ENERGY_REC_SIZE)
 #define CLEAR(r) MemFill(g_energyStats[r].w, 0, 32)
 
 /* NO BIN MATCH, SAME EFFECT (EnergyStats_RollOver): 88 bytes larger: in the s[k] += t[i] runs the original keeps the sum in r1 and reloads the base into r0 (add r1,r0; ldr r0,=E; str r1; the next load reuses r0), 5.06u7 uses add r0,r1 and a mov r0,r1 per statement */
@@ -45,26 +45,26 @@ void EnergyStats_RollOver(uint32_t last)
 	t[4] = last;
 	if (t[6] != g_clockBcd.year || t[5] != g_clockBcd.month || t[4] != g_clockBcd.day) {
 		if (t[6] != g_clockBcd.year) {
-			ADD8(4);
-			SAVE(4, 0x22A0);
-			CLEAR(3);
-			SAVE(3, 0x2278);
-			CLEAR(2);
-			SAVE(2, 0x2250);
+			ADD8(ENERGYREC_TOTAL);
+			SAVE(ENERGYREC_TOTAL, EE_ENERGY_REC(ENERGYREC_TOTAL));
+			CLEAR(ENERGYREC_YEAR);
+			SAVE(ENERGYREC_YEAR, EE_ENERGY_REC(ENERGYREC_YEAR));
+			CLEAR(ENERGYREC_MONTH);
+			SAVE(ENERGYREC_MONTH, EE_ENERGY_REC(ENERGYREC_MONTH));
 		} else if (t[5] != g_clockBcd.month) {
-			ADD8(4);
-			SAVE(4, 0x22A0);
-			ADD8(3);
-			SAVE(3, 0x2278);
-			CLEAR(2);
-			SAVE(2, 0x2250);
+			ADD8(ENERGYREC_TOTAL);
+			SAVE(ENERGYREC_TOTAL, EE_ENERGY_REC(ENERGYREC_TOTAL));
+			ADD8(ENERGYREC_YEAR);
+			SAVE(ENERGYREC_YEAR, EE_ENERGY_REC(ENERGYREC_YEAR));
+			CLEAR(ENERGYREC_MONTH);
+			SAVE(ENERGYREC_MONTH, EE_ENERGY_REC(ENERGYREC_MONTH));
 		} else if (t[4] != g_clockBcd.day) {
-			ADD8(4);
-			SAVE(4, 0x22A0);
-			ADD8(3);
-			SAVE(3, 0x2278);
-			ADD8(2);
-			SAVE(2, 0x2250);
+			ADD8(ENERGYREC_TOTAL);
+			SAVE(ENERGYREC_TOTAL, EE_ENERGY_REC(ENERGYREC_TOTAL));
+			ADD8(ENERGYREC_YEAR);
+			SAVE(ENERGYREC_YEAR, EE_ENERGY_REC(ENERGYREC_YEAR));
+			ADD8(ENERGYREC_MONTH);
+			SAVE(ENERGYREC_MONTH, EE_ENERGY_REC(ENERGYREC_MONTH));
 		}
 		now.y = BIN(g_clockBcd.year);
 		now.m = BIN(g_clockBcd.month);
@@ -76,11 +76,11 @@ void EnergyStats_RollOver(uint32_t last)
 		prev.dow = Bcd_DayOfWeek(t[6], t[5], t[4]);
 		days = Days_Between_date(prev, now);
 		if ((days > 0 && prev.dow > now.dow) || days > 6) {
-			CLEAR(1);
-			SAVE(1, 0x2228);
+			CLEAR(ENERGYREC_WEEK);
+			SAVE(ENERGYREC_WEEK, EE_ENERGY_REC(ENERGYREC_WEEK));
 		} else {
-			ADD8(1);
-			SAVE(1, 0x2228);
+			ADD8(ENERGYREC_WEEK);
+			SAVE(ENERGYREC_WEEK, EE_ENERGY_REC(ENERGYREC_WEEK));
 		}
 		MemFill(g_dspEnergyAtHello, 0, 32);
 	}

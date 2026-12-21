@@ -25,10 +25,10 @@ uint8_t Eeprom_ReadRaw(uint8_t *dst, uint16_t addr, uint16_t len)
 	OSMutexPend(g_mtx0, 0, &err);
 	g_stateFlags.b0.badBcd = 0;
 	I2cEe_Restart();
-	if (I2cEe_WriteByte(0xA0) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
+	if (I2cEe_WriteByte(EECHIP_I2C_WRITE) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
 	{
 		I2cEe_Start();
-		if (I2cEe_WriteByte(0xA1) == 0)
+		if (I2cEe_WriteByte(EECHIP_I2C_READ) == 0)
 		{
 			do
 			{
@@ -72,9 +72,9 @@ uint8_t Eeprom_Fill(uint16_t addr, uint16_t len, uint8_t v)
 	uint16_t k;
 	while (len)
 	{
-		k = addr & 0x3F;
-		if (len + k > 64)
-			k = 64 - k;
+		k = addr & (EECHIP_PAGE - 1);
+		if (len + k > EECHIP_PAGE)
+			k = EECHIP_PAGE - k;
 		else
 			k = len;
 		if (Eeprom_FillPage(addr, k, v))
@@ -92,7 +92,7 @@ uint8_t Eeprom_WritePage(const uint8_t *src, uint16_t addr, uint8_t n)
 	LPC_GPIO1->FIOCLR |= EE_WP;
 	OSMutexPend(g_mtx0, 0, &err);
 	I2cEe_Restart();
-	if (I2cEe_WriteByte(0xA0) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
+	if (I2cEe_WriteByte(EECHIP_I2C_WRITE) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
 	{
 		do
 		{
@@ -117,14 +117,14 @@ fail:
 uint8_t Eeprom_CheckMarker(void)
 {
 	uint16_t v = 0x55AA;
-	Eeprom_Read(&v, 0x7FFE, 2);
-	if (v != 0xAA55)
+	Eeprom_Read(&v, EE_MARKER, 2);
+	if (v != EE_MARKER_VALUE)
 	{
-		v = 0xAA55;
-		Eeprom_Write(&v, 0x7FFE, 2);
+		v = EE_MARKER_VALUE;
+		Eeprom_Write(&v, EE_MARKER, 2);
 		v = 0x55AA;
-		Eeprom_Read(&v, 0x7FFE, 2);
-		if (v != 0xAA55)
+		Eeprom_Read(&v, EE_MARKER, 2);
+		if (v != EE_MARKER_VALUE)
 			return 1;
 	}
 	return 0;
@@ -149,9 +149,9 @@ uint8_t Eeprom_Write(const void *src, uint16_t addr, uint16_t len)
 		src = s0;
 		while (len)
 		{
-			k = addr & 0x3F;
-			if (len + k > 64)
-				k = 64 - k;
+			k = addr & (EECHIP_PAGE - 1);
+			if (len + k > EECHIP_PAGE)
+				k = EECHIP_PAGE - k;
 			else
 				k = len;
 			if (Eeprom_WritePage(src, addr, k))
@@ -177,7 +177,7 @@ uint8_t Eeprom_FillPage(uint16_t addr, uint8_t n, uint8_t v)
 	I2cEe_Restart();
 	do
 	{
-		if (I2cEe_WriteByte(0xA0))
+		if (I2cEe_WriteByte(EECHIP_I2C_WRITE))
 			break;
 		if (I2cEe_WriteByte(addr >> 8))
 			break;

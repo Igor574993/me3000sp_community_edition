@@ -25,8 +25,8 @@ void AutotestCsv_DateTime(void)
 	CSV_PUT('-');
 	CSV_PUT('0' + (g_clockBcd.day >> 4));
 	CSV_PUT((g_clockBcd.day & 0x0F) + '0');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	CSV_PUT('O');
 	CSV_PUT('r');
 	CSV_PUT('a');
@@ -37,7 +37,7 @@ void AutotestCsv_DateTime(void)
 	CSV_PUT(':');
 	CSV_PUT('0' + (g_clockBcd.min >> 4));
 	CSV_PUT((g_clockBcd.min & 0x0F) + '0');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	AutotestCsv_Append();
 }

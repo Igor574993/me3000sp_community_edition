@@ -243,7 +243,7 @@ void EventList_Pages(void)
 {
 	uint8_t i;
 	ActiveEvents_Collect();
-	g_menuLast = (g_activeEvents.count - 1) / 8;
+	g_menuLast = (g_activeEvents.count - 1) / EVENTS_PER_PAGE;
 	for (i = 0; i < g_menuLast + 1; i++)
 	{
 		g_menu[i].back = EventPage_Back;
@@ -271,7 +271,7 @@ void FaultRecord_Pages(void)
 {
 	uint8_t i;
 	Records_CountValid();
-	g_menuLast = (g_eventRecCount - 1) / 8;
+	g_menuLast = (g_eventRecCount - 1) / EVENTS_PER_PAGE;
 	for (i = 0; i < g_menuLast + 1; i++)
 	{
 		g_menu[i].back = FaultRecord_Back;
@@ -297,7 +297,7 @@ void FaultRecord_Pages(void)
 /* 0x2A568 - Back from CT Direction */
 void CtDir_Back(void)
 {
-	g_menuTimeout = 6000;
+	g_menuTimeout = MENU_TICKS;
 	g_uiPeriodicFn = 0;
 	SYSF_B2_SET(SYSF_B2_LIVE_SCREEN, 0);   /* CE_MODIFIED: locked */
 	Menu_Back();
@@ -310,10 +310,10 @@ void CountryNum_UpDown(void)
 	switch (g_key)
 	{
 	case KEY_UP:
-		NumEdit_Step(12, row + 1, 0, "");
+		NumEdit_Step(12, row + 1, NUMEDIT_UP, "");
 		break;
 	case KEY_DOWN:
-		NumEdit_Step(12, row + 1, 1, "");
+		NumEdit_Step(12, row + 1, NUMEDIT_DOWN, "");
 		break;
 	default:
 		break;
@@ -351,7 +351,7 @@ void EventList_Open(void)
 {
 	uint8_t i;
 	ActiveEvents_Collect();
-	g_menuLast = (g_activeEvents.count - 1) / 8;
+	g_menuLast = (g_activeEvents.count - 1) / EVENTS_PER_PAGE;
 	for (i = 0; i < g_menuLast + 1; i++)
 	{
 		g_menu[i].back = EventPage_Back;
@@ -364,10 +364,10 @@ void EventList_Open(void)
 /* 0x2D180 - language selected (unknown index -> English) */
 void Language_Ok(void)
 {
-	if (g_menuSel < 10)
+	if (g_menuSel < LANG_COUNT)
 		g_language = g_menuSel;
 	else
-		g_language = 1;
+		g_language = LANG_ENGLISH;
 	g_menuSel = 0;
 	g_menu[g_menuSel].ok = g_menu[g_menuSel].back = Language_Back;
 	g_menu[g_menuSel].down = g_menu[g_menuSel].up = Menu_Nop;
@@ -490,10 +490,10 @@ void Menu_UpDownForward(void)
 	switch (g_key)
 	{
 	case KEY_UP:
-		SystemInfo_Page(2);
+		SystemInfo_Page(SYSINFO_PREV);
 		break;
 	case KEY_DOWN:
-		SystemInfo_Page(1);
+		SystemInfo_Page(SYSINFO_NEXT);
 		break;
 	default:
 		break;
@@ -542,7 +542,7 @@ void EventList_Open2(void)
 {
 	uint8_t i;
 	Records_CountValid();
-	g_menuLast = (g_eventRecCount - 1) / 8;
+	g_menuLast = (g_eventRecCount - 1) / EVENTS_PER_PAGE;
 	for (i = 0; i < g_menuLast + 1; i++)
 	{
 		g_menu[i].back = FaultRecord_Back;

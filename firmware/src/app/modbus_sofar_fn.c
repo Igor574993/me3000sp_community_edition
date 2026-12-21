@@ -30,7 +30,7 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 	unsigned int crc;
 	int16_t val;
 
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 	{
 		status = SOFAR_LO_BYTE_CRC_FAIL;
 	}
@@ -48,10 +48,10 @@ uint8_t Sofar_Fn42_PassiveCmd(uint8_t *req, uint8_t *resp)
 	{
 		return 0;
 	}
-	MemCopy16(resp, req, 8);
+	MemCopy16(resp, req, MB_REQ_LEN);
 	if (g_oemTrina == 1)
 	{
-		return 8;
+		return MB_REQ_LEN;
 	}
 	resp[2] = 2;
 	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* CE_MODIFIED: the DSPs' reasons (original) and the Community Edition's holds of the mode's direction */
@@ -72,7 +72,7 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 	uint16_t cmd;
 	uint16_t val;
 
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 	{
 		status = SOFAR_LO_BYTE_CRC_FAIL;
 	}
@@ -86,10 +86,10 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 	{
 		return 0;
 	}
-	MemCopy16(resp, req, 8);
+	MemCopy16(resp, req, MB_REQ_LEN);
 	if (g_oemTrina == 1)
 	{
-		return 8;
+		return MB_REQ_LEN;
 	}
 	resp[2] = 2;
 	resp[3] = (g_invStatus.alerts.byte >> 4) | CE_PassiveReasonBits();   /* CE_MODIFIED: the DSPs' reasons (original) and the Community Edition's holds of the mode's direction */
@@ -105,10 +105,10 @@ uint8_t Sofar_Fn49_Heartbeat(uint8_t *req, uint8_t *resp)
 uint8_t Sofar_Fn34_ClearEvents(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	SF_SET(b4, clrEvents, 1);   /* CE_MODIFIED: SF_SET */
-	n = 8;
+	n = MB_REQ_LEN;
 	MemCopy16(resp, req, n);
 	return n;
 }
@@ -117,11 +117,11 @@ uint8_t Sofar_Fn34_ClearEvents(uint8_t *req, uint8_t *resp)
 uint8_t Sofar_Fn33_ClearProduction(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 	SF_SET(b4, clrProd, 1);   /* CE_MODIFIED: SF_SET */
-	n = 8;
+	n = MB_REQ_LEN;
 	MemCopy16(resp, req, n);
 	return n;
 }
@@ -131,7 +131,7 @@ uint8_t Sofar_Fn31_ClearEnergy(uint8_t *req, uint8_t *resp)
 {
 	int r;
 	uint8_t n;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	r = ILink_ClearEnergyLocked();
 	if (r)
@@ -145,7 +145,7 @@ uint8_t Sofar_Fn31_ClearEnergy(uint8_t *req, uint8_t *resp)
 	EnergyTotalBBase_Save();
 	g_energyTotalCBase = g_energyTotalC;
 	EnergyTotalCBase_Save();
-	n = 8;
+	n = MB_REQ_LEN;
 	MemCopy16(resp, req, n);
 	return n;
 }
@@ -153,11 +153,11 @@ uint8_t Sofar_Fn31_ClearEnergy(uint8_t *req, uint8_t *resp)
 uint8_t Sofar_Fn30_ClearAll(uint8_t *req, uint8_t *resp)
 {
 	uint8_t n;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	SYSF_B1_SET(SYSF_B1_DSP_NEW_DAY, 1);   /* CE_MODIFIED: locked */
 	SF_SET(b0, clrAll, 1);   /* CE_MODIFIED: SF_SET */
-	n = 8;
+	n = MB_REQ_LEN;
 	MemCopy16(resp, req, n);
 	return n;
 }
@@ -168,12 +168,12 @@ uint8_t Sofar_Fn32_CountryDefaults(uint8_t *req, uint8_t *resp)
 {
 	int r;
 	uint8_t n;
-	if (Modbus_CrcMismatch(req, 6))
+	if (Modbus_CrcMismatch(req, MB_HEAD_LEN))
 		return 0;
 	r = ILink_CountryDefaultsLocked();
 	if (r)
 		return 0;
-	n = 8;
+	n = MB_REQ_LEN;
 	MemCopy16(resp, req, n);
 	return n;
 }

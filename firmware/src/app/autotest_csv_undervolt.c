@@ -32,8 +32,8 @@ void AutotestCsv_Volt2(uint8_t ph)
 	CSV_PUT('e');
 	CSV_PUT(' ');
 	CSV_PUT(ph + '0');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	CSV_PUT(' ');
 	CSV_PUT(',');
 	CSV_PUT('V');
@@ -68,8 +68,8 @@ void AutotestCsv_Volt2(uint8_t ph)
 	CSV_PUT('a');
 	CSV_PUT('t');
 	CSV_PUT('o');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	CSV_PUT('2');
 	CSV_PUT('7');
 	CSV_PUT('.');
@@ -78,9 +78,9 @@ void AutotestCsv_Volt2(uint8_t ph)
 	CSV_PUT(':');
 	CSV_PUT(',');
 	if (ph == 1)
-		v = g_autoTestVoltLimits[10] << 8 | g_autoTestVoltLimits[10 + 1];
+		v = g_autoTestVoltLimits[ATLIM_UNDER_S1] << 8 | g_autoTestVoltLimits[ATLIM_UNDER_S1 + 1];
 	else
-		v = g_autoTestVoltLimits[14] << 8 | g_autoTestVoltLimits[14 + 1];
+		v = g_autoTestVoltLimits[ATLIM_UNDER_S2] << 8 | g_autoTestVoltLimits[ATLIM_UNDER_S2 + 1];
 	BinToBcd16(g_bcdScratch, &v);
 	if (g_bcdScratch[1] & 0xF0) {
 		CSV_BCD_HI(1);
@@ -101,8 +101,8 @@ void AutotestCsv_Volt2(uint8_t ph)
 	CSV_PUT('.');
 	CSV_BCD_LO(0);
 	CSV_PUT('V');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	CSV_PUT('t');
 	CSV_PUT('e');
 	CSV_PUT('m');
@@ -120,9 +120,9 @@ void AutotestCsv_Volt2(uint8_t ph)
 	CSV_PUT('o');
 	CSV_PUT(',');
 	if (ph == 1)
-		v = g_autoTestVoltLimits[12] << 8 | g_autoTestVoltLimits[12 + 1];
+		v = g_autoTestVoltLimits[ATLIM_UNDER_S1_TIME] << 8 | g_autoTestVoltLimits[ATLIM_UNDER_S1_TIME + 1];
 	else
-		v = g_autoTestVoltLimits[16] << 8 | g_autoTestVoltLimits[16 + 1];
+		v = g_autoTestVoltLimits[ATLIM_UNDER_S2_TIME] << 8 | g_autoTestVoltLimits[ATLIM_UNDER_S2_TIME + 1];
 	v = v * 10;
 	BinToBcd16(g_bcdScratch, &v);
 	if (g_bcdScratch[1] & 0xF0) {
@@ -150,16 +150,16 @@ void AutotestCsv_Volt2(uint8_t ph)
 	CSV_BCD_LO(0);
 	CSV_PUT('m');
 	CSV_PUT('s');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	CSV_PUT('P');
 	CSV_PUT('a');
 	CSV_PUT('s');
 	CSV_PUT('s');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	CSV_PUT(' ');
-	CSV_PUT(0xd);
-	CSV_PUT(0xa);
+	CSV_PUT('\r');
+	CSV_PUT('\n');
 	AutotestCsv_Append();
 }

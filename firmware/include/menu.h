@@ -6,6 +6,23 @@
 
 typedef void (*Fn_t)(void);
 
+enum {
+	MENU_LINES = 64,         /* lines g_menu holds */
+	MENU_ROWS  = 9           /* text rows of the screen: the lines of one page of a list */
+};
+
+/* NumEdit_Step, NumEdit_StepOption, NumEdit_StepCodes: mode, what to do before the value is drawn.
+ * OK and Back return 0 when the editor is left */
+enum {
+	NUMEDIT_UP    = 0,
+	NUMEDIT_DOWN  = 1,
+	NUMEDIT_OK    = 2,       /* next digit, after the last one done */
+	NUMEDIT_BACK  = 3,       /* previous digit, before the first one done */
+	NUMEDIT_OPEN  = 4,       /* value into its range, first digit marked */
+	NUMEDIT_PLAIN = 5,       /* draw only, without leading zeros */
+	NUMEDIT_SHOW  = 6        /* value into its range, nothing marked */
+};
+
 typedef struct {
 	Fn_t ok, back, up, down;
 	const char *text;
@@ -72,8 +89,8 @@ void LCD_Clear(void);
  * of CE_WRAP_TO_LAST / CE_WRAP_TO_FIRST in src/app is such a place. Lists with
  * more than one page (9 lines) are cleared, because the handlers redraw only the lines of the
  * page they land on. */
-#define CE_WRAP_TO_LAST  else { if (g_menuLast >= 9) LCD_Clear(); g_menuSel = g_menuLast; }
-#define CE_WRAP_TO_FIRST else { if (g_menuLast >= 9) LCD_Clear(); g_menuSel = 0; }
+#define CE_WRAP_TO_LAST  else { if (g_menuLast >= MENU_ROWS) LCD_Clear(); g_menuSel = g_menuLast; }
+#define CE_WRAP_TO_FIRST else { if (g_menuLast >= MENU_ROWS) LCD_Clear(); g_menuSel = 0; }
 
 /* ---- editor screens (number / option editor on one line) ---- */
 extern uint8_t g_language;
@@ -109,7 +126,7 @@ void name(void) \
 	g_numEdit.dec = 0; \
 	g_numEdit.value = (val); \
 	LCD_DrawText(0, 0, title[g_language], 0); \
-	NumEdit_Step(g_numEdit.col, g_numEdit.row, 4, g_numEdit.unit); \
+	NumEdit_Step(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.unit); \
 }
 
 /* on/off option editor (options = const char *[lang][2]) */
@@ -135,11 +152,11 @@ void name(void) \
 	g_numEdit.dec = 0; \
 	g_numEdit.value = (val); \
 	LCD_DrawText(0, 0, title[g_language], 0); \
-	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, 4, g_numEdit.options); \
+	NumEdit_StepOption(g_numEdit.col, g_numEdit.row, NUMEDIT_OPEN, g_numEdit.options); \
 }
 
 /* ---- data (RAM / flash addresses and notes from config/symbols.txt) ---- */
-extern MenuLine_t g_menu[64];   /* 0x100008C8 the lines of the open menu */
+extern MenuLine_t g_menu[MENU_LINES];   /* 0x100008C8 the lines of the open menu */
 extern Fn_t g_uiPeriodicFn;   /* 0x2007C050 the open screen's refresh: Task08 calls it every second while g_sysFlags.b2.liveScreen */
 extern Fn_t g_uiPeriodicFnShadow;   /* 0x2007C054 a copy of g_uiPeriodicFn kept by the Auto Test; only written, never read */
 extern Fn_t g_pwdCancelScreen;   /* 0x2007C05C the password screen's Back */
