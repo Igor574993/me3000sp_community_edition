@@ -52,7 +52,16 @@ Not on this port: the battery's own RS485 link (UART2, Pylontech protocol) is de
 The inverter answers at most one request at a time. Most replies are sent straight from the
 receive task. Functions that need the internal link to the DSPs are answered later, from the
 once-a-second task (see [Function codes](#function-codes)). A client should therefore wait up to
-about 2 s for those replies and leave a gap between requests.
+about 2 s for those replies and leave a gap between requests. **[CE]** If another request comes in
+before such a reply, one of two things happens. The once-a-second task has not started on the first
+request yet: the newer one replaces it, and the first is not carried out (as in Sofar's firmware).
+The task has started: the first request is carried out unchanged, but its reply is left out. The
+newer request is handled as usual in both cases. The client cannot tell the two cases apart, so
+send the first request again if its reply did not come. The same request sent again while the first
+is being carried out normally gets one reply and is not carried out twice. A request that comes in
+just before the task finishes (within the last 160 ms) may not be seen in time: then the first reply is still sent, and
+the new request is then handled on its own, also when it is the same one. (In Sofar's firmware the newer
+request could change the table on its way to the DSPs, or the reply was a mix of both with a right CRC.)
 
 A second Modbus port (UART0, 9600 8N1, addresses 1 and 0x88 only) is the line to the Wi-Fi module. It uses
 a different handler table, `Modbus_SlaveDispatchFull`, the one RS485 uses for its deferred replies: it
@@ -126,7 +135,7 @@ settings that go to the EEPROM are best not written in a loop.
 ## Function codes
 
 Handler table `Modbus_SlaveDispatch` (`firmware/src/app/modbus_dispatch.c`). "Deferred" =
-answered by the once-a-second task (`Task09_PeriodicJobs` → `Modbus_SlaveDispatchFull`), because
+answered by the once-a-second task (`Task09_PeriodicJobs` → `CE_Rs485_Deferred` → `Modbus_SlaveDispatchFull`), because
 the handler waits for the DSPs; the inverter skips its own exchange with the DSPs for that second.
 
 | Fn | Purpose | Reply | Handler |
@@ -157,7 +166,7 @@ the handler waits for the DSPs; the inverter skips its own exchange with the DSP
 | **0x49** | **heartbeat** **[CE]** | yes, not for 0x88 | `Sofar_Fn49_Heartbeat` |
 | 0x50 | energy history (registers 0x6000..0x6008) | yes | `Sofar_Fn50_EnergyHistory` |
 | 0x51 | write the energy history (hourly, daily, monthly, total, yearly: 0x6000..0x6004) | yes | `Sofar_Fn51_SetEnergyHistory` |
-| 0x60 | read a record of the SD card logs; **[CE]** no answer with no card in the slot or while an update or a service screen uses the card. As in Sofar's firmware, a 0x60 that arrives while the inverter writes to the card can damage that file | yes | `Sofar_Fn60_ReadSdRecord` |
+| 0x60 | read a record of the SD card logs; **[CE]** no answer with no card in the slot or while an SD card update uses the card. As in Sofar's firmware, a 0x60 that arrives while the inverter writes to the card can damage that file | yes | `Sofar_Fn60_ReadSdRecord` |
 | 0x61 | registers 0xA070..0xA083: time stamp, BMS and battery data | yes | `Sofar_Fn61_BatteryData` |
 | 0x62 | what up to six battery modules report (registers 0xA0B0..0xA21B, six blocks of 0x40) | yes | `Sofar_Fn62_BatModules` |
 | 0x63 | the same per cluster and module, 6 x 5 records (registers 0xA230..0xA7CA, ≤ 0x30 at a time) | yes | `Sofar_Fn63_BatClusters` |
@@ -295,7 +304,7 @@ read, and neither wrote nor answered it.
 | Reg | Content | Write |
 |---|---|---|
 | 0x1200 | work mode (energy storage mode; 3 = Passive). **[CE]** Reads 5 while Run Once Mode is the work mode; writing another mode ends a run (the run counts as stopped) | only modes the model allows; **[CE]** 5 refused (exception 3): Run Once is started on the display only |
-| 0x1201..0x1206 | Timing mode: charge start, end, discharge start, end (`hh << 8 \| mm`), charge power, discharge power (W). **[CE]** These are windows 1 and 2; their types can be changed (0x1283), so "charge" and "discharge" are their names, not always what they do | a window switched OFF **[CE]** cannot overlap |
+| 0x1201..0x1206 | Timing mode: charge start, end, discharge start, end (`hh << 8 \| mm`), charge power, discharge power (W). **[CE]** These are windows 1 and 2; their types can be changed (0x1283), so "charge" and "discharge" are their names, not always what they do | kept until 0x1200 = 2 takes them over ([details](#timing-windows-1-and-2)); reads give the saved values. A window switched OFF **[CE]** cannot overlap |
 | 0x1207..0x120F | time-of-use settings | |
 | 0x1211..0x122F | remote-control commands as registers, see [below](#the-same-commands-as-registers) | |
 | 0x1218 | battery type | sent to the DSPs, code 4 if refused |
@@ -370,13 +379,35 @@ cell is 0.100 V back inside it; the two time registers give what is left of the 
 with the bit still set means that only the voltage is waited for. The limits are reported also
 while the protection is switched off.
 
-**Timing Mode registers (0x1282..0x1287).** The only writable ones of the block, with function
+#### Timing windows 1 and 2
+
+A write to 0x1201..0x1206 is kept until 0x1200 = 2, which checks the
+windows, saves them and makes Timing the work mode, up to a second after its reply. **[CE]** What was not
+written stays as saved, so 0x1200 = 2 alone selects Timing with the saved windows, also after a restart. It leaves
+window 3, the types and ON/OFF as they are, and is refused with exception 3 when two windows that are ON overlap or one
+of them has the same start and end. Out of range values (24:00, more than 3000 W) are refused at once with exception 3 and
+not kept. Values whose 0x1200 = 2 was refused, or that were never taken over, are kept without a time limit; a restart drops
+them, and so does selecting or saving Timing Mode on the display.
+
+Write 0x1201..0x1206 first and 0x1200 = 2 in a request after them. In one request (0x1200..0x1206) the work mode comes first
+and is checked before the new values are in:
+- when the windows from before the request do not fit (a new inverter with 10:30 - 10:30, or values refused earlier),
+  the reply is exception 3 and none of the new values is kept;
+- when only the new values do not fit, the reply is OK but nothing changes, and they are kept, so the next such request gets
+  exception 3 until 0x1201..0x1206 are written on their own;
+- when a value is out of range, the reply is exception 3, but Timing may still be selected, with the values before it.
+
+#### Timing Mode registers (0x1282..0x1287)
+
+The only writable ones of the block 0x1270..0x128F, with function
 0x10. Windows 1 and 2 themselves are Sofar's registers 0x1201..0x1206, taken over with
 0x1200 = 2 as always; 0x1282..0x1286 take a type for each window, ON/OFF and window 3. A write
 there is only kept until 1 is written to 0x1287, which checks and saves all of it at once, and for
 at most 60 s after the last of those writes (then dropped, and 0x1287 answers exception 3), so
 write them in one request, for example window 3 on 18:00 - 20:00 discharging 900 W with windows
-1 and 3 ON: `01 10 12 82 00 06 0C 00 05 00 06 12 00 14 00 03 84 00 01 CRC`. 0x1287 is refused with
+1 and 3 ON: `01 10 12 82 00 06 0C 00 05 00 06 12 00 14 00 03 84 00 01 CRC`. 0x1287 does not change the
+work mode, and it checks against windows 1 and 2 as saved: to change those too, do that first (0x1201..0x1206, 0x1200 = 2,
+then wait 2 s). 0x1287 is refused with
 exception 3 when two windows that are ON would overlap (the end minute belongs to a window, as in
 Sofar's check) or one that is ON has the same start and end (also refused for windows 1 and 2 by
 0x1200 = 2, as Sofar did); nothing is then changed, and the written values are dropped. Out of range values
@@ -612,7 +643,10 @@ frame with another command would carry that command out. Only use it for the hea
 **[not in Sofar's documents]** (Sofar's document only asks for a heartbeat at least once a
 minute.) In the work mode Passive, the inverter counts seconds without any accepted request on
 this port (any function counts, not only the heartbeat). After the remote timeout (command
-0x104, default 60 s, saved in the EEPROM) the passive mode falls back to **standby**. `0xFFFF` switches the
+0x104, default 60 s, saved in the EEPROM) the passive mode falls back to **standby** (on models with an F as
+the fourth character of the serial number the work mode goes back to the one before Passive, or to Auto
+after a restart or a Run Once; Timing then uses its saved
+windows). `0xFFFF` switches the
 timeout off. A client that controls the battery should send a heartbeat or a read at least every
 timeout / 2 (a read every few seconds is enough).
 
@@ -744,7 +778,7 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly |
 | Reply time ([Framing and CRC](#framing-and-crc)) | 0..160 ms after the request | 10..40 ms once the line is quiet (one client), the 160 ms looks on a busy bus |
-| Function 0x60 with no SD card, or while an update or a service screen has the card | no card: tried the card for about a second, and the port stood still; update or service screen: read the card in the middle of it | no answer |
+| Function 0x60 with no SD card, or while an SD card update has the card | no card: tried the card for about a second, and the port stood still; update: read the card in the middle of it | no answer |
 | Function 0x10 write whose byte count and first data byte equal the CRC of its first 6 bytes | taken for a clock read: not written, not answered | written as any write |
 | Registers 0x1200, 0x1600, 0x1601: several writes within one second | the newest reached the DSPs first (0x1601 before 0x1600; of two 0x1200 writes the older mode stayed) | in the order written |
 | Register 0x1264 | the panel type | the same value; shown on the *System Information* screen as *Screen setup* v1 / v2 |
@@ -755,7 +789,9 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Registers 0x1300..0x130F, 0x1500..0x15FF, 0x1700..0x177F | exception 0x83 / 2 | per-module data of a Pylontech stack ([above](#pylontech-modules-per-module-data)) |
 | The port after months of use | could stop answering until a restart (driver left on, or the RS485 task lost) | both causes fixed; a guard below them ([in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)) |
 | Function 0x04 with more than 97 registers | wrote behind the reply buffer | no reply |
+| Another request while 0x01, 0x04, 0x07, 0x13, 0x31 or 0x32 is being carried out | could change the table sent to the DSPs, mix the two replies, or give a write (0x10) that was half received a false exception | the first is carried out unchanged, its reply is left out; the newer one is handled as usual ([above](#physical-layer-and-settings)) |
 | Work mode 2 (Timing) through 0x1200 with overlapping windows | refused (exception 3) | refused too, unless one of them is switched OFF; window 3 counts too; a window that is OFF is standby in its time |
+| Work mode 2 (Timing) through 0x1200 without writing all of 0x1201..0x1206 | the others came from the display's editor: 0 after a start, or old values, which replaced the saved ones | the others stay as saved |
 | Sofar's serial update, 0x0438 / 0x0439 | accepted | refused with exception 7 unless *Updates by Wi-Fi* is on; with the Wi-Fi Link cut an update started this way is dropped ([details](wifi-interface.md#community-extras--wi-fi-module--updates-by-wi-fi)) |
 | Timing windows 1 and 2 (0x1201..0x1206) | always a charge and a discharge window | Charge, Discharge or Auto each (0x1283); a third window (0x1284..0x1286) |
 

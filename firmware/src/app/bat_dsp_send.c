@@ -12,51 +12,56 @@ uint8_t BatSet_SendToDsp(void)
 {
 	uint8_t r = 1;
 	uint8_t j = 0;
-	g_dspParamBuf[0] = g_batteryTypeSetting.h[0x12] >> 8;
-	g_dspParamBuf[1] = g_batteryTypeSetting.h[0x12];
-	g_dspParamBuf[2] = g_batteryTypeSetting.h[1] >> 8;
-	g_dspParamBuf[3] = g_batteryTypeSetting.h[1];
-	g_dspParamBuf[4] = g_batteryTypeSetting.h[2] >> 8;
-	g_dspParamBuf[5] = g_batteryTypeSetting.h[2];
-	g_dspParamBuf[6] = g_batteryTypeSetting.h[3] >> 8;
-	g_dspParamBuf[7] = g_batteryTypeSetting.h[3];
-	g_dspParamBuf[8] = g_batteryTypeSetting.h[4] >> 8;
-	g_dspParamBuf[9] = g_batteryTypeSetting.h[4];
-	g_dspParamBuf[10] = g_batteryTypeSetting.h[5] >> 8;
-	g_dspParamBuf[11] = g_batteryTypeSetting.h[5];
-	g_dspParamBuf[12] = g_batteryTypeSetting.h[6] >> 8;
-	g_dspParamBuf[13] = g_batteryTypeSetting.h[6];
-	g_dspParamBuf[14] = g_batteryTypeSetting.h[7] >> 8;
-	g_dspParamBuf[15] = g_batteryTypeSetting.h[7];
-	g_dspParamBuf[16] = g_batteryTypeSetting.h[8] >> 8;
-	g_dspParamBuf[17] = g_batteryTypeSetting.h[8];
-	g_dspParamBuf[18] = g_batteryTypeSetting.h[9] >> 8;
-	g_dspParamBuf[19] = g_batteryTypeSetting.h[9];
-	g_dspParamBuf[20] = g_batteryTypeSetting.h[10] >> 8;
-	g_dspParamBuf[21] = g_batteryTypeSetting.h[10];
-	g_dspParamBuf[22] = g_batteryTypeSetting.h[11] >> 8;
-	g_dspParamBuf[23] = g_batteryTypeSetting.h[11];
-	g_dspParamBuf[24] = g_batteryTypeSetting.h[12] >> 8;
-	g_dspParamBuf[25] = g_batteryTypeSetting.h[12];
-	g_dspParamBuf[26] = g_batteryTypeSetting.h[13] >> 8;
-	g_dspParamBuf[27] = g_batteryTypeSetting.h[13];
-	g_dspParamBuf[28] = g_batteryTypeSetting.h[14] >> 8;
-	g_dspParamBuf[29] = g_batteryTypeSetting.h[14];
-	g_dspParamBuf[30] = g_batteryTypeSetting.h[15] >> 8;
-	g_dspParamBuf[31] = g_batteryTypeSetting.h[15];
-	g_dspParamBuf[32] = g_batteryTypeSetting.h[16] >> 8;
-	g_dspParamBuf[33] = g_batteryTypeSetting.h[16];
-	g_dspParamBuf[34] = g_batteryTypeSetting.h[17] >> 8;
-	g_dspParamBuf[35] = g_batteryTypeSetting.h[17];
-	g_dspParamBuf[36] = g_batteryTypeSetting.h[18] >> 8;
-	g_dspParamBuf[37] = g_batteryTypeSetting.h[18];
-	g_dspParamBuf[0x26] = 0;
-	g_dspParamBuf[0x27] = 0;
-	g_dspParamBuf[0x28] = 0;
-	g_dspParamBuf[0x29] = 0;
+	/* CE_MODIFIED: an own buffer (original: g_dspParamBuf, shared with three functions that read other tables). While
+	 * this task waited for the link, another task's answer could replace the block, and that table was sent as the
+	 * battery parameters. The bytes after the block are always 0 now (original: what the last long table left). */
+	uint8_t buf[DSPPARAM_SIZE_LONG] = {0};
+
+	buf[0] = g_batteryTypeSetting.h[0x12] >> 8;
+	buf[1] = g_batteryTypeSetting.h[0x12];
+	buf[2] = g_batteryTypeSetting.h[1] >> 8;
+	buf[3] = g_batteryTypeSetting.h[1];
+	buf[4] = g_batteryTypeSetting.h[2] >> 8;
+	buf[5] = g_batteryTypeSetting.h[2];
+	buf[6] = g_batteryTypeSetting.h[3] >> 8;
+	buf[7] = g_batteryTypeSetting.h[3];
+	buf[8] = g_batteryTypeSetting.h[4] >> 8;
+	buf[9] = g_batteryTypeSetting.h[4];
+	buf[10] = g_batteryTypeSetting.h[5] >> 8;
+	buf[11] = g_batteryTypeSetting.h[5];
+	buf[12] = g_batteryTypeSetting.h[6] >> 8;
+	buf[13] = g_batteryTypeSetting.h[6];
+	buf[14] = g_batteryTypeSetting.h[7] >> 8;
+	buf[15] = g_batteryTypeSetting.h[7];
+	buf[16] = g_batteryTypeSetting.h[8] >> 8;
+	buf[17] = g_batteryTypeSetting.h[8];
+	buf[18] = g_batteryTypeSetting.h[9] >> 8;
+	buf[19] = g_batteryTypeSetting.h[9];
+	buf[20] = g_batteryTypeSetting.h[10] >> 8;
+	buf[21] = g_batteryTypeSetting.h[10];
+	buf[22] = g_batteryTypeSetting.h[11] >> 8;
+	buf[23] = g_batteryTypeSetting.h[11];
+	buf[24] = g_batteryTypeSetting.h[12] >> 8;
+	buf[25] = g_batteryTypeSetting.h[12];
+	buf[26] = g_batteryTypeSetting.h[13] >> 8;
+	buf[27] = g_batteryTypeSetting.h[13];
+	buf[28] = g_batteryTypeSetting.h[14] >> 8;
+	buf[29] = g_batteryTypeSetting.h[14];
+	buf[30] = g_batteryTypeSetting.h[15] >> 8;
+	buf[31] = g_batteryTypeSetting.h[15];
+	buf[32] = g_batteryTypeSetting.h[16] >> 8;
+	buf[33] = g_batteryTypeSetting.h[16];
+	buf[34] = g_batteryTypeSetting.h[17] >> 8;
+	buf[35] = g_batteryTypeSetting.h[17];
+	buf[36] = g_batteryTypeSetting.h[18] >> 8;
+	buf[37] = g_batteryTypeSetting.h[18];
+	buf[0x26] = 0;
+	buf[0x27] = 0;
+	buf[0x28] = 0;
+	buf[0x29] = 0;
 	for (; j < 6; j++)
 	{
-		r = DspParam_Write(DSPPARAM_BATTERY, g_dspParamBuf);
+		r = DspParam_Write(DSPPARAM_BATTERY, buf);
 		if (r == 0)
 			break;
 	}

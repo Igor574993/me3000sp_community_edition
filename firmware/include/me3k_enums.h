@@ -248,7 +248,7 @@ enum {
 	FWUPD_BAUD_9600      = 0x60,     /* its value: 1/100 of the baud rate */
 	REG_REMOTE_SWITCH    = 0x1042,   /* DSP link request 0x80 with 0x55 or 0x66 */
 	REG_WORK_MODE        = 0x1200,   /* 3 = Passive; [CE] 5 = Run Once */
-	REG_TIMING_CHG_START = 0x1201,   /* Timing Mode window 1 / 2: hh << 8 | mm, or W */
+	REG_TIMING_CHG_START = 0x1201,   /* Timing Mode window 1 / 2: hh << 8 | mm, or W; used by the next REG_WORK_MODE = 2 */
 	REG_TIMING_CHG_END   = 0x1202,
 	REG_TIMING_DIS_START = 0x1203,
 	REG_TIMING_DIS_END   = 0x1204,

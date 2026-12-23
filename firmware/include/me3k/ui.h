@@ -603,6 +603,7 @@ void WorkMode_AppendText(char *s);
 void TimeDigitEdit_Key(void);
 
 /* ---- src/app/tou_splitvalue.c ---- */
+/* no caller left: CE_Timing_WritePending */
 uint8_t TouEdit_SplitValue(uint8_t f, int16_t v);
 
 /* ---- src/app/wiz_num.c ---- */

@@ -43,8 +43,6 @@
 #include "me3k/os.h"
 #include "me3k/fs.h"
 #include "me3k/as_built.h"
-#define g_touEditDigitsU8 ((uint8_t *)g_touEditDigits)   /* g_touEditDigits as unsigned digits (me3k/ui.h
-                                                            * declares them int8_t, the digit editor's view) */
 
 #define MAIN_LINES_ORIG 5
 
@@ -3068,7 +3066,7 @@ static void CE_Timing_RepairAfterUpdate(void)
  * running. The Community Edition makes it a setting, off by default, kept in the EEPROM:
  *   'C' 'E'  on  0x34  0 0 0  0x34 + on
  * Rules of the hook (CE_EventLog_Enter, called by the writer):
- * - only with a card present and not taken (CE_Card_Taken: the service screen or an update has
+ * - only with a card present and not taken (CE_Card_Taken: an update has
  *   it), and only from the supervisor and calendar tasks (priority 8, 9,
  *   or one of them raised to a mutex priority 0..4; so also the menu or RS485 task while it runs at
  *   a mutex priority, the line is locked either way). The menu and RS485 tasks could interrupt
@@ -3120,15 +3118,14 @@ static int CE_Soft_Writing(void);          /* Soft charge log, below */
 
 static uint8_t s_ceForceLog;               /* a line that is written whatever the setting says (CE_EpsCut_Log) */
 
-/* The update from the card (Sofar's ArmUpdate_Start, also the battery update and the service
- * screens) sets serviceHold and uses the card from the menu task, which can interrupt a lower
- * task in the middle of a card access (FatFs is built without locking). While it is set away
+/* The update from the card (Sofar's ArmUpdate_Start, also the battery update) sets serviceHold and uses
+ * the card from the menu task, which can interrupt a lower task in the middle of a card access (FatFs is
+ * built without locking). While it is set away
  * from the home screen, or while the battery current is brought to 0 A before an update (the
  * flag is off then), no lower task starts one: Task09 neither checks the card (task09.c) nor
  * writes event lines, Task08 writes no energy CSV line (energy_log.c), Modbus function 0x60
- * gets no answer (modbus_sofar_fn3.c). Some of Sofar's paths leave serviceHold set until the main
- * menu is opened again (no card, the battery update, the PCC password): while the home screen is
- * shown the card is free. */
+ * gets no answer (modbus_sofar_fn3.c). While the home screen is shown the card is free (no path leaves
+ * serviceHold set there any more: BmsUpdate_End, ArmUpdate_Start, Task06's menu time-out). */
 int CE_Card_Taken(void)
 {
 	return (g_stateFlags.b5.serviceHold && !g_sysFlags.b0.inHome) || s_idleForReset;
@@ -6268,7 +6265,8 @@ static int CE_BcdTimeBad(uint16_t hhmm)
  * (EnergyMode_0, which EnergyMode_2 runs first anyway), with both powers to the DSPs 0.
  * Windows that are ON must not overlap, whatever their types. The overlap rule is the original's: the end minute belongs to the window, so
  * 06:00-15:00 and 15:00-17:00 overlap.
- * Hooks: EnergyMode_2 (CE_Timing_Command), Timing_CheckWindows (CE_Timing_WindowsOk), the
+ * Hooks: EnergyMode_2 (CE_Timing_Command), WorkMode_Set and WorkMode_Allowed (CE_Timing_Ok), 0x1201..0x1206
+ * and 0x1200 = 2 over Modbus (CE_Timing_WritePending, CE_Timing_TakePending), the
  * home screen's reason (CE_Tm_OffNow), Modbus CE_REG_TM_* (CE_ReadHoldingReg, CE_WriteHoldingReg).
  *   EEPROM CE_TMON_ADDR (+0x4000): 'C' 'E'  on  0x36  ext  0x36 + ext  0  0x36 + on
  *     on: bit 0 window 1 ON, bit 1 window 2 ON (CE 1.4 and 1.5 read this byte alone);
@@ -6310,6 +6308,12 @@ static uint8_t s_tmRegOn, s_tmRegType;
 static uint16_t s_tmReg3[3];
 static uint8_t s_tmRegStaged;                /* something was written and not yet taken over or dropped */
 static uint32_t s_tmRegTick;                 /* OSTime of the last of those writes */
+/* Modbus: windows 1 and 2 as written to 0x1201..0x1206, in the order and form of g_timingCfg; taken over by
+ * 0x1200 = 2 only (CE_Timing_TakePending). Bit i of the mask: field i was written, the others are the saved ones.
+ * No time limit, and kept when 0x1200 = 2 is refused, as in Sofar's firmware; dropped by the menu
+ * (Timing Mode selected or saved) and by a restart. */
+static uint16_t s_tmPend[6];
+static uint8_t s_tmPendSet;
 #define CE_TMREG_TICKS (60UL * OS_TICKS_PER_SEC)   /* written values not taken over by then are dropped */
 
 /* value i (0 start, 1 end, 2 power) of window w as saved */
@@ -6476,7 +6480,7 @@ static uint8_t CE_Tm_Clash(uint8_t on, const uint16_t *v)
 	return 0;
 }
 
-/* Timing_CheckWindows (src/app/timing_get.c), after the original's range checks: windows 1 and 2
+/* CE_Tm_Merge, after the original's range checks (Timing_CheckWindows, src/app/timing_get.c): windows 1 and 2
  * as given (BCD), window 3 and ON/OFF as saved; 1 = no two windows that are ON overlap and none
  * that is ON has start = end (the original refused that too: both windows were always ON) */
 int CE_Timing_WindowsOk(uint16_t s1, uint16_t e1, uint16_t s2, uint16_t e2)
@@ -6492,6 +6496,104 @@ int CE_Timing_WindowsOk(uint16_t s1, uint16_t e1, uint16_t s2, uint16_t e2)
 	v[2] = v[5] = v[8] = 0;
 	return !CE_Tm_Clash(s_tmOn, v) && !CE_TM_EMPTY(s_tmOn, v, 0) && !CE_TM_EMPTY(s_tmOn, v, 1)
 		&& !CE_TM_EMPTY(s_tmOn, v, 2);
+}
+
+/* hh, mm (checked by the caller) as BCD hh << 8 | mm */
+static uint16_t CE_ToBcdTime(uint8_t h, uint8_t m)
+{
+	return (uint16_t)((h / 10) << 12 | (h % 10) << 8 | (m / 10) << 4 | (m % 10));
+}
+
+/* Modbus_WriteHoldingReg, 0x1201..0x1206 (Task07 and Task10): 1 = refused; the ranges of
+ * Sofar's TouEdit_SplitValue */
+uint8_t CE_Timing_WritePending(uint16_t reg, uint16_t val)
+{
+	static const uint8_t field[6] = {        /* the registers have the two powers last */
+		TIMINGCFG_CHG_START, TIMINGCFG_CHG_END, TIMINGCFG_DIS_START, TIMINGCFG_DIS_END,
+		TIMINGCFG_CHG_POWER, TIMINGCFG_DIS_POWER
+	};
+	uint8_t i = field[reg - REG_TIMING_CHG_START];
+	uint8_t h = (uint8_t)(val >> 8), m = (uint8_t)val;
+
+	if (i == TIMINGCFG_CHG_POWER || i == TIMINGCFG_DIS_POWER)
+	{
+		if (val > CE_POWER_MAX_W)
+			return 1;
+	}
+	else
+	{
+		if (h > 23 || m > 59)
+			return 1;
+		val = CE_ToBcdTime(h, m);
+	}
+	OS_ENTER_CRITICAL();
+	s_tmPend[i] = val;
+	s_tmPendSet |= (uint8_t)(1 << i);
+	OS_EXIT_CRITICAL();
+	return 0;
+}
+
+/* windows 1 and 2 (v, as g_timingCfg): the saved ones, with pend the written values in their place; 1 = valid.
+ * Called in a critical section. */
+static int CE_Tm_Merge(uint16_t *v, uint8_t pend)
+{
+	uint8_t i;
+
+	for (i = 0; i < 6; i++)
+	{
+		v[i] = pend && (s_tmPendSet >> i & 1) ? s_tmPend[i] : g_timingCfg[i].val;
+		if (i % 3 == 2 ? v[i] > CE_POWER_MAX_W : (v[i] >> 8) > 0x23 || (v[i] & 0xFF) > 0x59)
+			return 0;
+	}
+	return CE_Timing_WindowsOk(v[TIMINGCFG_CHG_START], v[TIMINGCFG_CHG_END], v[TIMINGCFG_DIS_START], v[TIMINGCFG_DIS_END]);
+}
+
+int CE_Timing_Ok(uint8_t pend)
+{
+	uint16_t v[6];
+	int ok;
+
+	OS_ENTER_CRITICAL();
+	ok = CE_Tm_Merge(v, pend);
+	OS_EXIT_CRITICAL();
+	return ok;
+}
+
+/* Task08, up to a second after 0x1200 = 2 was accepted: checked again, the values may have changed since. Check
+ * and take-over in one critical section, as in CE_TmReg_Apply; the EEPROM after, in WorkMode_Set. */
+int CE_Timing_TakePending(void)
+{
+	uint16_t v[6];
+	uint8_t i;
+	int ok;
+
+	OS_ENTER_CRITICAL();
+	ok = CE_Tm_Merge(v, 1);
+	if (ok)
+	{
+		for (i = 0; i < 6; i++)
+			g_timingCfg[i].val = v[i];
+		s_tmPendSet = 0;
+	}
+	OS_EXIT_CRITICAL();
+	return ok;
+}
+
+/* Both copies are compared, not only what changed in RAM: Sofar's code wrote all six at every selection, which
+ * also repaired a copy that a failed write had left behind. Written from g_timingCfg itself, not from a
+ * copy: two saves at once (the menu, Modbus) then end with what RAM holds. */
+void CE_Timing_Save(void)
+{
+	uint16_t ee, addr;
+	uint8_t i, k;
+
+	for (i = 0; i < 6; i++)
+		for (k = 0; k < 2; k++)
+		{
+			addr = (uint16_t)(EE_TIMING + i * 2 + k * EE_MIRROR);
+			if (Eeprom_Read(&ee, addr, 2) != 0 || ee != g_timingCfg[i].val)
+				Eeprom_Write(&g_timingCfg[i], addr, 2);
+		}
 }
 
 static uint16_t CE_Tm_Now(void)
@@ -6643,7 +6745,7 @@ uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val)
 		if (h > 23 || m > 59)
 			goto bad;
 		OS_ENTER_CRITICAL();
-		s_tmReg3[reg - CE_REG_TM3_START] = (uint16_t)((h / 10) << 12 | (h % 10) << 8 | (m / 10) << 4 | (m % 10));
+		s_tmReg3[reg - CE_REG_TM3_START] = CE_ToBcdTime(h, m);
 		break;
 	case CE_REG_TM3_POWER:
 		if (val > CE_POWER_MAX_W)
@@ -6756,7 +6858,7 @@ static int CE_Tm_Check(const char **l1, const char **l2, char *l3, uint8_t *fiel
 		*win = n;
 		p = CE_Str(l3, "Start window ");
 		*p++ = (char)('1' + n);
-		p = CE_Tm_Time(CE_Str(p, " at "), (uint16_t)((h / 10) << 12 | (h % 10) << 8 | (m / 10) << 4 | (m % 10)));
+		p = CE_Tm_Time(CE_Str(p, " at "), CE_ToBcdTime(h, m));
 		*p = 0;
 	}
 	return 1;
@@ -6781,6 +6883,7 @@ static void CE_Tm_StoreAll(void)
 		s_tm3[i] = s_tmEdit[6 + i];
 	s_tmOn = s_tmEditOn;
 	s_tmType = s_tmEditType;
+	s_tmPendSet = 0;                         /* 0x1201..0x1206 written before: the menu's values win */
 	OS_EXIT_CRITICAL();
 	for (i = 0; i < 6; i++)
 		if (cfg >> i & 1)
@@ -7145,8 +7248,7 @@ static void CE_TmMenu_UpDown(void)
 /* switch the work mode to Timing with the saved values; 1 = done */
 static int CE_Tm_Activate(void)
 {
-	uint8_t i;
-
+	s_tmPendSet = 0;                         /* the saved windows count, not what a client wrote and never activated */
 	if (g_storageMode == WORKMODE_TIMING)
 	{
 		/* already the work mode: apply the saved windows now, as Sofar's menu does (its Save always
@@ -7154,25 +7256,6 @@ static int CE_Tm_Activate(void)
 		 * for the energy manager's next run, once a minute (Task09_MinuteJobs) */
 		EnergyMode_Run();
 		return 1;
-	}
-	for (i = 0; i < 6; i++)                      /* WorkMode_Set(2) takes the values from the digits */
-	{
-		uint16_t v = g_timingCfg[i].val;
-
-		if (i % 3 == 2)
-		{
-			g_touEditDigitsU8[i * 4] = (uint8_t)(v % 10000 / 1000);
-			g_touEditDigitsU8[i * 4 + 1] = (uint8_t)(v % 1000 / 100);
-			g_touEditDigitsU8[i * 4 + 2] = (uint8_t)(v % 100 / 10);
-			g_touEditDigitsU8[i * 4 + 3] = (uint8_t)(v % 10);
-		}
-		else
-		{
-			g_touEditDigitsU8[i * 4] = (uint8_t)((v >> 12) & 0x0F);
-			g_touEditDigitsU8[i * 4 + 1] = (uint8_t)((v >> 8) & 0x0F);
-			g_touEditDigitsU8[i * 4 + 2] = (uint8_t)((v >> 4) & 0x0F);
-			g_touEditDigitsU8[i * 4 + 3] = (uint8_t)(v & 0x0F);
-		}
 	}
 	return WorkMode_Set(WORKMODE_TIMING) == 0;
 }

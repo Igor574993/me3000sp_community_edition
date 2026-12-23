@@ -13,7 +13,8 @@
 typedef struct { int v[10]; } PeriodEnergy_t;   /* a period's counters, calibrated (EnergyRec_t order) */
 ME3K_AS_BUILT(void, Ratio_Calc_period, Ratio_Calc, (Ratio_t *r, PeriodEnergy_t q));   /* defined with a RatioArgs_t q (the same 40 bytes' first six words); see me3k/as_built.h */
 
-#define CAL(p, i) e[p].v[i] = g_energyStatsInt[p][i] * g_energyCalib[i] / 100
+/* CE_MODIFIED: 64 bit (original: int, which overflows above 21,474 kWh at 100 %) */
+#define CAL(p, i) e[p].v[i] = (int)((long long)g_energyStatsInt[p][i] * g_energyCalib[i] / 100)
 
 void Energy_DrawPage(uint8_t page)
 {

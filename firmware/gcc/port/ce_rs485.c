@@ -32,6 +32,7 @@
  * CE_REG_RS485_GUARD. It should stay 0; a client that logs it shows whether the inverter ever
  * was in that state. */
 #include <stdint.h>
+#include <string.h>
 #include "lpc17xx_uart.h"
 #include "me3k_enums.h"
 #include "me3k/ce.h"
@@ -114,6 +115,7 @@ uint16_t CE_Rs485_GuardCount(void)
 #define CE_RX_MAX       (4 + MB_RX_DATA_MAX)  /* the CRC's position at most: Rs485_RxFrame takes 120 after the header */
 #define CE_FRAME_SKIP   2                     /* CE_Rs485_FrameIn: length out of range, the CRC not read */
 
+static uint32_t s_frames;                     /* complete frames for us, any CRC: CE_Rs485_Deferred; never reset */
 static uint32_t s_answered, s_badCrc, s_shifted, s_brokenLen, s_other;
 static uint32_t s_slowest, s_gap, s_lastReq, s_lastPass, s_brokenTmoBase, s_lineErrBase;
 static uint8_t s_haveReq, s_passSeen, s_slowKnown;
@@ -174,9 +176,10 @@ void CE_Rs485_ByteIn(int stored)
 
 uint8_t CE_Rs485_FrameIn(const uint8_t *rx, uint16_t len)
 {
+	s_frames++;
 	s_frameTick = s_lastRxTick;               /* before the reply: a later byte must not move it */
-	if (len > CE_RX_MAX)                      /* only if Task09's deferred dispatch changed g_rs485ReplyLen */
-		return CE_FRAME_SKIP;                 /* (Sofar's race): no read behind the frame, no count */
+	if (len > CE_RX_MAX)                      /* never now: Task09 no longer changes g_rs485ReplyLen (below, */
+		return CE_FRAME_SKIP;                 /* CE_Rs485_Deferred); kept as a net: no read behind the frame */
 	return Modbus_CrcMismatch(rx, (uint8_t)len);
 }
 
@@ -230,6 +233,61 @@ void CE_Rs485_ResetRequest(void)
 	s_resetReq = 1;
 }
 
+/* ---- The functions Task09 carries out (0x01, 0x04, 0x07, 0x08, 0x13, 0x31, 0x32) ----
+ *
+ * Task07 leaves such a request in g_rs485RxBuf and sets g_modbusNoReply; Task09 takes it within a
+ * second. Sofar's Task09 worked in Task07's buffers and wrote its reply's length to g_rs485ReplyLen,
+ * which is also the length of the frame Task07 is receiving. A request that came in meanwhile
+ * changed the data of a DSP table after its CRC check (DspParam_Write copies them again at each
+ * try), or was mixed into the reply; and the frame being received got a wrong length. Ordinary
+ * clients too: a noise byte 0x00 before a request to address 1 reads as address 0, function 0x01;
+ * Task09 then took a write (0x10) that was half in by now, and sent an error reply into it.
+ * Here Task09 works on its own copy, and only on its own functions. The handlers check the CRC of
+ * that copy, so a frame half overwritten when it is taken is refused (they return 0 for a wrong
+ * CRC, no reply). The reply goes out only when Task07 has taken no other complete
+ * frame for us since (the client has moved on); the same request once more is a client's retry, and
+ * this reply answers it. A newer request that also is for Task09 keeps g_modbusNoReply set.
+ * g_modbusNoReply is cleared after Uart3_Send, as in Sofar's: until then no fast wake of Task07 can
+ * put its own reply into this one. As before: its 160 ms pass can, in the few instructions between
+ * the last check and the end of Uart3_Send, and a request replaced before
+ * Task09 takes it is lost (the client repeats it). */
+static int is_deferred(uint8_t fn)            /* as in Modbus_SlaveDispatch (modbus_dispatch.c); 0x08 does nothing */
+{
+	return fn == MBFN_DSP_SETTING || fn == MBFN_READ_INPUT_REGS || fn == MBFN_WRITE_DSP_PARAMS
+	    || fn == MBFN_WRITE_PARAM_3A || fn == MBFN_CLEAR_ENERGY || fn == MBFN_COUNTRY_DEFAULTS;
+}
+
+void CE_Rs485_Deferred(void)
+{
+	static uint8_t s_defRx[sizeof(g_rs485RxBuf)], s_defTx[sizeof(g_rs485TxBuf)];
+	uint32_t seq;
+	uint8_t len, current;
+
+	OS_ENTER_CRITICAL();
+	if (g_modbusNoReply == 0)                 /* Task07 has answered another request since Task09 looked */
+	{
+		OS_EXIT_CRITICAL();
+		return;
+	}
+	memcpy(s_defRx, g_rs485RxBuf, sizeof(s_defRx));
+	seq = s_frames;
+	OS_EXIT_CRITICAL();
+
+	memset(s_defTx, 0, sizeof(s_defTx));
+	len = is_deferred(s_defRx[1]) ? Modbus_SlaveDispatchFull(s_defRx, s_defTx) : 0;
+
+	OS_ENTER_CRITICAL();
+	current = s_frames == seq || memcmp(s_defRx, g_rs485RxBuf, sizeof(s_defRx)) == 0;
+	seq = s_frames;
+	OS_EXIT_CRITICAL();
+	if (current && len != MB_REPLY_UNHANDLED && len != 0 && g_meterCtrl == SETTING_OFF)
+		Uart3_Send((LPC_UART_TypeDef *)LPC_UART3, s_defTx, len);
+	OS_ENTER_CRITICAL();
+	if (current && s_frames == seq)           /* else it is a newer request's (an unknown function leaves it: the next pass clears it) */
+		g_modbusNoReply = 0;
+	OS_EXIT_CRITICAL();
+}
+
 /* ---- Fast wake: a request answered 10..40 ms after its last byte (roadmap 30) ----
  *
  * Task07 runs every 160 ms (TIMER1 posts g_semTask07 on every 16th 10 ms tick), so a request waited
@@ -243,7 +301,8 @@ void CE_Rs485_ResetRequest(void)
  * How many (the bound, whatever the rule above says): a fast post only 4 ticks or more after any post,
  * so at most 3 fast passes between two 160 ms passes; none while the previous one is not taken, with Meter Control on
  * (Task07 is the meter's master) or while Task09 has a deferred function to answer
- * (g_modbusNoReply: the next request would overwrite its frame). A wake held back by the bound is
+ * (g_modbusNoReply: until Task09 has copied its frame the next request would overwrite it; after
+ * that a complete one would cost it its reply). A wake held back by the bound is
  * tried again at the next quiet tick (the ring still holds the bytes).
  * The two wakes are told apart by flags read in the same critical section as the semaphore's
  * collapse (CE_Rs485_Wake); a fast pass is one with the fast flag and not the tick flag, anything
@@ -326,7 +385,7 @@ void CE_Rs485_Parse(int fast)
 	int counted;
 
 	if (fast && g_modbusNoReply)          /* posted before a pass handed a request to Task09: its frame */
-		return;                           /* stays in g_rs485RxBuf until Task09 answers; new bytes wait for a 160 ms pass */
+		return;                           /* stays in g_rs485RxBuf until Task09 has copied it; new bytes wait for a 160 ms pass */
 	s_fastPass = (uint8_t)fast;
 	Rs485_RxFrame();
 	s_fastPass = 0;

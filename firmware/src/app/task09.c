@@ -80,13 +80,9 @@ void Task09_PeriodicJobs(void)
 	}
 	else
 	{
-		__aeabi_memclr(g_rs485TxBuf, 150);
-		g_rs485ReplyLen = Modbus_SlaveDispatchFull(g_rs485RxBuf, g_rs485TxBuf);
-		if ((g_rs485ReplyLen != MB_REPLY_UNHANDLED) && (g_rs485ReplyLen != 0))
-		{
-			Uart3_Send((LPC_UART_TypeDef *)LPC_UART3, g_rs485TxBuf, g_rs485ReplyLen);
-		}
-		g_modbusNoReply = 0;
+		/* CE_MODIFIED: on a copy of the request (gcc/port/ce_rs485.c); original: the dispatch, the reply
+		 * and its length in Task07's own buffers, which the next request could change meanwhile */
+		CE_Rs485_Deferred();
 	}
 
 	if (g_batTypeChangeReq)

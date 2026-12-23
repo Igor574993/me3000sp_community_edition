@@ -17,10 +17,10 @@ ME3K_AS_BUILT(uint8_t, BatUpg_ResendMissing_u8, BatUpg_ResendMissing, (void *fp,
 /* 0x1AA80 */
 uint8_t BatUpg_FlashApp(void)
 {
-	FIL_t fil;
+	FIL_t fil = {0};   /* CE_MODIFIED: f_close at "fail" also runs when it was never opened (original: not set) */
 	DIR_t dir;
 	FILINFO_t fno = {0};
-	char path[40] = "/ES3000firmware/";
+	char path[44] = "/ES3000firmware/";   /* CE_MODIFIED: 40 in the original; 16 + 25 bytes are copied */
 	char text[32];
 	uint8_t r;
 	int res;
@@ -93,7 +93,7 @@ fail:
 /* 0x1AC38 - core image, then check that every module reports the version of the APP file */
 uint8_t BatUpg_FlashCore(void)
 {
-	FIL_t fil;
+	FIL_t fil = {0};   /* CE_MODIFIED: f_close at "fail" also runs when it was never opened (original: not set) */
 	DIR_t dir;
 	FILINFO_t info;
 	FILINFO_t fno = {0};

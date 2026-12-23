@@ -222,8 +222,8 @@ void BmsCan_RxPylon(BmsCanMsg_t msg)
 		g_pylonCan.current = (int16_t)(msg.d0[2] | (msg.d0[3] << 8));
 		g_bms.current = g_pylonCan.current * 10;
 		g_pylonCan.temp = msg.d4[0] | (msg.d4[1] << 8);
-		g_invStatus.battTempC = g_pylonCan.temp / 10;
-		g_bms.tempC = g_pylonCan.temp / 10;
+		g_invStatus.battTempC = (int16_t)g_pylonCan.temp / 10;   /* CE_MODIFIED: signed, as for the other batteries (original: below 0 degC about 6548) */
+		g_bms.tempC = (int16_t)g_pylonCan.temp / 10;             /* CE_MODIFIED: signed */
 		break;
 	case BMSCAN_35A_ALARMS:     /* a General Lithium (Sofar protocol) battery - but Pylontech sends it too */
 		if (g_pylonNameSeen)

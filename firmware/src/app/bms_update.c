@@ -15,6 +15,27 @@
 #include "me3k/hw.h"
 
 
+/* CE_MODIFIED: back to the Update menu, still on the battery's line: a second OK must not start the inverter's update */
+static void BmsUpdate_Leave(void)
+{
+	Menu_Update();
+	g_menuSel = 1;
+	Menu_DrawLine(1, 0, g_menu[0].text, 0);
+	Menu_DrawLine(2, 1, g_menu[1].text, 1);
+}
+
+/* CE_MODIFIED: the end of the battery update, with its result on the screen. The DSP exchange goes on (original:
+ * serviceHold stayed set until the main menu was opened: no limits, protections or readings), and OK and Back go to
+ * the Update menu (original: OK ran the whole update again, Back went to the main menu) */
+static void BmsUpdate_End(const char *text)
+{
+	SF_SET(b5, serviceHold, 0);
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].ok = g_menu[0].back = BmsUpdate_Leave;
+	g_menu[0].up = g_menu[0].down = Menu_Nop;
+	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, text, 0);
+}
+
 /* 0x27164 - "Start Update BMS": check the SD card, then flash the BMS application and core */
 void Menu_StartBmsUpdate(void)
 {
@@ -43,7 +64,7 @@ void Menu_StartBmsUpdate(void)
 	SoftDelay(50);
 	if (g_invStatus.armFaults.sdFault)
 	{
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
+		BmsUpdate_End(g_txtSdFault[0][g_language]);   /* CE_MODIFIED: see BmsUpdate_End, also below */
 		return;
 	}
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdate[0][g_language], 0);
@@ -58,8 +79,8 @@ void Menu_StartBmsUpdate(void)
 	g_bmsUpdateStarted = 0;
 	if (err)
 	{
-		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdateOk2[g_language], 0);
+		BmsUpdate_End(g_txtBmsUpdateOk2[g_language]);
 		return;
 	}
-	LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtBmsUpdateOk[g_language], 0);
+	BmsUpdate_End(g_txtBmsUpdateOk[g_language]);
 }

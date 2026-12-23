@@ -285,7 +285,7 @@ void EnergyMode_Run(void);
 
 /* ---- src/app/timing_get.c ---- */
 uint16_t TimingCfg_GetValue(uint8_t n);
-/* Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from the digits; 1 when ... */
+/* Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from the digits; 1 when ...; no caller left: CE_Timing_Ok */
 uint8_t Timing_CheckWindows(void);
 
 /* ---- src/app/workmode_set.c ---- */

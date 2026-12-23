@@ -77,6 +77,7 @@ void CE_Rs485_ResetRequest(void);
 void CE_Rs485_TickPost(void);                 /* TIMER1: the 160 ms post of g_semTask07 (fast wake, gcc/port/ce_rs485.c) */
 void CE_Rs485_Tick(void);                     /* TIMER1: every tick, the fast wake's look at the line */
 int CE_Rs485_Wake(void);                      /* Task07 after its pend: 1 = a fast pass (frame work only) */
+void CE_Rs485_Deferred(void);                 /* Task09: the request Task07 left for it (g_modbusNoReply) */
 void CE_Rs485_Parse(int fast);                /* Task07: Rs485_RxFrame with the fast wake's bookkeeping */
 /* Reasons for the reply to Sofar's Modbus functions 0x42 / 0x49 (src/app/modbus_sofar_fn.c) and for a BUSY ... */
 uint8_t CE_BlockReasonBits(void);
@@ -84,7 +85,7 @@ uint8_t CE_BlockReasonBits(void);
 int CE_ChgHeldByTemp(void);
 /* 1: go on and write (the scheduler is now locked, CE_EventLog_Leave must follow) */
 int CE_EventLog_Enter(void);
-/* 1: an update (or a service screen) has the SD card: no lower task starts a card access (Task09's
+/* 1: an SD card update has the SD card: no lower task starts a card access (Task09's
  * check and event lines, Task08's energy CSV lines, Modbus function 0x60; gcc/port/ce_menu.c) */
 int CE_Card_Taken(void);
 /* wait (at most 2 s) until no task below the menu task is ready, so none is in a card access; 0 = timed out */
@@ -133,8 +134,16 @@ void CE_Prot_DrawHint(void);
 /* Timing Mode, three windows (gcc/port/ce_menu.c): EnergyMode_2 -> TMCMD_* (*power set for charge and discharge) */
 enum { TMCMD_NONE = 0, TMCMD_CHARGE = 1, TMCMD_DISCHARGE = 2, TMCMD_AUTO = 3 };
 int CE_Timing_Command(uint16_t *power);
-/* Timing_CheckWindows: windows 1 and 2 as given (BCD hh << 8 | mm); 1 = no two windows that are ON overlap */
+/* windows 1 and 2 as given (BCD hh << 8 | mm), window 3 and ON/OFF as saved; 1 = no two windows that are ON overlap, none has start = end */
 int CE_Timing_WindowsOk(uint16_t s1, uint16_t e1, uint16_t s2, uint16_t e2);
+/* Modbus 0x1201..0x1206: keep the value until 0x1200 = 2; 1 = refused */
+uint8_t CE_Timing_WritePending(uint16_t reg, uint16_t val);
+/* WorkMode_Allowed(2) (pend 1: with the values written over Modbus), WorkMode_Set(2) (pend 0: as saved): 1 = valid */
+int CE_Timing_Ok(uint8_t pend);
+/* DspCmdQueue_Run, 0x1200 = 2: the values written over Modbus into g_timingCfg; 0 = refused, nothing changed */
+int CE_Timing_TakePending(void);
+/* WorkMode_Set(2): g_timingCfg to both EEPROM copies, where they differ */
+void CE_Timing_Save(void);
 /* Modbus_WriteHoldingReg for a register it does not know: the Timing registers CE_REG_TM_*, else 2 */
 uint8_t CE_WriteHoldingReg(uint16_t reg, uint16_t val);
 /* now inside a window that is OFF (for the home screen's reason) */

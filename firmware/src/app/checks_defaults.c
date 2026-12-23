@@ -4,6 +4,7 @@
 #include "me3k_enums.h"
 #include "me3k/autotest.h"
 #include "me3k/battery.h"
+#include "me3k/ce.h"
 #include "me3k/clock.h"
 #include "me3k/dsplink.h"
 #include "me3k/eeprom.h"
@@ -76,7 +77,7 @@ uint8_t WorkMode_Allowed(uint8_t mode)
 	}
 	else if (mode == WORKMODE_TIMING)
 	{
-		if (Timing_CheckWindows() == 0)
+		if (!CE_Timing_Ok(1))   /* CE_MODIFIED: the values written over Modbus, else the saved ones (original: Timing_CheckWindows, the editor's digits) */
 			r = 1;
 	}
 	else if (mode != WORKMODE_PASSIVE)

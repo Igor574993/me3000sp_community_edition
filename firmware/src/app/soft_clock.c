@@ -96,6 +96,11 @@ void Task09_Calendar(void *pdata)
 					Bcd_IncN(&g_clockBcd.year, 1);
 				}
 			}
+			/* CE_MODIFIED: the date of the day that begins, with the month's end carried. Energy_Update's own
+			 * stamp is the old date + 1 ("32 Jan"): not today, so at a month end EnergyStats_RollOver (task09.c)
+			 * booked the DSPs' counters of the last start again, on the total, the week and (not at New Year)
+			 * the year. */
+			g_energyStatsDate = (uint32_t)g_clockBcd.year << 24 | g_clockBcd.month << 16 | g_clockBcd.wday << 8 | g_clockBcd.day;
 		}
 		if (g_stateFlags.b1.sec) {
 			SF_SET(b1, sec, 0);   /* CE_MODIFIED: SF_SET */

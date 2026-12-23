@@ -26,6 +26,34 @@
   `rs485fast`.
 
 ### Fixed
+- **uC/OS-II mutexes** (`OSMutexPend`, `OSMutexPost`; ucos_ii.c; uC/OS-II's own bugs V2.52-004 / -005, fixed there after
+  V2.52): the owner is asked for by its TCB, not by its priority (a task holding two mutexes and raised through one
+  could not give the other back: `g_mtx3` / `g_mtxInternalLink` / `g_mtx0` taken for good); a raised owner that waits is moved in
+  its wait list. releasetest `stuck`.
+- **`serviceHold` always given back** (no DSP exchange while set): `ArmUpdate_Start` with an SD fault (its OK is now
+  `CE_Update_Start`), the battery update (`BmsUpdate_End`; OK and Back open the Update menu on Update(BAT)), the menu time-out.
+  The PCC lock flag's password prompt uses `sysInfoPwd`, which is cleared when a prompt is left. `BatUpg_*`:
+  `FIL_t` initialised in the source, `path[44]` (41 bytes were copied into 40). releasetest `service`.
+- **Energy counters booked twice**: `g_energyStatsDate` = the new day after midnight's month carry (soft_clock.c; was "32 Jan",
+  so `EnergyStats_RollOver` added `g_dspEnergyAtHello` again), and = today after a roll-over. releasetest `energy`.
+- **Battery parameters for the DSPs in an own buffer** (`BatSet_SendToDsp`, `Info_DrawPowerFactor`, `DspParam39_Read`,
+  `Control81S1_Apply`; were four users of `g_dspParamBuf`): a table read by another task while the write waited for the link was
+  sent as the battery table 0x3B. The power factor line shows "--" when its table could not be read. releasetest `stuck`.
+- **Timing windows 1 and 2 over Modbus**: 0x1201..0x1206 are kept in `s_tmPend` (`CE_Timing_WritePending`, ce_menu.c),
+  no longer in the digits of Sofar's editor (`g_touEditDigits`: 0 after a start, old after a save in the CE menu), from which
+  0x1200 = 2 rebuilt both windows. `DspCmdQueue_Run` takes them over (`CE_Timing_TakePending`, check and RAM in one critical
+  section; before, six single writes in `WorkMode_Set`); fields not written stay as saved. `WorkMode_Set(2)` (menu, Passive time-out)
+  uses `g_timingCfg` only and writes the EEPROM copies that differ.
+  releasetest `timing` (`_tm_modbus`).
+- **RS485 functions carried out by Task09 on a copy of the request** (0x01, 0x04, 0x07, 0x13, 0x31, 0x32; `CE_Rs485_Deferred`,
+  ce_rs485.c, called from task09.c; +350 bytes of .bss). Before, Task09 worked in `g_rs485RxBuf` / `g_rs485TxBuf` / `g_rs485ReplyLen` while
+  Task07 received the next request there: a DSP table changed after its CRC check, a mixed reply with a right CRC, a false
+  exception to a 0x10 write half received after a shifted request. The reply is left out when another complete frame came
+  in meanwhile (not for a byte-identical retry) or Meter Control was switched on. releasetest `rs485defer`.
+- **Small ones**: Pylontech temperature below 0 degC signed (bmscan.c: battery register 0x211 and the DSPs got 6548); Energy
+  Statistic's calibration in 64 bits (energy_page.c, wrong above 21,474 kWh); `MeterCtrl_Apply` sets the meter protocol
+  before it switches the meter on (null pointer in Task13); text buffers of `SystemInfo_Page` and
+  `Dsp_UpdateBothFromSd` 56 bytes (28: too small in Ukrainian and Spanish; 40: in Ukrainian). releasetest `battery`, `energy`, `meter`, `langtext`.
 - **`g_sysFlags` written under a lock** (`SysFlags_Write(byte, mask, bits)`, `SYSF_B0_SET` .. `SYSF_B3_SET`,
   `SysFlags_B2Write`; me3k/sys_flags.h; ce_menu.c): every task write of the four bytes in an OS critical section.
   Byte 2: the energy bits from Task06 / 07 / 09 / 10, the others from Task06 / 08 / 09 and Modbus; forcedCharge +

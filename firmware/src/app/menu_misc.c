@@ -135,14 +135,13 @@ void EventList_ToggleView(void)
 /* 0x285E8 - password screen Back: leave on the first digit, else re-enter */
 void Password_Back(void)
 {
-	/* CE_MODIFIED: with the remembered password on the screen, Back leaves */
-	if (CE_Pwd_BackLeaves())
+	/* CE_MODIFIED: with the remembered password on the screen, Back leaves; whoever leaves takes "factory
+	 * passwords only" with it (sysInfoPwd; also cleared by Menu_PasswordCheck and by the menu time-out) */
+	if (CE_Pwd_BackLeaves() || g_menuSel == 0)
 	{
+		SF_SET(b6, sysInfoPwd, 0);
 		g_pwdCancelScreen();
-		return;
 	}
-	if (g_menuSel == 0)
-		g_pwdCancelScreen();
 	else
 		Menu_Password();
 }
@@ -427,7 +426,9 @@ void WorkMode_Back(void)
 void Menu_PasswordPccUnlock(void)
 {
 	g_menuSel = g_menuLast = 0;
-	SF_SET(b5, serviceHold, 1);   /* CE_MODIFIED: SF_SET */
+	/* CE_MODIFIED: "factory passwords only" by sysInfoPwd. The original set serviceHold for it, which also stops
+	 * the DSP exchange (no limits, no protections), and nothing but the main menu cleared it again. */
+	SF_SET(b6, sysInfoPwd, 1);
 	Msg_InputPassword();
 	g_pwdCancelScreen = Menu_Back;
 	g_pwdOkScreen = Menu_PccLockFlagClear;

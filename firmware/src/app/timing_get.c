@@ -48,7 +48,8 @@ uint16_t TimingCfg_GetValue(uint8_t n)
 #define S(i) (g_touEditDigits[i])
 
 /* 0x56BAC - Timing mode editor: build the charge / discharge windows (BCD hh:mm) and powers from
- * the digits; 1 when all fields are valid and the two windows do not overlap */
+ * the digits; 1 when all fields are valid and the two windows do not overlap.
+ * CE_MODIFIED: no caller left (CE_Timing_Ok, gcc/port/ce_menu.c, checks the values themselves) */
 uint8_t Timing_CheckWindows(void)
 {
 	struct { uint8_t csH, csM, ceH, ceM; uint16_t cp; uint8_t dsH, dsM, deH, deM; uint16_t dp; } t;

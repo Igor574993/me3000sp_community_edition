@@ -785,6 +785,7 @@ void  OSMutexPend (OS_EVENT *pevent, INT16U timeout, INT8U *err)
     INT8U      mprio;
     BOOLEAN    rdy;
     OS_TCB    *ptcb;
+    OS_EVENT  *pwait;
 
     if (OSIntNesting > 0) {
         *err = OS_ERR_PEND_ISR;
@@ -819,6 +820,19 @@ void  OSMutexPend (OS_EVENT *pevent, INT16U timeout, INT8U *err)
         } else {
             rdy = FALSE;
         }
+        /* CE_MODIFIED: an owner that itself waits (for another mutex or a semaphore) is moved in that wait list
+         * too. The original left its old bit there: the post then made the old number ready, a bit that the task's
+         * next waits did not clear, so they "timed out" at once; after a real time-out the old bit stayed in the
+         * list and took a later post. Fixed in uC/OS-II after V2.52 too (its bug V2.52-005). Here the bit is moved
+         * whenever it is in the list, also for an owner that has timed out but has not run yet. */
+        pwait = ptcb->OSTCBEventPtr;
+        if (pwait != (OS_EVENT *)0 && (pwait->OSEventTbl[ptcb->OSTCBY] & ptcb->OSTCBBitX) != 0x00) {
+            if ((pwait->OSEventTbl[ptcb->OSTCBY] &= ~ptcb->OSTCBBitX) == 0x00) {
+                pwait->OSEventGrp &= ~ptcb->OSTCBBitY;
+            }
+        } else {
+            pwait = (OS_EVENT *)0;
+        }
         ptcb->OSTCBPrio         = pip;
         ptcb->OSTCBY            = ptcb->OSTCBPrio >> 3;
         ptcb->OSTCBBitY         = OSMapTbl[ptcb->OSTCBY];
@@ -827,6 +841,10 @@ void  OSMutexPend (OS_EVENT *pevent, INT16U timeout, INT8U *err)
         if (rdy == TRUE) {
             OSRdyGrp               |= ptcb->OSTCBBitY;
             OSRdyTbl[ptcb->OSTCBY] |= ptcb->OSTCBBitX;
+        }
+        if (pwait != (OS_EVENT *)0) {   /* CE_MODIFIED: see above */
+            pwait->OSEventGrp               |= ptcb->OSTCBBitY;
+            pwait->OSEventTbl[ptcb->OSTCBY] |= ptcb->OSTCBBitX;
         }
         OSTCBPrioTbl[pip]       = (OS_TCB *)ptcb;
     }
@@ -865,8 +883,11 @@ INT8U  OSMutexPost (OS_EVENT *pevent)
     OS_ENTER_CRITICAL();
     pip  = (INT8U)(pevent->OSEventCnt >> 8);
     prio = (INT8U)(pevent->OSEventCnt & OS_MUTEX_KEEP_LOWER_8);
-    if (OSTCBCur->OSTCBPrio != pip &&
-        OSTCBCur->OSTCBPrio != prio) {
+    /* CE_MODIFIED: the owner is asked for by its TCB. The original compared priorities (neither this mutex's
+     * pip nor the stored one: refused); a task holding two mutexes that was raised through one of them could not
+     * give the other back, which stayed taken for good and stopped Task09 or the menus. The same test is in
+     * uC/OS-II after V2.52 (its bug V2.52-004). */
+    if ((OS_TCB *)pevent->OSEventPtr != OSTCBCur) {
         OS_EXIT_CRITICAL();
         return (OS_ERR_NOT_MUTEX_OWNER);
     }

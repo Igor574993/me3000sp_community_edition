@@ -101,9 +101,9 @@ void RunClock_Save(void)
  *                           (24 h) and CountryUnlock_Load (minutes left in EEPROM 0x71), cleared
  *                           by Task09_MinuteJobs when the minutes run out. Menu_SetCountryLocked
  *                           allows setting the country while it is set (or in the first 24 h).
- *  serviceHold    +5 bit 3  an update or a service screen runs: set by the SD card update
- *                           (ArmUpdate_Start), the battery update, the serial (XMODEM) update and
- *                           the PCC unlock password screen; cleared when they end and by
+ *  serviceHold    +5 bit 3  an SD card update runs: set by the SD card update
+ *                           (ArmUpdate_Start) and the battery update; cleared when they end (the
+ *                           serial update clears it too), by the menu time-out and by
  *                           Menu_Main. While set: ILink_Exchange does not talk to the DSPs, the
  *                           daily restart and the link watchdog are held, and the password screen
  *                           accepts only the factory passwords (levels 2 and 3).
@@ -116,8 +116,8 @@ void RunClock_Save(void)
 /* 0x42AC4 - Sofar's link watchdog. Called by TIMER3_IRQHandler -> Timer3_Jobs every 0.25 s;
  * Uart1_Send (every frame to the DSPs, normally once a second from Task09) sets the counter
  * linkIdle back to 0. After 241 calls (60 s) without a frame it jumps to the boot loader, which
- * starts the firmware again; nothing is saved. Held off while serviceHold is set (an update or a
- * service screen: ILink_Exchange sends nothing then). It also catches a Task09 that hangs,
+ * starts the firmware again; nothing is saved. Held off while serviceHold is set (an SD card
+ * update: ILink_Exchange sends nothing then). It also catches a Task09 that hangs,
  * which the daily restart of the Community Edition relies on as the last net
  * (CE_DailyRestart_Tick, gcc/port/ce_menu.c). */
 void LinkWatchdog_Check(void)
@@ -665,7 +665,7 @@ void Pcf8563_ReadTime(BcdClock_t *out)
  * 7 Permanent fault, it saves the done flag and the force-charge state (EEPROM 0x13A0), writes
  * 0x55 to EEPROM 0x2000 (the normal value: no update) and jumps to the boot loader, which starts
  * the firmware again. Inside 00:00..00:04 the done flag is re-armed. Held off while serviceHold
- * is set (an update or a service screen). Seen on an inverter: a restart at 05:17, in Wait at the top of a
+ * is set (an SD card update). Seen on an inverter: a restart at 05:17, in Wait at the top of a
  * charge.
  *
  * CE_MODIFIED: the decision above is unchanged, the work is not done here.
@@ -724,7 +724,7 @@ int DailyRestart_StateOk(void)
 	return g_invStatus.state == INVSTATE_STANDBY || g_invStatus.state == INVSTATE_FAULT || g_invStatus.state == INVSTATE_PERMANENT;
 }
 
-/* serviceHold: an update or a service screen runs; an update restarts by itself (the original
+/* serviceHold: an SD card update runs; an update restarts by itself (the original
  * returns at once while it is set) */
 int DailyRestart_Held(void)
 {

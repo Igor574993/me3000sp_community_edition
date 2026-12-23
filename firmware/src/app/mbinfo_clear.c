@@ -23,12 +23,13 @@ uint8_t DspParam39_Read(void)
 	uint8_t b[2];
 	uint8_t i;
 	uint8_t r;
+	uint8_t buf[DSPPARAM_SIZE_LONG];   /* CE_MODIFIED: an own buffer, see BatSet_SendToDsp (original: g_dspParamBuf) */
 
-	r = DspParam_Read(0x39, g_dspParamBuf);
+	r = DspParam_Read(0x39, buf);
 	if (r == 0) {
 		for (i = 0; i < 1; i++) {
-			b[1] = g_dspParamBuf[i * 2];
-			b[0] = g_dspParamBuf[1 + i * 2];
+			b[1] = buf[i * 2];
+			b[0] = buf[1 + i * 2];
 			MemCopy16(&g_dspParam39, b, 2);
 		}
 	}

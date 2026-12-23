@@ -19,7 +19,7 @@
 /* NO BIN MATCH, SAME EFFECT (SystemInfo_Page): callee-saved register assignment differs (original r4 row, r5 key, r6 col, r7..r10 a..d); 12 bytes larger */
 void SystemInfo_Page(uint8_t key)
 {
-	char buf[28];
+	char buf[56];   /* CE_MODIFIED: as in Info_LabelValue (original: 28; Ukrainian needs up to 45 bytes, two per letter, Spanish 29) */
 	uint8_t col = 1;
 	uint8_t row = 1;
 	int a, b, c, d;
@@ -61,57 +61,57 @@ void SystemInfo_Page(uint8_t key)
 	LCD_DrawTextAligned(ALIGN_CENTER, 0, 0, buf, 0);
 	switch (g_infoPage) {
 	case 0:
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		ProductSN_Copy(buf);
 		LINE(g_txtSysInfo[1]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		CountryStdVersion_Text(buf);
 		LINE(g_txtSysInfo[2]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Info_DrawVersion16(buf);
 		LINE(g_txtSysInfo[3]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		ModbusAddr_ToText(buf);
 		LINE(g_txtSysInfo[4]);
 		break;
 	case 1:
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Info_AppendCountry(buf);
 		LINE(g_txtSysInfo[5]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		sprintf(buf, g_txtMisc[2][g_language]);
 		LINE(g_txtSysInit[2]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Info_DrawEnabled5s(buf);
 		LINE(g_txtSysInfo[7]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		WorkMode_AppendText(buf);
 		LINE(g_txtSysInfo[8]);
 		break;
 	case 2:
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		LogicIf_AppendText(buf);
 		LINE(g_txtSysInfo[9]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Info_DrawPfTimeLine(buf);
 		LINE(g_txtAutoTest[2]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Info_DrawQvTimeLine(buf);
 		LINE(g_txtAutoTest[3]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Info_DrawPowerFactor(buf);
 		LINE(g_txtSysInfo[6]);
 		break;
 	case 3:
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Info_DrawCtpvScale(buf);
 		LINE(g_txtCtpvScale[0]);
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		CtDir_Text(buf);
 		LINE(g_txtCtpvScale[1]);
 		break;
 	case 4:
-		MemZero(buf, 28);
+		MemZero(buf, sizeof(buf));
 		Bat_FormatName(buf);
 		LINE(g_txtBatParam[0]);
 		if (g_bms.type != BATTYPE_LG) {
@@ -119,7 +119,7 @@ void SystemInfo_Page(uint8_t key)
 			LINE(g_txtBatParam[1]);
 		}
 		/* CE_MODIFIED: snprintf (original: sprintf): 28 characters + NUL for two 3-digit depths would
-		 * overflow buf[28] (the menu allows 0..80) */
+		 * overflow the original's buf[28] (the menu allows 0..80) */
 		snprintf(buf, sizeof(buf), "%d%%(off-grid) %d%%(on-grid)", g_bms.depthOffGrid, g_bms.depthOnGrid);
 		LINE(g_txtBatParam[2]);
 		a = g_bms.maxChargeA % 100;

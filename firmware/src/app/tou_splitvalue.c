@@ -1,5 +1,6 @@
 /* 0x3737C - TOU editor: check value v of field f (2 and 5: power <= 3000, the others BCD-less
- * hh:mm with hh <= 23, mm <= 59) and split it into the editor digits; 1 = invalid */
+ * hh:mm with hh <= 23, mm <= 59) and split it into the editor digits; 1 = invalid.
+ * CE_MODIFIED: no caller left (CE_Timing_WritePending, gcc/port/ce_menu.c) */
 #include <stdint.h>
 #include "me3k/ui.h"
 

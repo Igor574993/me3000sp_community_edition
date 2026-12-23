@@ -247,8 +247,6 @@ extern uint8_t g_ilinkCountryDefaultsErrs, g_ilinkClearEnergyErrs, g_ilinkSetRem
 extern const uint8_t k_dspUpgEof[6];   /* 0x62E32 end-of-file record of a DSP update: ':' 00 00 00 ... */
 extern LastReadings_t g_lastReadings;   /* 0x100015F6 the last four sets of DSP readings */
 extern DspCmdQueue_t g_dspCmdQueue;   /* 0x100050C0 commands waiting for the DSPs */
-/* parameter buffer for the DSP parameter read/write (DspParam_Read / DspParam_Write, id 0x32 = 81.S1) */
-extern uint8_t g_dspParamBuf[];   /* 0x10005164 */
 /* DSP upgrade packet buffer (0x3A, len, address, data); record buffer */
 extern uint8_t g_dspUpgPacket[];   /* 0x100053BC */
 extern uint8_t g_dspUpgRx[];   /* 0x10005452 */

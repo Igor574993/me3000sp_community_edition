@@ -3,6 +3,7 @@
  * second; Modbus_WriteHoldingReg adds them (Task07, Task09, Task10). */
 #include <stdint.h>
 #include "me3k_enums.h"
+#include "me3k/ce.h"
 #include "me3k/dsplink.h"
 #include "me3k/energy.h"
 #include "me3k/os.h"
@@ -37,6 +38,9 @@ void DspCmdQueue_Run(void)
 	while (QueueTakeOldest(&e)) {
 		switch (e.cmd) {
 		case REG_WORK_MODE:
+			/* CE_MODIFIED: first take over the Timing windows the client wrote; refused: nothing changes */
+			if ((uint8_t)e.val == WORKMODE_TIMING && !CE_Timing_TakePending())
+				break;
 			WorkMode_Set(e.val);
 			break;
 		case REG_REACTIVE_MODE:

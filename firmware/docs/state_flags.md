@@ -47,9 +47,9 @@ Set / read: the functions that write and read the member in the C source.
 | +5 bit 0 | `logOn` | the DSP link has delivered data: the energy log may run | `ILink_Exchange` | `EnergyLog_Tick` |
 | +5 bit 1 | `linkStarted` | the first good exchange with the DSPs is done (one-time loads: run clock, clock chip, energy bases) | `ILink_Exchange` | `ILink_Exchange` |
 | +5 bit 2 | *(unnamed)* | set at the first exchange when the run clock's date is not today; no reader in the C source | `ILink_Exchange` | |
-| +5 bit 3 | `serviceHold` | an update or a service screen runs. While set: no exchange with the DSPs, the daily restart and the link watchdog are held, the password screen accepts only the factory passwords | the SD card update, the battery update, the serial (XMODEM) update, the PCC unlock password screen; cleared at their end and by `Menu_Main` | `ILink_Exchange`, `DailyRestart_Check`, `LinkWatchdog_Check`, `Menu_PasswordCheck` |
+| +5 bit 3 | `serviceHold` | an update from the SD card runs. While set: no exchange with the DSPs, the daily restart and the link watchdog are held, the password screen accepts only the factory passwords | the SD card update, the battery update; cleared at their end, at the end of the serial (XMODEM) update, by `Menu_Main` and by the menu time-out (`Task06_InternalLink`) | `ILink_Exchange`, `DailyRestart_Check`, `LinkWatchdog_Check`, `Menu_PasswordCheck` |
 | +5 bit 6 | *(unnamed)* | a result flag of the auto test steps | `AutoTest_Step` | `AutoTest_Step` |
-| +6 bit 0 | `sysInfoPwd` | the password screen is the one of *System Information*: factory passwords | `Menu_PasswordThen26b60`; cleared by `Menu_SystemInfoPages` | `Menu_PasswordCheck` |
+| +6 bit 0 | `sysInfoPwd` | the password screen is the one of *System Information* or of the PCC lock flag: factory passwords | `Menu_PasswordThen26b60`, `Menu_PasswordPccUnlock`; cleared by `Menu_PasswordCheck` (right password), `Password_Back`, `Menu_SystemInfoPages` and the menu time-out | `Menu_PasswordCheck` |
 | +6 bit 6 | `autotest` | the auto test drives the DSPs: the energy manager pauses, remote commands are blocked | `AutoTest_Start`, `AutoTest_Run`, `AutoTest_Step`; cleared by `AutoTest_Exit`, `AutoTest_RunKeys`, `Settings_LoadAll` | `EnergyMode_Run`, `Task09_PeriodicJobs` |
 | +6 bit 7 | `autotestBegin1` | the auto test was started by `AutoTest_Begin` (not `AutoTest_Begin2`); `AutoTest_Run` then changes DSP parameters 4..7. Byte 7 bit 0 is set the other way round | `AutoTest_Begin`, `AutoTest_Begin2`; cleared by `AutoTest_Exit`, `Settings_LoadAll` | `AutoTest_Run` |
 
@@ -74,7 +74,7 @@ The Community Edition reads and writes the `serviceHold` bit in `gcc/port/ce_men
 
 ## Seen while naming
 
-- The PCC unlock password screen (`Menu_PasswordPccUnlock`) sets `serviceHold`. While it is set,
-  `ILink_Exchange` does not talk to the DSPs; only `Menu_Main` clears it again. A user who leaves
-  that screen with Back into the settings list keeps the link to the DSPs stopped until the main
-  menu is shown again (the link watchdog is held as well). Sofar's behaviour, not changed.
+- In Sofar's firmware the PCC unlock password screen, the battery update and "SD Card Fault!" in the
+  inverter update left `serviceHold` set: no exchange with the DSPs (limits, protections, readings)
+  until the main menu was opened, and both restarts held. The Community Edition clears it at the end of
+  the updates and at the menu time-out; the PCC screen uses `sysInfoPwd` instead.

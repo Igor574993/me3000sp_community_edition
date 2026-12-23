@@ -1554,7 +1554,7 @@
 0x2007C066 g_qvTime data   # u8 QV Time Setting 0..30 (entered as 2 BCD digits), EEPROM 0x3D
 0x2007C228 g_digitEdit data   # u8 digits of the digit-by-digit editors (PF time: 4 digits at +0; QV time: 2 at +8)
 0x2007C230 g_digitEdit2 data   # u8 digits of the QV Time Setting editor (2 BCD digits)
-0x10005164 g_dspParamBuf data   # parameter buffer for the DSP parameter read/write (DspParam_Read / DspParam_Write, id 0x32 = 81.S1)
+0x10005164 g_dspParamBuf data   # Sofar's image only, not used in the source: 64-byte buffer for DSP parameter tables (each user has its own now)
 0x2007C212 g_ctrl81S1 data   # u8 Control 81.S1 choice
 0x2007C234 g_forceChargeTime data   # u16[4] Set ForceChargeTime fields, EEPROM 0x2020.. (ForceChargeTime_Save)
 0x62270 g_forceChargeTimeEdit data   # const {u8 col, row; u16 min, max; u16 pad; const char *unit;}[4] editor descriptors

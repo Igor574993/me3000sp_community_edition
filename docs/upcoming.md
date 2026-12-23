@@ -26,6 +26,28 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
 
 ## Fixes
 
+- **A rare freeze is gone.** A key press at just the wrong moment, while the screen or an event line was being
+  written, could leave an internal lock taken for good. The menus, or the clock and the link to the power
+  boards, then stood still until a restart. The fault was in the operating system Sofar used; its maker fixed it in a
+  later version in the same way.
+- **The link to the power boards goes on after a failed update from the SD card.** After "SD Card Fault!", after a
+  battery update, or when the password question for the PCC setting was left alone, the inverter could go on
+  without its limits, protections and readings being refreshed until the main menu was opened. OK on the result of a battery
+  update now goes back to the Update menu instead of running the update again.
+- **Energy counters no longer count a part of a day twice** at the end of a month.
+- **Another table can no longer be sent to the power boards as the battery settings.** This could happen when the
+  battery type was changed (over Modbus, or by the automatic detection) at the moment page 3 of System Information was
+  opened. Very rare, and no message showed it. The power factor on that page now shows "--" when it could not be read.
+- **RS485: the next request no longer changes a service request that is being carried out.** A few service functions
+  (settings of the power boards, reset of the energy counters) are answered later, after up to about 2 seconds. A
+  client that sent its next request before that could change the values on their way to the power boards, or get a
+  mixed answer. Such a client should still wait for the answer: a request sent too early can replace the one before
+  it, or that one gets no answer. On a noisy line an ordinary write could also get a false error reply; this is
+  fixed too. Ordinary clients see no other difference.
+- **Battery temperatures below 0 °C** of a Pylontech battery are read correctly (-5 °C was 6548).
+- **Energy Statistic shows totals above 21,474 kWh correctly.**
+- **Switching Meter Control on with no meter connected** no longer restarts the inverter.
+- **Long texts** (Ukrainian, Spanish) no longer overflow on the System Information pages and after a failed update of the power boards.
 - **No cell voltages from a reading that cannot be one.** While a battery starts it can send cell readings
   that are clearly wrong (zeros, or values outside 1.500 .. 5.500 V). The protections never acted on them,
   but the Modbus registers 0x1275 / 0x1276, the SD card log lines and the "Battery now" line of the Cell Volt
@@ -90,6 +112,10 @@ What is in the source on `main` and not yet in a release. Release CE 4.1: [what 
   twice), and the last day of a month never reached the year. The daily restart at about 00:05 counted
   them again, so this showed only between midnight and that restart, or for longer when the inverter did
   not reach standby for it.
+- **Selecting Timing Mode over Modbus keeps the saved windows.** Work mode 2 written to 0x1200 without the times
+  and powers (0x1201..0x1206) could replace windows 1 and 2 with older values (an edit saved on the display was lost). After a
+  restart it was refused, or, with both windows OFF, set them to 00:00 - 00:00 and 0 W. Now what the client does
+  not write stays as saved. Choosing Timing Mode on the display was not affected. [Details](rs485-modbus.md#timing-windows-1-and-2).
 - **Modbus writes of the work mode (0x1200) and the DSP commands (0x1600, 0x1601) are carried out in the
   order written.** Sofar's firmware took the newest first: two work mode writes within a second left the
   older mode, and 0x1601 (reactive power) went to the DSPs before 0x1600 (its mode). A write arriving

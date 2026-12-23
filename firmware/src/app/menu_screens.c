@@ -1330,6 +1330,7 @@ void Menu_PasswordCheck(void)
 			g_menuSel = g_menuLast = 0;
 			g_menu[0].back = Password_Back;
 			g_menu[0].down = g_menu[0].up = g_menu[0].ok = Menu_Nop;
+			SF_SET(b6, sysInfoPwd, 0);   /* CE_MODIFIED: this prompt is over (original: only Menu_SystemInfoPages cleared the flag) */
 			g_pwdOkScreen();
 		}
 	}

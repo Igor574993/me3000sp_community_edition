@@ -413,7 +413,8 @@ void TimingEdit_Next(void)
 	TouEdit_DrawRows();
 }
 
-/* Work Mode Set -> Timing Mode */
+/* Work Mode Set -> Timing Mode. CE_MODIFIED: not reached (OK of Sofar's editor, TimingEdit_Open, which has no caller);
+ * WorkMode_Set(2) no longer takes the values from that editor's digits */
 void WorkMode_ApplyTiming(void)
 {
 	g_menuSel = 0;
@@ -540,14 +541,15 @@ void QvTime_Apply(void)
 void Control81S1_Apply(void)
 {
 	uint8_t r = 0xFF;
+	uint8_t buf[DSPPARAM_SIZE_LONG];   /* CE_MODIFIED: an own buffer, see BatSet_SendToDsp (original: g_dspParamBuf) */
 
-	r = DspParam_Read(DSPPARAM_FREQ, g_dspParamBuf);
+	r = DspParam_Read(DSPPARAM_FREQ, buf);
 	if (r) {
 		Msg_SetDisabled();
 		return;
 	}
-	g_dspParamBuf[1] = g_ctrl81S1;
-	r = DspParam_Write(DSPPARAM_FREQ, g_dspParamBuf);
+	buf[1] = g_ctrl81S1;
+	r = DspParam_Write(DSPPARAM_FREQ, buf);
 	if (r) {
 		Msg_SetDisabled();
 		return;

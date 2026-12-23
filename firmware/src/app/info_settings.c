@@ -64,8 +64,14 @@ void Msg_PasswordLine(void)
 void Info_DrawPowerFactor(char *buf)
 {
 	int16_t v, w;
-	DspParam_Read(DSPPARAM_REACTIVE, g_dspParamBuf);
-	v = (g_dspParamBuf[2] << 8) | g_dspParamBuf[3];
+	uint8_t data[DSPPARAM_SIZE_LONG];   /* CE_MODIFIED: an own buffer, see BatSet_SendToDsp (original: g_dspParamBuf) */
+
+	/* CE_MODIFIED: "--" when the table could not be read (original: whatever the shared buffer held) */
+	if (DspParam_Read(DSPPARAM_REACTIVE, data)) {
+		sprintf(buf, "--");
+		return;
+	}
+	v = (data[2] << 8) | data[3];
 	if (v > 100)
 		v = 100;
 	else if (v < -100)

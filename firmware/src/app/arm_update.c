@@ -39,6 +39,13 @@ void ArmUpdate_Start(void)
 	if (g_invStatus.armFaults.sdFault)
 	{
 		LCD_DrawTextAligned(ALIGN_CENTER, 0, g_msgRow, g_txtSdFault[0][g_language], 0);
+		SF_SET(b5, serviceHold, 0);   /* CE_MODIFIED: no update runs (original: left set, no DSP exchange until the main menu was opened) */
+		/* CE_MODIFIED: OK looks at the card again, with the warnings (the page before this one may have been the
+		 * question about the DSPs or a warning: its OK would start the update with whatever card is in now) */
+		g_menuSel = g_menuLast = 0;
+		g_menu[0].ok = CE_Update_Start;
+		g_menu[0].back = Menu_Update;
+		g_menu[0].up = g_menu[0].down = Menu_Nop;
 		return;
 	}
 	/* CE_MODIFIED: 0 A, and wait for it, while nobody watches the battery

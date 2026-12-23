@@ -11,12 +11,10 @@
 #include "me3k/modbus.h"
 #include "me3k/settings.h"
 #include "me3k/ui.h"
-#include "me3k/as_built.h"
 #include "me3k/events.h"
 #include "me3k/sys_flags.h"
 #include "me3k/system.h"
 #include "me3k/os.h"
-ME3K_AS_BUILT(uint8_t, TouEdit_SplitValue_u16, TouEdit_SplitValue, (uint8_t f, uint16_t v));   /* defined with an int16_t v; see me3k/as_built.h */
 
 /* CE_MODIFIED: under the lock (DspCmdQueue_Run in Task08 takes them; Task07, Task09 and Task10 add).
  * Full at 19: the new command is dropped (written to the unused e[19]), as Sofar's. */
@@ -56,27 +54,13 @@ uint8_t Modbus_WriteHoldingReg(uint16_t reg, uint16_t val)
 		}
 		break;
 	case REG_TIMING_CHG_START:
-		if (TouEdit_SplitValue_u16(0, val))
-			r = MB_EX_BAD_VALUE;
-		break;
 	case REG_TIMING_CHG_END:
-		if (TouEdit_SplitValue_u16(1, val))
-			r = MB_EX_BAD_VALUE;
-		break;
 	case REG_TIMING_DIS_START:
-		if (TouEdit_SplitValue_u16(3, val))
-			r = MB_EX_BAD_VALUE;
-		break;
 	case REG_TIMING_DIS_END:
-		if (TouEdit_SplitValue_u16(4, val))
-			r = MB_EX_BAD_VALUE;
-		break;
 	case REG_TIMING_CHG_POWER:
-		if (TouEdit_SplitValue_u16(2, val))
-			r = MB_EX_BAD_VALUE;
-		break;
 	case REG_TIMING_DIS_POWER:
-		if (TouEdit_SplitValue_u16(5, val))
+		/* CE_MODIFIED: kept apart until 0x1200 = 2 (original: TouEdit_SplitValue, into the editor's digits) */
+		if (CE_Timing_WritePending(reg, val))
 			r = MB_EX_BAD_VALUE;
 		break;
 	case REG_TOU_RULE:

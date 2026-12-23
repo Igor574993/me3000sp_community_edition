@@ -32,7 +32,7 @@ void LinkWatchdog_Check(void);
 void DailyRestart_Check(void);
 /* the state test of the decision: 0 Wait, 6 Fault, 7 Permanent fault */
 int DailyRestart_StateOk(void);
-/* serviceHold: an update or a service screen runs; an update restarts by itself (the original returns at ... */
+/* serviceHold: an SD card update runs; an update restarts by itself (the original returns at ... */
 int DailyRestart_Held(void);
 /* Sofar's EEPROM writes before the jump: done for today, the force-charge state, the 0x2000 mark */
 void DailyRestart_SaveFlags(void);

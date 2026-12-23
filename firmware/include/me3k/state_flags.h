@@ -70,7 +70,7 @@ typedef struct {
 			uint8_t logOn : 1;      /* the DSP link has delivered data: the energy log may run */
 			uint8_t linkStarted : 1; /* the first good exchange with the DSPs is done */
 			uint8_t f2 : 1;         /* set at the first exchange when the run clock's date is not today */
-			uint8_t serviceHold : 1; /* an update or a service screen runs: no DSP exchange, no
+			uint8_t serviceHold : 1; /* an SD card update runs: no DSP exchange, no
 			                          * daily restart, no link watchdog, factory passwords only */
 			uint8_t f4 : 1;
 			uint8_t f5 : 1;
@@ -81,7 +81,8 @@ typedef struct {
 	union {                         /* +0x06: password screen, auto test */
 		uint8_t byte;
 		struct {
-			uint8_t sysInfoPwd : 1; /* the password screen is the one of System Information */
+			uint8_t sysInfoPwd : 1; /* the password screen is the one of System Information or of the
+			                         * PCC lock flag: factory passwords only */
 			uint8_t f1 : 1;
 			uint8_t f2 : 1;
 			uint8_t f3 : 1;

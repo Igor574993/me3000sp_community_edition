@@ -4,6 +4,7 @@
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest] [--interpreter]
        groups: boot lockstep rs485 meter battery cells temps display update updatewarn updatefile timing runonce restart rs485dead
                softcharge softend energy eps can305 wifi pylontech modules batmsg celog rstwhy
+               stuck service langtext
                (or: all; updates = update updatewarn updatefile)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);
@@ -25,6 +26,9 @@ needed: the EEPROM the tests start from is made by the image itself (first start
 EEPROM, set-up wizard). Sofar's V3.60 (reference/) serves as the control: where it has the fault a
 test looks for, the test must see the fault there, else the test itself is worthless and fails.
 
+  stuck    a task with two locks that is raised through one of them gives both back
+  service  "SD Card Fault!", the battery update and the factory password prompts: the DSP exchange goes on
+  langtext System Information in every language: the texts fit their buffers
   boot     first start, wizard, second start, 60 s of running; the Timing start minute is repaired
   rs485    Meter Control in every state of its two copies, also as an update from V3.40 leaves them;
            the requests of a logger; Passive commands reach the DSPs, also when repeated
@@ -90,6 +94,9 @@ test looks for, the test must see the fault there, else the test itself is worth
            when the page is left
   rs485fast the RS485 fast wake: a request answered 10..40 ms after it (lone, back to back), none on a busy
            bus, after a bad CRC or with a deferred function waiting; the 160 ms work keeps its cadence
+  rs485defer the functions the once-a-second task carries out for RS485 (0x01, 0x04, 0x07, 0x08, 0x13, 0x31, 0x32): another
+           request meanwhile does not change the table sent to the DSPs, is answered itself, and is never mixed into
+           the first one's reply (that one is left out)
   softend  Soft charge when somebody else ends the charge (the DSPs, the battery, Max cell voltage) in bulk,
            in the taper and in the hold; never more than one 0 A per charge
   modules  the per-module registers over Modbus (0x1300 starts a read, 0x1500.. the modules, 0x1700.. the
@@ -722,6 +729,10 @@ def battery(image):
     check("paused: stays at 0 A", lim(m) == (0.0, 0.0), lim(m))
     check("registers: the pause shows in the state", ce_block(m)[8] & 8 == 8, ce_block(m)[8])
     alive(m, "paused")
+    m.battery.temp = -5.0
+    run(m, 5)
+    t = ask(m, 3, 0x211, 1)[3:5]
+    check("Pylontech at -5 degC: register 0x211 reads -5 (Sofar's: 6548)", t == b"\xff\xfb", t.hex())
 
 
 def state_text(m):
@@ -2898,7 +2909,201 @@ def timing(image):
         got.append((_tm(m3)[1], _tm(m3)[3]))
     check("Timing: a saved Auto window 3 loads as Auto and ON; byte 6 without the tag loads no Auto",
           got == [(5, 0x46), (1, 6)], got)
+    _tm_modbus(image, ee)
     _shared_data(image, ee)
+
+
+def _tm_modbus(image, ee):
+    """Windows 1 and 2 over Modbus: 0x1201..0x1206 are kept apart until 0x1200 = 2 takes them; what was not written
+    stays as saved. Before, they were built from the digits of Sofar's editor: 0 after a start, old after a save in
+    the menu, so work mode 2 alone overwrote the saved windows. RAM and both EEPROM copies are compared."""
+    saved = [0x0530, 0x1459, 1234, 0x1500, 0x1945, 2500]
+
+    def start(on=3, mirror=None):
+        """a start with the windows as saved, ON bits, window 3 21:00 - 22:00, 500 W"""
+        e = bytearray(ee)
+        e[0x2010:0x201C] = struct.pack("<6H", *saved)
+        e[0x6010:0x601C] = struct.pack("<6H", *(mirror or saved))
+        r4 = 6 | (on & 4) << 1
+        e[0x3E40:0x3E48] = e[0x7E40:0x7E48] = bytes([0x43, 0x45, on & 3, 0x36, r4, 0x36 + r4, 0, 0x36 + (on & 3)])
+        e[0x3E80:0x3E88] = e[0x7E80:0x7E88] = bytes([0x43, 0x45, 0x21, 0, 0x22, 0, 0x01, 0xF4])
+        m = machine(image, bytes(e))
+        run(m, 20)
+        m.mem.write8(_sym(m, "g_dailyRestartDone"), 1)
+        return m
+
+    def wr(m, reg, *vals):
+        return raw(m, struct.pack(">BBHHB%dH" % len(vals), m.mem.read8(_sym(m, "g_modbusAddr")), 0x10, reg, len(vals),
+                                  2 * len(vals), *vals))[1:3]
+
+    def state(m):
+        """(work mode, windows 1 and 2 in RAM, the same in both EEPROM copies)"""
+        run(m, 2)                                                # Task08 takes the command within a second
+        e, t = _ee_now(m), _tm(m)
+        return t[2], t[0], e[0x2010:0x201C] == e[0x6010:0x601C] == struct.pack("<6H", *t[0])
+
+    def home(m):
+        """overview -> Work Mode Set -> Enter Setting -> menu -> home (one Back more opens the menu again)"""
+        for _ in range(4):
+            _key(m, "back")
+        run(m, 2)
+        return _ro_at_home(m)
+
+    def pend(m):
+        a = m.syms.addr("s_tmPendSet")
+        return m.mem.read8(a) if a else None                     # None: an image before this fix
+    ok, bad = b"\x10\x12", b"\x90\x03"
+
+    m = start(4)
+    r, st = wr(m, 0x1200, 2), state(m)
+    check("Timing over Modbus: work mode 2 alone after a start, only window 3 ON: windows 1 and 2 stay as saved",
+          r == ok and st == (2, saved, True) and _tm(m)[1] == 4, (r.hex(), st, _tm(m)[1]))
+    m = start(mirror=saved[:5] + [100])
+    r, st = wr(m, 0x1200, 2), state(m)
+    check("... with windows 1 and 2 ON: accepted, the saved windows; a wrong second EEPROM copy is repaired",
+          r == ok and st == (2, saved, True), (r.hex(), st))
+    m = start()
+    r, st0 = wr(m, 0x1201, 0x0600), state(m)
+    r2, st = wr(m, 0x1200, 2), state(m)
+    check("... only 0x1201 written after a start: nothing changes before 0x1200 = 2, then the other five stay as saved",
+          r == r2 == ok and st0 == (0, saved, True) and st == (2, [0x0600] + saved[1:], True), (r.hex(), st0, r2.hex(), st))
+
+    # six different values, one by one, then others in one request with the work mode first
+    for reg, v in zip(range(0x1201, 0x1207), (0x010B, 0x0C22, 0x0D21, 0x1738, 1111, 2222)):
+        wr(m, reg, v)
+    r, st = wr(m, 0x1200, 2), state(m)
+    check("... all six one by one: each in its place", r == ok and st == (2, [0x0111, 0x1234, 1111, 0x1333, 0x2356, 2222], True),
+          (r.hex(), st))
+    r, st = wr(m, 0x1200, 2, 0x020C, 0x0A1E, 0x0B1F, 0x1423, 333, 444), state(m)
+    now = [0x0212, 0x1030, 333, 0x1131, 0x2035, 444]
+    rb = ask(m, 3, 0x1201, 6)
+    check("... 0x1200..0x1206 in one request: each in its place, read back", r == ok and st == (2, now, True)
+          and rb[3:15] == struct.pack(">6H", 0x020C, 0x0A1E, 0x0B1F, 0x1423, 333, 444), (r.hex(), st, rb.hex()))
+    wr(m, 0x1200, 0)
+    run(m, 2)
+    r, st = wr(m, 0x1200, 2, 0x0300, 0x0C00, 0x0A00, 0x0E00, 555, 666), state(m)
+    p = pend(m)
+    check("... in one request, the new windows overlapping: OK, but Task08 refuses them: mode and windows stay, the values are kept",
+          r == ok and st == (0, now, True) and p == 0x3F, (r.hex(), st, p))
+    r = wr(m, 0x1200, 2, 0x020C, 0x0A1E, 0x0B1F, 0x1423, 333, 444)
+    r1 = wr(m, 0x1201, 0x0100, 0x0200, 0x0300, 0x0400, 700, 800)
+    r2, st = wr(m, 0x1200, 2), state(m)
+    now = [0x0100, 0x0200, 700, 0x0300, 0x0400, 800]
+    check("... the next one-request write is refused at the work mode; the values first, then the mode: taken",
+          r == bad and r1 == r2 == ok and st == (2, now, True), (r.hex(), r1.hex(), r2.hex(), st))
+    # selected again: no EEPROM write; the checks run in the OS critical section
+    ew, wrote, bp = m.eeprom.write, [], []
+    m.eeprom.write = lambda a, d: (wrote.append(a) if a & 0x3FFF in range(0x2010, 0x201C) else None, ew(a, d))[1]
+    k = _sym(m, "CE_Timing_WindowsOk") & ~1
+    prev0 = m.cpu.hooks.get(k)
+    m.cpu.hooks[k] = lambda c: (bp.append(c.basepri), prev0(c) if prev0 else False)[1]
+    r, st = wr(m, 0x1200, 2), state(m)
+    check("... work mode 2 again: no EEPROM write; every check with the other tasks kept out (BASEPRI)",
+          r == ok and st == (2, now, True) and not wrote and len(bp) >= 3 and all(bp), (r.hex(), st, wrote, bp))
+    # the same over the Wi-Fi port (Task10)
+    for reg, v in ((0x1201, 0x0132), (0x1200, 2)):
+        q = struct.pack(">BBHHBH", m.mem.read8(_sym(m, "g_modbusAddr")), 0x10, reg, 1, 2, v)
+        m.uart[0].feed(q + crc(q))
+        run(m, 3)
+    st = state(m)
+    check("... over the Wi-Fi port: 0x1201, then the work mode: taken, the others stay", st == (2, [0x0150] + now[1:], True), st)
+
+    # window 3, the types and ON/OFF are not touched; window 3 counts in the check
+    m = start(7)
+    m.mem.write8(_sym(m, "s_tmType"), 0x46)                      # window 3 Auto
+    before, e0 = _tm(m), _ee_now(m)
+    r, r1, st = wr(m, 0x1201, 0x0600), wr(m, 0x1200, 2), state(m)
+    after, e1 = _tm(m), _ee_now(m)
+    want = [0x0600] + saved[1:]
+    check("... window 3, the types and ON/OFF stay as they are (RAM and EEPROM)", r == r1 == ok and st == (2, want, True)
+          and before[1] == 7 and before[1:2] + before[3:] == after[1:2] + after[3:]
+          and all(e0[a:a + 8] == e1[a:a + 8] for a in (0x3E40, 0x7E40, 0x3E80, 0x7E80)), (r.hex(), r1.hex(), st, before, after))
+    r, r1, st = wr(m, 0x1204, 0x151E), wr(m, 0x1200, 2), state(m)
+    check("... window 2 to 21:30, into window 3 (21:00): refused (exception 3), nothing changes",
+          r == ok and r1 == bad and st == (2, want, True), (r.hex(), r1.hex(), st))
+
+    # refused values
+    m = start()
+    got = [wr(m, reg, v) for reg, v in ((0x1201, 0x1800), (0x1202, 0xA000), (0x1203, 0x003C), (0x1205, 0x8000), (0x1206, 3001))]
+    r, st = wr(m, 0x1200, 2), state(m)
+    check("... 24:00, 0xA000, 00:60, 0x8000 W, 3001 W: exception 3, none of it is taken",
+          got == [bad] * 5 and r == ok and st == (2, saved, True), ([x.hex() for x in got], r.hex(), st))
+    wr(m, 0x1200, 0)
+    r = wr(m, 0x1203, 0x0E00)                                    # 14:00, inside window 1
+    r1, st = wr(m, 0x1200, 2), state(m)
+    r2 = wr(m, 0x1203, 0x0F1E, 0x1900)                           # 15:30 is kept, 25:00 refused
+    r3, st3 = wr(m, 0x1200, 2), state(m)
+    want = saved[:3] + [0x1530] + saved[4:]
+    check("... overlapping: refused (exception 3), nothing changes; corrected in one value and tried again: taken "
+          "(a value before a refused one in the same request counts)", r == ok and r1 == r2 == bad and st == (0, saved, True)
+          and r3 == ok and st3 == (2, want, True), (r.hex(), r1.hex(), st, r2.hex(), r3.hex(), st3))
+
+    # the menu: an edit saved while Timing is the work mode; old Modbus values are not applied by it
+    m = start()
+    _tm_open(m)
+    _key(m, "ok")                                                # window 1
+    _key(m, "down")
+    _tm_value(m, [0, 6, 0, 0])
+    locked = wr(m, 0x1201, 0x0700)
+    _tm_save(m)
+    at_home = home(m)
+    want = [0x0600] + saved[1:]
+    st = state(m)
+    r = wr(m, 0x1200, 0)
+    st0 = state(m)
+    r1 = wr(m, 0x1200, 2)
+    st2 = state(m)
+    check("... an edit saved in the menu while Timing is the work mode, then mode 0 and 2 over Modbus: the edit stays "
+          "(0x1201 with the menu open: exception 7)", locked == b"\x90\x07" and st == st2 == (2, want, True)
+          and at_home and r == r1 == ok and st0 == (0, want, True), (locked.hex(), at_home, r.hex(), r1.hex(), st, st0, st2))
+    r = wr(m, 0x1200, 0)
+    r1 = wr(m, 0x1201, 0x0700)                                   # written, never activated
+    st0, p = state(m), pend(m)
+    opened = _tm_open(m) and _screen(m) == _sym(m, "CE_TmMenu") & ~1
+    st = state(m)
+    at_home = home(m)
+    r2 = wr(m, 0x1200, 2)
+    st2 = state(m)
+    check("... a value written and never activated: Timing Mode selected in the menu applies the saved windows and drops it",
+          opened and at_home and r == r1 == r2 == ok and st0 == (0, want, True) and p == 1 and st == st2 == (2, want, True),
+          (opened, at_home, r.hex(), r1.hex(), r2.hex(), st0, p, st, st2))
+
+    # Sofar's Passive time-out on an 'F' serial goes back to the mode before: the saved windows
+    for name, v in (("valid", 0x0F1E), ("overlapping", 0x0E00)):
+        m = start()
+        wr(m, 0x1201, 0x051E, 0x0E3B, 0x0F00, 0x132D, 1234, 2500)   # as saved: an image before this fix needs them
+        wr(m, 0x1200, 2)
+        run(m, 2)
+        timing0 = _tm(m)[2]
+        m.mem.write8(_sym(m, "g_productSN") + 3, ord("F"))
+        m.mem.write16(_sym(m, "g_passive") + 8, 6)               # time-out 6 s
+        wr(m, 0x1200, 3)
+        r = wr(m, 0x1203, v)
+        passive = _tm(m)[2]
+        run(m, 10)
+        st = state(m)
+        check("... Passive time-out back to Timing ('F' serial), %s value written and not activated: the saved windows"
+              % name, r == ok and (timing0, passive) == (2, 3) and st == (2, saved, True), (r.hex(), timing0, passive, st))
+
+    # a save in the menu drops them itself, in its critical section
+    if pend(m) is None:
+        check("... a save in the menu drops values written before it", False, "no s_tmPendSet in this image")
+        return
+    m = start()
+    _tm_open(m)
+    _key(m, "ok")
+    m.mem.write16(_sym(m, "s_tmPend"), 0x0700)
+    m.mem.write8(_sym(m, "s_tmPendSet"), 1)
+    seen = []
+    store = _sym(m, "Eeprom_Write") & ~1
+    prev = m.cpu.hooks.get(store)
+    m.cpu.hooks[store] = lambda c: (seen.append(pend(m)) if c.r[1] & 0x3FFF in range(0x2010, 0x201C) else None,
+                                      prev(c) if prev else False)[1]
+    _key(m, "down")
+    _tm_value(m, [0, 6, 0, 0])
+    _tm_save(m)
+    check("... a save in the menu drops values written before it, before its first EEPROM write of the windows",
+          seen and not any(seen) and _tm(m)[0] == want, (seen, _tm(m)))
 
 
 def _shared_data(image, ee):
@@ -3977,6 +4182,7 @@ def energy(image):
         alive(m, "energy")
     _midnight_pv(image, ee)
     _new_year(image, ee)
+    _month_end(image, ee)
 
 
 def _new_year(image, ee):
@@ -4115,6 +4321,64 @@ def _new_year(image, ee):
         got.append((lead, i0, i1, state(m)[0], m.reboots))
     check("New Year, restart just before midnight, the first exchange inside the midnight pass: the history moves once",
           all(i1 == (i0 - 1) % 20 and i2 == i1 and r == 2 for _, i0, i1, i2, r in got), got)
+
+
+def _month_end(image, ee):
+    """A month end after a start with energy in the DSPs' counters: the day is added once to the week, year and lifetime"""
+    m = machine(image, ee)
+    s = m.syms.addr
+    m.dsp.model.load_w = 0
+    at = time.mktime((2026, 1, 31, 10, 0, 0, 0, 0, -1))          # the start on the last day of January
+    m.rtc.offset += at - time.mktime(m.rtc.now())
+    m.dsp.model.e_saved = [0, 980, 1050, 0, 0, 70, 0, 0]
+    m.dsp.model.e = [x / 100.0 + 0.001 for x in m.dsp.model.e_saved]
+    m.mem.write8(s("g_dailyRestartDone"), 1)
+    run(m, 20)
+    blk = lambda k: [m.mem.read32(s("g_energyStats") + 40 * k + 4 * i) for i in range(8)]   # noqa: E731
+    today = blk(0)
+    # as after a start on the 31st with the saved date of that day: the counters of the hello wait for a new date
+    hello = lambda: [m.mem.read32(s("g_dspEnergyAtHello") + 4 * i) for i in range(8)]       # noqa: E731
+    for i in range(8):
+        m.mem.write32(s("g_dspEnergyAtHello") + 4 * i, today[i])
+    m.mem.write32(s("g_energyStatsDate"), 0x26010031)
+    m.rtc.offset += time.mktime((2026, 1, 31, 23, 58, 30, 0, 0, -1)) - time.mktime(m.rtc.now())
+    for off, v in ((0, 0x30), (1, 0x58), (2, 0x23), (4, 0x31), (5, 1), (6, 0x26)):
+        m.mem.write8(s("g_clockBcd") + off, v)
+    m.mem.write8(s("g_dailyRestartDone"), 1)
+    run(m, 80)
+    before = {k: blk(k) for k in (1, 3, 4)}
+    pending = hello() == today and any(today)
+    run(m, 20)
+    date = [m.mem.read8(s("g_clockBcd") + i) for i in (5, 4)]
+    grew = {k: [b - a for a, b in zip(before[k], blk(k))] for k in (3, 4)}
+    check("month end: the year and the lifetime grow by the day, once (Sofar's: also by the DSPs' counters of the start)",
+          pending and today[1] == 980 and date == [2, 1] and grew[3] == today and grew[4] == today and blk(2) == [0] * 8 and m.reboots == 0,
+          (pending, today, date, grew, blk(2), m.reboots))
+    # the controller was off over midnight (the date is yesterday's), then the DSPs say hello twice on the same day
+    m.mem.write32(s("g_energyStatsDate"), 0x26010031)
+    grew = []
+    for _ in range(2):
+        t = blk(4)
+        for i in range(8):
+            m.mem.write32(s("g_dspEnergyAtHello") + 4 * i, 100 + i)
+        run(m, 3)
+        grew.append([b - a for a, b in zip(t, blk(4))])
+    check("off over midnight: the DSPs' counters are booked once, not again at a second hello of that day",
+          grew == [[100 + i for i in range(8)], [0] * 8], grew)
+    m.mem.write32(s("g_energyStats") + 40 * 4 + 4 * 5, 30000000)  # lifetime load 30,000 kWh
+    calib = m.mem.read8(s("g_energyCalib") + 5)
+    seen, a = [], s("Energy_FormatKwh") & ~1
+    m.cpu.hooks[a] = lambda c: seen.append(c.r[0]) and False
+    m.cpu.cache.pop(a, None)
+    if not m.backlight:
+        _key(m, "back")
+    _key(m, "back")
+    _handler(m, "Menu_Main_OkEnergyStat", 1)
+    for _ in range(4):
+        _key(m, "down")
+    want = 30000000 * calib // 100
+    check("Energy Statistic: a lifetime load of 30,000 kWh is shown (Sofar's: wrong above 21,474 kWh)",
+          any(want <= v <= want + 100 for v in seen), (want, seen[-12:]))
 
 
 def _midnight_pv(image, ee):
@@ -4814,7 +5078,7 @@ def celog(image):
     run(m, 12)
     check("an update has the card: no card command from Task09 for 25 s, no event line; afterwards the 10 s card check again",
           held == ([], 0) and 9 in prio, (held, sorted(set(prio))))
-    m.mem.write8(flags5, m.mem.read8(flags5) | 0x08)                 # serviceHold left set by one of Sofar's paths ...
+    m.mem.write8(flags5, m.mem.read8(flags5) | 0x08)                 # serviceHold set (no path leaves it set now) ...
     m.mem.write8(home, m.mem.read8(home) | 0x80)                     # ... and the menu timed out to the home screen
     prio.clear()
     run(m, 12)
@@ -5055,6 +5319,21 @@ def meter(image):
         check("meter %+.0f W: %+d W" % (power / 10, want(power)), polls > 0 and got == want(power), (got, polls))
     got, polls = watts(V360, 35000.0)
     check("control: V3.60 wraps round above 3,276.7 W (3,500 W -> %+d W)" % got, polls > 0 and got != want(35000.0), (got, polls))
+
+    off = bytearray(ee)
+    off[0x1307] = off[0x5307] = 0xAA
+    m = machine(image, off)
+    run(m, 12)
+    m.uart[3].on_tx = lambda b: None                             # nobody answers
+    _key(m, "back")
+    value = m.syms.addr("g_numEdit")
+    a = m.syms.addr("MeterCtrl_Apply") & ~1
+    m.cpu.hooks[a] = lambda c: m.mem.write32(value + 8, 1) and False
+    m.cpu.cache.pop(a, None)
+    _handler(m, "MeterCtrl_Apply", 20)
+    check("Meter Control switched on with no meter: polled without a restart, \"meter lost\"",
+          m.reboots == 0 and m.mem.read8(m.syms.addr("g_meterCtrl")) == 0x55 and m.mem.read32(m.syms.addr("g_meterProto") + 12) != 0
+          and m.mem.read16(m.syms.addr("g_meterPowerW")) == 0, (m.reboots, m.mem.read8(m.syms.addr("g_meterCtrl"))))
 
     def anti_reflux_down(img):
         e = bytearray(ee)
@@ -6805,15 +7084,448 @@ def rs485fast(image):
           not low and any(idle.values()), low)
 
 
+# ----------------------------------------------------------------------------- rs485defer
+def rs485defer(image):
+    """The functions Task09 carries out for RS485 (CE_Rs485_Deferred in gcc/port/ce_rs485.c): replies as Sofar's, and
+    another request that comes in while one waits for the DSPs does not change the table, is answered itself, and is
+    never mixed into the first one's reply"""
+    ee, _, _ = base_eeprom(image)
+    ee[0x1307] = ee[0x5307] = 0xAA                               # Meter Control off: the slave runs
+    m = machine(image, ee)
+    run(m, 14)
+    A, link = m.syms.addr, m.dsp
+    a = m.mem.read8(A("g_modbusAddr"))
+    real, sent, during = link.handle, [], []
+
+    def handle(cmd, data, frame):
+        """table 0x30 is written: noted; with something in during, this first try gets no answer (the firmware sends the
+        table again after 0.5 s) and meanwhile the bytes come in on RS485, or the function in during is called"""
+        if cmd == 0x06 and data[0] == 0x30:
+            sent.append(bytes(data[1:]))
+            if during:
+                x = during.pop()
+                x() if callable(x) else m.uart[3].feed(x)
+                return None
+        return real(cmd, data, frame)
+    link.handle = handle
+
+    def frame(adr, fc, reg, n, data=b""):
+        q = struct.pack(">BBHH", adr, fc, reg, n) + data
+        return q + crc(q)
+
+    def go(q, meanwhile=b"", secs=3.5):
+        """q on the line, meanwhile while the DSPs do not answer; all that was sent back"""
+        sent.clear()
+        m.modbus_tx.clear()
+        if meanwhile:
+            during.append(meanwhile)
+        m.uart[3].feed(q)
+        run(m, secs)
+        during.clear()
+        return bytes(m.modbus_tx)
+
+    ta, tb, t3a = bytes(range(0x40, 0x60)), bytes(range(0x80, 0xA0)), bytes(range(0x10, 0x50))
+    wa, wb = frame(a, 0x13, 0x1000, 16, ta), frame(a, 0x13, 0x1000, 16, tb)
+    r3 = frame(a, 3, 0x200, 10)
+    is3 = lambda r: len(r) == 25 and r[:3] == bytes((a, 3, 20)) and crc(r[:-2]) == r[-2:]   # noqa: E731
+
+    # 1. a client that waits
+    for adr in (a, 0x88, 0):
+        q = frame(adr, 0x13, 0x1000, 16, ta)
+        r = go(q, secs=1.5)
+        check("0x13 to address 0x%02X: table 0x30 written once, the request comes back" % adr, r == q and sent == [ta], (r.hex(), len(sent)))
+        r = go(frame(adr, 4, 0x1000, 16), secs=1.5)
+        check("0x04 to address 0x%02X: table 0x30 read" % adr, r == bytes((adr, 4, 32)) + ta + crc(bytes((adr, 4, 32)) + ta), r.hex())
+    r = go(frame(a, 4, 0x1000, 97), secs=1.8)
+    check("0x04, 97 registers (the longest reply): 199 bytes, CRC right, zeros behind the table", len(r) == 199 and crc(r[:-2]) == r[-2:]
+          and r[3:35] == ta and not any(r[35:197]), r.hex())
+    q = frame(a, 7, 0x3000, 32, t3a)
+    r = go(q, secs=1.5)
+    check("0x07: table 0x3A written, the request comes back", r == q and link.params.get(0x3A) == t3a, r.hex())
+    for fc in (0x31, 0x32):
+        q = frame(a, fc, 0, 0)
+        r = go(q, secs=1.5)
+        check("0x%02X: the request comes back" % fc, r == q, r.hex())
+    flag = lambda: m.mem.read8(A("g_modbusNoReply"))             # noqa: E731
+
+    def watch(name, note):
+        """note(cpu) at every call of the function; returns the function that ends it"""
+        e = A(name) & ~1
+        prev = m.cpu.hooks.get(e)
+        m.cpu.hooks[e] = lambda c: (note(c), prev(c) if prev else False)[1]
+        m.cpu.cache.pop(e, None)
+
+        def end():
+            if prev:
+                m.cpu.hooks[e] = prev
+            else:
+                del m.cpu.hooks[e]
+            m.cpu.cache.pop(e, None)
+        return end
+    n1 = []
+    end = watch("Sofar_Fn01_DspSetting", lambda c: n1.append(1))
+    r = go(frame(0x88, 1, 0x0161, 0), secs=1.5)
+    end()
+    check("0x01: carried out once, no reply", n1 == [1] and r == b"" and not flag(), (n1, r.hex(), flag()))
+    r = go(frame(a, 8, 0, 0), secs=1.5)
+    check("0x08: no reply, nothing left waiting", r == b"" and not flag(), (r.hex(), flag()))
+    fl = []                                                      # the reply of Task09: the flag still set (no fast wake can cut in)
+    end = watch("Uart3_Send", lambda c: fl.append(flag()))
+    go(wa, secs=1.5)
+    end()
+    check("the reply is sent before g_modbusNoReply is cleared", fl == [1] and not flag(), (fl, flag()))
+
+    # 2. another request while the table waits for the DSPs
+    r = go(wa, r3)
+    check("0x03 while a table waits for the DSPs: the DSPs get the table both times", sent == [ta, ta], [x.hex() for x in sent])
+    check("... the 0x03 is answered, and no late reply behind it", is3(r), r.hex())
+    r = go(wa, r3[:7])
+    check("the start of a request (7 bytes) while a table waits: table and reply right", sent == [ta, ta] and r == wa, ([x.hex() for x in sent], r.hex()))
+    r = go(wa, wb)
+    check("a second table while the first waits: both written, in order, the second one answered", sent == [ta, ta, tb] and r == wb,
+          ([x.hex() for x in sent], r.hex()))
+    r = go(wa, wa)
+    check("the same request again (a client's retry): one reply, not carried out again", sent == [ta, ta] and r == wa, (len(sent), r.hex()))
+    r = go(wa, b"\x55\0")
+    check("two stray bytes while a table waits: table and reply right", sent == [ta, ta] and r == wa, ([x.hex() for x in sent], r.hex()))
+
+    # 3. a noise byte 0x00 before a request to address 1 reads as function 0x01; the write after it (a register nobody
+    #    has: exception 2) is half in when Task09 deals with that
+    w10 = struct.pack(">BBHHBHH", a, 0x10, 0x1605, 2, 4, 1, 1)
+    w10 += crc(w10)
+    r = go(w10, secs=0.5)
+    exc = bytes((a, 0x90, 2)) + crc(bytes((a, 0x90, 2)))
+    check("control: a write to a register nobody has gets exception 2", r == exc, r.hex())
+
+    def second():
+        """to 0.1 s after the next wake of Task09 (once a second, with the clock's step)"""
+        s = m.mem.read8(A("g_clockBcd"))
+        for _ in range(150):
+            if m.mem.read8(A("g_clockBcd")) != s:
+                break
+            run(m, 0.01)
+        run(m, 0.1)
+
+    def cleared():
+        for _ in range(200):
+            if not flag():
+                return True
+            run(m, 0.01)
+        return False
+    r = go(wa, frame(a, 0x55, 0, 0))
+    check("an unknown function while a table waits: the table written once, no reply, nothing left waiting", sent == [ta, ta] and r == b"" and not flag(),
+          (len(sent), r.hex(), flag()))
+    data = lambda n: bytes(m.mem.read8(A("g_rs485RxBuf") + i) for i in range(n))            # noqa: E731
+
+    def half_in(first, part, buf, rest, secs):
+        """Task09 finds the request first (left for it) with the next one, part of which is in, over it: the buffer starts
+        with buf. Then the rest. Returns what was sent back before the rest and in all. Task09 is busy for longer now
+        and then, and part is then given up (500 ms): once more"""
+        for _ in range(5):
+            second()
+            m.uart[3].feed(first)
+            run(m, 0.6)
+            sent.clear()
+            m.modbus_tx.clear()
+            left = flag()
+            m.uart[3].feed(part)
+            run(m, 0.2)
+            left = left and flag() and data(len(buf)) == buf
+            if cleared() and left and m.mem.read8(A("g_rs485RxState")) == 6 and m.mem.read8(A("g_rs485RxTimeout")) > 10:   # 6: a frame's data
+                early = bytes(m.modbus_tx), list(sent)
+                m.uart[3].feed(rest)
+                run(m, secs)
+                return early, bytes(m.modbus_tx)
+            run(m, 1)
+        return None, b""
+    early, r = half_in(b"\0" + frame(1, 3, 0x210, 1), w10[:9], w10[:9], w10[9:], 0.4)
+    check("a write after a shifted request, half received while Task09 runs: its own answer and nothing else",
+          early is not None and r == exc, (early, r.hex()))
+    early, r = half_in(wa, wb[:20], wb[:20] + wa[20:22], wb[20:], 2)
+    check("a table half overwritten by the next one when Task09 takes it: not written; the next one is written and answered",
+          early == (b"", []) and sent == [tb] and r == wb, (early, [x.hex() for x in sent], r.hex()))
+
+    # 4. Task07 answered another request between Task09's look at g_modbusNoReply and the copy
+    if "CE_Rs485_Deferred" in m.syms.by_name:
+        go(wa)                                                   # a table request stays in the buffer
+        n = []
+        end = watch("CE_Rs485_Deferred", lambda c: (n.append(1), m.mem.write8(A("g_modbusNoReply"), 0)))
+        m.mem.write8(A("g_modbusNoReply"), 1)
+        r = go(b"", secs=1.3)
+        end()
+        check("a request already answered is not carried out again by Task09", n == [1] and r == b"" and not sent, (n, r.hex(), len(sent)))
+    else:
+        check("CE_Rs485_Deferred is in the image", False)
+
+    # 5. Meter Control switched on while a table waits: the port is the meter's
+    p = _call_in_task(m, "CE_Rs485_Parse", 7, [("Meter_SetProtocol",)])     # as MeterCtrl_Apply: the protocol first
+    ok = settle(m, lambda: p["done"], 2)
+    r = go(wa, lambda: m.mem.write8(A("g_meterCtrl"), 0x55), secs=2.5)
+    m.mem.write8(A("g_meterCtrl"), 0xAA)
+    check("Meter Control switched on while a table waits: written, no reply on the meter's line", ok and sent == [ta, ta] and wa not in r,
+          (ok, len(sent), r.hex()))
+    run(m, 1.5)
+    left = flag()
+    r = go(r3, secs=0.5)
+    check("nothing is left waiting and 0x03 is answered afterwards", not left and is3(r), (left, r.hex()))
+    check("no restart", m.reboots == 0)
+    alive(m, "after the deferred functions")
+
+
+# ------------------------------------------------------------------------------- stuck
+def _call_in_task(m, entry, prio, calls):
+    """calls [(function, r0, r1, r2)] are made one after the other by the task of priority prio, the next time it gets
+    to the function entry, which then runs as usual. Returns a dict: "done" when all have returned."""
+    A, cpu, st = m.syms.addr, m.cpu, dict(i=0, done=False, go=None, tcb=0, regs=None)
+    f = A(entry) & ~1
+    cur = lambda: m.mem.read32(A("OSTCBCur"))                    # noqa: E731
+
+    def at_entry(c, prev=cpu.hooks.get(f)):
+        if not st["done"] and st["regs"] is None:
+            st["tcb"], st["regs"] = m.mem.read32(A("OSTCBPrioTbl") + 4 * prio), [c.r[i] for i in (0, 1, 2, 3, 12, 14)]
+        if not st["done"] and cur() == st["tcb"]:
+            if st["i"] < len(calls):
+                fn, *args = calls[st["i"]]
+                st["i"] += 1
+                for k, v in enumerate(args):
+                    c.r[k] = v
+                st["go"] = A(fn) & ~1
+                c.r[14] = st["go"] | 1                           # "return" into the function ...
+                return True
+            for k, v in zip((0, 1, 2, 3, 12, 14), st["regs"]):
+                c.r[k] = v
+            st["done"] = True
+        return prev(c) if prev else False
+
+    def at_call(a, prev):
+        def hook(c):
+            if st["go"] == a and cur() == st["tcb"]:
+                st["go"] = None
+                c.r[14] = f | 1                                  # ... which comes back to entry
+            return prev(c) if prev else False
+        return hook
+    for fn in {x[0] for x in calls}:
+        a = A(fn) & ~1
+        cpu.hooks[a] = at_call(a, cpu.hooks.get(a))
+        cpu.cache.pop(a, None)
+    cpu.hooks[f] = at_entry
+    cpu.cache.pop(f, None)
+    return st
+
+
+def _param_buffer(image, ee):
+    """The battery parameters are sent (RS485 task, register 0x1218) while the screen reads the power factor table: the
+    DSPs must get the battery block, not the other table"""
+    m = machine(image, ee)
+    run(m, 15)
+    A, link = m.syms.addr, m.dsp
+    for i in range(0x44):
+        m.mem.write8(A("g_batteryTypeSetting") + i, m.mem.read8(A("g_bms") + i))
+    h = lambda i: m.mem.read16(A("g_batteryTypeSetting") + 2 * i)                           # noqa: E731
+    want = b"".join(h(i).to_bytes(2, "big") for i in [0x12] + list(range(1, 0x13)))
+    link.params[0x36] = bytes((0xA0, 0xA1, 0, 95)) + bytes(range(0xA4, 0xE0))
+    sent, reads, real = [], [], link.handle
+
+    def handle(cmd, data, frame):
+        if cmd == 0x06 and data[0] == 0x3B:
+            sent.append(bytes(data[1:]))
+        reads.extend([1] * (cmd == 0x60 and data[0] == 0x36))
+        return real(cmd, data, frame)
+    link.handle = handle
+    text = A("g_rs485TxBuf") + 160                               # nothing uses the end of it here
+    a = _call_in_task(m, "EnergyLog_Tick", 8, [("Info_DrawPowerFactor", text)] * 10)
+    settle(m, lambda: reads, 3)
+    busy = []                                                    # 1: a read had the link when the write began (the clash)
+    e = A("BatSet_SendToDsp") & ~1
+    m.cpu.hooks[e] = lambda c: busy.append(m.mem.read8(A("g_sysFlags")) & 1) and False
+    m.cpu.cache.pop(e, None)
+    b = _call_in_task(m, "CE_Rs485_Parse", 7, [("BatSet_SendToDsp",)])
+    settle(m, lambda: a["done"] and b["done"], 12)
+    show = lambda: bytes(m.mem.read8(text + i) for i in range(16)).split(b"\0")[0]          # noqa: E731
+    pf = show()
+    check("battery parameters sent while the screen reads another DSP table: the DSPs get the battery block",
+          a["done"] and b["done"] and busy == [1] and sent and all(x == want + bytes(26) for x in sent) and pf.endswith(b" 95%"),
+          (a["done"], b["done"], busy, want.hex(), [x.hex() for x in sent], pf))
+    link.handle = lambda cmd, data, frame: None if cmd == 0x60 and data[0] == 0x36 else real(cmd, data, frame)
+    a = _call_in_task(m, "EnergyLog_Tick", 8, [("Info_DrawPowerFactor", text)])
+    settle(m, lambda: a["done"], 12)
+    check("the power factor line shows -- when its table cannot be read", a["done"] and show() == b"--", (a["done"], show()))
+
+
+def stuck(image):
+    """Two mutexes held by one task that is raised through one of them: both are free again afterwards. Two tasks with a
+    DSP parameter table each at the same time (_param_buffer)"""
+    ee, _, _ = base_eeprom(image)
+
+    def one(what, calls08, calls09, key):
+        m = machine(image, ee)
+        run(m, 15)
+        _key(m, "back")                                          # backlight on, main menu: the key below reaches a handler
+        ptr = lambda n: m.mem.read32(m.syms.addr(n))             # noqa: E731
+        err = m.syms.addr("g_rs485TxBuf") + 199                  # a byte nothing uses
+        real = lambda cs: [(f, ptr(a), 0, err) if f == "OSMutexPend" else (f, ptr(a)) if f == "OSMutexPost" else (f, a) for f, a in cs]   # noqa: E731
+        sts = []
+        if calls09:
+            sts.append(_call_in_task(m, "CE_Task09_Step", 9, real(calls09)))
+            settle(m, lambda: sts[0]["i"] >= 2, 3)
+        if calls08:
+            sts.append(_call_in_task(m, "EnergyLog_Tick", 8, real(calls08)))
+        run(m, 0.4)
+        if key:
+            m.click("down")                                      # Task06 wants g_mtx1
+        run(m, 4)
+        state = {n: (m.mem.read16(ptr(n) + 2) & 0xFF, m.mem.read8(ptr(n) + 1)) for n in ("g_mtx0", "g_mtx1", "g_mtx3")}
+        prios = [m.mem.read8(m.mem.read32(m.syms.addr("OSTCBPrioTbl") + 4 * i) + 0x2D) for i in (6, 8, 9)]
+        check("%s: the locks are free again, nobody waits, the priorities are back" % what,
+              all(x["done"] for x in sts) and set(state.values()) == {(0xFF, 0)} and prios == [6, 8, 9],
+              ([x["done"] for x in sts], state, prios))
+        alive(m, what)
+    _param_buffer(image, ee)
+    P, Q, D = "OSMutexPend", "OSMutexPost", "OSTimeDly"
+    one("raised through the outer lock (key during a redraw of an event page)",
+        [(P, "g_mtx1"), (P, "g_mtx3"), (D, 100), (Q, "g_mtx3"), (Q, "g_mtx1")], None, True)
+    one("raised through the outer lock while waiting for the inner one",
+        [(P, "g_mtx1"), (P, "g_mtx3"), (D, 5), (Q, "g_mtx3"), (Q, "g_mtx1")], [(P, "g_mtx3"), (D, 150), (Q, "g_mtx3")], True)
+    one("Task09 with the event and the EEPROM lock, raised through the event lock",
+        [(P, "g_mtx3"), (Q, "g_mtx3")], [(P, "g_mtx3"), (P, "g_mtx0"), (D, 150), (Q, "g_mtx0"), (Q, "g_mtx3")], False)
+    one("raised through both locks, the inner one first",
+        [(P, "g_mtx1"), (P, "g_mtx3"), (D, 200), (Q, "g_mtx3"), (Q, "g_mtx1")], None, True)
+
+
+# ----------------------------------------------------------------------------- service
+def _handler(m, fn, secs=1.0):
+    """run a menu handler in the menu task: as the OK of the selected line"""
+    m.mem.write32(_sym(m, "g_menu") + 20 * m.mem.read8(_sym(m, "g_menuSel")), _sym(m, fn) | 1)
+    m.click("ok")
+    run(m, secs)
+
+
+def service(image):
+    """The screens that hold the DSP exchange or ask for a factory password let go of it again"""
+    ee, _, _ = base_eeprom(image)
+    hold = lambda m: m.mem.read8(_sym(m, "g_stateFlags") + 5) >> 3 & 1       # noqa: E731
+    fpwd = lambda m: m.mem.read8(_sym(m, "g_stateFlags") + 6) & 1            # noqa: E731
+
+    def polls(m, secs=5):
+        n = m.dsp.cmd_counts.get(0x20, 0)
+        run(m, secs)
+        return m.dsp.cmd_counts.get(0x20, 0) - n
+
+    def settings(card=None):
+        m = machine(image, ee, **(dict(sd_image=firmware_card(card), sd_inserted=True) if card is not None else {}))
+        run(m, 12)
+        _key(m, "back")
+        _handler(m, "Menu_Main_OkSettings", 0.5)
+        return m
+
+    def password(m, which):
+        a = _sym(m, which)
+        for i in range(4):
+            m.mem.write8(_sym(m, "g_pwdDigits") + i, m.mem.read8(a + i))
+            m.mem.write8(_sym(m, "g_pwdShown") + i, m.mem.read8(a + i))
+        m.mem.write8(_sym(m, "g_menuSel"), 3)
+        _key(m, "ok")
+
+    m = settings()
+    _handler(m, "Menu_Update", 0.5)
+    _handler(m, "ArmUpdate_Start", 5)
+    check("inverter update without a card: the DSP exchange goes on", hold(m) == 0 and polls(m) >= 4, hold(m))
+    check("... its OK looks at the card and the warnings again", m.mem.read32(_sym(m, "g_menu")) & ~1 == _sym(m, "CE_Update_Start") & ~1)
+    for what, card in (("without a card", None), ("with a card without battery files", {"README.txt": b"x"})):
+        m = settings(card)
+        _handler(m, "Menu_Update", 0.5)
+        runs = []
+        a = _sym(m, "Menu_StartBmsUpdate") & ~1
+        m.cpu.hooks[a] = lambda c: runs.append(1) and False
+        m.cpu.cache.pop(a, None)
+        m.mem.write8(_sym(m, "g_menuSel"), 1)
+        _key(m, "ok")
+        run(m, 20)
+        check("battery update %s: ends, the DSP exchange goes on" % what, len(runs) == 1 and hold(m) == 0 and polls(m) >= 4, (len(runs), hold(m)))
+        _key(m, "ok")
+        run(m, 2)
+        back = m.mem.read32(_sym(m, "g_menu")) & ~1 == _sym(m, "CE_Update_Start") & ~1
+        sel = m.mem.read8(_sym(m, "g_menuSel"))
+        check("... OK goes back to the Update menu, still on the battery's line, and does not run it again",
+              len(runs) == 1 and back and sel == 1 and m.reboots == 0, (len(runs), back, sel))
+    for prompt in ("Menu_OpenSub", "Menu_PasswordThen26b60"):    # PCC lock flag; System Information, page 2
+        for way in ("back", "timeout", "right", "wrong, then time-out"):
+            m = settings()
+            _handler(m, prompt, 0.5)
+            asked = fpwd(m), hold(m)
+            if way == "back":
+                _key(m, "back", 2)
+            elif way == "right":
+                password(m, "g_password2")
+            elif way == "wrong, then time-out":
+                m.mem.write32(_sym(m, "g_userPassword"), 0x09090909)
+                password(m, "g_userPassword")
+                asked = asked if fpwd(m) else ("the user password was taken",)
+            if "time" in way:
+                run(m, 75)
+            check("%s, %s: factory passwords only while it asks, the DSP exchange never stops" % (prompt, way),
+                  asked == (1, 0) and fpwd(m) == 0 and hold(m) == 0 and polls(m, 3) >= 2, (asked, fpwd(m), hold(m)))
+    alive(m, "service")
+
+
+# ---------------------------------------------------------------------------- langtext
+def langtext(image):
+    """System Information in every language: each text fits the buffer it is put together in"""
+    ee, _, _ = base_eeprom(image)
+    m = machine(image, ee)
+    run(m, 12)
+    longest = {}
+    lang = [0]
+
+    def text(a):
+        n = 0
+        while m.mem.read8(a + n):
+            n += 1
+        return n
+
+    def value(c):
+        longest[lang[0]] = max(longest.get(lang[0], 0), text(c.r[1]) + 1, text(c.r[0]) + 2)    # the value; the label with ":"
+        return False
+
+    def title(c, prev=m.cpu.hooks.get(_sym(m, "LCD_DrawTextAligned") & ~1)):
+        longest[lang[0]] = max(longest.get(lang[0], 0), text(c.r[3]) + 1)
+        return prev(c) if prev else False
+    for fn, h in (("Info_LabelValue", value), ("LCD_DrawTextAligned", title)):
+        m.cpu.hooks[_sym(m, fn) & ~1] = h
+        m.cpu.cache.pop(_sym(m, fn) & ~1, None)
+    _key(m, "back")
+    country = m.mem.read8(_sym(m, "g_countryCode"))
+    for n in range(10):
+        lang[0] = n
+        m.mem.write8(_sym(m, "g_language"), n)
+        for mode in (0, 1, 2, 3, 4):
+            m.mem.write8(_sym(m, "g_storageMode"), mode)
+            m.mem.write8(_sym(m, "g_countryCode"), 200 if mode == 0 else country)
+            m.mem.write8(_sym(m, "g_infoPage"), 0)
+            _handler(m, "Menu_SystemInfo", 0.3)
+            for _ in range(7 if mode == 0 else 2):
+                m.click("down")
+                run(m, 0.3)
+            m.mem.write8(_sym(m, "g_countryCode"), country)
+            _handler(m, "Menu_Main", 0.3)
+        for tab, more in (("g_txtUpdateDsp1Fail", 4), ("g_txtUpdateDsp2Fail", 4), ("g_txtLeadLag", 6)):
+            longest[n] = max(longest[n], text(m.mem.read32(_sym(m, tab) + 4 * n)) + more)
+    check("every text fits its 56 bytes (longest per language %s)" % list(longest.values()),
+          len(longest) == 10 and max(longest.values()) <= 56, longest)
+    check("Ukrainian is longer than the original's 28 bytes: the test sees the texts", longest.get(5, 0) > 40, longest)
+    alive(m, "langtext")
+
+
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
           "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "rstwhy": rstwhy, "modules": modules,
-          "runonce": runonce, "lockstep": lockstep, "rs485stats": rs485stats, "rs485fast": rs485fast}
+          "runonce": runonce, "lockstep": lockstep, "rs485stats": rs485stats, "rs485fast": rs485fast, "rs485defer": rs485defer,
+          "stuck": stuck, "service": service, "langtext": langtext}
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
 SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "temps", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
-        "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "rs485stats", "rs485fast", "boot")
+        "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "rs485stats", "rs485fast", "rs485defer", "service", "stuck", "langtext", "boot")
 
 
 def slow_first(names):

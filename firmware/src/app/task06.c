@@ -107,6 +107,10 @@ void Task06_InternalLink(void *pdata)
 				Timer0Irq_EnablePriv();
 				SYSF_B0_SET(SYSF_B0_MENU_IDLE, 0);   /* CE_MODIFIED: locked */
 				SF_SET(b4, eventPage, 0);   /* CE_MODIFIED: SF_SET */
+				/* CE_MODIFIED: nor may a screen that was left open keep the DSP exchange off (serviceHold; the
+				 * updates run in this task, so none is under way here) or the user password refused (sysInfoPwd) */
+				SF_SET(b5, serviceHold, 0);
+				SF_SET(b6, sysInfoPwd, 0);
 				SYSF_B3_SET(SYSF_B3_IN_WORK_MODE, 0);   /* CE_MODIFIED: locked */
 				NAV_RESET();
 				tmo = 0;

@@ -389,7 +389,7 @@ void Dsp_UpdateBothFromSd(void)
 {
 	uint8_t r = 0;
 	uint8_t row = 2;   /* CE_MODIFIED: one row higher than the original (3), as in DspUpg_SendFile */
-	char buf[40];
+	char buf[56];   /* CE_MODIFIED: 40 in the original, 42 needed in Ukrainian */
 	Uart1_Setup();
 	LPC_GPIO2->FIOCLR = P2_DSP_SELECT;   /* CE_MODIFIED: plain store, was |= (see Uart3_Send) */
 	Sd_Mount();

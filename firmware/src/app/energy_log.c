@@ -103,7 +103,7 @@ void EnergyLog_Tick(void)
 	g_energyTotalC = sum;
 	if (min % 12 == 7 && g_clockBcd.sec == 0x18)
 		EnergyTotalC_Save();
-	/* CE_MODIFIED: no CSV line while an update or a service screen has the card (CE_Card_Taken,
+	/* CE_MODIFIED: no CSV line while an SD card update has the card (CE_Card_Taken,
 	 * gcc/port/ce_menu.c): that line is left out; the EEPROM part goes on (original: no such test) */
 	if (min % 15 == 8 && g_clockBcd.sec == 0x10) {
 		DELTA(0, ENERGYCNT_GENERATION);

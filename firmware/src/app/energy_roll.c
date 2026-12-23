@@ -83,5 +83,8 @@ void EnergyStats_RollOver(uint32_t last)
 			SAVE(ENERGYREC_WEEK, EE_ENERGY_REC(ENERGYREC_WEEK));
 		}
 		MemFill(g_dspEnergyAtHello, 0, 32);
+		/* CE_MODIFIED: booked up to today (original: the old date stayed until midnight, and a second hello of
+		 * the DSPs on the same day was booked again) */
+		g_energyStatsDate = STAMP;
 	}
 }
