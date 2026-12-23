@@ -46,8 +46,8 @@ that it only *asks* the inverter for less current. See
 | ARM controller (this firmware) | Reads the battery's frames. Decides "discharge allowed", "protective charge" and the power requests. Passes limits on to the DSPs |
 | DSPs (Sofar's firmware, unchanged) | Run the power stage: they regulate current and voltage inside the limits they are given. They also keep the battery settings |
 
-The DSP firmware has not been analysed. Where this document says "the DSP regulates", that is
-what the data it receives is evidently for, not something read from its code.
+What the DSPs do with these values was read from a disassembly of their firmware and mostly not
+tested on an inverter: [firmware/docs/dsp.md](../firmware/docs/dsp.md).
 
 ## What the battery sends, and what is done with it
 

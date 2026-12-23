@@ -10,7 +10,7 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | solve a problem | [Troubleshooting](#troubleshooting) |
 | rescue an inverter whose **screen stays dead** | [The inverter looks dead after an update](unbricking.md) |
 
-> **CE 4.1 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
+> **CE 4.2 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
 > Edition's own and do not compare with Sofar's. CE 4.0 came after CE 1.8.
 >
 > **Please read this once.** The firmware is unofficial and comes without any warranty; you install it at your own
@@ -171,7 +171,7 @@ in* is gone from the home screen ([step 5 above](#from-sofar-2x-or-3x-to-the-com
 the new firmware, and nothing says so: the old version simply starts again.
 
 For the first minute after the start the home screen shows the version between the date and the time, for
-example **CE4.1**. If it is the version you downloaded, go on with step 7.
+example **CE4.2**. If it is the version you downloaded, go on with step 7.
 
 If it shows another version or nothing, or you missed that minute: open **Community Extras → System Information**
 and compare **Version** and **Built on** with the release.

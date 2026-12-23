@@ -45,6 +45,8 @@ void Task09_PeriodicJobs(void)
 	uint8_t  cnt;
 	uint8_t  fails;
 	uint8_t  thr;
+	uint8_t  noReply;                      /* CE_MODIFIED: see the DSP exchange below */
+	static uint8_t s_exchangeSkipped;      /* CE_MODIFIED: the last pass had no DSP exchange */
 
 	fails = 0;
 	thr = 60;
@@ -70,15 +72,24 @@ void Task09_PeriodicJobs(void)
 
 	CE_RunOnce_Step();   /* CE_MODIFIED: Run Once, the end of a run (gcc/port/ce_menu.c) */
 	CE_Task09_Step();   /* CE_MODIFIED: Soft charge (the top of a Pylontech charge by the highest cell), the CE log lines (gcc/port/ce_menu.c) */
-	if (g_modbusNoReply == 0)
+	/* CE_MODIFIED: never two passes in a row without the exchange. The original does one or the other: a client
+	 * that sends the next deferred request right after each reply stopped the exchange, and with it the battery's
+	 * limits and the protections, for as long as it went on. */
+	noReply = g_modbusNoReply;
+	if (noReply == 0 || s_exchangeSkipped)
 	{
 		if ((ILink_Exchange() == 0) && (g_canStarted == 0))
 		{
 			g_canStarted = 1;
 			CAN_IRQCmd(LPC_CAN2, CANDRV_INT_RX, 1);
 		}
+		s_exchangeSkipped = 0;
 	}
 	else
+	{
+		s_exchangeSkipped = 1;
+	}
+	if (noReply)
 	{
 		/* CE_MODIFIED: on a copy of the request (gcc/port/ce_rs485.c); original: the dispatch, the reply
 		 * and its length in Task07's own buffers, which the next request could change meanwhile */

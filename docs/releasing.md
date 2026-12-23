@@ -54,7 +54,7 @@
    ```
    git tag v<version>
    git push origin main v<version>
-   gh release create v<version> release/UPLOAD_v<version>/*.zip --title "ME3000SP Community Edition CE <version> (based on Sofar V3.64)" --notes-file <notes>
+   gh release create v<version> --verify-tag release/UPLOAD_v<version>/*.zip --title "ME3000SP Community Edition CE <version> (based on Sofar V3.64)" --notes-file <notes>
    ```
    Start the release notes with this safety warning:
    ```

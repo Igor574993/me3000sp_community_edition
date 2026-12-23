@@ -225,8 +225,8 @@ def code_scan(elf, funcs, out):
         nonlocal fall
         if cur and last:
             mn, ops = last
-            ok = (mn in ("b", "b.n", "b.w", "bx", "tbb", "tbh", ".word", ".short", ".byte", "nop", "bl")
-                  or (mn.startswith(("pop", "ldmia", "ldr", "mov")) and "pc" in ops))
+            ok = (mn in ("b", "b.n", "b.w", "bx", "tbb", "tbh", "bl")
+                  or (mn.startswith(("pop", "ldmia")) and "pc" in ops) or (mn.startswith(("ldr", "mov")) and ops.startswith("pc")))
             if not ok and cur in code_names and cur not in FALL_OK:
                 fall += 1
                 out.append("FALL  %-34s last instruction: %s %s" % (cur, mn, ops))
@@ -246,7 +246,8 @@ def code_scan(elf, funcs, out):
             if mn == "udf" or mn.startswith("udf"):
                 udf += 1
                 out.append("UDF   %-34s at 0x%s" % (cur, m.group(1)))
-            last = (mn, ops)
+            if mn not in (".word", ".short", ".byte", "nop"):   # a literal pool: the code ends before it
+                last = (mn, ops)
     close()
     return udf, fall
 
@@ -366,6 +367,12 @@ def main():
     cd = sum(1 for lo, hi in pieces for i in range(lo - me3k.FLASH_BASE, hi - me3k.FLASH_BASE) if pfw[i] != new[i])
     print("   constant data 0x59DCA..0x6D238 (without the %d holes, with %d CE patches): %d of %d bytes differ (code pointers relocated)"
           % (len(gcc_gen.CONST_HOLES), len(gcc_gen.CONST_PATCHES), cd, cn))
+    # a word that differs must be a code pointer (odd, into the image) before and after
+    ptr = lambda b, w: b[w] & 1 and me3k.FLASH_BASE < int.from_bytes(b[w:w + 4], "little") < me3k.FLASH_BASE + len(b)
+    cbad = sum(1 for w in sorted({i & ~3 for lo, hi in pieces for i in range(lo - me3k.FLASH_BASE, hi - me3k.FLASH_BASE)
+                                  if pfw[i] != new[i]}) if not (ptr(pfw, w) and ptr(new, w)))
+    print("   constant data: %d words DIFFERENT that are no code pointers" % cbad)
+    bad += cbad
 
     # 4. optimiser
     n, flagged = optimiser_check(opt, out)

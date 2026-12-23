@@ -136,7 +136,8 @@ settings that go to the EEPROM are best not written in a loop.
 
 Handler table `Modbus_SlaveDispatch` (`firmware/src/app/modbus_dispatch.c`). "Deferred" =
 answered by the once-a-second task (`Task09_PeriodicJobs` → `CE_Rs485_Deferred` → `Modbus_SlaveDispatchFull`), because
-the handler waits for the DSPs; the inverter skips its own exchange with the DSPs for that second.
+the handler waits for the DSPs; the inverter skips its own exchange with the DSPs for that second. **[CE]** Never
+two seconds in a row: with one such request after the other, every second one is carried out after an exchange.
 
 | Fn | Purpose | Reply | Handler |
 |---|---|---|---|
@@ -343,7 +344,7 @@ three and answers a longer read with exception 2.)
 | 0x1270 | uptime, high word | `CE_REG_UPTIME_HI` |
 | 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
 | 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
-| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400, CE 4.1 = 0x0401) | `CE_REG_VERSION` |
+| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400, CE 4.1 = 0x0401, CE 4.2 = 0x0402) | `CE_REG_VERSION` |
 | 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of System Information) | `CE_REG_FREE_HEAP` |
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no fresh plausible cell data (a reading outside 1500 .. 5500 mV, or lowest above highest, gives 0 too; the Cell Volt protections use a narrower range, 2000 .. 4500 mV) | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no fresh plausible cell data | `CE_REG_CELL_MAX_MV` |
@@ -781,6 +782,7 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Function 0x60 with no SD card, or while an SD card update has the card | no card: tried the card for about a second, and the port stood still; update: read the card in the middle of it | no answer |
 | Function 0x10 write whose byte count and first data byte equal the CRC of its first 6 bytes | taken for a clock read: not written, not answered | written as any write |
 | Registers 0x1200, 0x1600, 0x1601: several writes within one second | the newest reached the DSPs first (0x1601 before 0x1600; of two 0x1200 writes the older mode stayed) | in the order written |
+| Register 0x211 (battery temperature) below 0 °C, Pylontech on CAN | about 6548 | the right negative value |
 | Register 0x1264 | the panel type | the same value; shown on the *System Information* screen as *Screen setup* v1 / v2 |
 | Registers 0x1270 / 0x1271 (uptime) | exception 0x83 / 2 | seconds since the start |
 | Register 0x1272 (RS485 bus guard count) | exception 0x83 / 2 | 0, or how often the guard freed the bus |

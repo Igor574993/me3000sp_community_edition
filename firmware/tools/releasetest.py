@@ -4183,6 +4183,7 @@ def energy(image):
     _midnight_pv(image, ee)
     _new_year(image, ee)
     _month_end(image, ee)
+    _clear_prod(image, ee)
 
 
 def _new_year(image, ee):
@@ -4321,6 +4322,39 @@ def _new_year(image, ee):
         got.append((lead, i0, i1, state(m)[0], m.reboots))
     check("New Year, restart just before midnight, the first exchange inside the midnight pass: the history moves once",
           all(i1 == (i0 - 1) % 20 and i2 == i1 and r == 2 for _, i0, i1, i2, r in got), got)
+
+
+def _clear_prod(image, ee):
+    """Clear Production Data (the menu's, function 0x33's and 0x30's jobs in Task08) leaves today's date in the date
+    stamp: a restart on the same day must not take the day for a new year and move the yearly history"""
+    s = None
+    for name, job in (("the menu", None), ("function 0x33", (4, 1)), ("function 0x30", (0, 0x40))):
+        m = machine(image, ee)
+        s = m.syms.addr
+        m.dsp.model.load_w = 0
+        m.mem.write8(s("g_dailyRestartDone"), 1)
+        run(m, 20)
+        if job:
+            f = s("g_stateFlags") + job[0]
+            m.mem.write8(f, m.mem.read8(f) | job[1])
+            run(m, 4)
+        else:
+            _key(m, "back")
+            _handler(m, "Menu_ClearProd", 4)
+        today = bytes(m.mem.read8(s("g_clockBcd") + i) for i in (4, 5, 6))
+        stamp = bytes(m.mem.read8(s("g_lastDateStamp") + i) for i in (4, 5, 6))
+        kept = bytes(m.eeprom.data[0x5B:0x5E]), bytes(m.eeprom.data[0x405B:0x405E])
+        zero = m.mem.read32(s("g_energyYearly"))
+        idx = m.mem.read8(s("g_yearRecIdx"))
+        moved = []
+        a = s("Energy_ShiftYears") & ~1
+        m.reboot("test")
+        m.cpu.hooks[a] = lambda c, moved=moved: moved.append(1) and False
+        m.cpu.cache.pop(a, None)
+        run(m, 40)
+        check("Clear Production Data (%s): the date stamp is today's, a restart on that day does not move the yearly history" % name,
+              stamp == today and kept == (today, today) and zero == 0 and not moved and m.mem.read8(s("g_yearRecIdx")) == idx
+              and m.reboots == 1, (today.hex(), stamp.hex(), kept, zero, moved, idx, m.mem.read8(s("g_yearRecIdx")), m.reboots))
 
 
 def _month_end(image, ee):
@@ -6858,7 +6892,7 @@ def rs485stats(image):
 
 
 def rs485fast(image):
-    """The RS485 fast wake (gcc/port/ce_rs485.c, roadmap 30): a request answered 10..40 ms after its last
+    """The RS485 fast wake (gcc/port/ce_rs485.c): a request answered 10..40 ms after its last
     byte when the line was quiet before it or carries only our conversation; foreign traffic, a bad frame
     or a deferred function: the 160 ms tick, as before; the periodic work stays on the 160 ms tick; at
     most 3 fast passes between two 160 ms passes."""
@@ -7257,6 +7291,26 @@ def rs485defer(image):
     else:
         check("CE_Rs485_Deferred is in the image", False)
 
+    # a client that sends the next such request right after each reply: the DSP exchange (limits, protections) goes on
+    q = frame(a, 4, 0x1000, 16)
+    n, asked, waits, last = link.cmd_counts.get(0x20, 0), 0, [], None
+    m.modbus_tx.clear()
+    for i in range(400):                                         # 20 s
+        if not flag():
+            m.uart[3].feed(q)
+            asked += 1
+        run(m, 0.05)
+        c = link.cmd_counts.get(0x20, 0)
+        if c != last:
+            last = c
+            waits.append(i)
+    longest = max(b - a for a, b in zip(waits, waits[1:] + [400])) * 0.05
+    got = link.cmd_counts.get(0x20, 0) - n
+    replies = len(m.modbus_tx) // 37
+    check("0x04 again right after every reply: the DSPs still get their exchange at least every second pass (Sofar's: none at all)",
+          got >= 8 and longest < 3.5 and asked >= 12 and replies >= 12, (got, longest, asked, replies))
+    run(m, 2)
+
     # 5. Meter Control switched on while a table waits: the port is the meter's
     p = _call_in_task(m, "CE_Rs485_Parse", 7, [("Meter_SetProtocol",)])     # as MeterCtrl_Apply: the protocol first
     ok = settle(m, lambda: p["done"], 2)
@@ -7514,6 +7568,45 @@ def langtext(image):
           len(longest) == 10 and max(longest.values()) <= 56, longest)
     check("Ukrainian is longer than the original's 28 bytes: the test sees the texts", longest.get(5, 0) > 40, longest)
     alive(m, "langtext")
+    for odd in (0, 1):
+        _home_ticks(image, ee, odd)
+
+
+def _home_ticks(image, ee, odd):
+    """The home screen's two times that start with a draw, the clock tick made even or odd at every draw: "CE<version>"
+    between the date and the time for a minute, "Run firmware update again" only after 5 s without the DSP link"""
+    m = machine(image, ee)
+    drawn, tick, draw = [], _sym(m, "OSTime"), _sym(m, "LCD_DrawText") & ~1
+
+    def force(c):
+        m.mem.write32(tick, m.mem.read32(tick) & ~1 | odd)
+        return False
+
+    def text(c, prev=m.cpu.hooks.get(draw)):
+        s = bytes(m.mem.read8(c.r[2] + i) for i in range(30)).split(b"\0")[0].decode("latin-1").strip()
+        drawn.append((m.cpu.cycles / CCLK, c.r[0] & 0xFF, c.r[1] & 0xFF, s))
+        return prev(c) if prev else False
+    # the tick is forced where each time is taken: a tick can pass while the date line is drawn
+    for a, h in ((_sym(m, "CE_DateLineVersion") & ~1, force), (_sym(m, "CE_Home_DrawCell") & ~1, force), (draw, text)):
+        m.cpu.hooks[a] = h
+        m.cpu.cache.pop(a, None)
+    run(m, 72)
+    home = [t for t, _, r, s in drawn if r == 0 and s]           # the state text: the home screen is drawn
+    ver = [t for t, x, r, s in drawn if (x, r) == (12, 8) and s.startswith("CE")]
+    gaps = [b - a for a, b in zip(ver, ver[1:])]
+    what = "odd" if odd else "even"
+    dbg = any(s == "DBG" for _, _, _, s in drawn)                # a test build says "DBG" there all the time
+    check("home screen first drawn at an %s tick: \"CE<version>\" in the date line at once, for a minute, then gone" % what,
+          dbg or home and ver and ver[0] - home[0] < 1.5 and 57 <= ver[-1] - ver[0] <= 61 and max(gaps) < 2.5 and home[-1] > ver[-1] + 3,
+          (home[:1], home[-1:], ver[:1], ver[-1:], max(gaps, default=0)))
+    del drawn[:]
+    ready, t0 = _sym(m, "g_sysFlags"), m.cpu.cycles / CCLK
+    m.uart[1].on_tx = lambda b: None                             # the DSPs stay silent: no new handshake
+    m.mem.write8(ready, m.mem.read8(ready) & ~0x20)              # b0.dspReady
+    run(m, 8)
+    hint = [t - t0 for t, _, r, s in drawn if r == 1 and s == "Run firmware update again"]
+    check("DSP link down, seen at an %s tick: \"Run firmware update again\" only after 5 s" % what,
+          hint and 4.9 <= hint[0] <= 7.5, hint[:3])
 
 
 GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,

@@ -114,6 +114,9 @@ def with_notice(zpath, top, notice):
         for n, d in items:
             if n == top + "README.txt":
                 d = notice.replace("\n", "\r\n" if b"\r\n" in d else "\n").encode() + d
+                readme = hashlib.sha256(d).hexdigest()
+            elif n == top + "SHA256SUMS.txt":                       # the last file in the ZIP: README.txt has changed
+                d = re.sub(rb"(?m)^[0-9a-f]{64}(?=  README\.txt$)", readme.encode(), d)
             z.writestr(n, d)
 
 

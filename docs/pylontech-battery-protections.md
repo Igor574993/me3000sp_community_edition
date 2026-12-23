@@ -63,7 +63,7 @@ starts up). When something is held back, the first lines say what and why:
 | Charging stopped by a high cell | Discharging stopped by a low cell |
 |---|---|
 | ![Home screen: Standby (high cell)](img/protections/home_high_cell.png) | ![Home screen: Disch. (low cell)](img/protections/home_low_cell.png) |
-| a cell reached 3.550 V; charging comes back when it is under 3.450 V and 30 minutes have passed | a cell reached 3.155 V; discharging comes back above 3.255 V and after 30 minutes |
+| a cell reached 3.550 V; charging comes back when it is at 3.450 V or lower and 30 minutes have passed | a cell reached 3.155 V; discharging comes back at 3.255 V or higher and after 30 minutes |
 
 ## A real night on 7 modules
 

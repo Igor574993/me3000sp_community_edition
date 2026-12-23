@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## CE 4.2 (2026-12-23)
 
 ### Added
 - **RS485 statistics, System Information page 4** (`gcc/port/ce_rs485.c`, `CE_Rs_Draw` in ce_menu.c):
@@ -13,7 +13,7 @@
   Hooks in task07_energy.c, uart0_rx.c, tick_timers.c, uart_ring.c, modbus_dispatch.c (CRC checked once
   more before the dispatch, which overwrites the length); the replies are unchanged. releasetest
   `rs485stats`. docs/rs485-modbus.md "Statistics on the screen".
-- **RS485 fast wake** (`gcc/port/ce_rs485.c`, roadmap 30): TIMER1 (`CE_Rs485_Tick`, every 10 ms) posts
+- **RS485 fast wake** (`gcc/port/ce_rs485.c`): TIMER1 (`CE_Rs485_Tick`, every 10 ms) posts
   `g_semTask07` once more when a tick saw no new byte and the ring holds bytes, for a frame-only pass
   (`CE_Rs485_Parse(1)`: Rs485_RxFrame, no bus guard, no statistics' gap, ADC or logic interface; those
   stay on the 160 ms pass). Only when the burst began after 150 ms of quiet or Task07's last parse was
@@ -50,6 +50,16 @@
   Task07 received the next request there: a DSP table changed after its CRC check, a mixed reply with a right CRC, a false
   exception to a 0x10 write half received after a shifted request. The reply is left out when another complete frame came
   in meanwhile (not for a byte-identical retry) or Meter Control was switched on. releasetest `rs485defer`.
+- **DSP exchange at least every second pass** (Sofar's code, task09.c): a pass of Task09 did either `ILink_Exchange` or the
+  deferred RS485 request; a client that sent the next deferred request (0x01, 0x04, 0x07, 0x08, 0x13, 0x31, 0x32) right after
+  each reply stopped the exchange, and with it the battery's limits and the protections. After a pass without it the next one
+  does both. releasetest `rs485defer`.
+- **Clear Production Data and the date stamp** (Sofar's code; `Menu_ClearProd`, functions 0x30 and 0x33 in task08.c):
+  `RunCounters_ClearAll` leaves `g_lastDateStamp` at its default (2014), so a restart on the same day moved the yearly history.
+  The three callers stamp today's date. releasetest `energy` (`_clear_prod`).
+- **"CE<version>" on the home screen after every start** (since CE 1.6; `CE_DateLineVersion`, ce_banner.c): the minute began at
+  `OSTime | 1`, at an even tick one tick ahead of the clock, so it was over at once: about every second start showed no
+  version. The same start value could flash "Run firmware update again" for a second (`CE_Home_DrawProt`). releasetest `langtext`.
 - **Small ones**: Pylontech temperature below 0 degC signed (bmscan.c: battery register 0x211 and the DSPs got 6548); Energy
   Statistic's calibration in 64 bits (energy_page.c, wrong above 21,474 kWh); `MeterCtrl_Apply` sets the meter protocol
   before it switches the meter on (null pointer in Task13); text buffers of `SystemInfo_Page` and
@@ -87,7 +97,8 @@
   "Rebooting..." for ever; one holding g_mtxInternalLink (ILink_Exchange in the battery wait) left it until
   Sofar's link watchdog jumped after 60 s ("DSP link"). Not for the daily restart (its own fallback).
   releasetest `restart`: both cases.
-- **New Year: the yearly history moved back twice** (Sofar's code, soft_clock.c): `Energy_Update`
+- **New Year: the yearly history moved back twice** (Sofar's code, soft_clock.c; not when the old firmware ran through New Year and
+  the first restart after it is this update: its stamp is already wrong): `Energy_Update`
   stamps `g_lastDateStamp` (EEPROM 0x57) with the day that ended (and only with the DSPs alive), before
   Task09 moves the date on and does the new month / year. The first start of the new day saw the change
   in the stamp and did it again (`ilink_exchange.c`): on 1 January `EeRing_StepBack` + `Energy_ShiftYears`
@@ -165,7 +176,7 @@
   `AUTOTEST_*`), EEPROM addresses `EE_*`, clock chip, SD card, GPIO pins, LCD glyphs, menu editors. `ILink_SetPowerFactor`
   lost its `likely_`. Comments with on / off the wrong way round corrected.
 - **`g_stateFlags`: task writes of its bit-field bytes (b0, b1, b2, b4..b7) in an OS critical
-  section** (`SF_SET`, include/me3k/state_flags.h; 89 places in Sofar's code, two in ce_menu.c). A
+  section** (`SF_SET`, include/me3k/state_flags.h; every such write in Sofar's code and in ce_menu.c). A
   bit write is a load, change, store of the byte: the interrupt's flag set in between was undone (a
   minute's jobs skipped, a day or week flag, a soft clock divider step, a Modbus clear job); in b5..b7
   another task's (the first DSP exchange's linkStarted against a menu's or update's serviceHold). `stateflags.py` checks

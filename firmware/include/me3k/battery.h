@@ -49,7 +49,7 @@ enum {
 	PYL35C_REQUESTS  = PYL35C_FORCE1 | PYL35C_FORCE2 | PYL35C_FULL
 };
 /* what the receivers accept from a battery, 0.1 V: a frame 0x351 with a voltage outside VALID is
- * ignored, the others are the ranges its values are cut to */
+ * ignored (battery type 5: not checked, only cut to the ranges), the others are the ranges its values are cut to */
 enum {
 	BMS_V_VALID_MIN = 300,
 	BMS_V_VALID_MAX = 620,

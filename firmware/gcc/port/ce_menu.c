@@ -121,8 +121,8 @@ static void CE_Reboot_Back(void)
 
 /* Restart the same way the vendor's firmware does after "Software Update": save the energy
  * counters, then stop feeding the watchdog. The timer interrupt that feeds it then writes an
- * invalid feed sequence, which resets the controller at once (a full chip reset, the boot
- * loader runs as after power-on).
+ * invalid feed sequence, which feeds nothing: the watchdog runs out and resets (a full chip
+ * reset, the boot loader runs as after power-on).
  * In addition the EEPROM mutex is taken last and never given back, so the reset cannot fall
  * into an EEPROM write of another task. When it is not free within 2 s (a task holds it and
  * does not give it back), the saves are left out and the controller restarts anyway.
@@ -3499,7 +3499,7 @@ void CE_Init(void)
 
 /* CAN interrupt, on every frame 0x373: trip or release.
  * A reading that cannot be a cell voltage is not acted on, and it does not count as cell data
- * either: a battery that sends only such frames leaves the age growing (register 0x1277), and after
+ * either: a battery that sends only such frames does not renew s_protCellTick, and after
  * PYL_STALE the function stands aside and a block ends (CE_Prot_Clamp), as with no frame at all.
  * Seen on an inverter: right after a restart the protection tripped with the lowest cell at 3.24 V
  * and the limit at 3.15 V, which only a wrong first reading explains (for example a frame of zeros
@@ -5445,7 +5445,7 @@ static void CE_Home_DrawProt(void)
 	if (!(SYS_FLAGS_NOW.b0.byte & SYSF_B0_DSP_READY))
 	{
 		if (linkDownTick == 0)
-			linkDownTick = OSTime | 1;
+			linkDownTick = (OSTime - 1) | 1;   /* never 0, never ahead of OSTime (then the 5 seconds were over at once) */
 	}
 	else
 		linkDownTick = 0;
@@ -8750,7 +8750,7 @@ static void CE_BuildInfo_Draw(void)
 
 /* Page 4: the RS485 statistics (gcc/port/ce_rs485.c), live. Every row goes through CE_Row, which writes
  * the whole line: no LCD_Clear here (Task08 calls this every second, CE_BuildInfo_Draw clears once). A key
- * that leaves the page while Task08 draws stops the rows that are left (CE_Rs_Live).
+ * waits until the page is drawn (Task08 holds g_mtx1 here, Task06 takes it first); CE_Rs_Live is only a net.
  *   Answered           replies sent          Slowest reply  request in to reply out (10 ms steps)
  *   Bad CRC / shifted  wrong CRC / of them    Longest gap    between two 160 ms passes of the RS485 task
  *                      likely moved by a stray byte

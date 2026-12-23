@@ -206,6 +206,15 @@ def broken_links(files):
     return bad
 
 
+def unchanged(head, av):
+    """At the end: nothing was edited or committed since phase 1, so the image belongs to that commit."""
+    code, out = git("status", "--porcelain")
+    if code:
+        return
+    need([check("git: still the same commit, no changes since the start", git("rev-parse", "HEAD")[1] == head
+                and (not out or "--allow-dirty" in av), "; ".join(out.splitlines())[:200])], "ready")
+
+
 def state(ver, av):
     r = []
     code, out = git("status", "--porcelain")
@@ -342,6 +351,7 @@ def packages(ver, work):
         r.append(check("%s is the vendor's V3.64 file" % n, sha(fw["ES3000firmware/" + n]) == want))
     mark = b"FWR_COMM_ED_v%s DSP_V364" % ver.encode()
     r.append(check("marker at the end of the image: %s" % mark.decode(), arm[-32:] == mark.ljust(32, b"\0"), arm[-32:]))
+    r.append(check("no developer option in the image (the home screen's DBG)", b"DBG\0" not in arm))
     sp, reset = struct.unpack_from("<II", arm)
     r.append(check("size and vector table are plausible", 0x10000 < len(arm) <= release.MAX_SIZE and sp == 0x10008000
                    and reset & 1 and 0x18000 < reset < 0x18000 + len(arm), (len(arm), hex(sp), hex(reset))))
@@ -550,6 +560,7 @@ def main():
         shutil.rmtree(upload)
     say("%s %s, %s" % (name, ver, time.strftime("%Y-%m-%d %H:%M")))
     say("commit %s" % (git("rev-parse", "--short", "HEAD")[1] or "unknown"))
+    head = git("rev-parse", "HEAD")[1]
     work = Path(tempfile.mkdtemp(prefix="me3k_release_"))
     try:
         phase(1, "state")
@@ -572,6 +583,7 @@ def main():
             phase(6, "comparison with the previous release")
             result = compare(ver, image, arm, work, av)
         phase(7, "ready")
+        unchanged(head, av)
         tmp = REL / ("UPLOAD_v%s.part" % ver)
         shutil.rmtree(tmp, ignore_errors=True)
         tmp.mkdir(parents=True)

@@ -32,7 +32,7 @@ void CE_DateLineVersion(void)
 	if (s_over)
 		return;
 	if (s_first == 0)
-		s_first = OSTime | 1;
+		s_first = (OSTime - 1) | 1;             /* never 0, never ahead of OSTime: "OSTime | 1" was, at an even tick, and the minute was over at once */
 	if (OSTime - s_first >= 60UL * OS_TICKS_PER_SEC)
 	{
 		s_over = 1;

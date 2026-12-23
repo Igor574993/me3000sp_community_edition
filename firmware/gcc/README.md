@@ -62,7 +62,8 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
   end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,051 on `main` on
   2026-12-19 after CE 4.1's fixes (224 at the end) with the V3.00 length, 383,224 bytes, 6,003 after the
   watchdog fix; 15,995 (10,216 at the end) with the image to 0x78000, 393,216 bytes;
-  12,193 (6,880 at the end) after the RS485 statistics and fast wake (2026-12-20). **Not all of it is usable:** ld leaves the ends of some regions between the islands
+  12,193 (6,880 at the end) after the RS485 statistics and fast wake (2026-12-20); 12,105
+  (7,928 at the end) at CE 4.2. **Not all of it is usable:** ld leaves the ends of some regions between the islands
   empty (about 4.6 KB in five of them) even when it runs out of room; linking filler functions of
   32 bytes until the link fails measures what really fits. The
   linker fills the regions below the constants first, then the holes, then `FLASH_T`. When
@@ -106,7 +107,7 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
 | `gcc -Wreturn-type` | non-void functions that fall off the end (armcc -O0 left a usable r0) |
 | `emucompare.py IMAGE` | original and rebuilt image in the emulator with the same keys: screens after every key, LEDs, UART / DSP / CAN traffic, EEPROM, SD card |
 | `equivimg.py ELF [FUNC] --jobs 4` | function by function: original code vs GCC code on fuzzed inputs (calls by name, memory, peripherals, return value); status in `EQUIVIMG_STATUS.md` |
-| `flashcheck.py` | pre-flash: image size <= original, vector table by handler name, assembly port instruction bytes, islands, **optimiser check** (-O0 vs the shipped build per function: lost calls / global references / loops; the -Os files followed into their inlined, folded and cloned functions), trap instructions, functions running off their end, size table; exit 1 when one of them finds something |
+| `flashcheck.py` | pre-flash: image size (at most 393,216 bytes), vector table by handler name, assembly port instruction bytes, islands, **optimiser check** (-O0 vs the shipped build per function: lost calls / global references / loops; the -Os files followed into their inlined, folded and cloned functions), trap instructions, functions running off their end, size table; exit 1 when one of them finds something |
 | `uninitcheck.py` | scalar locals that can be read before they are written (GCC drops such code without a warning: `-Wuninitialized` did not report the LCD_IconArrowLeft case); reviewed cases in `config/uninit_reviewed.txt` |
 | `protomismatch.py` | declarations that do not match the definition in another file, by the compiler's own type system (LTO link, diagnostics only); DANGER = a wider value passes through a narrower type |
 | `iocompare.py IMAGE [--sd --keys ...]` | both images in the emulator: every hardware register write (clock, pins, UART, timers, CAN, SSP, watchdog, NVIC enables and priorities, SCB) and every DSP link frame, compared per register |
@@ -123,7 +124,7 @@ behaviour with the value the original produced, and check it as described in
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
 "ME3000SP Community Edition", the bottom-right corner for example "CE 4.0  2026-12-14" (version,
 build date), and text row 6 "based on Sofar V3.64".
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "4.1"`: edit this one line to release
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "4.2"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.

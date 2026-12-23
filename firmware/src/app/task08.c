@@ -113,6 +113,7 @@ void Task08_Supervisor(void *pdata)
 			SF_SET(b0, clrAll, 0);   /* CE_MODIFIED: SF_SET */
 			CountryValid_Save2();
 			RunCounters_ClearAll();
+			LastDateStamp_SetNow();   /* CE_MODIFIED: see Menu_ClearProd */
 			CountryUnlock_Clear();
 			Energy_ClearAll();
 			EnergyStats_ClearAll();
@@ -130,6 +131,7 @@ void Task08_Supervisor(void *pdata)
 			Energy_ClearAll();
 			EnergyStats_ClearAll();
 			RunCounters_ClearAll();
+			LastDateStamp_SetNow();   /* CE_MODIFIED: see Menu_ClearProd */
 			len = strlen(k_txtClearProd);
 			EventCsv_Add(k_txtClearProd, len);
 			ClrProdLog_Add();

@@ -65,8 +65,8 @@ is about the charge itself.
 | ARM controller (this firmware) | reads the battery's frames; decides whether to charge at all (work mode, time windows, commands from an RS485 controller) and with how much power; passes the battery's limits to the DSPs |
 | DSPs (Sofar's firmware, unchanged) | regulate current and voltage inside the limits they are given; decide on their own when the battery is "full" |
 
-The DSP firmware has not been analysed. What this page says about the DSPs comes from what they
-are sent, what they report, and what was measured on an inverter.
+What this page says about the DSPs comes from what they are sent, what they report, what was measured
+on an inverter, and a disassembly of their firmware ([firmware/docs/dsp.md](../firmware/docs/dsp.md)).
 
 ## What the battery asks for, and what is done with it
 
@@ -177,8 +177,8 @@ charge uses them for what they were made for.
 | Silent battery | no frames from the battery: 0 A in both directions |
 | Pause Battery Current | 0 A in both directions until switched off |
 
-All three act on the same value: the current limit that goes to the DSPs with every exchange,
-about once a second. They can only lower it. Soft charge uses the same value.
+All three act on the same value: the charge current limit that goes to the DSPs with every
+third exchange, about every 3 seconds (sooner when one of them begins). They can only lower it. Soft charge uses the same value.
 
 ## Soft charge: the top of a charge by the highest cell
 

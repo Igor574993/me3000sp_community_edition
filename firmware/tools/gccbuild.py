@@ -141,6 +141,7 @@ def compile_one(src, objdir, flags):
     if obj.exists() and stamp.exists() and log.exists() and stamp.read_text() == key:
         return src, True, log.read_text(encoding="utf-8"), True
     cmd = [GCC] + flags + ["-c", str(src), "-o", str(obj)]
+    stamp.unlink(missing_ok=True)   # killed between the object and its key: the old key must not name the new object
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired:

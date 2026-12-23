@@ -102,6 +102,7 @@ void Menu_ClearProd(void)
 	ILink_Exchange();
 	Energy_ClearAll();
 	RunCounters_ClearAll();
+	LastDateStamp_SetNow();   /* CE_MODIFIED: RunCounters_ClearAll leaves the default (2014): the next start took it for a new year and moved the yearly history */
 	EnergyStats_ClearAll();
 	n = strlen(k_txtClearProd);
 	EventCsv_Add(k_txtClearProd, n);

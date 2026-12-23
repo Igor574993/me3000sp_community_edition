@@ -1,7 +1,7 @@
 # What the Community Edition improves
 
 Everything the Community Edition does better than Sofar's firmware V3.64, most important first. Each line links to
-the full description. Release by release: [all changes](../CHANGELOG.md); [new in CE 4.1](whats-new-4.1.md).
+the full description. Release by release: [all changes](../CHANGELOG.md); [new in CE 4.2](whats-new-4.2.md).
 
 ## Battery care (Pylontech)
 
@@ -62,13 +62,23 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
   [What was wrong](two-bugs-in-depth.md#rs485-silent-until-a-restart).
 - **RS485 silent after an update from Sofar 3.40 or older** (a setting read from the wrong place).
   [Details](whats-new-1.2.md#fixed-rs485-silent-after-an-update-from-sofar-340-or-older).
+- **RS485 answers faster**: 10 to 40 ms after a request instead of up to 160 ms, for a client alone on the bus.
+  [Details](rs485-modbus.md#framing-and-crc).
+- **A rare freeze** of the menus, or of the clock and the link to the power boards, until a restart; and **limits and
+  protections that stood still** after a failed update from the SD card, until the main menu was opened.
+  [Details](whats-new-4.2.md#freezes-and-restarts).
 - **Timing mode: the charge start jumped to minute 55** after every firmware update
   (older inverters, built-in Wi-Fi).
   [Details](whats-new-1.1.md#fixed).
 - **The "today" energy figures dropped** after the daily restart, Reboot Device or an update.
   [Details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).
+- **Energy history**: the years no longer move back twice at New Year, month and year PV are right from midnight on, and
+  no part of a day is counted twice at the end of a month.
+  [Details](whats-new-4.2.md#energy-counters-and-history).
 - **Two Modbus frames could stop RS485**, and reading a log file over RS485 emptied it.
   [Details](whats-new-1.1.md#fixed).
+- **Modbus writes** are carried out in the order written, selecting Timing Mode keeps the saved windows, and a request
+  sent too early no longer changes the one being carried out. [Details](whats-new-4.2.md#modbus).
 - **A cut-off update file hung the update.** [Details](whats-new-1.1.md#fixed).
 - **DSP2 failed on the first update run** ("Update DSP2 Fail!(8)"): an answer of DSP1 was left
   over and taken for DSP2's.
@@ -77,6 +87,9 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 - **Meter Control stays as you set it.** Sofar's V3.64 switches it off once, at its first start;
   the Community Edition, built on V3.64, leaves it alone.
   [Details](whats-new-1.6.md#built-on-sofar-v364).
+- **Battery temperatures below 0 °C** are read correctly. [Details](whats-new-4.2.md#battery).
+- **Switching Meter Control on with no meter connected** no longer restarts the inverter.
+  [Details](whats-new-4.2.md#freezes-and-restarts).
 
 ## Safer updates
 
@@ -95,6 +108,9 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
   before that, it is installed again from the card.
   [Details](whats-new-1.8.md#updates-a-second-chance-on-newer-inverters),
   [the countdown](whats-new-4.1.md#keep-the-sd-card-in-after-an-update).
+
+- **A rare restart in the middle of an update** (the watchdog fed twice at the same moment).
+  [Details](whats-new-4.2.md#freezes-and-restarts).
 
 ## The inverter says why
 
@@ -122,6 +138,8 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 - **RS485 registers of the Community Edition**: cell voltages, protection state, Soft charge,
   uptime, version, in one read.
   [Details](rs485-modbus.md#community-edition-registers).
+- **RS485 statistics on the screen**: requests answered, wrong, broken, and how long ago the last one came. They show
+  whether a silent client or the inverter is at fault. [Details](rs485-modbus.md#statistics-on-the-screen).
 - **Passive-mode commands say why they are refused** (a cell protection, Pause).
   [Details](whats-new-1.4.md#rs485-cell-protections-and-pause-in-the-reply-to-passive-mode-commands).
 - **Wi-Fi Module**: router, IP, mode, module ID and firmware of the Wi-Fi module, and a

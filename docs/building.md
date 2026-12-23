@@ -96,7 +96,7 @@ and places its shortcuts by function name.
 `firmware/gcc/version.h`:
 
 ```c
-#define ME3K_CE_VERSION "4.1"
+#define ME3K_CE_VERSION "4.2"
 #define ME3K_CE_NAME    "ME3000SP Community Edition"
 ```
 
@@ -160,7 +160,7 @@ practice:
 The code goes into the gaps below the constant data that is pinned at its original address, the
 holes in it, and the area behind it up to the end of the image (0x78000, the end of the flash
 sector in which Sofar's longest image ends). About 12 KB are free by the linker's count
-(2026-12-20), 7 KB of it in one block at the end, the rest in the small gaps between the
+(CE 4.2), 8 KB of it in one block at the end, the rest in the small gaps between the
 islands, some of which cannot be filled. `gccbuild --link` prints the figure, and
 [firmware/gcc/README.md](../firmware/gcc/README.md) says how it was measured.
 

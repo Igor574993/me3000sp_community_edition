@@ -86,6 +86,8 @@ Install
      the folder ES3000firmware with its four files to it, nothing else. Put it back, switch on.
      Do not copy it over an old folder: old DSP files left in it (often Sofar's DSPM.hex / DSPS.hex)
      are installed on the DSPs first, and the inverter stops with fault ID 94.
+     Switching on: the battery first, the AC 5 seconds later. Before you open or close the cover,
+     both are off.
   2. On the inverter: Back, "Software Update", password 0715.
      - Sofar 2.90, 3.00 and 3.40: the OK after the last digit starts the update at once.
      - Sofar 3.60, 3.64 and Community Edition: choose the first line, "Update(PCS)" or
@@ -103,6 +105,8 @@ Install
      not, run the same update again.
 
 If something goes wrong
+  - The old version is still shown after the restart: the new one was not installed. Format the card
+    again, copy the folder again and repeat the update.
   - A DSP reports a failure, or the home screen shows "Communicate Fail": start the same update
     again, until both DSPs report success.
   - "WARNING" before the update: nothing has been changed. Choose "Cancel" and copy the missing

@@ -288,7 +288,7 @@ void CE_Rs485_Deferred(void)
 	OS_EXIT_CRITICAL();
 }
 
-/* ---- Fast wake: a request answered 10..40 ms after its last byte (roadmap 30) ----
+/* ---- Fast wake: a request answered 10..40 ms after its last byte ----
  *
  * Task07 runs every 160 ms (TIMER1 posts g_semTask07 on every 16th 10 ms tick), so a request waited
  * 0..160 ms before it was even parsed. Now TIMER1 also looks at the line on each tick: a tick with no
