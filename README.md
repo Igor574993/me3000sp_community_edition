@@ -27,6 +27,11 @@ original are fixed, and it can do things the original cannot.
   only by the voltage of the whole battery, and *Soft charge* brings the cells to the top gently
   (both on by default; [why this matters](docs/pylontech-battery-protections.md)). Optional: no
   charging when the battery is too cold or too hot.
+- **Use more of your battery: up to 90 % instead of 80 %** *(coming with the next release, not in CE 4.2)*. For a Pylontech
+  battery, Sofar's menu stops at a Discharge Depth (DOD) of 80 %. *Low Battery Limits* lets you choose up to 90 %: about 1 kWh
+  more from every 10 kWh of battery. 80 % stays the default. Deeper means more wear and less left for a power cut, so check
+  first which depth your battery is rated for. Not for EcoWorthy batteries.
+  ([How it works](docs/discharge-depth.md#how-to-go-deeper-than-80-))
 - **Bug fixes:**
   - Dark, shifted screen on some inverters ([what was wrong](docs/two-bugs-in-depth.md#the-dark-shifted-picture)).
   - RS485 going silent until a restart, the fault that stops sofar2mqtt
@@ -40,7 +45,7 @@ original are fixed, and it can do things the original cannot.
   lists that wrap around.
 - **Easy to update, and you can always go back** to Sofar's official firmware (tested on a real
   inverter). It warns you before an update that would leave the screen blank, and the app or the
-  cloud cannot start a firmware update unless you allow it.
+  cloud cannot start a firmware update or change settings unless you allow it.
 
 [Everything it improves](docs/improvements.md) · [What it cannot do, and why](docs/limits.md)
 
@@ -81,6 +86,7 @@ only Python 3. It is a model: do not judge from it how a real inverter behaves. 
 | [CHANGELOG.md](CHANGELOG.md) | All changes, release by release |
 | [docs/ecoworthy-batteries.md](docs/ecoworthy-batteries.md) | EcoWorthy (Pace BMS) batteries: settings and what the screens show |
 | [docs/pylontech-battery-protections.md](docs/pylontech-battery-protections.md) | Pylontech battery protections in plain words |
+| [docs/discharge-depth.md](docs/discharge-depth.md) | Discharge Depth (DOD) in plain words: what it means, how to change it, how to go deeper than 80 % |
 | [docs/pylontech-charging.md](docs/pylontech-charging.md) | In depth: how a Pylontech battery is charged, Soft charge in full, compared with Victron |
 | [docs/pylontech-battery-protections-details.md](docs/pylontech-battery-protections-details.md) | In depth: every rule and number of the battery protections |
 | [reference/manuals](reference/manuals) | The vendor's user manual |

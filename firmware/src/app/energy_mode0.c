@@ -31,6 +31,7 @@ uint8_t EnergyMode_0(void)
 {
 	uint16_t p;
 	int c;
+	int depth = CE_Depth_OnGrid();
 
 	c = g_bms.capacity >> 2;
 	p = g_invStatus.soc * c * 3;
@@ -67,10 +68,14 @@ uint8_t EnergyMode_0(void)
 			 * Passive command BUSY until the next pass, up to a minute later; gcc/port/ce_menu.c) */
 			g_dspCmdMode = DSPCMD_AUTO;
 		} else {
-			if (g_invStatus.battV < 466 || g_invStatus.soc <= 15) {
+			/* CE_MODIFIED: the SOC of the rule is a setting, Force charge at SOC (gcc/port/ce_menu.c). Original, and
+			 * the default: on below 46.6 V or at SOC <= 15, off above 49.6 V or at SOC >= 19 */
+			int rule = CE_Force_Rule(g_invStatus.battV, g_invStatus.soc);
+
+			if (rule == FORCERULE_START) {
 				STOP_BOTH();
 				g_dspChargePowerW = 500;
-			} else if ((g_invStatus.battV > 496 || g_invStatus.soc >= 19) && !g_forceChargeActive) {
+			} else if (rule == FORCERULE_END && !g_forceChargeActive) {
 				ALLOW_BOTH();
 				g_dspChargePowerW = 0;
 			}
@@ -136,10 +141,12 @@ uint8_t EnergyMode_0(void)
 			/* CE_MODIFIED: nor is the discharge depth applied to an SOC that has not arrived (original:
 			 * SOC 0 after a start blocked discharging until the next pass, and a Passive discharge
 			 * command was BUSY meanwhile) */
-		} else if (g_invStatus.soc < 100 - g_bms.depthOnGrid) {
+		/* CE_MODIFIED: the depth from CE_Depth_OnGrid, for PYLON at most what goes with Force charge at SOC
+		 * (original: g_bms.depthOnGrid, whatever was stored) */
+		} else if (g_invStatus.soc < 100 - depth) {
 			SYSF_B2_SET(SYSF_B2_DISCHARGE_BLOCKED, 1);   /* CE_MODIFIED: locked */
 			g_dspPowerOffsetW = 0;
-		} else if (g_invStatus.soc > -g_bms.depthOnGrid + 101) {
+		} else if (g_invStatus.soc > 101 - depth) {
 			SYSF_B2_SET(SYSF_B2_DISCHARGE_BLOCKED, 0);   /* CE_MODIFIED: locked */
 		}
 	}

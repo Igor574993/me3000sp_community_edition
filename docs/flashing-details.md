@@ -327,11 +327,12 @@ A vendor image is never mistaken for a Community Edition image, so the question 
 the DSP update does not appear and the DSP files on the card are installed.
 
 The vendor's firmware does not know the Community Edition's own settings (Pause Battery
-Current, the cell voltage protections, Soft charge, the remembered password, the SD card event log) and ignores
+Current, the cell voltage protections, Soft charge, *Force charge at SOC*, the remembered password, the SD card event log) and ignores
 them. In particular **a pause ends with the update**: the battery current comes back by
 itself (seen in the emulator: V3.60 started with the pause setting in the memory uses the
 battery's normal limits). The settings stay where they are, in a part of the settings memory
-the vendor's V3.60 does not use, and a later Community Edition finds them again.
+the vendor's V3.60 does not use, and a later Community Edition finds them again. If you use a Discharge
+Depth above 80 %, lower it first: Sofar's firmware charges from the grid at 15 % again.
 
 On the older board the vendor's 3.x can show an almost black picture; go back to 2.x there.
 

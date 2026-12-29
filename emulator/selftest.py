@@ -4,6 +4,7 @@
   python selftest.py [--shots DIR]
 """
 import argparse
+import json
 import os
 import sys
 import tempfile
@@ -58,7 +59,29 @@ def main():
     check('battery auto-detected as Pylontech from CAN 0x35E', st['batteryType'] == 1, str(st['batteryType']))
     check('CAN RX started after first realtime poll', st['canStarted'] == 1)
     shot(m, '2_wizard_done')
-    m.eeprom.save()
+    # the DSPs' parameters in a file (GUI): a discharge depth of 90 % is there after a new start, 0x39 is not
+    m.keep_dsp(ee + '.dsp')
+    p = bytearray(m.dsp.params.get(0x3B, b'').ljust(64, b'\0'))
+    p[18:22] = bytes((0, 90, 0, 90))
+    m.dsp.params[0x3B] = m.dsp.stored[0x3B] = bytes(p)
+    m.dsp.on_b2(6, bytes((0, 100, 2, 0x20)))             # live values: in the RAM copy only
+    m.dsp.params[0x39] = bytes((0, 0x80))
+    m.save()
+    n = Machine(IMAGE, ee, log=None)
+    n.keep_dsp(ee + '.dsp')
+    n.run_for(12)
+    b = G['g_bms']
+    got = n.mem.read16(b + 0x12), n.mem.read16(b + 0x14), n.dsp.model.depth_off, n.dsp.params[0x39]
+    kept = json.load(open(ee + '.dsp'))['3B'] == p.hex() != m.dsp.params[0x3B].hex()
+    check('DSP parameters kept: discharge depth 90 % after a new start', kept and got == (90, 90, 90, bytes(2)), str((kept, got)))
+    n = Machine(IMAGE, os.path.join(tmp, 'none.bin'), log=None)
+    n.keep_dsp(ee + '.dsp')
+    check('... not used without the settings EEPROM (first boot)', 0x3B not in n.dsp.params)
+    with open(ee + '.dsp', 'w') as f:
+        f.write('{"3B": 5')
+    n = Machine(IMAGE, ee, log=None)
+    n.keep_dsp(ee + '.dsp')
+    check('... a damaged file is left out', 0x3B not in n.dsp.params)
 
     # ---- 2. second boot: init screen, then home
     m = Machine(IMAGE, ee, log=None)

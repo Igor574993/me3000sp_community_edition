@@ -138,7 +138,7 @@ The logger's inverter link is **plain Modbus RTU** over its serial UART:
 addr, func, reg_hi, reg_lo, cnt_hi, cnt_lo, crc_lo, crc_hi      (CRC-16, init 0xFFFF)
 ```
 
-It builds the frame from a server-supplied template (function + start register + count), writes the
+It builds the frame from a six-byte request (function + start register + count; for Sofar inverters these are in its firmware), writes the
 slave address, appends the CRC-16, sends it, and accepts the reply when the address and function
 echo back. It scans slave addresses and retries until it finds the inverter.
 
@@ -146,11 +146,44 @@ This matches Sofar's controller exactly on the other end. The controller is the 
 (see [rs485-modbus.md](rs485-modbus.md)); the same 6-byte-header-plus-CRC framing, and the logger's
 live poll uses **function 0x03** (read registers), which Sofar answers directly. The logger does
 **not** use the Sofar-specific high function codes (passive mode, heartbeat, the battery blocks)
-that the Community Edition and the Sofar tools use: it sticks to generic register reads. The exact
-registers it reads come from the per-model server configuration, not from the firmware.
+that the Community Edition and the Sofar tools use: it sticks to generic register reads. For
+Sofar inverters the lists are in the module's firmware: for a storage inverter 0x0200 (47 registers) and 0x022A (28), and the device information
+([below](#which-firmware-version-the-cloud-sees-v364)).
 
 The logger also *writes* to the inverter: it sets the clock (a drift-correcting sync, consistent
 with Sofar's set-clock function). So a stock logger is not read-only toward the inverter.
+
+### Which firmware version the cloud sees: V364
+
+**To the cloud, an inverter with the Community Edition reports the same software version as one with Sofar's V3.64: `V364`.** The
+module asks for it, the inverter answers, and the module passes the answer on unchanged:
+
+1. The module reads the device information: function 0x04, registers 0x2000..0x200F (`01 04 20 00 00 10`), before it reads the live data.
+2. The inverter answers with (`DeviceInfo_Fill`, `ee_misc.c`):
+
+   | Registers | Content | Community Edition 4.2, tried in the emulator |
+   |---|---|---|
+   | 0x2001..0x2007 | serial number | the inverter's |
+   | **0x2008, 0x2009** | **software version of the controller** (`k_fwVersion`) | **`V364`** |
+   | 0x200A, 0x200B | hardware version (EEPROM; V100 unless something else was written) | `V100` |
+   | 0x200C, 0x200D | version of one DSP | `V364` |
+   | 0x200E, 0x200F | version of the other DSP | `V364` |
+
+3. The module copies the four texts, 16 bytes, unchanged into the live data it sends to the portal, right after the converted readings
+   (storage inverter, type 0x2703: offset 0xA0, counted from the first reading).
+
+**The number of the Community Edition (4.2) is not sent.** It is in register 0x1273 only, and neither logger firmware contains a read of
+that register. It is not a secret either: somebody who sends a Modbus read of 0x1273 through the module gets it.
+
+Why V364: the controller compares this text with the versions the two DSPs report, and the DSPs run Sofar's V3.64. So the
+text has to stay the Sofar version the Community Edition is built on; it is not there to hide anything.
+
+What follows from it: the portal and Sofar's support cannot tell the Community Edition from Sofar's V3.64 by the version. **Tell the support that
+you run the Community Edition** when you ask for help.
+
+Where this comes from: the inverter's side from the source and the emulator; the module's side from reading two Solarman firmwares, both
+numbered 1.0.96 (the older and the newer generation, which do the same here). The module of the ME3000SP it was compared with runs 1.0.65, which was not read.
+What the portal then shows on its pages was not checked.
 
 ### Version responses differ, and that is fine
 
@@ -175,8 +208,8 @@ initiated from the cloud:
    **raw 1 KB blocks** over the serial bus (no Modbus wrapper around the payload), driving an
    erase/LCD handshake, and ends with a short "finish" sequence.
 
-The exact "enter download" / "go" trigger bytes are **not in the firmware**: they come from the
-same per-model server configuration that holds the Modbus poll templates. So the image proves the
+The exact "enter download" / "go" trigger bytes are **not in the firmware**: they come from a
+per-model configuration that is filled at run time. So the image proves the
 *mechanism* (cloud → logger → raw firmware stream into the inverter, gated only by a CRC-32) but
 does not contain the Sofar-specific frames. Whether it can drive the ME3000SP depends on the
 inverter accepting the block protocol and on the server actually serving a Sofar image. The
@@ -193,7 +226,7 @@ The Community Edition itself has no network and cannot be reached this way; this
 module, which does have a network. Note that the controller firmware *also* exposes a serial update
 path on UART0 (started by a Modbus command, XMODEM); that one is described from the controller side
 in [wifi-interface.md](wifi-interface.md#firmware-update-through-the-module). The Community Edition
-refuses that command unless *Community Extras → Wi-Fi Module → Updates by Wi-Fi* is on (off by
+refuses that command, and every change of settings from the module, unless *Community Extras → Wi-Fi Module → Updates by Wi-Fi* is on (off by
 default), and *Wi-Fi Link* can cut the module off altogether
 ([details](wifi-interface.md#community-extras--wi-fi-module--updates-by-wi-fi)).
 

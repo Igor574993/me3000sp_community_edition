@@ -206,6 +206,8 @@ Tested on a real inverter. It is the same procedure with Sofar's files:
 
 Keep in mind:
 
+- **A Discharge Depth above 80 %:** set both numbers (Discharge Depth and EPS) back to 80 % first, on the screen *Low Battery Limits*
+  ([why](discharge-depth.md#how-to-go-back)).
 - **On an older inverter** (built-in Wi-Fi) Sofar's 3.x can show an almost black picture. Go back to
   2.x instead.
 - **Timing Mode:** Sofar's firmware knows only two windows, and no types, no OFF and no Auto: window 1

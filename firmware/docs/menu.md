@@ -58,17 +58,19 @@ Screen_Home (0x2B34C)
         1 Easy Password Entry -> CE_PwdMenu
             0 Remember Password -> Menu_Password -> CE_Pwd_Store
             1 Forget Password
-        2 Pylontech Batteries -> CE_PylMenu (below the list: whether Cell Volt protections, Cell Temp
-          protections and Soft charge are on)
+        2 Pylontech Batteries -> CE_PylMenu (at the right of the lines: whether Cell Volt Protection, Cell Temp
+          Protection and Soft Charge are on, and the Discharge Depth in use)
             0 Stack Details -> CE_Pyl_Show (4 pages, live; OK on page 1 -> CE_Ms_Open: Module State, 0x372 counts and CE_BatMsg,
               live; OK there -> CE_Mod_Open(1), Back to Module State, Back to page 1; the same from the home screen)
             1 Per-Module Details -> CE_Mod_Show (list of the modules, OK -> 2 pages of a module, OK -> status;
               29-bit CAN requests only while open, or when a Modbus client asks: register 0x1300)
-            2 Cell Volt protections -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
-              (the Over(V)Protection screen of a PYLON battery shows a hint: on / off, where to set)
-            3 Cell Temp protections -> password -> CE_TempMenu (Enable / Disable, Min / Max charge temp)
-            4 Soft Charge settings -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
+            2 Cell Volt Protection -> password -> CE_ProtMenu (Enable / Disable, Max / Min cell voltage)
+              (the Over(V)Protection screen of a PYLON battery shows a hint: ON / OFF, where to set)
+            3 Cell Temp Protection -> password -> CE_TempMenu (Enable / Disable, Min / Max charge temp)
+            4 Soft Charge -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
               Recharge after)
+            5 Low Battery Limits -> password -> CE_LowBat_AfterPassword (the editor itself: Discharge Depth on-grid and EPS, Force
+              charge at SOC 5..15 %; Up / Down pick a line, OK changes its number, OK again CE_LowBat_Save, above 80 % after a question)
         3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
         4 CAN 0x305 Values -> CE_Can305Menu (Enable / Disable)
         (CAN Monitor -> CE_Can_Show: only in a build with CE_CAN_MONITOR, here; the entries below move down one)
@@ -87,6 +89,9 @@ Screen_Home (0x2B34C)
 
 Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        Menu_Settings_OkBattery [pw] -> Menu_BatteryParam (0x29FCC, brand list)
+        (Community Edition: Discharge Depth of a PYLON battery above 80 % asks: CE_Force_DepthAsk, OK -> BatDepth_Take.
+         Max Charge(V), Over(V)Protection, for Dowell also Min Discharge(V): CE_Bat_DrawOverride, the battery's value, which
+         replaces the setting; Max Charge(A), Max Discharge(A), every type with a BMS: CE_Bat_DrawLower, the lower one counts)
    Work Mode Set            Settings_OkWorkMode -> Menu_WorkMode "Auto Mode"
         (Community Edition: the second line; in the original after Logic interface / Auto Test.
          "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),

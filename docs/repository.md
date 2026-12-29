@@ -74,4 +74,5 @@ release/                         build output: the firmware package and the emul
 - `emulator/` starts the original image by default and reads `firmware/config/symbols.txt` for
   names in traces.
 - Files that belong to one machine are not in git: `firmware/local.cmd`, `firmware/local.sh`
-  (Python interpreter), `emulator/settings.json`, `emulator/eeprom.bin`, SD card images.
+  (Python interpreter), `emulator/settings.json`, `emulator/eeprom.bin`,
+  `emulator/eeprom.bin.dsp`, SD card images.

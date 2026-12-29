@@ -119,7 +119,7 @@ void SystemInfo_Page(uint8_t key)
 			LINE(g_txtBatParam[1]);
 		}
 		/* CE_MODIFIED: snprintf (original: sprintf): 28 characters + NUL for two 3-digit depths would
-		 * overflow the original's buf[28] (the menu allows 0..80) */
+		 * overflow the original's buf[28] (the menu allows 0..90) */
 		snprintf(buf, sizeof(buf), "%d%%(off-grid) %d%%(on-grid)", g_bms.depthOffGrid, g_bms.depthOnGrid);
 		LINE(g_txtBatParam[2]);
 		a = g_bms.maxChargeA % 100;

@@ -29,6 +29,15 @@ test looks for, the test must see the fault there, else the test itself is worth
   stuck    a task with two locks that is raised through one of them gives both back
   service  "SD Card Fault!", the battery update and the factory password prompts: the DSP exchange goes on
   langtext System Information in every language: the texts fit their buffers
+  forcesoc Force charge at SOC: 15 / 19 % by default as in V3.60 (control), 5 / 9 %, a charge started by the voltage
+           ends as Sofar's, Time-of-use, Passive, home screen
+  forcesocmenu  ... its EEPROM record, the screen Low Battery Limits and its questions, the list, the Discharge Depth screen
+  forcesocsafe  ... depth and setting that do not fit, a request of the battery, other battery types, held keys, Modbus 0x13
+  batpick       the message after a battery type was picked: every type of the three lists, the depth kept, lowered or default
+  batvolt       PYLON's voltages and currents in Battery Parameter: the screens say what the battery replaces or limits, and it does
+  batvoltx      ... the same screens for the other battery types, the Trina list, Chinese
+  batsafe       Low Battery Limits writes the DSPs' battery block back as it was, never the garbage of a PCC frame
+  lowbat   Low Battery Limits when the DSPs or the EEPROM do not take a write, half way too; the DSPs' block not as expected
   boot     first start, wizard, second start, 60 s of running; the Timing start minute is repaired
   rs485    Meter Control in every state of its two copies, also as an update from V3.40 leaves them;
            the requests of a logger; Passive commands reach the DSPs, also when repeated
@@ -73,7 +82,8 @@ test looks for, the test must see the fault there, else the test itself is worth
            command mode, no module; only read-only queries, always AT+ENTM); Wi-Fi Link cut: nothing
            answered or sent, no Wi-Fi logo, no serial update also when RS485 starts it, the menu with the
            password, Restore / Cut stored, kept over a restart; Updates by Wi-Fi: off by default (0x0438 /
-           0x0439 refused with exception 7, no update), on (accepted, the update runs, stubbed), the menu
+           0x0439 refused with exception 7, no update; the module's requests that change something refused, reading,
+           the clock and passive-mode commands allowed, RS485 not affected), on (accepted, the update runs, stubbed), the menu
            with the password, stored in both copies
   pylontech  Community Extras -> Pylontech Batteries: Stack Details pages 1 to 3 (values, the module of the lowest /
            highest cell, right-aligned rows), OK on page 1 -> Module State -> Per-Module Details and back, also
@@ -889,6 +899,1718 @@ def temps(image):
           and lim(m)[0] == 0.0, (wake, m.mem.read16(m.syms.addr("g_forceChargeTimers") + 2), dis, lim(m)))
     temps_more(image, ee, go)
 
+
+
+def _fc_start(image, e, soc, depth=80, volt=48.0):
+    """A Pylontech whose SOC and voltage stay where the test puts them (m.battery.soc, .v): the emulated battery is
+    below 46.6 V at a low SOC, which starts the charge by itself"""
+    m = machine(image, e)
+    b, cls = m.battery, type(m.battery)
+    b.v = volt
+    b.__class__ = type("FixedBattery", (cls,), {
+        "voltage": property(lambda s: s.v),
+        "apply_power": lambda s, watts, dt: setattr(s, "current", watts / 48.0)})
+    b.soc = soc
+    m.asks = False                                               # 0x35C "charge me": when the test says so (the emulated
+    send = m.can2.send_frame                                     # battery does below 10 %, a real one below 5 %)
+    m.can2.send_frame = lambda i, d, *a, **k: send(i, bytes([d[0] & 0xCF | (0x20 if m.asks else 0)]) + bytes(d[1:]) if i == 0x35C else d, *a, **k)
+    run(m, 25)
+    m.mem.write8(m.syms.addr("g_dailyRestartDone"), 1)           # Sofar's daily restart: done today
+    m.mem.write16(m.syms.addr("g_bms") + 0x12, depth)            # Discharge Depth, EPS and on-grid: the DSPs refuse
+    m.mem.write16(m.syms.addr("g_bms") + 0x14, depth)
+    m.dsp.model.depth_off = depth                                # by the latter, in every work mode
+    _fc_block(m)
+    return m
+
+
+def _fc_block(m, on=None, off=None):
+    """the DSPs' battery block (parameter 0x3B) as g_bms has it; on, off: other depths, in the DSPs only"""
+    a = m.syms.addr("g_bms")
+    w = [m.mem.read16(a + 2 * i) for i in range(18)]
+    w[0] = m.mem.read16(a + 0x24) or 1                           # the type code
+    w[9], w[10] = w[9] if off is None else off, w[10] if on is None else on
+    m.dsp.params[0x3B] = struct.pack(">18H", *w) + bytes(28)
+
+
+def _fc(m, soc, volt=48.0):
+    """the two flags (1 = forced charge, 2 = discharging blocked) after the energy manager's next pass, which comes with
+    the clock's next minute: the clock is put 3 s before it once the values have gone to the DSPs and back"""
+    m.battery.soc, m.battery.v = soc, volt
+    run(m, 5)
+    t = m.rtc.now()
+    m.rtc.offset += 57 - t.tm_sec
+    m.mem.write8(m.syms.addr("g_clockBcd"), 0x57)
+    minute = m.mem.read8(m.syms.addr("g_clockBcd") + 1)
+    run(m, 7)
+    if m.mem.read8(m.syms.addr("g_clockBcd") + 1) == minute:
+        return -1                                                # no new minute, so no pass: fails every check
+    return m.mem.read8(m.syms.addr("g_sysFlags") + 2) >> 5 & 3
+
+
+def _fc_low(m, soc):
+    """46.5 V long enough to count with a setting below 15 %"""
+    _fc(m, soc, 46.5)
+    run(m, 50)
+    return _fc(m, soc, 46.5)
+
+
+def _fc_line(m):
+    a = m.syms.addr("s_reasonLine")
+    return bytes(m.mem.read8(a + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace")
+
+
+def _fc_rec(soc):
+    return bytes([0x43, 0x45, soc, 0x42, 0, 0, 0, 0x42 + soc])
+
+
+def _fc_open(m):
+    """Community Extras -> Pylontech Batteries -> Low Battery Limits (password); found, the rows"""
+    found, rows = _extras(m, "CE_PylMenu_Open") and _go_line(m, "CE_LowBat_Open", 6), {}
+    _key(m, "ok")
+    for k in PASSWORD:
+        rows = _lb_rows(m, lambda: _key(m, k))
+    return found, rows
+
+
+def _lb_rows(m, fn):
+    """as _rows, for the screen Low Battery Limits: a number drawn over the end of its row is put into it, "<80%>" """
+    a, rows = m.syms.addr("LCD_DrawText") & ~1, {}
+
+    def hook(c):
+        t = bytes(m.mem.read8(c.r[2] + i) for i in range(40)).split(b"\0")[0].decode("ascii", "replace")
+        col, row = c.r[0] & 0xFF, c.r[1] & 0xFF
+        rows[row] = (rows.get(row, "").ljust(col)[:col] + "<%s>" % t if c.r[3] & 0xFF else t).rstrip()
+        return False
+    m.cpu.hooks[a] = hook
+    m.cpu.cache.pop(a, None)
+    fn()
+    del m.cpu.hooks[a]
+    m.cpu.cache.pop(a, None)
+    return rows
+
+
+def _lb(m):
+    """what the screen Low Battery Limits has: picked line, 1 = being changed, on-grid, EPS, Force charge at SOC"""
+    return tuple(m.mem.read8(m.syms.addr("s_lowBat") + i) for i in range(5))
+
+
+def _lb_set(m, line, want):
+    """pick line 0..2, OK, and change its number with the keys; not saved yet; the three numbers"""
+    for _ in range(3):
+        if _lb(m)[0] != line:
+            _key(m, "down")
+    run(m, 0.6)                                                  # OK counts half a second after the screen appeared
+    _key(m, "ok")
+    run(m, 0.6)
+    for _ in range(100):
+        v = _lb(m)[2 + line]
+        if v == want:
+            break
+        _key(m, "up" if v < want else "down")
+    return _lb(m)[2:]
+
+
+def _fc_depth_menu(m, rows=None):
+    """Enter Setting -> Battery Parameter (password) -> PYLON -> Discharge Depth; the rows of that screen"""
+    if not m.backlight:
+        _key(m, "back")
+    _key(m, "back")
+    m.mem.write8(_sym(m, "g_menuSel"), 0)
+    _key(m, "ok")
+    found = _go_line(m, "Menu_Settings_OkBattery", 20)
+    _key(m, "ok")
+    for k in PASSWORD:
+        _key(m, k)
+    _key(m, "ok", 2)
+    found = _go_line(m, "Menu_BatDischargeDepth", 8) and found
+    (rows if rows is not None else {}).update(_rows(m, lambda: _key(m, "ok")))
+    return found
+
+
+def forcesoc(image):
+    ee, _, _ = base_eeprom(image)
+    MAN = ((16, 48.0), (15, 48.0), (16, 48.0), (18, 48.0), (19, 48.0), (30, 48.0), (17, 46.6), (17, 46.5), (17, 48.0), (17, 49.6),
+           (17, 49.7), (30, 46.5), (30, 48.0))
+    seen = {}
+    for name, img in (("CE", image), ("V3.60", V360)):
+        m = _fc_start(img, ee, 30)
+        seen[name] = [_fc(m, s, v) for s, v in MAN]
+    check("without a stored choice as V3.60 (control): SOC 16 no charge, 15 charge, 16 and 18 still, 19 off; at 17 "
+          "46.6 V no charge, 46.5 V charge, 49.6 V still, 49.7 V off; discharging blocked below 20 (depth 80 %)",
+          seen["CE"] == seen["V3.60"] == [2, 3, 3, 3, 2, 0, 2, 3, 3, 3, 2, 3, 0], seen)
+
+    five = put(ee, 0x3ED0, _fc_rec(5))
+    m = _fc_start(image, five, 30, 90)
+    r = [_fc(m, s) for s in (15, 10, 9, 6, 5)]
+    line = _fc_line(m)
+    check("5 %, depth 90 %: discharging free at 15 and 10, blocked at 9 and 6 without a charge, charge at 5; home screen "
+          "\"Force chrg: SOC 5%\"", r == [0, 0, 2, 2, 3] and line == "Force chrg: SOC 5%", (r, line))
+    a = _fc(m, 8)
+    line = _fc_line(m)
+    r = [a, _fc(m, 9), _fc(m, 10)]
+    check("... still charging at 8 (\"Force chrg until SOC 9%\"), off at 9 with discharging blocked, free at 10: no cycle",
+          r == [3, 2, 0] and line == "Force chrg until SOC 9%", (r, line))
+
+    # started by the voltage: ends as Sofar's
+    r = [_fc(m, 12, 46.5), _fc(m, 12, 48.0), _fc(m, 12, 46.5)]
+    run(m, 50)
+    r += [_fc(m, 12, 46.5), _fc(m, 12, 48.0)]
+    line = _fc_line(m)
+    r += [_fc(m, 18, 48.0), _fc(m, 19, 48.0)]
+    check("5 %, 46.5 V at SOC 12 in one pass: nothing; in two, 55 s apart: charge, and on with 48.0 V until 19 % "
+          "(\"until SOC 19%\"), not off and on every minute", r == [0, 0, 0, 3, 3, 3, 0] and line == "Force chrg until SOC 19%", (r, line))
+    r = [_fc_low(m, 12), _fc(m, 12, 49.7)]
+    check("... or until 49.7 V", r == [3, 0], r)
+    _fc(m, 12, 46.5)
+    run(m, 120)                                                  # its passes meanwhile: 46.5 V too, so this charges
+    m.battery.v = 48.0
+    r = [_fc(m, 12, 48.0), _fc(m, 19, 48.0), _fc(m, 5), _fc(m, 7, 46.5), _fc(m, 9, 46.5), _fc(m, 9, 48.0)]
+    check("... a charge started at 5, one low pass meanwhile: not ended while low, but still at 9", r == [3, 0, 3, 3, 3, 2], r)
+    r = [_fc(m, 5, 48.0), _fc(m, 9, 48.0)]
+    check("... a later charge started by the SOC ends at 9 again", r == [3, 2], r)
+    # a Time-of-use rule takes over during a charge started by the voltage: not remembered afterwards
+    r = [_fc_low(m, 12)]
+    rule = m.syms.addr("g_touSchedule")
+    for i, v in enumerate([1, 0, 0, 23, 59, 100, 0, 0, 1, 11, 31] + [1] * 7):       # all day, 0 W: hold
+        m.mem.write16(rule + 2 * i, v)
+    m.mem.write8(m.syms.addr("g_storageMode"), 1)
+    r.append(_fc(m, 12, 48.0))
+    on = sv(m, "g_touNoRule") == 0
+    m.mem.write16(rule, 0)                                       # the rule is over
+    r += [_fc(m, 12, 48.0), _fc(m, 5, 48.0), _fc(m, 9, 48.0)]
+    check("5 %, a Time-of-use rule between: the charge started by the voltage is forgotten, the next one ends at 9",
+          on and r == [3, 2, 0, 3, 2], (on, r))
+    # the rule charges with its own power, and its flag is taken over by the low-battery rule
+    r = [_fc_low(m, 12)]
+    for i, v in enumerate([1, 0, 0, 23, 59, 100, 1000, 0, 1, 11, 31] + [1] * 7):    # all day, 1000 W up to 100 %
+        m.mem.write16(rule + 2 * i, v)
+    r.append(_fc(m, 12, 48.0))
+    w = m.mem.read16(m.syms.addr("g_dspChargePowerW"))
+    m.mem.write8(m.syms.addr("g_storageMode"), 0)
+    m.mem.write8(m.syms.addr("g_storageModePrev"), 0)
+    r += [_fc(m, 12, 48.0)]
+    m.mem.write16(rule, 0)
+    m.mem.write16(rule + 12, 0)
+    m.mem.write16(rule, 1)                                       # one low pass, then a rule for two minutes, one low pass
+    r2 = [_fc(m, 12, 46.5)]
+    m.mem.write8(m.syms.addr("g_storageMode"), 1)
+    run(m, 115)
+    m.mem.write8(m.syms.addr("g_storageMode"), 0)
+    m.mem.write8(m.syms.addr("g_storageModePrev"), 0)
+    r2 += [_fc(m, 12, 46.5)]
+    m.mem.write16(rule, 0)
+    check("... two low passes with a rule of two minutes between: no charge", r2 == [0, 0], r2)
+    check("... a rule that charges with 1000 W: its charge is not carried on to 19 %", w == 1000 and r[0] == 3 and r[1] & 1
+          and r[2] == 0, (w, r))
+    m.mem.write8(m.syms.addr("g_storageMode"), 3)
+    r = _fc(m, 14, 49.0)                                         # the DSPs take discharging back at 13 % and above 48.5 V
+    ok = passive(m, 0x42, 0x101, 1000)
+    c = _fc(m, 5, 48.0)
+    busy = passive(m, 0x42, 0x101, 1000)
+    check("5 %, Passive: a discharge command accepted at SOC 14, BUSY during the charge at 5",
+          r == 0 and ok is not None and ok[1] == 0 and c == 3 and busy is not None and busy[1] == 3, (r, ok, c, busy))
+    # the setting raised during a charge, and lowered
+    m.mem.write8(m.syms.addr("s_fcSoc"), 15)
+    r = [_fc(m, 12, 48.0)]
+    m.mem.write8(m.syms.addr("s_fcSoc"), 5)
+    r.append(_fc(m, 12, 48.0))
+    check("changed during a charge at SOC 12: 15 % keeps it, 5 % ends it with the next pass", r == [3, 0], r)
+    alive(m, "Force charge at SOC")
+    m = _fc_start(image, five, 30, 90)
+    m.mem.write8(m.syms.addr("g_productSN"), ord("T"))           # the Trina variant: the two voltages only
+    r = [_fc(m, 5), _fc_low(m, 12), _fc(m, 19), _fc(m, 19, 49.7)]
+    check("Trina variant with 5 % stored: the setting has no effect (SOC 5 no charge; 46.5 V charge until 49.7 V)",
+          sv(m, "g_oemTrina") == 1 and -1 not in r and [x & 1 for x in r] == [0, 1, 1, 0], (sv(m, "g_oemTrina"), r))
+
+
+def forcesocmenu(image):
+    ee, _, _ = base_eeprom(image)
+    five = put(ee, 0x3ED0, _fc_rec(5))
+    # the record
+    bad = {"5 %": (five, 5), "none": (ee, 15), "4 %": (put(ee, 0x3ED0, _fc_rec(4)), 15), "16 %": (put(ee, 0x3ED0, _fc_rec(16)), 15),
+           "check": (put(ee, 0x3ED0, _fc_rec(5)[:7] + b"\x46"), 15), "first copy": (bytearray(five), 5)}
+    bad["first copy"][0][0x3ED2] = 0x0F
+    got = {k: (sv(_fc_start(image, e, 30), "s_fcSoc"), w) for k, (e, w) in bad.items()}
+    check("record: 5 read; none, 4, 16 and a wrong check = 15; a damaged first copy: the second counts",
+          all(g == w for g, w in got.values()), got)
+
+    # ---- the screen Low Battery Limits
+    b = _sym(machine(image, ee), "g_bms")
+
+    def now(m):
+        return sv(m, "s_fcSoc"), _ee_now(m)[0x3ED2], m.mem.read16(b + 0x14), m.mem.read16(b + 0x12), m.dsp.model.depth_off
+
+    LIST = ["Stack Details", "Per-Module Details", "Cell Volt Protection OFF", "Cell Temp Protection OFF", "Soft Charge          OFF"]
+    ON, EPS, SOC = "Discharge Depth        %3s", "EPS (power cut) depth  %3s", "Force charge at SOC    %3s"
+    m = _fc_start(image, ee, 45)
+    found, rows = _fc_open(m)
+    check("Low Battery Limits (password): 80, EPS 80, 15; the first line picked, where it stops and its default",
+          found and [rows.get(i, "") for i in range(9)] == ["Low Battery Limits", "<" + ON % "80%" + ">", EPS % "80%", SOC % "15%", "",
+                                                            "Stops at SOC 20%", "Default: 80%", "", "OK: change      Back: exit"], rows)
+    r = []
+    for k in ("down", "down", "down", "up", "up"):
+        rows = _lb_rows(m, lambda: _key(m, k))
+        r.append((_lb(m)[0], [i for i in (1, 2, 3) if rows[i][:1] == "<"], rows.get(5), rows.get(6)))
+    power, grid = (1, [2], "Power cut: stops at 20%", "Default: 80%"), (2, [3], "From grid, 15% up to 19%", "Default: 15%")
+    check("... Up and Down pick a line, round at the ends; the texts are those of the line; no number changes",
+          r == [power, grid, (0, [1], "Stops at SOC 20%", "Default: 80%"), grid, power] and _lb(m)[2:] == (80, 80, 15), r)
+    r = _lb_set(m, 2, 10)
+    rows = _lb_rows(m, lambda: _key(m, "down", 8))
+    low = _lb(m)
+    _key(m, "up", 12)
+    check("... Force charge at SOC, OK: only the number is inverted; 5 to 15", r == (80, 80, 10) and rows.get(3) == (SOC % "").rstrip().ljust(23) + "< 5%>"
+          and rows.get(5) == "From grid, 5% up to 9%" and rows.get(8) == "OK: save      Back: cancel" and low == (2, 1, 80, 80, 5)
+          and _lb(m)[4] == 15, (r, rows, low, _lb(m)))
+    _key(m, "down", 5)
+    _key(m, "back")
+    r = _lb(m), now(m)[0]
+    _lb_set(m, 2, 8)
+    rows = _lb_rows(m, lambda: _key(m, "ok"))
+    run(m, 1)
+    check("... Back: 15 again, nothing saved; changed to 8, OK: saved without a question, the line picked again", r == ((2, 0, 80, 80, 15), 15)
+          and _lb(m) == (2, 0, 80, 80, 8) and now(m) == (8, 8, 80, 80, 80) and "Go deeper than normal?" not in rows.values(), (r, _lb(m), now(m)))
+    r = [_lb_set(m, 0, 83)]
+    _key(m, "up", 3)
+    r.append(_lb(m)[2:])
+    _key(m, "down", 16)
+    r.append(_lb(m)[2:])
+    _key(m, "back")
+    check("... 8 chosen below what the depth allows: it stays 8 at 83 and 86, and at 70", r == [(83, 83, 8), (86, 86, 8), (70, 70, 8)], r)
+    _lb_set(m, 2, 15)
+    _key(m, "ok")
+    run(m, 1)
+    r = [_lb_set(m, 0, 83)]
+    rows = _lb_rows(m, lambda: _key(m, "up"))
+    _key(m, "down")
+    text = [rows.get(7)]
+    rows = _lb_rows(m, lambda: _key(m, "up", 12))
+    r.append(_lb(m)[2:])
+    text += [rows.get(5), rows.get(7), rows.get(1), rows.get(3)]
+    _key(m, "down", 10)
+    r.append(_lb(m)[2:])
+    _key(m, "back")
+    check("... on-grid 83: EPS goes with it, the setting down to 12; at most 90 with 5; down to 80: 15 again", r == [(83, 83, 12), (90, 90, 5), (80, 80, 15)]
+          and text == ["Deeper: more battery wear.", "Stops at SOC 10%", "DEEP: wear, may switch off", (ON % "").rstrip().ljust(23) + "<90%>",
+                       SOC % "5%"], (r, text))
+    _key(m, "back")
+    check("... Back: the list, with the depth", _screen(m) == _sym(m, "CE_PylMenu") & ~1 and _pyl_list(m) == LIST + ["Low Battery Limits   80%"],
+          _pyl_list(m))
+
+    def again(m):
+        _go_line(m, "CE_LowBat_Open", 6)
+        _key(m, "ok")
+        for k in PASSWORD:
+            _key(m, k)
+    again(m)
+    _lb_set(m, 0, 70)
+    _key(m, "ok")
+    run(m, 1)
+    r = [now(m)[2:], _lb_set(m, 1, 80)]
+    _key(m, "down", 12)
+    r.append(_lb(m)[2:])
+    _key(m, "up", 10)
+    _key(m, "ok")
+    run(m, 1)
+    words = m.dsp.params[0x3B][18:22]
+    r += [now(m)[2:], _lb_set(m, 0, 75)]
+    check("... on-grid 70 saved: EPS too; EPS 80 on its own, never below on-grid; on-grid 75: EPS stays 80", words == bytes([0, 80, 0, 70]) and r
+          == [(70, 70, 70), (70, 80, 15), (70, 70, 15), (70, 80, 80), (75, 80, 15)], r)
+    m = _fc_start(image, ee, 45, 80)
+    _fc_block(m, 70, 80)
+    _fc_open(m)
+    r = [_lb(m)[2:], _lb_set(m, 0, 82)]
+    _key(m, "down", 12)
+    r.append(_lb(m)[2:])
+    _key(m, "back")
+    r.append(_lb_set(m, 1, 90))
+    ask = _lb_rows(m, lambda: _key(m, "ok"))
+    _key(m, "back")
+    r += [_lb(m), now(m)[0]]
+    _key(m, "back")
+    r.append(_lb(m))
+    check("... 70 / 80 stored: on-grid 82 takes EPS along, back at 70 it is 80 again; EPS 90: 5 %; the question, Back: the change, Back: undone",
+          r == [(70, 80, 15), (82, 82, 13), (70, 80, 15), (70, 90, 5), (1, 1, 70, 90, 5), 15, (1, 0, 70, 80, 15)], r)
+    check("... only EPS is deep: the question says so", [ask.get(i) for i in range(9)]
+          == ["Go deeper than normal?", ON % "70%", EPS % "90%", SOC % "5%", "In a power cut only 10%", "stays in the battery: more",
+              "wear, may switch off.", "Rated for 90%? See manual.", "OK: save      Back: change"], ask)
+    m = _fc_start(image, ee, 45)
+    _fc_open(m)
+    r = _lb_set(m, 0, 90)
+    ask = _lb_rows(m, lambda: _key(m, "ok"))
+    run(m, 1)
+    m.dsp.model.depth_off = None
+    _key(m, "ok")
+    run(m, 3)
+    e = _ee_now(m)
+    check("... 90: the question", r == (90, 90, 5) and [ask.get(i) for i in range(9)]
+          == ["Go deeper than normal?", ON % "90%", SOC % "5%", "Only 10% stays in the", "battery: more wear, may", "switch off, and nothing is",
+              "left for a power cut.", "Rated for 90%? See manual.", "OK: save      Back: change"], (r, ask))
+    check("... OK: 5 % in both copies, 90 / 90 % at the DSPs, the line picked again", now(m) == (5, 5, 90, 90, 90)
+          and e[0x3ED0:0x3ED8] == e[0x7ED0:0x7ED8] == _fc_rec(5) and _lb(m) == (0, 0, 90, 90, 5), (now(m), e[0x3ED0:0x3ED8].hex(), _lb(m)))
+    _lb_set(m, 2, 7)
+    r = _lb(m)
+    _key(m, "back")
+    r2 = _lb_set(m, 0, 88)
+    rows = _lb_rows(m, lambda: _key(m, "ok"))
+    run(m, 1)
+    check("... with 90 the setting cannot go above 5; back to 88: no question, 7", r[4] == 5 and r2 == (88, 88, 7) and now(m) == (7, 7, 88, 88, 88)
+          and "Go deeper than normal?" not in rows.values(), (r, r2, now(m)))
+    _key(m, "back")
+    got = []
+    for one in ("s_protOn", "s_tempOn", "s_softOn"):             # one at a time: each line shows its own switch
+        for s in ("s_protOn", "s_tempOn", "s_softOn"):
+            m.mem.write8(m.syms.addr(s), s == one)
+        _key(m, "back")
+        _key(m, "ok")
+        got.append([t[-3:] for t in _pyl_list(m)[2:]])
+    check("... each switch ON alone: ON on its own line only; 88%", got == [[" ON", "OFF", "OFF", "88%"], ["OFF", " ON", "OFF", "88%"],
+          ["OFF", "OFF", " ON", "88%"]], got)
+    m.mem.write16(b + 0x24, 0)
+    _key(m, "back")
+    _key(m, "ok")
+    none = _pyl_list(m)[5]
+    again(m)
+    _key(m, "back")
+    run(m, 1)
+    r = _pyl_list(m)[5]
+    check("... the depth was never read: --; after the screen, which reads it: 88%", none == "Low Battery Limits    --"
+          and r == "Low Battery Limits   88%", (none, r))
+
+    m = _fc_start(image, e, 45, 90)
+    m.battery.online = False                                     # its 0x351 would replace words 1 and 5
+    run(m, 3)
+    own = bytearray(m.dsp.params[0x3B])                          # words that differ from g_bms: they must come back as they are
+    own[2:4], own[6:8], own[10:12], own[34:36] = b"\x01\x11", b"\x02\x13", b"\x02\x1B", b"\x00\x77"
+    was = m.dsp.params[0x3B] = bytes(own)
+    rest = [m.mem.read16(b + i) for i in (0, 2, 6, 8, 10, 12, 14, 16)]
+    _fc_open(m)
+    r = _lb(m)[2:], _lb_set(m, 0, 80)
+    rows = _lb_rows(m, lambda: _key(m, "ok"))
+    run(m, 3)
+    sent = m.dsp.stored[0x3B]
+    check("after a restart 90 / 90 / 5; back to 80: 80 and 15 come with it, no question, saved", r == ((90, 90, 5), (80, 80, 15))
+          and "Go deeper than normal?" not in rows.values() and now(m) == (15, 15, 80, 80, 80), (r, rows, now(m)))
+    check("... only the two depths of the DSPs' block are changed, the other battery parameters stay", sent[:18] == was[:18]
+          and sent[18:22] == bytes([0, 80, 0, 80]) and sent[22:36] == was[22:36]
+          and [m.mem.read16(b + i) for i in (0, 2, 6, 8, 10, 12, 14, 16)] == rest, (was.hex(), sent.hex()))
+    # ---- what asks, equal numbers after a save, the texts that say why a key does nothing
+    def asks(m, line, want):
+        _lb_set(m, line, want)
+        q = "Go deeper than normal?" in _lb_rows(m, lambda: _key(m, "ok")).values()
+        run(m, 1)
+        return q
+    m = _fc_start(image, ee, 45)
+    _fc_open(m)
+    r = [asks(m, 0, 81)]
+    _key(m, "ok")
+    run(m, 2)
+    r += [now(m), asks(m, 0, 70), asks(m, 1, 80), asks(m, 1, 90)]
+    _key(m, "ok")
+    run(m, 2)
+    r += [asks(m, 0, 80), asks(m, 0, 85)]
+    check("81 asks; 70 / 90: 80 / 90 does not (80 is not above 80), 85 / 90 does", r == [True, (14, 14, 81, 81, 81), False, False, True, False, True], r)
+    m = _fc_start(image, ee, 45, 80)
+    _fc_block(m, 70, 80)
+    _fc_open(m)
+    _lb_set(m, 0, 80)
+    _key(m, "ok")
+    run(m, 1)
+    r = _lb_set(m, 0, 70)
+    check("70 / 80, on-grid 80 saved, then 70 again: EPS goes with it, as after opening the screen anew", r == (70, 70, 15), r)
+    m = _fc_start(image, five, 45, 90)
+    _fc_open(m)
+    r = _lb_set(m, 2, 5), _lb_rows(m, lambda: _key(m, "up")).get(7), _lb(m)[4]
+    _key(m, "back")
+    _lb_set(m, 1, 90)
+    r += (_lb_rows(m, lambda: _key(m, "down")).get(7),)
+    m = _fc_start(image, ee, 45)
+    _fc_open(m)
+    _lb_set(m, 1, 80)
+    r += _lb_rows(m, lambda: _key(m, "down")).get(7), _lb(m)[2:]
+    check("Force charge at SOC cannot go up at 90, EPS not down to below on-grid: the screen says why", r == ((90, 90, 5),
+          "Higher: lower the depths", 5, "Not below Discharge Depth", "Not below Discharge Depth", (80, 80, 15)), r)
+
+    # ---- Peak Shaving (work mode 4) looks at the EPS depth only
+    r = []
+    for mode in (0, 4):
+        m = _fc_start(image, five, 45, 80)
+        _fc_block(m, 70, 90)
+        m.mem.write8(_sym(m, "g_storageMode"), mode)
+        rows = _fc_open(m)[1]
+        r.append(rows.get(5))
+        _lb_set(m, 0, 85)
+        rows = _lb_rows(m, lambda: _key(m, "ok"))
+        r.append(rows.get(4))
+        _key(m, "back")
+        _key(m, "back")
+        run(m, 1)
+        _key(m, "back")
+        r.append(_pyl_list(m)[5][-3:])
+    check("70 / EPS 90 in Self-use and in Peak Shaving: where it stops, the question, the list", r == ["Stops at SOC 30%", "In a power cut only 10%",
+          "70%", "Peak Shaving: EPS counts", "Only 10%", "90%"], r)
+
+    # ---- one depth stored too deep; the note stays until it is saved
+    r = []
+    for on, eps in ((70, 90), (90, 70)):
+        m = _fc_start(image, ee, 45, 80)
+        _fc_block(m, on, eps)
+        rows = _fc_open(m)[1]
+        r.append((_lb(m)[2:], rows.get(7)))
+        run(m, 0.6)
+        _key(m, "ok")
+        run(m, 1)
+        rows = _lb_rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+        r.append((m.dsp.params[0x3B][21], m.dsp.params[0x3B][19], rows.get(7)))
+    check("70 / EPS 90 and 90 / EPS 70 stored with 15 %: \"save to lower\"; OK, OK does", r == [((70, 80, 15), "Stored 90%: save to lower"), (70, 80, ""),
+          ((70, 70, 15), "Stored 90%: save to lower"), (70, 70, "")], r)
+    m = _fc_start(image, ee, 45, 90)
+    _fc_open(m)
+    _lb_set(m, 2, 6)
+    rows = _lb_rows(m, lambda: _key(m, "down"))
+    check("90 stored, Force charge at SOC lowered to 5: it still says that a save lowers the depth", _lb(m)[2:] == (80, 80, 5)
+          and rows.get(7) == "Stored 90%: save to lower", (_lb(m), rows))
+    r = []
+    for back in (False, True):                                   # changed over RS485 (Modbus 0x13) while the screen is open
+        if back:
+            _lb_set(m, 0, 75)
+        _fc_block(m, *((70, 70) if back else (80, 80)))
+        m.mem.write16(b + 0x14, 70 if back else 80)
+        m.mem.write16(b + 0x12, 70 if back else 80)
+        run(m, 0.6)
+        rows = _lb_rows(m, lambda: (_key(m, "back" if back else "ok"), run(m, 2)))
+        r.append((_lb(m)[1:], rows.get(7), sv(m, "s_fcSoc"), m.dsp.params[0x3B][18:22]))
+    check("... changed elsewhere meanwhile: OK, or Back, shows those numbers first and saves nothing", r
+          == [((0, 80, 80, 15), "", 15, bytes([0, 80] * 2)), ((0, 70, 70, 15), "", 15, bytes([0, 70] * 2))], r)
+
+    m = _fc_start(image, ee, 45, 90)                             # 90 % set by Sofar's remote access
+    found, rows = _fc_open(m)
+    r = _lb(m)[2:]
+    run(m, 0.6)
+    _key(m, "ok")
+    run(m, 1)
+    _key(m, "ok")
+    run(m, 2)
+    check("90 % stored with 15 %: the depth in use, 80, and \"Stored 90%: save to lower\"; OK, OK: 80 / 80 stored without a question",
+          r == (80, 80, 15) and rows.get(7) == "Stored 90%: save to lower" and now(m)[2:] == (80, 80, 80) and sv(m, "s_fcSoc") == 15
+          and _lb(m) == (0, 0, 80, 80, 15), (r, rows, now(m)))
+
+    # ---- Discharge Depth: the maximum goes with it
+    got = {}
+    hint = {}
+    for f in (15, 10, 5):
+        m = _fc_start(image, put(ee, 0x3ED0, _fc_rec(f)), 45)
+        seen = {}
+        found = _fc_depth_menu(m, seen)
+        got[f] = found, m.mem.read8(_sym(m, "g_batteryTypeSetting"))
+        hint[f] = seen.get(5), seen.get(8)
+        _key(m, "up", 3)                                          # the tens digit: up to the maximum
+        got[f] += (_fc_num(m),)
+        if f == 10:
+            _key(m, "ok", 3)
+            hint["85"] = _rows(m, lambda: _key(m, "ok")).get(3)
+        if f == 5:
+            h, b = _sym(m, "g_batteryTypeSetting"), _sym(m, "g_bms")
+            pair = lambda a: (m.mem.read16(a + 0x14), m.mem.read16(a + 0x12))   # noqa: E731
+            _key(m, "ok", 2)                                      # both digits of on-grid
+            _key(m, "back")                                       # Back at the EPS number
+            got["half"] = pair(h)
+            _go_line(m, "Menu_BatDischargeDepth", 8)
+            _key(m, "ok")
+            _key(m, "up", 3)
+            _key(m, "ok", 3)
+            ask1 = _rows(m, lambda: _key(m, "ok"))                # the last digit of EPS: the question
+            got["ask"] = [ask1.get(i) for i in range(9)], pair(h)
+            _key(m, "back")
+            got["cancel"] = pair(h), _ok_fn(m) == _sym(m, "Menu_BatDischargeDepth") & ~1
+            nav0 = m.mem.read8(_sym(m, "g_navSel"))
+            _key(m, "ok")
+            _key(m, "up", 3)
+            _key(m, "ok", 4)
+            run(m, 1)
+            rows = _rows(m, lambda: _key(m, "ok"))
+            got["take"] = pair(h), rows.get(3) == "Success"
+            _key(m, "ok")                                         # "Success"
+            got["nav"] = m.mem.read8(_sym(m, "g_navSel")) - nav0
+            _go_line(m, "Menu_BatDischargeDepth", 8)              # opened again before Save: 90, not the stored 80
+            glass = _lcd_numbers(m)
+            shown, step = {}, m.syms.addr("NumEdit_Step") & ~1
+            m.cpu.hooks[step] = lambda c: (shown.__setitem__(c.r[1] & 0xFF, _fc_num(m)), False)[1]
+            m.cpu.cache.pop(step, None)
+            _key(m, "ok")
+            del m.cpu.hooks[step]
+            m.cpu.cache.pop(step, None)
+            got["pending"] = shown.get(1), shown.get(3), pair(b)
+            got["glass"] = glass()
+            _key(m, "back")
+            found = _go_line(m, "BatParam_Apply", 8)
+            rows = _rows(m, lambda: _key(m, "ok"))
+            run(m, 5)
+            got["saved"] = found, "DOD" in str(rows), pair(b), m.dsp.model.depth_off
+            sent = struct.unpack(">18H", m.dsp.params[0x3B][:36])
+            got["block"] = sent[0], sent[9], sent[10], m.mem.read16(b + 0x24)
+            kept = _ee_now(m), m.dsp.params[0x3B]
+            m.mem.write16(b + 0x14, 80)                           # PYLON picked again on the way: the depths stay
+            m.dsp.model.depth_off = None
+            _key(m, "back", 3)
+            found = _fc_depth_menu(m)
+            _key(m, "down")                                       # on-grid 70; EPS keeps its 90, Down stops at 70, Up again
+            _key(m, "ok", 2)
+            got["eps"] = [_fc_num(m)]
+            _key(m, "down", 5)
+            got["eps"].append(_fc_num(m))
+            _key(m, "up", 3)
+            _key(m, "ok")
+            rows = _rows(m, lambda: _key(m, "ok"))
+            run(m, 1)
+            _key(m, "ok")
+            got["eps"] += [rows.get(1), pair(h)]
+            _key(m, "ok")
+            found = _go_line(m, "BatParam_Apply", 8) and found
+            _key(m, "ok")
+            run(m, 5)
+            got["again"] = found, pair(b), m.dsp.model.depth_off
+    check("Discharge Depth (PYLON): the menu goes to 80 with 15 %, 85 with 10 %, 90 with 5 %",
+          all(got[f][0] and got[f][1] == 1 and got[f][2] == 95 - f for f in (15, 10, 5)), got)
+    check("... Back at the EPS number: nothing taken", got["half"] == (80, 80), got["half"])
+    check("... 90 %, OK on the last digit: the question; Back: nothing taken, the list again; OK: taken, the list again",
+          got["ask"] == (["Check the battery's DOD", "Discharge Depth        90%", "Normal maximum is 80%.", "At 90% only 10% stays in",
+                          "the battery. It wears", "faster and may switch off.", "Is it rated for 90%? See", "its data sheet.",
+                          "OK: accept Back: cancel"], (80, 80))
+          and got["cancel"] == ((80, 80), True) and got["take"] == ((90, 90), True) and got["nav"] == 0, got)
+    check("... opened again before Save the screen shows 90 % for both, still 80 % stored", got["pending"] == (90, 90, (80, 80)), got["pending"])
+    check("... and that is what is drawn: 90% at the right edge in rows 1 and 3", got["glass"] == {1: (23, "90%"), 3: (23, "90%")}, got["glass"])
+    check("... Save does not ask: 90 / 90 % stored and sent to the DSPs", got["saved"] == (True, False, (90, 90), 90), got["saved"])
+    check("... the block sent: type code 1, EPS and on-grid depth 90", got["block"] == (1, 90, 90, 1), got["block"])
+    m = machine(image, kept[0])                                  # the inverter restarted, the DSPs' table as saved
+    m.dsp.params[0x3B] = kept[1]
+    run(m, 25)
+    r = sv(m, "s_fcSoc"), m.mem.read16(_sym(m, "g_bms") + 0x14), m.mem.read16(_sym(m, "g_bms") + 0x12)
+    check("... after a restart: 5 % and 90 / 90 % read back from the DSPs", r == (5, 90, 90), r)
+    check("... PYLON picked again keeps 80 / EPS 90 %; on-grid 70: EPS starts at 90, not below 70; 70 / 90 taken and stored",
+          got["eps"] == [90, 70, "EPS Discharge Depth    90%", (70, 90)] and got["again"] == (True, (70, 90), 90), (got["eps"], got["again"]))
+    check("... the hint: 80 and 85 % with the way to more, none at 90 %; the question also at 85 %",
+          hint == {15: ("Max 80%. To go deeper, use", "Pylontech Batteries"), 10: ("Max 85%. To go deeper, use", "Pylontech Batteries"),
+                   5: (None, None), "85": "At 85% only 15% stays in"}, hint)
+    m = _fc_start(image, ee, 45)                                 # 80 % and the default: as Sofar's
+    seen = {}
+    found = _fc_depth_menu(m, seen)
+    check("80 %, setting 15 %: the Discharge Depth screen says where to get more", found and [seen.get(i) for i in (5, 6, 7, 8)]
+          == ["Max 80%. To go deeper, use", "Low Battery Limits in", "Community Extras,", "Pylontech Batteries"], seen)
+    rows = _rows(m, lambda: _key(m, "ok", 4))
+    check("... 80 % accepted without a question", "DOD" not in str(rows) and rows.get(3) == "Success", rows)
+    _key(m, "ok")
+    found = _go_line(m, "BatParam_Apply", 8) and found
+    rows = _rows(m, lambda: _key(m, "ok"))
+    check("Save with 80 %: no warning", found and "battery's DOD" not in str(rows) and _ok_fn(m) == _sym(m, "Menu_BackToSettings") & ~1, rows)
+    m = _fc_start(image, ee, 45, 90)                             # 90 % set by Sofar's remote access, the setting at 15 %
+    m.mem.write16(m.syms.addr("g_bms") + 0x14, 85)
+    seen = {}
+    found = _fc_depth_menu(m, seen)
+    check("a stored depth of 85 %, EPS 90 %, and 15 %: the Discharge Depth screen says \"Stored: 85%, EPS 90%\" "
+          "and shows 80", found and seen.get(5) == "Stored: 85%, EPS 90%" and seen.get(6) == "Lower: OK, then Save" and seen.get(7) == "To keep it: Community" and seen.get(8) == "Extras, Low Battery Limits"
+          and _fc_num(m) == 80, (seen, _fc_num(m)))
+    _key(m, "ok", 5)                                             # the way back
+    found = _go_line(m, "BatParam_Apply", 8)
+    rows = _rows(m, lambda: _key(m, "ok"))
+    run(m, 5)
+    b = _sym(m, "g_bms")
+    r = m.mem.read16(b + 0x14), m.mem.read16(b + 0x12), m.dsp.model.depth_off
+    check("... OK, then Save: 80 / 80 % stored without a question", found and "battery's DOD" not in str(rows) and r == (80, 80, 80), (r, rows))
+    got = {}
+    for name, on, off, volt in (("70 / EPS 90", 70, 90, None), ("never read", 0, 0, 0)):
+        m = _fc_start(image, ee, 45)
+        m.mem.write16(b + 0x14, on)
+        m.mem.write16(b + 0x12, off)
+        if volt is not None:
+            m.mem.write16(b + 0x24, volt)                    # the type code from the DSPs
+        ok = _fc_depth_menu(m)
+        got[name] = ok, m.mem.read16(_sym(m, "g_batteryTypeSetting") + 0x14), m.mem.read16(_sym(m, "g_batteryTypeSetting") + 0x12)
+        _key(m, "back")
+    check("PYLON picked again with 15 %: 70 / EPS 90 % stored gives 70 / 80; a battery block that was never read gives 80 / 80",
+          got == {"70 / EPS 90": (True, 70, 80), "never read": (True, 80, 80)}, got)
+
+    # another battery type
+    m = _fc_start(image, five, 45)
+    step = m.syms.addr("CE_PylMenu") & ~1
+    m.mem.write16(m.syms.addr("g_bms"), 5)
+    m.cpu.hooks[step] = lambda c: (m.mem.write16(m.syms.addr("g_bms"), 5), False)[1]
+    m.cpu.cache.pop(step, None)
+    rows = _rows(m, lambda: _extras(m, "CE_PylMenu_Open"))
+    check("another battery type: the list says \"Battery type is not PYLON\"", rows.get(8) == "Battery type is not PYLON", rows)
+    ok = _pyl_list(m)[5]
+    door = m.syms.addr("CE_LowBat_AfterPassword") & ~1
+    m.cpu.hooks[door] = m.cpu.hooks[step]
+    m.cpu.cache.pop(door, None)
+    _go_line(m, "CE_LowBat_Open", 6)
+    _key(m, "ok")
+    for k in PASSWORD:
+        rows = _lb_rows(m, lambda: _key(m, k))
+    r = rows.get(3), m.mem.read16(b + 0x14), sv(m, "s_fcSoc")
+    run(m, 0.6)
+    _key(m, "ok")
+    check("... its line shows --, its screen says so too, and OK goes back to the list", ok == "Low Battery Limits    --"
+          and r == ("Battery type is not PYLON", 80, 5) and _screen(m) == _sym(m, "CE_PylMenu") & ~1, (ok, r))
+    m = _fc_start(image, five, 45)
+    m.mem.write8(m.syms.addr("g_productSN"), ord("T"))
+    _, rows = _fc_open(m)
+    check("the Trina variant: \"Not used by this inverter\"", rows.get(3) == "Not used by this inverter", rows)
+
+
+def _screen_text(m, fn):
+    """the rows after fn, texts drawn one after the other in a row put together; "" = nothing in that row"""
+    draw, clear, rows = m.syms.addr("LCD_DrawText") & ~1, m.syms.addr("LCD_Clear") & ~1, {}
+
+    def hook(c):
+        t = bytes(m.mem.read8(c.r[2] + i) for i in range(60)).split(b"\0")[0].decode("gb2312", "replace")
+        col, row = c.r[0] & 0xFF, c.r[1] & 0xFF
+        rows[row] = rows.get(row, "").ljust(col)[:col] + t
+        return False
+    m.cpu.hooks[draw], m.cpu.hooks[clear] = hook, lambda c: (rows.clear(), False)[1]
+    for a in (draw, clear):
+        m.cpu.cache.pop(a, None)
+    fn()
+    for a in (draw, clear):
+        del m.cpu.hooks[a]
+        m.cpu.cache.pop(a, None)
+    return [rows.get(i, "") for i in range(9)]
+
+
+def _type_list(m):
+    """home -> Enter Setting -> Battery Parameter (password): the list of the battery types"""
+    if not m.backlight:
+        _key(m, "back")
+    _key(m, "back")
+    m.mem.write8(_sym(m, "g_menuSel"), 0)
+    _key(m, "ok")
+    found = _go_line(m, "Menu_Settings_OkBattery", 20)
+    _key(m, "ok")
+    for k in PASSWORD:
+        _key(m, k)
+    return found and _ok_fn(m) == _sym(m, "Menu_BatteryParam_Ok") & ~1
+
+
+def _pick_text(name, depth=""):
+    return [name + " selected", "", "Default values are loaded.", depth, "", "Nothing is saved until you", "choose Save in the list.", "",
+            "OK: continue  Back: cancel"]
+
+
+def batpick(image):
+    """the message after a battery type was picked in Battery Parameter; its Back undoes the pick"""
+    ee, _, _ = base_eeprom(image)
+    KEPT, LOWER = "Discharge Depth is kept.", "Discharge Depth lowered."
+    # every line of the three lists; PYLON is stored
+    for variant, sn, trina, types in (("Sofar", None, 0, (0, 2, 1, 3, 4, 5, 6)), ("Azzurro", ord("Z"), 0, (0, 2, 1, 4, 5, 6)), ("Trina", ord("T"), 1, (0, 1, 4, 6))):
+        m, lines, writes = _fc_start(image, ee, 45), len(types), []
+        if sn:
+            m.mem.write8(_sym(m, "g_productSN"), sn)
+        m.mem.write8(_sym(m, "g_oemTrina"), trina)
+        found = _type_list(m)
+        last = m.mem.read8(_sym(m, "g_menuLast"))
+        block, stored = m.dsp.params[0x3B], _ee_now(m)
+        bad, names = [], []
+        state = lambda: (m.mem.read_bytes(_sym(m, "g_batteryTypeSetting"), 0x44), m.mem.read8(_sym(m, "g_stateFlags") + 2) & 2,   # noqa: E731
+                         m.mem.read8(_sym(m, "g_navSel")), m.mem.read8(_sym(m, "g_menuSel")), _ok_fn(m), _back_fn(m))
+        hooks = {"BatSet_SendToDsp": lambda c: (writes.append("block"), False)[1],
+                 "Eeprom_Write": lambda c: (c.r[1] & 0x3FFF in (0x31, 0x33, 0x49) and writes.append(hex(c.r[1])), False)[1]}   # type, wizard done, PYLON-AH
+        for n, h in hooks.items():
+            m.cpu.hooks[_sym(m, n) & ~1] = h
+            m.cpu.cache.pop(_sym(m, n) & ~1, None)
+        for i in range(last + 1):
+            m.mem.write8(_sym(m, "g_menuSel"), i)
+            name = m.mem.read32(_sym(m, "g_menu") + 20 * i + 16)
+            name = bytes(m.mem.read8(name + k) for k in range(40)).split(b"\0")[0].decode("gb2312", "replace")
+            names.append(name)
+            before = state()
+            _key(m, "ok")
+            _key(m, "back")                                      # the same type list, line and values as before the pick
+            if state() != before:
+                bad.append((name, "Back did not undo it", before, state()))
+            got = _screen_text(m, lambda: _key(m, "ok"))
+            typ = m.mem.read16(_sym(m, "g_batteryTypeSetting"))
+            want = _pick_text(name, KEPT if typ == 1 else "")
+            h, d = _sym(m, "g_batteryTypeSetting"), _sym(m, "k_batTypes") + 0x24 * typ
+            same = [m.mem.read16(h + 2 + 2 * k) == m.mem.read16(d + 2 * k) for k in range(18)]   # the defaults of the type, in the edit block
+            if got != want or max(map(len, got)) > 26 or i >= lines or typ != types[i] or not all(same):
+                bad.append((name, got))
+            _key(m, "ok")                                        # the parameter list
+            if not _go_line(m, "BatParam_Apply", 14):
+                bad.append((name, "no parameter list"))
+            if i == last:                                        # cancel: Back moves to Save, Back again leaves
+                m.mem.write8(_sym(m, "g_menuSel"), 0)
+                _key(m, "back")
+                on_save = _ok_fn(m) == _sym(m, "BatParam_Apply") & ~1
+                _key(m, "back")
+                left = on_save and _go_line(m, "Menu_Settings_OkBattery", 20)
+                break
+            m.mem.write8(_sym(m, "g_menuSel"), 0)
+            _key(m, "ok")                                        # its first line: the types again
+            if _ok_fn(m) != _sym(m, "Menu_BatteryParam_Ok") & ~1:
+                bad.append((name, "no type list"))
+        check("%s list: each of %d types: its name, its type and its defaults, nothing saved; the depth is kept only for PYLON, "
+              "which is stored; at most 26 columns" % (variant, lines), found and last + 1 == lines and not bad, (last + 1, bad))
+        check("... names: " + ", ".join(names) + "; Back twice in the list leaves; no pick sent a battery block or stored a battery setting",
+              left and not writes and len(set(names)) == lines and m.dsp.params[0x3B] == block and _ee_now(m)[0x3E00:0x3F00] == stored[0x3E00:0x3F00]
+              and m.mem.read16(_sym(m, "g_bms")) == 1, (left, writes, names))
+
+    # Back on the message: the first pick, then a second one with a change not saved yet
+    m = _fc_start(image, ee, 45)
+    found, h = _type_list(m), _sym(m, "g_batteryTypeSetting")
+    m.mem.write8(_sym(m, "g_menuSel"), 4)
+    _key(m, "ok")
+    draw, marked = _sym(m, "Menu_DrawLine") & ~1, {}
+    m.cpu.hooks[draw] = lambda c: (marked.__setitem__(c.r[1] & 0xFF, c.r[3] & 0xFF), False)[1]      # row, highlighted
+    m.cpu.cache.pop(draw, None)
+    shown = _screen_text(m, lambda: _key(m, "back"))
+    del m.cpu.hooks[draw]
+    m.cpu.cache.pop(draw, None)
+    names = [bytes(m.mem.read8(m.mem.read32(_sym(m, "g_menu") + 20 * i + 16) + k) for k in range(40)).split(b"\0")[0].decode() for i in range(7)]
+    check("Back on the message: all types on the screen again, the cursor on the one picked, only that line highlighted",
+          found and m.mem.read8(_sym(m, "g_menuSel")) == 4 and marked == {i: int(i == 4) for i in range(7)}
+          and all(n in r for n, r in zip(names, shown)), (names, shown, marked))
+    _key(m, "back")
+    check("... Back again: Enter Setting, on Battery Parameter", _ok_fn(m) == _sym(m, "Menu_Settings_OkBattery") & ~1, hex(_ok_fn(m)))
+    found = _type_list(m)
+    _key(m, "ok", 2)                                             # PYLON, continue
+    m.mem.write16(h + 0x14, 55)                                  # on-grid depth changed, not saved
+    m.mem.write8(_sym(m, "g_menuSel"), 0)
+    _key(m, "ok")
+    m.mem.write8(_sym(m, "g_menuSel"), 6)
+    _key(m, "ok")
+    other = m.mem.read16(h), m.mem.read16(h + 0x14)
+    _key(m, "back")
+    again = m.mem.read16(h), m.mem.read16(h + 0x14)
+    _key(m, "back")
+    in_list = _ok_fn(m) == _sym(m, "Menu_BatteryParam") & ~1
+    check("a change not saved yet, another type, Back: the change is there again, Back leads to the parameter list",
+          found and other == (6, 50) and again == (1, 55) and in_list, (other, again, in_list))
+    found = _go_line(m, "BatParam_Apply", 14)
+    _key(m, "ok")
+    run(m, 3)
+    check("... Save stores PYLON with that change", found and (m.mem.read16(_sym(m, "g_bms")), m.mem.read16(_sym(m, "g_bms") + 0x14)) == (1, 55),
+          (m.mem.read16(_sym(m, "g_bms")), m.mem.read16(_sym(m, "g_bms") + 0x14)))
+
+    # Chinese: the name from the list, the rest in English
+    m = _fc_start(image, ee, 45)
+    m.mem.write8(_sym(m, "g_language"), 0)
+    found = _type_list(m)
+    m.mem.write8(_sym(m, "g_menuSel"), 6)
+    name = m.mem.read32(_sym(m, "g_menu") + 20 * 6 + 16)
+    name = bytes(m.mem.read8(name + k) for k in range(40)).split(b"\0")[0]
+    got = _screen_text(m, lambda: _key(m, "ok"))
+    check("Chinese: the type's Chinese name, the rest in English, at most 26 columns", found and any(c > 0x7F for c in name)
+          and got[0].split() == [name.decode("gb2312"), "selected"] and len(name) + 9 <= 26 and got[1:] == _pick_text("")[1:], got)
+
+    # the depth line says what the edit block got
+    b = "g_bms"
+    for text, f, on, off, code, want, pair in (
+            ("80 / 80", 15, 80, 80, 1, KEPT, (80, 80)), ("60 / EPS 70", 15, 60, 70, 1, KEPT, (60, 70)), ("90 / 90 with 5 %", 5, 90, 90, 1, KEPT, (90, 90)),
+            ("90 / 90 with 15 %", 15, 90, 90, 1, LOWER, (80, 80)), ("70 / EPS 90 with 15 %", 15, 70, 90, 1, LOWER, (70, 80)),
+            ("70 / EPS 60", 15, 70, 60, 1, LOWER, (60, 60)), ("block never read", 15, 0, 0, 0, "", (80, 80)), ("damaged, 300", 15, 300, 80, 1, "", (80, 80))):
+        m = _fc_start(image, put(ee, 0x3ED0, _fc_rec(f)), 45)
+        found = _type_list(m)
+        for o, v in ((0x14, on), (0x12, off), (0x24, code)):
+            m.mem.write16(_sym(m, b) + o, v)
+        got = _screen_text(m, lambda: _key(m, "ok"))
+        h = _sym(m, "g_batteryTypeSetting")
+        r = m.mem.read16(h + 0x14), m.mem.read16(h + 0x12)
+        check("PYLON again, stored %s: \"%s\"" % (text, want or "Default values are loaded."),
+              found and got == _pick_text("PYLON", want) and r == pair, (got, r))
+
+
+VOLT_SCREENS = "Menu_BatMaxChargeV", "Menu_BatOverVProt", "Menu_BatMinDischargeV"
+AMP_SCREENS = "Menu_BatMaxChargeA", "Menu_BatMaxDischargeA"
+
+
+def _volt_list(m, line):
+    """the type list, the type in that line, the whole parameter list (installer)"""
+    found = _type_list(m)
+    m.mem.write8(_sym(m, "g_menuSel"), line)
+    _key(m, "ok", 2)
+    m.mem.write8(_sym(m, "g_accessLevel"), 3)
+    _key(m, "back")                                              # drawn again, now the whole list
+    return found and _go_line(m, "BatParam_Apply", 14)
+
+
+def _volt_screen(m, fn):
+    """rows 1..8 of a number screen of the parameter list, None = the list does not have it; back in the list"""
+    m.mem.write8(_sym(m, "g_menuSel"), 0)
+    if not _go_line(m, fn, 14):
+        return None
+    rows = _screen_text(m, lambda: _key(m, "ok"))
+    _key(m, "back")
+    return rows[1:] if max(map(len, rows)) <= 26 and rows[0].strip() else ("not opened or too long", rows)
+
+
+WHY = ["Your value is used only", "until the battery reports."]
+WHY_NOT = ["", "", "", "Your value is used only", "until the battery sends it"]      # nothing (fresh) from the battery
+AMP_ONLY = ["", "", "", "The battery can lower it.", "", "", "", ""]
+
+
+def _volts(v):
+    return ["Battery sets this:" + ("%d.%dV" % divmod(v, 10)).rjust(8), "", "", *WHY]
+
+
+def _hint(on):
+    return ["", "Cell Volt Protection" + on.rjust(6), "See Community Extras"]
+
+
+def _amps(*v):
+    return [["Battery allows:" + ("%d.%dA" % divmod(a, 10)).rjust(11), "", "", "The lower value is used.", "", "", "", ""] for a in v]
+
+
+def _volt_save(m, own):
+    """these values into the edit block, Save, home"""
+    for o, v in own.items():
+        m.mem.write16(_sym(m, "g_batteryTypeSetting") + o, v)
+    found = _go_line(m, "BatParam_Apply", 14)
+    _key(m, "ok")
+    return _ro_to_home(m) and found
+
+
+def batvolt(image):
+    """PYLON: battery voltages and currents: what the screens say, and that it is so"""
+    ee, _, _ = base_eeprom(image)
+    m = _fc_start(image, ee, 45)
+    m.mem.write8(_sym(m, "s_protOn"), 1)
+    m.battery.chg_voltage, m.battery.chg_limit_a, m.battery.dischg_limit_a = 54.7, 41.0, 42.5   # none is a default
+    run(m, 5)
+    b, own = _sym(m, "g_bms"), {0x06: 500, 0x08: 3000, 0x0A: 520, 0x0C: 480, 0x0E: 2500}
+    now = lambda: {o: m.mem.read16(b + o) for o in own}   # noqa: E731
+    found = _volt_list(m, 2)
+    got = [_volt_screen(m, f) for f in VOLT_SCREENS]
+    check("PYLON sends 54.7 V: Max Charge(V) says 54.7, Over(V)Protection 55.7 V, both when the setting counts; Min Discharge(V) says nothing",
+          found and got == [_volts(547) + [""] * 3, _volts(557) + _hint("ON"), [""] * 8], got)
+    got = [_volt_screen(m, f) for f in AMP_SCREENS]
+    check("... Max Charge(A), Max Discharge(A): the battery's 41.0 and 42.5 A, the lower value is used", got == _amps(410, 425), got)
+    check("... the settings are higher: the DSPs get the battery's 41.0 / 42.5 A and 54.7 V", lim(m) == (41.0, 42.5) and m.dsp.model.arm_max_v == 54.7,
+          (lim(m), m.dsp.model.arm_max_v))
+    m.battery.chg_limit_a, m.battery.dischg_limit_a = 0.0, 123.4
+    m.mem.write8(_sym(m, "s_protOn"), 0)
+    run(m, 12)                                                   # 10 A a frame
+    got = [_volt_screen(m, f) for f in (*AMP_SCREENS, "Menu_BatOverVProt")]
+    top = m.mem.read16(b + 0x0E) / 100
+    check("... 0.0 and 123.4 A: shown so; the DSPs get 0 A and the setting, %.0f A; Cell Volt Protection off: OFF" % top,
+          got == _amps(0, 1234) + [_volts(557) + _hint("OFF")] and lim(m) == (0.0, top), (got, lim(m)))
+
+    # editing: only the number in row 3 is drawn again
+    m.mem.write8(_sym(m, "g_menuSel"), 0)
+    _go_line(m, "Menu_BatMaxChargeV", 14)
+    _key(m, "ok")
+    drawn, a, c0 = [], _sym(m, "LCD_DrawText") & ~1, _sym(m, "LCD_Clear") & ~1
+    m.cpu.hooks[a] = lambda c: (drawn.append(c.r[1] & 0xFF), False)[1]
+    m.cpu.hooks[c0] = lambda c: (drawn.append("clear"), False)[1]
+    for x in (a, c0):
+        m.cpu.cache.pop(x, None)
+    end = _lcd_numbers(m)
+    for k in ("down", "ok", "up"):
+        _key(m, k)
+    digits = end()
+    for x in (a, c0):
+        del m.cpu.hooks[x]
+        m.cpu.cache.pop(x, None)
+    check("... the digits edited: nothing cleared, no text drawn outside row 3", set(drawn) <= {3} and set(digits) == {3}, (drawn, digits))
+    _key(m, "back")
+
+    # saved while the battery sends: its voltages again, the lower currents stay
+    m.battery.chg_limit_a, m.battery.dischg_limit_a = 41.0, 42.5
+    vars_ = []
+    f = _sym(m, "InternalLink_SendLocked") & ~1
+    m.cpu.hooks[f] = lambda c: (vars_.append((c.r[0] & 0xFF, bytes(m.mem.read8(c.r[1] + i) for i in range(4)))) if c.r[2] & 0xFFFF == 4 else None, False)[1]
+    m.cpu.cache.pop(f, None)
+    found = _volt_save(m, own)
+    block = struct.unpack(">18H", m.dsp.stored[0x3B][:36])
+    del vars_[:]
+    run(m, 12)
+    r = now(), lim(m), m.dsp.model.arm_max_v, [struct.unpack(">H", d[2:])[0] for _, d in vars_][-1:]
+    check("50.0 / 52.0 V, 30 / 25 A saved: sent to the DSPs, then the battery's 54.7 / 55.7 V again, also in the DSPs; 48.0 V, 30 and 25 A stay",
+          found and (block[3], block[5]) == (500, 520) and r == ({**own, 0x06: 547, 0x0A: 557}, (30.0, 25.0), 54.7, [557]), (block, r))
+
+    # saved while it is silent: the settings, until it sends
+    m.battery.online = False
+    run(m, 15)
+    found = _volt_list(m, 2)
+    found = _volt_save(m, own) and found
+    run(m, 10)
+    r = now()
+    found = _volt_list(m, 2) and found
+    got = [_volt_screen(m, f) for f in VOLT_SCREENS + AMP_SCREENS]
+    check("saved while the battery is silent: 50.0 / 52.0 V stay in use; no number of the battery on any screen, \"until the battery sends it\"",
+          found and r == own and got == [WHY_NOT + [""] * 3, WHY_NOT + _hint("OFF"), [""] * 8, AMP_ONLY, AMP_ONLY], (r, got))
+    m.battery.online = True
+    run(m, 15)
+    got = _volt_screen(m, "Menu_BatMaxChargeV")
+    check("... it sends again: 54.7 / 55.7 V in use and on the screen", now() == {**own, 0x06: 547, 0x0A: 557} and got == _volts(547) + [""] * 3, (now(), got))
+
+
+def batsafe(image):
+    """Low Battery Limits writes the DSPs' battery block back: as it was, but never the garbage of a PCC frame (its effect: from the listing)"""
+    ee, _, _ = base_eeprom(image)
+    w16 = lambda p, i: p[2 * i] << 8 | p[2 * i + 1]   # noqa: E731
+
+    def save(volt=None, garbage=False, words=(), online=True, bms=None, refuse=False, rs485=False):
+        """90 / 90 saved; words: of the DSPs' block before; bms: g_bms.overVProt before, with 148 Ah (not on RS485); refuse: the DSPs refuse the block. The machine, the block read last, the blocks written, the 0xB2 / 6 after"""
+        m = _fc_start(image, ee, 45)
+        m.battery.chg_voltage = volt or m.battery.chg_voltage
+        run(m, 3)
+        if not online:
+            m.battery.online = False
+            run(m, 3)
+        if rs485:                                                # four modules, heard on RS485 only
+            m.battery.modules = 4
+            m.battery.can_enabled = False
+            run(m, 90)
+        p = bytearray(m.dsp.params[0x3B])
+        for i, v in words:
+            p[2 * i:2 * i + 2] = v.to_bytes(2, "big")
+        m.dsp.params[0x3B] = bytes(p)
+        if bms is not None:
+            m.mem.write16(m.syms.addr("g_bms") + 0x0A, bms)
+            if not rs485:
+                m.mem.write16(m.syms.addr("g_bms") + 2, 148)     # not the default
+        m.dsp.pcc_overrun, log, real = garbage, [], m.dsp.handle
+
+        def handle(c, d, f):
+            if c == 0x60 and d[0] == 0x3B:
+                if garbage:
+                    m.dsp.on_b2(4, bytes((0, 0x81, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0)))
+                log.append(("read", m.dsp.params[0x3B]))
+            elif c == 6 and d[0] == 0x3B or c == 0xB2 and d[0] == 6:
+                log.append((c, bytes(d[1:])))
+                if refuse and c == 6:
+                    return m.dsp.reply(bytes((1, 3, 6, d[0], 0x66)))
+            return real(c, d, f)
+        _fc_open(m)
+        _lb_set(m, 0, 90)
+        m.dsp.handle = handle
+        _key(m, "ok")
+        run(m, 1)
+        _key(m, "ok")
+        run(m, 4)
+        at = [i for i, x in enumerate(log) if x[0] == 6]
+        was = [x[1] for x in log[:at[0]] if x[0] == "read"][-1] if at else b""
+        return m, was, [log[i][1] for i in at], [x[1] for x in log[at[0]:] if x[0] == 0xB2] if at else []
+    same = lambda a, b: a[:18] == b[:18] and a[22:36] == b[22:36] and b[18:22] == bytes((0, 90, 0, 90))   # noqa: E731
+
+    m, was, wrote, _ = save(54.7)
+    check("PYLON sends 54.7 V: the block goes back once, as read (word 5: 55.7 V), only the depths are changed",
+          len(wrote) == 1 and w16(was, 5) == 557 and same(was, wrote[0]), (was.hex(), [x.hex() for x in wrote]))
+    m, was, wrote, _ = save(54.7, True)
+    cap = m.mem.read16(m.syms.addr("g_bms") + 2)
+    check("... the PCC frame came just before (81 / 0 in words 1 and 5): the values in use, 55.7 V, are stored, the rest as read",
+          len(wrote) == 1 and (w16(was, 1), w16(was, 5)) == (0x81, 0) and (w16(wrote[0], 1), w16(wrote[0], 5)) == (cap, 557) and cap > 0
+          and same(was[:2] + wrote[0][2:4] + was[4:10] + wrote[0][10:12] + was[12:], wrote[0]), (cap, was.hex(), [x.hex() for x in wrote]))
+    m, was, wrote, _ = save(None, False, ((3, 560),))
+    check("Max Charge(V) 56.0 stored, the battery sends 53.2 V: its 54.2 V is no garbage, the block goes back as read",
+          len(wrote) == 1 and (w16(was, 3), w16(was, 5)) == (560, 542) and same(was, wrote[0]), (was.hex(), [x.hex() for x in wrote]))
+    m, was, wrote, b2 = save(None, True, ((3, 550),), False, 555)
+    check("a silent battery, garbage: the values in use, 148 Ah and 55.5 V, are stored and are in the DSPs", len(wrote) == 1 and w16(wrote[0], 1) == 148 and w16(wrote[0], 5) == 555 == w16(m.dsp.params[0x3B], 5)
+          and b2 == [], ([x.hex() for x in wrote], [x.hex() for x in b2]))
+    got = [[w16(x, i) for x in save(None, True, ((3, v),), False, 0)[2] for i in (1, 5)] for v in (532, 550, 590)]
+    check("... none in use (never read): 100 Ah and 54.0 V; with 55.0 / 59.0 V as Max Charge(V) 56.0 / 59.3 V", got == [[100, 540], [100, 560], [100, 593]], got)
+    m, was, wrote, b2 = save(None, True, (), True, 0, False, True)
+    run(m, 20)
+    p, g = m.dsp.params[0x3B], m.syms.addr("g_bms")
+    ah = m.mem.read16(g + 2), w16(p, 1)
+    check("... on RS485, four modules: the defaults stored are in use too (54.0 V), and the DSPs get the battery's capacity with it, never a 0",
+          len(wrote) == 1 and w16(wrote[0], 5) == 540 == m.mem.read16(g + 0x0A) == w16(p, 5) and ah[0] == ah[1] == 4 * m.battery.module_ah != 100
+          and b2 and all(w16(x, 1) == 540 for x in b2), ([x.hex() for x in wrote], [x.hex() for x in b2], ah, m.battery.module_ah))
+    m, was, wrote, b2 = save(None, True, (), False, 555, True)
+    bad = sv(m, "s_lowBatRetry"), m.mem.read16(m.syms.addr("g_bms") + 0x12), m.dsp.stored[0x3B][19], len(wrote), len(set(wrote))
+    del m.dsp.handle
+    m.dsp.pcc_overrun = False
+    for _ in range(3):
+        _key(m, "ok")
+        run(m, 1)
+    run(m, 3)
+    p = m.dsp.stored[0x3B]
+    check("... the DSPs refuse it: 3 tries of 3 frames, all the same, the depth in use stays 80; again: 90 and 55.5 V", bad == (1, 80, 80, 9, 1) and p[18:22] == bytes((0, 90, 0, 90))
+          and w16(p, 5) == 555 and m.mem.read16(m.syms.addr("g_bms") + 0x12) == 90, (bad, p.hex()))
+    m, was, wrote, b2 = save(None, False, ((3, 500), (5, 520), (1, 230)), False)
+    check("... the owner's own 50.0 / 52.0 V and 230 Ah stay", len(wrote) == 1 and (w16(wrote[0], 1), w16(wrote[0], 3), w16(wrote[0], 5)) == (230, 500, 520)
+          and same(was, wrote[0]) and b2 == [], ([x.hex() for x in wrote], [x.hex() for x in b2]))
+    got = {}
+    for v3, v5, want in ((470, 470, 470), (589, 593, 593), (460, 469, 540), (532, 531, 540), (532, 594, 540)):   # the menu allows 47.0 .. 59.3, not below Max Charge(V)
+        m, was, wrote, b2 = save(None, False, ((3, v3), (5, v5)), False, 0)
+        got[v3, v5] = [w16(x, 5) for x in wrote] == [want] or [x.hex() for x in wrote]
+    check("... 47.0 / 47.0 and 58.9 / 59.3 V stay; 46.9 V, 0.1 V below Max Charge(V) and 59.4 V, which the menu does not allow, do not",
+          all(x is True for x in got.values()), got)
+
+
+def batvoltx(image):
+    """the same screens: other battery types, picked or stored, the Trina list, Chinese"""
+    ee, _, _ = base_eeprom(image)
+    m = _fc_start(image, ee, 45)
+    b, h = _sym(m, "g_bms"), _sym(m, "g_batteryTypeSetting")
+    found = _volt_list(m, 5)
+    got = [_volt_screen(m, f) for f in VOLT_SCREENS]
+    line = ["The battery sets this.", "", "", *WHY, "", "", ""]
+    check("Dowell picked, PYLON still stored: the line without a number on all three, no hint about Pylontech's cells",
+          found and m.mem.read16(h) == 5 and got == [line] * 3, got)
+    m = _fc_start(image, ee, 45)
+    found = _volt_list(m, 6)
+    got = [_volt_screen(m, f) for f in VOLT_SCREENS + AMP_SCREENS]
+    check("DEFAULT (lead acid) picked: no such line on any of the five, the settings count", found and m.mem.read16(h) == 6 and got == [[""] * 8] * 5, got)
+    got = {}
+    for i, typ, name in ((0, 0, "AMASS"), (1, 2, "LG"), (3, 3, "Alpha"), (4, 4, "General")):
+        m = _fc_start(image, ee, 45)
+        got[name] = _volt_list(m, i), m.mem.read16(h) == typ, [_volt_screen(m, f) for f in VOLT_SCREENS + AMP_SCREENS]
+    check("the other types with a BMS have none of the three voltages; the currents: \"The battery can lower it.\"",
+          all(v == (True, True, [None] * 3 + [AMP_ONLY] * 2) for v in got.values()), got)
+
+    m = _fc_start(image, ee, 45)                                 # Trina's list and Chinese
+    m.mem.write8(_sym(m, "g_productSN"), ord("T"))
+    m.mem.write8(_sym(m, "g_oemTrina"), 1)
+    m.mem.write8(_sym(m, "g_language"), 0)
+    m.mem.write8(_sym(m, "s_protOn"), 1)
+    found = _volt_list(m, 1)
+    got = [_volt_screen(m, f) for f in VOLT_SCREENS + AMP_SCREENS]
+    check("Trina, Chinese: the same lines, in English", found and m.mem.read16(h) == 1
+          and got == [_volts(532) + [""] * 3, _volts(542) + _hint("ON"), [""] * 8, *_amps(500, 500)], got)
+
+    # Dowell stored
+    m = _fc_start(image, ee, 45)
+    m.battery.online = False                                     # a Pylontech that is heard sets the type back to PYLON
+    run(m, 15)
+    for o, v in ((0, 5), (0x24, m.mem.read16(_sym(m, "k_batTypes") + 0x24 * 5 + 0x22)), (0x06, 551), (0x0A, 561), (0x0C, 478)):
+        m.mem.write16(b + o, v)
+    found = _volt_list(m, 5)
+    got = [_volt_screen(m, f) for f in VOLT_SCREENS]
+    check("Dowell stored, silent: no number", found and got == [WHY_NOT + [""] * 3] * 3, got)
+    _ro_to_home(m)
+    m.mem.write8(_sym(m, "s_protOn"), 1)
+    found = _volt_list(m, 2)
+    got = [_volt_screen(m, f) for f in VOLT_SCREENS + AMP_SCREENS]
+    check("PYLON picked, Dowell stored: no number, the hint about the cells", found and m.mem.read16(h) == 1 and m.mem.read16(b) == 5
+          and got == [line[:5] + [""] * 3, line[:5] + _hint("ON"), [""] * 8, AMP_ONLY, AMP_ONLY], got)
+    _ro_to_home(m)
+    found = _volt_list(m, 5)
+    r = []
+    for f in VOLT_SCREENS:                                       # a 0x351 of a Dowell: 55.3 V, 20 A, 20 A, 47.6 V
+        m.can2.send_frame(0x351, struct.pack("<HhhH", 553, 200, 200, 476))
+        run(m, 1)
+        r.append(_volt_screen(m, f))
+    check("... it sends 55.3 V and 47.6 V: these and 56.3 V on the three screens", r == [_volts(v) + [""] * 3 for v in (553, 563, 476)], (r, m.mem.read16(b)))
+
+
+def _lcd_numbers(m):
+    """from now on the texts drawn with LCD_DrawTextMask (Sofar's number editor); call the result: {row: (column, text)}"""
+    a, seen = m.syms.addr("LCD_DrawTextMask") & ~1, {}
+
+    def hook(c):
+        s = bytes(m.mem.read8(c.r[3] + i) for i in range(12)).split(b"\0")[0].decode("ascii", "replace")
+        seen[c.r[1] & 0xFF] = c.r[0] & 0xFF, s
+        return False
+    m.cpu.hooks[a] = hook
+    m.cpu.cache.pop(a, None)
+
+    def end():
+        del m.cpu.hooks[a]
+        m.cpu.cache.pop(a, None)
+        return seen
+    return end
+
+
+def forcesocsafe(image):
+    """depth and setting that do not fit, a battery in use, the battery's own request, other battery types, held keys, Modbus 0x13"""
+    ee, _, _ = base_eeprom(image)
+    five = put(ee, 0x3ED0, _fc_rec(5))
+    b = machine(image, ee).syms.addr("g_bms")
+    pair = lambda m, a: (m.mem.read16(a + 0x14), m.mem.read16(a + 0x12))   # noqa: E731
+
+    # ---- 90 % stored with 15 % set (remote access, a lost record): the controller stops at 80 %
+    m = _fc_start(image, ee, 30, 90)
+    r = [_fc(m, s) for s in (20, 19)]
+    r += [_fc(m, s) for s in (15, 19, 20, 22)]
+    check("90 % stored with 15 %: discharging blocked below 20, charge 15..19, still blocked at 19: no cycle, as with 80 % stored",
+          r == [0, 2, 3, 2, 0, 0], r)
+    m.dsp.model.pv_override = 0
+    m.battery.soc = 19
+    _fc(m, 19)
+    m.mem.write16(m.syms.addr("g_dspDischargePowerW"), 0)
+    m.dsp.model.dis_refused = True
+    run(m, 8)
+    said = _fc_line(m)
+    check("... home screen: \"DOD limit: SOC 19% < 20%\"", said == "DOD limit: SOC 19% < 20%", (said, sv(m, "g_invStatus")))
+    m.mem.write8(m.syms.addr("g_productSN"), ord("T"))
+    m.mem.write16(b + 0x14, 90)
+    r = [_fc(m, 19, 49.7), _fc(m, 11), _fc(m, 9)]
+    check("... the Trina variant: the stored depth counts", r == [0, 0, 2], r)
+
+    # ---- a battery in use: one point up or down with every pass
+    def use(e, depth, soc, n):
+        m, socs, chg = _fc_start(image, e, soc, depth), [], 0
+        for _ in range(n):
+            f = _fc(m, soc)
+            if f < 0:
+                return m, [f], 0
+            chg += f & 1
+            soc += 1 if f & 1 else -1 if not f & 2 and soc > 100 - depth else 0        # the DSPs stop at 100 - depth
+            socs.append(soc)
+        return m, socs, chg
+    m, socs, chg = use(five, 90, 13, 8)
+    check("5 %, 90 %, house load: down to 10 and it stays there without a charge", socs == [12, 11, 10, 10, 10, 10, 10, 10] and chg == 0, (socs, chg))
+    r = [_fc(m, 5), _fc(m, 6), _fc(m, 7), _fc(m, 8), _fc(m, 9), _fc(m, 9)]
+    check("... idle drain down to 5: charged to 9, then no more", r == [3, 3, 3, 3, 2, 2], r)
+
+    # ---- the battery asks for a charge itself (0x35C)
+    m = _fc_start(image, five, 30, 90)
+    m.asks = True
+    r = [_fc(m, 5), _fc(m, 9), _fc(m, 12)]
+    line = _fc_line(m)
+    r += [_fc(m, 18), _fc(m, 19), _fc(m, 5), _fc(m, 13)]
+    m.asks = False
+    r += [_fc(m, 13)]
+    check("5 %, the battery asks for a charge: on past 9 (\"until SOC 19%\"), at the latest to 19, or until it no longer asks",
+          r == [3, 3, 3, 3, 0, 3, 3, 0] and line == "Force chrg until SOC 19%", (r, line))
+
+    # ---- other work modes: Timing and Peak Shaving
+    m = _fc_start(image, five, 30, 90)
+    m.mem.write8(m.syms.addr("g_storageMode"), 2)
+    r = [_fc(m, 5), _fc(m, 9), _fc(m, 11)]
+    check("5 %, 90 %, Timing: charge at 5, ended at 9 and blocked, free at 11", r == [3, 2, 0], r)
+    m.mem.write8(m.syms.addr("g_storageMode"), 4)
+    r = [_fc(m, 5), _fc(m, 8), _fc(m, 9)]
+    check("... Peak Shaving: charge at 5, ended at 9 (its on-grid depth never blocks: the DSPs' EPS depth does)", r == [3, 3, 0], (r, sv(m, "g_storageMode")))
+
+    # ---- other battery types keep their depths too
+    got = {}
+    for name, typ, code_down, on, off, want in (("lead acid", 6, 6, 20, 30, (20, 30)), ("General", 4, 4, 60, 70, (60, 70)),
+                                                ("Alpha, 95 stored", 3, 3, 95, 95, (90, 90)), ("lead acid, on-grid above EPS", 6, 6, 60, 40, (40, 40)),
+                                                ("lead acid, damaged", 6, 6, 300, 40, (50, 50))):
+        m = _fc_start(image, ee, 45)
+        m.battery.online = False                                 # a Pylontech that is heard sets the type back to PYLON
+        run(m, 1)
+        tab = _sym(m, "k_batTypes")
+        code = m.mem.read16(tab + 0x24 * typ + 0x22)
+        for o, v in ((0, typ), (0x24, code), (0x14, on), (0x12, off)):
+            m.mem.write16(b + o, v)
+        m.mem.write16(_sym(m, "g_batteryTypeSetting"), typ)
+        keep, pick = _sym(m, "CE_Force_KeepDepth") & ~1, _sym(m, "BatType_CopyName") & ~1
+
+        def force_type(c, m=m, typ=typ, code=code, on=on, off=off):
+            m.mem.write16(b, typ)                                # the CAN receiver may have set PYLON again
+            m.mem.write16(b + 0x24, code)
+            m.mem.write16(b + 0x14, on)
+            m.mem.write16(b + 0x12, off)
+            m.mem.write16(_sym(m, "g_batteryTypeSetting"), typ)
+            return False
+        m.cpu.hooks[pick] = force_type
+        m.cpu.cache.pop(pick, None)
+        seen = {}
+        ok = _fc_depth_menu(m, seen)
+        got[name] = ok, pair(m, _sym(m, "g_batteryTypeSetting")), any("Low Battery" in str(v) or "To go deeper" in str(v) or "Stored:" in str(v) for v in seen.values())
+        got[name] = got[name] == (True, want, False) or got[name]
+    check("another battery type picked again keeps its stored depths (at most 90, on-grid at most EPS; damaged: the defaults), no hint",
+          all(v is True for v in got.values()), got)
+
+    # ---- EPS follows a lowered on-grid number when the two were equal
+    m = _fc_start(image, five, 45, 90)
+    _fc_depth_menu(m)
+    _key(m, "down")
+    _key(m, "ok", 2)
+    r = _fc_num(m)
+    _key(m, "ok", 2)
+    h = _sym(m, "g_batteryTypeSetting")
+    check("90 / 90 stored, on-grid lowered to 80: EPS starts at 80, OK takes 80 / 80", r == 80 and pair(m, h) == (80, 80), (r, pair(m, h)))
+
+    # ---- the type or the setting changes under the open editor: the limit counts again when the numbers are taken
+    _key(m, "ok")
+    _go_line(m, "Menu_BatDischargeDepth", 8)
+    _key(m, "ok")
+    _key(m, "up", 3)
+    _key(m, "ok", 4)                                             # the question for 90 / 90
+    m.mem.write8(m.syms.addr("s_fcSoc"), 15)
+    run(m, 1)
+    _key(m, "ok")
+    run(m, 0.5)
+    check("the limit is 80 by the time the question is accepted: 80 / 80 taken", pair(m, h) == (80, 80), pair(m, h))
+
+    # ---- OK held down
+    deep = lambda e, on=80: (lambda m: (_fc_open(m), _lb_set(m, 0, 90), m)[2])(_fc_start(image, e, 45, on))   # noqa: E731
+    saved = lambda m: (sv(m, "s_fcSoc"), _ee_now(m)[0x3ED2] if _ee_now(m)[0x3ED0:0x3ED2] == b"CE" else 15,   # noqa: E731
+                       *pair(m, b), m.dsp.params[0x3B][21], m.dsp.params[0x3B][19])
+    m = _fc_start(image, ee, 45)
+    _fc_open(m)
+    run(m, 0.6)
+    m.click("ok", 3000)
+    run(m, 4)
+    r = [_lb(m)]
+    _key(m, "up", 10)
+    m.click("ok", 2500)                                          # the question
+    run(m, 3)
+    r += [_ok_fn(m) == _sym(m, "CE_LowBat_AskOk") & ~1, saved(m)]
+    _key(m, "ok")
+    run(m, 3)
+    check("OK held: the change begins and is not saved; held again: the question, not answered; the next OK saves",
+          r == [(0, 1, 80, 80, 15), True, (15, 15, 80, 80, 80, 80)] and saved(m) == (5, 5, 90, 90, 90, 90), (r, saved(m)))
+    _lb_set(m, 0, 80)
+    m.click("ok", 2500)
+    run(m, 4)
+    check("OK held to save 80: saved, and no new change begun", _lb(m) == (0, 0, 80, 80, 15) and saved(m) == (15, 15, 80, 80, 80, 80), (_lb(m), saved(m)))
+    m = _fc_start(image, five, 45)
+    _fc_depth_menu(m)
+    _key(m, "up", 3)
+    _key(m, "ok", 3)
+    m.click("ok", 2500)
+    run(m, 3)
+    held = pair(m, h)
+    _key(m, "ok")
+    check("... the same for the question of Discharge Depth", held == (80, 80) and pair(m, h) == (90, 90), (held, pair(m, h)))
+
+    m = deep(ee)                                                 # the light goes off with the question on the screen
+    _key(m, "ok")
+    run(m, 62)
+    dark = not m.backlight
+    m.click("ok", 1500)
+    run(m, 2)
+    check("the light off, OK held for 1.5 s: only the light", dark and m.backlight and _ok_fn(m) == _sym(m, "CE_LowBat_AskOk") & ~1
+          and sv(m, "s_fcSoc") == 15, (dark, m.backlight, sv(m, "s_fcSoc")))
+    m = _fc_start(image, ee, 45)                                 # the question of the cell voltage limits
+    _extras(m, "CE_PylMenu_Open")
+    _go_line(m, "CE_ProtMenu_Open", 6)
+    _key(m, "ok")
+    for k in PASSWORD:
+        _key(m, k)
+    found = _go_line(m, "CE_ProtEdit_Max", 6)
+    _key(m, "ok")
+    _key(m, "up", 12)
+    old = sv(m, "s_protMax", 2)
+    m.click("ok", 2500)
+    run(m, 3)
+    held = _ok_fn(m) == _sym(m, "CE_ProtEdit_AskOk") & ~1, sv(m, "s_protMax", 2)
+    _key(m, "ok")
+    check("... the same for the question of the cell voltage limits", found and held == (True, old) and sv(m, "s_protMax", 2) > old,
+          (found, held, old, sv(m, "s_protMax", 2)))
+
+    # ---- Run Once: its lowest stop SOC goes by the depth in use
+    m = _fc_start(image, ee, 45, 90)
+    _ro_open(m)
+    _ro_line(m, 0)
+    _key(m, "ok")                                                # Discharge
+    m.mem.write8(_sym(m, "s_roEdSoc"), 12)
+    _ro_line(m, 5)
+    _key(m, "ok")
+    p = m.mem.read32(_sym(m, "s_roMsg"))
+    said = bytes(m.mem.read8(p + i) for i in range(30)).split(b"\0")[0].decode("ascii", "replace") if p else ""
+    check("Run Once with 90 % stored and 15 %: stop at 12 % refused, \"Discharge Depth: min 20%\"", said == "Discharge Depth: min 20%", said)
+
+    # ---- Modbus 0x13, the battery block
+    m = _fc_start(image, ee, 45)
+    a = m.mem.read8(m.syms.addr("g_modbusAddr"))
+    was = bytearray(m.dsp.params[0x3B][:38])
+    ram = lambda: bytes(m.mem.read8(b + i) for i in range(38))   # noqa: E731
+    before = ram()[:2] + ram()[18:22]
+    ask = lambda blk, n=19: raw(m, struct.pack(">BBHH", a, 0x13, 0x10B0, n) + bytes(blk[:2 * n]))   # noqa: E731
+    bad = {}
+    for what, off, val, n in (("EPS 255", 18, 255, 19), ("on-grid 101", 20, 101, 19), ("on-grid 256", 20, 256, 19), ("type 0x77", 0, 0x77, 19),
+                              ("17 words", 20, 70, 17)):
+        blk = bytearray(was)
+        blk[off:off + 2] = struct.pack(">H", val)
+        r = ask(blk, n)
+        if r or m.dsp.params[0x3B][:36] != was[:36] or ram()[:2] + ram()[18:22] != before:
+            bad[what] = r.hex()
+    check("0x13 to 0x10B0: a depth above 100 %, an unknown type code or less than 18 words is refused, nothing changed", not bad, bad)
+    blk = bytearray(was)
+    blk[18:22] = bytes([0, 75, 0, 70])
+    handle = m.dsp.handle
+    m.dsp.handle = lambda c, d, f: None if c == 6 else handle(c, d, f)
+    m.modbus_tx.clear()
+    r = ask(blk)
+    run(m, 5)
+    r = bytes(m.modbus_tx) or r
+    m.dsp.handle = handle
+    held = ram()[:2] + ram()[18:22] == before
+    r2 = ask(blk, 18)
+    run(m, 2)
+    check("... the DSPs do not take it: no reply, g_bms unchanged; they do (18 words): EPS 75, on-grid 70", not r and held and r2[1:2] == b"\x13"
+          and pair(m, b) == (70, 75) and m.dsp.params[0x3B][18:22] == bytes([0, 75, 0, 70]), (r.hex(), held, r2.hex(), pair(m, b)))
+    alive(m, "Force charge at SOC, safety")
+
+
+def lowbat(image):
+    """the screen Low Battery Limits when a write fails, half way too, or the DSPs' battery block is not as expected"""
+    ee, _, _ = base_eeprom(image)
+    five, ten = put(ee, 0x3ED0, _fc_rec(5)), put(ee, 0x3ED0, _fc_rec(10))
+    b = machine(image, ee).syms.addr("g_bms")
+    pair = lambda m, a: (m.mem.read16(a + 0x14), m.mem.read16(a + 0x12))   # noqa: E731
+    deep = lambda e, on=80: (lambda m: (_fc_open(m), _lb_set(m, 0, 90), m)[2])(_fc_start(image, e, 45, on))   # noqa: E731
+    saved = lambda m: (sv(m, "s_fcSoc"), _ee_now(m)[0x3ED2] if _ee_now(m)[0x3ED0:0x3ED2] == b"CE" else 15,   # noqa: E731
+                       *pair(m, b), m.dsp.params[0x3B][21], m.dsp.params[0x3B][19])
+    # ---- the DSPs do not take the depths: nothing that does not fit is ever stored
+    def dsp(m, how, ram=False):
+        """from now on: refuse = 0x66 (ram: the block stays in the DSPS' RAM), lost = taken, no reply, silent = none at all"""
+        real = m.dsp.__class__.handle.__get__(m.dsp)
+
+        def handle(c, d, f):
+            if how == "silent" and c in (6, 0x60):
+                return None
+            if c != 6 or how == "well":
+                return real(c, d, f)
+            if ram or how == "lost":
+                m.dsp.params[0x3B] = bytes(d[1:])
+            if how == "lost":
+                m.dsp.stored[0x3B] = bytes(d[1:])
+            return m.dsp.reply(bytes((1, 3, 6, d[0], 0x66))) if how == "refuse" else None
+        m.dsp.handle = handle
+
+    got = {}
+    for how, ram in (("refuse", False), ("refuse", True), ("lost", False), ("silent", False)):
+        m = deep(ee)                                             # deeper: the setting first
+        _key(m, "ok")
+        run(m, 1)
+        dsp(m, how, ram)
+        rows = _lb_rows(m, lambda: (_key(m, "ok"), run(m, 9)))
+        r = sv(m, "s_fcSoc"), pair(m, b), [rows.get(i) for i in (2, 3, 4, 5)]
+        dsp(m, "well")
+        run(m, 1)
+        _key(m, "ok")                                            # the change again
+        back = _lb(m)
+        run(m, 1)
+        _key(m, "ok")
+        run(m, 1)
+        _key(m, "ok")
+        run(m, 3)
+        got[how, ram] = r == (5, (80, 80), ["Force charge saved: 5%", "Depth NOT saved: the power", "boards did not confirm.", "Please try again."]) \
+            and back == (0, 1, 90, 90, 5) and saved(m) == (5, 5, 90, 90, 90, 90) or (r, back, saved(m))
+    check("deeper, the depths refused / kept in RAM / no reply / silent: 5 % saved, the depths not, and it says so; then again: all",
+          all(v is True for v in got.values()), got)
+    got = {}
+    for how, ram in (("refuse", False), ("refuse", True), ("lost", False), ("silent", False)):
+        m = _fc_start(image, five, 45, 90)                       # back to the default: the depths first
+        _fc_open(m)
+        _lb_set(m, 0, 80)
+        run(m, 1)
+        dsp(m, how, ram)
+        rows = _lb_rows(m, lambda: (_key(m, "ok"), run(m, 9)))
+        r = [sv(m, "s_fcSoc"), pair(m, b), [rows.get(i, "") for i in (2, 3, 4, 5)]]
+        _key(m, "ok")
+        run(m, 1)
+        _key(m, "ok")                                            # once more: still not
+        run(m, 9)
+        r.append(sv(m, "s_fcSoc"))
+        wrote = []
+        dsp(m, "well")
+        well = m.dsp.handle
+        m.dsp.handle = lambda c, d, f: (wrote.append(1) if c == 6 else None, well(c, d, f))[1]
+        run(m, 1)
+        _key(m, "ok")
+        run(m, 1)
+        _key(m, "ok")
+        run(m, 3)
+        got[how, ram] = r[0] == r[3] == 5 and r[2] == ["", "Not saved: the power", "boards did not confirm.", "Please try again."] \
+            and len(wrote) == 1 and saved(m) == (15, 15, 80, 80, 80, 80) or (r, len(wrote), saved(m))
+    check("back to 80 and 15, the same four: 15 % is not saved before the DSPs confirmed 80, even if their block reads 80",
+          all(v is True for v in got.values()), got)
+
+    # ---- the EEPROM does not take the setting
+    def ee_dead(m, fn, only=0):
+        """the EEPROM takes nothing while fn runs; only: not the record at that address"""
+        wr = m.syms.addr("Eeprom_Write") & ~1
+        m.cpu.hooks[wr] = lambda c: only in (0, c.r[1]) and (c.r.__setitem__(0, 1), c.r.__setitem__(15, c.r[14] & ~1), True)[2]
+        m.cpu.cache.pop(wr, None)
+        rows = _lb_rows(m, fn)
+        del m.cpu.hooks[wr]
+        m.cpu.cache.pop(wr, None)
+        run(m, 0.6)                                              # OK counts half a second after the message appeared
+        return [rows.get(i, "") for i in (2, 3, 4, 5)]
+    m = deep(ee)
+    _key(m, "ok")
+    run(m, 1)
+    r = ee_dead(m, lambda: _key(m, "ok")), saved(m)
+    for _ in range(3):
+        _key(m, "ok")
+        run(m, 1)
+    check("deeper, the EEPROM write fails: \"Not saved\", the depths stay 80; tried again: 5, 90 / 90", r == (["", "Not saved: the memory",
+          "did not take the value.", "Please try again."], (15, 15, 80, 80, 80, 80)) and saved(m) == (5, 5, 90, 90, 90, 90), (r, saved(m)))
+    m = _fc_start(image, five, 45, 90)
+    _fc_open(m)
+    _lb_set(m, 0, 80)
+    run(m, 1)
+    r = ee_dead(m, lambda: _key(m, "ok")), saved(m)
+    for _ in range(2):
+        _key(m, "ok")
+        run(m, 1)
+    check("back, the EEPROM write fails: the depths are 80, the setting still 5, and it says so; tried again: 15", r == (["Discharge Depth saved.",
+          "Force charge NOT saved:", "memory did not take it.", "Please try again."], (5, 5, 80, 80, 80, 80))
+          and saved(m) == (15, 15, 80, 80, 80, 80), (r, saved(m)))
+
+    # ---- the DSPs' block: not there, another type's, an unknown type code, not what g_bms has
+    m = _fc_start(image, five, 45)
+    dsp(m, "silent")
+    _, rows = _fc_open(m)
+    run(m, 9)
+    _key(m, "ok")
+    check("the DSPs are silent when the screen opens: nothing to edit, OK goes back to the list", _screen(m) == _sym(m, "CE_PylMenu") & ~1
+          and sv(m, "s_fcSoc") == 5, rows)
+    m = _fc_start(image, five, 45)
+    m.dsp.params[0x3B] = bytes([0, 3]) + m.dsp.params[0x3B][2:]
+    _, rows = _fc_open(m)
+    check("another battery type's block at the DSPs: \"The power boards do not answer.\"", rows.get(2) == "The power boards do not", rows)
+    m = _fc_start(image, ten, 45, 85)
+    m.mem.write16(b + 0x24, 0x77)
+    _fc_block(m)                                                 # an unknown type code, taken for PYLON
+    m.mem.write16(b + 0x24, 1)
+    _fc_open(m)
+    r = _lb(m)[2:]
+    _lb_set(m, 0, 84)
+    _key(m, "ok")
+    run(m, 2)
+    check("an unknown type code in the block does not matter", r == (85, 85, 10) and saved(m) == (11, 11, 84, 84, 84, 84), (r, saved(m)))
+    m = _fc_start(image, five, 45, 80)
+    _fc_block(m, 70, 90)                                         # an acknowledgement was lost
+    _fc_open(m)
+    check("the DSPs have 70 / EPS 90, g_bms still 80: the screen shows theirs", _lb(m)[2:] == (70, 90, 5), _lb(m))
+    m = _fc_start(image, five, 45, 80)
+    _fc_block(m, 90, 70)
+    _fc_open(m)
+    r = _lb(m)[2:]
+    m = _fc_start(image, five, 45, 80)
+    _fc_block(m, 300, 400)
+    _, rows = _fc_open(m)
+    check("on-grid 90 above EPS 70: 70 / 70, where the DSPs stop; damaged depths: 90, \"save to lower\"", r == (70, 70, 5)
+          and _lb(m)[2:] == (90, 90, 5) and rows.get(7) == "Stored 100%: save to lower", (r, _lb(m), rows))
+
+    # ---- Back after a save that failed half way: what is stored now
+    m = deep(ee)
+    _key(m, "ok")
+    run(m, 1)
+    dsp(m, "refuse")
+    _key(m, "ok")
+    run(m, 5)
+    _key(m, "ok")
+    _key(m, "back")
+    r = _lb(m), saved(m)
+    dsp(m, "well")
+    _lb_set(m, 2, 15)
+    _key(m, "ok")
+    run(m, 2)
+    check("deeper, the depths refused, Back: 80 / 80 / 5 as stored; 15 again: saved", r == ((0, 0, 80, 80, 5), (5, 5, 80, 80, 80, 80))
+          and saved(m) == (15, 15, 80, 80, 80, 80), (r, saved(m)))
+
+    got = {}
+    for how, ram, want in (("refuse", True, 90), ("lost", False, 90), ("silent", False, None)):   # Back asks the DSPs what they have
+        m = deep(ee)
+        _key(m, "ok")
+        run(m, 1)
+        dsp(m, how, ram)
+        _key(m, "ok")
+        run(m, 9)
+        _key(m, "ok")
+        rows = _lb_rows(m, lambda: (_key(m, "back"), run(m, 9)))
+        got[how] = want and _lb(m) == (0, 0, want, want, 5) or not want and rows.get(2) == "The power boards do not" or (_lb(m), rows)
+    check("deeper, refused but kept in RAM / the reply lost, Back: 90, as the DSPs have it; silent: it says so", all(v is True for v in got.values()), got)
+    m = _fc_start(image, ee, 45, 88)
+    _fc_open(m)
+    _lb_set(m, 2, 5)
+    run(m, 1)
+    dsp(m, "refuse")
+    _key(m, "ok")
+    run(m, 5)
+    _key(m, "ok")
+    _key(m, "back")
+    run(m, 1)
+    check("88 stored with 15 %; 5 saved, the depth not, Back: 88, which now fits", _lb(m) == (2, 0, 88, 88, 5), _lb(m))
+    m = deep(ee)                                                 # OK held on a message: it stays, nothing is tried again
+    _key(m, "ok")
+    run(m, 1)
+    dsp(m, "refuse")
+    writes = []
+    h = m.dsp.handle
+    m.dsp.handle = lambda c, d, f: (writes.append(1) if c == 6 else None, h(c, d, f))[1]
+    rows = _lb_rows(m, lambda: (m.click("ok", 4000), run(m, 6)))
+    check("OK held while a save fails: the message stays, one save (3 x 3 tries), not more", rows.get(3) == "Depth NOT saved: the power"
+          and _ok_fn(m) == _sym(m, "CE_LowBat_MessageOk") & ~1 and len(writes) == 9, (rows, len(writes)))
+    m = _fc_start(image, five, 45, 90)
+    _fc_open(m)
+    _lb_set(m, 0, 80)
+    run(m, 1)
+    ee_dead(m, lambda: _key(m, "ok"))
+    _key(m, "ok")
+    _key(m, "back")
+    r = _lb(m), _lb_set(m, 0, 81)
+    check("back to 80, 15 % not stored, Back: 80 / 80 / 5; on-grid 81: still 5", r == ((0, 0, 80, 80, 5), (81, 81, 5)), r)
+
+    # ---- a higher setting is saved only with depths that the DSPs confirmed; both copies of the record
+    m = _fc_start(image, five, 45, 80)                           # 90 could still be in their EEPROM
+    _fc_open(m)
+    _lb_set(m, 2, 15)
+    writes = []
+    h = m.dsp.handle
+    m.dsp.handle = lambda c, d, f: (writes.append(1) if c == 6 else None, h(c, d, f))[1]
+    _key(m, "ok")
+    run(m, 2)
+    r = len(writes), saved(m)
+    _lb_set(m, 2, 10)
+    _key(m, "ok")
+    run(m, 2)
+    check("setting up: the depths are written though they look right; down: not", r == (1, (15, 15, 80, 80, 80, 80)) and len(writes) == 1
+          and saved(m)[0] == 10, (r, len(writes), saved(m)))
+    got = {}
+    for bad in (0x3ED0, 0x7ED0):                                 # only one of the two copies can be written
+        for e, on, want in ((ee, 80, 90), (five, 90, 80)):
+            m = _fc_start(image, e, 45, on)
+            _fc_open(m)
+            _lb_set(m, 0, want)
+            if want == 90:
+                _key(m, "ok")                                    # the question
+                run(m, 1)
+            rows = ee_dead(m, lambda: _key(m, "ok"), bad)
+            r = rows, sv(m, "s_fcSoc"), m.dsp.params[0x3B][19]
+            for _ in range(3 if want == 90 else 2):
+                _key(m, "ok")
+                run(m, 1)
+            x = _ee_now(m)
+            f = 5 if want == 90 else 15
+            one = ["Force charge: one of its", "two copies NOT saved.", "Please try again."]
+            text = ["Discharge Depth NOT saved.", *one] if want == 90 else ["Discharge Depth saved.", *one] if bad == 0x7ED0 else \
+                ["Discharge Depth saved.", "Force charge NOT saved:", "memory did not take it.", "Please try again."]   # the old 5 is in use
+            got[bad, want] = x[0x3ED0:0x3ED8] == x[0x7ED0:0x7ED8] == _fc_rec(f) and r[0] == text and r[2] == 80 \
+                and saved(m) == (f, f, want, want, want, want) or (r, saved(m), x[0x3ED0:0x3ED8].hex(), x[0x7ED0:0x7ED8].hex())
+    check("one copy of the record fails, 80 -> 90 and 90 -> 80: it says so, the depths fit; tried again: both copies", all(v is True for v in got.values()), got)
+    half = bytearray(five)
+    half[0x7ED0:0x7ED8] = _fc_rec(15)
+    m = _fc_start(image, half, 45)
+    _fc_open(m)
+    _lb_set(m, 0, 60)
+    r = ee_dead(m, lambda: (_key(m, "ok"), run(m, 2)), 0x7ED0)[:2]
+    _key(m, "ok")
+    _key(m, "back")
+    r += [_lb(m), saved(m)]
+    _lb_set(m, 0, 70)
+    rows = ee_dead(m, lambda: (_key(m, "ok"), run(m, 2)), 0x7ED0)
+    check("the second copy cannot be repaired: shallower is saved, deeper is not, and it says so", r == ["Discharge Depth saved.",
+          "Force charge: one of its", (0, 0, 60, 60, 5), (5, 5, 60, 60, 60, 60)] and saved(m) == (5, 5, 60, 60, 60, 60)
+          and rows[:2] == ["Discharge Depth NOT saved.", "Force charge: one of its"], (r, saved(m), rows))
+    m = _fc_start(image, ee, 45, 90)
+    _fc_open(m)
+    _lb_set(m, 2, 5)
+    r = ee_dead(m, lambda: _key(m, "ok"), 0x7ED0)[:2]
+    _key(m, "ok")
+    _key(m, "back")
+    run(m, 1)
+    r.append(_lb(m))
+    m = _fc_start(image, ee, 45)
+    _fc_open(m)
+    _lb_set(m, 2, 10)
+    dsp(m, "silent")
+    rows = _lb_rows(m, lambda: (_key(m, "ok"), run(m, 9)))
+    r.append([rows.get(i) for i in (2, 3, 4, 5)])
+    _key(m, "ok")
+    run(m, 1)
+    rows = _lb_rows(m, lambda: (_key(m, "ok"), run(m, 9)))       # and again: the setting is saved already
+    r.append([rows.get(i, "") for i in (2, 3, 4)])
+    check("90 stored with 15 %, 5 in one copy only, Back: 90, which is in use now; only the setting changed and the DSPs silent: the depths are "
+          "\"not confirmed\"", r == ["Discharge Depth NOT saved.", "Force charge: one of its", (2, 0, 90, 90, 5), ["Force charge saved: 10%",
+          "Depths not confirmed by", "the power boards.", "Please try again."], ["", "Depths not confirmed by", "the power boards."]], r)
+    m = _fc_start(image, ee, 45)
+    _fc_open(m)
+    _lb_set(m, 2, 10)
+    r = []
+    for _ in range(2):
+        r.append(ee_dead(m, lambda: _key(m, "ok"), 0x7ED0)[:3])
+        _key(m, "ok")
+        run(m, 1)
+    _key(m, "ok")
+    run(m, 1)
+    e = _ee_now(m)
+    check("15 -> 10, the second copy fails twice: said twice; then both", r == [["", "Force charge: one of its", "two copies NOT saved."]] * 2
+          and e[0x3ED0:0x3ED8] == e[0x7ED0:0x7ED8] == _fc_rec(10) and _lb(m) == (2, 0, 80, 80, 10), (r, _lb(m)))
+
+    half = bytearray(five)                                       # the copies differ; the first is damaged by the write, the second fails
+    half[0x7ED0:0x7ED8] = _fc_rec(15)
+    m = _fc_start(image, half, 45, 90)
+    _fc_open(m)
+    run(m, 0.6)
+    _key(m, "ok")
+    run(m, 1)
+    wr = m.syms.addr("Eeprom_Write") & ~1
+
+    def torn(c):
+        if c.r[1] == 0x3ED0:
+            m.mem.write8(c.r[0] + 7, 0x46)
+            return False
+        if c.r[1] != 0x7ED0:
+            return False
+        m.mem.write8(c.r[0] + 7, _fc_rec(5)[7])
+        c.r[0], c.r[15] = 1, c.r[14] & ~1
+        return True
+    m.cpu.hooks[wr] = torn
+    m.cpu.cache.pop(wr, None)
+    rows = _lb_rows(m, lambda: (_key(m, "ok"), run(m, 2)))
+    del m.cpu.hooks[wr]
+    m.cpu.cache.pop(wr, None)
+    check("the other copy's 15 comes into use by the failed write: not shown as saved", sv(m, "s_fcSoc") == 15 and rows.get(3) == "Not saved: the memory",
+          (sv(m, "s_fcSoc"), rows))
+
+    # ---- depths changed over RS485 (g_bms and the DSPs) while the question is open, and after a save that failed
+    def other(m, v):
+        _fc_block(m, v, v)
+        m.mem.write16(b + 0x14, v)
+        m.mem.write16(b + 0x12, v)
+    m = deep(ee)
+    _key(m, "ok")
+    run(m, 1)
+    other(m, 50)
+    _key(m, "ok")
+    run(m, 2)
+    r = [_lb(m), m.dsp.params[0x3B][18:22], sv(m, "s_fcSoc")]
+    m = _fc_start(image, ee, 45, 80)
+    _fc_open(m)
+    _lb_set(m, 0, 75)
+    dsp(m, "refuse")
+    _key(m, "ok")
+    run(m, 5)
+    _key(m, "ok")
+    _key(m, "back")
+    run(m, 1)
+    dsp(m, "well")
+    r.append(_lb(m))
+    other(m, 50)
+    _key(m, "ok")
+    run(m, 1)
+    r += [_lb(m), m.dsp.params[0x3B][18:22]]
+    check("changed elsewhere behind the question, or after a failed save: OK shows 50 and saves nothing", r == [(0, 0, 50, 50, 15), bytes([0, 50] * 2), 15,
+          (0, 0, 80, 80, 15), (0, 0, 50, 50, 15), bytes([0, 50] * 2)], r)
+    half = bytearray(five)
+    half[0x7ED0:0x7ED8] = _fc_rec(15)
+    m = _fc_start(image, half, 45)
+    _fc_open(m)
+    _lb_set(m, 0, 90)
+    _key(m, "ok")
+    run(m, 1)
+    _key(m, "ok")
+    run(m, 2)
+    e = _ee_now(m)
+    check("the second copy says 15, 90 / 90 / 5 saved: both say 5", e[0x3ED0:0x3ED8] == e[0x7ED0:0x7ED8] == _fc_rec(5)
+          and saved(m) == (5, 5, 90, 90, 90, 90), (e[0x7ED0:0x7ED8].hex(), saved(m)))
+
+    m = deep(ee)
+    _key(m, "ok")
+    m.battery.online = False                                     # a Pylontech that is heard sets the type back to PYLON
+    was = m.dsp.params[0x3B]
+    hold = _sym(m, "CE_LowBat_AskOk") & ~1
+    m.cpu.hooks[hold] = lambda c: (m.mem.write16(b, 3), False)[1]
+    m.cpu.cache.pop(hold, None)
+    run(m, 1)
+    rows = _lb_rows(m, lambda: _key(m, "ok"))
+    run(m, 1)
+    check("another battery type by the time of OK: nothing saved", m.dsp.params[0x3B] == was and sv(m, "s_fcSoc") == 15
+          and rows.get(2) == "Not saved: the battery", (sv(m, "s_fcSoc"), rows))
+    alive(m, "Low Battery Limits")
+
+
+def _pyl_list(m):
+    """the texts of the lines of the list on the screen (g_menu[].text)"""
+    out = []
+    for i in range(m.mem.read8(_sym(m, "g_menuLast")) + 1):
+        a = m.mem.read32(_sym(m, "g_menu") + 20 * i + 16)
+        out.append(bytes(m.mem.read8(a + k) for k in range(40)).split(b"\0")[0].decode("ascii", "replace"))
+    return out
+
+
+def _fc_num(m):
+    """the value of Sofar's number editor (g_numEdit.value)"""
+    return struct.unpack("<i", bytes(m.mem.read8(_sym(m, "g_numEdit") + 8 + i) for i in range(4)))[0]
 
 
 def _ee_now(m):
@@ -2609,6 +4331,11 @@ def _ok_fn(m):
     return m.mem.read32(_sym(m, "g_menu") + 20 * m.mem.read8(_sym(m, "g_menuSel"))) & ~1
 
 
+def _back_fn(m):
+    """the Back handler of the selected menu line"""
+    return m.mem.read32(_sym(m, "g_menu") + 20 * m.mem.read8(_sym(m, "g_menuSel")) + 4) & ~1
+
+
 def _go_line(m, fn, n=20):
     """Down until the selected line opens fn"""
     want = _sym(m, fn) & ~1
@@ -3000,7 +4727,8 @@ def _tm_modbus(image, ee):
     r, st = wr(m, 0x1200, 2), state(m)
     check("... work mode 2 again: no EEPROM write; every check with the other tasks kept out (BASEPRI)",
           r == ok and st == (2, now, True) and not wrote and len(bp) >= 3 and all(bp), (r.hex(), st, wrote, bp))
-    # the same over the Wi-Fi port (Task10)
+    # the same over the Wi-Fi port (Task10), with Updates by Wi-Fi on (off: refused, group wifi)
+    m.mem.write8(_sym(m, "s_wfUpd"), 1)
     for reg, v in ((0x1201, 0x0132), (0x1200, 2)):
         q = struct.pack(">BBHHBH", m.mem.read8(_sym(m, "g_modbusAddr")), 0x10, reg, 1, 2, v)
         m.uart[0].feed(q + crc(q))
@@ -5624,6 +7352,96 @@ def _wifi_upd(m):
     return found and _screen(m) == _sym(m, "CE_WfUpd") & ~1, menu, rows
 
 
+def _wifi_ask(m, q, crc_ok=True):
+    """one request of the Wi-Fi module (UART0; CRC added); the whole reply"""
+    out, prev = bytearray(), m.uart[0].on_tx
+    m.uart[0].on_tx = lambda b: (out.append(b), prev(b) if prev else None)[1]
+    c = crc(q)
+    m.uart[0].feed(q + (c if crc_ok else bytes([c[0] ^ 0xFF, c[1]])))
+    run(m, 1.2)
+    m.uart[0].on_tx = prev
+    return bytes(out)
+
+
+def wifi_settings(image, ee):
+    """Updates by Wi-Fi also decides if the module (the app, the cloud) may change settings"""
+    handlers = ("Sofar_Fn13_WriteDspParams", "Modbus_WriteHoldingReg", "Sofar_Fn07_WriteParam3A", "Sofar_Fn21_WriteSerial",
+                "Sofar_Fn30_ClearAll", "Sofar_Fn31_ClearEnergy", "Sofar_Fn32_CountryDefaults", "Sofar_Fn33_ClearProduction",
+                "Sofar_Fn34_ClearEvents", "Sofar_Fn36_Handler", "Sofar_Fn38_SetWatchedEvents", "Sofar_Fn40_SetCountry",
+                "Sofar_Fn51_SetEnergyHistory", "Sofar_Fn01_DspSetting")
+
+    def watch(m):                                              # the names of the write handlers that run
+        ran = []
+        for name in handlers:
+            adr = _sym(m, name) & ~1
+            m.cpu.hooks[adr] = lambda c, name=name: (ran.append(name), False)[1]
+            m.cpu.cache.pop(adr, None)
+        return ran
+
+    one = lambda reg, val: struct.pack(">BBHHBH", 1, 0x10, reg, 1, 2, val)
+    few = lambda reg, n: struct.pack(">BBHHB", 1, 0x10, reg, n, 2 * n) + bytes(2 * n)
+    bms = lambda m: bytes(m.mem.read8(m.syms.addr("g_bms") + i) for i in range(38))
+
+    m = machine(image, ee)
+    run(m, 15)
+    a, ran = m.mem.read8(m.syms.addr("g_modbusAddr")), watch(m)
+    bat = _wifi_ask(m, struct.pack(">BBHH", 1, 4, 0x10B0, 19))          # the battery settings, read
+    check("module: reading the battery settings (0x04, 0x10B0) works with Updates by Wi-Fi off", len(bat) == 43 and bat[1] == 4, bat.hex())
+    block = bytearray(bat[3:41])
+    depth = block[21]
+    block[20:22] = bytes([0, 70 if depth != 70 else 75])       # another Discharge Depth (g_bms +0x14)
+    q13 = struct.pack(">BBHH", 1, 0x13, 0x10B0, 19) + bytes(block)
+    eps, was = sv(m, "g_epsMode"), bms(m)
+    other = 0xAA if eps == 0x55 else 0x55
+    bad = {}
+    for what, q in [("0x13 battery settings", q13), ("0x07", struct.pack(">BBHH", 1, 7, 0x3000, 1) + b"\0\0"),
+                    ("0x21 serial", struct.pack(">BBHH", 1, 0x21, 0x2000, 1) + b"\0\0"),
+                    ("0x38", struct.pack(">BBHBB", 1, 0x38, 0, 1, 0)),
+                    ("0x51", struct.pack(">BBHH", 1, 0x51, 0, 1) + b"\0"),
+                    ("work mode", one(0x1200, 0)), ("EPS mode", one(0x1240, other)), ("remote timeout", one(0x1216, 0xFFFF)),
+                    ("battery type", one(0x1218, 0)), ("0x1210", one(0x1210, 0)), ("0x1230", one(0x1230, 0)),
+                    ("remote switch", one(0x1042, 0x66)), ("update", one(0x0438, 2)),
+                    ("a block with 0x1216", few(0x1215, 2)), ("a block with 0x1218", few(0x1217, 3))] + [
+                    ("0x%02X" % f, struct.pack(">BBHH", 1, f, 0, 1)) for f in (1, 0x30, 0x31, 0x32, 0x33, 0x34, 0x36, 0x40)]:
+        r = _wifi_ask(m, q)
+        if r[1:3] != bytes([q[1] | 0x80, 7]) or len(r) != 5 or r[3:] != crc(r[:3]):
+            bad[what] = r.hex()
+    check("module, Updates by Wi-Fi off: 23 requests that change something refused with exception 7, no write handler run, nothing changed",
+          not bad and not ran and sv(m, "g_epsMode") == eps and bms(m) == was, (bad, ran))
+    r1, r2 = _wifi_ask(m, q13, crc_ok=False), _wifi_ask(m, b"\x88" + q13[1:])
+    check("module: no reply to a refused request with a bad CRC or to address 0x88, nothing written", not r1 and not r2 and not ran,
+          (r1.hex(), r2.hex(), ran))
+    r = {what: _wifi_ask(m, q) for what, q in (("live data", struct.pack(">BBHH", 1, 3, 0x200, 10)),
+         ("settings", struct.pack(">BBHH", 1, 3, 0x1200, 2)), ("clock", struct.pack(">BBHH", 1, 0x10, 0x8000, 0)))}
+    check("module: live data, settings and clock can still be read", r["live data"][1:3] == b"\x03\x14"
+          and r["settings"][1:3] == b"\x03\x04" and r["clock"][1:3] == b"\x10\x07", {k: v.hex() for k, v in r.items()})
+    r = {f: _wifi_ask(m, struct.pack(">BBHH", 1, f, 0, 1) + (b"\0" if f == 0x60 else b"")) for f in (0x35, 0x37, 0x50, 0x60, 0x61, 0x62, 0x63)}
+    check("module: the other reading functions (0x35, 0x37, 0x50, 0x60..0x63) are not refused",
+          all(v[1:3] != bytes([f | 0x80, 7]) for f, v in r.items()) and r[0x35][1:2] == b"\x35" and not ran, {hex(k): v.hex() for k, v in r.items()})
+    r = _wifi_ask(m, struct.pack(">BBHH", 1, 4, 0x2000, 16))
+    check("module: the software version it reads and sends to the cloud (0x2008) is Sofar's \"V364\"", r[19:23] == b"V364", r[19:35])
+    _wifi_ask(m, bytes([0x88, 2, 0x50, 0, 0, 3, 0x11, 0x22, 0x10, 0x05, 0x06, 0x27]))
+    ck = _wifi_ask(m, struct.pack(">BBHH", 1, 0x10, 0x8000, 0))
+    check("module: the clock can be set (0x02)", ck[4:6] == b"\x22\x10" and ck[7:10] == b"\x05\x06\x27", ck.hex())
+    ran.clear()
+    r = [_wifi_ask(m, q) for q in (one(0x1211, 0), one(0x1212, 0x5555), few(0x1219, 1), one(0x122F, 0), one(0x1300, 1))]
+    check("module: passive-mode commands (0x1211, 0x1212, 0x1219, 0x122F) and 0x1300 reach the register write",
+          ran == ["Modbus_WriteHoldingReg"] * 5 and r[4][1:2] == b"\x10", ([x.hex() for x in r], ran))
+    ran.clear()
+    r = raw(m, struct.pack(">BBHHBH", a, 0x10, 0x1240, 1, 2, other))
+    check("RS485 is not affected: a settings write (0x1240) is accepted and stored", r[1:2] == b"\x10" and sv(m, "g_epsMode") == other
+          and ran == ["Modbus_WriteHoldingReg"], (r.hex(), ran))
+    alive(m, "after the module's refused requests")
+    m = machine(image, put(ee, 0x3EC0, WFUPD))
+    run(m, 15)
+    ran = watch(m)
+    r, q = _wifi_ask(m, q13), _wifi_ask(m, one(0x1240, other))
+    check("module, Updates by Wi-Fi on: the battery settings (0x13, another Discharge Depth) and 0x1240 are written, as in Sofar's",
+          r[:6] == q13[:6] and q[1:2] == b"\x10" and bms(m)[20] == block[21] and sv(m, "g_epsMode") == other
+          and ran == ["Sofar_Fn13_WriteDspParams", "Modbus_WriteHoldingReg"], (r.hex(), q.hex(), ran, bms(m).hex()))
+    alive(m, "after the module's accepted writes")
+
+
 def wifi(image):
     """The Wi-Fi Module screen against the emulated module on UART0 (emulator/emu/wifi.py)"""
     print("\n== Wi-Fi module (UART0)")
@@ -5698,9 +7516,9 @@ def wifi(image):
           sv(m, "g_fwUpdatePending") == 0 and not xm, xm)
     alive(m, "Updates by Wi-Fi off, after the update requests")
     found, menu, rows = _wifi_upd(m)
-    check("menu: Wi-Fi Module lists \"Updates by Wi-Fi: Off\"; its page (password) says OFF, \"Use the SD card.\"",
+    check("menu: Wi-Fi Module lists \"Updates by Wi-Fi: Off\"; its page (password) says OFF",
           found and menu[2:] == ["Updates by Wi-Fi: Off"]
-          and rows.get(2) == "Updates by Wi-Fi are OFF" and rows.get(7) == "Use the SD card."
+          and rows.get(2) == "Updates by Wi-Fi are OFF" and rows.get(4) == "App and cloud can read," and rows.get(7) == "Wi-Fi or RS485: use SD."
           and not rows.get(8), (menu, rows))
     rows = _rows(m, lambda: _key(m, "ok"))                     # Allow updates
     m.eeprom.save()
@@ -5727,6 +7545,8 @@ def wifi(image):
           found and menu[2:] == ["Updates by Wi-Fi: On"]
           and rows.get(2) == "Updates by Wi-Fi are OFF" and e[0x3EC2] == 0 and e[0x7EC2] == 0,
           (menu, rows, e[0x3EC0:0x3EC8].hex()))
+
+    wifi_settings(image, ee)
 
     # Wi-Fi Link cut (stored): the module asks, nothing is answered or sent on UART0, from the start
     # (Updates by Wi-Fi on, so that only the cut stops the update below)
@@ -7609,7 +9429,7 @@ def _home_ticks(image, ee, odd):
           hint and 4.9 <= hint[0] <= 7.5, hint[:3])
 
 
-GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
+GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "forcesoc": forcesoc, "forcesocmenu": forcesocmenu, "forcesocsafe": forcesocsafe, "batpick": batpick, "batvolt": batvolt, "batvoltx": batvoltx, "batsafe": batsafe, "lowbat": lowbat, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
           "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "rstwhy": rstwhy, "modules": modules,
           "runonce": runonce, "lockstep": lockstep, "rs485stats": rs485stats, "rs485fast": rs485fast, "rs485defer": rs485defer,
@@ -7617,7 +9437,7 @@ GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cel
 
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
-SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "restart", "cells", "temps", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
+SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "forcesoc", "forcesocmenu", "forcesocsafe", "batpick", "batvolt", "batvoltx", "batsafe", "lowbat", "restart", "cells", "temps", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
         "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "rs485stats", "rs485fast", "rs485defer", "service", "stuck", "langtext", "boot")
 
 

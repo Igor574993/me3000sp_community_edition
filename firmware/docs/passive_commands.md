@@ -27,7 +27,7 @@ asks for after the command of the request, and only in the work mode Passive: ch
 0x40, 0x80; discharge -> 0x20, 0x40; auto and set-points -> all; standby -> none (also the heartbeat
 0x49, for the mode that is set). A hold of the other direction does not stop what the inverter
 is told to do. The Community Edition answers a charge command with 3 while its high-cell
-protection, the pause, the rest of Soft charge or Cell Temp protections (no reason bit) hold, a discharge command while its low-cell protection or the pause
+protection, the pause, the rest of Soft charge or Cell Temp Protection (no reason bit) holds, a discharge command while its low-cell protection or the pause
 holds, and takes the mode over as for a full / empty battery (Sofar's firmware returned 0 in
 that case).
 

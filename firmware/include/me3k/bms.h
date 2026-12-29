@@ -45,7 +45,7 @@ typedef union {
 		uint16_t x1e;                       /* +0x1E */
 		uint16_t x20;                       /* +0x20 */
 		uint16_t cycles;                    /* +0x22 cycle count */
-		uint16_t x24;                       /* +0x24 */
+		uint16_t x24;                       /* +0x24 type code of the block read from / sent to the DSPs; 0 = neither yet */
 		uint8_t b26;                        /* +0x26 EEPROM 0x30 (Bms26_Load) */
 		uint8_t b27;                        /* +0x27 */
 		uint16_t x28;                       /* +0x28 */

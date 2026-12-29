@@ -1,5 +1,62 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Max Charge(V) and Over(V)Protection say that the battery sets them** (`CE_Bat_DrawOverride`; PYLON and Dowell, for Dowell also Min Discharge(V)): the
+  value in use and "Your value is used only until the battery reports."; without a fresh 0x351 no number and "until the battery sends it". The voltages of every 0x351 frame (CAN) replace the setting, as in Sofar's firmware.
+  **Max Charge(A), Max Discharge(A)** (`CE_Bat_DrawLower`, every type with a BMS): "The lower value is used." with the battery's limit
+  (PYLON, while it is heard), else "The battery can lower it."
+  The hint about the per-cell limits is shorter. releasetest `batvolt`, `batvoltx`.
+- **Force charge at SOC** (`CE_Force_Rule`, ce_menu.c; `EnergyMode_0`): the SOC of Sofar's low-battery charge of
+  a PYLON battery, 5 .. 15 % (default 15), end 4 points higher or above 49.6 V. A charge (also) started by the 46.6 V limit ends as before (19 %
+  or 49.6 V; `s_fcVolt`, forgotten when the charge is not this rule's); while the battery asks for a charge (0x35C), a running one also goes on up to 19 %, but the request never starts one. Below 15 % the
+  voltage must be low for 55 s (`CE_Force_VoltLow`; Passive runs the rule with every command). `Menu_BatDischargeDepth`: maximum 95 minus the setting (80 .. 90),
+  PYLON except Trina; it names a stored depth above that or says how to get more, and OK above 80 % asks first
+  (`CE_Force_DepthAsk`). Record at 0x3ED0 / 0x7ED0. No Modbus register. releasetest `forcesoc`, `forcesocsafe`.
+- **Community Extras -> Pylontech Batteries -> Low Battery Limits: Discharge Depth up to 90 %** (Sofar's menu for PYLON: 80 %; `CE_LowBat_*`, ce_menu.c): the Discharge Depth, on-grid and EPS, and Force charge at
+  SOC on one screen. The setting follows the deeper depth (95 minus it, at most 15) and can be lower; a depth above 80 % that is
+  deeper than before asks first. The depths go back in the DSPs' own block, nothing else changed (capacity and
+  over-voltage protection only if garbage stands there, by DSPS's listing after a PCC frame, not measured: `CE_LowBat_NoGarbage`); a lower or unchanged setting is stored before the depths, a
+  higher one after them, so a write that fails leaves a pair that fits. PYLON except Trina. releasetest `forcesocmenu`, `lowbat`, `batsafe`.
+- **The on-grid depth in use is at most what goes with Force charge at SOC** (`CE_Depth_OnGrid`, `EnergyMode_0`; PYLON, not Trina):
+  a deeper one that was stored remotely (90 % with 15 %) made the battery cycle between 15 and 19 %. Not in Peak Shaving.
+- **Updates by Wi-Fi off (the default) also refuses changes of settings over Wi-Fi** (`CE_Wifi_Dispatch`, ce_menu.c, called by
+  `Uart0_HandleFrame`): exception 7 for every request on UART0 that is not on the list of allowed ones: the functions that read, 0x02
+  (clock), 0x10 on 0x1211..0x122F without 0x1216 / 0x1218 (passive-mode commands) and on 0x1300. Before, the app or the cloud could write any
+  setting, 0x13 (DSP parameters, battery block) even without a range check. RS485 is not affected. **Who changes settings through the
+  app or the module must switch it on; the same switch then also allows firmware updates by Wi-Fi.** releasetest `wifi`.
+
+### Fixed
+- **Discharge Depth** (Sofar's behaviour): the screen showed the stored value instead of the one waiting for *Save* (`Menu_BatDischargeDepth`), and
+  picking the stored battery type again reset the depths to its defaults (`Menu_BatteryParam_Ok`, now `CE_Force_KeepDepth`: kept, at most the menu's maximum).
+  A larger EPS number stays when on-grid is lowered; an equal one follows, as before.
+  Back at the EPS number no longer leaves the new on-grid number for *Save* (`BatPctPair_Apply`, `BatDepth_Take`). The screen is more compact.
+
+- **Battery type picked in *Battery Parameter*** (`Menu_BatteryParam_Ok`): the message was "Success" although only *Save* stores. Now
+  `CE_BatType_Message` names the type and says that its defaults are loaded, whether the Discharge Depth is kept or lowered (`CE_Force_KeepDepth`), and that
+  nothing is saved until *Save*. OK continues to the parameter list; Back undoes the pick and shows the type list again (`CE_BatType_Undo`). releasetest `batpick`.
+- **Modbus 0x13 to 0x10B0** (Sofar's): less than 18 words, an unknown type code or a depth above 100 % is refused, and `g_bms` changes only
+  when the DSPs took the block (before: anything was taken, and refused values stayed in use until a restart).
+- **Questions with "OK: save"** (cell voltage limit, Discharge Depth, Low Battery Limits): OK held a little too long opened the question
+  and answered it at once (Sofar's key repeat); now OK must have been released for half a second (`CE_Ask_Held`).
+- **Emulator package:** `python gui.py` without `--image` said "Cannot load ...reference\firmware_V360...", a path only the repository has. `gui.py`
+  and `headless.py` now load `firmware/ARM.bin` next to them (`default_image`); without any image `gui.py` says so and ends.
+- **Emulator: the DSPs' parameters are kept** in `eeprom.bin.dsp` (`Machine.keep_dsp`, GUI): after closing the window the Discharge Depth and the
+  other battery parameters were back at the defaults. Factory reset deletes the file; the tests start without it.
+- **Emulator window:** the tabs on the right were cut off in a small window; they now have scroll bars when needed (`ScrollTab`), the Live data and
+  Log tabs too. The mouse wheel scrolls and no longer changes a value. The RS485 tab shows all modules. The divider between the
+  front panel and the tabs can be dragged (kept in settings.json).
+
+### Docs
+- docs/wifi-module.md: which firmware version the Wi-Fi module sends to the cloud (Sofar's `V364`, not the Community Edition's
+  number; from reading two module firmwares, not checked on the portal).
+
+### Changed
+- **Pylontech Batteries menu** (`CE_PylMenu`): ON / OFF and the Discharge Depth in use at the right of the lines instead of three lines below the list; the lines are
+  now "Cell Volt Protection", "Cell Temp Protection" and "Soft Charge" (were "Cell Volt protections", "Cell Temp protections",
+  "Soft Charge settings").
+
 ## CE 4.2 (2026-12-23)
 
 ### Added

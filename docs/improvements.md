@@ -19,7 +19,7 @@ battery's balancer can bring the other cells up. Then the battery rests until it
 
 [How it works, with a real night on 7 modules](pylontech-charging.md#soft-charge-the-top-of-a-charge-by-the-highest-cell)
 
-### Cell Volt protections: stops by the highest and the lowest cell
+### Cell Volt Protection: stops by the highest and the lowest cell
 
 Sofar's firmware never looks at the cell voltages the battery sends. The Community Edition stops
 charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, also in backup
@@ -30,6 +30,22 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 | ![Home screen: Standby (high cell)](img/protections/home_high_cell.png) | ![Home screen: Disch. (low cell)](img/protections/home_low_cell.png) |
 
 [In plain words](pylontech-battery-protections.md) · [in detail](pylontech-battery-protections-details.md)
+
+### Low Battery Limits: Discharge Depth up to 90 %, not only 80 %
+
+*Coming with the next release, not in CE 4.2.* For a Pylontech battery, Sofar's menu ends at a Discharge Depth (DOD) of 80 %. Sofar's
+support could set 90 %, but the battery never got there: at 15 % the inverter began to charge it from the grid. The Community Edition
+lets you choose up to **90 %: about 1 kWh more from every 10 kWh of battery**, and moves that charge down with it. One screen has all three
+numbers: the Discharge Depth, the depth for a power cut (EPS) and the SOC at which the charge from the grid starts.
+
+80 % stays the default. Deeper means more wear and less left for a power cut, so check first which depth your battery is rated for.
+Leave an EcoWorthy at 80 %. (Saving the setting is tested on a real inverter; a full discharge to 10 % is not yet.)
+
+| Low Battery Limits | It asks before it goes deeper |
+|---|---|
+| ![Low Battery Limits, 90 %](img/upcoming/low_battery_deep.png) | ![Go deeper than normal?](img/upcoming/low_battery_ask.png) |
+
+[In plain words](discharge-depth.md) · [in detail](pylontech-battery-protections-details.md#2-low-battery-floor-with-protective-charge)
 
 ### More for the battery
 
@@ -47,7 +63,7 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
   [Details](whats-new-1.8.md#per-module-details-clearer-no-answer).
 - **No short force charge after a restart** while the battery has not reported yet.
   [Details](whats-new-1.5.md#smaller-changes).
-- **Cell Temp protections**: no charging below 5 °C or above 45 °C (the coldest and the hottest cell), for a
+- **Cell Temp Protection**: no charging below 5 °C or above 45 °C (the coldest and the hottest cell), for a
   battery in an unheated room; discharging is never stopped. Off until you switch it on.
   [Details](whats-new-4.1.md#cell-temp-protections).
 
@@ -94,7 +110,8 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 ## Safer updates
 
 - **No firmware update from the app, the cloud or RS485** unless you allow it (*Updates by Wi-Fi*): on newer
-  inverters such an update first erases the firmware. [Details](whats-new-4.1.md#updates-by-wi-fi-off).
+  inverters such an update first erases the firmware. While it is off, settings cannot be changed over Wi-Fi either.
+  [Details](wifi-interface.md#community-extras--wi-fi-module--updates-by-wi-fi).
 
 - **The update files are read completely before an update.** A damaged `ARM.hex` (a bad card, an interrupted copy)
   is installed by an older inverter without a word and may not be repaired by a good card afterwards. The update

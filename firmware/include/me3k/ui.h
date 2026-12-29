@@ -210,6 +210,11 @@ void BatCapacity_Up(void);
 void EpsChangeover_Down(void);
 void EpsChangeover_Up(void);
 /* number step on row 2 or 6 */
+/* CE_MODIFIED: where the Discharge Depth screen has its two numbers, on-grid and EPS (original: column 10, rows 2 and 6;
+ * NumStep_Row2or6 and BatDischargeDepth_Up are used by that screen only) */
+#define DEPTH_COL      23
+#define DEPTH_ROW_ON   1
+#define DEPTH_ROW_EPS  3
 void NumStep_Row2or6(void);
 void BatDischargeDepth_Up(void);
 
@@ -271,7 +276,7 @@ void Menu_BatMaxChargeV(void);
 void Menu_BatMinDischargeV(void);
 /* Low(V)Protection: below the min discharge voltage (max 54.0 V) */
 void Menu_BatLowVProt(void);
-/* Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (80 % for type 1 unless Trina) */
+/* Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (type 1 unless Trina: CE_Depth_Limit) */
 void Menu_BatDischargeDepth(void);
 /* password, then the Battery Parameter screen */
 void Menu_GoBatteryParam(void);
@@ -493,6 +498,8 @@ void Menu_BackToSettingsList(void);
 void CountryList_Up(void);
 void BatteryParam_Back(void);
 void BatDischargeDepth_Back(void);
+/* CE_MODIFIED (added): the two depths of the editor taken for "Save", "Success" (menu_apply.c) */
+void BatDepth_Take(void);
 void BatBrand_Back(void);
 /* Down in the country list */
 void CountryList_Down(void);

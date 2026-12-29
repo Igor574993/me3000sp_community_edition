@@ -12,9 +12,14 @@ python headless.py 15 --png out.png --keys "back,ok"   # no GUI, prints state, s
 python selftest.py            # end-to-end checks (~1 min)
 python sd_experiments.py      # SD card faults / corruption vs. the firmware (~15 min on 2 cores)
 ```
+`gui.py` and `headless.py` take the image given with `--image`; `gui.py` else the last one used. Without that they load
+`firmware/ARM.bin` next to the scripts (the emulator package of a release has it), else V3.60 from `../reference`.
+
 The GUI keeps emulated time in step with wall time (selectable speed). The inverter's own
 settings EEPROM is persisted in `eeprom.bin` next to the scripts; delete it (or use "Factory
-reset") to get the first-boot setup wizard again.
+reset") to get the first-boot setup wizard again. The settings a real inverter keeps in its power
+board (the DSPs: battery parameters with the Discharge Depth, and others) are in `eeprom.bin.dsp`; the
+GUI only, `headless.py` and the tests start without them.
 
 **GUI settings** (firmware file, EEPROM and SD image paths, card inserted / fault mode, all plant
 and battery sliders and switches, the battery's module table, speed, window position) are saved to `settings.json` on every
@@ -33,6 +38,9 @@ address (the "plain" GCC layout runs like the "islands" one).
 "Recent ▾" next to it lists the last 10 images loaded (newest first, kept in settings.json as
 `recent_firmware`; missing files are greyed out; "Clear list" empties it). The file dialog opens in
 the folder of the current image.
+
+The tabs on the right get scroll bars when the window is too small for them; the mouse wheel scrolls a tab (with Shift:
+sideways) and never changes a value. The divider between the front panel and the tabs can be dragged; a double click puts it back.
 
 Keyboard: arrows = Up/Down, Enter = OK, Esc/Backspace = Back. Holding Esc+Enter is Back+OK,
 which the firmware uses to switch the display language. Mouse: press and hold the panel buttons.
@@ -90,7 +98,7 @@ The eight "today" energy counters (0.01 kWh; battery discharge, battery charge, 
 load, two unused) behave like the real DSP's: saved every `model.energy_save_s` seconds (900, an
 estimate), read back from that copy at every hello (what was counted since is lost), cleared when
 the day byte of a frame differs from the stored day. The hello reply carries the reloaded values.
-| 0xB2 | passive/remote commands, logged, no answer |
+| 0xB2 | passive/remote commands, logged, no answer; 6 changes capacity and over-voltage protection in the RAM copy of parameter 0x3B, 4 too with `pcc_overrun` (off; not proven on an inverter) |
 
 The power model follows the **energy-manager command** the ARM sends in every realtime poll
 (`g_dspCmdMode` in frame byte 8 bits 3:2, set-points in the rotating block: charge W
@@ -175,7 +183,7 @@ The Live data tab shows the work mode and the current command to the DSP.
   evened out; also what *Restore defaults* does, the rows stay), **Every module a fault** (each
   module another status bit, the offline flag, a MOSFET off or an error code in turn, shown as
   "Fault N: ..."), **Cold
-  2 C**, **Hot 55 C** (they hold charging only with Cell Temp protections switched on, off by
+  2 C**, **Hot 55 C** (they hold charging only with Cell Temp Protection switched on, off by
   default). For the selected modules: **High cell** (the max limit + 50 mV: blocks
   charging), **Low cell** (the min limit - 50 mV: blocks discharging), **Cells from SOC**. The
   limits are read from the running Community Edition (defaults 3550 / 3155 mV otherwise); the

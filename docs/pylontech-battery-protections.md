@@ -93,13 +93,13 @@ minutes, and the charge ended at 100 % without any alarm.
 battery reports (*Stack Details* for the stack, *Per-Module Details* for each module); the others
 are the settings, behind the same password as Sofar's battery settings (0001).
 
-| Pylontech Batteries | Cell Volt protections |
+| Pylontech Batteries | Cell Volt Protection |
 |---|---|
-| ![Menu Pylontech Batteries](img/protections/menu_pylontech.png) | ![Cell Volt protections page](img/protections/protections.png) |
+| ![Menu Pylontech Batteries](img/protections/menu_pylontech.png) | ![Cell Volt Protection page](img/protections/protections.png) |
 
 | Details: the cells | Details: Soft charge | After a stop |
 |---|---|---|
-| ![Stack Details, the cells](img/protections/details_cells.png) | ![Stack Details, Soft charge](img/protections/details_soft_charge.png) | ![Cell Volt protections: charge blocked](img/protections/protections_blocked.png) |
+| ![Stack Details, the cells](img/protections/details_cells.png) | ![Stack Details, Soft charge](img/protections/details_soft_charge.png) | ![Cell Volt Protection: charge blocked](img/protections/protections_blocked.png) |
 
 *Stack Details* names the **module** that holds the
 lowest / highest cell, not the cell: *module 1* is the master, the one the inverter's cable goes
@@ -108,22 +108,24 @@ OK on page 1 opens *Module State* (how many modules have turned charging or disc
 
 | Setting | Default | Range |
 |---|---|---|
-| Cell Volt protections | on | on / off |
+| Cell Volt Protection | on | on / off |
 | Max cell voltage | 3.550 V | 3.400 .. 3.650 V |
 | Min cell voltage | 3.155 V | 2.900 .. 3.300 V |
-| Cell Temp protections | **off** | on / off |
+| Cell Temp Protection | **off** | on / off |
 | Min charge temp | 5 °C | 0 .. 25 °C |
 | Max charge temp | 45 °C | 20 .. 50 °C |
 | Soft charge | on | on / off |
 | Soft charge: Reduce current at | 3.520 V | 3.450 .. 3.540 V |
 | Soft charge: Recharge after | 5 % | 2 .. 20 |
+| Low Battery Limits: Discharge Depth, on-grid and EPS | 80 % | 0 .. 90 % |
+| Low Battery Limits: Force charge at SOC | 15 % | 5 .. 15 %, at most 95 minus the deeper depth |
 
 The defaults are chosen for Pylontech's 15-cell modules and were tried on US2000C. If you switched a setting off in an earlier release, it
 stays off after the update.
 
 ## Cell temperatures
 
-**Cell Temp protections** stops charging when the coldest cell is below *Min charge temp*, or
+**Cell Temp Protection** stops charging when the coldest cell is below *Min charge temp*, or
 the hottest above *Max charge temp*. Charging a cold lithium battery wears it; Pylontech allows
 charging from 0 °C, Victron's own batteries from 5 °C. Switch it on if the battery stands in an
 unheated room, a garage or a shed.
@@ -135,10 +137,11 @@ unheated room, a garage or a shed.
   beyond it; at once when you
   switch it off or change a limit. *Max charge temp* stays at least 7 °C above *Min charge temp*.
 - **The battery comes first** (also with a hot cell): when it asks to be charged (a nearly empty
-  battery), it is charged, at the small current it allows itself in the cold. After 24 hours in
+  battery), this protection does not hold it back, and it is charged at the small current it allows itself in the cold. After 24 hours in
   standby, Sofar's firmware charges about 200 W for 5 minutes; that runs too, in every work mode (Time-of-use: outside its rules), and
   comes again after the next 24 hours.
-- A nearly empty battery (15 % or less, or below 46.6 V; until it is back at 19 % or 49.6 V) that is too cold to charge
+- A nearly empty battery (at or below *Force charge at SOC*, 15 % by default, or below 46.6 V; until it is 4 points higher, 19 % by
+  default, or at 49.6 V) that is too cold to charge
   neither charges nor discharges until it warms up or asks to be charged itself: the house runs from
   the grid meanwhile.
 - A reading of -40 °C or less or above 80 °C (a broken sensor) or no cell data for 10 seconds: the

@@ -10,7 +10,8 @@
  *        new entry). Forget Password removes it.
  *     Pylontech Batteries: Stack Details (what the battery reports on CAN, also the lowest /
  *        highest cell voltage and temperature of frame 0x373, which the original ignores),
- *        Per-Module Details, Cell Volt protections, Cell Temp protections, Soft Charge settings.
+ *        Per-Module Details, Cell Volt protections, Cell Temp protections, Soft Charge settings,
+ *        Low Battery Limits.
  *     SD Card Event Log, CAN 0x305 Values (CAN Monitor in a build with CE_CAN_MONITOR).
  *     Wi-Fi Module: Module Details, Wi-Fi Link, Updates by Wi-Fi.
  *     System Information: page 1 Build Information, page 2 Boot Loader, page 3 Restarts, page 4 RS485.
@@ -953,7 +954,7 @@ static char *CE_Str(char *p, const char *s)
 
 /* Sofar's energy manager (EnergyMode_0, also the first step of Passive, Timing and the other modes)
  * charges a PYLON battery from the grid ("force charge") and blocks discharging when its voltage
- * is under 46.6 V or its SOC 15 % or less. After a start both values read 0 until the DSPs and the
+ * is under 46.6 V or its SOC 15 % or less (Force charge at SOC, below). After a start both values read 0 until the DSPs and the
  * battery have reported, and the rule switched force charge on for up to a minute (its next pass):
  * seen on inverters after a restart, and every Passive command was answered BUSY meanwhile.
  * 1 = the values are in and the rule may run: the DSPs have reported a battery voltage, and the
@@ -972,6 +973,133 @@ int CE_PylValuesIn(void)
 	if (OSTime >= CE_PYL_VALUES_WAIT)
 		return 1;
 	return g_invStatus.battV != 0 && (socSeen || g_invStatus.battV < 466);
+}
+
+/* ---- Force charge at SOC: when Sofar's low-battery charge of a PYLON battery starts ----
+ *
+ * Sofar's rule (EnergyMode_0, once a minute, in every work mode except while a Time-of-use rule is active): below
+ * 46.6 V or at 15 % SOC or less the battery is charged with 500 W, also from the grid, and discharging is blocked,
+ * until the voltage is above 49.6 V or the SOC 19 %. Here the 15 % is a setting, s_fcSoc: 5 .. 15 %, 15 without a
+ * stored choice, which is Sofar's rule unchanged. The charge ends FORCE_SOC_SPAN points higher.
+ *
+ * The voltage limits stay. A charge they started ends as Sofar's, at 49.6 V or 19 %, whatever the setting
+ * (s_fcVolt): with 5 % and the battery at 12 %, a dip below 46.6 V under load would otherwise start a charge that
+ * the next pass, a minute later, ends again (12 >= 9), and so on every minute. Up to 19 % is a lot of energy from the
+ * grid for one dip, and in Passive every command is a pass: with a setting below 15 % the voltage has to stay low for
+ * FORCE_VOLT_TIME first (CE_Force_VoltLow). The DSPs stop discharging by themselves at 47.0 V and more after 50 s.
+ *
+ * A battery that asks for the charge (0x35C) gets it up to 19 % too: a Pylontech asks from below 5 % to above 12 %.
+ *
+ * The Discharge Depth the menu offers goes with it (CE_Depth_Limit): discharging ends at least FORCE_DEPTH_GAP
+ * points above the start of this charge, Sofar's distance (depth 80 %: 20 %, charge at 15 %). A depth beyond that makes
+ * the battery go up and down between the two limits with energy from the grid. A stored depth may be
+ * deeper (Sofar's remote access, another firmware): the setting's screen (CE_LowBat_*) says so and its OK lowers it,
+ * and the controller's own rule stops at the maximum whatever is stored (CE_Depth_OnGrid; not in Peak Shaving, which has
+ * no such rule).
+ *
+ * EEPROM, 8 bytes at CE_FCSOC_ADDR and 0x4000 higher: 'C' 'E'  SOC  0x42  0 0 0  0x42 + SOC. */
+#define CE_FCSOC_ADDR   0x3ED0
+#define CE_FCSOC_TAG    0x42
+#define FORCE_SOC_LO    5                    /* a Pylontech stops discharging by itself below 6 % */
+#define FORCE_SOC_ORIG  15                   /* Sofar's numbers */
+#define FORCE_SOC_SPAN  4
+#define FORCE_VOLT_ON   466                  /* 0.1 V */
+#define FORCE_VOLT_OFF  496
+#define FORCE_DEPTH_GAP 5
+#define FORCE_POWER     500                  /* W, EnergyMode_0 */
+#define FORCE_VOLT_TIME (55UL * OS_TICKS_PER_SEC)    /* after the DSPs' 50 s; two passes, a minute apart, are enough */
+#define FORCE_VOLT_GAP  (100UL * OS_TICKS_PER_SEC)   /* no pass for longer: the old reading says nothing */
+#define DEPTH_LIMIT     90                   /* Sofar's, for every other battery type */
+
+static volatile uint8_t s_fcSoc = FORCE_SOC_ORIG;   /* the energy manager may run before CE_Init has read the record */
+static volatile uint8_t s_fcVolt;            /* the running charge was (also) called for by the voltage */
+
+static void CE_Force_Load(void)
+{
+	uint8_t r[8];
+	uint8_t k;
+
+	for (k = 0; k < 2; k++)
+		if (Eeprom_Read(r, CE_FCSOC_ADDR + k * EE_MIRROR, 8) == 0 && r[0] == 'C' && r[1] == 'E'
+			&& r[2] >= FORCE_SOC_LO && r[2] <= FORCE_SOC_ORIG && r[3] == CE_FCSOC_TAG && r[7] == CE_FCSOC_TAG + r[2])
+		{
+			s_fcSoc = r[2];
+			return;
+		}
+}
+
+/* the battery itself asks to be charged */
+static int CE_Force_Asked(void)
+{
+	uint8_t b[8];
+
+	return CE_Pyl_Fresh() && CE_Pyl_Get(PF_35C, b) && (b[0] & PYL35C_FORCE_ANY);
+}
+
+/* the SOC that ends the charge; never above Sofar's 19 % */
+static uint8_t CE_Force_SocOff(void)
+{
+	return (uint8_t)((s_fcVolt || CE_Force_Asked() ? FORCE_SOC_ORIG : s_fcSoc) + FORCE_SOC_SPAN);
+}
+
+/* below 46.6 V: at once with 15 % (Sofar's rule), else when every pass of the last FORCE_VOLT_TIME said so */
+static int CE_Force_VoltLow(uint16_t battV)
+{
+	static uint32_t since, last;
+	static uint8_t low;
+	uint32_t now = OSTime;
+
+	if (battV >= FORCE_VOLT_ON)
+	{
+		low = 0;
+		return 0;
+	}
+	if (!low || now - last > FORCE_VOLT_GAP)
+		since = now;
+	low = 1;
+	last = now;
+	return s_fcSoc == FORCE_SOC_ORIG || (int32_t)(now - since) >= (int32_t)FORCE_VOLT_TIME;
+	/* signed: a pass of another task in between can have set since to a later tick */
+}
+
+int CE_Force_Rule(uint16_t battV, uint16_t soc)
+{
+	int on = (SYS_FLAGS_NOW.b2.byte & SYSF_B2_FORCED_CHARGE) != 0;
+	int low = CE_Force_VoltLow(battV);
+
+	if (!on || g_dspChargePowerW != FORCE_POWER)
+		s_fcVolt = 0;                        /* no charge is on, or not this rule's (a Time-of-use rule's flag, taken over) */
+	if (low)
+		s_fcVolt = 1;
+	if (low || soc <= s_fcSoc)
+		return FORCERULE_START;
+	if (on && battV < FORCE_VOLT_ON)
+		return FORCERULE_KEEP;               /* low, but not for long enough yet: at least no end */
+	if (battV > FORCE_VOLT_OFF || soc >= CE_Force_SocOff())
+		return FORCERULE_END;
+	return FORCERULE_KEEP;
+}
+
+static uint8_t CE_Force_DepthFor(uint8_t soc)
+{
+	return (uint8_t)(100 - FORCE_DEPTH_GAP - soc);
+}
+
+/* the deepest Discharge Depth of battery type type, % */
+uint8_t CE_Depth_Limit(uint16_t type)
+{
+	return type == BATTYPE_PYLON && g_oemTrina != 1 ? CE_Force_DepthFor(s_fcSoc) : DEPTH_LIMIT;
+}
+
+/* the on-grid depth the controller's rule works with (EnergyMode_0): the stored one, for a PYLON battery at most what goes
+ * with Force charge at SOC. The depth is stored in the DSPs, the setting in the controller: when they do not fit (Sofar's
+ * remote access, another firmware in between, a lost record) the battery would go up and down with energy from the grid. */
+uint16_t CE_Depth_OnGrid(void)
+{
+	uint16_t d = g_bmsNow.depthOnGrid;
+	uint8_t max = CE_Force_DepthFor(s_fcSoc);
+
+	return g_bmsNow.type == BATTYPE_PYLON && g_oemTrina != 1 && d > max ? max : d;
 }
 
 /* signed decimal with dec digits after the point (v is in units of 10^-dec) */
@@ -3478,6 +3606,7 @@ void CE_Init(void)
 	CE_Soft_Load();
 	CE_Can305_Load();
 	CE_Temp_Load();
+	CE_Force_Load();
 	s_ceInitDone = 1;                        /* the update mark is read: CE_Rr_Step may decide */
 	for (k = 0; k < 2; k++)
 	{
@@ -5271,8 +5400,9 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
 {
 	uint8_t b[8];
 	uint16_t v;
+	uint32_t t = s_pyl351Tick;                   /* before OSTime: a frame arriving meanwhile cannot wrap the age */
 
-	if (g_bms.type != BATTYPE_PYLON || !CE_Pyl_Get(PF_351, b) || OSTime - s_pyl351Tick > PYL_STALE)
+	if (g_bms.type != BATTYPE_PYLON || !CE_Pyl_Get(PF_351, b) || OSTime - t > PYL_STALE)
 		return 0;
 	v = U16(b, 0);
 	if (v < BMS_V_VALID_MIN || v > BMS_V_VALID_MAX)
@@ -5283,17 +5413,12 @@ static int CE_Reason_Limits(uint16_t *chg, uint16_t *dis)
 }
 
 /* Sofar charging (or discharging) a PYLON battery on its own initiative, EnergyMode_0:
- * - the low-battery rule: starts at 15 % SOC or below 46.6 V, 500 W, also from the grid, and
- *   goes on until 19 % SOC or above 49.6 V (OEM variant Trina: the two voltages only);
+ * - the low-battery rule (CE_Force_Rule): starts at 15 % SOC (Force charge at SOC) or below 46.6 V, 500 W, also
+ *   from the grid, and goes on until 19 % SOC or above 49.6 V (OEM variant Trina: the two voltages only);
  * - after 24 hours in standby or fault, for about five minutes of running: 200 W charge, or
  *   200 W discharge above 94 % SOC. The selected work mode is bypassed meanwhile.
  * The "charge" flag is set by a time-of-use rule and by the scheduled ForceCharge as well.
  * 0 = none of it; 1 = charging, 2 = discharging, the text is in s_reasonLine. */
-
-#define FORCE_SOC_ON   15                    /* the literal numbers of EnergyMode_0 */
-#define FORCE_SOC_OFF  19
-#define FORCE_VOLT_ON  466                   /* 0.1 V */
-#define FORCE_VOLT_OFF 496
 
 enum { FORCE_NONE = 0, FORCE_CHARGING = 1, FORCE_DISCHARGING = 2 };   /* the result */
 
@@ -5321,14 +5446,14 @@ static uint8_t CE_Force_Find(void)
 	}
 	if (!gridChg)
 		return FORCE_NONE;
-	if (soc <= FORCE_SOC_ON && g_oemTrina != 1)
+	if (soc <= s_fcSoc && g_oemTrina != 1)
 		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg: SOC "), soc, 0), "%");
 	else if (volt < FORCE_VOLT_ON)
 		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg: "), volt, 1), "V");
-	else if (volt > FORCE_VOLT_OFF || (soc >= FORCE_SOC_OFF && g_oemTrina != 1))
+	else if (volt > FORCE_VOLT_OFF || (soc >= CE_Force_SocOff() && g_oemTrina != 1))
 		p = CE_Str(p, "Force chrg: ending");  /* with the next once-a-minute step */
 	else if (g_oemTrina != 1)
-		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg until SOC "), FORCE_SOC_OFF, 0), "%");
+		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg until SOC "), CE_Force_SocOff(), 0), "%");
 	else
 		p = CE_Str(CE_Dec(CE_Str(p, "Force chrg until "), FORCE_VOLT_OFF, 1), "V");
 	*p = 0;
@@ -5347,7 +5472,7 @@ static const char *CE_Reason_Find(uint8_t held)
 	uint8_t mode = g_storageMode, cmd = g_dspCmdMode;
 	uint16_t chgW = g_dspChargePowerW, disW = g_dspDischargePowerW;
 	uint16_t soc = g_invStatusNow.soc;       /* the SOC Sofar's rules use */
-	uint16_t depth = g_bmsNow.depthOnGrid;    /* Discharge Depth (on-grid), % */
+	uint16_t depth = CE_Depth_OnGrid();      /* Discharge Depth (on-grid), %, as the rule uses it */
 	uint8_t chg = cmd == DSPCMD_CHARGE || (gridChg && chgW);                  /* charging is asked for */
 	uint8_t touHold = mode == WORKMODE_TIME_OF_USE && g_touNoRule == 0;           /* a time-of-use rule is active */
 	uint16_t limChg = 1, limDis = 1;
@@ -5770,6 +5895,32 @@ static void CE_ProtEdit_Back(void)
 
 static void CE_ProtEdit_Show(void);
 
+/* The questions "OK: save": a key held down repeats (Key_Process: after half a second, then six times a second), and OK
+ * held a little too long opened the question and answered it at once. CE_Ask_Shown when the question is on the
+ * screen; its OK does nothing while CE_Ask_Held: until OK has been up for half a second. Also when OK
+ * wakes the light (Task06): that press only shows the question. */
+#define ASK_KEY_GAP (OS_TICKS_PER_SEC / 2)
+static uint32_t s_askTick;
+
+void CE_Ask_Shown(void)
+{
+	s_askTick = OSTime;
+}
+
+static int CE_Ask_Held(void)
+{
+	uint32_t t = OSTime - s_askTick;
+
+	s_askTick = OSTime;
+	return t < ASK_KEY_GAP;
+}
+
+static void CE_ProtEdit_AskOk(void)
+{
+	if (!CE_Ask_Held())
+		CE_ProtEdit_Save();
+}
+
 /* OK in the editor: a value past Pylontech's alarm asks first (OK saves it, Back returns to the
  * editor with the value); any other value is saved at once */
 static void CE_ProtEdit_Ok(void)
@@ -5790,13 +5941,14 @@ static void CE_ProtEdit_Ok(void)
 		CE_ProtEdit_Save();
 		return;
 	}
-	g_menu[0].ok = CE_ProtEdit_Save;
+	g_menu[0].ok = CE_ProtEdit_AskOk;
 	g_menu[0].back = CE_ProtEdit_Show;
 	g_menu[0].down = g_menu[0].up = Menu_Nop;
 	LCD_Clear();
 	CE_RowNum(0, s_protEditMax ? "Max cell voltage" : "Min cell voltage", 1, s_protEditVal, 3, "V");
 	for (i = 0; i < 7; i++)
 		CE_Line(i + 2, line, CE_Str(line, (s_protEditMax ? k_warnMax : k_warnMin)[i]));
+	CE_Ask_Shown();
 }
 
 static void CE_ProtEdit_Open(uint8_t isMax)
@@ -6157,15 +6309,713 @@ static void CE_TempMenu(void)
 	}
 }
 
+/* -- Low Battery Limits: one screen, the editor itself (the password screen has kept the way back) -- the Discharge Depth
+ * on-grid and EPS (stored in the DSPs) and Force charge at SOC (a record in the EEPROM), PYLON only. They are edited together
+ * because they belong together: both depths at most 95 - the setting (CE_Force_DepthFor), on-grid at most EPS. */
+
+/* a line with a percentage, 0..100, at the right edge, without a space before the % */
+static void CE_RowPct(uint8_t row, const char *label, uint16_t v)
+{
+	char line[PYL_COLS + 1];
+
+	if (v > 100)
+		v = 100;
+	CE_Line(row, line, CE_Str(CE_Dec(CE_Pad(line, CE_Str(line, label), v < 10 ? PYL_COLS - 2 : v < 100 ? PYL_COLS - 3 : PYL_COLS - 4),
+		v, 0), "%"));
+}
+
+enum { LOWBAT_ON = 0, LOWBAT_EPS, LOWBAT_FORCE, LOWBAT_LINES };   /* the lines */
+
+static struct LowBat {
+	uint8_t field;                           /* the picked line */
+	uint8_t edit;                            /* 1: its number is being changed */
+	uint8_t on, eps, force;                  /* as on the screen, % */
+	uint8_t epsOwn;                          /* EPS has its own number: this one; 0 = it goes with on-grid */
+	uint8_t forceOwn;                        /* Force charge at SOC at most this; 15 = as high as the depth allows */
+	uint8_t stored;                          /* stored too deep for the setting, when the screen opened: how deep, at most 100; else 0 */
+} s_lowBat, s_lowBatWas;                     /* ..Was: before the change, for Back */
+
+/* a save of the depths failed: the DSPs can have the new ones in RAM and the old ones in their EEPROM, so the next save writes
+ * even if the block it reads is as wanted, and Back asks them what they have */
+static uint8_t s_lowBatRetry;
+
+static uint16_t s_lowBatOn, s_lowBatEps;     /* g_bms's depths as this screen last read or saved them, to see a change from elsewhere (Modbus 0x13) */
+
+/* PYLON, not the Trina variant (that one's rule has no SOC, EnergyMode_0) */
+static int CE_LowBat_Applies(void)
+{
+	return g_bmsNow.type == BATTYPE_PYLON && g_oemTrina != 1;
+}
+
+/* the DSPs' battery block (parameter 0x3B, big-endian words: 9 = EPS depth, 10 = on-grid) into buf, the depths into g_bms:
+ * they are stored there and only there, and the copy in g_bms can be old (never read at the start, a lost
+ * acknowledgement). 0 = no answer, or another type's block */
+#define BATBLOCK_CAPACITY 2
+#define BATBLOCK_CHGV   6
+#define BATBLOCK_OVERV  10
+#define BATBLOCK_DEPTHS 18
+#define BATBLOCK_SIZE   38
+static int CE_LowBat_ReadBlock(uint8_t *buf)
+{
+	uint8_t i;
+
+	if (DspParam_Read(DSPPARAM_BATTERY, buf) != 0)
+		return 0;
+	for (i = 0; i < BATTYPE_COUNT; i++)      /* an unknown code counts as PYLON (BatParams_FromDsp) */
+		if (i != BATTYPE_PYLON && (buf[0] << 8 | buf[1]) == k_batTypes[i].code)
+			return 0;                        /* another type's block: the type is being changed */
+	g_bms.x24 = (uint16_t)(buf[0] << 8 | buf[1]);    /* read now, if it was not at the start (CE_PylMenu, CE_Force_KeepDepth) */
+	g_bms.depthOffGrid = (uint16_t)(buf[BATBLOCK_DEPTHS] << 8 | buf[BATBLOCK_DEPTHS + 1]);
+	g_bms.depthOnGrid = (uint16_t)(buf[BATBLOCK_DEPTHS + 2] << 8 | buf[BATBLOCK_DEPTHS + 3]);
+	s_lowBatEps = g_bmsNow.depthOffGrid;
+	s_lowBatOn = g_bmsNow.depthOnGrid;
+	return 1;
+}
+
+/* what Over(V)Protection can be, in the menu and from a battery */
+static int CE_LowBat_OverOk(uint16_t over)
+{
+	return over >= BMS_OVP_MIN && over <= BMS_OVP_MAX;
+}
+
+/* Words 1 (capacity) and 5 (over-voltage protection) of the block the DSPs give are live: 0xB2 / 6 (Task09) changes them in their
+ * RAM. The battery's values may be stored, they are replaced again as soon as it is heard. But in DSPS's program the PCC frame
+ * (0xB2 / 4) runs on into the same code and leaves its flags byte in word 1 and its trip counters, normally 0, in word 5 (seen in the
+ * listing, not measured). So when word 5 is no possible value, or below Max Charge(V) and not in use, both words become the values in use, or
+ * the defaults of a PYLON when g_bms has none (never read, or read after such a frame) */
+static void CE_LowBat_NoGarbage(uint8_t *buf)
+{
+	const uint8_t *def = (const uint8_t *)k_batTypes[BATTYPE_PYLON].s;   /* word 1 first, little-endian */
+	uint16_t chgV = (uint16_t)(buf[BATBLOCK_CHGV] << 8 | buf[BATBLOCK_CHGV + 1]);
+	uint16_t over = (uint16_t)(buf[BATBLOCK_OVERV] << 8 | buf[BATBLOCK_OVERV + 1]);
+	uint16_t use = g_bmsNow.overVProt, cap = g_bmsNow.capacity;
+
+	if (CE_LowBat_OverOk(over) && (over >= chgV || over == use))   /* the battery's can be below the owner's Max Charge(V) */
+		return;
+	if (!CE_LowBat_OverOk(use))
+	{
+		cap = U16(def, 0);
+		use = U16(def, 8);
+		if (use <= chgV)
+			use = (uint16_t)(chgV + BMS_OVP_MARGIN > BMS_OVP_MAX ? BMS_OVP_MAX : chgV + BMS_OVP_MARGIN);   /* as BmsCan_RxPylon */
+	}
+	buf[BATBLOCK_CAPACITY] = (uint8_t)(cap >> 8);
+	buf[BATBLOCK_CAPACITY + 1] = (uint8_t)cap;
+	buf[BATBLOCK_OVERV] = (uint8_t)(use >> 8);
+	buf[BATBLOCK_OVERV + 1] = (uint8_t)use;
+}
+
+/* the depths on the screen to the DSPs; 0 = they did not confirm. Their own block goes back with the depths changed, nothing
+ * else (but see CE_LowBat_NoGarbage): BatSet_SendToDsp would send the edit block of the Battery Parameter menu, set the current
+ * limits, over a 0 A of the battery, and restart the CAN link */
+static int CE_LowBat_SaveDepths(void)
+{
+	uint8_t buf[DSPPARAM_SIZE_LONG];
+	uint8_t i, r = 1, same;
+	uint16_t over;
+
+	same = !s_lowBatRetry && s_lowBat.force <= s_fcSoc;   /* a higher setting needs depths that the DSPs confirmed: always write */
+	s_lowBatRetry = 1;
+	if (!CE_LowBat_ReadBlock(buf))
+		return 0;
+	if (same && g_bmsNow.depthOnGrid == s_lowBat.on && g_bmsNow.depthOffGrid == s_lowBat.eps)
+		r = 0;                               /* stored already */
+	buf[BATBLOCK_DEPTHS] = buf[BATBLOCK_DEPTHS + 2] = 0;
+	buf[BATBLOCK_DEPTHS + 1] = s_lowBat.eps;
+	buf[BATBLOCK_DEPTHS + 3] = s_lowBat.on;
+	for (i = BATBLOCK_SIZE; i < DSPPARAM_SIZE_LONG; i++)
+		buf[i] = 0;                          /* as BatSet_SendToDsp */
+	if (!CE_LowBat_Applies())
+		return 0;                            /* the type changed since the read */
+	if (r != 0)
+		CE_LowBat_NoGarbage(buf);
+	for (i = 0; i < 3 && r != 0; i++)
+		r = DspParam_Write(DSPPARAM_BATTERY, buf);
+	if (r != 0)
+		return 0;
+	s_lowBatRetry = 0;
+	over = (uint16_t)(buf[BATBLOCK_OVERV] << 8 | buf[BATBLOCK_OVERV + 1]);
+	if (!CE_LowBat_OverOk(g_bmsNow.overVProt) && CE_LowBat_OverOk(over))
+	{                                        /* none in use: these are now; else the RS485 poll sends its 0 with the next change of the capacity */
+		g_bms.capacity = (uint16_t)(buf[BATBLOCK_CAPACITY] << 8 | buf[BATBLOCK_CAPACITY + 1]);
+		g_bms.overVProt = over;
+	}
+	g_bms.depthOffGrid = s_lowBat.eps;
+	g_bms.depthOnGrid = s_lowBat.on;
+	s_lowBatEps = s_lowBat.eps;
+	s_lowBatOn = s_lowBat.on;
+	s_lowBat.stored = 0;
+	s_lowBatWas.on = s_lowBat.on;            /* Back after a save that failed half way shows what is stored */
+	s_lowBatWas.eps = s_lowBat.eps;
+	return 1;
+}
+
+/* how many of the two copies of the setting's record say r; one without a record says the default */
+static int CE_LowBat_ForceStored(const uint8_t *r)
+{
+	uint8_t b[8];
+	uint8_t i, k;
+	int good = 0;
+
+	for (k = 0; k < 2; k++)
+	{
+		if (Eeprom_Read(b, CE_FCSOC_ADDR + k * EE_MIRROR, 8) != 0)
+			continue;
+		for (i = 0; i < 8 && b[i] == r[i]; i++)
+			;
+		if (i == 8 || (r[2] == FORCE_SOC_ORIG && (b[0] != r[0] || b[1] != r[1])))
+			good++;
+	}
+	return good;
+}
+
+/* the setting on the screen to the EEPROM; acts with the next pass of the energy manager, up to a minute later. Saved means
+ * both copies (2): with only one, damage to it later would bring back the other's old value. 1 = in one copy, and in use; 0 = not
+ * saved: the setting in use is what the EEPROM gives back, or stays if neither copy can be read */
+static int CE_LowBat_SaveForce(void)
+{
+	uint8_t r[8] = { 'C', 'E', 0, CE_FCSOC_TAG, 0, 0, 0, 0 };
+	int copies;
+
+	r[2] = s_lowBat.force;
+	r[7] = (uint8_t)(CE_FCSOC_TAG + s_lowBat.force);
+	copies = s_fcSoc == s_lowBat.force ? CE_LowBat_ForceStored(r) : 0;
+	if (copies < 2)
+	{
+		CE_Rec_Save(r, CE_FCSOC_ADDR, 8);
+		CE_Force_Load();
+		copies = s_fcSoc == s_lowBat.force ? CE_LowBat_ForceStored(r) : 0;
+	}
+	s_lowBatWas.force = s_fcSoc;             /* as above */
+	return copies;
+}
+
+/* a number at the right edge of its row: the whole row inverted when it is the picked line, only the number while it is changed */
+static void CE_LowBat_Number(uint8_t row, const char *label, uint8_t v, uint8_t field)
+{
+	char line[PYL_COLS + 1];
+	int picked = s_lowBat.field == field;
+
+	*CE_Str(CE_Dec(CE_Pad(line, CE_Str(line, label), v < 10 ? PYL_COLS - 2 : PYL_COLS - 3), v, 0), "%") = 0;
+	LCD_DrawText(0, row, line, picked && !s_lowBat.edit);
+	if (picked && s_lowBat.edit)
+		LCD_DrawText(PYL_COLS - 3, row, line + PYL_COLS - 3, 1);
+}
+
+static void CE_LowBat_Draw(void)
+{
+	char line[PYL_COLS + 1];
+	char *p;
+	const char *t = "";
+	uint8_t normal = CE_Force_DepthFor(FORCE_SOC_ORIG);
+
+	CE_LowBat_Number(1, "Discharge Depth", s_lowBat.on, LOWBAT_ON);
+	CE_LowBat_Number(2, "EPS (power cut) depth", s_lowBat.eps, LOWBAT_EPS);
+	CE_LowBat_Number(3, "Force charge at SOC", s_lowBat.force, LOWBAT_FORCE);
+	if (s_lowBat.field == LOWBAT_ON)         /* what the picked line means */
+		p = CE_Dec(CE_Str(line, "Stops at SOC "), 100 - s_lowBat.on, 0);
+	else if (s_lowBat.field == LOWBAT_EPS)
+		p = CE_Dec(CE_Str(line, "Power cut: stops at "), 100 - s_lowBat.eps, 0);
+	else
+		p = CE_Dec(CE_Str(CE_Dec(CE_Str(line, "From grid, "), s_lowBat.force, 0), "% up to "), s_lowBat.force + FORCE_SOC_SPAN, 0);
+	p = CE_Str(p, "%");
+	if (s_lowBat.field == LOWBAT_ON && s_lowBat.on != s_lowBat.eps && g_storageMode == WORKMODE_PEAK_SHAVING)
+		p = CE_Str(line, "Peak Shaving: EPS counts");    /* EnergyMode_4 */
+	CE_Line(5, line, p);
+	CE_Line(6, line, CE_Str(CE_Dec(CE_Str(line, "Default: "), s_lowBat.field == LOWBAT_FORCE ? FORCE_SOC_ORIG : normal, 0), "%"));
+	if (s_lowBat.edit && s_lowBat.field == LOWBAT_FORCE && s_lowBat.force < FORCE_SOC_ORIG
+		&& s_lowBat.force + s_lowBat.eps >= 100 - FORCE_DEPTH_GAP)
+		t = "Higher: lower the depths";      /* why Up does nothing */
+	else if (s_lowBat.edit && s_lowBat.field == LOWBAT_EPS && s_lowBat.eps == s_lowBat.on)
+		t = "Not below Discharge Depth";     /* why Down does nothing */
+	else if (s_lowBat.eps > 85)
+		t = "DEEP: wear, may switch off";
+	else if (s_lowBat.eps > normal)
+		t = "Deeper: more battery wear.";
+	if (s_lowBat.stored > s_lowBat.eps)      /* set remotely, or by another firmware; until it is saved */
+		CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Stored "), s_lowBat.stored, 0), "%: save to lower"));
+	else
+		CE_Line(7, line, CE_Str(line, t));
+	CE_Line(8, line, CE_Str(line, s_lowBat.edit ? "OK: save      Back: cancel" : "OK: change      Back: exit"));
+}
+
+/* the other numbers after a change of a depth: EPS never below on-grid, Force charge at SOC as high as the deeper one allows */
+static void CE_LowBat_Follow(void)
+{
+	uint8_t max;
+
+	s_lowBat.eps = s_lowBat.epsOwn > s_lowBat.on ? s_lowBat.epsOwn : s_lowBat.on;
+	max = (uint8_t)(100 - FORCE_DEPTH_GAP - s_lowBat.eps);
+	s_lowBat.force = max < s_lowBat.forceOwn ? max : s_lowBat.forceOwn;
+}
+
+static void CE_LowBat_UpDown(void)
+{
+	int8_t d = g_key == KEY_UP ? 1 : g_key == KEY_DOWN ? -1 : 0;
+	uint8_t deepest = CE_Force_DepthFor(FORCE_SOC_LO);
+	uint8_t v, hi;
+
+	if (!s_lowBat.edit)                      /* pick a line; round at the ends, as in the lists */
+	{
+		s_lowBat.field = (uint8_t)((s_lowBat.field + LOWBAT_LINES - d) % LOWBAT_LINES);
+		CE_LowBat_Draw();
+		return;
+	}
+	switch (s_lowBat.field) {
+	case LOWBAT_ON:
+		v = (uint8_t)(s_lowBat.on + d);
+		if (v <= deepest)                    /* 0 - 1 = 255 */
+			s_lowBat.on = v;
+		CE_LowBat_Follow();
+		break;
+	case LOWBAT_EPS:
+		v = (uint8_t)(s_lowBat.eps + d);
+		if (v >= s_lowBat.on && v <= deepest)
+			s_lowBat.epsOwn = v > s_lowBat.on ? v : 0;
+		CE_LowBat_Follow();
+		break;
+	default:
+		hi = (uint8_t)(100 - FORCE_DEPTH_GAP - s_lowBat.eps);
+		if (hi > FORCE_SOC_ORIG)
+			hi = FORCE_SOC_ORIG;
+		v = (uint8_t)(s_lowBat.force + d);
+		if (v >= FORCE_SOC_LO && v <= hi)
+			s_lowBat.force = v;
+		s_lowBat.forceOwn = s_lowBat.force < hi ? s_lowBat.force : FORCE_SOC_ORIG;
+		break;
+	}
+	CE_LowBat_Draw();
+}
+
+static void CE_LowBat_Ok(void);
+static void CE_LowBat_Back(void);
+
+/* the screen with the numbers as they are now */
+static void CE_LowBat_Show(void)
+{
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = CE_LowBat_Back;
+	g_menu[0].ok = CE_LowBat_Ok;
+	g_menu[0].down = g_menu[0].up = CE_LowBat_UpDown;
+	LCD_Clear();
+	LCD_DrawText(0, 0, "Low Battery Limits", 0);
+	CE_LowBat_Draw();
+	CE_Ask_Shown();                          /* OK still held down from the screen before does nothing here */
+}
+
+static void CE_LowBat_MessageOk(void)
+{
+	if (CE_Ask_Held())
+		return;
+	if (g_menu[0].back == Menu_Back)         /* called by name, so that stackcheck can follow it */
+		Menu_Back();
+	else
+		CE_LowBat_Show();
+}
+
+/* four rows of text; OK, once it was released, and Back both lead to next: CE_LowBat_Show or Menu_Back */
+static void CE_LowBat_Message(const char *l2, const char *l3, const char *l4, const char *l5, Fn_t next)
+{
+	LCD_Clear();
+	LCD_DrawText(0, 2, l2, 0);
+	LCD_DrawText(0, 3, l3, 0);
+	LCD_DrawText(0, 4, l4, 0);
+	LCD_DrawText(0, 5, l5, 0);
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].back = next;
+	g_menu[0].ok = CE_LowBat_MessageOk;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	CE_Ask_Shown();
+}
+
+/* EPS and the setting go with the depth from here on, unless they are not what goes with it: the screen as it opens */
+static void CE_LowBat_Own(void)
+{
+	uint8_t max = (uint8_t)(100 - FORCE_DEPTH_GAP - s_lowBat.eps);
+
+	s_lowBat.epsOwn = s_lowBat.eps > s_lowBat.on ? s_lowBat.eps : 0;
+	s_lowBat.forceOwn = s_lowBat.force < max ? s_lowBat.force : FORCE_SOC_ORIG;
+}
+
+/* the setting is in one copy only (1; it is in use then) or not saved (0); l2: what became of the depths */
+static void CE_LowBat_ForceFailed(int copies, const char *l2)
+{
+	if (copies == 1)
+		CE_LowBat_Message(l2, "Force charge: one of its", "two copies NOT saved.", "Please try again.", CE_LowBat_Show);
+	else if (*l2)
+		CE_LowBat_Message(l2, "Force charge NOT saved:", "memory did not take it.", "Please try again.", CE_LowBat_Show);
+	else
+		CE_LowBat_Message("", "Not saved: the memory", "did not take the value.", "Please try again.", CE_LowBat_Show);
+}
+
+/* Two places keep the numbers, and either write can fail. The order holds the rule "both depths at most 95 - the setting" at
+ * every moment: a lower setting (or the same) is stored before the depths, a higher one after them. A failure half way leaves a pair that
+ * fits; the message says what was saved, OK leads back to the change, and saving again does the rest. An unchanged setting
+ * whose copies cannot be repaired holds up only deeper depths; the message comes all the same. */
+static void CE_LowBat_Save(void)
+{
+	char line[PYL_COLS + 1];
+	int lower = s_lowBat.force < s_fcSoc, higher = s_lowBat.force > s_fcSoc;
+	int deeper = s_lowBat.on > s_lowBatWas.on || s_lowBat.eps > s_lowBatWas.eps;
+	int depths = s_lowBat.on != s_lowBatWas.on || s_lowBat.eps != s_lowBatWas.eps || s_lowBat.stored != 0;
+	int copies = 2;
+
+	LCD_DrawText(0, 8, "Wait...                   ", 0);
+	if (!CE_LowBat_Applies())
+	{
+		CE_LowBat_Message("Not saved: the battery", "type has changed.", "", "", Menu_Back);
+		return;
+	}
+	if (!higher)
+		copies = CE_LowBat_SaveForce();
+	if (copies < 2 && (lower || deeper || s_fcSoc != s_lowBat.force))    /* (the other copy's value can be in use now) */
+		CE_LowBat_ForceFailed(copies, depths && copies ? "Discharge Depth NOT saved." : "");
+	else if (!CE_LowBat_SaveDepths())
+	{
+		if (lower)
+			*CE_Str(CE_Dec(CE_Str(line, "Force charge saved: "), s_lowBat.force, 0), "%") = 0;
+		if (!higher && !depths)
+			CE_LowBat_Message(lower ? line : "", "Depths not confirmed by", "the power boards.", "Please try again.", CE_LowBat_Show);
+		else
+			CE_LowBat_Message(lower ? line : "", lower ? "Depth NOT saved: the power" : "Not saved: the power",
+				"boards did not confirm.", "Please try again.", CE_LowBat_Show);
+	}
+	else if ((higher ? copies = CE_LowBat_SaveForce() : copies) < 2)
+		CE_LowBat_ForceFailed(copies, depths ? "Discharge Depth saved." : "");
+	else
+	{
+		s_lowBat.edit = 0;                   /* saved: pick a line again */
+		CE_LowBat_Own();
+		CE_LowBat_Show();
+	}
+}
+
+static void CE_LowBat_Load(void);
+
+/* the depths were changed elsewhere since this screen read them (a failed save reads them too) */
+static int CE_LowBat_Changed(void)
+{
+	return g_bmsNow.depthOnGrid != s_lowBatOn || g_bmsNow.depthOffGrid != s_lowBatEps;
+}
+
+static void CE_LowBat_AskOk(void)
+{
+	if (CE_Ask_Held())
+		return;
+	if (CE_LowBat_Changed())
+		CE_LowBat_Load();                    /* as in CE_LowBat_Ok */
+	else
+		CE_LowBat_Save();
+}
+
+static void CE_LowBat_Ok(void)
+{
+	char line[PYL_COLS + 1];
+	uint8_t normal = CE_Force_DepthFor(FORCE_SOC_ORIG);
+
+	if (CE_Ask_Held())                       /* OK held down starts the change, but does not save; nor the other way round */
+		return;
+	if (CE_LowBat_Changed())
+	{
+		CE_LowBat_Load();                    /* show those first; nothing is saved over them unseen */
+		return;
+	}
+	if (!s_lowBat.edit)
+	{
+		s_lowBatWas = s_lowBat;
+		s_lowBat.edit = 1;
+		CE_LowBat_Draw();
+		return;
+	}
+	/* a depth above Sofar's maximum, and deeper than before: ask (the battery does not send the depth it is rated for) */
+	if ((s_lowBat.on <= normal || s_lowBat.on <= s_lowBatWas.on) && (s_lowBat.eps <= normal || s_lowBat.eps <= s_lowBatWas.eps))
+	{
+		CE_LowBat_Save();
+		return;
+	}
+	g_menu[0].ok = CE_LowBat_AskOk;
+	g_menu[0].back = CE_LowBat_Show;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	LCD_DrawText(0, 0, "Go deeper than normal?", 0);
+	if (s_lowBat.on == s_lowBat.eps)
+	{
+		CE_RowPct(1, "Discharge Depth", s_lowBat.on);
+		CE_RowPct(2, "Force charge at SOC", s_lowBat.force);
+		CE_Line(3, line, CE_Str(CE_Dec(CE_Str(line, "Only "), 100 - s_lowBat.on, 0), "% stays in the"));
+		LCD_DrawText(0, 4, "battery: more wear, may", 0);
+		LCD_DrawText(0, 5, "switch off, and nothing is", 0);
+		LCD_DrawText(0, 6, "left for a power cut.", 0);
+	}
+	else
+	{
+		CE_RowPct(1, "Discharge Depth", s_lowBat.on);
+		CE_RowPct(2, "EPS (power cut) depth", s_lowBat.eps);
+		CE_RowPct(3, "Force charge at SOC", s_lowBat.force);
+		CE_Line(4, line, CE_Str(CE_Dec(CE_Str(line, g_storageMode == WORKMODE_PEAK_SHAVING ? "Only " : "In a power cut only "), 100 - s_lowBat.eps, 0), "%"));
+		LCD_DrawText(0, 5, "stays in the battery: more", 0);
+		LCD_DrawText(0, 6, "wear, may switch off.", 0);
+	}
+	CE_Line(7, line, CE_Str(CE_Dec(CE_Str(line, "Rated for "), s_lowBat.eps, 0), "%? See manual."));
+	LCD_DrawText(0, 8, "OK: save      Back: change", 0);
+	CE_Ask_Shown();
+}
+
+static void CE_LowBat_Back(void)
+{
+	if (!s_lowBat.edit)
+	{
+		Menu_Back();
+		return;
+	}
+	/* a save failed: the DSPs know what they have, or do not answer; stored: what fits can have changed with the setting */
+	if (s_lowBatRetry || s_lowBat.stored || CE_LowBat_Changed())
+	{
+		LCD_DrawText(0, 8, "Wait...                   ", 0);
+		CE_LowBat_Load();
+		return;
+	}
+	s_lowBat.on = s_lowBatWas.on;            /* not saved: the numbers as before the change */
+	s_lowBat.eps = s_lowBatWas.eps;
+	s_lowBat.force = s_lowBatWas.force;
+	s_lowBat.edit = 0;
+	CE_LowBat_Own();
+	CE_LowBat_Draw();
+}
+
+/* the stored numbers to the screen, the picked line stays */
+static void CE_LowBat_Load(void)
+{
+	uint8_t buf[DSPPARAM_SIZE_LONG];
+	uint16_t on, eps;
+	uint8_t max = CE_Force_DepthFor(s_fcSoc);
+
+	if (!CE_LowBat_Applies())
+	{
+		CE_LowBat_Message("", g_bmsNow.type != BATTYPE_PYLON ? "Battery type is not PYLON" : "Not used by this inverter", "", "", Menu_Back);
+		return;
+	}
+	if (!CE_LowBat_ReadBlock(buf))
+	{
+		CE_LowBat_Message("The power boards do not", "answer.", "Please try again later.", "", Menu_Back);
+		return;
+	}
+	/* EPS at most what goes with the setting, on-grid at most EPS (the DSPs stop there) */
+	on = s_lowBatOn;
+	eps = s_lowBatEps;
+	s_lowBat.stored = on <= max && eps <= max ? 0 : on > 100 || eps > 100 ? 100 : (uint8_t)(on > eps ? on : eps);
+	if (eps > max)
+		eps = max;
+	if (on > eps)
+		on = eps;
+	s_lowBat.edit = 0;
+	s_lowBat.on = (uint8_t)on;
+	s_lowBat.eps = (uint8_t)eps;
+	s_lowBat.force = s_fcSoc;
+	CE_LowBat_Own();
+	CE_LowBat_Show();
+}
+
+static void CE_LowBat_AfterPassword(void)
+{
+	g_curScreen = CE_LowBat_AfterPassword;
+	s_pwdAsking = 0;
+	LCD_Clear();
+	LCD_DrawText(0, 0, "Low Battery Limits", 0);
+	LCD_DrawText(0, 8, "Wait...", 0);
+	s_lowBat.field = LOWBAT_ON;
+	CE_LowBat_Load();
+}
+
+/* Hook in Menu_BatDischargeDepth for a PYLON battery, rows 5..8. Sofar's editor shows a stored depth above its maximum
+ * as the maximum (NumEdit_Step), as if there were nothing to lower: say what is stored. Else where to get more. */
+void CE_Force_DrawDepthHint(int max)
+{
+	char line[PYL_COLS + 1];
+	uint16_t on = g_bmsNow.depthOnGrid, off = g_bmsNow.depthOffGrid;
+
+	if (g_bmsNow.type == BATTYPE_PYLON && (on > max || off > max))   /* another type stored: its depths do not count here */
+	{
+		CE_Line(5, line, CE_Str(CE_Dec(CE_Str(CE_Dec(CE_Str(line, "Stored: "), on, 0), "%, EPS "), off, 0), "%"));
+		LCD_DrawText(0, 6, "Lower: OK, then Save", 0);
+		if (g_oemTrina != 1 && on <= CE_Force_DepthFor(FORCE_SOC_LO) && off <= CE_Force_DepthFor(FORCE_SOC_LO))
+		{
+			LCD_DrawText(0, 7, "To keep it: Community", 0);
+			LCD_DrawText(0, 8, "Extras, Low Battery Limits", 0);
+		}
+	}
+	else if (g_oemTrina != 1 && max < CE_Force_DepthFor(FORCE_SOC_LO))
+	{
+		CE_Line(5, line, CE_Str(CE_Dec(CE_Str(line, "Max "), max, 0), "%. To go deeper, use"));
+		LCD_DrawText(0, 6, "Low Battery Limits in", 0);
+		LCD_DrawText(0, 7, "Community Extras,", 0);
+		LCD_DrawText(0, 8, "Pylontech Batteries", 0);
+	}
+}
+
+/* Hook in Menu_BatteryParam_Ok, after the defaults of the picked type were taken (PYLON: 80 / 80 %, lead acid 50 / 50).
+ * The way to every battery parameter leads through that list, so the stored depth was lost with the next Save of anything.
+ * The type picked is the stored one: the stored depths stay, each at most what the menu allows now and on-grid at most EPS
+ * (the DSPs stop at the EPS depth anyway). Not when the DSPs' battery block was never read or is not of this type (x24, its
+ * type code; 0 is also AMASS's): then the defaults repair it, as in Sofar's firmware. Returns DEPTHKEEP_*. */
+int CE_Force_KeepDepth(void)
+{
+	uint16_t on = g_bmsNow.depthOnGrid, off = g_bmsNow.depthOffGrid;
+	uint16_t type = g_batteryTypeSetting.type;
+	uint8_t max = CE_Depth_Limit(type);
+	int r = DEPTHKEEP_KEPT;
+
+	if (type != g_bmsNow.type || type >= BATTYPE_COUNT || g_bmsNow.x24 != k_batTypes[type].code || on > 100 || off > 100
+		|| (g_bmsNow.x24 == 0 && on == 0 && off == 0))
+		return DEPTHKEEP_DEFAULT;
+	if (off > max) {
+		off = max;
+		r = DEPTHKEEP_LOWERED;
+	}
+	if (on > off) {
+		on = off;
+		r = DEPTHKEEP_LOWERED;
+	}
+	g_batteryTypeSetting.depthOnGrid = on;
+	g_batteryTypeSetting.depthOffGrid = off;
+	return r;
+}
+
+/* The edit block and "a type was picked" (it decides where Back of the type list leads) as they were before the pick */
+static Bms_t s_batPickOld;
+static uint8_t s_batPickOldF1;
+
+/* Menu_BatteryParam_Ok, before it changes anything */
+void CE_BatType_Keep(void)
+{
+	MemCopy(&s_batPickOld, &g_batteryTypeSetting, sizeof(s_batPickOld));
+	s_batPickOldF1 = g_stateFlags.b2.f1;
+}
+
+/* Back on the message: the pick never happened. The type list again, on the line that was picked. */
+void CE_BatType_Undo(void)
+{
+	uint8_t line = g_menuSel, depth = g_navSel.depth;
+
+	MemCopy(&g_batteryTypeSetting, &s_batPickOld, sizeof(s_batPickOld));
+	SF_SET(b2, f1, s_batPickOldF1);
+	Menu_BatteryParam();
+	g_navSel.depth = depth;                  /* it pushed its line again; the first one is still there */
+	if (line != g_menuSel && line <= g_menuLast) {
+		Menu_DrawLine(g_menuSel + 1, g_menuSel, g_menu[g_menuSel].text, 0);
+		g_menuSel = line;
+		Menu_DrawLine(line + 1, line, g_menu[line].text, 1);
+	}
+}
+
+/* Menu_BatteryParam_Ok, instead of Sofar's "Success", which sounds as if something was stored: only Save stores. The name is the
+ * line that was picked; OK leads to the parameter list, Back to the type list (CE_BatType_Undo). */
+void CE_BatType_Message(int kept)
+{
+	uint8_t col;
+
+	LCD_Clear();
+	col = LCD_DrawText(0, 0, g_menu[g_menuSel].text, 0);
+	LCD_DrawText(col, 0, " selected", 0);
+	LCD_DrawText(0, 2, "Default values are loaded.", 0);
+	if (kept == DEPTHKEEP_KEPT)
+		LCD_DrawText(0, 3, "Discharge Depth is kept.", 0);
+	else if (kept == DEPTHKEEP_LOWERED)
+		LCD_DrawText(0, 3, "Discharge Depth lowered.", 0);
+	LCD_DrawText(0, 5, "Nothing is saved until you", 0);
+	LCD_DrawText(0, 6, "choose Save in the list.", 0);
+	LCD_DrawText(0, 8, "OK: continue  Back: cancel", 0);
+}
+
+static void CE_Force_DepthAskOk(void)
+{
+	if (!CE_Ask_Held())
+		BatDepth_Take();
+}
+
+/* Hook in BatPctPair_Apply (OK on the second number of Discharge Depth): a PYLON battery with a depth above Sofar's
+ * maximum asks first (the battery does not send the depth it is rated for). The EPS number is never the smaller one. OK
+ * takes both numbers, Back returns to the list without them. 1 = the question is on the screen. "Save" does not ask. */
+int CE_Force_DepthAsk(int depth)
+{
+	char line[PYL_COLS + 1];
+
+	if (g_batteryTypeSetting.type != BATTYPE_PYLON || g_oemTrina == 1 || depth <= CE_Force_DepthFor(FORCE_SOC_ORIG))
+		return 0;
+	g_menuSel = g_menuLast = 0;
+	g_menu[0].ok = CE_Force_DepthAskOk;
+	g_menu[0].back = BatDischargeDepth_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
+	LCD_Clear();
+	LCD_DrawText(0, 0, "Check the battery's DOD", 0);
+	CE_RowPct(1, g_numEdit.min < depth ? "EPS Discharge Depth" : "Discharge Depth", (uint16_t)depth);   /* min: on-grid */
+	LCD_DrawText(0, 2, "Normal maximum is 80%.", 0);
+	CE_Line(3, line, CE_Str(CE_Dec(CE_Str(CE_Dec(CE_Str(line, "At "), depth, 0), "% only "), 100 - depth, 0), "% stays in"));
+	LCD_DrawText(0, 4, "the battery. It wears", 0);
+	LCD_DrawText(0, 5, "faster and may switch off.", 0);
+	CE_Line(6, line, CE_Str(CE_Dec(CE_Str(line, "Is it rated for "), depth, 0), "%? See"));
+	LCD_DrawText(0, 7, "its data sheet.", 0);
+	LCD_DrawText(0, 8, "OK: accept Back: cancel", 0);
+	CE_Ask_Shown();
+	return 1;
+}
+
+/* row 1 of Sofar's number screens: label and value (0.1 units), written like the number below it, no blank before the unit */
+static void CE_Bat_DrawValue(const char *label, uint16_t v, const char *unit)
+{
+	char val[16];
+
+	*CE_Str(CE_Dec(val, v, 1), unit) = 0;
+	CE_Row(1, label, val, "");
+}
+
+/* Max Charge(V), Over(V)Protection and, for Dowell, Min Discharge(V): these batteries send the charge voltage with every 0x351
+ * frame, and it replaces the setting (bmscan.c, bmscan_type5.c). Of the other types only DEFAULT has these lines in the menu, and
+ * there the setting counts. The value is the battery's only while the frames come: a silent battery, or a Pylontech on the RS485
+ * cable (Pylon_GetChargeMgmt takes the currents only), leaves the setting in use. */
+void CE_Bat_DrawOverride(uint16_t volt)
+{
+	uint16_t type = g_batteryTypeSetting.type;
+	uint16_t chg, disch;
+	uint32_t seen = s_pyl351Tick;                /* before OSTime: a frame arriving meanwhile cannot wrap the age */
+	const char *end = "until the battery reports.";
+
+	if (type != BATTYPE_PYLON && type != BATTYPE_DOWELL)
+		return;
+	if (type != g_bmsNow.type)               /* picked, not saved: g_bms still has the other battery */
+		LCD_DrawText(0, 1, "The battery sets this.", 0);
+	else if (type == BATTYPE_PYLON ? CE_Reason_Limits(&chg, &disch) : s_pylLen[PF_351] != 0 && OSTime - seen <= PYL_STALE)
+		CE_Bat_DrawValue("Battery sets this:", volt, "V");
+	else
+		end = "until the battery sends it";
+	LCD_DrawText(0, 4, "Your value is used only", 0);
+	LCD_DrawText(0, 5, end, 0);
+}
+
+/* Max Charge(A), Max Discharge(A): the setting is an upper limit of what the battery allows (Bms_SetCurrentLimits), for every type
+ * with a BMS. The number, as the battery sent it, only for PYLON and while it is heard. */
+void CE_Bat_DrawLower(int dis)
+{
+	uint16_t chg, disch;
+
+	if (g_batteryTypeSetting.type >= BATTYPE_DEFAULT)
+		return;                              /* no BMS: the setting is all there is */
+	if (g_batteryTypeSetting.type == BATTYPE_PYLON && CE_Reason_Limits(&chg, &disch)) {
+		CE_Bat_DrawValue("Battery allows:", dis ? disch : chg, "A");
+		LCD_DrawText(0, 4, "The lower value is used.", 0);
+	} else {
+		LCD_DrawText(0, 4, "The battery can lower it.", 0);
+	}
+}
+
 /* Hook in Menu_BatOverVProt (the vendor's "Over(V)Protection" setting of the battery, a limit
  * on the stack voltage): for type PYLON say that per-cell limits exist and where they are */
 void CE_Prot_DrawHint(void)
 {
-	if (g_bms.type != BATTYPE_PYLON)
+	if (g_batteryTypeSetting.type != BATTYPE_PYLON)   /* the type picked, whose parameters are on the screen */
 		return;
-	LCD_DrawText(0, 6, s_protOn ? "Per-cell protections: ON" : "Per-cell protections: off", 0);
-	LCD_DrawText(0, 7, "Set in Community Extras,", 0);
-	LCD_DrawText(0, 8, "Pylontech Batteries", 0);
+	LCD_DrawText(0, 7, s_protOn ? "Cell Volt Protection    ON" : "Cell Volt Protection   OFF", 0);
+	LCD_DrawText(0, 8, "See Community Extras", 0);
 }
 
 static void CE_ProtMenu_AfterPassword(void)
@@ -6201,6 +7051,7 @@ static void CE_PylMenu_Password(Fn_t after)
 static void CE_ProtMenu_Open(void) { CE_PylMenu_Password(CE_ProtMenu_AfterPassword); }
 static void CE_SoftMenu_Open(void) { CE_PylMenu_Password(CE_SoftMenu_AfterPassword); }
 static void CE_TempMenu_Open(void) { CE_PylMenu_Password(CE_TempMenu_AfterPassword); }
+static void CE_LowBat_Open(void) { CE_PylMenu_Password(CE_LowBat_AfterPassword); }
 
 /* -- Community Extras -> Pylontech Batteries: the pages, and the settings behind the password -- */
 
@@ -6210,23 +7061,47 @@ static void CE_PylMenu_Back(void)
 	CE_Extras();
 }
 
+/* a line of the list: the name, and its state at the right edge (24 characters after "n.") */
+#define PYL_ITEM_COLS (PYL_COLS - 2)
+
+static const char *CE_PylMenu_Item(char *buf, const char *name, const char *state)
+{
+	char *p = CE_Str(buf, name);
+	uint8_t n = 0;
+
+	while (state[n])
+		n++;
+	*CE_Str(CE_Pad(buf, p, (uint8_t)(PYL_ITEM_COLS - n)), state) = 0;
+	return buf;
+}
+
 static void CE_PylMenu(void)
 {
-	static const CeItem_t items[] = {
+	static char s_text[4][PYL_ITEM_COLS + 1];   /* g_menu[].text keeps pointing at them */
+	char pct[8];
+	uint16_t depth = CE_Depth_OnGrid();
+	CeItem_t items[6] = {
 		{ "Stack Details", CE_Pyl_Show },
 		{ "Per-Module Details", CE_Mod_Show },
-		{ "Cell Volt protections", CE_ProtMenu_Open },
-		{ "Cell Temp protections", CE_TempMenu_Open },
-		{ "Soft Charge settings", CE_SoftMenu_Open },
+		{ 0, CE_ProtMenu_Open },
+		{ 0, CE_TempMenu_Open },
+		{ 0, CE_SoftMenu_Open },
+		{ 0, CE_LowBat_Open },
 	};
-	char line[PYL_COLS + 1];
 
+	if (depth > g_bmsNow.depthOffGrid || g_storageMode == WORKMODE_PEAK_SHAVING)
+		depth = g_bmsNow.depthOffGrid;       /* the DSPs stop there; Peak Shaving looks at nothing else (EnergyMode_4) */
+	if (CE_LowBat_Applies() && g_bmsNow.x24 != 0 && depth <= 100)   /* x24 0: never read from the DSPs */
+		*CE_Str(CE_Dec(pct, depth, 0), "%") = 0;
+	else
+		*CE_Str(pct, "--") = 0;
+	items[2].text = CE_PylMenu_Item(s_text[0], "Cell Volt Protection", s_protOn ? "ON" : "OFF");
+	items[3].text = CE_PylMenu_Item(s_text[1], "Cell Temp Protection", s_tempOn ? "ON" : "OFF");
+	items[4].text = CE_PylMenu_Item(s_text[2], "Soft Charge", s_softOn ? "ON" : "OFF");
+	items[5].text = CE_PylMenu_Item(s_text[3], "Low Battery Limits", pct);
 	CE_List_Show(CE_PylMenu, items, sizeof items / sizeof items[0], CE_PylMenu_Back);
-	CE_Line(5, line, CE_Str(line, s_protOn ? "Cell Volt protections: ON" : "Cell Volt protections: OFF"));
-	CE_Line(6, line, CE_Str(line, s_tempOn ? "Cell Temp protections: ON" : "Cell Temp protections: OFF"));
-	CE_Line(7, line, CE_Str(line, s_softOn ? "Soft charge: ON" : "Soft charge: OFF"));
 	if (g_bms.type != BATTYPE_PYLON)
-		CE_Line(8, line, CE_Str(line, "Battery type is not PYLON"));
+		LCD_DrawText(0, 8, "Battery type is not PYLON", 0);
 }
 
 static void CE_PylMenu_Open(void)
@@ -8138,7 +9013,7 @@ static void CE_Ro_UpDown(void)
 static void CE_Ro_Start(void)
 {
 	static char msg[2 * PYL_COLS];
-	uint16_t depth = g_bms.depthOnGrid;
+	uint16_t depth = CE_Depth_OnGrid();
 
 	if (CE_InEps())
 		s_roMsg = "Not during EPS (backup)";
@@ -9897,12 +10772,14 @@ static void CE_Wifi_Draw(void);
  * Modbus write on either port, so from the app, the cloud or RS485; its image comes in on UART0 and
  * boot loader v2 erases the application first. Off (the default, also before CE_Init has read it):
  * Modbus_WriteHoldingReg refuses both registers with exception 7 and Task06 drops a pending update.
- * Behind the installer password. Kept in the EEPROM (default: off):
+ * Off also refuses every request of the Wi-Fi module that changes something (CE_Wifi_Dispatch): the
+ * app or the cloud could otherwise write any setting, function 0x13 even without a range check. RS485 is
+ * not affected by that part. Behind the installer password. Kept in the EEPROM (default: off):
  *   'C' 'E'  on  0x41  0 0 0  0x41 + on */
 #define CE_WFUPD_ADDR  0x3EC0
 
 static uint8_t s_wfCut = WF_CUT_UNKNOWN;
-static uint8_t s_wfUpd;                     /* 1 = updates by Wi-Fi allowed */
+static uint8_t s_wfUpd;                     /* 1 = updates and changes of settings by Wi-Fi allowed */
 static uint8_t s_wfHeard;
 static uint32_t s_wfHeardAt;
 
@@ -9937,6 +10814,63 @@ static void CE_WfUpd_Load(void) { s_wfUpd = CE_Switch_Load(CE_WFUPD_ADDR, 0x41);
 int CE_Wifi_UpdateAllowed(void)
 {
 	return s_wfUpd;
+}
+
+/* 1 = the module may ask this with Updates by Wi-Fi off. A list of what is allowed, so that a function or
+ * register nobody thought of is refused:
+ * - the functions that only read;
+ * - 0x02, the clock (the module sets it from the network time);
+ * - 0x10 with no register (Sofar's clock read) and 0x10 where every register is a passive-mode command
+ *   (0x1211..0x122F, nothing stored; they act only while the work mode is Passive, the heartbeat 0x1211
+ *   in any) or 0x1300 (read the battery modules). Not the two between them that are stored settings:
+ *   0x1216, the remote timeout, and 0x1218, the battery type. */
+static int CE_Wifi_ReadOnly(const uint8_t *rx)
+{
+	uint32_t reg, cnt;
+
+	switch (rx[1])
+	{
+	case MBFN_READ_REGS:
+	case MBFN_READ_INPUT_REGS:
+	case MBFN_SET_CLOCK:
+	case MBFN_35:
+	case MBFN_GET_WATCHED_EVENTS:
+	case MBFN_ENERGY_HISTORY:
+	case MBFN_READ_SD_RECORD:
+	case MBFN_BATTERY_DATA:
+	case MBFN_BATTERY_MODULES:
+	case MBFN_BATTERY_CLUSTERS:
+		return 1;
+	case MBFN_WRITE_REGS:
+		reg = (uint32_t)rx[2] << 8 | rx[3];
+		cnt = (uint32_t)rx[4] << 8 | rx[5];
+		for (; cnt; cnt--, reg++)
+			if (!(reg >= REG_PASSIVE_HEARTBEAT && reg <= REG_PASSIVE_CTRL_STATE
+					&& reg != REG_PASSIVE_REMOTE_TIMEOUT && reg != REG_BATTERY_TYPE)
+				&& reg != CE_REG_MOD_CMD)
+				return 0;
+		return 1;
+	default:
+		return 0;
+	}
+}
+
+/* a refused request: exception 7, but no reply for a bad CRC or for Sofar's address 0x88 */
+uint8_t CE_Wifi_Dispatch(uint8_t *rx, uint8_t n, uint8_t *tx)
+{
+	uint16_t crc;
+
+	if (s_wfUpd || CE_Wifi_ReadOnly(rx))
+		return Modbus_SlaveDispatchFull(rx, tx);
+	if (rx[0] == MODBUS_ADDR_SOFAR || Modbus_CrcMismatch(rx, n))
+		return 0;
+	tx[0] = g_modbusAddr;
+	tx[1] = rx[1] | MBFN_ERROR;
+	tx[2] = MB_EX_LOCKED;
+	crc = Modbus_CRC16(tx, 3);
+	tx[3] = crc >> 8;
+	tx[4] = crc;
+	return 5;
 }
 
 /* 1 = the link to the Wi-Fi module is cut (or the setting not read yet) */
@@ -10454,9 +11388,9 @@ static void CE_WfUpd(void)
 	static const CeItem_t itemsOff[] = { { "Allow updates", CE_WfUpd_Toggle } };
 	static const CeItem_t itemsOn[] = { { "Block updates", CE_WfUpd_Toggle } };
 	static const char *const textOff[] = {
-		"The inverter refuses a", "firmware update from the", "app, the cloud or RS485.", "Use the SD card." };
+		"App and cloud can read,", "but not change settings.", "No firmware update by", "Wi-Fi or RS485: use SD." };
 	static const char *const textOn[] = {
-		"The app, the cloud or", "RS485 can start a firmware", "update (Sofar's way, never", "tested with this firmware)" };
+		"App and cloud can change", "settings and, as RS485,", "start a firmware update", "(never tested)." };
 	char line[PYL_COLS + 1];
 	uint8_t i;
 

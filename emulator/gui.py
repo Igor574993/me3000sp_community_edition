@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from emu.machine import Machine, BOOT_LOADERS, CCLK, G, check_image, hook_source, version_warning     # noqa: E402
+from emu import default_image                                          # noqa: E402
 from emu import hookfind                                               # noqa: E402
 from emu.sdcard import FAULTS, CORRUPTIONS, corrupt_image, make_fat16_image, FatVolume, \
     arm_hex, make_update_card   # noqa: E402
@@ -27,8 +28,7 @@ from emu import rs485client                                            # noqa: E
 from emu import bms                                                    # noqa: E402
 from emu import pace                                                   # noqa: E402
 
-DEFAULT_IMAGE = os.path.normpath(os.path.join(HERE, '..', 'reference', 'firmware_V360',
-                                              'ES3000firmware', 'ARM.bin'))
+DEFAULT_IMAGE = default_image(HERE)
 SETTINGS_FILE = os.path.join(HERE, 'settings.json')
 SCALE = 3
 
@@ -67,6 +67,85 @@ def build_lut(palette=PALETTE):
     return lut
 
 
+class ScrollTab(ttk.Frame):
+    """a notebook tab for more than fits: its widgets go into .body; scroll bars only while something is out of sight"""
+    WHEEL = ('<MouseWheel>', '<Shift-MouseWheel>', '<Button-4>', '<Button-5>')     # 4 / 5: the wheel on Linux
+
+    def __init__(self, parent, padding=8):
+        super().__init__(parent)
+        self.canvas = tk.Canvas(self, highlightthickness=0, bd=0, bg=ttk.Style().lookup('TFrame', 'background') or '#dcdad5')
+        self.vbar = ttk.Scrollbar(self, orient='vertical', command=self.canvas.yview)
+        self.hbar = ttk.Scrollbar(self, orient='horizontal', command=self.canvas.xview)
+        self.canvas.configure(yscrollcommand=self.vbar.set, xscrollcommand=self.hbar.set)
+        self.canvas.grid(row=0, column=0, sticky='nsew')
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+        self.body = ttk.Frame(self.canvas, padding=padding)
+        self.item = self.canvas.create_window(0, 0, anchor='nw', window=self.body)
+        self.bind('<Configure>', self._fit)
+        self.body.bind('<Configure>', self._fit)
+
+    def _fit(self, _=None):
+        w, h = self.winfo_width(), self.winfo_height()
+        need_w, need_h = self.body.winfo_reqwidth(), self.body.winfo_reqheight()
+        self.canvas.configure(width=need_w, height=need_h)       # what the window asks for at the first start
+        if w <= 1 or h <= 1:
+            return                                               # not on the screen yet
+        bar = self.vbar.winfo_reqwidth()
+        v = need_h > h
+        x = need_w > w - (bar if v else 0)
+        v = need_h > h - (bar if x else 0)
+        x = need_w > w - (bar if v else 0)
+        for on, sb, row, col, sticky in ((v, self.vbar, 0, 1, 'ns'), (x, self.hbar, 1, 0, 'we')):
+            if on:
+                sb.grid(row=row, column=col, sticky=sticky)
+            else:
+                sb.grid_remove()
+        w, h = max(need_w, w - (bar if v else 0)), max(need_h, h - (bar if x else 0))
+        self.canvas.itemconfigure(self.item, width=w, height=h)
+        self.canvas.configure(scrollregion=(0, 0, w, h))
+
+    def bind_wheel(self, w=None):
+        """call when the tab is complete: the wheel scrolls the tab over every widget (it must not change a value in
+        passing), but first a list or text that has more lines itself"""
+        w = w or self
+        for seq in self.WHEEL:
+            w.bind(seq, lambda e, w=w: self._wheel(e, w))
+        for child in w.winfo_children():
+            self.bind_wheel(child)
+
+    def _wheel(self, e, w):
+        up = e.num == 4 or e.delta > 0
+        across = bool(e.state & 1) and e.num not in (4, 5)
+        if not across and isinstance(w, (tk.Text, ttk.Treeview)) and w.yview() != (0.0, 1.0):
+            return None                                          # its own scrolling
+        bar = self.hbar if across else self.vbar
+        if bar.winfo_ismapped():
+            (self.canvas.xview_scroll if across else self.canvas.yview_scroll)(-3 if up else 3, 'units')
+        return 'break'
+
+
+def scrolled_text(parent, **options):
+    """a text that fills parent, with a scroll bar"""
+    t = tk.Text(parent, **options)
+    sb = ttk.Scrollbar(parent, orient='vertical', command=t.yview)
+    t.configure(yscrollcommand=sb.set)
+    sb.pack(side='right', fill='y')
+    t.pack(side='left', fill='both', expand=True)
+    return t
+
+
+def replace_text(t, text, follow=False):
+    """new contents; the place scrolled to stays (follow: the end, if that was in sight)"""
+    top, bottom = t.yview()
+    t.delete('1.0', 'end')
+    t.insert('1.0', text)
+    if follow and bottom >= 1.0:
+        t.see('end')
+    else:
+        t.yview_moveto(top)
+
+
 class App:
     def __init__(self, root, args):
         self.root = root
@@ -87,7 +166,7 @@ class App:
                                              log=lambda s: self.machine.log(s) if self.machine else None)
         s = self.settings
         # command line > settings.json > defaults
-        self.firmware = args.image or s.get('firmware') or DEFAULT_IMAGE
+        self.firmware = os.path.abspath(args.image) if args.image else s.get('firmware') or DEFAULT_IMAGE
         # recently loaded firmware images, newest first (settings.json "recent_firmware")
         self.recent_fw = [os.path.normpath(x) for x in s.get('recent_firmware', []) if isinstance(x, str)]
         self._remember_firmware(self.firmware)
@@ -102,6 +181,9 @@ class App:
             except tk.TclError:
                 pass
         self._build()
+        root.update_idletasks()
+        d = s.get('divider')
+        self.set_divider(d if isinstance(d, int) and 300 <= d <= 5000 else None)
         self._apply_settings_to_widgets()
         self._update_title()
         self.start_machine()
@@ -113,12 +195,16 @@ class App:
     # ------------------------------------------------------------------ layout
     def _build(self):
         root = self.root
-        left = tk.Frame(root, bg='#d9d9d4', bd=2, relief='ridge', padx=14, pady=12)
-        left.grid(row=0, column=0, sticky='nsew', padx=8, pady=8)
-        right = tk.Frame(root, bg='#2b2b2b')
-        right.grid(row=0, column=1, sticky='nsew', padx=(0, 8), pady=8)
-        root.columnconfigure(1, weight=1)
-        root.rowconfigure(0, weight=1)
+        # the divider can be dragged (double click: back to its place); a resized window changes the right side only
+        self.panes = tk.PanedWindow(root, orient='horizontal', bg='#2b2b2b', bd=0, sashwidth=8, sashcursor='sb_h_double_arrow')
+        self.panes.pack(fill='both', expand=True, padx=8, pady=8)
+        left = self.left = tk.Frame(self.panes, bg='#d9d9d4', bd=2, relief='ridge', padx=14, pady=12)
+        right = tk.Frame(self.panes, bg='#2b2b2b')
+        self.panes.add(left, minsize=300, stretch='never')
+        self.panes.add(right, minsize=200, stretch='always')
+        self.panes.bind('<ButtonRelease-1>', lambda e: self.save_settings_soon())
+        self.panes.bind('<Double-Button-1>', lambda e: self.set_divider())
+        left.bind('<Configure>', self._wrap_fw_label)
 
         tk.Label(left, text='SOFAR  ME 3000SP', font=('Segoe UI', 13, 'bold'), bg='#d9d9d4',
                  fg='#1d3c6e').grid(row=0, column=0, columnspan=2, sticky='w')
@@ -174,7 +260,8 @@ class App:
 
         fw = tk.Frame(left, bg='#d9d9d4')
         fw.grid(row=4, column=0, columnspan=2, sticky='we', pady=(6, 0))
-        ttk.Button(fw, text='Load firmware...', command=self.choose_firmware).pack(side='left', padx=2)
+        self.load_btn = ttk.Button(fw, text='Load firmware...', command=self.choose_firmware)
+        self.load_btn.pack(side='left', padx=2)
         self.recent_btn = ttk.Menubutton(fw, text='Recent ▾')
         self.recent_menu = tk.Menu(self.recent_btn, tearoff=0)
         self.recent_btn['menu'] = self.recent_menu
@@ -209,19 +296,13 @@ class App:
         nb = ttk.Notebook(right)
         nb.pack(fill='both', expand=True)
         self.vars = {}
-        plant = ttk.Frame(nb, padding=8)
-        batt = ttk.Frame(nb, padding=8)
         live = ttk.Frame(nb, padding=8)
         logf = ttk.Frame(nb, padding=4)
-        sdf = ttk.Frame(nb, padding=8)
-        rsf = ttk.Frame(nb, padding=8)
-        wff = ttk.Frame(nb, padding=8)
+        self.tabs = [ScrollTab(nb) for _ in range(5)]
+        plant, batt, sdf, rsf, wff = (t.body for t in self.tabs)
         nb.add(live, text='Live data')
-        nb.add(plant, text='DSP / plant')
-        nb.add(batt, text='Pylontech battery')
-        nb.add(sdf, text='SD card')
-        nb.add(rsf, text='RS485 client')
-        nb.add(wff, text='Wi-Fi module')
+        for t, text in zip(self.tabs, ('DSP / plant', 'Pylontech battery', 'SD card', 'RS485 client', 'Wi-Fi module')):
+            nb.add(t, text=text)
         nb.add(logf, text='Log')
         self._build_sd_tab(sdf)
         self._build_rs485_tab(rsf)
@@ -269,13 +350,25 @@ class App:
             ttk.Button(frame, text='Restore defaults', command=lambda k=kind: self.restore_defaults(k)).grid(
                 row=frame.grid_size()[1], column=0, sticky='w', pady=(10, 0))
 
-        self.live_text = tk.Text(live, width=58, height=30, font=('Consolas', 9), bg='#111', fg='#c8f0c8',
-                                 relief='flat')
-        self.live_text.pack(fill='both', expand=True)
-        self.log_text = tk.Text(logf, width=58, height=30, font=('Consolas', 8), bg='#111', fg='#ddd',
-                                relief='flat')
-        self.log_text.pack(fill='both', expand=True)
+        for t in self.tabs:
+            t.bind_wheel()
+
+        self.live_text = scrolled_text(live, width=58, height=30, font=('Consolas', 9), bg='#111', fg='#c8f0c8',
+                                       relief='flat')
+        self.log_text = scrolled_text(logf, width=58, height=30, font=('Consolas', 8), bg='#111', fg='#ddd',
+                                      relief='flat')
         self.log_seen = 0
+
+    def set_divider(self, x=None):
+        """the width of the left side; None: what the display, the keys and the buttons need"""
+        if x is None:
+            x = max(w.winfo_reqwidth() for w in self.left.winfo_children() if w is not self.fw_label.master) + 32
+        self.panes.paneconfigure(self.left, width=int(x))
+        self.save_settings_soon()
+
+    def _wrap_fw_label(self, e):
+        """the file name and the note next to "Load firmware...": in the width that is left"""
+        self.fw_label.config(wraplength=max(150, e.width - self.recent_btn.winfo_reqwidth() - self.load_btn.winfo_reqwidth() - 60))
 
     # ------------------------------------------------------------------ RS485 client
     WIFI_MODES = ('off', 'normal mode (polls the inverter)', 'starts in command mode')
@@ -490,6 +583,7 @@ class App:
             self.rs_mods_seen = rows
             self.rs_mods.delete('1.0', 'end')
             self.rs_mods.insert('end', '\n'.join(rows))
+            self.rs_mods.config(width=max([70] + [len(x) for x in rows]), height=max(5, len(rows)))    # all of it; the tab scrolls
         frames = list(c.frames)
         key = (len(frames), frames[-1] if frames else None)
         if key != self.rs_frames_seen:
@@ -730,6 +824,7 @@ class App:
             'speed': float(self.machine.speed if self.machine else self.args.speed),
             'sliders': {k: int(v.get()) for k, v in self.vars.items()},
             'geometry': self.root.geometry(),
+            'divider': self.panes.sash_coord(0)[0],
         }
         s['stack'] = bms.stack_settings(self.b_kind.get(), self.tables['pyl'])
         s['stack']['pace_packs'] = [p.to_dict() for p in self.tables['pace']]
@@ -870,8 +965,12 @@ class App:
                         sd_inserted=self.sd_in.get())
         except (OSError, ValueError) as e:
             from tkinter import messagebox
-            messagebox.showerror('Firmware', 'Cannot load %s:\n%s\n\nUsing the default V360 image.' % (
-                self.firmware, e))
+            if os.path.normcase(os.path.abspath(self.firmware)) == os.path.normcase(DEFAULT_IMAGE):
+                messagebox.showerror('Firmware', 'Cannot load %s:\n%s\n\nStart with: python gui.py --image FILE' % (
+                    self.firmware, e))
+                raise SystemExit(1)
+            messagebox.showerror('Firmware', 'Cannot load %s:\n%s\n\nUsing the default image:\n%s' % (
+                self.firmware, e, DEFAULT_IMAGE))
             self.firmware = DEFAULT_IMAGE
             self._update_title()
             m = Machine(self.firmware, self.args.eeprom, log=None, sd_image=self.sd_path.get(),
@@ -880,6 +979,7 @@ class App:
         m.sd.fault = self.sd_fault.get().split(' - ')[0]
         m.set_boot(BOOT_LOADERS.get(self.boot_var.get()))
         self.machine = m
+        m.keep_dsp(self.args.eeprom + '.dsp')     # before the thread starts
         m.set_wifi(self._wifi_mode())             # before the thread starts
         self.apply_plant()
         self.apply_batt()
@@ -897,7 +997,7 @@ class App:
             self.machine.running = False
             if self.thread:
                 self.thread.join(timeout=3)
-            self.machine.eeprom.save()
+            self.machine.save()
             self.machine.sd.eject() if self.machine.sd.inserted else None
 
     def restart(self):
@@ -910,8 +1010,9 @@ class App:
 
     def factory_reset(self):
         self.stop_machine()
-        if os.path.exists(self.args.eeprom):
-            os.remove(self.args.eeprom)
+        for p in (self.args.eeprom, self.args.eeprom + '.dsp'):
+            if os.path.exists(p):
+                os.remove(p)
         self.lcd_version = -1
         self.start_machine()
 
@@ -1191,7 +1292,7 @@ class App:
         self._tooltip(qf, 'High cell: the selected modules\' highest cell = the firmware\'s max limit + 50 mV\n'
                           'Low cell: their lowest cell = the firmware\'s min limit - 50 mV\n'
                           'The limits are read from the running Community Edition (s_protMax / s_protMin,\n'
-                          'Community Extras -> Pylontech Batteries -> Cell Volt protections); without one, the defaults 3550 / 3155.\n'
+                          'Community Extras -> Pylontech Batteries -> Cell Volt Protection); without one, the defaults 3550 / 3155.\n'
                           'A block starts after 3 readings in a row and is released 30 minutes after the cell\n'
                           'is back 100 mV inside its limit.')
         r += 1
@@ -1608,13 +1709,10 @@ class App:
             '(charge / discharge; at most 3000 W). In Auto mode the battery takes PV minus load.') % (
             pm.batt_w, b.voltage, pm.batt_w / volts, b.soc, *b.limits(),
             amps(pm.arm_chg_a), amps(pm.arm_dis_a)))
-        self.live_text.delete('1.0', 'end')
-        self.live_text.insert('1.0', '\n'.join(lines))
+        replace_text(self.live_text, '\n'.join(lines))
         logs = list(m.logs)
         if len(logs) != self.log_seen:
-            self.log_text.delete('1.0', 'end')
-            self.log_text.insert('1.0', '\n'.join(logs[-200:]))
-            self.log_text.see('end')
+            replace_text(self.log_text, '\n'.join(logs[-200:]), follow=True)
             self.log_seen = len(logs)
         self.vars['soc'].set(int(round(b.soc)))
         self.slider_labels['soc'].config(text='%d' % int(round(b.soc)))
@@ -1679,7 +1777,7 @@ class App:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--image', help='ARM application image (default: last used, else the V360 arm.bin)')
+    ap.add_argument('--image', help='ARM application image (default: last used, else firmware/ARM.bin next to this script, else V3.60)')
     ap.add_argument('--eeprom', help='settings EEPROM file (default: last used, else eeprom.bin)')
     ap.add_argument('--speed', type=float, help='emulation speed factor (default: last used, else 1.0)')
     ap.add_argument('--sd', help='SD card image (default: last used, else sdcard.img; created on first insert)')

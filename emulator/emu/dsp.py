@@ -320,7 +320,9 @@ class Dsp:
         self.log = log or (lambda s: None)
         self.model = PowerModel()
         self.buf = bytearray()
-        self.params = {}
+        self.params = {}             # the RAM copy, which 0x60 reads
+        self.stored = {}             # what a 0x06 stored, where the RAM copy can be another one (0x3B)
+        self.pcc_overrun = False     # 0xB2 / 4 (PCC) runs on into 0xB2 / 6: in DSPS's listing, not proven on an inverter
         self.params[0x39] = bytes(2)
         # master + slave DSP firmware versions: the ARM compares both with its own version text ("V360";
         # the Community Edition "V364"; machine.py sets this from the loaded image)
@@ -332,6 +334,22 @@ class Dsp:
         self.last_tx_fields = {}
         uart.on_tx = self.on_byte
         self.reply_delay = 2_000_000    # 20 ms DSP processing time (cycles at 100 MHz)
+
+    def live_battery_words(self, d):
+        """capacity and over-voltage protection (words 1 and 5 of 0x3B), in RAM only (DSPS 3ED81C)"""
+        p = self.params.get(0x3B)
+        if p is not None and len(p) >= 12:
+            self.stored.setdefault(0x3B, p)
+            self.params[0x3B] = p[:2] + d[:2] + p[4:10] + d[2:4] + p[12:]
+            self.model.over_v = (d[2] << 8 | d[3]) / 10.0      # as a 0x06 (that DSPM gets the live value is assumed)
+
+    def use_battery_params(self):
+        """the battery parameters (0x3B): words 5 and 9 into the model"""
+        d = self.params.get(0x3B, b'')
+        if len(d) >= 20:
+            w = struct.unpack('>10H', d[:20])
+            self.model.over_v = w[5] / 10.0
+            self.model.depth_off = w[9]
 
     # ---------------------------------------------------------------- framing
     def on_byte(self, b):
@@ -387,10 +405,9 @@ class Dsp:
         elif cmd == 0x06:
             pid = data[0] if data else 0
             self.params[pid] = bytes(data[1:])
-            if pid == 0x3B and len(data) >= 21:                 # battery parameters: words 5 and 9
-                w = [(data[1 + 2 * i] << 8) | data[2 + 2 * i] for i in range(10)]
-                self.model.over_v = w[5] / 10.0
-                self.model.depth_off = w[9]
+            if pid == 0x3B:
+                self.stored[pid] = self.params[pid]
+                self.use_battery_params()
             self.log('DSP: write param 0x%02X (%d bytes)' % (pid, len(data) - 1))
             self.reply(bytes((1, 3, 6, pid, 0x55)))
         elif cmd in (0x80, 0x81, 0x82, 0x83, 0x40):
@@ -405,8 +422,8 @@ class Dsp:
 
     def on_b2(self, sub, data):
         # passive / remote commands forwarded to the DSP; no answer expected
-        if sub == 0x04 and len(data) >= 2:
-            pass
+        if (sub == 0x06 or sub == 0x04 and self.pcc_overrun) and len(data) >= 4:
+            self.live_battery_words(bytes(data[:4]))
         self.log('DSP: cmd B2 sub 0x%02X %s' % (sub, data.hex()))
 
     def hello(self, data, day=0):

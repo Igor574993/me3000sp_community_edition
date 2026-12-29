@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: 0BSD
 """The emulated ME3000SP control board: CPU + memory map + peripherals + attached devices."""
+import json
 import math
 import os
 import re
@@ -318,6 +319,7 @@ class Machine:
         self.lcd = Lcd()
         self.eeprom = Eeprom(eeprom_path)
         self.rtc = Rtc(eeprom_path + '.rtc' if eeprom_path else None, vtime=lambda: self.cpu.cycles / CCLK)
+        self.dsp_file = self.dsp_saved = None   # keep_dsp
         self.rtc_sqw = True                   # the clock chip's 1 Hz output to EINT2 (Sqw1Hz)
         self.battery = Battery()
         self.wifi = None                      # Wi-Fi module on UART0 (set_wifi); powered on its own
@@ -355,6 +357,44 @@ class Machine:
         self.reboot_pending = reason
         self.cpu.irq_dirty = True       # end the slice: step_chunk does the reboot
 
+    def keep_dsp(self, path):
+        """Keep the DSPs' parameters (battery parameters with the discharge depth, country, ...) in this file, as real
+        DSPs do in their EEPROM; call it before the first run. Without a saved settings EEPROM (first boot) the file is
+        not read. Parameter 0x39 is left out: it belongs to a switch of the GUI."""
+        self.dsp_file, self.dsp_saved = path, None
+        if not self.eeprom.path or not os.path.exists(self.eeprom.path) or not os.path.exists(path):
+            return
+        try:
+            with open(path, encoding='utf-8') as f:
+                p = {int(k, 16): bytes.fromhex(v) for k, v in json.load(f).items()}
+        except OSError as e:                  # locked, for example: the file may be good, it is left alone
+            self.log('DSP parameters not read, nor saved in this run (%s): %s' % (path, e))
+            self.dsp_file = None
+            return
+        except (ValueError, AttributeError, TypeError) as e:       # damaged: replaced by the next save
+            self.log('DSP parameters not read (%s): %s' % (path, e))
+            return
+        p.pop(0x39, None)
+        self.dsp.params.update(p)
+        self.dsp.use_battery_params()
+        self.dsp_saved = p
+
+    def save(self):
+        """the settings EEPROM and, with keep_dsp, the DSPs' parameters"""
+        self.eeprom.save()
+        if not self.dsp_file:
+            return
+        p = {k: bytes(v) for k, v in {**self.dsp.params, **self.dsp.stored}.items() if k != 0x39}
+        if p == self.dsp_saved:
+            return
+        try:
+            with open(self.dsp_file + '.tmp', 'w', encoding='utf-8') as f:
+                json.dump({'%02X' % k: v.hex() for k, v in sorted(p.items())}, f, indent=1)
+            os.replace(self.dsp_file + '.tmp', self.dsp_file)
+            self.dsp_saved = p
+        except OSError as e:
+            self.log('DSP parameters not saved: %s' % e)
+
     def reboot(self, reason):
         """Restart the control board (bootloader jump / SYSRESETREQ): new CPU and peripherals,
         same EEPROM, RTC, LCD glass, battery and plant settings; emulated time continues."""
@@ -362,7 +402,7 @@ class Machine:
         if reason == 'SYSRESETREQ':
             self.next_rsid = 0
         self.log('REBOOT (%s)' % reason)
-        self.eeprom.save()
+        self.save()
         self.reboot_pending = None
         self._build(self.cpu.cycles)
 
@@ -470,6 +510,8 @@ class Machine:
         if old is not None:
             self.dsp.model = old.model
             self.dsp.params = old.params
+            self.dsp.stored = old.stored
+            self.dsp.pcc_overrun = old.pcc_overrun
             self.dsp.online = old.online
             self.dsp.cmd_counts = old.cmd_counts
         self.dsp.model.clock = lambda: self.cpu.cycles / CCLK
@@ -750,9 +792,9 @@ class Machine:
                 instr = 0
                 last_stat = now
             if now - last_save > 5:
-                self.eeprom.save()
+                self.save()
                 last_save = now
-        self.eeprom.save()
+        self.save()
 
     # ---------------------------------------------------------------- inspection
     def r8(self, name, off=0):

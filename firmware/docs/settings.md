@@ -16,7 +16,7 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 ## Settings (Menu_Settings items)
 | Item | RAM | EEPROM | Range / meaning |
 |---|---|---|---|
-| Battery Parameter -> brand | `g_bms` (68 B), edited in `g_batteryTypeSetting` | type: 0x31 (u16, `BatType_Save`); the other fields: not found yet | type code, see battery_types.md |
+| Battery Parameter -> brand | `g_bms` (68 B), edited in `g_batteryTypeSetting` | type: 0x31 (u16, `BatType_Save`); the other fields: only in the DSPs (parameter 0x3B), read at the start | type code, see battery_types.md |
 | Set Country | `g_countryCode` | 0x28 | 0..129 |
 | Set Communication -> Addr. | `g_modbusAddr` | 0x29 | 1..99 |
 | -> Baudrate / Parity / Databits / Stopbits | `g_rs485Cfg` (+0 baud u32, +4 parity 0..2, +5 databits-5, +6 stopbits-1) | 0x1380 (12 B) | 9600, 19200, 38400, ... |
@@ -31,8 +31,8 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 | -> Timing Mode, window 3 (Community Edition) | `s_tm3` (start, end BCD; power W) | 0x3E80 (8 B record) | OFF until switched on |
 | -> Run Once Mode (Community Edition) | `s_roDir`, `s_roPower`, `s_roMin`, `s_roSoc`, `s_roThen`, `s_roPrev`, the run's state and end | 0x3EA0 (16 B record) | Charge, 500 W, 1:00, no stop SOC, Then back to the previous mode |
 | Community Extras -> Wi-Fi Module -> Wi-Fi Link (Community Edition) | `s_wfCut` | 0x3E90 (8 B record) | not cut; cut = nothing answered or sent on UART0, no serial update |
-| Community Extras -> Wi-Fi Module -> Updates by Wi-Fi (Community Edition) | `s_wfUpd` | 0x3EC0 (8 B record) | off; off = 0x0438 / 0x0439 refused (exception 7), no serial update |
-| Community Extras -> Easy Password Entry, Pylontech Batteries (Cell Volt / Cell Temp protections, Soft Charge settings), Pause Battery Current, SD Card Event Log, CAN 0x305 Values (Community Edition) | see `eeprom.md`, Community Edition | 0x3E00, 0x3E10, 0x3EB0, 0x3E50 (+ 0x3E60 the rest), 0x3E30, 0x3E20, 0x3E70 (8 B records) | see there |
+| Community Extras -> Wi-Fi Module -> Updates by Wi-Fi (Community Edition) | `s_wfUpd` | 0x3EC0 (8 B record) | off; off = 0x0438 / 0x0439 refused (exception 7), no serial update; settings writes from the Wi-Fi module refused too (`CE_Wifi_Dispatch`) |
+| Community Extras -> Easy Password Entry, Pylontech Batteries (Cell Volt / Cell Temp Protection, Soft Charge, Low Battery Limits: Force charge at SOC), Pause Battery Current, SD Card Event Log, CAN 0x305 Values (Community Edition) | see `eeprom.md`, Community Edition | 0x3E00, 0x3E10, 0x3EB0, 0x3E50 (+ 0x3E60 the rest), 0x3ED0, 0x3E30, 0x3E20, 0x3E70 (8 B records) | see there |
 | -> Peak Shaving: Charge / Discharge Threshold | `g_peakShave` {u16 chargeThresh, dischargeThresh} | 0x130D (4 B) | 100..2500 W; then WorkMode_Set(4) |
 | Set ForceCharge Enable / Time | `g_forceChargeEn` (0x55 on, 0xAA off); `g_forceChargeTime` u16[4] (editor table `g_forceChargeTimeEdit`) | 0x13BB; time 0x2020.. | |
 | CTpv Scale Factor | `g_ctpvScale` (x100) | 0x130B | 1.00..5.00 |
@@ -57,7 +57,7 @@ function copies `g_numEdit.value` into the setting, calls the setting's save fun
 | +0xC | Min Discharge(V) | x0.1 V; apply 47.0..52.0 (types 0..5) / 43.5..54.0 |
 | +0xE | Max Discharge(A) | x0.01 A, 0..70.00 |
 | +0x10 | Low(V)Protection | x0.1 V; apply 46.0..54.0 (types 0..5) / 42.5..54.0 |
-| +0x12 / +0x14 | Discharge Depth off-grid / on-grid | 0..80 %, edited on-grid first |
+| +0x12 / +0x14 | Discharge Depth off-grid / on-grid | 0..90 %, edited on-grid first; PYLON (not Trina) 0..95 minus Force charge at SOC (80 by default); also in Community Extras, Low Battery Limits, which changes only these two words of the block (words 1 and 5 too if the over-voltage protection there is not a possible setting, [dsp.md](dsp.md)) |
 | +0x16 | Empty Discharged(V) | x0.01 V, 42.50..54.00 |
 | +0x18 | Full Charged(V) | x0.01 V, 47.01..58.90 |
 | +0x26 | (EEPROM 0x30, 1 byte) | |

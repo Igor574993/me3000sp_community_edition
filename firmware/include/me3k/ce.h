@@ -121,6 +121,25 @@ uint16_t CE_SocForDsp(uint16_t soc);
 void CE_SocEcho(void);
 int CE_RestartHeld(void);
 int CE_PylValuesIn(void);
+/* Sofar's low-battery charge of a PYLON battery with the setting Force charge at SOC (EnergyMode_0); battV 0.1 V, soc % */
+enum { FORCERULE_KEEP = 0, FORCERULE_START = 1, FORCERULE_END = 2 };
+int CE_Force_Rule(uint16_t battV, uint16_t soc);
+/* the deepest Discharge Depth the menu offers for a battery type, %: with that setting for PYLON, else 90 */
+uint8_t CE_Depth_Limit(uint16_t type);
+/* the on-grid Discharge Depth for EnergyMode_0: the stored one, for PYLON at most that */
+uint16_t CE_Depth_OnGrid(void);
+/* there: a line when the stored depth is above the maximum max */
+void CE_Force_DrawDepthHint(int max);
+/* BatPctPair_Apply: a depth above 80 % asks first; 1 = the question is shown, its OK calls BatDepth_Take */
+int CE_Force_DepthAsk(int depth);
+/* battery type picked in the menu: the stored type again keeps the stored Discharge Depth; then the message */
+enum { DEPTHKEEP_DEFAULT = 0, DEPTHKEEP_KEPT = 1, DEPTHKEEP_LOWERED = 2 };
+int CE_Force_KeepDepth(void);
+void CE_BatType_Message(int kept);
+void CE_BatType_Keep(void);
+void CE_BatType_Undo(void);
+/* Task06, a key that only switched the light on: held on, it does not answer a question either */
+void CE_Ask_Shown(void);
 void CE_Task09_Step(void);   /* Task09, once a round: Soft charge, restart reason, CE log lines */
 void CE_Energy_Take(const void *dsp);
 int CE_InEps(void);
@@ -131,6 +150,10 @@ int CE_Home_StatusText(void);
 int CE_BatMsg_Shown(void);
 /* Hook in Menu_BatOverVProt (the vendor's "Over(V)Protection" setting of the battery, a limit on the stack ... */
 void CE_Prot_DrawHint(void);
+/* the battery voltage screens of PYLON and Dowell (else nothing): the battery replaces the setting; volt = the value in use, 0.1 V */
+void CE_Bat_DrawOverride(uint16_t volt);
+/* Max Charge(A), Max Discharge(A): the battery's own limit and that the lower one counts; dis = 1: discharging */
+void CE_Bat_DrawLower(int dis);
 /* Timing Mode, three windows (gcc/port/ce_menu.c): EnergyMode_2 -> TMCMD_* (*power set for charge and discharge) */
 enum { TMCMD_NONE = 0, TMCMD_CHARGE = 1, TMCMD_DISCHARGE = 2, TMCMD_AUTO = 3 };
 int CE_Timing_Command(uint16_t *power);
@@ -197,6 +220,9 @@ int CE_Wifi_Cut(void);
 /* 1 = Updates by Wi-Fi on: Sofar's serial update (0x0438 / 0x0439) may be started; 0 also before CE_Init
  * (Modbus_WriteHoldingReg, Task06) */
 int CE_Wifi_UpdateAllowed(void);
+/* Uart0_HandleFrame, a request of the Wi-Fi module (rx, n bytes without the CRC): refused with exception 7 if
+ * Updates by Wi-Fi is off and it would change something, else Modbus_SlaveDispatchFull; the reply's length */
+uint8_t CE_Wifi_Dispatch(uint8_t *rx, uint8_t n, uint8_t *tx);
 
 /* Why did it restart (gcc/port/ce_menu.c, CE_Rr_Step). Before a restart that it makes on purpose the firmware
  * leaves a note in the RTC's general purpose register GPREG0, which keeps its value through every reset and

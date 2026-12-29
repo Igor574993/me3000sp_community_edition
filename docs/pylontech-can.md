@@ -42,7 +42,7 @@ Community Edition: `CE_Pyl_Record` in `gcc/port/ce_menu.c` for *Stack Details*).
 | 35C | `C0 00` | request flags: charge and discharge enabled (bits 7, 6), force charge | yes | vendor, CE page 3 |
 | 35E | `50 59 4C 4F 4E 02 03 00` | "PYLON"; the US2000B sends three spaces after it, the US5000 `02 03 00`: its firmware version 2.3 | yes | vendor: type detection; CE: "Master battery" on page 3 (the version) |
 | 372 | `07 00 00 00 00 00 00 00` | modules online 7, blocking charge 0, blocking discharge 0, offline 0 | **no** | CE: Stack Details page 1 (row 7 when a module is off), [Module State](#module-state) |
-| 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Stack Details page 2, cell limits, Cell Temp protections |
+| 373 | `05 0D 1B 0D 22 01 25 01` | lowest cell 3.333 V, highest 3.355 V (mV); lowest / highest cell temperature 290 / 293 K | **no** | CE: Stack Details page 2, cell limits, Cell Temp Protection |
 | 374 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the lowest cell voltage (group 01, module 05) | **no** | CE: page 2, shown as "module 5" |
 | 375 | `30 31 30 35 00 00 00 00` | text "0105": the module that holds the highest cell voltage | **no** | CE: page 2 |
 | 376 | `30 31 30 31 00 00 00 00` | text "0101": where the lowest cell temperature is | **no** | CE: page 2 |

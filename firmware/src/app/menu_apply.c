@@ -11,6 +11,7 @@
 #include "me3k/ui.h"
 #include "me3k/util.h"
 #include "me3k/bms.h"
+#include "me3k/ce.h"
 #include "me3k/clock.h"
 #define g_touEditDigitsU8 ((uint8_t *)g_touEditDigits)   /* g_touEditDigits as unsigned digits (me3k/ui.h
                                                             * declares them int8_t, the digit editor's view) */
@@ -1078,31 +1079,39 @@ uint8_t TouEdit_WriteReg(uint8_t idx, uint16_t v)
 void BatPctPair_Apply(void)
 {
 	uint16_t v;
-	uint8_t row = 2;
 	int r;
 
-	if (g_menuSel == 0)
-		r = NumEdit_Step(10, row, NUMEDIT_OK, "%");
-	else
-		r = NumEdit_Step(10, row + 4, NUMEDIT_OK, "%");
+	/* CE_MODIFIED: other places on the screen; both values are taken together at the end (original: on-grid at once, so Back
+	 * at the EPS number left half of the change for "Save"); an EPS number that was
+	 * larger than the on-grid one stays (original: became the on-grid one; it still does when the two were equal); a PYLON battery with a depth above 80 % asks first */
+	r = NumEdit_Step(DEPTH_COL, g_menuSel == 0 ? DEPTH_ROW_ON : DEPTH_ROW_EPS, NUMEDIT_OK, "%");
 	if (r == 0) {
 		if (g_menuSel == 0) {
 			g_menuSel = 1;
 			v = (uint16_t)g_numEdit.value;
-			*(uint16_t *)((uint8_t *)&g_batteryTypeSetting + 0x14) = v;
 			g_numEdit._0d = 0;
-			g_numEdit.min = v;
-			g_numEdit.value = v;
-			NumEdit_Step(10, row + 4, NUMEDIT_OPEN, "%");
-		} else {
-			*(uint16_t *)((uint8_t *)&g_batteryTypeSetting + 0x12) = g_numEdit.value;
-			Msg_SetOk();
-			g_menuSel = 0;
-			/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
-			g_menu[0].ok = g_menu[0].back = BatDischargeDepth_Back;
-			g_menu[0].down = g_menu[0].up = Menu_Nop;
+			g_numEdit.min = v;   /* the on-grid number, for BatDepth_Take */
+			g_numEdit.value = g_batteryTypeSetting.depthOffGrid > v
+				&& g_batteryTypeSetting.depthOffGrid != g_batteryTypeSetting.depthOnGrid ? g_batteryTypeSetting.depthOffGrid : v;
+			NumEdit_Step(DEPTH_COL, DEPTH_ROW_EPS, NUMEDIT_OPEN, "%");
+		} else if (!CE_Force_DepthAsk(g_numEdit.value)) {
+			BatDepth_Take();
 		}
 	}
+}
+
+/* CE_MODIFIED (added): the end of BatPctPair_Apply, also OK in the question of CE_Force_DepthAsk */
+void BatDepth_Take(void)
+{
+	int32_t max = CE_Depth_Limit(g_batteryTypeSetting.type);   /* again: the type can have changed since the screen opened */
+
+	g_batteryTypeSetting.depthOnGrid = (uint16_t)(g_numEdit.min > max ? max : g_numEdit.min);
+	g_batteryTypeSetting.depthOffGrid = (uint16_t)(g_numEdit.value > max ? max : g_numEdit.value);
+	Msg_SetOk();
+	g_menuSel = 0;
+	/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
+	g_menu[0].ok = g_menu[0].back = BatDischargeDepth_Back;
+	g_menu[0].down = g_menu[0].up = Menu_Nop;
 }
 
 /* 0x29B8C - Peak Shaving thresholds: discharge (row 6) and charge (row 3), 100..2500 W */

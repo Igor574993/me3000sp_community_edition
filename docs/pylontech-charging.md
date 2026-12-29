@@ -31,7 +31,7 @@ is about the charge itself.
   inverter; at 3.650 V per cell, the top of the cell's specified range, a US5000 opens its charge
   switch (read from its firmware, [details](#what-stands-behind-it-the-batterys-own-limits)).
 - **The Community Edition can stop a charge by the highest cell** (*Max cell voltage* of
-  *Cell Volt protections*, on by default). That is a hard stop: 0 A for at
+  *Cell Volt Protection*, on by default). That is a hard stop: 0 A for at
   least 30 minutes.
 - **Soft charge shapes the top of the charge by the highest cell.** It lowers the
   current in steps when that cell reaches 3.520 V (*Reduce current at*), holds the cell there with the
@@ -77,7 +77,7 @@ on an inverter, and a disassembly of their firmware ([firmware/docs/dsp.md](../f
 | SOC (0x355) | passed to the DSPs; drives the discharge rules | the same; Soft charge uses it to end a rest |
 | Lowest / highest cell voltage (0x373) | ignored | shown; used by Max / Min cell voltage and Soft charge |
 | "Charge enable" flag (0x35C) | ignored (the current limit of 0 A does the work) | shown on Stack Details |
-| Request for a forced charge (0x35C) | ignored (the inverter has its own low-battery rule) | shown; ends a rest of Soft charge |
+| Request for a forced charge (0x35C) | ignored (the inverter has its own low-battery rule) | shown; ends a rest of Soft charge; does not start a charge, but keeps a running low-battery charge going, up to 19 % |
 | Request for a full charge (0x35C) | ignored | shown |
 | Alarms and protection flags (0x359) | event list and fault LED only | the same |
 | Silence (no frames) | the configured *Max Charge (A)* is used | 0 A until the battery answers again |
@@ -173,7 +173,7 @@ charge uses them for what they were made for.
 
 | Function | What it does to a charge |
 |---|---|
-| Max cell voltage ([Cell Volt protections](pylontech-battery-protections-details.md#what-the-community-edition-does-about-it); on by default) | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
+| Max cell voltage ([Cell Volt Protection](pylontech-battery-protections-details.md#what-the-community-edition-does-about-it); on by default) | highest cell at 3.550 V: charge limit 0 A, for at least 30 minutes and until the cell is 0.100 V lower |
 | Silent battery | no frames from the battery: 0 A in both directions |
 | Pause Battery Current | 0 A in both directions until switched off |
 
@@ -182,7 +182,7 @@ third exchange, about every 3 seconds (sooner when one of them begins). They can
 
 ## Soft charge: the top of a charge by the highest cell
 
-*Community Extras -> Pylontech Batteries -> Soft Charge settings* (behind the password). On by default. Only for battery type
+*Community Extras -> Pylontech Batteries -> Soft Charge* (behind the password). On by default. Only for battery type
 PYLON, and only while the battery sends its cell voltages.
 
 ### The idea
@@ -311,7 +311,7 @@ described under [Logging a charge](#logging-a-charge-build-option); the picture 
 | Setting | Default | Range | |
 |---|---|---|---|
 | Soft charge | on | | on for every inverter without a stored choice (a first installation, or the switch was never used); a stored OFF stays OFF |
-| Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Cell Volt protections are on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
+| Reduce current at | 3.520 V | 3.450 .. 3.540 V | the voltage of the highest cell at which the current is lowered; Balancing ends 20 mV above it ("cell full", 3.540 V). While Cell Volt Protection is on it is kept 30 mV under *Max cell voltage*, but never under 3.450 V (with *Max cell voltage* under 3.480 V that limit ends the charge first); the page shows the value in use |
 | Recharge after | 5 % | 2 .. 20 | SOC points the battery has to drop before it is charged again. After a charge that reached 100 % the DSPs do not charge above 95 % anyway (see [When Sofar's firmware calls the battery full](#when-sofars-firmware-calls-the-battery-full)), so less than 5 only has an effect when the charge ended below 100 % |
 
 The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 mV, 3.450 V, 2 hours.
@@ -346,7 +346,7 @@ The other numbers are fixed: 45 mV / 10 minutes / 2 mV, 120 mV / 5 minutes, 20 m
   on, so a short discharge (a cloud, a Timing window) does not send the current back to full near
   the top. Balancing still ends by its own rules: back to Bulk when the highest cell has been
   120 mV under *Reduce current at* for 5 minutes, or a rest after 2 hours.
-- **Soft Charge settings**, last lines: "Now: full current", "Now: reducing, 10 A", "Now: balancing,
+- **Soft Charge** page, last lines: "Now: full current", "Now: reducing, 10 A", "Now: balancing,
   12 min", "Now: ended, one cell full" with "Recharge at SOC 95 %".
 - **Home screen**: "Soft charge: 10 A" or "Soft charge: balancing" under the state while the current
   is held down; "Charge (full)" / "Standby (full)" with "Recharge at SOC 95%" during a rest.

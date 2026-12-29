@@ -80,6 +80,9 @@ differently.
 
 ## What the module can ask
 
+While [Updates by Wi-Fi](#community-extras--wi-fi-module--updates-by-wi-fi) is off (the default), only what reads, sets the clock or is a
+passive-mode command **[CE]**; the table is Sofar's full set.
+
 `Modbus_SlaveDispatchFull` (`modbus_dispatch.c`) serves UART0. RS485 uses it too, for the
 functions it answers later from Task09 ("deferred" in [rs485-modbus.md](rs485-modbus.md#function-codes)).
 
@@ -94,7 +97,7 @@ functions it answers later from Task09 ("deferred" in [rs485-modbus.md](rs485-mo
 | 0x40 | set the country | |
 | 0x50, 0x51, 0x60 | energy history, SD card records | |
 | 0x61..0x63 | battery data, modules, clusters | |
-| other | no reply | |
+| other | no reply | exception 7 while Updates by Wi-Fi is off **[CE]** |
 
 The address rules are those of RS485: writes (0x10) and reads above 0x1000 are carried out but not
 answered when sent to 0x88, so a client on this port uses address 1.
@@ -257,12 +260,17 @@ interrupt at every start ([a weak point](bootloader.md#a-weak-point-the-serial-p
 
 ## Community Extras → Wi-Fi Module → Updates by Wi-Fi
 
-Keeps the app and the cloud but not Sofar's serial update (`CE_WfUpd`, `CE_Wifi_UpdateAllowed`,
+Lets the app and the cloud read, but neither change settings nor start Sofar's serial update (`CE_WfUpd`, `CE_Wifi_UpdateAllowed`,
 EEPROM 0x3EC0 and 0x7EC0), behind the installer password, **off by default**. Off:
 
 - `Modbus_WriteHoldingReg` refuses 0x0438 and 0x0439 with exception 7, from RS485 and from the
   module alike: nothing is stored, `g_fwUpdatePending` is not set.
 - `Task06` drops a pending update as it does with the link cut.
+- `Uart0_HandleFrame` → `CE_Wifi_Dispatch` refuses every request of the module that would change something, with exception 7
+  (no reply to a bad CRC or to address 0x88). It works with a list of what is allowed: the functions that only read (0x03, 0x04, 0x35, 0x37, 0x50,
+  0x60..0x63), 0x02 (the clock), the clock read of 0x10, and 0x10 when every register is a passive-mode command (0x1211..0x122F without
+  the stored remote timeout 0x1216 and the battery type 0x1218) or 0x1300 (read the battery modules). Refused are thus 0x01, 0x07, 0x13, 0x21, 0x30..0x34,
+  0x36, 0x38, 0x40, 0x51 and all other registers of 0x10, the remote switch 0x1042 included. RS485 is not affected by this part.
 - Before `CE_Init` has read the setting it counts as off.
 
 On: Sofar's behaviour (above); the link cut still closes the path. The page says so ("Link cut:

@@ -26,7 +26,7 @@ likely applies to them as well.
 | Battery | Address (DIP switches) **1**, also for a single battery: only the pack with address 1 talks to the inverter, so the inverter cable goes there. |
 | Battery, several packs | The other packs get addresses 2, 3, ... and are linked to pack 1 as EcoWorthy's manual shows. |
 | Inverter, *Enter Setting → Battery Parameter* | Battery type **PYLON**, and *PYLON-AH* (the size of one pack) **100**. |
-| Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults ([why](#the-batterys-own-limits-and-the-community-editions)). The menu shows "Cell Volt protections: ON" and "Soft charge: ON". |
+| Inverter, *Community Extras → Pylontech Batteries* | Leave the defaults ([why](#the-batterys-own-limits-and-the-community-editions)). The menu shows "Cell Volt Protection ON" and "Soft Charge ON". |
 
 **Voltages.** This battery has 16 cells (51.2 V); nothing needs setting for that. With battery type PYLON the
 inverter charges to the voltage the battery asks for (*Stack Details*, page 3). Only *Min Discharge(V)* comes from
@@ -132,8 +132,13 @@ happen in winter, when the battery sits at its lowest charge and there is no sun
 ### The low end
 
 The battery stops discharging by itself when its emptiest pack falls below 10 %, and allows it
-again above 14 %. Normally the inverter's own discharge-depth setting stops well before that. The
-inverter does not act on the battery's request to be recharged.
+again above 14 %. With the normal *Discharge Depth* of 80 % the inverter stops well before that. The
+inverter does not start a charge because the battery asks for one.
+
+**In *Low Battery Limits*, leave both depths (Discharge Depth and EPS) at 80 % and *Force charge at SOC* at 15 %.** Deeper settings are meant for a Pylontech. With 90 % and 5 %
+this battery would wait at 5 to 10 %, where a pack can switch itself off (its lowest cell resting below 3.150 V), and after you switched it on
+with its button the inverter would not charge it from the grid. In a power cut, one empty pack stops the whole stack while
+the average SOC still looks fine. (Read from the battery's manual and firmware, not tested.)
 
 ## What the screens show
 

@@ -12,10 +12,11 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+from emu import default_image              # noqa: E402
 from emu.machine import Machine, CCLK          # noqa: E402
 from emu.cpu import CpuFault                   # noqa: E402
 
-DEFAULT_IMAGE = os.path.join(HERE, '..', 'reference', 'firmware_V360', 'ES3000firmware', 'ARM.bin')
+DEFAULT_IMAGE = default_image(HERE)
 
 
 def main():

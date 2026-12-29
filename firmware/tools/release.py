@@ -141,9 +141,9 @@ Needs Python 3 (standard library only; the window uses tkinter, which the Window
 installers of python.org include; on Linux install the package python3-tk).
 
 Start
-  Windows:        run.cmd            (or:  python gui.py --image firmware\\ARM.bin)
-  Linux, macOS:   sh run.sh          (or:  python3 gui.py --image firmware/ARM.bin)
-  Without a window:  python headless.py 15 --image firmware/ARM.bin --png screen.png
+  Windows:        run.cmd            (or:  python gui.py)
+  Linux, macOS:   sh run.sh          (or:  python3 gui.py)
+  Without a window:  python headless.py 15 --png screen.png
 
 Keys: arrows = Up / Down, Enter = OK, Esc = Back. The first key after a while only switches the
 backlight on. The first start runs the set-up wizard of the firmware (time, country, battery

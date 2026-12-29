@@ -36,6 +36,7 @@ void Menu_BatMaxDischargeA(void)
 	g_numEdit.value = g_batteryTypeSetting.maxDischargeA;
 	LCD_DrawText(0, 0, g_txtBatMaxDischargeA[g_language], 0);
 	NumEdit_Step(10, row, NUMEDIT_OPEN, "A");
+	CE_Bat_DrawLower(1);   /* CE_MODIFIED (added): the lower of this and the battery's limit counts (gcc/port/ce_menu.c) */
 }
 
 /* 0x2A99C - Max Charge(A) 0..65.00 */
@@ -56,6 +57,7 @@ void Menu_BatMaxChargeA(void)
 	g_numEdit.value = g_batteryTypeSetting.maxChargeA;
 	LCD_DrawText(0, 0, g_txtBatMaxChargeA[0][g_language], 0);
 	NumEdit_Step(10, row, NUMEDIT_OPEN, "A");
+	CE_Bat_DrawLower(0);   /* CE_MODIFIED (added): the lower of this and the battery's limit counts (gcc/port/ce_menu.c) */
 }
 
 /* 0x2A874 - Over(V)Protection: at least the max charge voltage (47.0 V) .. 59.3 V */
@@ -78,6 +80,7 @@ void Menu_BatOverVProt(void)
 	g_numEdit.value = g_batteryTypeSetting.overVProt;
 	LCD_DrawText(0, 0, g_txtBatOverVProt[g_language], 0);
 	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
+	CE_Bat_DrawOverride(g_bms.overVProt);   /* CE_MODIFIED (added): PYLON, Dowell: the battery sets this itself (gcc/port/ce_menu.c) */
 	CE_Prot_DrawHint();   /* CE_MODIFIED: where the per-cell limits are (gcc/port/ce_menu.c) */
 }
 
@@ -171,6 +174,7 @@ void Menu_BatMaxChargeV(void)
 	g_numEdit.value = g_batteryTypeSetting.maxChargeV;
 	LCD_DrawText(0, 0, g_txtBatMaxChargeV[g_language], 0);
 	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
+	CE_Bat_DrawOverride(g_bms.maxChargeV);   /* CE_MODIFIED (added): PYLON, Dowell: the battery sets this itself (gcc/port/ce_menu.c) */
 }
 
 /* 0x2AC04 - Min Discharge(V): limits depend on the battery type */
@@ -211,6 +215,8 @@ void Menu_BatMinDischargeV(void)
 	g_numEdit.value = g_batteryTypeSetting.minDischargeV;
 	LCD_DrawText(0, 0, g_txtBatMinDischargeV[g_language], 0);
 	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
+	if (g_batteryTypeSetting.type == BATTYPE_DOWELL)   /* CE_MODIFIED (added): Dowell sends this one too, PYLON does not */
+		CE_Bat_DrawOverride(g_bms.minDischargeV);
 }
 
 /* 0x2ADB8 - Low(V)Protection: below the min discharge voltage (max 54.0 V) */
@@ -247,10 +253,10 @@ void Menu_BatLowVProt(void)
 	NumEdit_Step(10, row, NUMEDIT_OPEN, "V");
 }
 
-/* 0x2A598 - Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (80 % for type 1 unless Trina) */
+/* 0x2A598 - Discharge Depth: EPS (off-grid) and on-grid, 0..90 % (type 1 unless Trina: 80 %, more with a lower
+ * Force charge at SOC) */
 void Menu_BatDischargeDepth(void)
 {
-	uint8_t row = 2;
 	NAV_PUSH_SEL();
 	g_menuLast = 2;
 	g_menuSel = 0;
@@ -258,25 +264,24 @@ void Menu_BatDischargeDepth(void)
 	BAT_KEYS2(1, BatDischargeDepth_Back, BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
 	BAT_KEYS2(2, BatDischargeDepth_Back, BatPctPair_Apply, BatDischargeDepth_Up, NumStep_Row2or6)
 	LCD_Clear();
-	g_numEdit.max = 90;
-	if (g_batteryTypeSetting.type == BATTYPE_PYLON)
-	{
-		if (g_oemTrina == 1)
-			g_numEdit.max = 90;
-		else
-			g_numEdit.max = 80;
-	}
+	/* CE_MODIFIED: PYLON (not Trina) 80..90, 95 - Force charge at SOC (original: 80); 90 for the others, as original */
+	g_numEdit.max = CE_Depth_Limit(g_batteryTypeSetting.type);
 	g_numEdit.min = 0;
 	g_numEdit.dec = 0;
+	/* CE_MODIFIED: closer together, the numbers at the right edge (original: rows 0..2 and 4..6, column 10): room for the hint */
 	LCD_DrawText(0, 0, g_txtBatDischargeDepth[g_language], 0);
-	LCD_DrawText(0, row + 2, "EPS", 0);
-	LCD_DrawText(4, row + 2, g_txtBatDischargeDepth[g_language], 0);
-	g_numEdit.value = g_bms.depthOffGrid;
-	LCD_DrawText(0, row + 3, "(off-grid)", 0);
-	NumEdit_Step(10, row + 4, NUMEDIT_SHOW, "%");
-	g_numEdit.value = g_bms.depthOnGrid;
-	LCD_DrawText(0, row - 1, "(on-grid)", 0);
-	NumEdit_Step(10, row, NUMEDIT_OPEN, "%");
+	LCD_DrawText(0, 2, "EPS", 0);
+	LCD_DrawText(4, 2, g_txtBatDischargeDepth[g_language], 0);
+	/* CE_MODIFIED: both values as "Save" will store them (original: g_bms, the stored ones: after "Success" without Save the
+	 * screen showed the old value again, and OK then took that one) */
+	g_numEdit.value = g_batteryTypeSetting.depthOffGrid;
+	LCD_DrawText(0, DEPTH_ROW_EPS, "(off-grid)", 0);
+	NumEdit_Step(DEPTH_COL, DEPTH_ROW_EPS, NUMEDIT_SHOW, "%");
+	g_numEdit.value = g_batteryTypeSetting.depthOnGrid;
+	LCD_DrawText(0, DEPTH_ROW_ON, "(on-grid)", 0);
+	NumEdit_Step(DEPTH_COL, DEPTH_ROW_ON, NUMEDIT_OPEN, "%");
+	if (g_batteryTypeSetting.type == BATTYPE_PYLON)
+		CE_Force_DrawDepthHint(g_numEdit.max);   /* CE_MODIFIED (added): the stored depth above the maximum, or how to go deeper */
 }
 
 /* 0x30D20 - password, then the Battery Parameter screen */
@@ -316,6 +321,8 @@ void Bat_ApplySettings(void)
 void Menu_BatteryParam_Ok(void)
 {
 	uint8_t i;
+	int kept;   /* CE_MODIFIED (added) */
+	CE_BatType_Keep();   /* CE_MODIFIED (added): for Back on the message */
 	g_batTypeApplied = 0;
 	MemCopy(&g_batteryTypeSetting, &g_bms, sizeof(g_bms));
 	if (g_oemTrina == 1) {
@@ -357,14 +364,15 @@ void Menu_BatteryParam_Ok(void)
 			g_batteryTypeSetting.type = BATTYPE_DEFAULT;
 	}
 	BatType_CopyName();
+	kept = CE_Force_KeepDepth();   /* CE_MODIFIED (added): the stored type picked again keeps its Discharge Depth (gcc/port/ce_menu.c) */
 	for (i = 0; i < BATTYPE_COUNT; i++) {
-		/* CE_MODIFIED: Back closes the message like OK (Sofar: Back did nothing) */
-		g_menu[i].back = Menu_SettingsList;
+		/* CE_MODIFIED: Back undoes the pick: the type list again (Sofar: Back did nothing) */
+		g_menu[i].back = CE_BatType_Undo;
 		g_menu[i].down = Menu_Nop;
 		g_menu[i].ok = Menu_SettingsList;
 		g_menu[i].up = Menu_Nop;
 	}
-	Msg_SetOk();
+	CE_BatType_Message(kept);   /* CE_MODIFIED: what was loaded, and that nothing is stored yet (original: Msg_SetOk, "Success") */
 	SF_SET(b2, f1, 1);   /* CE_MODIFIED: SF_SET */
 }
 

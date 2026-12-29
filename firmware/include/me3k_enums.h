@@ -236,7 +236,8 @@ enum {
 	MB_EX_BAD_VALUE    = 3,   /* bad value, or a bad CRC of the request */
 	MB_EX_DSP_REFUSED  = 4,   /* the DSPs refused the setting */
 	MB_EX_LOCKED       = 7,   /* the Work Mode menu is open, a remote-control command is held [CE], or the
-	                           * firmware update while Updates by Wi-Fi is off [CE] */
+	                           * firmware update, or a changing request of the Wi-Fi module, while Updates by
+	                           * Wi-Fi is off [CE] */
 	MB_EX_BAD_FW_VALUE = 8    /* bad value of the firmware update request */
 };
 

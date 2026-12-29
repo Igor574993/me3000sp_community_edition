@@ -69,7 +69,9 @@ void Uart0_AtPoll(void)
 uint8_t Uart0_HandleFrame(void)
 {
 	__aeabi_memclr(g_uart0TxBuf, sizeof(g_uart0TxBuf));
-	g_uart0TxLen = Modbus_SlaveDispatchFull(g_uart0RxBuf, g_uart0TxBuf);
+	/* CE_MODIFIED: with Updates by Wi-Fi off a request that changes something is refused (gcc/port/ce_menu.c); the
+	 * others go to Modbus_SlaveDispatchFull as in Sofar's. g_uart0TxLen: the bytes after the head, CRC included */
+	g_uart0TxLen = CE_Wifi_Dispatch(g_uart0RxBuf, (uint8_t)(MB_HEAD_LEN + g_uart0TxLen - 2), g_uart0TxBuf);
 	if (g_uart0TxLen != MB_REPLY_UNHANDLED && g_uart0TxLen != 0)
 		Uart0_Send(LPC_UART0, g_uart0TxBuf, g_uart0TxLen);
 	else

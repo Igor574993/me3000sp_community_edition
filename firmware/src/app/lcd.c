@@ -850,23 +850,15 @@ void BatCapacity_Up(void) { uint8_t row, col; col = 10; row = 3; NumEdit_Step(co
 /* 0x26F98 / 0x26FB0 */
 void EpsChangeover_Down(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, NUMEDIT_DOWN, "s"); }
 void EpsChangeover_Up(void) { uint8_t row = 3; NumEdit_Step(12, row + 1, NUMEDIT_UP, "s"); }
-/* 0x26B00 - number step on row 2 or 6 */
+/* 0x26B00 - number step on row 2 or 6 (CE_MODIFIED: now DEPTH_ROW_ON / _EPS) */
 void NumStep_Row2or6(void)
 {
-	uint8_t row = 2;
-	if (g_menuSel == 0)
-		NumEdit_Step(10, row, NUMEDIT_DOWN, "%");
-	else
-		NumEdit_Step(10, row + 4, NUMEDIT_DOWN, "%");
+	NumEdit_Step(DEPTH_COL, g_menuSel == 0 ? DEPTH_ROW_ON : DEPTH_ROW_EPS, NUMEDIT_DOWN, "%");   /* CE_MODIFIED: place */
 }
 /* 0x26B30: clone of NumStep_Row2or6 (tools/clonegen.py) */
 void BatDischargeDepth_Up(void)
 {
-	uint8_t row = 2;
-	if (g_menuSel == 0)
-		NumEdit_Step(10, row, NUMEDIT_UP, "%");
-	else
-		NumEdit_Step(10, row + 4, NUMEDIT_UP, "%");
+	NumEdit_Step(DEPTH_COL, g_menuSel == 0 ? DEPTH_ROW_ON : DEPTH_ROW_EPS, NUMEDIT_UP, "%");   /* CE_MODIFIED: place */
 }
 
 /* 0x26120 - clear the whole screen */

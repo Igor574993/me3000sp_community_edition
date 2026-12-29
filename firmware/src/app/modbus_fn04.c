@@ -118,7 +118,21 @@ uint8_t Sofar_Fn13_WriteDspParams(uint8_t *rx, uint8_t *tx)
 		case REG_PARAM_37: err = DspParam_Write(0x37, rx + MB_HEAD_LEN); break;
 		case REG_PARAM_INSULATION: err = DspParam_Write(DSPPARAM_INSULATION, rx + MB_HEAD_LEN); break;
 		case REG_PARAM_BATTERY:
-			for (i = 0; i < 19; i++) {
+			/* CE_MODIFIED (added): the whole block (18 words; a 19th is ignored, as by the DSPs), a known type code and depths of at most 100 %, else refused (no
+			 * reply); and the DSPs first, g_bms only when they took it (original: anything, g_bms first: refused values
+			 * stayed in use) */
+			if (cnt < 18 || rx[MB_HEAD_LEN + 18] != 0 || rx[MB_HEAD_LEN + 19] > 100 || rx[MB_HEAD_LEN + 20] != 0
+				|| rx[MB_HEAD_LEN + 21] > 100)
+				return 0;
+			for (i = 0; i < BATTYPE_COUNT; i++)
+				if (k_batTypes[i].code == ((rx[MB_HEAD_LEN] << 8) | rx[MB_HEAD_LEN + 1]))
+					break;
+			if (i == BATTYPE_COUNT)
+				return 0;
+			err = DspParam_Write(DSPPARAM_BATTERY, rx + MB_HEAD_LEN);
+			if (err != 0)
+				break;
+			for (i = 0; i < 18; i++) {
 				t[1] = rx[i * 2 + MB_HEAD_LEN];
 				t[0] = rx[i * 2 + 1 + MB_HEAD_LEN];
 				MemCopy16(&g_bms.h[i], t, 2);
@@ -130,12 +144,9 @@ uint8_t Sofar_Fn13_WriteDspParams(uint8_t *rx, uint8_t *tx)
 					break;
 				}
 			}
-			err = DspParam_Write(DSPPARAM_BATTERY, rx + MB_HEAD_LEN);
-			if (err == 0) {
-				BatType_Save();
-				Uart2_Setup();
-				BmsCan_Init();
-			}
+			BatType_Save();
+			Uart2_Setup();
+			BmsCan_Init();
 			break;
 		default: err = 1; break;
 		}

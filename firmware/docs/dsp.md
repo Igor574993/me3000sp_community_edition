@@ -86,7 +86,7 @@ every frame is the day of the month; see the energy counters below.
 | 0x84 | sets word 0 of table 0x36, the reactive power mode bits (`ILink_SetReactiveMode`). As read, it saves the word to the EEPROM place of word 2, so it would not survive a DSP restart |
 | 0x83 | sets word 2 of table 0x36, the reactive power set-point (`ILink_SetReactivePower`) |
 | 0x82 | sets word 1 of table 0x36: the power factor in percent, signed, default 100 |
-| 0xB2 + sub-command | writes values straight into DSPS's variables: 0 the power commands, offset and flags of the exchange, 1 the CT direction, 2 the peak shaving thresholds, 3 the anti-reflux limit (two words), 4 the PCC limitation (flags, limits, times), 6 two battery parameters (service and test use) |
+| 0xB2 + sub-command | writes values straight into DSPS's variables: 0 the power commands, offset and flags of the exchange, 1 the CT direction, 2 the peak shaving thresholds, 3 the anti-reflux limit (two words), 4 the PCC limitation (flags, limits, times), 6 capacity and over-voltage protection of the battery parameters (Task09, with every change; after every 0x351 frame) |
 | 0xB6 | not followed |
 | 0x90 | software update of a DSP |
 
@@ -97,7 +97,7 @@ sets.
 
 | Controller sends | Use in the DSPs |
 |---|---|
-| Battery voltage, current and temperature from the BMS | passed on to DSPM, stored there and **never read** |
+| Battery voltage, current and temperature from the BMS | passed on to DSPM. The voltage is what the refusal rules below work with while the BMS talks (`0x3EA0D4`); current and temperature are stored and never read |
 | SOC | used for the two refusal rules below. For a battery with a BMS this is the only SOC the DSPs have |
 | Charge current limit | multiplied by 253/256, then the upper bound of the charge current set-point |
 | Discharge current limit | multiplied by 247/256, then the upper bound of the discharge current set-point; also the base of the over-current trip (below) |
@@ -138,7 +138,14 @@ The defaults of 0x30..0x32 for all 130 country codes: [dsp_country_tables.md](ds
 
 ## Battery parameter table (parameter 0x3B)
 
-Written by `BatSet_SendToDsp`, read by `BatParams_FromDsp`. DSPS stores it and passes it to DSPM.
+Written by `BatSet_SendToDsp` and `CE_LowBat_SaveDepths`, read by `BatParams_FromDsp`. DSPS stores it and passes it to DSPM.
+
+Command 0x60 reads DSPS's copy in RAM, and in that copy the capacity and the over-voltage protection are live: 0xB2 / 6 changes them
+without storing them (`0x3ED81C`); only 0x06 stores the block. In the listing the PCC frame (0xB2 / 4) runs on into the same code and
+leaves its flags byte (capacity) and trip counters (over-voltage protection, normally 0) in the two words until the next 0xB2 / 6; not
+measured on an inverter. *Low Battery Limits* writes back the block it has read. When the over-voltage protection in it is
+outside 47.0 .. 59.3 V, or below Max Charge(V) and not the value in use, it writes the values in use for both words, or a PYLON's
+defaults when there are none (`CE_LowBat_NoGarbage`).
 
 | Value | Use in DSPM |
 |---|---|
@@ -150,8 +157,8 @@ Written by `BatSet_SendToDsp`, read by `BatParams_FromDsp`. DSPS stores it and p
 
 ## When the DSPs refuse to charge or to discharge
 
-Alert register 0x22B, bits 6 and 7, set by DSPM at `0x3E909D`. V = battery voltage measured by the
-DSP. The delays are longer or shorter for battery type codes of 0x80 and above; the figures below
+Alert register 0x22B, bits 6 and 7, set by DSPM at `0x3E909D`. V = the battery's own voltage as the
+controller sends it while the BMS talks, else the one the DSP measures. The delays are longer or shorter for battery type codes of 0x80 and above; the figures below
 are for the BMS types.
 
 | | Set after 5 s (250 passes; bit 7: 50 s, 2500 passes) of | Cleared after 0.4 s (20 passes) of |

@@ -5,6 +5,8 @@ __pycache__/
 # runtime state of the emulated board (recreated on demand)
 eeprom.bin
 eeprom.bin.rtc
+eeprom.bin.dsp
+eeprom.bin.dsp.tmp
 settings.json
 settings.json.tmp
 *.img

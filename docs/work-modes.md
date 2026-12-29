@@ -102,7 +102,7 @@ Saturday and Sunday only, early in the morning, gives you a full battery for the
 the battery charges at the set power, from the grid if needed. Inside a **discharge window** it
 discharges at the set power, whatever the house uses: anything the house does not need goes to the
 grid. Inside an **Auto window** it works as in [Auto](#auto): it stores spare solar power and supplies
-the house. It stops at the *Discharge Depth*, as in every mode.
+the house. It stops at the *Discharge Depth*.
 
 **Outside the windows, the battery waits** (standby): it does not store solar power and does not supply the house.
 Cover that time with Auto windows if you do not want this.
@@ -246,17 +246,19 @@ the Community Edition does not change it.
 
 **Sofar's own rules**
 
-- **Discharge Depth** (*Battery Parameter*): how much of the battery may be used while the grid is
-  there. 80 % means: discharging stops at 20 % SOC. A separate setting, *EPS Discharge Depth*, applies
-  during a power cut.
+- **[Discharge Depth](discharge-depth.md)** (*Battery Parameter*; for a Pylontech also *Low Battery Limits*): how much of the battery may be used while the grid is
+  there. 80 % means: discharging stops at 20 % SOC. *Peak Shaving* does not look at it, only at the EPS depth. A separate setting, *EPS Discharge Depth*, applies
+  during a power cut; the power boards never discharge below it in the other modes either (read from their firmware, not tested).
 - **The battery's own limits come first.** A power you set (in Time-of-use, Timing, Run Once) is the
   most the inverter asks for; the battery can allow less.
 - **Your own current limits:** *Max Charge (A)* and *Max Discharge (A)* in *Battery Parameter* cap the
   battery current in every work mode, below what the battery allows if you want. 1 A is about 50 W:
   20 A is about 1000 W. Use them to charge or discharge more gently, for example with a small battery.
   0 A stops charging or discharging completely.
-- **A battery that is almost empty is charged a little from the grid**, in any mode. With a Pylontech
-  battery: at 15 % or less, at 500 W, until 19 %.
+- **A battery that is almost empty is charged a little from the grid**, in any mode (not while a Time-of-use rule is active). With a Pylontech
+  battery: at 15 % or less or below 46.6 V, at 500 W, until 19 % or 49.6 V. The 15 % can be lowered in the Community Edition; a charge started by it then ends 4 points higher; one started by the
+  voltage still ends at 19 % or 49.6 V, and the voltage must first stay low for about a minute
+  ([Force charge at SOC](pylontech-battery-protections-details.md#2-low-battery-floor-with-protective-charge)).
 - **After 24 hours of standby without a break**, a Pylontech battery is charged (or, above 94 %,
   discharged) at about 200 W for 5 minutes ([details](pylontech-battery-protections-details.md#charging-the-battery-from-the-grid)).
 - **Backup (EPS):** if it is enabled and the grid fails, the inverter supplies the backup output

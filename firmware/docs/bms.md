@@ -30,8 +30,8 @@ unsigned view of it, and the signed member makes GCC load it with a sign (same b
 | +0x0C (u16) | `minDischargeV` | min discharge voltage, 0.1 V | the BMS receivers, `BatParams_FromDsp` | `EnergyMode_0`, `ILink_Exchange`, `Task09_PeriodicJobs` |
 | +0x0E (u16) | `maxDischargeA` | max discharge current, 0.01 A | | `Bms_SetCurrentLimits`, `BatSet_SendToDsp`, `ILink_Exchange` |
 | +0x10 (u16) | `lowVProt` | low-voltage protection, 0.1 V | | `EnergyMode_0`, `SystemInfo_Page` |
-| +0x12 (u16) | `depthOffGrid` | discharge depth off-grid, % | | `EnergyMode_0`, `Menu_BatDischargeDepth` |
-| +0x14 (u16) | `depthOnGrid` | discharge depth on-grid, % | `SetupWizard_Next` | `EnergyMode_0`, `Menu_BatDischargeDepth` |
+| +0x12 (u16) | `depthOffGrid` | discharge depth off-grid, % | `CE_LowBat_*` | `EnergyMode_0`, `CE_Force_KeepDepth`, `CE_LowBat_*`; the DSPs' stop |
+| +0x14 (u16) | `depthOnGrid` | discharge depth on-grid, % | `SetupWizard_Next`, `CE_LowBat_*` | `EnergyMode_0` through `CE_Depth_OnGrid`, `CE_Force_KeepDepth`, `CE_LowBat_*` |
 | +0x16 (u16) | `emptyV` | empty voltage, 0.01 V | | `SystemInfo_Page` |
 | +0x18 (u16) | `fullV` | full voltage, 0.01 V | | `SystemInfo_Page` |
 
@@ -58,6 +58,7 @@ unsigned view of it, and the signed member makes GCC load it with a sign (same b
 | +0x36 | `modules` | number of battery modules | the BMS receivers, `BatCan_PollStep` | `BatUpg_Start`, `Sofar_Fn61_BatteryData` |
 | +0x38 (u16) | `ver` | BMS software version | `BmsCan_RxType0` | `Sofar_Fn61_BatteryData` |
 
-`x24` (Modbus function 0x13, `BatParams_FromDsp`), `b26` (EEPROM 0x30, `Bms26_Load`), `b37`,
+`x24` is the type code (`k_batTypes[].code`) of the battery block last read from or sent to the DSPs; 0 = none yet, or AMASS, whose code is 0.
+It is set by Modbus function 0x13, `BatParams_FromDsp` and with a type's defaults (`BatType_CopyName`). `b26` (EEPROM 0x30, `Bms26_Load`), `b37`,
 `x3a`..`x3e` and `b40`..`b43` (type 0 battery: name characters, `Bat_FormatName`,
 `Sofar_Fn61_BatteryData`) are set and read as listed in the source; their meaning is not known.

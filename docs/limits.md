@@ -52,6 +52,9 @@ Community Edition works on that side: it fixed the RS485 port going silent
 and offers [its own registers](rs485-modbus.md#community-edition-registers) with cell voltages,
 protection state, Soft charge and uptime.
 
+The Wi-Fi module reports the inverter's software version to the cloud as V364, the Sofar version the Community Edition is built on, not as the Community
+Edition ([details](wifi-module.md#which-firmware-version-the-cloud-sees-v364)).
+
 ## Clock from the internet
 
 For the same reason the clock cannot set itself. **Instead:** set it in the menu, or let the
@@ -73,10 +76,10 @@ frequency shifting (slowing down solar inverters on the backup output in off-gri
 The DSPs have rules of their own that the controller cannot switch off, for example:
 
 - At an SOC of 100 % they refuse to charge, and charge again only below 96 %.
-- In backup (EPS) operation they stop discharging at the discharge depth set for off-grid use.
+- They stop discharging at the discharge depth set for off-grid use (EPS), in backup operation and in every other mode (read from their firmware, not tested).
 
 **Instead:** the Community Edition works through what it sends the DSPs. The charge and discharge
-current limits are how Soft charge, the Cell Volt protections and Pause work; the SOC it sends is
+current limits are how Soft charge, Cell Volt Protection and Pause work; the SOC it sends is
 how a low cell stops backup operation.
 
 ## A check of the battery cables

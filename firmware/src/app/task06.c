@@ -123,6 +123,7 @@ void Task06_InternalLink(void *pdata)
 			SYSF_B0_SET(SYSF_B0_MENU_IDLE, 0);   /* CE_MODIFIED: locked */
 			if (LPC_GPIO1->FIOPIN & P1_LCD_BACKLIGHT) {
 				LPC_GPIO1->FIOCLR = P1_LCD_BACKLIGHT;
+				CE_Ask_Shown();   /* CE_MODIFIED (added): the same press, held, does not answer a question */
 			} else {
 				sel = g_menuSel;
 				if (sel >= MENU_LINES)

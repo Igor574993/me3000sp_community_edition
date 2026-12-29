@@ -6,10 +6,12 @@ version for users, with screenshots: [pylontech-battery-protections.md](pylontec
 Most of this page describes **Sofar's behaviour (V3.64)**, which the Community Edition shares. The Community
 Edition differs in these things, each marked "Community Edition" where it applies:
 
+- the SOC at which the inverter charges a nearly empty battery from the grid is a setting
+  ([Force charge at SOC](#2-low-battery-floor-with-protective-charge), 15 % as in Sofar's firmware by default),
 - it shows what the battery sends, including the cell voltages (*Stack Details*),
-- [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt protections*, on by default):
+- [cell voltage protections](#what-the-community-edition-does-about-it) (*Cell Volt Protection*, on by default):
   charging and discharging stop by the highest and the lowest cell,
-- cell temperature protections (*Cell Temp protections*, off by default): charging stops while a cell
+- cell temperature protections (*Cell Temp Protection*, off by default): charging stops while a cell
   is too cold or too hot ([pylontech-battery-protections.md](pylontech-battery-protections.md#cell-temperatures)),
 - a battery that stops answering is given 0 A where Sofar's firmware gives it the full
   configured current ([When the battery stops talking](#when-the-battery-stops-talking)).
@@ -18,7 +20,7 @@ Edition differs in these things, each marked "Community Edition" where it applie
 
 - **End of discharge is decided by the inverter, by state of charge (SOC) and by battery
   voltage.** Discharging stops at the *Discharge Depth* you set. Far below that there is a
-  second, fixed floor at which the inverter also charges the battery from the grid.
+  second floor at which the inverter also charges the battery from the grid.
 - **End of charge is decided by the battery.** The inverter has no "stop at 100 %" rule of its
   own. It charges up to the voltage the battery asks for, with at most the current the battery
   allows. The battery ends the charge by lowering that current to zero.
@@ -57,9 +59,9 @@ tested on an inverter: [firmware/docs/dsp.md](../firmware/docs/dsp.md).
 | 0x355 | SOC, SOH | SOC: **yes**, it drives the discharge rules below. SOH: stored and shown only |
 | 0x356 | voltage, current, temperature | passed to the DSPs and shown |
 | 0x359 | protection and alarm flags, number of modules | logged as events and shown on the fault LED. **No effect on charging or discharging.** Module count gives the capacity |
-| 0x35C | charge enable, discharge enable, force charge request I and II, full charge request | **ignored completely** |
+| 0x35C | charge enable, discharge enable, force charge request I and II, full charge request | ignored by Sofar's rules. Community Edition: a force charge request keeps a running low-battery charge going, up to 19 % |
 | 0x35E | manufacturer name "PYLON" | battery type detection |
-| 0x373 | lowest / highest cell voltage and temperature | **ignored**. Community Edition: displayed, and used by the cell voltage protections (*Cell Volt protections*) and the temperature ones (*Cell Temp protections*) |
+| 0x373 | lowest / highest cell voltage and temperature | **ignored**. Community Edition: displayed, and used by the cell voltage protections (*Cell Volt Protection*) and the temperature ones (*Cell Temp Protection*) |
 
 A frame 0x351 whose charge voltage is outside 30.0 .. 62.0 V is discarded as invalid.
 
@@ -74,7 +76,8 @@ it is crossed. A single 50 Ah module at its full 50 A changes by 1 to 2 % SOC in
 
 ### 1. Discharge Depth (the normal limit)
 
-*Settings, Battery Parameter, Discharge Depth (on-grid)*, 0 .. 80 % for a Pylontech battery.
+*Settings, Battery Parameter, Discharge Depth (on-grid)*, 0 .. 80 % for a Pylontech battery
+(Community Edition: up to 90 % with a lower [Force charge at SOC](#2-low-battery-floor-with-protective-charge)).
 
 | Condition | Result |
 |---|---|
@@ -84,19 +87,20 @@ it is crossed. A single 50 Ah module at its full 50 A changes by 1 to 2 % SOC in
 With a depth of 80 % discharging stops when the SOC falls below 20 % and is released again at
 20 %. Charging stays possible the whole time.
 
-There is no gap between the two values for a Pylontech battery, so the block can come and go
+There is no gap between the two values in the controller's rule for a Pylontech battery (the DSPs have one of their own, below: with
+80 % they stop at 20 % and allow it again from 23 %), so the block can come and go
 around the limit. The code has a release value of its own (above 101 − depth), but it never
 gets to matter: the "back to normal" line of the next section also clears this block, every
-minute from 19 % SOC up, and the depth rule then only sets it again below 100 − depth.
+minute from 19 % SOC up (Community Edition: 4 points above *Force charge at SOC*), and the depth rule then only sets it again below 100 − depth.
 (Measured in the emulator with V3.60's rule, depth 80 %: blocked at 17 %, free at 20 %.)
 
 This limit does not apply while the inverter supplies the EPS (backup) output; there the
 separate *EPS (off-grid)* depth is meant to apply. That depth is stored with the battery
 settings in the DSP, and the ARM firmware does not evaluate it for a Pylontech battery.
 
-### 2. Low-battery floor with protective charge (fixed)
+### 2. Low-battery floor with protective charge
 
-Independent of the Discharge Depth, with fixed numbers in the code:
+Independent of the Discharge Depth, with fixed numbers in Sofar's code:
 
 | Condition | Result |
 |---|---|
@@ -114,8 +118,29 @@ discharging. **Community Edition:** for battery type PYLON both rules wait until
 have reported a battery voltage and the battery its SOC (a voltage under 46.6 V alone still
 counts), at most for the first 2 minutes after a start. Other battery types are unchanged.
 
-This floor is what matters when the Discharge Depth is set above 85 %, which the menu does not
+This floor is what matters when the Discharge Depth is set above 85 %, which Sofar's menu does not
 allow for Pylontech (maximum 80 %), or when the SOC drops while the battery is idle.
+
+**Community Edition:** the SOC is a setting, *Force charge at SOC* in *Community Extras -> Pylontech Batteries -> Low Battery Limits*, 5 .. 15 %, 15 % by
+default (then everything is as above). The charge ends 4 points higher, or above 49.6 V (a 16-cell battery is nearly always above that:
+its charge ends after one point). The Discharge Depth goes up to 95 % minus this setting,
+at most 90 %: discharging then ends at least 5 points above the start of the charge, as with Sofar's 80 % and 15 %, so the two cannot work
+against each other. The screen sets both depths and this SOC together and stores them in an order that keeps this rule if one of
+the two writes fails. A stored depth that is too deep is lowered by the next save there, or by *Battery Parameter* and *Save*.
+Whatever is stored, the controller blocks discharging at the depth that goes with the setting (not in Peak Shaving).
+
+- The two voltages stay. A charge that the 46.6 V limit called for ends at 49.6 V or **19 %**, whatever the setting: a dip
+  under load at 12 %, say, would otherwise switch the charge on and off every minute. With a setting below 15 % the voltage has to be low
+  for 55 s, in practice in two of the once-a-minute checks. If the battery sags that far again and again, each charge up to 19 %
+  is energy from the grid.
+- The battery's own request (frame 0x35C) does not start a charge. While it asks, a running one goes on, at most to 19 % or 49.6 V; when
+  it stops asking, the normal end applies, 4 points above the setting. A Pylontech asks below 5 %
+  and stops asking above 12 % (read from its firmware).
+- The DSPs stop discharging by the **EPS** (off-grid) depth in every work mode, at 100 minus that depth, and allow it again
+  3 points higher; also below the *Min Discharge(V)* setting, and again 1.5 V above it (read from their firmware, not
+  tested). For 10 % both depths have to be 90 %.
+- *Cell Volt Protection* (lowest cell 3.155 V, which is 47.3 V for 15 equal cells) can stop the discharge before either.
+- Not during a Time-of-use rule, as in Sofar's firmware: no low-battery charge runs while a rule is active.
 
 ### 3. The battery's discharge current limit
 
@@ -161,7 +186,7 @@ allows.
   ahead of the others; the battery has to pull its current limit down in time. Victron's
   systems, for comparison, lower the charge voltage themselves when the highest cell gets close
   to its limit. (Community Edition: the *Max cell voltage* of Cell Volt
-  protections uses it, and Soft charge works on it too, see [pylontech-charging.md](pylontech-charging.md).)
+  Protection uses it, and Soft charge works on it too, see [pylontech-charging.md](pylontech-charging.md).)
 - The battery's **over-voltage alarm**: for battery type PYLON the firmware does not even
   record this flag (it does for the other battery types that share the same code).
 
@@ -185,14 +210,14 @@ The firmware charges a Pylontech battery on its own initiative in these cases:
 
 | Case | When | How |
 |---|---|---|
-| Protective charge | voltage below 46.6 V or SOC 15 % or less (see above) | 500 W until 49.6 V or SOC 19 % |
+| Protective charge | voltage below 46.6 V or SOC 15 % or less (a setting, see above) | 500 W until 49.6 V or SOC 19 % (4 points above the setting) |
 | After a long standstill | the inverter has been in standby or fault state for 24 hours without a break | for about 5 minutes: 200 W charge, or 200 W discharge if the SOC is above 94 % |
 | Scheduled full charge ("ForceCharge") | only on units whose serial number starts with **Z** (ZCS Azzurro), if enabled, inside the set time window, after the SOC has been below 95 % for 30 days | 500 .. 1500 W depending on SOC and capacity, until SOC 100 % (or 99 % for 30 minutes) |
 
 On a standard Sofar unit the scheduled full charge never runs.
 
 The battery's own requests to be charged (force charge I / II and full charge request in frame
-0x35C) are ignored. The protective charge above comes from the inverter's fixed thresholds,
+0x35C) are ignored (Community Edition: they never start a charge, but can prolong the protective one). The protective charge above comes from the inverter's own thresholds,
 not from the battery asking.
 
 ## Alarms from the battery
@@ -292,7 +317,7 @@ it first:
 | Mode | Protection |
 |---|---|
 | Auto (self consumption) | as described |
-| Timing, Run Once, Passive, Peak Shaving | the low-battery floor is checked first and has priority over the mode's own charge and discharge commands; the Discharge Depth flag stays in force |
+| Timing, Run Once, Passive, Peak Shaving | the low-battery floor is checked first and has priority over the mode's own charge and discharge commands; the Discharge Depth flag stays in force, except in Peak Shaving: there only the DSPs' stop at the EPS depth counts |
 | Time-of-use | while a time-of-use rule is active the mode only charges or holds, and the checks are not run; outside the rules it behaves like Auto |
 
 ## The major weakness: cell drift with more than one battery
@@ -395,14 +420,14 @@ it away.
 
 ### What the Community Edition does about it
 
-***Community Extras → Pylontech Batteries → Cell Volt protections*** (behind the password), on by default. For
+***Community Extras → Pylontech Batteries → Cell Volt Protection*** (behind the password), on by default. For
 users, with screenshots: [pylontech-battery-protections.md](pylontech-battery-protections.md). The
-*Over(V)Protection* screen in the battery settings, which is Sofar's limit on the stack voltage, says whether the per-cell
-protections are on and where to set them.
+*Over(V)Protection* screen in the battery settings, which is Sofar's limit on the stack voltage, says whether *Cell Volt
+Protection* is on and where to find it.
 
 | Setting | Default | Effect |
 |---|---|---|
-| Cell Volt protections | **on** | the switch for both limits |
+| Cell Volt Protection | **on** | the switch for both limits |
 | Max cell voltage | 3.550 V (3.400 .. 3.650) | when the highest cell reaches it, charging is blocked |
 | Min cell voltage | 3.155 V (2.900 .. 3.300) | when the lowest cell reaches it, discharging is blocked |
 
@@ -413,9 +438,9 @@ protections are on and where to set them.
   limit; readings that cannot be a cell voltage (below 2.0 V, above 4.5 V) are ignored. What is
   shown and logged takes a wider range, 1.5 .. 5.5 V: a cell of 1.8 V appears as "Battery now
   1.800" in the limit editor and in register 0x1275, while nothing is blocked. Once no good
-  reading has come for 10 seconds (at once after a start), the *Cell Volt protections* page says "Cell out of range: 1.800 V" (the lowest cell if it is
+  reading has come for 10 seconds (at once after a start), the *Cell Volt Protection* page says "Cell out of range: 1.800 V" (the lowest cell if it is
   below 2.0 V, else the highest; "No cell data: not active" for a frame of zeros) and, while the
-  protections are ON, counts the readings under "Ignored bad readings". *Soft Charge settings*
+  protections are ON, counts the readings under "Ignored bad readings". The *Soft Charge* page
   shows the same line while Soft charge is on and not resting.
 - "Blocked" means the current limit passed to the DSPs is set to 0. That is the same signal
   the battery itself uses to end a charge, so the DSPs handle it in normal operation.
@@ -465,7 +490,7 @@ Any such change will be optional at first and documented here, with what was tes
 
 ## What else this means in practice
 
-- The Discharge Depth is a real, enforced limit, and the 15 % / 46.6 V floor below it is a
+- The Discharge Depth is a real, enforced limit, and the 15 % (or *Force charge at SOC*) / 46.6 V floor below it is a
   sensible backstop.
 - At the top, the inverter trusts the battery completely. That is the design of the Pylontech
   protocol, and with a single module it works.
@@ -499,13 +524,13 @@ Any such change will be optional at first and documented here, with what was tes
 |---|---|
 | Battery frames | `bmscan.c` (`BmsCan_RxPylon`) |
 | Current limit ramp | `bms_limits.c` (`Bms_SetCurrentLimits`) |
-| Discharge rules, protective charge | `energy_mode0.c` (`EnergyMode_0`) |
+| Discharge rules, protective charge | `energy_mode0.c` (`EnergyMode_0`), `CE_Force_Rule` in `gcc/port/ce_menu.c` |
 | Other work modes | `task07_energy.c`, `energy_mode1.c`, `passive_apply.c` |
 | Standstill counter, scheduled full charge | `task09_minute.c`, `events_defaults.c` (`ForceCharge_Request`) |
 | Communication supervision | `task09.c` (`Task09_PeriodicJobs`) |
 | Data to the DSPs | `ilink_exchange.c` |
 | Battery events | `event_scan.c` |
-| Community Edition: Cell Volt and Cell Temp protections, 0 A for a silent battery, the EPS rule | `firmware/gcc/port/ce_menu.c` (`CE_Prot_OnCells`, `CE_Temp_OnCells`, `CE_Prot_Clamp`, `CE_EpsModeForDsp`), called from `bmscan.c` and `ilink_exchange.c` |
+| Community Edition: Cell Volt and Cell Temp Protection, 0 A for a silent battery, the EPS rule | `firmware/gcc/port/ce_menu.c` (`CE_Prot_OnCells`, `CE_Temp_OnCells`, `CE_Prot_Clamp`, `CE_EpsModeForDsp`), called from `bmscan.c` and `ilink_exchange.c` |
 
 More detail on the protocol itself: [`firmware/docs/pylontech.md`](../firmware/docs/pylontech.md)
 and [`firmware/docs/battery_types.md`](../firmware/docs/battery_types.md).
