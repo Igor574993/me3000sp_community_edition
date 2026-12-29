@@ -93,7 +93,7 @@ Pylontech use *Low Battery Limits*, which leaves them alone; with another batter
 
 - **90 % needs a battery in good condition.** The weakest cell decides how far you get. Near the end its voltage drops quickly, and in an
   old or worn battery, or one whose cells have drifted apart, one cell can be empty while the others still have charge. The Community
-  Edition's *Cell Volt Protection* then stops the discharge (normally at 3.155 V), and the home screen shows "Disch. (low cell)". So you
+  Edition's [*Cell Volt Protection*](pylontech-battery-protections.md#what-the-community-edition-does) then stops the discharge (normally at 3.155 V), and the home screen shows "Disch. (low cell)". So you
   may never see 10 %. That is the protection doing its job, not a fault: choose a smaller depth instead of lowering the cell limit.
   In a power cut such a stop switches the backup power off until the grid is back.
 - **Check the depth your battery is rated for.** The battery does not tell the inverter.
