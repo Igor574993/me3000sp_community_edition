@@ -49,6 +49,9 @@ def base_bin(rev, keep):
     if out.exists():
         return out, "cached"
     CACHE.mkdir(parents=True, exist_ok=True)
+    for old in CACHE.glob("*_*.*"):              # builds of other days are never used again (the date is in the image)
+        if old.is_file() and not old.stem.endswith(time.strftime("%Y%m%d")):
+            old.unlink()
     wt = CACHE / ("wt_" + sha[:12])
     if wt.exists():
         subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=ROOT, capture_output=True)
