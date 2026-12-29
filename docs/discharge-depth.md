@@ -91,6 +91,11 @@ Pylontech use *Low Battery Limits*, which leaves them alone; with another batter
 
 ## Before you go deeper
 
+- **90 % needs a battery in good condition.** The weakest cell decides how far you get. Near the end its voltage drops quickly, and in an
+  old or worn battery, or one whose cells have drifted apart, one cell can be empty while the others still have charge. The Community
+  Edition's *Cell Volt Protection* then stops the discharge (normally at 3.155 V), and the home screen shows "Disch. (low cell)". So you
+  may never see 10 %. That is the protection doing its job, not a fault: choose a smaller depth instead of lowering the cell limit.
+  In a power cut such a stop switches the backup power off until the grid is back.
 - **Check the depth your battery is rated for.** The battery does not tell the inverter.
 - **Only for a Pylontech.** Leave an **EcoWorthy** or another 16-cell battery at 80 % and 15 %: it stops below 10 % by itself, can switch
   itself off when it is nearly empty, and may then need its button before it can be charged again.
@@ -141,7 +146,7 @@ days the inverter already stops there, but in a power cut and in *Peak Shaving* 
 to save the numbers shown. If you want to keep the deeper one, raise the depth to it before the second OK.
 
 **The battery stops before it reaches the level I set.**
-Other limits may come first: a weak cell (*Cell Volt Protection*), a low battery voltage under a high load, or the battery itself. A
+Other limits may come first: a weak cell (*Cell Volt Protection*, [more likely in an old battery](#before-you-go-deeper)), a low battery voltage under a high load, or the battery itself. A
 Pylontech US5000 stops below 6 % by itself, an EcoWorthy below 10 %. Do not lower the cell voltage limit to get further.
 
 **The battery charges from the grid although I did not ask for it.**
