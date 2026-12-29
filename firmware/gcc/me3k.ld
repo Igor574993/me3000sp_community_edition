@@ -24,8 +24,8 @@ ENTRY(Reset_Handler)
 
 MEMORY
 {
-  /* vector table, application code region, RAM init images (gen/<layout>/layout_memory.ld) */
-  INCLUDE layout_memory.ld
+  /* vector table, application code region, RAM init images (gen/layout_memory.ld) */
+  INCLUDE gen/layout_memory.ld
   /* the pinned constant pieces and the holes between them */
   INCLUDE gen/const_memory.ld
   FLASH_T (rx) : ORIGIN = 0x0006D238, LENGTH = 0x00077FE0 - 0x0006D238
@@ -36,7 +36,8 @@ MEMORY
   RAM2F   (rw) : ORIGIN = 0x200820A0, LENGTH = 0x20084000 - 0x200820A0
 }
 
-INCLUDE layout_alias.ld
+REGION_ALIAS("FLASH_INIT_A", FLASH_IA);
+REGION_ALIAS("FLASH_INIT_B", FLASH_IB);
 INCLUDE gen/symbols.ld
 
 /* armlib names used by the sources -> newlib */
@@ -94,9 +95,8 @@ SECTIONS
     __bss_end = .;
   } > RAM1F
 
-  /* application code and constants, the holes between the pinned constants first; islands layout: also
-   * the islands */
-  INCLUDE layout_text.ld
+  /* application code and constants, the holes between the pinned constants first */
+  INCLUDE gen/layout_text.ld
 
   /* the pinned constants */
   INCLUDE gen/const_sections.ld

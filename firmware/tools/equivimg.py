@@ -22,6 +22,7 @@ Without FUNC: every common function (long; results are appended to --out, defaul
 build/equivimg.txt, one line per function, and --resume skips names already there).
 """
 import bisect
+import dataclasses                  # noqa: F401  (before the path below: initial_decompilation/dis.py hides Python's own dis)
 import re
 import struct
 import subprocess

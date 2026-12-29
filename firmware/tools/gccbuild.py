@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 """Compile firmware\\src with arm-none-eabi-gcc (the free-toolchain build, see gcc\\README.md).
 
-usage: gccbuild.py [--opt O0|Og|O1|Os] [--only REGEX] [--link [--layout islands|plain]] [--define NAME[=VALUE]]... [-v]
+usage: gccbuild.py [--opt O0|Og|O1|Os] [--only REGEX] [--link] [--define NAME[=VALUE]]... [-v]
        --define: a build option for the C files, e.g. CE_CAN_MONITOR (docs/pylontech-can.md);
                  the build goes to the same folder as without it
 Compiles every src/**/*.c (plus gcc/port/*.c, *.S and gcc/gen/*.S) to gcc/build/<opt>/obj, in
@@ -9,10 +9,7 @@ parallel, and
 prints a short summary: files with errors (first error line each), warning count, and the code
 size per file and in total (from arm-none-eabi-size). Objects are reused when the source, the project
 headers it includes and the flags did not change. --link links gcc/build/<opt>/me3k.elf with gcc/me3k.ld (newlib, libgcc)
-and writes ARM.bin (from 0x18000, gaps 0xFF) and me3k.map, in gcc/build/<opt>/<layout>/.
-Layout "islands" (default) keeps the busy delays and the LCD bus cycle as Sofar's machine code
-(gcc/gen/islands.S; a change in their C source has no effect);
-"plain" is GCC code only.
+and writes ARM.bin (from 0x18000, gaps 0xFF) and me3k.map, in gcc/build/<opt>/.
 Guardrails: at most 8 compiler processes, 120 s per file.
 """
 import concurrent.futures as cf
@@ -249,23 +246,15 @@ def main():
     if bad:
         return 1
     if "--link" in av:
-        layout = av[av.index("--layout") + 1] if "--layout" in av else "islands"
-        return link(objs, objdir.parent / layout, layout)
+        return link(objs, objdir.parent)
     return 0
 
 
-def link(objs, outdir, layout):
+def link(objs, outdir):
     outdir.mkdir(parents=True, exist_ok=True)
     elf, mp, binf = outdir / "me3k.elf", outdir / "me3k.map", outdir / "ARM.bin"
-    isl = [o for o in objs if o.name == "gcc__gen__islands.o"]
-    objs = [o for o in objs if o.name != "gcc__gen__islands.o"]
-    extra = ["-Wl,--enable-non-contiguous-regions"]
-    if layout == "islands":
-        # the island copies come first and win over the GCC definitions of the same functions
-        objs = isl + objs
-        extra += ["-Wl,--allow-multiple-definition"]
     cmd = [GCC, "-mcpu=cortex-m3", "-mthumb", "-nostartfiles", "-specs=nano.specs", "-specs=nosys.specs",
-           "-L" + str(RE / "gcc" / "gen" / layout), "-L" + str(RE / "gcc"), "-T", str(RE / "gcc" / "me3k.ld")] + extra + [
+           "-L" + str(RE / "gcc"), "-T", str(RE / "gcc" / "me3k.ld"), "-Wl,--enable-non-contiguous-regions",
            "-Wl,-Map=" + str(mp), "-Wl,--no-warn-rwx-segments", "-Wl,--cref", "-Wl,--gc-sections",
            "-Wl,--print-memory-usage",
            "-o", str(elf)] + [str(o) for o in objs] + ["-Wl,--start-group", "-lc", "-lm", "-lgcc", "-lnosys",
@@ -305,7 +294,6 @@ def link(objs, outdir, layout):
         if len(f) == 3 and f[1].isdigit():
             sec[f[0]] = (int(f[1]), int(f[2]))
     texts = [v for k, v in sec.items() if re.match(r"\.text(\d+|_h[0-9a-f]+|_big|_tail)$", k)]
-    isl_b = sum(v[0] for k, v in sec.items() if k.startswith(".me3k_islands"))
     code = sum(v[0] for v in texts)
     # free = what is left in the regions that take code: the code region, the holes
     # in the constants and FLASH_T behind them (the linker fills them function by function);
@@ -314,10 +302,10 @@ def link(objs, outdir, layout):
     if "FLASH_T" not in usage:
         raise SystemExit("gccbuild: no memory usage from ld (--print-memory-usage): %r" % r.stdout[:300])
     free = sum(usage[k][1] - usage[k][0] for k in code_regions)
-    print("linked %s/%s: app code %d bytes in %d regions, %d free (%d of them at the end), islands %d, "
+    print("linked %s: app code %d bytes in %d regions, %d free (%d of them at the end), "
           "lib %d, .data %d, .bss %d, image %d bytes"
-          % (layout, elf.name, code, sum(1 for v in texts if v[0]), free,
-             usage["FLASH_T"][1] - usage["FLASH_T"][0], isl_b,
+          % (elf.name, code, sum(1 for v in texts if v[0]), free,
+             usage["FLASH_T"][1] - usage["FLASH_T"][0],
              sec[".text_lib"][0], sec[".data"][0], sec[".bss"][0], binf.stat().st_size))
     for l in r.stderr.splitlines():
         print(l)

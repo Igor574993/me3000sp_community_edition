@@ -20,7 +20,7 @@ From CE 1.1 each change is compared with the previous build.
 
 | Check | What it compares |
 |---|---|
-| `flashcheck` | image size; vector table by handler name; the assembly of the RTOS port byte by byte; the islands; each function at `-O0` against `-Og` (calls, global references or loops the optimiser dropped); trap instructions; functions that run off their end; function sizes |
+| `flashcheck` | image size; vector table by handler name; the assembly of the RTOS port byte by byte; the delay loop against Sofar's; each function at `-O0` against `-Og` (calls, global references or loops the optimiser dropped); trap instructions; functions that run off their end; function sizes |
 | `uninitcheck` | local variables that can be read before they are written (reviewed cases: `firmware/config/uninit_reviewed.txt`) |
 | `protomismatch` | declarations that differ from the definition in another file (reviewed cases: `firmware/config/proto_reviewed.txt`) |
 | `iocompare` | two images in the emulator: every write to a hardware register (clock, pins, UARTs, timers, CAN, SSP, watchdog, interrupt enables and priorities) and every frame sent to the DSP |
@@ -48,9 +48,9 @@ locals (`-ftrivial-auto-var-init=zero`).
 .\t uninitcheck
 .\t protomismatch
 .\t gccloops --opt Og
-.\t iocompare gcc\build\Og\islands\ARM.bin --ref <previous ARM.bin> --seconds 60 --sd --keys ok,down,ok,back
-.\t emucompare gcc\build\Og\islands\ARM.bin --ref <previous ARM.bin> --seconds 20 --keys ok,down,ok,back
-.\t equivimg gcc\build\Og\islands\me3k.elf --jobs 4        (long)
+.\t iocompare gcc\build\Og\ARM.bin --ref <previous ARM.bin> --seconds 60 --sd --keys ok,down,ok,back
+.\t emucompare gcc\build\Og\ARM.bin --ref <previous ARM.bin> --seconds 20 --keys ok,down,ok,back
+.\t equivimg gcc\build\Og\me3k.elf --jobs 4        (long)
 ```
 
 `iocompare` and `emucompare` compare with Sofar's image by default. Since the Community
@@ -107,8 +107,8 @@ functions 0x62 / 0x63 identical; 664 hardware registers written with identical v
   peripherals, a DSP and a battery as far as the firmware uses them; it is not the device. It
   did not show the LCD panel detection bug (a pin level that depends on time), which was
   found on the older one ([two bugs in depth](two-bugs-in-depth.md#the-dark-shifted-picture)).
-- **Timing** is only compared where it was measured: the busy-wait delays (original code in the
-  islands layout), the XMODEM byte wait (56 ms against 62 ms). Interrupt latency and task timing
+- **Timing** is only compared where it was measured: the busy-wait delays (the original's loop, in
+  assembly), the XMODEM byte wait (56 ms against 62 ms). Interrupt latency and task timing
   differ slightly because the code is different.
 - **The boot loader** is not emulated (the emulator has a stand-in that only restarts). Its
   behaviour was read from the flash of two inverters, one of each revision, and from two more builds that owners

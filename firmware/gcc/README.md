@@ -15,11 +15,10 @@ source and checked against Sofar's image for release CE 1.0 (the source fixes, t
 ## Build
 ```
 cd firmware
-.\t gccbuild --opt Og --link                 # quick driver: gcc\build\Og\islands\ARM.bin (+ ARM.sym, me3k.elf, me3k.map)
-.\t gccbuild --opt Og --link --layout plain  # GCC code only (no islands)
+.\t gccbuild --opt Og --link                 # quick driver: gcc\build\Og\ARM.bin (+ ARM.sym, me3k.elf, me3k.map)
 
 cmake -S gcc -B gcc\build\cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD\gcc\arm-none-eabi.cmake"
-cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3K_LAYOUT=plain|islands, -DME3K_DEFINES=...)
+cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3K_DEFINES=...)
 ```
 `tools\gcc_gen.py` (run by both after `config\symbols.txt` changes) writes `gcc\gen\`.
 
@@ -59,8 +58,8 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
 - **Free space**: code goes into the region below the pinned constants, the holes in the constants and
   `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over all of them from ld's
   `--print-memory-usage`, and the part of it that is the one block at the end, before the marker): 12,105 bytes
-  (7,928 at the end) at CE 4.2; 4,659 (4,252 at the end) on 2026-12-29, 393,216 bytes image. **Not all of it is
-  usable:** ld fills the regions in the order of `gen/<layout>/layout_text.ld`, and a function that does not fit ends a region
+  (7,928 at the end) at CE 4.2; 4,450 (4,116 at the end) at CE 4.3, 393,216 bytes image. **Not all of it is
+  usable:** ld fills the regions in the order of `gen/layout_text.ld`, and a function that does not fit ends a region
   for everything after it, however small. So the holes are filled first, and two large functions that would end
   the big region early go straight to `FLASH_T` (`TO_FLASH_T` in `tools/gcc_gen.py`). When "at the end" falls far below
   the total, find the section that ended the big region: the first `.text.*` or the first `.rodata.*` entry of `.text_tail` in
@@ -86,13 +85,10 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
   in the optimiser check. The rules for that list are in the file and in
   `docs/verification.md`, "Files built for size".
 - **Unused code**: the link uses `--gc-sections` (from CE 1.1): functions nothing refers to are
-  left out, for example FatFs functions the firmware never calls and the GCC copies of the
-  island functions.
-- **Layouts**: `islands` (default) keeps 3 small blocks of Sofar's machine code, calls relocated: the busy delays
-  and the LCD bus cycle, whose timing is then the original's. They stand at the start of the code region, each at its original
-  position within a 16-byte flash line. `plain` is GCC code only (its delay loops are about 20 % longer than the
-  original's: measured, safe side). Both run in the emulator: the build writes `ARM.sym` next to `ARM.bin` and
-  the emulator places its shortcuts by name from it.
+  left out, for example FatFs functions the firmware never calls.
+- **Delay loop**: `DelayLoop` (`src/app/delay_loop.c`) is Sofar's loop in inline assembly, at its original position within
+  a 16-byte flash line; compiled by GCC it would take about 20 % longer, and with it every delay. All other
+  application code is compiled from the C source; only the RTOS port (`port/os_cpu_a.S`) is assembly too. The build writes `ARM.sym` next to `ARM.bin` and the emulator places its shortcuts by name from it.
 
 ## Checks
 | Tool | What it checks |
@@ -102,11 +98,13 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
 | `gcc -Wreturn-type` | non-void functions that fall off the end (armcc -O0 left a usable r0) |
 | `emucompare.py IMAGE` | original and rebuilt image in the emulator with the same keys: screens after every key, LEDs, UART / DSP / CAN traffic, EEPROM, SD card |
 | `equivimg.py ELF [FUNC] --jobs 4` | function by function: original code vs GCC code on fuzzed inputs (calls by name, memory, peripherals, return value); status in `EQUIVIMG_STATUS.md` |
-| `flashcheck.py` | pre-flash: image size (at most 393,216 bytes), vector table by handler name, assembly port instruction bytes, islands, **optimiser check** (-O0 vs the shipped build per function: lost calls / global references / loops; the -Os files followed into their inlined, folded and cloned functions), trap instructions, functions running off their end, size table; exit 1 when one of them finds something |
+| `flashcheck.py` | pre-flash: image size (at most 393,216 bytes), vector table by handler name, assembly port instruction bytes, the delay loop (instructions and flash line), **optimiser check** (-O0 vs the shipped build per function: lost calls / global references / loops; the -Os files followed into their inlined, folded and cloned functions), trap instructions, functions running off their end, size table; exit 1 when one of them finds something |
 | `uninitcheck.py` | scalar locals that can be read before they are written (GCC drops such code without a warning: `-Wuninitialized` did not report the LCD_IconArrowLeft case); reviewed cases in `config/uninit_reviewed.txt` |
 | `protomismatch.py` | declarations that do not match the definition in another file, by the compiler's own type system (LTO link, diagnostics only); DANGER = a wider value passes through a narrower type |
 | `iocompare.py IMAGE [--sd --keys ...]` | both images in the emulator: every hardware register write (clock, pins, UART, timers, CAN, SSP, watchdog, NVIC enables and priorities, SCB) and every DSP link frame, compared per register |
 | `stackcheck.py` | static stack depth per task, plus the deepest interrupt (function pointers resolved from the source; the menu key handlers taken as any function); a warning for the rarer chain of nested interrupts |
+| `eebuscut.py [IMAGE]` | two users of the bus of the EEPROM and the clock chip at the same time: the image's own routines on a model of both chips, one cut by another at every point |
+| `stateflags.py` | the declarations of the field blocks against their documents; how their shared bytes are written |
 
 ## Source fixes for GCC and undefined behaviour
 The places where the original only worked because of what its compiler left in a register, and
@@ -119,7 +117,7 @@ behaviour with the value the original produced, and check it as described in
 The GCC image identifies itself on the boot screen ("System Initializing..."): text row 5 shows
 "ME3000SP Community Edition", the bottom-right corner for example "CE 4.0  2026-12-14" (version,
 build date), and text row 6 "based on Sofar V3.64".
-- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "4.2"`: edit this one line to release
+- **Version number:** `gcc/version.h`, `#define ME3K_CE_VERSION "4.3"`: edit this one line to release
   a new version (`ME3K_CE_NAME` holds the edition name).
 - **Display time:** the same as the original "System Initializing..." screen (about 1 s); no
   delay is added.

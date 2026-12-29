@@ -5,7 +5,7 @@ the image has the Community Edition's changes and is built on Sofar's V3.64; a n
 original reports those changes as differences too. Today's checks of a build: `flashcheck`,
 `uninitcheck`, `protomismatch`, `gccloops`, `stackcheck`, `releasetest` (docs/verification.md).
 
-`tools/equivimg.py gcc/build/Og/islands/me3k.elf --jobs 4` runs every application function of the
+`tools/equivimg.py gcc/build/Og/me3k.elf --jobs 4` runs every application function of the
 original ARM.bin and of the GCC image side by side in the emulator's CPU on the same fuzzed inputs
 (callees are stubs with input-controlled results) and compares calls, arguments, memory,
 peripheral accesses and return values. It is a differential test, not a proof.

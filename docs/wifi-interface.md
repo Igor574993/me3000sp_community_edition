@@ -80,8 +80,8 @@ differently.
 
 ## What the module can ask
 
-While [Updates by Wi-Fi](#community-extras--wi-fi-module--updates-by-wi-fi) is off (the default), only what reads, sets the clock or is a
-passive-mode command **[CE]**; the table is Sofar's full set.
+While [Updates by Wi-Fi](#community-extras--wi-fi-module--updates-by-wi-fi) is off (the default), only requests that read, set the clock, are a
+passive-mode command or start a battery module read (0x1300) are carried out **[CE]**; the table is Sofar's full set.
 
 `Modbus_SlaveDispatchFull` (`modbus_dispatch.c`) serves UART0. RS485 uses it too, for the
 functions it answers later from Task09 ("deferred" in [rs485-modbus.md](rs485-modbus.md#function-codes)).

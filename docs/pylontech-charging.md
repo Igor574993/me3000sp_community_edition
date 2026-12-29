@@ -125,7 +125,7 @@ with firmware V2.3 computes it as the smallest limit of the modules that still a
 times their number: a module that asks for 0 A is left out, and the stack is charged on, that
 module included. (The older firmware V1.4 of 2023 added the modules' limits up.) That is the
 weakness described in
-[pylontech-battery-protections.md](pylontech-battery-protections-details.md#the-major-weakness-cell-drift-with-more-than-one-battery).
+[pylontech-battery-protections-details.md](pylontech-battery-protections-details.md#the-major-weakness-cell-drift-with-more-than-one-battery).
 
 ### Why Sofar's firmware does not do better
 
@@ -493,7 +493,7 @@ cd firmware
 t.cmd gccbuild --opt Og --link --define CE_SOFT_LOG
 ```
 
-The image goes to the same place as a normal build (`gcc/build/Og/islands/ARM.bin`, `.hex`); build
+The image goes to the same place as a normal build (`gcc/build/Og/ARM.bin`, `.hex`); build
 again without `--define` afterwards. It adds about 1 KB of code and 180 bytes of RAM.
 
 - With battery type PYLON and an SD card in the inverter, one line goes to the event log of the

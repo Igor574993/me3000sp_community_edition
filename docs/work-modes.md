@@ -233,7 +233,7 @@ battery 2000 W. The battery is kept for the moments that would otherwise draw a 
 sun it is not charged (apart from the small charge of an almost empty battery, see below).
 
 **Good for:** a tariff that charges for the highest power you draw, or keeping peaks off a small grid
-connection. **It does not protect a fuse:** when the battery is empty, at its Discharge Depth or held by a
+connection. **It does not protect a fuse:** when the battery is empty, at its *EPS Discharge Depth* or held by a
 protection, or a load is bigger than the inverter's 3 kW, the whole load comes from the grid again.
 
 If the screen shows "Fail" after you set the thresholds, the power part of the inverter did not take

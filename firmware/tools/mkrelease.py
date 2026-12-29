@@ -284,7 +284,7 @@ def static():
         if extra:
             code, out = tool("uninitcheck", *extra)
             r.append(check("uninitcheck%s: nothing open" % what, code == 0, out[-300:]))
-    code, out = tool("stackcheck")                               # the plain image (phase 2 built it)
+    code, out = tool("stackcheck")                               # the image without build options (phase 2 built it)
     r.append(check("stackcheck: every task stack holds its deepest path and an interrupt", code == 0, out[-600:]))
     # releasetest's measured check carries copies of stackcheck's figures: the same?
     import releasetest
@@ -349,7 +349,7 @@ def packages(ver, work):
     mem, end = hex_image(fw["ES3000firmware/ARM.hex"])
     r.append(check("ARM.hex holds exactly the bytes of ARM.bin, from 0x18000", end and len(mem) == len(arm)
                    and bytes(mem.get(0x18000 + i, -1) & 255 for i in range(len(arm))) == arm and min(mem) == 0x18000))
-    built = RE / "gcc" / "build" / "Og" / "islands"
+    built = RE / "gcc" / "build" / "Og"
     r.append(check("ARM.bin is the image that was built and checked", arm == (built / "ARM.bin").read_bytes()))
     for n, want in release.DSP_SHA256.items():
         r.append(check("%s is the vendor's V3.64 file" % n, sha(fw["ES3000firmware/" + n]) == want))

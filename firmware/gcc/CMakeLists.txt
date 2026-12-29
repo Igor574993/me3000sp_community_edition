@@ -13,7 +13,6 @@ project(me3k C ASM)
 
 set(RE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(ME3K_OPT "-Og" CACHE STRING "optimisation level (-O0 does not fit the flash)")
-set(ME3K_LAYOUT "islands" CACHE STRING "islands: keep the busy delays and the LCD bus cycle as Sofar's code; plain: GCC code only")
 set(ME3K_DEFINES "" CACHE STRING "build options, as gccbuild.py --define (a list: A;B)")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)     # or -DPython3_EXECUTABLE=...
 set(PYTHON ${Python3_EXECUTABLE})
@@ -22,8 +21,8 @@ set(CMAKE_C_COMPILER_LAUNCHER ${PYTHON} ${RE}/tools/gcc_launch.py ${CMAKE_C_COMP
 
 # generated data side (from the original ARM.bin + config/symbols.txt)
 set(GEN ${CMAKE_CURRENT_SOURCE_DIR}/gen)
-set(GEN_FILES ${GEN}/vectors.S ${GEN}/const.S ${GEN}/ramdata.S ${GEN}/islands.S ${GEN}/symbols.ld
-              ${GEN}/init_sections.ld ${GEN}/${ME3K_LAYOUT}/layout_memory.ld ${GEN}/${ME3K_LAYOUT}/layout_text.ld ${GEN}/${ME3K_LAYOUT}/layout_alias.ld)
+set(GEN_FILES ${GEN}/vectors.S ${GEN}/const.S ${GEN}/ramdata.S ${GEN}/symbols.ld
+              ${GEN}/init_sections.ld ${GEN}/layout_memory.ld ${GEN}/layout_text.ld)
 add_custom_command(OUTPUT ${GEN_FILES}
                    COMMAND ${PYTHON} ${RE}/tools/gcc_gen.py
                    DEPENDS ${RE}/tools/gcc_gen.py ${RE}/config/symbols.txt
@@ -60,15 +59,8 @@ list(SORT PORT_C CASE INSENSITIVE)
 list(SORT PORT_S CASE INSENSITIVE)
 set(PORT_SOURCES ${PORT_C} ${PORT_S})
 set(GEN_SOURCES ${GEN}/const.S ${GEN}/ramdata.S ${GEN}/vectors.S)
-set(LAYOUT_LINK -Wl,--enable-non-contiguous-regions)
-set(ISLAND_SOURCES)
-if(ME3K_LAYOUT STREQUAL "islands")
-  # the island copies are linked first and win over the GCC definitions of the same functions
-  set(ISLAND_SOURCES ${GEN}/islands.S)
-  list(APPEND LAYOUT_LINK -Wl,--allow-multiple-definition)
-endif()
 
-add_executable(me3k.elf ${ISLAND_SOURCES} ${APP_SOURCES} ${PORT_SOURCES} ${GEN_SOURCES})
+add_executable(me3k.elf ${APP_SOURCES} ${PORT_SOURCES} ${GEN_SOURCES})
 # The Community Edition's own files are new code, not decompiled: build them for size
 # (a source option comes after the target options, so it wins). Same rule as tools/gccbuild.py.
 file(GLOB CE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/port/ce_*.c)
@@ -93,11 +85,11 @@ target_compile_options(me3k.elf PRIVATE
     -Wno-unknown-pragmas -Wno-builtin-declaration-mismatch)
 target_link_options(me3k.elf PRIVATE
     -mcpu=cortex-m3 -mthumb -nostartfiles -specs=nano.specs -specs=nosys.specs
-    -L${GEN}/${ME3K_LAYOUT} -L${CMAKE_CURRENT_SOURCE_DIR} -T${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld ${LAYOUT_LINK}
+    -L${CMAKE_CURRENT_SOURCE_DIR} -T${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld -Wl,--enable-non-contiguous-regions
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/me3k.map -Wl,--no-warn-rwx-segments -Wl,--gc-sections)
 target_link_libraries(me3k.elf PRIVATE -Wl,--start-group c m gcc nosys -Wl,--end-group)
 set_target_properties(me3k.elf PROPERTIES LINK_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld;${GEN}/symbols.ld;${GEN}/init_sections.ld;${GEN}/${ME3K_LAYOUT}/layout_memory.ld;${GEN}/${ME3K_LAYOUT}/layout_text.ld;${GEN}/${ME3K_LAYOUT}/layout_alias.ld")
+    "${CMAKE_CURRENT_SOURCE_DIR}/me3k.ld;${GEN}/symbols.ld;${GEN}/init_sections.ld;${GEN}/layout_memory.ld;${GEN}/layout_text.ld")
 
 add_custom_command(TARGET me3k.elf POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -O binary --gap-fill 0xFF me3k.elf ARM.bin

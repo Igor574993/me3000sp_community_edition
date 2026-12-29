@@ -31,7 +31,7 @@
        SHA256SUMS.txt, REPORT.txt            checksums, and what was checked
    ```
    `--quick` leaves the long tests out (only the compile, static checks, package checks and the start on the
-   emulator's plain interpreter, about a minute and a half); the report then says that they were not run.
+   emulator's plain interpreter, a few minutes); the report then says that they were not run.
    When the tools run on PyPy (`ME3K_PYTHON`, [building](building.md)), the start also runs on normal Python.
 
    It commits, tags and publishes nothing. What it checks in detail, and its options, are at the top

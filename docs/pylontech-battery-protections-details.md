@@ -27,7 +27,7 @@ Edition differs in these things, each marked "Community Edition" where it applie
 - **Both are stack-level.** The inverter looks at one SOC, one voltage and one pair of current
   limits for the whole battery. It does not look at single cells.
 - **Several things the battery says are ignored**: its "charge / discharge allowed" flags, its
-  requests to be charged, its discharge voltage limit, and the cell voltages.
+  requests to be charged (Community Edition: they can prolong a low-battery charge, never start one), its discharge voltage limit, and the cell voltages.
 - **This is a real weakness with two or more modules**: after weeks without a full charge the
   cells drift apart, and on the next full charge a single cell can be held far above its
   limit while the stack looks normal. See
@@ -76,7 +76,7 @@ it is crossed. A single 50 Ah module at its full 50 A changes by 1 to 2 % SOC in
 
 ### 1. Discharge Depth (the normal limit)
 
-*Settings, Battery Parameter, Discharge Depth (on-grid)*, 0 .. 80 % for a Pylontech battery
+*Enter Setting → Battery Parameter → Discharge Depth* (on-grid), 0 .. 80 % for a Pylontech battery
 (Community Edition: up to 90 % with a lower [Force charge at SOC](#2-low-battery-floor-with-protective-charge)).
 
 | Condition | Result |

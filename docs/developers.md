@@ -36,10 +36,10 @@ emulator zip into `release/`.
 Try the result without hardware (the build folder also holds `ARM.sym`, which the emulator needs):
 
 ```
-python emulator/gui.py --image firmware/gcc/build/Og/islands/ARM.bin
+python emulator/gui.py --image firmware/gcc/build/Og/ARM.bin
 ```
 
-Single build steps, the CMake build, the two image layouts and the version number are in
+Single build steps, the CMake build and the version number are in
 [building.md](building.md).
 
 ## What is in the repository
@@ -112,7 +112,7 @@ What these checks prove and what they do not: [verification.md](verification.md)
 
 | | |
 |---|---|
-| [building.md](building.md) | Tools, build commands, layouts, version number |
+| [building.md](building.md) | Tools, build commands, version number |
 | [verification.md](verification.md) | How the rebuilt image was compared with the original, and what is not proven |
 | [releasing.md](releasing.md) | Steps to publish a new version |
 | [repository.md](repository.md) | Layout in detail and where each kind of information lives |

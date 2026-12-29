@@ -10,7 +10,7 @@ A step-by-step guide. You need no programming knowledge, only an SD card and abo
 | solve a problem | [Troubleshooting](#troubleshooting) |
 | rescue an inverter whose **screen stays dead** | [The inverter looks dead after an update](unbricking.md) |
 
-> **CE 4.2 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
+> **CE 4.3 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
 > Edition's own and do not compare with Sofar's. CE 4.0 came after CE 1.8.
 >
 > **Please read this once.** The firmware is unofficial and comes without any warranty; you install it at your own
@@ -55,6 +55,10 @@ and Sofar's 3.60 and 3.64 downloads do not have it. Take
 (Not needed if you already run the Community Edition and kept the files from the first time.)
 
 ### 3. Download the Community Edition
+
+**Around New Year**, coming from CE 4.1 or older or from Sofar's firmware: install before midnight on 31 December, not in the last minutes
+of the year, and not on 1 January; the yearly PV history can move one year too far
+([why](whats-new-4.2.md#energy-counters-and-history)). From 2 January on it is safe again.
 
 Get `ME3000SP_CE_v<version>.zip` from the [releases page](../../../releases). There is one
 package for every inverter. The file with `emulator` in its name is not for the inverter.
@@ -171,7 +175,7 @@ in* is gone from the home screen ([step 5 above](#from-sofar-2x-or-3x-to-the-com
 the new firmware, and nothing says so: the old version simply starts again.
 
 For the first minute after the start the home screen shows the version between the date and the time, for
-example **CE4.2**. If it is the version you downloaded, go on with step 7.
+example **CE4.3**. If it is the version you downloaded, go on with step 7.
 
 If it shows another version or nothing, or you missed that minute: open **Community Extras → System Information**
 and compare **Version** and **Built on** with the release.
@@ -191,7 +195,18 @@ If it still shows the old version, run the update again (steps 1 to 5); see also
 
 ## Going back to Sofar's firmware
 
-Tested on a real inverter. It is the same procedure with Sofar's files:
+Tested on a real inverter. It is the same procedure with Sofar's files.
+
+**Before you start**, while the Community Edition still runs:
+
+- **A Discharge Depth above 80 %:** set both numbers (Discharge Depth and EPS) back to 80 % on *Community Extras → Pylontech Batteries →
+  Low Battery Limits* ([why](discharge-depth.md#how-to-go-back)). Do the same before you install an older Community Edition.
+- **Timing Mode:** Sofar's firmware knows only two windows, and no types, no OFF and no Auto: window 1
+  charges and window 2 discharges, always, at their stored times and powers. If you use Timing Mode, set
+  window 1 to Charge and window 2 to Discharge, both with the power you want, or choose
+  another work mode; check Timing Mode again afterwards.
+
+Then:
 
 1. [Prepare the SD card](#4-prepare-the-sd-card) with the `ES3000firmware` folder of the Sofar
    version **you came from**, complete: the ARM files and the DSP files of that version. **On an older
@@ -206,14 +221,8 @@ Tested on a real inverter. It is the same procedure with Sofar's files:
 
 Keep in mind:
 
-- **A Discharge Depth above 80 %:** set both numbers (Discharge Depth and EPS) back to 80 % first, on the screen *Low Battery Limits*
-  ([why](discharge-depth.md#how-to-go-back)).
 - **On an older inverter** (built-in Wi-Fi) Sofar's 3.x can show an almost black picture. Go back to
   2.x instead.
-- **Timing Mode:** Sofar's firmware knows only two windows, and no types, no OFF and no Auto: window 1
-  charges and window 2 discharges, always, at their stored times and powers. If you use Timing Mode, set
-  window 1 to Charge and window 2 to Discharge, both with the power you want, before you go back, or choose
-  another work mode; check Timing Mode again afterwards.
 - **The Community Edition's additions are gone**: a pause ends, and there are no cell protections.
 - If you return to the Community Edition later, it finds its own settings again.
 

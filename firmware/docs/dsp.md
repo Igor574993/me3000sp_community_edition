@@ -113,7 +113,8 @@ sets.
 | Day of the month (frame byte 4) | a day other than the stored one clears the energy counters |
 
 The DSPs never get cell voltages. Of what a battery reports, they use the SOC, the two current
-limits and the two voltage limits; for voltage and current they use their own measurements.
+limits, the two voltage limits and, for the refusal rules while the BMS talks, the battery voltage; for everything else about voltage and
+current they use their own measurements.
 
 ## Parameter tables
 

@@ -9,6 +9,8 @@ The full generated table is **`docs/eeprom_map.md`**
   (24C256-class, 32 KB). Raw read `Eeprom_ReadRaw` (0x551B8, under `g_mtx0`); `Eeprom_Read`
   (0x22310) retries 3 times (0 = ok); `Eeprom_Write` (0x2246A) writes 64-byte pages, 3 retries,
   verifies.
+- The clock chip is on the same two pins (P0.27 / P0.28), so **[CE]** its routines take `g_mtx0` too, and a page write keeps the lock
+  for the 5 ms in which the EEPROM stores the page. At midnight Task09 saves the energy bases, not the TIMER3 interrupt.
 - **Two copies**: almost every setting is stored at `A` and at `A + 0x4000`. The loader reads
   `A` and falls back to `A + 0x4000`; if both fail it applies a default (e.g. `ProductSN_Default` sets
   `g_productSN` to "SE1ES0..."). The `0x1000..0x10FF` slots have no mirror.

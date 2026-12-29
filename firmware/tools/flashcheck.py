@@ -3,16 +3,15 @@
 
   1. image: size <= the limit (to the end of flash sector 0x70000..0x77FFF, release.MAX_SIZE), same initial SP, every vector entry is the same-named handler
   2. assembly port (SVC / PendSV / task start ...): same instructions as the original
-  3. islands: these blocks are byte-identical to the original (calls relocated) and at the same position in a
-     flash line (their loops' speed), and no function in them has a CE_MODIFIED in
-     its C source (that change would not be in the image)
+  3. delay loop: DelayLoop (assembly in src/app/delay_loop.c) has the original's instructions, each at the same position
+     in a 16-byte flash line (its speed); the pinned constants are the original's
   4. optimiser check: every function compiled at -O0 (nothing removed) and at the shipped level
      (default Og); reported when the shipped code lost a call, a reference to a global or a loop
      that the -O0 code has (inlined static functions are followed)
   5. code scan of the linked image: udf (trap) instructions, functions that run off their end
   6. size table: original function size vs GCC size, outliers listed
 
-usage: flashcheck.py [--opt Og] [--layout islands] [--sizes N]     (needs both obj trees:
+usage: flashcheck.py [--opt Og] [--sizes N]     (needs both obj trees:
        gccbuild.py --opt O0  and  gccbuild.py --opt Og --link)
 Output: summary on stdout, details in build/flashcheck.txt. Guardrails: bounded subprocess
 calls (timeout per objdump), no loops over unbounded data.
@@ -55,8 +54,7 @@ OPT_REVIEWED = {("Home_DrawStatus", "calls missing: sprintf"): "sprintf(buf, \"%
 # functions that continue into the next one by design, as in the original
 FALL_OK = {"OSStartHighRdy": "svc 0 never returns here; the handler code follows",
            "__aeabi_dsub": "libgcc: flips the sign and continues in __aeabi_dadd",
-           "__aeabi_fsub": "libgcc: flips the sign and continues in __aeabi_fadd",
-           "Delay1ms": "island: original bytes"}
+           "__aeabi_fsub": "libgcc: flips the sign and continues in __aeabi_fadd"}
 BRANCH = re.compile(r"^(b|bl|blx|bx|cbz|cbnz|b[a-z]{2}|b\.n|b\.w|b[a-z]{2}\.[nw])$")
 
 
@@ -272,33 +270,11 @@ def mask_code(b):
     return bytes(out)
 
 
-def ce_changes(names):
-    """-> (those of the functions whose C source says CE_MODIFIED, in the function or in the comment right above it;
-    those without a C source)"""
-    lost, seen = set(), set()
-    for f in sorted((RE / "src").glob("**/*.c")):
-        t = f.read_text(encoding="utf-8", errors="replace").replace("\r", "")
-        for n in names:
-            for m in re.finditer(r"^[A-Za-z_][\w \*]*\b%s\s*\([^;{]*\{" % re.escape(n), t, re.M):
-                seen.add(n)
-                a, b, depth = m.start(), m.end(), 1
-                while depth and b < len(t):
-                    depth += {"{": 1, "}": -1}.get(t[b], 0)
-                    b += 1
-                b = t.find("\n", b) if "\n" in t[b:] else len(t)     # a comment behind the closing brace too
-                if t[:a].endswith("*/\n"):
-                    a = t.rindex("/*", 0, a)
-                if "CE_MODIFIED" in t[a:b]:
-                    lost.add(n)
-    return sorted(lost), sorted(set(names) - seen)
-
-
 def main():
     av = sys.argv[1:]
     opt = av[av.index("--opt") + 1] if "--opt" in av else "Og"
-    layout = av[av.index("--layout") + 1] if "--layout" in av else "islands"
     n_sizes = int(av[av.index("--sizes") + 1]) if "--sizes" in av else 40
-    d = RE / "gcc" / "build" / opt / layout
+    d = RE / "gcc" / "build" / opt
     elf, binf = d / "me3k.elf", d / "ARM.bin"
     fw, new = me3k.firmware(), binf.read_bytes()
     syms, starts = me3k.load_symbols()
@@ -371,27 +347,15 @@ def main():
                                                              else "%d with differences (see file)" % abad))
     bad += abad
 
-    # 3. islands
-    if layout == "islands":
-        import gcc_gen
-        ibad = ibad2 = moved = 0
-        for lo, hi in gcc_gen.ISLANDS:       # the block starts with a function: that says where it is in the image
-            at = funcs[next(n for n, s in syms.items() if s.addr == lo and n in funcs)][0]
-            o, n = fw[lo - me3k.FLASH_BASE:hi - me3k.FLASH_BASE], new[at - me3k.FLASH_BASE:at - me3k.FLASH_BASE + hi - lo]
-            ibad += o != n
-            ibad2 += mask_code(o) != mask_code(n)       # calls in them are relocated: the bl targets masked
-            moved += (at - lo) % gcc_gen.FLASH_LINE != 0
-        print("3. islands: %d blocks, %d byte-identical, %d differ only in relocated calls, %d DIFFERENT; %d not at the original position in a flash line"
-              % (len(gcc_gen.ISLANDS), len(gcc_gen.ISLANDS) - ibad, ibad - ibad2, ibad2, moved))
-        bad += ibad2 + moved
-        names = [n for n, s in syms.items() if any(lo <= s.addr < hi for lo, hi in gcc_gen.ISLANDS)]
-        lost, nosrc = ce_changes([n for n in names if n in funcs])
-        for n in lost:
-            out.append("ISLAND %s: CE_MODIFIED in its C source, but the image has Sofar's code (gcc_gen.ISLANDS)" % n)
-        print("   CE changes in the C source of these functions, which would not reach the image: %s" % (", ".join(lost) or "none"))
-        if nosrc or not names:
-            print("   no C source found for: %s" % (", ".join(nosrc) or "any of them"))
-        bad += len(lost) + len(nosrc) + (not names)
+    # 3. delay loop: the original at 0x1D0D0 (behind its push), up to its pop; "adds rX, rX, #1" has two encodings
+    same = {0x1C5B: 0x3301, 0x1C49: 0x3101}
+    at, size = funcs["DelayLoop"][0], 0x1D0E8 - 0x1D0D0
+    o, n = (list(struct.unpack_from("<%dH" % (size // 2), b, a - me3k.FLASH_BASE)) for b, a in ((fw, 0x1D0D0), (new, at)))
+    dbad = [same.get(x, x) for x in o] != [same.get(x, x) for x in n] or new[at - me3k.FLASH_BASE + size:][:2] != b"\x70\x47"
+    moved = (at - 0x1D0D0) % 16 != 0
+    print("3. delay loop: instructions %s; position in a flash line %s"
+          % ("DIFFERENT" if dbad else "as the original", "DIFFERENT" if moved else "as the original"))
+    bad += dbad + moved
     import gcc_gen
     pieces = gcc_gen.const_pieces()          # the holes between them hold code now
     cn = sum(hi - lo for lo, hi in pieces)

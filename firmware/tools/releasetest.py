@@ -2,9 +2,10 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest] [--interpreter]
-       groups: boot eebus lockstep rs485 meter battery cells temps display update updatewarn updatefile timing runonce restart rs485dead
-               softcharge softend energy eps can305 wifi pylontech modules batmsg celog rstwhy
-               stuck service langtext
+       groups: boot eebus lockstep rs485 meter battery cells temps forcesoc forcesocmenu forcesocsafe batpick
+               batvolt batvoltx batsafe lowbat display update updatewarn updatefile timing runonce restart
+               rs485dead rs485stats rs485fast rs485defer softcharge softend energy eps can305 wifi pylontech
+               modules batmsg celog rstwhy stuck service langtext
                (or: all; updates = update updatewarn updatefile)
 
 With several groups, they run as separate processes, N at a time (default: the cores this process may use);

@@ -332,7 +332,8 @@ them. In particular **a pause ends with the update**: the battery current comes 
 itself (seen in the emulator: V3.60 started with the pause setting in the memory uses the
 battery's normal limits). The settings stay where they are, in a part of the settings memory
 the vendor's V3.60 does not use, and a later Community Edition finds them again. If you use a Discharge
-Depth above 80 %, lower it first: Sofar's firmware charges from the grid at 15 % again.
+Depth above 80 %, set both depths back to 80 % first (*Low Battery Limits*), also before an older Community Edition: they charge
+from the grid at 15 % again.
 
 On the older board the vendor's 3.x can show an almost black picture; go back to 2.x there.
 

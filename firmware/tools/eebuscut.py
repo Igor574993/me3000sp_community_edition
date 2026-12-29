@@ -606,7 +606,7 @@ def part(job):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('image', nargs='?', default=os.path.join(HERE, '..', 'gcc', 'build', 'Og', 'islands', 'ARM.bin'))
+    ap.add_argument('image', nargs='?', default=os.path.join(HERE, '..', 'gcc', 'build', 'Og', 'ARM.bin'))
     ap.add_argument('--only', default='', help='only pairs with this text in their names')
     ap.add_argument('--twr', type=float, default=4.5, help="the EEPROM's own write time in ms (the firmware waits 5)")
     ap.add_argument('-j', type=int, default=max(1, (os.cpu_count() or 4) - 2), help='processes (all processors but two)')

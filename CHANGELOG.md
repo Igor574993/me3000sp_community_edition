@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## CE 4.3 (2026-12-29)
 
 ### Added
 - **Max Charge(V) and Over(V)Protection say that the battery sets them** (`CE_Bat_DrawOverride`; PYLON and Dowell, for Dowell also Min Discharge(V)): the
@@ -41,7 +41,7 @@
   at that moment was cut, a read returned wrong bytes as good, and up to 7 bytes could be stored at a wrong address. Now Task09 saves them. `Eeprom_WritePage` /
   `Eeprom_FillPage` keep the lock until the EEPROM has stored the page (5 ms; another task read FF, or its fill was lost). The clock chip's routines (`Rtc_ReadRegs`,
   `Rtc_WriteRegs`, `Rtc_WriteReg`, `Pcf8563_ReadTime`) take the lock too. The EEPROM and clock chip functions that were copied from Sofar's image as machine code
-  (`ISLANDS`, gcc_gen.py) are compiled now, and `Eeprom_ReadRaw` no longer writes `b0.badBcd`, which nobody reads (it could undo a bit of the timer interrupt); the emulator needs `ARM.sym` next to the image for them, as in the emulator package. releasetest `eebus`.
+  are compiled now, and `Eeprom_ReadRaw` no longer writes `b0.badBcd`, which nobody reads (it could undo a bit of the timer interrupt); the emulator needs `ARM.sym` next to the image for them, as in the emulator package. releasetest `eebus`.
 - **Modbus 0x13 to 0x10B0** (Sofar's): less than 18 words, an unknown type code or a depth above 100 % is refused, and `g_bms` changes only
   when the DSPs took the block (before: anything was taken, and refused values stayed in use until a restart).
 - **Questions with "OK: save"** (cell voltage limit, Discharge Depth, Low Battery Limits): OK held a little too long opened the question
@@ -55,9 +55,11 @@
   front panel and the tabs can be dragged (kept in settings.json).
 
 ### Build
-- **Flash layout** (`gcc_gen.py`): Sofar's machine code is kept only where its timing matters, the busy delays and the LCD bus cycle
-  (`ISLANDS`: three blocks, no fixed addresses any more, same position in a flash line; the idle loop is compiled). The holes between the
-  constants are filled first: 4,252 instead of 3,088 bytes free in one piece. The layout `plain` links again (it had outgrown its one region).
+- **All code comes from the source now:** the last pieces of Sofar's machine code ("islands") are gone, and with them the two
+  image layouts and `--layout`; the image is `gcc/build/Og/ARM.bin`. The delay loop is Sofar's, instruction for instruction, in inline
+  assembly (`delay_loop.c`; `flashcheck` compares it). The LCD bus cycle is C; a few `nop`s keep the shortest data setup, the write
+  pulse and chip select at least as long as Sofar's (`lcd.c`).
+- **Flash:** the linker fills the holes between the constants first. Free in one piece: 4,116 bytes (CE 4.2: 7,928; the new code took the rest).
 
 ### Docs
 - docs/wifi-module.md: which firmware version the Wi-Fi module sends to the cloud (Sofar's `V364`, not the Community Edition's

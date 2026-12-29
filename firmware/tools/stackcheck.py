@@ -2,11 +2,8 @@
 """Static worst-case stack depth per task of the GCC image.
 
 From the disassembly of the linked ELF: the frame of every function (push, stmdb sp!, sub sp, str /
-strd with sp write-back), the call graph from bl / b.w. The island functions (V360 machine
-code, gcc/gen/islands.S, data to the disassembler) get their frame from ARM.bin disassembled as
-Thumb code, up to their first return (a literal pool after it would decode as anything); their
-calls come from the ELF, where the bl instructions are code. An instruction that changes sp in
-another way, or an indirect jump (bx rX), stops the check (not looked for in the fixed island code):
+strd with sp write-back), the call graph from bl / b.w. An instruction that changes sp in
+another way, or an indirect jump (bx rX), stops the check:
 the tool does not know its effect.
 
 Indirect calls (blx rX) are resolved by INDIRECT: the functions the source stores into the pointer
@@ -31,7 +28,7 @@ interrupt has its own priority, so each can interrupt the ones below it. Three f
 Each task also needs 68 bytes for the context the switch saves; usable is the array less 4 bytes
 (OSTaskStkInit aligns the top down to 8).
 
-usage: stackcheck.py [--opt Og] [--layout islands]     exit 1 when "one" does not fit, or on an error
+usage: stackcheck.py [--opt Og]     exit 1 when "one" does not fit, or on an error
 """
 import re
 import struct
@@ -44,8 +41,7 @@ import gccbuild
 
 RE = gccbuild.RE
 OBJDUMP = str(gccbuild.GCC_BIN / ("arm-none-eabi-objdump" + gccbuild.EXE))
-NM = str(gccbuild.GCC_BIN / ("arm-none-eabi-nm" + gccbuild.EXE))
-FLASH = 0x18000                                 # ARM.bin is loaded here
+
 # task, entry function, its stack array (the size from its declaration in include/: OS_STK, 4 bytes)
 TASKS = [("Task05", "Task05_Keys", "g_stkTask05"), ("Task06", "Task06_InternalLink", "g_stkTask06"),
          ("Task07", "Task07_Rs485", "g_stkTask07"), ("Task08", "Task08_Supervisor", "g_stkTask08"),
@@ -128,8 +124,9 @@ def resolve(rules, names, errors, caller):
     return out
 
 
-def parse(lines, frame, calls, indirect, first, errors, addr, cur=None):
-    """frames and calls from objdump lines; cur = the function when the lines carry no labels"""
+def parse(lines, frame, calls, indirect, first, errors, addr, coded):
+    """frames and calls from objdump lines; coded = the functions with instructions (not data)"""
+    cur = None
     for line in lines:
         m = re.match(r"^([0-9a-f]+) <([^>]+)>:", line)
         if m:
@@ -143,6 +140,7 @@ def parse(lines, frame, calls, indirect, first, errors, addr, cur=None):
         mn, ops = m.group(2), m.group(3).split("@")[0].strip()
         if mn.startswith("."):
             continue
+        coded.add(cur)
         if mn.startswith("push") or (mn.startswith("stmdb") and ops.startswith("sp!")):
             frame[cur] += 4 * len(re.findall(r"\b(r\d+|sl|fp|ip|lr)\b", ops.replace("sp!", "")))
         elif mn.startswith("vpush"):
@@ -159,9 +157,6 @@ def parse(lines, frame, calls, indirect, first, errors, addr, cur=None):
         elif mn in ("bl", "b.w", "b", "b.n") or re.match(r"^b(eq|ne|cs|cc|hi|ls|ge|lt|gt|le|mi|pl)", mn):
             t = re.search(r"<([^>+]+)>", ops)
             name = t.group(1) if t else None
-            if name is None:                         # the binary disassembly: an address only
-                a = re.match(r"(?:0x)?([0-9a-f]+)", ops)
-                name = addr.get(int(a.group(1), 16)) if a else None
             if name and name != cur:
                 calls[cur].add(name)
                 if mn == "bl" and cur not in first:
@@ -173,49 +168,14 @@ def parse(lines, frame, calls, indirect, first, errors, addr, cur=None):
 def main():
     av = sys.argv[1:]
     opt = av[av.index("--opt") + 1] if "--opt" in av else "Og"
-    layout = av[av.index("--layout") + 1] if "--layout" in av else "islands"
-    d = RE / "gcc" / "build" / opt / layout
+    d = RE / "gcc" / "build" / opt
     elf, binf = d / "me3k.elf", d / "ARM.bin"
     errors = []
-    sizes, starts = {}, []
     stacks = stack_sizes()
-    for line in subprocess.run([NM, "-S", "-n", str(elf)], capture_output=True, text=True).stdout.splitlines():
-        f = line.split()
-        if len(f) == 4:
-            sizes[f[3]] = int(f[1], 16)
-        if len(f) >= 3 and f[-2] in "tT":
-            starts.append(int(f[0], 16) & ~1)
     dis = subprocess.run([OBJDUMP, "-d", "--no-show-raw-insn", str(elf)], capture_output=True, text=True,
                          timeout=300).stdout.splitlines()
-    frame, calls, indirect, first, addr = {}, {}, set(), {}, {}
-    parse(dis, frame, calls, indirect, first, errors, addr)
-    # island functions: data words before their first instruction
-    islands, cur, seen_insn = [], None, False
-    for line in dis:
-        m = re.match(r"^([0-9a-f]+) <([^>]+)>:", line)
-        if m:
-            cur, seen_insn = (int(m.group(1), 16), m.group(2)), False
-            continue
-        m = re.match(r"^\s+[0-9a-f]+:\s+(\S+)", line)
-        if m and cur and not seen_insn:
-            if m.group(1).startswith((".word", ".short", ".byte")):
-                islands.append(cur)
-                cur = None
-            else:
-                seen_insn = True
-    starts = sorted(set(starts) | set(addr))
-    for a, name in islands:
-        end = a + sizes[name] if sizes.get(name) else next((s for s in starts if s > a), a + 4)
-        out = subprocess.run([OBJDUMP, "-D", "--no-show-raw-insn", "-b", "binary", "-m", "arm", "-M", "force-thumb",
-                              "--adjust-vma=0x%x" % FLASH, "--start-address=0x%x" % a, "--stop-address=0x%x" % end,
-                              str(binf)], capture_output=True, text=True, timeout=60).stdout.splitlines()
-        frame[name] = 0                          # the calls of the ELF pass stay
-        known = set(calls[name])
-        body = [x for x in out if re.match(r"^\s+[0-9a-f]+:", x)]
-        # up to the first return: a literal pool after it would decode as anything
-        stop = next((i for i, x in enumerate(body) if re.search(r"\tpop(\.w)?\s.*pc|\tbx\s+lr", x)), len(body))
-        parse(body[:stop + 1], frame, calls, indirect, first, [], addr, cur=name)
-        calls[name] = known | {c for c in calls[name] if c in frame}
+    frame, calls, indirect, first, addr, coded = {}, {}, set(), {}, {}, set()
+    parse(dis, frame, calls, indirect, first, errors, addr, coded)
     # OS_Svc (OS_ENTER_CRITICAL / OS_EXIT_CRITICAL, also in malloc's lock) is "svc 0": the exception
     # pushes its frame on the same stack (the port never switches to PSP); the handlers use none
     if "OS_Svc" in frame:
@@ -230,6 +190,9 @@ def main():
             taken.add(addr[w - 1])
     taken -= {t[1] for t in TASKS}
     targets = {f: resolve(INDIRECT[f], frame, errors, f) for f in INDIRECT if f in indirect}
+    used = set().union(*calls.values(), *targets.values(), taken, (t[1] for t in TASKS))
+    for f in sorted((used & set(frame)) - coded):
+        errors.append("%s: no instructions in the disassembly (data there): its stack is not known" % f)
     for f, (_, test) in GUARD.items():
         if first.get(f) != test:
             errors.append("GUARD %s: its first call is %s, not %s" % (f, first.get(f), test))

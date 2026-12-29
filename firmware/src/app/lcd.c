@@ -3,6 +3,9 @@
  * knows it leaves r3 alone (push {lr}, parameter kept in r3).
  * Data D0 P4.29, D1 P4.28, D2 P1.16, D3 P1.17, D4 P1.14, D5 P1.15, D6 P1.9, D7 P1.10.
  * P0.7 = A0 (0 command, 1 data), P0.6 = /RD (held high), P1.0 = /CS, P1.8 = /WR. */
+/* CE_MODIFIED: nops around the end of the /WR pulse, whose rising edge takes the data. After LCD_BusWrite, Sofar's code
+ * takes 5 cycles more than GCC's to that edge, one of them while /WR is low, and one more before /CS goes high. With the
+ * nops the shortest data setup (D7 = 0) and the /CS hold are Sofar's, and the /WR pulse is 4 cycles (about 40 ns) longer. */
 #include "LPC17xx.h"
 #include "menu.h"
 #include "me3k_enums.h"
@@ -35,7 +38,9 @@ void LCD_WriteCmd(uint8_t c)
 	LPC_GPIO1->FIOCLR |= P1_LCD_CS;
 	LCD_BusWrite(c);
 	LPC_GPIO1->FIOCLR |= P1_LCD_WR;
+	__nop(); __nop(); __nop(); __nop(); __nop();    /* CE_MODIFIED: see above */
 	LPC_GPIO1->FIOSET |= P1_LCD_WR;
+	__nop();    /* CE_MODIFIED */
 	LPC_GPIO1->FIOSET |= P1_LCD_CS;
 }
 
@@ -47,7 +52,9 @@ void LCD_WriteData(uint8_t d)
 	LPC_GPIO1->FIOCLR |= P1_LCD_CS;
 	LCD_BusWrite(d);
 	LPC_GPIO1->FIOCLR |= P1_LCD_WR;
+	__nop(); __nop(); __nop(); __nop(); __nop();    /* CE_MODIFIED: see above */
 	LPC_GPIO1->FIOSET |= P1_LCD_WR;
+	__nop();    /* CE_MODIFIED */
 	LPC_GPIO1->FIOSET |= P1_LCD_CS;
 }
 

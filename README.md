@@ -27,7 +27,7 @@ original are fixed, and it can do things the original cannot.
   only by the voltage of the whole battery, and *Soft charge* brings the cells to the top gently
   (both on by default; [why this matters](docs/pylontech-battery-protections.md)). Optional: no
   charging when the battery is too cold or too hot.
-- **Use more of your battery: up to 90 % instead of 80 %** *(coming with the next release, not in CE 4.2)*. For a Pylontech
+- **Use more of your battery: up to 90 % instead of 80 %.** For a Pylontech
   battery, Sofar's menu stops at a Discharge Depth (DOD) of 80 %. *Low Battery Limits* lets you choose up to 90 %: about 1 kWh
   more from every 10 kWh of battery. 80 % stays the default. Deeper means more wear and less left for a power cut, so check
   first which depth your battery is rated for. Not for EcoWorthy batteries.
@@ -56,7 +56,7 @@ an earlier Community Edition, and back to Sofar; with troubleshooting.
 
 The package is on the **[releases page](../../releases)**. One package fits every inverter.
 
-**CE 4.2 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
+**CE 4.3 is Community Edition firmware built on Sofar's V3.64.** Numbers with "CE" in front are the Community
 Edition's own and do not compare with Sofar's. CE 4.0 came after CE 1.8.
 
 > **Unofficial. Not made, tested or supported by Sofar.** It is in use on real inverters, but
@@ -65,12 +65,12 @@ Edition's own and do not compare with Sofar's. CE 4.0 came after CE 1.8.
 
 ## What is new
 
-[New in the latest, CE 4.2](docs/whats-new-4.2.md) ·
+[New in the latest, CE 4.3](docs/whats-new-4.3.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter
 
-The [releases page](../../releases) also has `ME3000SP_CE_v4.2_emulator.zip`: the front panel (display, keys, LEDs)
+The [releases page](../../releases) also has `ME3000SP_CE_v4.3_emulator.zip`: the front panel (display, keys, LEDs)
 on a PC, with a simulated power stage and battery. Unzip it and start `run.cmd` (Windows) or `sh run.sh`; it needs
 only Python 3. It is a model: do not judge from it how a real inverter behaves. That zip is not for the SD card.
 

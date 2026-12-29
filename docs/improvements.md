@@ -1,7 +1,7 @@
 # What the Community Edition improves
 
 Everything the Community Edition does better than Sofar's firmware V3.64, most important first. Each line links to
-the full description. Release by release: [all changes](../CHANGELOG.md); [new in CE 4.2](whats-new-4.2.md).
+the full description. Release by release: [all changes](../CHANGELOG.md); [new in CE 4.3](whats-new-4.3.md).
 
 ## Battery care (Pylontech)
 
@@ -33,7 +33,7 @@ charging when a cell reaches 3.550 V and discharging when one falls to 3.155 V, 
 
 ### Low Battery Limits: Discharge Depth up to 90 %, not only 80 %
 
-*Coming with the next release, not in CE 4.2.* For a Pylontech battery, Sofar's menu ends at a Discharge Depth (DOD) of 80 %. Sofar's
+For a Pylontech battery, Sofar's menu ends at a Discharge Depth (DOD) of 80 %. Sofar's
 support could set 90 %, but the battery never got there: at 15 % the inverter began to charge it from the grid. The Community Edition
 lets you choose up to **90 %: about 1 kWh more from every 10 kWh of battery**, and moves that charge down with it. One screen has all three
 numbers: the Discharge Depth, the depth for a power cut (EPS) and the SOC at which the charge from the grid starts.
@@ -67,6 +67,10 @@ Leave an EcoWorthy at 80 %. (Saving the setting is tested on a real inverter; a 
   battery in an unheated room; discharging is never stopped. Off until you switch it on.
   [Details](whats-new-4.1.md#cell-temp-protections).
 
+- **The battery screens say what counts**: which voltages the battery sets itself, that the lower current limit wins, and, after you
+  picked a battery type, what was loaded and that nothing is saved yet (Sofar: "Success").
+  [Details](whats-new-4.3.md#battery-parameter-says-what-the-battery-sets-and-what-you-set).
+
 ## Fixes of Sofar's firmware
 
 - **Dark, shifted screen** on older inverters (built-in Wi-Fi): almost black, readable only
@@ -83,11 +87,15 @@ Leave an EcoWorthy at 80 %. (Saving the setting is tested on a real inverter; a 
 - **A rare freeze** of the menus, or of the clock and the link to the power boards, until a restart; and **limits and
   protections that stood still** after a failed update from the SD card, until the main menu was opened.
   [Details](whats-new-4.2.md#freezes-and-restarts).
+- **Stored settings and energy totals**: two parts of the firmware could use the memory chip at the same time, above all at
+  midnight; in rare cases a value could be read wrong or overwritten. [Details](whats-new-4.3.md#stored-settings-one-at-a-time).
 - **Timing mode: the charge start jumped to minute 55** after every firmware update
   (older inverters, built-in Wi-Fi).
   [Details](whats-new-1.1.md#fixed).
 - **The "today" energy figures dropped** after the daily restart, Reboot Device or an update.
   [Details](whats-new-1.4.md#daily-restart-energy-counters-are-kept).
+- **Discharge Depth**: the screen shows the number that *Save* stores, and choosing the same battery type again keeps it.
+  [Details](whats-new-4.3.md#discharge-depth-what-you-see-is-what-save-stores).
 - **Energy history**: the years no longer move back twice at New Year, month and year PV are right from midnight on, and
   no part of a day is counted twice at the end of a month.
   [Details](whats-new-4.2.md#energy-counters-and-history).
@@ -95,6 +103,8 @@ Leave an EcoWorthy at 80 %. (Saving the setting is tested on a real inverter; a 
   [Details](whats-new-1.1.md#fixed).
 - **Modbus writes** are carried out in the order written, selecting Timing Mode keeps the saved windows, and a request
   sent too early no longer changes the one being carried out. [Details](whats-new-4.2.md#modbus).
+- **Battery settings written over Modbus** (function 0x13) are checked: a short block, an unknown battery type or a depth above 100 %
+  is refused. [Details](rs485-modbus.md#differences-from-sofars-firmware).
 - **A cut-off update file hung the update.** [Details](whats-new-1.1.md#fixed).
 - **DSP2 failed on the first update run** ("Update DSP2 Fail!(8)"): an answer of DSP1 was left
   over and taken for DSP2's.
@@ -109,10 +119,10 @@ Leave an EcoWorthy at 80 %. (Saving the setting is tested on a real inverter; a 
 
 ## Safer updates
 
-- **No firmware update from the app, the cloud or RS485** unless you allow it (*Updates by Wi-Fi*): on newer
-  inverters such an update first erases the firmware. While it is off, settings cannot be changed over Wi-Fi either.
+- **Nothing changes over Wi-Fi unless you allow it** (*Updates by Wi-Fi*, off by default): no firmware update from the app, the cloud or
+  RS485 (on newer inverters such an update first erases the firmware), and no change of settings from the app or the cloud.
+  Reading, setting the clock and Passive-mode commands still work; settings over RS485 are not affected.
   [Details](wifi-interface.md#community-extras--wi-fi-module--updates-by-wi-fi).
-
 - **The update files are read completely before an update.** A damaged `ARM.hex` (a bad card, an interrupted copy)
   is installed by an older inverter without a word and may not be repaired by a good card afterwards. The update
   menu now reads both files to the end, compares them, and warns when one is damaged, unreadable or from another

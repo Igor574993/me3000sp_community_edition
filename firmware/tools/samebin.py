@@ -3,7 +3,7 @@
 that must not change the machine code (renames, declarations moved into headers, comments).
 
 Builds the commit (default HEAD) in a git worktree of its own and the working tree, both with
-gccbuild --opt Og --link --layout islands, and compares ARM.bin. Both builds are made now, so the
+gccbuild --opt Og --link, and compares ARM.bin. Both builds are made now, so the
 build date in the boot banner (__DATE__) is the same in both. The commit's build is cached by its
 hash and the date. On a difference: the number of differing bytes and, for the first few, the
 function or object they belong to (from the working tree's me3k.map).
@@ -22,19 +22,24 @@ from pathlib import Path
 FW = Path(__file__).resolve().parent.parent          # firmware/
 ROOT = FW.parent
 CACHE = FW / "build" / "samebin"
-BUILD = ["--opt", "Og", "--link", "--layout", "islands"]
-OUT = Path("gcc/build/Og/islands")
+BUILD = ["--opt", "Og", "--link"]
 
 
 def git(*args, cwd=ROOT):
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
 
+def img_dir(fw_dir):
+    """where the build puts the image; older commits have a folder per layout, 'islands' by default"""
+    d = fw_dir / "gcc" / "build" / "Og"
+    return d if (d / "ARM.bin").exists() else d / "islands"
+
+
 def build(fw_dir):
     r = subprocess.run([sys.executable, str(fw_dir / "tools" / "gccbuild.py"), *BUILD], cwd=fw_dir,
                        capture_output=True, text=True, timeout=1800)
     summary = [l for l in r.stdout.splitlines() if "errors" in l or "ERROR" in l or "linked" in l]
-    ok = r.returncode == 0 and (fw_dir / OUT / "ARM.bin").exists() and not any("ERROR" in l for l in summary)
+    ok = r.returncode == 0 and (img_dir(fw_dir) / "ARM.bin").exists() and not any("ERROR" in l for l in summary)
     return ok, "\n".join(summary) if summary else (r.stdout + r.stderr)[-2000:]
 
 
@@ -53,8 +58,8 @@ def base_bin(rev, keep):
         ok, log = build(wt / "firmware")
         if not ok:
             raise SystemExit("build of %s failed:\n%s" % (rev, log))
-        shutil.copyfile(wt / "firmware" / OUT / "ARM.bin", out)
-        shutil.copyfile(wt / "firmware" / OUT / "me3k.map", out.with_suffix(".map"))
+        shutil.copyfile(img_dir(wt / "firmware") / "ARM.bin", out)
+        shutil.copyfile(img_dir(wt / "firmware") / "me3k.map", out.with_suffix(".map"))
     finally:
         if not keep:
             subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=ROOT, capture_output=True)
@@ -88,14 +93,14 @@ def main():
         print(log)
         print("FAIL  the working tree does not build")
         return 1
-    a, b = ref.read_bytes(), (FW / OUT / "ARM.bin").read_bytes()
+    a, b = ref.read_bytes(), (img_dir(FW) / "ARM.bin").read_bytes()
     print("base %s (%s): %d bytes; working tree: %d bytes" % (rev, how, len(a), len(b)))
     if a == b:
         print("IDENTICAL  ARM.bin is byte-identical to %s" % rev)
         return 0
     diffs = [i for i in range(min(len(a), len(b))) if a[i] != b[i]] + list(range(min(len(a), len(b)), max(len(a), len(b))))
     print("DIFFERENT  %d bytes differ (lengths %d / %d)" % (len(diffs), len(a), len(b)))
-    syms = symbols(FW / OUT / "me3k.map")
+    syms = symbols(img_dir(FW) / "me3k.map")
     base_map = ref.with_suffix(".map")
     if base_map.exists():
         old = {n: z for s, z, n in symbols(base_map)}

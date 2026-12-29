@@ -346,7 +346,7 @@ three and answers a longer read with exception 2.)
 | 0x1270 | uptime, high word | `CE_REG_UPTIME_HI` |
 | 0x1271 | uptime, low word | `CE_REG_UPTIME_LO` |
 | 0x1272 | RS485 bus guard: how often it acted since the start | `CE_REG_RS485_GUARD` |
-| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400, CE 4.1 = 0x0401, CE 4.2 = 0x0402) | `CE_REG_VERSION` |
+| 0x1273 | version of the Community Edition: major in the high byte, minor in the low byte (CE 1.8 = 0x0108, CE 4.0 = 0x0400, CE 4.1 = 0x0401, CE 4.2 = 0x0402, CE 4.3 = 0x0403) | `CE_REG_VERSION` |
 | 0x1274 | free heap, bytes: the heap never handed out since the start (the figure of System Information) | `CE_REG_FREE_HEAP` |
 | 0x1275 | lowest cell voltage of the Pylontech battery, mV; 0 = no fresh plausible cell data (a reading outside 1500 .. 5500 mV, or lowest above highest, gives 0 too; Cell Volt Protection uses a narrower range, 2000 .. 4500 mV) | `CE_REG_CELL_MIN_MV` |
 | 0x1276 | highest cell voltage, mV; 0 = no fresh plausible cell data | `CE_REG_CELL_MAX_MV` |
@@ -780,6 +780,7 @@ Everything else on this port behaves as in Sofar's V3.64.
 | Discharge command (0x42, CMD 0x101) while the low-cell protection or the pause holds discharging | no such holds | result 3 (BUSY), mode still taken over |
 | The same via registers 0x1213 / 0x1214 | no such holds | exception 7, mode still taken over |
 | Function 0x38 with more than 100 bytes | stored past the end of the block | refused, no reply |
+| Function 0x13 to block 0x10B0 with less than 18 words, an unknown type code or a Discharge Depth above 100 % | taken into the controller, also when the DSPs refused it | no reply, nothing changed; the controller takes the values only after the DSPs did |
 | Function 0x37 after a block of exactly 100 bytes (or a stored length > 100) | overwrote RAM with 0xFF; the port stopped answering | correct reply |
 | Meter Control after an update from V3.40 or older | setting read from the wrong EEPROM place: the port could stay a meter master and never answer | read correctly |
 | Reply time ([Framing and CRC](#framing-and-crc)) | 0..160 ms after the request | 10..40 ms once the line is quiet (one client), the 160 ms looks on a busy bus |

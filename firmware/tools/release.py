@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: 0BSD
 r"""Build the Community Edition image and package it for publication.
 
-usage: release.py [--check] [--layout islands|plain] [--define NAME]...
+usage: release.py [--check] [--define NAME]...
 
 1. builds the image with the free toolchain (gccbuild --opt Og --link),
    --define passes a build option to gccbuild (tools/testrelease.py: CE_TEST_BUILD, "DBG" on the
@@ -80,6 +80,9 @@ Before you start
   If you are on Sofar 2.x, do not install Sofar's 3.x first: on an older inverter (built-in Wi-Fi)
   its 3.60 and 3.64 downloads leave a blank screen (no ARM.hex), and its 3.x can show an almost
   black picture. This package fits both kinds of inverter.
+  Around New Year, coming from CE 4.1 or older or from Sofar's firmware: install before midnight on
+  31 December, not in the last minutes of the year, and not on 1 January (the yearly PV history can
+  move one year too far). From 2 January on it is safe again.
 
 Install
   1. Switch off AC and battery, wait 5 minutes, take the SD card out. Format it as FAT32 and copy
@@ -97,7 +100,8 @@ Install
        updated too.
   3. Do not switch off and leave the card in until the new version is on the screen and the home
      screen no longer shows "Keep SD card in: .. s" (the first 45 seconds). Without "skip" it takes
-     several minutes, and the screen can be blank while the new version is installed: give it 10 minutes.
+     several minutes, and the screen can be blank while the new version is installed: give it
+     10 minutes.
   4. After the restart the boot screen shows "{name}", "based on Sofar V3.64" and
      "CE {ver}  <build date>"; for the first minute the home screen shows "CE{ver}" between
      the date and the time.
@@ -125,6 +129,9 @@ Go back
   folder first: an older inverter (built-in Wi-Fi) needs ARM.hex, and Sofar's 3.60 and 3.64
   downloads do not have it. Without it the screen stays blank. Take those two versions from this
   project instead (on GitHub: reference/firmware_V360 and reference/firmware_V364).
+  If you set a Discharge Depth above 80 %, set both numbers back to 80 % first (Community Extras ->
+  Pylontech Batteries -> Low Battery Limits); do the same before you install an older Community
+  Edition.
   If you use Timing Mode, set window 1 to Charge and window 2 to Discharge first: Sofar's firmware
   knows no window types.
 """
@@ -147,7 +154,7 @@ Start
 
 Keys: arrows = Up / Down, Enter = OK, Esc = Back. The first key after a while only switches the
 backlight on. The first start runs the set-up wizard of the firmware (time, country, battery
-type); its settings are kept in eeprom.bin next to the scripts.
+type); its settings are kept in eeprom.bin and eeprom.bin.dsp next to the scripts.
 Passwords: 0001 for the user menus (Up OK Up OK Up OK Up Up OK), 0715 for Software Update.
 
 What it is and what it is not: README.md. In short: the firmware is the real machine code, the
@@ -231,17 +238,16 @@ def step(name, *args, bad=None):
 
 def main():
     av = sys.argv[1:]
-    layout = av[av.index("--layout") + 1] if "--layout" in av else "islands"
     ver, name = version()
     defs = [x for i, a in enumerate(av[:-1]) if a == "--define" for x in ("--define", av[i + 1])]
-    step("gccbuild", "--opt", "Og", "--link", "--layout", layout, *defs, bad=lambda o: " 0 errors" not in o)
+    step("gccbuild", "--opt", "Og", "--link", *defs, bad=lambda o: " 0 errors" not in o)
     if "--check" in av:
         step("gccbuild", "--opt", "O0", *defs, bad=lambda o: " 0 errors" not in o)
         step("flashcheck")       # these return a non-zero exit code when something is open
         step("uninitcheck", *defs)
-        step("stackcheck", "--layout", layout)   # the image just built: every task with room for an interrupt
+        step("stackcheck")       # the image just built: every task with room for an interrupt
         step("stateflags")       # the g_stateFlags bit-field bytes written by tasks only through SF_SET
-    built = RE / "gcc" / "build" / "Og" / layout
+    built = RE / "gcc" / "build" / "Og"
     image = (built / "ARM.bin").read_bytes()
     if len(image) > MAX_SIZE:
         raise SystemExit("release: image is larger than the limit, to the end of flash sector 0x70000..0x77FFF (%d > %d)" % (len(image), MAX_SIZE))
@@ -257,8 +263,8 @@ def main():
     arm = {"ARM.hex": bin2hex.arm_hex(image), "ARM.bin": image}
     content = {**arm, **dsp}
     print("--- release")
-    print("version %s, layout %s, ARM.bin %d bytes, sha256 %s" % (ver, layout, len(image), sha))
-    for old in rel.glob("ME3000SP_CE_v*"):                    # packages of earlier builds and layouts
+    print("version %s, ARM.bin %d bytes, sha256 %s" % (ver, len(image), sha))
+    for old in rel.glob("ME3000SP_CE_v*"):                    # packages of earlier builds
         if old.is_dir():
             shutil.rmtree(old)
         else:

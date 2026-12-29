@@ -172,7 +172,7 @@ module asks for it, the inverter answers, and the module passes the answer on un
 3. The module copies the four texts, 16 bytes, unchanged into the live data it sends to the portal, right after the converted readings
    (storage inverter, type 0x2703: offset 0xA0, counted from the first reading).
 
-**The number of the Community Edition (4.2) is not sent.** It is in register 0x1273 only, and neither logger firmware contains a read of
+**The number of the Community Edition is not sent.** It is in register 0x1273 only, and neither logger firmware contains a read of
 that register. It is not a secret either: somebody who sends a Modbus read of 0x1273 through the module gets it.
 
 Why V364: the controller compares this text with the versions the two DSPs report, and the DSPs run Sofar's V3.64. So the

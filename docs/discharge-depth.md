@@ -3,8 +3,8 @@
 *Discharge Depth* (DOD, "depth of discharge") decides how far your battery is emptied before the inverter stops using it. This page
 explains it for a **Pylontech** battery (battery type PYLON).
 
-> **The next release after CE 4.2 allows a Discharge Depth of up to 90 %**; Sofar's own menu ends at 80 %. The screens below come
-> with it. [How to go deeper than 80 %](#how-to-go-deeper-than-80-)
+> **From CE 4.3 on you can choose a Discharge Depth of up to 90 %**; Sofar's own menu ends at 80 %.
+> [How to go deeper than 80 %](#how-to-go-deeper-than-80-)
 
 ## In one picture
 

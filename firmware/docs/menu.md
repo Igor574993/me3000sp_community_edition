@@ -70,7 +70,7 @@ Screen_Home (0x2B34C)
             4 Soft Charge -> password -> CE_SoftMenu (Enable / Disable, Reduce current at,
               Recharge after)
             5 Low Battery Limits -> password -> CE_LowBat_AfterPassword (the editor itself: Discharge Depth on-grid and EPS, Force
-              charge at SOC 5..15 %; Up / Down pick a line, OK changes its number, OK again CE_LowBat_Save, above 80 % after a question)
+              charge at SOC 5..15 %; Up / Down pick a line, OK changes its number, OK again CE_LowBat_Save; a depth above 80 % that is deeper than before asks first)
         3 SD Card Event Log -> CE_EvLogMenu (Enable / Disable)
         4 CAN 0x305 Values -> CE_Can305Menu (Enable / Disable)
         (CAN Monitor -> CE_Can_Show: only in a build with CE_CAN_MONITOR, here; the entries below move down one)
@@ -91,7 +91,9 @@ Menu_Settings (OK handler -> screen; [pw] = behind the password)
    Battery Parameter        Menu_Settings_OkBattery [pw] -> Menu_BatteryParam (0x29FCC, brand list)
         (Community Edition: Discharge Depth of a PYLON battery above 80 % asks: CE_Force_DepthAsk, OK -> BatDepth_Take.
          Max Charge(V), Over(V)Protection, for Dowell also Min Discharge(V): CE_Bat_DrawOverride, the battery's value, which
-         replaces the setting; Max Charge(A), Max Discharge(A), every type with a BMS: CE_Bat_DrawLower, the lower one counts)
+         replaces the setting; Max Charge(A), Max Discharge(A), every type with a BMS: CE_Bat_DrawLower, the lower one counts.
+         A picked type shows CE_BatType_Message: OK leads to the parameter list, Back undoes the pick, CE_BatType_Undo; the stored type
+         picked again keeps the stored Discharge Depth, CE_Force_KeepDepth)
    Work Mode Set            Settings_OkWorkMode -> Menu_WorkMode "Auto Mode"
         (Community Edition: the second line; in the original after Logic interface / Auto Test.
          "Timing Mode" -> CE_TimingMenu_Open, gcc/port/ce_menu.c: WorkMode_Set(2),

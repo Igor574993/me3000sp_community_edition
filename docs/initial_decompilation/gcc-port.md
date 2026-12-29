@@ -41,6 +41,7 @@ that exist stay where they are: they mark what differs from the original.
   bit-banged EEPROM and clock chip access, the LCD bus cycle, the busy-wait delays, the idle
   loop), with their calls relocated. Their timing is exactly the original's, and the emulator,
   which places shortcuts at these functions, runs the image without any change.
+  (That was CE 1.0. Since CE 4.3 there are no such blocks: all code is compiled, the delay loop is inline assembly.)
 
 ## Source fixes for GCC and undefined behaviour
 
