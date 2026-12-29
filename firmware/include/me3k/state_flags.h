@@ -19,7 +19,7 @@ typedef struct {
 			uint8_t div2 : 1;       /* ... every second */
 			uint8_t f3 : 1;
 			uint8_t f4 : 1;
-			uint8_t badBcd : 1;     /* a byte read from the EEPROM was not valid BCD */
+			uint8_t badBcd : 1;     /* Sofar's: a byte read from the EEPROM was not valid BCD; not used (CE_MODIFIED, Eeprom_ReadRaw) */
 			uint8_t clrAll : 1;     /* job: clear all counters, events and records (Modbus 0x30) */
 			uint8_t clrToday : 1;   /* job: clear today's energy (Modbus 0x31) */
 		};
@@ -129,8 +129,7 @@ extern StateFlags_t g_stateFlags;   /* 0x100014B0 */
  * first exchange's linkStarted against a menu's serviceHold). The TIMER3 interrupt writes bits of b0,
  * b1, b2 and b4 (SoftClock_Tick, ExtHeartbeat_Watch), several tasks those of b5..b7. SF_SET is the
  * write in an OS critical section (BASEPRI masks TIMER3 and every task switch). Only the three
- * interrupt functions write these bytes directly (and Eeprom_ReadRaw's badBcd, shipped as Sofar's
- * machine code, which can still undo a divider step or a clrAll / clrToday job, rarely);
+ * interrupt functions write these bytes directly;
  * tools/stateflags.py checks it. b3 and the bytes after b7 are whole bytes / words (one store). */
 #define SF_SET(B, F, V) do { OS_ENTER_CRITICAL(); g_stateFlags.B.F = (V); OS_EXIT_CRITICAL(); } while (0)
 

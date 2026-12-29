@@ -182,10 +182,6 @@ ISR_WRITERS = {"SoftClock_Tick", "ExtHeartbeat_Watch", "TIMER3_IRQHandler"}
 # whole-block writes allowed: Settings_LoadAll clears the block once at the start (Task06), the clear is
 # the point (an interrupt's bit lost then is cleared anyway)
 WHOLE_OK = {"Settings_LoadAll"}
-# functions the release build takes as Sofar's machine code (islands, gcc/gen/islands.S): their source does not
-# reach the image. Eeprom_ReadRaw writes b0.badBcd unprotected: a divider step of the interrupt, or a clrAll /
-# clrToday job a higher task sets meanwhile, can be undone (rare: two 2-instruction windows per EEPROM read).
-ISLAND_FNS = {"Eeprom_ReadRaw"}
 
 
 def unprotected_writes():
@@ -215,8 +211,6 @@ def unprotected_writes():
             if re.search(r"g_stateFlags\s*\.\s*(?:%s)\b[\w.\s]*$" % sh, line) and re.match(r"\s*(?:<<|>>|[|&^+\-*/%%])?=(?!=)", nxt):
                 line = line + " " + nxt.strip()
             whole = addr.search(line)
-            if fn in ISLAND_FNS:
-                continue
             if fn not in ISR_WRITERS and store.search(line) or whole and fn not in WHOLE_OK:
                 out.append(("%s:%d" % (f.relative_to(RE).as_posix(), i), fn, line.strip()))
     return out

@@ -111,6 +111,8 @@ uint8_t Ymd_Less(Ymd_t a, Ymd_t b)
 /* 0x42E1C - read n bytes from the RTC chip (I2C 0xD0) from register reg on; 0 ok */
 uint8_t Rtc_ReadRegs(uint8_t *dst, uint8_t reg, uint8_t n)
 {
+	uint8_t err;
+	OSMutexPend(g_mtx0, 0, &err);   /* CE_MODIFIED: the EEPROM is on the same bus (original: no lock) */
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(RTC0_I2C_WRITE) == 0 && I2cRtc_WriteByte(reg) == 0) {
 		I2cRtc_Start();
@@ -123,10 +125,12 @@ uint8_t Rtc_ReadRegs(uint8_t *dst, uint8_t reg, uint8_t n)
 					I2cRtc_Ack();
 			} while (--n);
 			I2cRtc_Stop();
+			OSMutexPost(g_mtx0);   /* CE_MODIFIED */
 			return 0;
 		}
 	}
 	I2cRtc_Stop();
+	OSMutexPost(g_mtx0);   /* CE_MODIFIED */
 	return 1;
 }
 

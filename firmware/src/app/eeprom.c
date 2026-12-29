@@ -1,17 +1,19 @@
 /* I2C EEPROM (24C256-style, device 0xA0, 64-byte pages, write protect on P1.30), 0x22310..0x22633
- * and Eeprom_ReadRaw (0x551B8). Uses the bit-banged bus in i2c_soft.c; g_mtx0 guards the bus. */
+ * and Eeprom_ReadRaw (0x551B8). Uses the bit-banged bus in i2c_soft.c; g_mtx0 guards the bus.
+ * CE_MODIFIED: the clock chip on the same two pins takes g_mtx0 too (Rtc_ReadRegs, Rtc_WriteRegs, Rtc_WriteReg,
+ * Pcf8563_ReadTime), and a page write keeps it until the EEPROM has stored the page (5 ms, no answer meanwhile).
+ * tools/eebuscut.py tries both on a model of the two chips. */
 #include <stdint.h>
 #include <stdlib.h>
 #include "me3k/eeprom.h"
 #include "me3k/util.h"
 #include "me3k/as_built.h"
-#include "me3k/state_flags.h"
 #include "me3k/os.h"
 #include "LPC17xx.h"
 ME3K_AS_BUILT(uint8_t, I2cEe_ReadByte_u8, I2cEe_ReadByte, (void));   /* defined returning int; see me3k/as_built.h */
 ME3K_AS_BUILT(uint8_t, Eeprom_VerifyWrite_u8, Eeprom_VerifyWrite, (const uint8_t *src, uint16_t addr, uint16_t len));   /* defined returning int; see me3k/as_built.h */
 
-/* NO BIN MATCH, SAME EFFECT (Eeprom_FillPage): branch layout of the write loop exit differs (original: shared cbnz target with 'nop; b; nop'), 4 bytes larger */
+/* NO BIN MATCH, SAME EFFECT (Eeprom_FillPage, before the CE change): branch layout of the write loop exit differs (original: shared cbnz target with 'nop; b; nop'), 4 bytes larger */
 
 #define EE_WP (1 << 30)
 
@@ -19,11 +21,11 @@ ME3K_AS_BUILT(uint8_t, Eeprom_VerifyWrite_u8, Eeprom_VerifyWrite, (const uint8_t
 uint8_t Eeprom_ReadRaw(uint8_t *dst, uint16_t addr, uint16_t len)
 {
 	uint8_t err = 0;
-	uint8_t v;
 	if (len == 0)
 		return 0;
 	OSMutexPend(g_mtx0, 0, &err);
-	g_stateFlags.b0.badBcd = 0;
+	/* CE_MODIFIED: the original cleared g_stateFlags.b0.badBcd here and set it for a byte that is no BCD number. Nobody
+	 * reads it, and such a write (load, change, store) could undo a bit the timer interrupt had just set in b0 */
 	I2cEe_Restart();
 	if (I2cEe_WriteByte(EECHIP_I2C_WRITE) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
 	{
@@ -32,10 +34,7 @@ uint8_t Eeprom_ReadRaw(uint8_t *dst, uint16_t addr, uint16_t len)
 		{
 			do
 			{
-				v = I2cEe_ReadByte_u8();
-				if (Bcd_IsInvalid(v))
-					g_stateFlags.b0.badBcd = 1;
-				*dst++ = v;
+				*dst++ = I2cEe_ReadByte_u8();
 				if (len != 1)
 					I2cEe_Ack();
 			} while (--len);
@@ -89,8 +88,8 @@ uint8_t Eeprom_Fill(uint16_t addr, uint16_t len, uint8_t v)
 uint8_t Eeprom_WritePage(const uint8_t *src, uint16_t addr, uint8_t n)
 {
 	uint8_t err;
-	LPC_GPIO1->FIOCLR |= EE_WP;
 	OSMutexPend(g_mtx0, 0, &err);
+	LPC_GPIO1->FIOCLR = EE_WP;   /* CE_MODIFIED: after the lock (original: before it), a plain store */
 	I2cEe_Restart();
 	if (I2cEe_WriteByte(EECHIP_I2C_WRITE) == 0 && I2cEe_WriteByte(addr >> 8) == 0 && I2cEe_WriteByte(addr) == 0)
 	{
@@ -100,16 +99,16 @@ uint8_t Eeprom_WritePage(const uint8_t *src, uint16_t addr, uint8_t n)
 				goto fail;
 		} while (--n);
 		I2cEe_Stop();
-		OSMutexPost(g_mtx0);
 		SoftDelay(5);
-		LPC_GPIO1->FIOSET |= EE_WP;
+		LPC_GPIO1->FIOSET = EE_WP;   /* CE_MODIFIED: a plain store (original: |=, docs/building.md) */
+		OSMutexPost(g_mtx0);   /* CE_MODIFIED: the original gave the lock back before the 5 ms: another task then read FF as good */
 		return 0;
 	}
 fail:
 	I2cEe_Stop();
-	OSMutexPost(g_mtx0);
 	SoftDelay(5);
-	LPC_GPIO1->FIOSET |= EE_WP;
+	LPC_GPIO1->FIOSET = EE_WP;   /* CE_MODIFIED: a plain store (original: |=, docs/building.md) */
+	OSMutexPost(g_mtx0);   /* CE_MODIFIED: as above */
 	return 1;
 }
 
@@ -173,7 +172,7 @@ uint8_t Eeprom_FillPage(uint16_t addr, uint8_t n, uint8_t v)
 	uint8_t err;
 	uint8_t ret = 0;
 	OSMutexPend(g_mtx0, 0, &err);
-	LPC_GPIO1->FIOCLR |= EE_WP;
+	LPC_GPIO1->FIOCLR = EE_WP;   /* CE_MODIFIED: a plain store */
 	I2cEe_Restart();
 	do
 	{
@@ -193,8 +192,8 @@ uint8_t Eeprom_FillPage(uint16_t addr, uint8_t n, uint8_t v)
 		} while (--n);
 	} while (0);
 	I2cEe_Stop();
-	OSMutexPost(g_mtx0);
 	SoftDelay(5);
-	LPC_GPIO1->FIOSET |= EE_WP;
+	LPC_GPIO1->FIOSET = EE_WP;   /* CE_MODIFIED: a plain store (original: |=, docs/building.md) */
+	OSMutexPost(g_mtx0);   /* CE_MODIFIED: after the 5 ms, as in Eeprom_WritePage */
 	return ret;
 }

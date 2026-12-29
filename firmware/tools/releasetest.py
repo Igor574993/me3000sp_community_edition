@@ -2,7 +2,7 @@
 """Functional tests of a packaged Community Edition image in the emulator (used by mkrelease.py).
 
 usage: releasetest.py IMAGE GROUP... [--jobs N] [--selftest] [--interpreter]
-       groups: boot lockstep rs485 meter battery cells temps display update updatewarn updatefile timing runonce restart rs485dead
+       groups: boot eebus lockstep rs485 meter battery cells temps display update updatewarn updatefile timing runonce restart rs485dead
                softcharge softend energy eps can305 wifi pylontech modules batmsg celog rstwhy
                stuck service langtext
                (or: all; updates = update updatewarn updatefile)
@@ -26,6 +26,8 @@ needed: the EEPROM the tests start from is made by the image itself (first start
 EEPROM, set-up wizard). Sofar's V3.60 (reference/) serves as the control: where it has the fault a
 test looks for, the test must see the fault there, else the test itself is worthless and fails.
 
+  eebus    over a midnight no function that uses the bus of the EEPROM and the clock chip runs in an interrupt, and the
+           totals Sofar saved there are saved (tasks that meet on the bus: tools/eebuscut.py)
   stuck    a task with two locks that is raised through one of them gives both back
   service  "SD Card Fault!", the battery update and the factory password prompts: the DSP exchange goes on
   langtext System Information in every language: the texts fit their buffers
@@ -260,7 +262,7 @@ STACKS = [("Task05", "g_stkTask05", 1024), ("Task06", "g_stkTask06", 4096), ("Ta
           ("Task11", "g_stkTask11", 1024), ("Task12", "g_stkTask12", 1024), ("Task13", "g_stkTask13", 1024),
           ("OS idle", "OSTaskIdleStk", 1024), ("OS stat", "OSTaskStatStk", 1024)]
 STK_PAINT = 0x5AA5C33C
-STK_IRQ = 288 + 4      # stackcheck.py "one": the deepest interrupt with its frame (TIMER3); usable = array - 4
+STK_IRQ = 272 + 4      # stackcheck.py "one": the deepest interrupt with its frame (TIMER3); usable = array - 4
 
 
 def _stack_use(m):
@@ -9429,7 +9431,62 @@ def _home_ticks(image, ee, odd):
           hint and 4.9 <= hint[0] <= 7.5, hint[:3])
 
 
-GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "forcesoc": forcesoc, "forcesocmenu": forcesocmenu, "forcesocsafe": forcesocsafe, "batpick": batpick, "batvolt": batvolt, "batvoltx": batvoltx, "batsafe": batsafe, "lowbat": lowbat, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
+BUS_FNS = ("Eeprom_ReadRaw", "Eeprom_WritePage", "Eeprom_FillPage", "Eeprom_VerifyWrite", "Rtc_ReadRegs", "Rtc_WriteRegs",
+           "Rtc_WriteReg", "Pcf8563_ReadTime")
+
+
+def eebus(image):
+    """One user at a time on the bus of the EEPROM and the clock chip: over a midnight no function that uses it is
+    entered in an interrupt (the lock does not work there), and the three totals Sofar saved in the interrupt are
+    saved all the same. Where two tasks meet on the bus only tools/eebuscut.py can show: the emulator does these
+    functions in one go."""
+    ee, _, _ = base_eeprom(image)
+    m = machine(image, ee)
+    s, rd = m.syms.addr, m.mem.read32
+    m.mem.write8(s("g_dailyRestartDone"), 1)
+    m.dsp.model.load_w = 0
+    run(m, 20)
+    at = time.mktime((2026, 6, 15, 23, 59, 40, 0, 0, -1))
+    m.rtc.offset += at - time.mktime(m.rtc.now())
+    for off, v in ((0, 0x40), (1, 0x59), (2, 0x23), (4, 0x15), (5, 0x06), (6, 0x26)):
+        m.mem.write8(s("g_clockBcd") + off, v)
+    calls = {n: 0 for n in BUS_FNS}
+    inside = []
+
+    def watch(name, prev):
+        def hook(c):
+            calls[name] += 1
+            if m.mem.read8(s("OSIntNesting")):
+                inside.append((name, "%02x:%02x:%02x" % tuple(m.mem.read8(s("g_clockBcd") + i) for i in (2, 1, 0))))
+            return prev(c) if prev else False
+        return hook
+    for n in BUS_FNS:
+        a = s(n) & ~1
+        m.cpu.hooks[a] = watch(n, m.cpu.hooks.get(a))
+        m.cpu.cache.pop(a, None)
+    # the total = today's value + the base; at midnight the total becomes the base. Nothing sets them on an ME3000SP
+    totals = (("g_pvEnergyTotalBase", 0x193, 0x00012345), ("g_energyTotalBBase", 0x19F, 0x0A1B2C3D), ("g_energyTotalCBase", 0x1A7, 0x00FEDCBA))
+    for n, _, v in totals:
+        m.mem.write32(s(n), v)
+        m.mem.write32(s(n[:-4]), v)
+    m.mem.write16(s("g_invStatus") + 0x32, 7)                    # g_invStatus.pvToday
+    run(m, 15)                                                   # 23:59:55
+    get = lambda: [[int.from_bytes(bytes(m.eeprom.data[a + k:a + k + 4]), "little") for k in (0, 0x4000)] for _, a, _ in totals]   # noqa: E731
+    before = get()
+    midnight = settle(m, lambda: m.mem.read8(s("g_clockBcd") + 2) == 0, 12)
+    run(m, 2)
+    want = [totals[0][2] + 7, totals[1][2], totals[2][2]]
+    got, base = get(), [rd(s(n)) for n, _, _ in totals]
+    check("midnight: the three totals become the bases and are in both EEPROM copies within 2 s",
+          midnight and base == want and got == [[v, v] for v in want] and before != got, (midnight, before, got, base, want))
+    run(m, 40)                                                   # over the clock read at :30 too
+    check("... and no function that uses the EEPROM bus was entered in an interrupt, from 23:59:40 to 00:00:40",
+          not inside and calls["Eeprom_WritePage"] > 6 and calls["Eeprom_ReadRaw"] and calls["Rtc_ReadRegs"] + calls["Pcf8563_ReadTime"],
+          (inside[:8], len(inside), calls))
+    alive(m, "eebus")
+
+
+GROUPS = {"boot": boot, "eebus": eebus, "rs485": rs485, "meter": meter, "battery": battery, "cells": cells, "temps": temps, "forcesoc": forcesoc, "forcesocmenu": forcesocmenu, "forcesocsafe": forcesocsafe, "batpick": batpick, "batvolt": batvolt, "batvoltx": batvoltx, "batsafe": batsafe, "lowbat": lowbat, "display": display, "update": update, "updatewarn": updatewarn, "updatefile": updatefile,
           "timing": timing, "restart": restart, "rs485dead": rs485dead, "softcharge": softcharge, "softend": softend, "energy": energy, "eps": eps,
           "can305": can305, "wifi": wifi, "pylontech": pylontech, "batmsg": batmsg, "celog": celog, "rstwhy": rstwhy, "modules": modules,
           "runonce": runonce, "lockstep": lockstep, "rs485stats": rs485stats, "rs485fast": rs485fast, "rs485defer": rs485defer,
@@ -9438,7 +9495,7 @@ GROUPS = {"boot": boot, "rs485": rs485, "meter": meter, "battery": battery, "cel
 
 # every group, the longest first (measured 2026-12-12): started in this order, the short ones fill the gaps
 SLOW = ("updatefile", "update", "softcharge", "runonce", "display", "forcesoc", "forcesocmenu", "forcesocsafe", "batpick", "batvolt", "batvoltx", "batsafe", "lowbat", "restart", "cells", "temps", "updatewarn", "eps", "batmsg", "celog", "rstwhy", "softend", "can305", "timing",
-        "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "rs485stats", "rs485fast", "rs485defer", "service", "stuck", "langtext", "boot")
+        "battery", "pylontech", "wifi", "modules", "rs485", "lockstep", "meter", "energy", "rs485dead", "rs485stats", "rs485fast", "rs485defer", "service", "eebus", "stuck", "langtext", "boot")
 
 
 def slow_first(names):

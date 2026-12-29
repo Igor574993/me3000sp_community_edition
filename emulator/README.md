@@ -34,7 +34,8 @@ live values in the GUI are read from V360 addresses.
 A rebuilt image can bring its own symbol file: when `ARM.sym` lies next to the loaded `ARM.bin`
 (lines `0xADDR name code|data`, written by `firmware/tools/gccbuild.py` / the CMake build), the hooks are
 placed by function name in that image and traces show its names, so nothing has to sit at a V360
-address (the "plain" GCC layout runs like the "islands" one).
+address (the "plain" GCC layout runs like the "islands" one). A Community Edition image after CE 4.2 needs its `ARM.sym` (it is in the
+emulator package): without it the emulated EEPROM, clock chip and display do not work.
 "Recent ▾" next to it lists the last 10 images loaded (newest first, kept in settings.json as
 `recent_firmware`; missing files are greyed out; "Clear list" empties it). The file dialog opens in
 the folder of the current image.

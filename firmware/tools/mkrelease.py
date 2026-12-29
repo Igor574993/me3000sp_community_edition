@@ -23,7 +23,8 @@ What it does, in this order; the first failure of a phase stops everything after
   3 static     line endings (eol --check); stateflags (field blocks, SF_SET); protomismatch, gccloops against
                the reviewed list; uninitcheck,
                protomismatch and gccloops once more with the developer options (OPTIONS) switched on;
-               stackcheck (every task's deepest path and an interrupt fit its stack)
+               stackcheck (every task's deepest path and an interrupt fit its stack); eebuscut (one user at
+               a time on the bus of the EEPROM and the clock chip)
   4 packages   exact contents of both ZIPs, ARM.hex = ARM.bin, the vendor's DSP files, marker, vector
                table, no personal data and no local files
   5 tests      of the files as they are in the ZIPs, not of the build: releasetest.py (boot, RS485,
@@ -293,6 +294,9 @@ def static():
     same = {sym: size for _, sym, size in releasetest.STACKS} == {sym: sizes.get(sym) for _, sym, _ in releasetest.STACKS}
     r.append(check("releasetest's STACKS and STK_IRQ as stackcheck finds them", one and same
                    and releasetest.STK_IRQ == int(one.group(1)) + 4, (one and one.group(1), releasetest.STK_IRQ, same)))
+    code, out = tool("eebuscut", timeout=900)
+    r.append(check("eebuscut: no byte stored or read wrong when two users of the EEPROM bus meet",
+                   code == 0 and re.search(r"^0 of (\d\d+) pairs with a fault", out, re.M), out[-600:]))
     need(r, "static checks")
 
 

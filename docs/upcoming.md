@@ -127,3 +127,10 @@ afterwards. The same goes for a Home Assistant integration that writes settings 
 firmware updates are allowed too. If you already switched it on in CE 4.1 or 4.2, it stays on and nothing changes for you.
 
 RS485 is not affected: a controller on that port changes settings as before (a firmware update it still cannot start while the setting is off).
+
+## Stored settings: one at a time
+
+The settings and the energy history are kept in a small memory chip, which shares its two wires with the clock chip. Sofar's
+firmware did not always wait until one part of the program was done before another one used them, above all at
+midnight. In rare cases a value could be read wrong, or a few stored bytes overwritten. Nobody has reported it, and we have only seen it in a
+simulation of the two chips; now everyone waits their turn.

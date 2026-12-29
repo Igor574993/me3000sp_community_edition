@@ -24,8 +24,7 @@ ENTRY(Reset_Handler)
 
 MEMORY
 {
-  /* vector table + application code regions (gen/<layout>/layout_memory.ld: one region, or
-   * regions around the emulator islands) */
+  /* vector table, application code region, RAM init images (gen/<layout>/layout_memory.ld) */
   INCLUDE layout_memory.ld
   /* the pinned constant pieces and the holes between them */
   INCLUDE gen/const_memory.ld
@@ -95,11 +94,11 @@ SECTIONS
     __bss_end = .;
   } > RAM1F
 
-  /* application code and constants; islands layout: also the emulator islands at their
-   * original addresses */
+  /* application code and constants, the holes between the pinned constants first; islands layout: also
+   * the islands */
   INCLUDE layout_text.ld
 
-  /* the pinned constants, and code in the holes between them */
+  /* the pinned constants */
   INCLUDE gen/const_sections.ld
 
   /* whatever application code is left: behind the C library */

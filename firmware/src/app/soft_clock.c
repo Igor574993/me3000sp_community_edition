@@ -36,12 +36,13 @@ void SoftClock_Tick(void)
 							g_clockBcd.hour = 0;
 							Bcd_IncN(&g_clockBcd.wday, 1);
 							g_invStatus.pvToday = 0;
+							/* CE_MODIFIED: only the values in RAM here; Task09_Calendar saves them. The original called
+							 * PvEnergyTotalBase_Save, EnergyTotalBBase_Save and EnergyTotalCBase_Save right here, in the
+							 * TIMER3 interrupt, where the lock of the EEPROM bus (g_mtx0) does not work: a task's EEPROM
+							 * transfer at that moment was cut, and bytes could land at a wrong address */
 							g_pvEnergyTotalBase = g_pvEnergyTotal;
-							PvEnergyTotalBase_Save();
 							g_energyTotalBBase = g_energyTotalB;
-							EnergyTotalBBase_Save();
 							g_energyTotalCBase = g_energyTotalC;
-							EnergyTotalCBase_Save();
 							if (g_clockBcd.wday >= 8) {
 								g_clockBcd.wday = 1;
 								g_stateFlags.b2.week = 1;
@@ -101,6 +102,11 @@ void Task09_Calendar(void *pdata)
 			 * booked the DSPs' counters of the last start again, on the total, the week and (not at New Year)
 			 * the year. */
 			g_energyStatsDate = (uint32_t)g_clockBcd.year << 24 | g_clockBcd.month << 16 | g_clockBcd.wday << 8 | g_clockBcd.day;
+			/* CE_MODIFIED: these three were in the interrupt (SoftClock_Tick). After the date has moved on: until
+			 * then the clock says 00:00 of the old date, and that should not last longer than before */
+			PvEnergyTotalBase_Save();
+			EnergyTotalBBase_Save();
+			EnergyTotalCBase_Save();
 		}
 		if (g_stateFlags.b1.sec) {
 			SF_SET(b1, sec, 0);   /* CE_MODIFIED: SF_SET */

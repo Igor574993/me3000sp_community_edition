@@ -1,6 +1,6 @@
-/* Bit-banged I2C for the EEPROM (0x4D034..0x22175): SDA = P0.27, SCL = P0.28.
+/* Bit-banged I2C for the clock chip (0x4D034..0x4D273): SDA = P0.27, SCL = P0.28.
  * Every body is one do { } while (0) block (in the original a nop at its start; the return inside it), which
- * looks like the original was written with block macros. The 5 us delay (0x537C8) lives in
+ * looks like the original was written with block macros. The 5 us delay (0x53C32) lives in
  * another file. */
 #include <stdint.h>
 #include "me3k/clock.h"

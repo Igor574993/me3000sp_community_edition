@@ -10,8 +10,8 @@ prints a short summary: files with errors (first error line each), warning count
 size per file and in total (from arm-none-eabi-size). Objects are reused when the source, the project
 headers it includes and the flags did not change. --link links gcc/build/<opt>/me3k.elf with gcc/me3k.ld (newlib, libgcc)
 and writes ARM.bin (from 0x18000, gaps 0xFF) and me3k.map, in gcc/build/<opt>/<layout>/.
-Layout "islands" (default) keeps the functions the emulator replaces by host code at their V360
-address and bytes (gcc/gen/islands.S), so ../emulator runs the image with its shortcuts;
+Layout "islands" (default) keeps the busy delays and the LCD bus cycle as Sofar's machine code
+(gcc/gen/islands.S; a change in their C source has no effect);
 "plain" is GCC code only.
 Guardrails: at most 8 compiler processes, 120 s per file.
 """
@@ -158,7 +158,7 @@ def compile_one(src, objdir, flags):
 def unmerge(obj):
     """With -fmerge-constants GCC puts the texts of each function in a section of their own
     (.rodata.<function>.str1.1); without it all texts of a file are one .rodata block, which must
-    fit in a single gap between the islands. But ld cannot merge strings with
+    fit in a single code region. But ld cannot merge strings with
     --enable-non-contiguous-regions (a merged section changes its size after it was placed:
     "Relaxation not supported"). So the sections keep their own names and lose the flags
     SHF_MERGE and SHF_STRINGS: ld places them like any other constant, nothing is merged (a text
@@ -187,7 +187,7 @@ def flags_for(src, flags, opt):
     if src.parent.name == "port" and src.name.startswith("ce_"):
         # new code: its texts may be merged (identical strings once, in a section of their own,
         # .rodata.str1.1, apart from the other constants), which makes the file's constant blocks
-        # smaller; they must fit in the gaps between the islands
+        # smaller; they must fit in one code region
         flags = flags + ["-fmerge-constants"]
         if opt != "O0":
             return flags + ["-Os"]
@@ -259,11 +259,11 @@ def link(objs, outdir, layout):
     elf, mp, binf = outdir / "me3k.elf", outdir / "me3k.map", outdir / "ARM.bin"
     isl = [o for o in objs if o.name == "gcc__gen__islands.o"]
     objs = [o for o in objs if o.name != "gcc__gen__islands.o"]
-    extra = []
+    extra = ["-Wl,--enable-non-contiguous-regions"]
     if layout == "islands":
         # the island copies come first and win over the GCC definitions of the same functions
         objs = isl + objs
-        extra = ["-Wl,--enable-non-contiguous-regions", "-Wl,--allow-multiple-definition"]
+        extra += ["-Wl,--allow-multiple-definition"]
     cmd = [GCC, "-mcpu=cortex-m3", "-mthumb", "-nostartfiles", "-specs=nano.specs", "-specs=nosys.specs",
            "-L" + str(RE / "gcc" / "gen" / layout), "-L" + str(RE / "gcc"), "-T", str(RE / "gcc" / "me3k.ld")] + extra + [
            "-Wl,-Map=" + str(mp), "-Wl,--no-warn-rwx-segments", "-Wl,--cref", "-Wl,--gc-sections",
@@ -304,10 +304,10 @@ def link(objs, outdir, layout):
         f = line.split()
         if len(f) == 3 and f[1].isdigit():
             sec[f[0]] = (int(f[1]), int(f[2]))
-    texts = [v for k, v in sec.items() if re.match(r"\.text(\d+|_h[0-9a-f]+|_tail)$", k)]
-    isl_b = sum(v[0] for k, v in sec.items() if k.startswith(".me3k_island_"))
+    texts = [v for k, v in sec.items() if re.match(r"\.text(\d+|_h[0-9a-f]+|_big|_tail)$", k)]
+    isl_b = sum(v[0] for k, v in sec.items() if k.startswith(".me3k_islands"))
     code = sum(v[0] for v in texts)
-    # free = what is left in the regions that take code: those between the islands, the holes
+    # free = what is left in the regions that take code: the code region, the holes
     # in the constants and FLASH_T behind them (the linker fills them function by function);
     # FLASH_T's rest is the one block at the end, before the marker
     code_regions = [k for k in usage if re.match(r"FLASH_(A\d+|H_[0-9A-F]+|T)$", k)]

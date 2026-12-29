@@ -15,6 +15,7 @@
 #include "me3k/util.h"
 #include "me3k/state_flags.h"
 #include "me3k/hw.h"
+#include "me3k/os.h"
 #include "me3k/bms.h"
 #include "LPC17xx.h"
 
@@ -243,13 +244,17 @@ void LastDateStamp_Load(void)
 /* 0x57A9A - write register reg of the RTC chip (I2C address 0xA2); 0 ok */
 uint8_t Rtc_WriteReg(uint8_t val, uint8_t reg)
 {
+	uint8_t err;
+	OSMutexPend(g_mtx0, 0, &err);   /* CE_MODIFIED: the EEPROM is on the same bus (original: no lock) */
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(RTC1_I2C_WRITE) == 0 && I2cRtc_WriteByte(reg) == 0) {
 		I2cRtc_WriteByte(val);
 		I2cRtc_Stop();
+		OSMutexPost(g_mtx0);   /* CE_MODIFIED */
 		return 0;
 	}
 	I2cRtc_Stop();
+	OSMutexPost(g_mtx0);   /* CE_MODIFIED */
 	return 1;
 }
 

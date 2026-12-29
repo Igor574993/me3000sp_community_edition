@@ -3,7 +3,9 @@
 
   1. image: size <= the limit (to the end of flash sector 0x70000..0x77FFF, release.MAX_SIZE), same initial SP, every vector entry is the same-named handler
   2. assembly port (SVC / PendSV / task start ...): same instructions as the original
-  3. islands: the pinned blocks are byte-identical to the original
+  3. islands: these blocks are byte-identical to the original (calls relocated) and at the same position in a
+     flash line (their loops' speed), and no function in them has a CE_MODIFIED in
+     its C source (that change would not be in the image)
   4. optimiser check: every function compiled at -O0 (nothing removed) and at the shipped level
      (default Og); reported when the shipped code lost a call, a reference to a global or a loop
      that the -O0 code has (inlined static functions are followed)
@@ -270,6 +272,27 @@ def mask_code(b):
     return bytes(out)
 
 
+def ce_changes(names):
+    """-> (those of the functions whose C source says CE_MODIFIED, in the function or in the comment right above it;
+    those without a C source)"""
+    lost, seen = set(), set()
+    for f in sorted((RE / "src").glob("**/*.c")):
+        t = f.read_text(encoding="utf-8", errors="replace").replace("\r", "")
+        for n in names:
+            for m in re.finditer(r"^[A-Za-z_][\w \*]*\b%s\s*\([^;{]*\{" % re.escape(n), t, re.M):
+                seen.add(n)
+                a, b, depth = m.start(), m.end(), 1
+                while depth and b < len(t):
+                    depth += {"{": 1, "}": -1}.get(t[b], 0)
+                    b += 1
+                b = t.find("\n", b) if "\n" in t[b:] else len(t)     # a comment behind the closing brace too
+                if t[:a].endswith("*/\n"):
+                    a = t.rindex("/*", 0, a)
+                if "CE_MODIFIED" in t[a:b]:
+                    lost.add(n)
+    return sorted(lost), sorted(set(names) - seen)
+
+
 def main():
     av = sys.argv[1:]
     opt = av[av.index("--opt") + 1] if "--opt" in av else "Og"
@@ -351,15 +374,24 @@ def main():
     # 3. islands
     if layout == "islands":
         import gcc_gen
-        ibad = sum(1 for lo, hi in gcc_gen.ISLANDS
-                   if fw[lo - me3k.FLASH_BASE:hi - me3k.FLASH_BASE] != new[lo - me3k.FLASH_BASE:hi - me3k.FLASH_BASE])
-        # calls inside the islands are relocated: compare with the bl targets masked
-        ibad2 = sum(1 for lo, hi in gcc_gen.ISLANDS
-                    if mask_code(fw[lo - me3k.FLASH_BASE:hi - me3k.FLASH_BASE])
-                    != mask_code(new[lo - me3k.FLASH_BASE:hi - me3k.FLASH_BASE]))
-        print("3. islands: %d blocks, %d byte-identical, %d differ only in relocated calls, %d DIFFERENT"
-              % (len(gcc_gen.ISLANDS), len(gcc_gen.ISLANDS) - ibad, ibad - ibad2, ibad2))
-        bad += ibad2
+        ibad = ibad2 = moved = 0
+        for lo, hi in gcc_gen.ISLANDS:       # the block starts with a function: that says where it is in the image
+            at = funcs[next(n for n, s in syms.items() if s.addr == lo and n in funcs)][0]
+            o, n = fw[lo - me3k.FLASH_BASE:hi - me3k.FLASH_BASE], new[at - me3k.FLASH_BASE:at - me3k.FLASH_BASE + hi - lo]
+            ibad += o != n
+            ibad2 += mask_code(o) != mask_code(n)       # calls in them are relocated: the bl targets masked
+            moved += (at - lo) % gcc_gen.FLASH_LINE != 0
+        print("3. islands: %d blocks, %d byte-identical, %d differ only in relocated calls, %d DIFFERENT; %d not at the original position in a flash line"
+              % (len(gcc_gen.ISLANDS), len(gcc_gen.ISLANDS) - ibad, ibad - ibad2, ibad2, moved))
+        bad += ibad2 + moved
+        names = [n for n, s in syms.items() if any(lo <= s.addr < hi for lo, hi in gcc_gen.ISLANDS)]
+        lost, nosrc = ce_changes([n for n in names if n in funcs])
+        for n in lost:
+            out.append("ISLAND %s: CE_MODIFIED in its C source, but the image has Sofar's code (gcc_gen.ISLANDS)" % n)
+        print("   CE changes in the C source of these functions, which would not reach the image: %s" % (", ".join(lost) or "none"))
+        if nosrc or not names:
+            print("   no C source found for: %s" % (", ".join(nosrc) or "any of them"))
+        bad += len(lost) + len(nosrc) + (not names)
     import gcc_gen
     pieces = gcc_gen.const_pieces()          # the holes between them hold code now
     cn = sum(hi - lo for lo, hi in pieces)

@@ -15,7 +15,7 @@ byte. Bytes 0, 1, 2 and 4 are also written by the TIMER3 interrupt (`SoftClock_T
 `ExtHeartbeat_Watch`), bytes 5..7 by several tasks (`ILink_Exchange` in Task09 once a second, and in Task06 / Task07 /
 Task10, the menus, the updates, the auto test). A task writes them only through `SF_SET(b1, sec, 0)` (an OS
 critical section, `state_flags.h`); `stateflags.py` checks that no other task write remains
-(`Eeprom_ReadRaw` excepted: the release ships Sofar's machine code for it; and `Settings_LoadAll`,
+(`Settings_LoadAll` excepted,
 which clears the whole block once at start-up).
 
 Set / read: the functions that write and read the member in the C source.
@@ -25,7 +25,7 @@ Set / read: the functions that write and read the member in the C source.
 | Place | Name | Meaning | Set by | Read by |
 |---|---|---|---|---|
 | +0 bit 0..2 | `div0` `div1` `div2` | divider of the 0.25 s tick: `div0` toggles every tick, `div1` every 0.5 s, `div2` every second | `SoftClock_Tick`; cleared by `Clock_Set` | `SoftClock_Tick` |
-| +0 bit 5 | `badBcd` | a byte read from the EEPROM was not valid BCD | `Eeprom_ReadRaw` | |
+| +0 bit 5 | `badBcd` | Sofar's: a byte read from the EEPROM was not valid BCD; not used in the Community Edition | | |
 | +0 bit 6 | `clrAll` | job: clear all counters, events and records (also the country-unlock time) | Modbus function 0x30 (`Sofar_Fn30_ClearAll`) | `Task08_Supervisor`, which clears it |
 | +0 bit 7 | `clrToday` | job: clear today's energy | Modbus function 0x31 | `Task08_Supervisor` |
 | +1 bit 0 | `tick` | the TIMER3 interrupt has run (every 0.25 s) | `TIMER3_IRQHandler` | `SoftClock_Tick` |

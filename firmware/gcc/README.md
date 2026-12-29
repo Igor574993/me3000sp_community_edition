@@ -16,7 +16,7 @@ source and checked against Sofar's image for release CE 1.0 (the source fixes, t
 ```
 cd firmware
 .\t gccbuild --opt Og --link                 # quick driver: gcc\build\Og\islands\ARM.bin (+ ARM.sym, me3k.elf, me3k.map)
-.\t gccbuild --opt Og --link --layout plain  # GCC code only (no emulator islands)
+.\t gccbuild --opt Og --link --layout plain  # GCC code only (no islands)
 
 cmake -S gcc -B gcc\build\cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD\gcc\arm-none-eabi.cmake"
 cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3K_LAYOUT=plain|islands, -DME3K_DEFINES=...)
@@ -56,25 +56,23 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
   pulls a time-zone parser (sscanf, strtoul, getenv, about 8 KB) into the image, which can
   never run without an environment. Same seconds for the same date; its day count was checked
   for the years 1970 to 2099. `malloc` / `free` are newlib's, with a lock (`gcc/port/syscalls.c`).
-- **Free space**: the code regions are the gaps between the islands, the holes in the
-  constants and `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over
-  all of them from ld's `--print-memory-usage`, and the part of it that is the one block at the
-  end, before the marker): 11,869 bytes at CE 4.0 (6,568 of them at the end), 6,051 on `main` on
-  2026-12-19 after CE 4.1's fixes (224 at the end) with the V3.00 length, 383,224 bytes, 6,003 after the
-  watchdog fix; 15,995 (10,216 at the end) with the image to 0x78000, 393,216 bytes;
-  12,193 (6,880 at the end) after the RS485 statistics and fast wake (2026-12-20); 12,105
-  (7,928 at the end) at CE 4.2. **Not all of it is usable:** ld leaves the ends of some regions between the islands
-  empty (about 4.6 KB in five of them) even when it runs out of room; linking filler functions of
-  32 bytes until the link fails measures what really fits. The
-  linker fills the regions below the constants first, then the holes, then `FLASH_T`. When
+- **Free space**: code goes into the region below the pinned constants, the holes in the constants and
+  `FLASH_T` behind them. `gccbuild --link` prints what is left ("free", summed over all of them from ld's
+  `--print-memory-usage`, and the part of it that is the one block at the end, before the marker): 12,105 bytes
+  (7,928 at the end) at CE 4.2; 4,659 (4,252 at the end) on 2026-12-29, 393,216 bytes image. **Not all of it is
+  usable:** ld fills the regions in the order of `gen/<layout>/layout_text.ld`, and a function that does not fit ends a region
+  for everything after it, however small. So the holes are filled first, and two large functions that would end
+  the big region early go straight to `FLASH_T` (`TO_FLASH_T` in `tools/gcc_gen.py`). When "at the end" falls far below
+  the total, find the section that ended the big region: the first `.text.*` or the first `.rodata.*` entry of `.text_tail` in
+  `me3k.map`, whichever comes first in its object file (`.text_tail` lists all code before all constants). Add it there and run `gcc_gen`. When
   nothing fits, ld 2.43 fails with "assertion fail ... elflink.c" in place of a message;
-  `gccbuild` adds "most likely OUT OF FLASH". A single section that fits no gap ends the link the
+  `gccbuild` adds "most likely OUT OF FLASH". A single section that fits no region ends the link the
   same way or with "ld returned 5": with `-fno-merge-constants` all texts of a file are one
-  `.rodata` block, and the 6 KB of `ce_menu.c` stopped fitting. So `gcc/port/ce_*.c` are compiled
+  `.rodata` block. So `gcc/port/ce_*.c` are compiled
   with `-fmerge-constants`, which gives every function's texts a section of their own, and
   `gccbuild` (`unmerge`) clears the merge flags of those sections in the object: ld cannot merge
   with `--enable-non-contiguous-regions` ("Relaxation not supported"), it places them like any
-  constant. Costs 172 bytes (a text used by two functions is there twice), uses the gaps better.
+  constant (identical texts: about 30 bytes; texts that are the end of another one, by calculation: about 700).
 - **Optimisation**: `-Og` (`-O0` does not fit the 512 KB flash: 347 KB of code). Extra flags keep
   the armcc -O0 semantics the sources rely on: `-fno-strict-aliasing -fwrapv
   -fno-delete-null-pointer-checks -fno-aggressive-loop-optimizations -fno-common`, and
@@ -90,14 +88,11 @@ cmake --build gcc\build\cmake                # the same ARM.bin via CMake (-DME3
 - **Unused code**: the link uses `--gc-sections` (from CE 1.1): functions nothing refers to are
   left out, for example FatFs functions the firmware never calls and the GCC copies of the
   island functions.
-- **Layouts**: `islands` (default) keeps 10 small blocks of original functions (EEPROM / RTC /
-  LCD access, busy delays, the idle loop) at their V360 address with their V360 code, calls
-  relocated: the emulator (`..\emulator`, unmodified) recognises them and runs the image with its
-  EEPROM / RTC / LCD shortcuts. `plain` is GCC code only. Both run in the emulator: the build
-  writes `ARM.sym` next to `ARM.bin` and the emulator places its shortcuts by name from it.
-  For hardware the islands image is the more conservative one: the bit-banged EEPROM / RTC
-  access, the LCD bus cycle and the busy-wait delays are the original machine code. (In the
-  plain image the delay loops are about 20 % longer than the original's: measured, safe side.)
+- **Layouts**: `islands` (default) keeps 3 small blocks of Sofar's machine code, calls relocated: the busy delays
+  and the LCD bus cycle, whose timing is then the original's. They stand at the start of the code region, each at its original
+  position within a 16-byte flash line. `plain` is GCC code only (its delay loops are about 20 % longer than the
+  original's: measured, safe side). Both run in the emulator: the build writes `ARM.sym` next to `ARM.bin` and
+  the emulator places its shortcuts by name from it.
 
 ## Checks
 | Tool | What it checks |

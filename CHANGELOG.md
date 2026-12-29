@@ -36,6 +36,12 @@
 - **Battery type picked in *Battery Parameter*** (`Menu_BatteryParam_Ok`): the message was "Success" although only *Save* stores. Now
   `CE_BatType_Message` names the type and says that its defaults are loaded, whether the Discharge Depth is kept or lowered (`CE_Force_KeepDepth`), and that
   nothing is saved until *Save*. OK continues to the parameter list; Back undoes the pick and shows the type list again (`CE_BatType_Undo`). releasetest `batpick`.
+- **One user at a time on the bus of the EEPROM and the clock chip** (Sofar's behaviour; found by reading and on a model of the two chips, `tools/eebuscut.py`, not seen
+  on an inverter). At midnight the TIMER3 interrupt (`SoftClock_Tick`) saved three totals, and the lock `g_mtx0` does not work in an interrupt: a task's transfer
+  at that moment was cut, a read returned wrong bytes as good, and up to 7 bytes could be stored at a wrong address. Now Task09 saves them. `Eeprom_WritePage` /
+  `Eeprom_FillPage` keep the lock until the EEPROM has stored the page (5 ms; another task read FF, or its fill was lost). The clock chip's routines (`Rtc_ReadRegs`,
+  `Rtc_WriteRegs`, `Rtc_WriteReg`, `Pcf8563_ReadTime`) take the lock too. The EEPROM and clock chip functions that were copied from Sofar's image as machine code
+  (`ISLANDS`, gcc_gen.py) are compiled now, and `Eeprom_ReadRaw` no longer writes `b0.badBcd`, which nobody reads (it could undo a bit of the timer interrupt); the emulator needs `ARM.sym` next to the image for them, as in the emulator package. releasetest `eebus`.
 - **Modbus 0x13 to 0x10B0** (Sofar's): less than 18 words, an unknown type code or a depth above 100 % is refused, and `g_bms` changes only
   when the DSPs took the block (before: anything was taken, and refused values stayed in use until a restart).
 - **Questions with "OK: save"** (cell voltage limit, Discharge Depth, Low Battery Limits): OK held a little too long opened the question
@@ -47,6 +53,11 @@
 - **Emulator window:** the tabs on the right were cut off in a small window; they now have scroll bars when needed (`ScrollTab`), the Live data and
   Log tabs too. The mouse wheel scrolls and no longer changes a value. The RS485 tab shows all modules. The divider between the
   front panel and the tabs can be dragged (kept in settings.json).
+
+### Build
+- **Flash layout** (`gcc_gen.py`): Sofar's machine code is kept only where its timing matters, the busy delays and the LCD bus cycle
+  (`ISLANDS`: three blocks, no fixed addresses any more, same position in a flash line; the idle loop is compiled). The holes between the
+  constants are filled first: 4,252 instead of 3,088 bytes free in one piece. The layout `plain` links again (it had outgrown its one region).
 
 ### Docs
 - docs/wifi-module.md: which firmware version the Wi-Fi module sends to the cloud (Sofar's `V364`, not the Community Edition's

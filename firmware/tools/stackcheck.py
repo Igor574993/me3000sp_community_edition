@@ -2,8 +2,8 @@
 """Static worst-case stack depth per task of the GCC image.
 
 From the disassembly of the linked ELF: the frame of every function (push, stmdb sp!, sub sp, str /
-strd with sp write-back), the call graph from bl / b.w. The island functions (V360 code kept at its
-address, gcc/gen/islands.S, data to the disassembler) get their frame from ARM.bin disassembled as
+strd with sp write-back), the call graph from bl / b.w. The island functions (V360 machine
+code, gcc/gen/islands.S, data to the disassembler) get their frame from ARM.bin disassembled as
 Thumb code, up to their first return (a literal pool after it would decode as anything); their
 calls come from the ELF, where the bl instructions are code. An instruction that changes sp in
 another way, or an indirect jump (bx rX), stops the check (not looked for in the fixed island code):

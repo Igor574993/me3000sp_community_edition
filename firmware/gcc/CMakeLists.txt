@@ -13,7 +13,7 @@ project(me3k C ASM)
 
 set(RE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(ME3K_OPT "-Og" CACHE STRING "optimisation level (-O0 does not fit the flash)")
-set(ME3K_LAYOUT "islands" CACHE STRING "islands: keep the functions the emulator hooks at their V360 address; plain: GCC code only")
+set(ME3K_LAYOUT "islands" CACHE STRING "islands: keep the busy delays and the LCD bus cycle as Sofar's code; plain: GCC code only")
 set(ME3K_DEFINES "" CACHE STRING "build options, as gccbuild.py --define (a list: A;B)")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)     # or -DPython3_EXECUTABLE=...
 set(PYTHON ${Python3_EXECUTABLE})
@@ -60,12 +60,12 @@ list(SORT PORT_C CASE INSENSITIVE)
 list(SORT PORT_S CASE INSENSITIVE)
 set(PORT_SOURCES ${PORT_C} ${PORT_S})
 set(GEN_SOURCES ${GEN}/const.S ${GEN}/ramdata.S ${GEN}/vectors.S)
-set(LAYOUT_LINK)
+set(LAYOUT_LINK -Wl,--enable-non-contiguous-regions)
 set(ISLAND_SOURCES)
 if(ME3K_LAYOUT STREQUAL "islands")
   # the island copies are linked first and win over the GCC definitions of the same functions
   set(ISLAND_SOURCES ${GEN}/islands.S)
-  set(LAYOUT_LINK -Wl,--enable-non-contiguous-regions -Wl,--allow-multiple-definition)
+  list(APPEND LAYOUT_LINK -Wl,--allow-multiple-definition)
 endif()
 
 add_executable(me3k.elf ${ISLAND_SOURCES} ${APP_SOURCES} ${PORT_SOURCES} ${GEN_SOURCES})

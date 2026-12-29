@@ -144,7 +144,7 @@ void SysFlags_Write(uint8_t idx, uint8_t mask, uint8_t bits)
 }
 
 /* Reboot Device waits on locks with no time-out: the link to the DSPs (ILink_Exchange, while the battery is
- * brought to 0 A) and the EEPROM bus (Eeprom_WritePage and the other islands, in the saves). A task that holds
+ * brought to 0 A) and the EEPROM bus (Eeprom_WritePage and the others, in the saves). A task that holds
  * one for good would leave "Rebooting..." on the screen for ever, since TIMER3 keeps feeding the watchdog. So
  * the reboot sets a deadline and TIMER3 stops the feed when it runs out (CE_ResetDeadline_Check, as
  * Key_HoldAction does); the watchdog then resets when its time-out runs out (about a second), as in the branch

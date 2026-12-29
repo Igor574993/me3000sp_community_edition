@@ -219,6 +219,8 @@ uint16_t Crc16Ccitt(const uint8_t *p, uint32_t n)
 /* 0x42F14 - write n bytes to the RTC chip (I2C 0xD0) from register reg on; 0 ok */
 uint8_t Rtc_WriteRegs(uint8_t *src, uint8_t reg, uint8_t n)
 {
+	uint8_t err;
+	OSMutexPend(g_mtx0, 0, &err);   /* CE_MODIFIED: the EEPROM is on the same bus (original: no lock) */
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(RTC0_I2C_WRITE) == 0 && I2cRtc_WriteByte(reg) == 0) {
 		do {
@@ -226,9 +228,11 @@ uint8_t Rtc_WriteRegs(uint8_t *src, uint8_t reg, uint8_t n)
 				break;
 		} while (--n);
 		I2cRtc_Stop();
+		OSMutexPost(g_mtx0);   /* CE_MODIFIED */
 		return 0;
 	}
 	I2cRtc_Stop();
+	OSMutexPost(g_mtx0);   /* CE_MODIFIED */
 	return 1;
 }
 
@@ -635,6 +639,8 @@ void AntiReflux_SaveAll(void)
 void Pcf8563_ReadTime(BcdClock_t *out)
 {
 	BcdClock_t t;
+	uint8_t err;
+	OSMutexPend(g_mtx0, 0, &err);   /* CE_MODIFIED: the EEPROM is on the same bus (original: no lock) */
 	I2cRtc_Restart();
 	if (I2cRtc_WriteByte(RTC1_I2C_WRITE) == 0 && I2cRtc_WriteByte(RTC1_REG_SEC) == 0) {
 		I2cRtc_Start();
@@ -656,6 +662,7 @@ void Pcf8563_ReadTime(BcdClock_t *out)
 			I2cRtc_Stop();
 		}
 	}
+	OSMutexPost(g_mtx0);   /* CE_MODIFIED */
 	*out = t;
 }
 

@@ -85,7 +85,7 @@ board installs only the hex file and the newer one the bin file (see [flashing-d
 
 | Layout | What | Use |
 |---|---|---|
-| `islands` (default) | ten small blocks of original machine code stay at their V360 addresses: EEPROM / clock chip bit-banging, the LCD bus cycle, the busy-wait delays | releases: these timings are exactly the original's |
+| `islands` (default) | three small blocks are Sofar's original machine code: the LCD bus cycle and the busy-wait delays. A change in the C source of these functions does not reach the image; `flashcheck` reports one that is marked `CE_MODIFIED`. To change such a function, take its block out of `ISLANDS` in `tools/gcc_gen.py` and run `gcc_gen` | releases: these timings are exactly the original's |
 | `plain` | every function is compiled by GCC | development; the delay loops are about 20 % longer than the original's |
 
 Both run in the emulator. The build writes `ARM.sym` next to `ARM.bin`; the emulator reads it
@@ -141,9 +141,10 @@ practice:
   (`Uart3_Send`, `src/app/uart_ring.c`; [in depth](two-bugs-in-depth.md#rs485-silent-until-a-restart)). Port 2 is done. On
   the other ports a task that is interrupted by another one between the read and the write can still set a
   pin again (`FIOCLR` reads as 0, so only `FIOSET |=` does this). They are left as they were: the most
-  frequent writers (`LCD_WriteCmd` / `LCD_WriteData`, the EEPROM page write) ship as Sofar's original code
+  frequent writers (`LCD_WriteCmd` / `LCD_WriteData`) ship as Sofar's original code
   (islands, `gcc/gen/islands.S`), and the pins such a write can hit are the EEPROM write protection (the
-  write is then verified and retried, `Eeprom_Write`), the backlight and the LEDs.
+  write is then verified and retried, `Eeprom_Write`), the backlight and the LEDs. The EEPROM page write
+  itself uses a plain store since the release after CE 4.2.
 - Places where only the wording was changed for GCC and the behaviour is Sofar's (a value the
   old compiler happened to leave in a register is now written out, for example) carry a plain
   comment, no marker.
@@ -157,12 +158,11 @@ practice:
 
 ### Size
 
-The code goes into the gaps below the constant data that is pinned at its original address, the
+The code goes into the area below the constant data that is pinned at its original address, the
 holes in it, and the area behind it up to the end of the image (0x78000, the end of the flash
-sector in which Sofar's longest image ends). About 12 KB are free by the linker's count
-(CE 4.2), 8 KB of it in one block at the end, the rest in the small gaps between the
-islands, some of which cannot be filled. `gccbuild --link` prints the figure, and
-[firmware/gcc/README.md](../firmware/gcc/README.md) says how it was measured.
+sector in which Sofar's longest image ends). `gccbuild --link` prints what is free: about 4.7 KB on 2026-12-29,
+4.2 KB of it in one block at the end (CE 4.2: 12 and 8 KB). How the linker fills the areas and what to do when space runs
+out: [firmware/gcc/README.md](../firmware/gcc/README.md).
 
 - The linker drops functions nothing refers to (`--gc-sections`).
 - The recovered source is built `-Og`. The files listed in `firmware/gcc/size_opt.txt` are
