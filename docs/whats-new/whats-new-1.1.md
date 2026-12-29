@@ -2,7 +2,7 @@
 
 What release CE 1.1 adds to release CE 1.0. **A newer release is [CE 1.2](whats-new-1.2.md)**; it also
 fixes RS485 after an update from Sofar 3.40 or older. How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **1.1** on the boot screen and under
+[step-by-step guide](../flashing.md). The firmware calls itself **1.1** on the boot screen and under
 Build Information.
 
 The screenshots are from the emulator. The firmware is in use on a real inverter, and almost all
@@ -30,8 +30,8 @@ All new texts are English only for now.
 
 The main menu has a sixth line. Everything this project adds to the menus is behind it.
 
-![Main menu with Community Extras](img/upcoming/main_menu.png)
-![Community Extras](img/upcoming/extras.png)
+![Main menu with Community Extras](../img/upcoming/main_menu.png)
+![Community Extras](../img/upcoming/extras.png)
 
 ## Pause Battery Current
 
@@ -46,8 +46,8 @@ effect within about a second.
 It is meant for the moment before you switch a breaker or a battery switch: no current, no
 arc. Wait until the home screen shows 0.00 kW at the battery before you switch.
 
-![Pause Battery Current, normal](img/upcoming/pause_off.png)
-![Pause Battery Current, paused](img/upcoming/pause_on.png)
+![Pause Battery Current, normal](../img/upcoming/pause_off.png)
+![Pause Battery Current, paused](../img/upcoming/pause_on.png)
 
 What it is not: an isolation. The battery terminals and the AC side stay live, and the
 inverter stays connected to the grid.
@@ -74,7 +74,7 @@ controller once a night while it is in standby, which is exactly the state a pau
 without this the current would come back by itself. So that a pause is not forgotten, the
 home screen says so:
 
-![Home screen while paused](img/upcoming/pause_home.png)
+![Home screen while paused](../img/upcoming/pause_home.png)
 
 In standby the state text reads "Standby (paused)".
 
@@ -83,11 +83,11 @@ In standby the state text reads "Standby (paused)".
 Shows what is running: the Community Edition version and its build date, the Sofar version it
 is built from, and the firmware versions the two DSPs report.
 
-![Build Information](img/upcoming/build_info.png)
+![Build Information](../img/upcoming/build_info.png)
 
 If a DSP reports a version other than the one this firmware is based on, the screen adds
 "DSP version differs!". That is the case after an update in which a DSP did not take its new
-firmware (see [If a DSP update fails](flashing.md#if-a-dsp-update-fails)).
+firmware (see [If a DSP update fails](../flashing.md#if-a-dsp-update-fails)).
 
 ## Reboot Device
 
@@ -97,7 +97,7 @@ Restarts the ARM controller, the part of the inverter that runs the display, the
 the communication. Useful after a setting that only takes effect at start-up, or when the
 display or the communication is stuck, without switching the inverter off.
 
-![Reboot confirmation](img/upcoming/reboot_confirm.png)
+![Reboot confirmation](../img/upcoming/reboot_confirm.png)
 
 It asks first. On OK the firmware sets the battery current to 0 A and waits until the
 battery power is zero (see [Software update](#software-update)), saves the energy counters
@@ -115,9 +115,9 @@ From then on every password screen opens with it filled in:
 - **Back** leaves the screen,
 - **Up / Down** clear it, so that you can type another password.
 
-![Easy Password Entry, nothing stored](img/upcoming/easy_password.png)
-![Easy Password Entry, password stored](img/upcoming/easy_password_set.png)
-![A password screen with the password filled in](img/upcoming/password_prefilled.png)
+![Easy Password Entry, nothing stored](../img/upcoming/easy_password.png)
+![Easy Password Entry, password stored](../img/upcoming/easy_password_set.png)
+![A password screen with the password filled in](../img/upcoming/password_prefilled.png)
 
 Only a password the inverter accepts is stored. **Forget Password** removes it again, and the
 menu shows whether one is stored.
@@ -136,9 +136,9 @@ firmware also sends the lowest and the highest cell voltage and cell temperature
 firmware receives that and throws it away. These three pages show all of it and refresh by
 themselves. Up / Down change the page.
 
-![Overview](img/upcoming/pylontech_1.png)
-![Cells](img/upcoming/pylontech_2.png)
-![Limits and flags](img/upcoming/pylontech_3.png)
+![Overview](../img/upcoming/pylontech_1.png)
+![Cells](../img/upcoming/pylontech_2.png)
+![Limits and flags](../img/upcoming/pylontech_3.png)
 
 | Page | Content |
 |---|---|
@@ -156,7 +156,7 @@ The pages are reached in two ways:
 - **on the home screen with Up / Down**: with battery type PYLON they follow the three pages
   the home screen always had.
 
-![Home screen, fourth page](img/upcoming/home_pylontech.png)
+![Home screen, fourth page](../img/upcoming/home_pylontech.png)
 
 When something is missing, the screen says what:
 
@@ -166,7 +166,7 @@ When something is missing, the screen says what:
 | No data from the battery / No CAN frame received | nothing has arrived for 10 seconds: check the CAN cable; if it is fine, the battery may need newer firmware |
 | No cell data from battery (update its firmware?) | the battery talks, but does not send the cell values. Older Pylontech firmware does not have them. It can also take a moment after switching on |
 
-![No data](img/upcoming/pylontech_nodata.png)
+![No data](../img/upcoming/pylontech_nodata.png)
 
 With a US2000C "Min cell ID" / "Max cell ID" both read `0101`, so this is probably the module the cell is in, not the cell itself.
 
@@ -176,14 +176,14 @@ Sofar's firmware ends a charge and a discharge by looking at the whole battery: 
 one SOC. It never looks at single cells. With two or more Pylontech modules that have not been
 fully charged for weeks, one cell can end up far above its limit while everything the inverter
 looks at seems normal. The background, with an example, is in
-[Pylontech battery protections](pylontech-battery-protections.md).
+[Pylontech battery protections](../pylontech-battery-protections.md).
 
 This function adds a limit on the **highest** and the **lowest cell voltage**. It is **off by
 default**.
 
-![Pylontech Protections, off](img/upcoming/protections_off.png)
-![Setting the limit](img/upcoming/protections_edit.png)
-![Charging blocked](img/upcoming/protections_blocked.png)
+![Pylontech Protections, off](../img/upcoming/protections_off.png)
+![Setting the limit](../img/upcoming/protections_edit.png)
+![Charging blocked](../img/upcoming/protections_blocked.png)
 
 | Setting | Default | Range | What it does |
 |---|---|---|---|
@@ -259,7 +259,7 @@ current gradually near the limit instead of switching it off.
 While a block is active, the line under the state text says when it ends: the voltage the
 cell has to reach and the minutes still to wait.
 
-![Home screen during a block](img/upcoming/protections_home.png)
+![Home screen during a block](../img/upcoming/protections_home.png)
 
 | Line | Meaning |
 |---|---|
@@ -280,7 +280,7 @@ shown.
 Sofar's *Over(V)Protection* screen in the battery settings, which is the limit on the voltage
 of the whole battery, now says whether the per-cell protections are on and where to set them:
 
-![Hint on the Over(V)Protection screen](img/upcoming/protections_hint.png)
+![Hint on the Over(V)Protection screen](../img/upcoming/protections_hint.png)
 
 **How far it is tested.** The low-cell cut-off has been used on an inverter with one US2000C
 (a false trip right after a restart seen there is the reason for the three readings in a
@@ -316,8 +316,8 @@ PSN,SE1ES050E31001,Vg,Fg,Io,Vbus,Vmid,Ibb,Vbat,Ibat,Tinv,Tbat,SOC,DCI,Ibcl,Ibdl
 12:14:00,Discharge,2300,5000,0,0,0,0,4800,-1666,35,25,64,0,5000,5000
 ```
 
-![SD Card Event Log, off](img/upcoming/event_log_off.png)
-![SD Card Event Log, on](img/upcoming/event_log_on.png)
+![SD Card Event Log, off](../img/upcoming/event_log_off.png)
+![SD Card Event Log, on](../img/upcoming/event_log_on.png)
 
 Why it is off by default: in Sofar's firmware this code never runs. One fault in it is
 fixed (the first line of a day was written over the file header). The card is shared with
@@ -331,8 +331,8 @@ list, for example) are not logged.
 *These changes show from the next update on: the firmware that is running starts the update,
 so the first update to this version still looks and behaves like before.*
 
-![Update without DSP files](img/upcoming/update_hint.png)
-![Update with a DSP failure](img/upcoming/update_dsp_fail.png)
+![Update without DSP files](../img/upcoming/update_hint.png)
+![Update with a DSP failure](../img/upcoming/update_dsp_fail.png)
 
 - **The battery is set to 0 A before the update.** During an update the controller is away
   for a while (the boot loader programs the flash, then the firmware starts again). Sofar's
@@ -353,8 +353,8 @@ so the first update to this version still looks and behaves like before.*
   also holds DSP files, and both DSPs answer and already run that DSP version, a question
   comes before the update:
 
-  ![Community Edition update](img/upcoming/update_question.png)
-  ![After choosing skip](img/upcoming/update_skipped.png)
+  ![Community Edition update](../img/upcoming/update_question.png)
+  ![After choosing skip](../img/upcoming/update_skipped.png)
 
   *Skip DSP update* is the default; *Force DSP update* does the full update; Back cancels.
   There is no question when the file is a vendor image (going back to Sofar's firmware is a
@@ -367,11 +367,11 @@ so the first update to this version still looks and behaves like before.*
 - **What to do if the screen stays dead**, on the update screen itself, where you are looking
   at that moment: "Screen dead after update? Turn off BOTH AC and BAT, wait 5 minutes, turn
   on." It is shown from the start of the update to the restart. The background is in
-  [flashing.md](flashing.md#if-the-screen-is-dead-after-the-update).
+  [flashing.md](../flashing.md#if-the-screen-is-dead-after-the-update).
 - **After a DSP failure** (a real one, not a skipped file) the top two lines change to "DSP
   failures are common: run the same update again", in place of "Start Update". The update
   does not stop or wait there: the ARM part follows as before, and you start the update again
-  after the restart ([If a DSP update fails](flashing.md#if-a-dsp-update-fails)).
+  after the restart ([If a DSP update fails](../flashing.md#if-a-dsp-update-fails)).
 - To make room, "Start Update" is on the top line and the lines for DSP1, DSP2 and ARM are
   one line higher than in Sofar's firmware.
 
@@ -382,7 +382,7 @@ the battery arrow: the **highest** cell while the battery is being charged (`H3.
 **lowest** otherwise (`L3.21V`). That is the cell which reaches its limit first in each
 direction. Without cell values nothing is shown there.
 
-![Home screen with the cell voltage](img/upcoming/home_cell.png)
+![Home screen with the cell voltage](../img/upcoming/home_cell.png)
 
 ## Lists wrap around
 
@@ -402,7 +402,7 @@ in force.
 Now the screen says what is wrong, and OK takes you back to the editor with your entries as
 you typed them and the cursor on the field to correct. Back leaves without saving.
 
-![Refused timing entry](img/upcoming/timing_refused.png)
+![Refused timing entry](../img/upcoming/timing_refused.png)
 
 | Message | Meaning |
 |---|---|
@@ -456,7 +456,7 @@ last digit discards the entries without a message, and so does the menu time-out
   pages and reports (auto test, System Information, Energy Statistic, Event List, PCC menu)
   are built `-Os`; everything else stays at `-Og`. With a smaller `mktime` on top, about
   20 KB are free now. How the files were chosen and checked:
-  [verification.md](verification.md), "Files built for size".
+  [verification.md](../verification.md), "Files built for size".
 - The emulator now models the watchdog (the firmware reboots through it) and its Pylontech
   battery sends the cell frame 0x373.
-- The full list is in the [changelog](../CHANGELOG.md).
+- The full list is in the [changelog](../../CHANGELOG.md).

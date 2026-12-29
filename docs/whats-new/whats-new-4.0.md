@@ -1,7 +1,7 @@
 # New in CE 4.0
 
 What release CE 4.0 adds to [release CE 1.8](whats-new-1.8.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **CE 4.0** on the boot screen, under
+[step-by-step guide](../flashing.md). The firmware calls itself **CE 4.0** on the boot screen, under
 *Community Extras → System Information*, and for the first minute on the home screen.
 
 > **CE 4.0 is the release after CE 1.8.** Only the number changes: some owners read "1.8" as older than Sofar's
@@ -10,7 +10,7 @@ What release CE 4.0 adds to [release CE 1.8](whats-new-1.8.md). How to install i
 
 > **Coming from CE 1.6, 1.7 or 1.8, the DSPs stay as they are.** CE 4.0 carries the same V3.64 DSP files, so
 > the update offers *Skip DSP update*: leave it selected
-> ([from one Community Edition to the next](flashing.md#from-one-community-edition-to-the-next)).
+> ([from one Community Edition to the next](../flashing.md#from-one-community-edition-to-the-next)).
 > Coming from Sofar's firmware or from CE 1.5 or older, the update writes the DSPs.
 
 | | |
@@ -20,13 +20,13 @@ What release CE 4.0 adds to [release CE 1.8](whats-new-1.8.md). How to install i
 | [SD card log](#the-sd-card-log-says-what-the-community-edition-did) | what the Community Edition stopped or changed by itself, and when it ended |
 | [Two more boot loaders](#two-more-boot-loaders-known) | known as 2.0: no "?" and no needless warning, the second chance after an update works |
 | [Why it restarted](#why-did-the-inverter-restart) | *Community Extras → System Information*, page 3: why the controller last started, and how long it had run |
-| [Work modes explained](work-modes.md) | a new page: every work mode in plain words, with examples |
+| [Work modes explained](../work-modes.md) | a new page: every work mode in plain words, with examples |
 
-The list of all changes is in the [changelog](../CHANGELOG.md).
+The list of all changes is in the [changelog](../../CHANGELOG.md).
 
 > **Tried on real inverters:** test builds with the update file check and with the battery messages ran on one
 > older and one newer inverter. The SD card log lines, the restart reason and the two boot loaders were tested in
-> the emulator. [Reports](../../../issues) are welcome.
+> the emulator. [Reports](../../../../issues) are welcome.
 
 ## The firmware files are checked before an update
 
@@ -38,7 +38,7 @@ good card may not repair that afterwards.
 
 | While it reads (5 to 6 seconds) | A damaged file |
 |---|---|
-| ![Checking the files](img/upcoming/update_checking.png) | ![Warning: ARM.hex is damaged](img/upcoming/update_file_damaged.png) |
+| ![Checking the files](../img/upcoming/update_checking.png) | ![Warning: ARM.hex is damaged](../img/upcoming/update_file_damaged.png) |
 
 | Warning | Meaning |
 |---|---|
@@ -68,7 +68,7 @@ and for over voltage not even that. Now the second line of the home screen names
 
 | Home screen | Module State |
 |---|---|
-| ![Home screen, Battery: over voltage](img/upcoming/battery_message_home.png) | ![Module State with the message and its time](img/upcoming/battery_message_module_state.png) |
+| ![Home screen, Battery: over voltage](../img/upcoming/battery_message_home.png) | ![Module State with the message and its time](../img/upcoming/battery_message_module_state.png) |
 
 | Message | What the battery reports |
 |---|---|
@@ -130,7 +130,7 @@ end of an update after 45 seconds works as on other 2.0 inverters: if a new firm
 inverter installs it from the card again. With CE 1.8 the update was ended at once on them.
 
 One of them came from an older inverter with built-in Wi-Fi: the outside of the inverter does not tell the boot
-loader. Page 2 does. Thank you for sharing them! [More](bootloader.md#the-builds-of-v2)
+loader. Page 2 does. Thank you for sharing them! [More](../bootloader.md#the-builds-of-v2)
 
 ## Why did the inverter restart?
 
@@ -140,7 +140,7 @@ twice, or Up once). It says how long the controller has run, why it last started
 and how often the RS485 bus guard had to free the bus since the start. (Not to be confused with *System Information*
 in the main menu: that one is Sofar's and unchanged.)
 
-![System Information, page 3: Restarts](img/upcoming/build_info_restart.png)
+![System Information, page 3: Restarts](../img/upcoming/build_info_restart.png)
 
 | Last restart | Meaning |
 |---|---|
@@ -159,7 +159,7 @@ in the main menu: that one is Sofar's and unchanged.)
 
 "Running for" and "Uptime before" are `45 min`, `13h 20min` or `3d 04h`; `--` when it is not known, for example after the power was
 off. "Last restart" and "Uptime before" can also be read over RS485, registers
-[0x1288 and 0x1289](rs485-modbus.md#why-it-restarted-0x1288-0x1289), and with *SD Card Event Log* on the start line in
+[0x1288 and 0x1289](../rs485-modbus.md#why-it-restarted-0x1288-0x1289), and with *SD Card Event Log* on the start line in
 the log says it too.
 
 This only shows what happened: it does not change any restart. Sofar's daily restart and the restart after a lost DSP

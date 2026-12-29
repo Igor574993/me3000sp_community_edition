@@ -1,12 +1,12 @@
 # New in CE 1.8
 
 What release CE 1.8 adds to [release CE 1.7](whats-new-1.7.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **CE 1.8** on the boot screen, under
+[step-by-step guide](../flashing.md). The firmware calls itself **CE 1.8** on the boot screen, under
 Build Information, and for the first minute on the home screen.
 
 > **Coming from CE 1.6 or 1.7, the DSPs stay as they are.** CE 1.8 carries the same V3.64 DSP files, so
 > the update offers *Skip DSP update*: leave it selected
-> ([from one Community Edition to the next](flashing.md#from-one-community-edition-to-the-next)).
+> ([from one Community Edition to the next](../flashing.md#from-one-community-edition-to-the-next)).
 > Coming from Sofar's firmware or from CE 1.5 or older, the update writes the DSPs.
 
 | | |
@@ -16,16 +16,16 @@ Build Information, and for the first minute on the home screen.
 | [Run Once Mode](#run-once-mode-new-work-mode) | charge or discharge for a set time from now, then back to the previous work mode |
 | [Module State](#stack-details-modules-that-turned-charging-or-discharging-off) | which Pylontech modules have turned charging or discharging off |
 | [Wi-Fi Link](#cut-the-wi-fi-link) | cut the inverter off from its Wi-Fi module |
-| [Boot loader](#build-information-the-boot-loader) | its version in Build Information; [share yours](bootloader.md#share-an-unknown-boot-loader) if it is unknown |
-| [EcoWorthy batteries](#per-module-details-clearer-no-answer) | honest values on the screen, and a [page for owners](ecoworthy-batteries.md) |
+| [Boot loader](#build-information-the-boot-loader) | its version in Build Information; [share yours](../bootloader.md#share-an-unknown-boot-loader) if it is unknown |
+| [EcoWorthy batteries](#per-module-details-clearer-no-answer) | honest values on the screen, and a [page for owners](../ecoworthy-batteries.md) |
 | [Emulator](#emulator-the-battery-module-by-module) | the battery module by module, an EcoWorthy battery, twice as fast |
 
-The list of all changes is in the [changelog](../CHANGELOG.md).
+The list of all changes is in the [changelog](../../CHANGELOG.md).
 
 > **Tried on real inverters:** CE 1.8 was installed on one older and one newer inverter. Tried there: the warning
 > before an update, *Reboot Device* right after an update on the newer inverter, a Run Once run, and saving a
 > boot loader to the card. The second installation after a crash, Module State and Wi-Fi Link were tested in the
-> emulator only. [Reports](../../../issues) are welcome.
+> emulator only. [Reports](../../../../issues) are welcome.
 
 ## A warning before an update that is likely to brick
 
@@ -36,7 +36,7 @@ warns:
 
 | Page 1 | Page 2 |
 |---|---|
-| ![Warning, page 1](img/upcoming/update_warning_1.png) | ![Warning, page 2](img/upcoming/update_warning_2.png) |
+| ![Warning, page 1](../img/upcoming/update_warning_1.png) | ![Warning, page 2](../img/upcoming/update_warning_2.png) |
 
 It is only a warning: **Update anyway** goes on with the update. *Cancel* and Back change nothing.
 
@@ -68,7 +68,7 @@ Nothing changes either with a boot loader this project does not know ("?" in Bui
 
 **Do not switch off or take the card out until the new version is on the screen.** The inverter may be
 installing, also while the screen is blank or frozen: give it 10 minutes. If it is still blank then, see
-[the rescue](unbricking.md#the-rescue). Once the new version is on the screen, the card is no longer needed.
+[the rescue](../unbricking.md#the-rescue). Once the new version is on the screen, the card is no longer needed.
 If a newer inverter is switched off within the
 first 45 seconds, it installs from the card once more. That does no harm as long as the card is in and good. *Community Extras → Reboot
 Device* ends the update first, so it is a normal restart at any time. (The restart by keys, Back + OK held and
@@ -89,7 +89,7 @@ important is shown there.
 
 | Set up | Running | Home screen |
 |---|---|---|
-| ![Run Once Mode, set up](img/upcoming/run_once.png) | ![Run Once Mode, running](img/upcoming/run_once_running.png) | ![Home screen during a run](img/upcoming/run_once_home.png) |
+| ![Run Once Mode, set up](../img/upcoming/run_once.png) | ![Run Once Mode, running](../img/upcoming/run_once_running.png) | ![Home screen during a run](../img/upcoming/run_once_home.png) |
 
 Good to know:
 
@@ -122,7 +122,7 @@ now shows them:
   what they most likely mean. OK there opens *Per-Module Details*, which names the module, as
   before.
 
-![Module State, one module has turned charging off](img/upcoming/module_state.png)
+![Module State, one module has turned charging off](../img/upcoming/module_state.png)
 
 - A module with charging off near full is normal: it turns charging on again once the cell has
   dropped or the battery discharges.
@@ -131,7 +131,7 @@ now shows them:
 
 Older Pylontech firmware and EcoWorthy (Pace) batteries do not send 0x372: Module State shows "--".
 
-New page for owners: [EcoWorthy batteries](ecoworthy-batteries.md): the settings to use, why
+New page for owners: [EcoWorthy batteries](../ecoworthy-batteries.md): the settings to use, why
 Soft charge matters more on them, and the 24-hour sleep of a single pack.
 
 ## Cut the Wi-Fi link
@@ -147,12 +147,12 @@ inverter accepts the RS485 command as before, but nothing follows (use the SD ca
 leaves the home screen about 30 s after the cut. **Restore the Link** undoes it. The setting stays
 after a restart and is off by default.
 
-![Wi-Fi Link, cut](img/upcoming/wifi_link.png)
+![Wi-Fi Link, cut](../img/upcoming/wifi_link.png)
 
 Not changed: RS485 (meters, sofar2mqtt and other Modbus clients) and the update from the SD card.
 The module stays powered and keeps asking; the screen shows when it was last heard. Sofar's boot
 loader is not part of the Community Edition and does not know this setting. Neither of the [two known
-ones](bootloader.md) takes a file from the module unless the firmware has asked for it, and with the link cut it does not.
+ones](../bootloader.md) takes a file from the module unless the firmware has asked for it, and with the link cut it does not.
 
 ## Build Information: the boot loader
 
@@ -164,14 +164,14 @@ the SD card, and the free memory (as on page 1). Two boot loaders are known:
 |---|---|---|
 | **1.0** | 5B677999 | older, Wi-Fi module inside. Installs `ARM.hex` |
 | **2.0** | 632F017E | newer, port for a Wi-Fi stick. Installs `ARM.bin`, and is safer in most cases when an update goes wrong |
-| **?** | anything else | not known yet: please [share it](bootloader.md#share-an-unknown-boot-loader) |
+| **?** | anything else | not known yet: please [share it](../bootloader.md#share-an-unknown-boot-loader) |
 
 With an unknown boot loader this page says "You have an unknown boot loader. Press OK to share it with the
 community": **OK** saves it to the SD card, as `BOOT-<CRC>.BIN`. With a known one nothing is offered.
-[What to do with the file](bootloader.md#share-an-unknown-boot-loader).
+[What to do with the file](../bootloader.md#share-an-unknown-boot-loader).
 
 The numbers are this project's: both boot loaders call themselves "V100"
-([how they work](bootloader.md)).
+([how they work](../bootloader.md)).
 
 ## Per-Module Details: clearer "No answer"
 
@@ -192,7 +192,7 @@ The emulator's battery tab is now a table with one row per module: model, SOC, t
 lowest and highest cell, and a condition (OK, charging off, offline, a protection ...). Everything
 the battery sends follows from the rows, so *Stack Details*, *Module State* and *Per-Module
 Details* agree with each other. Buttons set all modules to normal or to faults, or give the
-selected modules a high or low cell. See [the emulator's README](../emulator/README.md).
+selected modules a high or low cell. See [the emulator's README](../../emulator/README.md).
 
 The emulator can also be an **EcoWorthy 314 Ah** battery that behaves as the real one does: the
 frames it sends and when, its own limits and protections (a fast full charge ends with a cell

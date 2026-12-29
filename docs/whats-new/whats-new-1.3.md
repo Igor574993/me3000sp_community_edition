@@ -1,7 +1,7 @@
 # New in CE 1.3
 
 What release CE 1.3 adds to [release CE 1.2](whats-new-1.2.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **1.3** on the boot screen and under
+[step-by-step guide](../flashing.md). The firmware calls itself **1.3** on the boot screen and under
 Build Information. An inverter on CE 1.1 or CE 1.2 recognises it as a Community Edition image and offers
 to skip the DSP update.
 
@@ -12,7 +12,7 @@ to skip the DSP update.
 | [The update question](#the-update-question) | "Skip DSP update" no longer goes missing |
 | [Battery type stays Pylontech](#battery-type-stays-pylontech) | fixed: it could switch to General Lithium for a moment |
 
-The list of all changes is in the [changelog](../CHANGELOG.md).
+The list of all changes is in the [changelog](../../CHANGELOG.md).
 
 ## Cell voltages from newer Pylontech batteries
 
@@ -25,11 +25,11 @@ sent the cell data anyway, such as the US2000B, are not affected.
 ## Home screen: the cell a protection waits for
 
 The home screen shows one cell voltage under the battery: the highest ("H") while charging, the
-lowest ("L") otherwise. While a [cell protection](pylontech-battery-protections.md) blocks
+lowest ("L") otherwise. While a [cell protection](../pylontech-battery-protections.md) blocks
 charging it now always shows the highest cell, while one blocks discharging the lowest: the
 value the "Resume" line above is waiting for.
 
-![Charging blocked, discharging: the highest cell](img/upcoming/home_cell_blocked.png)
+![Charging blocked, discharging: the highest cell](../img/upcoming/home_cell_blocked.png)
 
 ## The update question
 

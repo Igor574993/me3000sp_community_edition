@@ -11,6 +11,7 @@ docs/                            project documentation (this folder); developers
                                  point for developers, flashing.md the guide for users,
                                  flashing-details.md how an update works, bootloader.md
                                  what Sofar's two boot loaders do
+    whats-new/                   what is new for users, one page per version
     initial_decompilation/       how the source was recovered from Sofar's image (up to 1.0)
 reference/
     firmware_V364/ES3000firmware/    ARM.bin, DSPM.bin, DSPS.bin as published by the vendor (V364), plus a generated ARM.hex:

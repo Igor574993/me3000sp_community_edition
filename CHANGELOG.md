@@ -288,7 +288,7 @@
 
 ## CE 4.1 (2026-12-18)
 
-Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new-4.1.md](docs/whats-new-4.1.md).
+Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new/whats-new-4.1.md](docs/whats-new/whats-new-4.1.md).
 
 ### Added
 - **Update: "Keep SD card in: N s"** on row 1 of the home screen while an update from the card is still open
@@ -397,7 +397,7 @@ Still based on Sofar's V3.64, with its DSP files. Described in [docs/whats-new-4
 
 CE 4.0 follows CE 1.8; there is no CE 1.9, 2.x or 3.x. Only the numbering changes: "1.8" was read as older than
 Sofar's 3.64, which it is built from. Still based on Sofar's V3.64, with its DSP files.
-Described in [docs/whats-new-4.0.md](docs/whats-new-4.0.md).
+Described in [docs/whats-new/whats-new-4.0.md](docs/whats-new/whats-new-4.0.md).
 
 ### Added
 - **The firmware files are read completely before an update** (`CE_Update_Content`), warning only. The file the
@@ -452,7 +452,7 @@ Described in [docs/whats-new-4.0.md](docs/whats-new-4.0.md).
 
 ## CE 1.8 (2026-12-12)
 
-Described in [docs/whats-new-1.8.md](docs/whats-new-1.8.md).
+Described in [docs/whats-new/whats-new-1.8.md](docs/whats-new/whats-new-1.8.md).
 
 ### Added
 - **Warning before an update that is likely to brick** (`CE_Update_Start`): when the file
@@ -563,7 +563,7 @@ Described in [docs/whats-new-1.8.md](docs/whats-new-1.8.md).
 
 ## CE 1.7 (2026-12-10)
 
-Described in [docs/whats-new-1.7.md](docs/whats-new-1.7.md).
+Described in [docs/whats-new/whats-new-1.7.md](docs/whats-new/whats-new-1.7.md).
 
 ### Added
 - **Per-Module Details** (*Community Extras → Pylontech Batteries*): every module of a Pylontech
@@ -664,7 +664,7 @@ Described in [docs/whats-new-1.7.md](docs/whats-new-1.7.md).
 
 ## CE 1.6 (2026-12-07)
 
-Described in [docs/whats-new-1.6.md](docs/whats-new-1.6.md).
+Described in [docs/whats-new/whats-new-1.6.md](docs/whats-new/whats-new-1.6.md).
 
 ### Added
 - **Timing Mode: three windows, each Charge or Discharge.** Windows 1 and 2 are Sofar's (`g_timingCfg`, EEPROM 0x2010, Modbus 0x1201..0x1206);
@@ -771,7 +771,7 @@ Described in [docs/whats-new-1.6.md](docs/whats-new-1.6.md).
 
 ## CE 1.5 (2026-12-06)
 
-Described in [docs/whats-new-1.5.md](docs/whats-new-1.5.md). Soft charge has run on two inverters
+Described in [docs/whats-new/whats-new-1.5.md](docs/whats-new/whats-new-1.5.md). Soft charge has run on two inverters
 (a US2000C with a weak cell, and a stack of 7 modules on two nights, the second with the source of
 this release: [the log and a picture](docs/pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules)),
 the low-cell stop of EPS on one inverter. The fix of the force charge after a restart has run in the emulator only.
@@ -974,7 +974,7 @@ the low-cell stop of EPS on one inverter. The fix of the force charge after a re
 
 ## CE 1.4 (2026-12-04)
 
-Described in [docs/whats-new-1.4.md](docs/whats-new-1.4.md). The Timing Mode menu and the daily
+Described in [docs/whats-new/whats-new-1.4.md](docs/whats-new/whats-new-1.4.md). The Timing Mode menu and the daily
 restart fix have run on two inverters as test builds, and the image of this release has been
 installed on an inverter and works there. Whether RS485 no longer goes silent can only show over
 months of use.
@@ -1185,7 +1185,7 @@ months of use.
 
 ## CE 1.3 (2026-12-02)
 
-Described in [docs/whats-new-1.3.md](docs/whats-new-1.3.md). The 0x307 frame was tested on a US5000C
+Described in [docs/whats-new/whats-new-1.3.md](docs/whats-new/whats-new-1.3.md). The 0x307 frame was tested on a US5000C
 stack with a test build.
 
 ### Changed
@@ -1213,7 +1213,7 @@ stack with a test build.
 
 ## CE 1.2 (2026-12-01)
 
-Described with screenshots in [docs/whats-new-1.2.md](docs/whats-new-1.2.md). In use on one inverter
+Described with screenshots in [docs/whats-new/whats-new-1.2.md](docs/whats-new/whats-new-1.2.md). In use on one inverter
 (v1 screen), updated directly from Sofar's V3.40.
 
 ### Changed
@@ -1229,7 +1229,7 @@ Described with screenshots in [docs/whats-new-1.2.md](docs/whats-new-1.2.md). In
   Time-of-use and Passive, or "Ready, inverter waiting" when the power stage does not start.
   Also, in standby and while charging: Sofar's low-battery rule ("Force chrg: ...") and its
   charge after 24 hours of standstill ("24h standby: ..."), which were both silent.
-  The list with the conditions is in `docs/whats-new-1.2.md`. Display only; the texts for Pause and
+  The list with the conditions is in `docs/whats-new/whats-new-1.2.md`. Display only; the texts for Pause and
   the cell protections come first as before.
 - Three reads in `gcc/port/ce_menu.c` went past the declared end of a structure (right address,
   but undefined behaviour); they now use a declaration without a size. No change in function.
@@ -1268,7 +1268,7 @@ Described with screenshots in [docs/whats-new-1.2.md](docs/whats-new-1.2.md). In
 
 ## CE 1.1 (2026-11-30)
 
-Described with screenshots in [docs/whats-new-1.1.md](docs/whats-new-1.1.md).
+Described with screenshots in [docs/whats-new/whats-new-1.1.md](docs/whats-new/whats-new-1.1.md).
 
 ### Package
 - **One package for every inverter**, `ME3000SP_CE_v1.1.zip`: the Community Edition as

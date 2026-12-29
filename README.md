@@ -65,7 +65,7 @@ Edition's own and do not compare with Sofar's. CE 4.0 came after CE 1.8.
 
 ## What is new
 
-[New in the latest, CE 4.3](docs/whats-new-4.3.md) ·
+[New in the latest, CE 4.3](docs/whats-new/whats-new-4.3.md) ·
 [All changes](CHANGELOG.md)
 
 ## Try it without an inverter

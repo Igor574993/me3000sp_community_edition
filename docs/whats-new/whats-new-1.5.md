@@ -1,7 +1,7 @@
 # New in CE 1.5
 
 What release CE 1.5 adds to [release CE 1.4](whats-new-1.4.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **1.5** on the boot screen and under
+[step-by-step guide](../flashing.md). The firmware calls itself **1.5** on the boot screen and under
 Build Information. An inverter on CE 1.1 to CE 1.4 recognises it as a Community Edition image and offers
 to skip the DSP update.
 
@@ -14,7 +14,7 @@ to skip the DSP update.
 | [Smaller changes](#smaller-changes) | no false force charge after a restart, "today" energy kept, menu fixes, SD card time stamps |
 | [RS485: one register block](#rs485-cell-voltages-protection-state-and-version-in-one-read) | cell voltages, protection state and version in one read |
 
-The list of all changes is in the [changelog](../CHANGELOG.md).
+The list of all changes is in the [changelog](../../CHANGELOG.md).
 
 ## Soft charge: a gentle top for Pylontech batteries
 
@@ -40,16 +40,16 @@ charge off nothing changes.
 
 How a charge works with Sofar's firmware, what Soft charge changes and why, what was measured,
 and how Victron's systems charge the same battery:
-[pylontech-charging.md](pylontech-charging.md).
+[pylontech-charging.md](../pylontech-charging.md).
 
 For RS485 clients: registers 0x127D to 0x1281 and two more bits of 0x1278; a Passive-mode charge
 command during a rest is answered *busy* with the new reason bit 0x80
-([rs485-modbus.md](rs485-modbus.md#community-edition-registers)).
+([rs485-modbus.md](../rs485-modbus.md#community-edition-registers)).
 
 Tested in the emulator (94 checks) and on two inverters: one US2000C with a weak cell (first as a
 prototype, then as built, through a whole charge, Balancing, the rest and a discharge during the
 rest), and two nights on a stack of 7 modules, the second with this release's rules
-([the log and a picture](pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules)).
+([the log and a picture](../pylontech-charging.md#a-real-charge-one-night-on-a-stack-of-7-modules)).
 
 ## A low cell now stops backup (EPS) operation
 
@@ -99,7 +99,7 @@ choice is stored and kept. To switch one off: its menu, first line, *Disable*.
 
 They only act with battery type PYLON and a battery that sends cell voltages. With another battery
 nothing changes. What they protect against, in plain words and with screenshots:
-[pylontech-battery-protections.md](pylontech-battery-protections.md).
+[pylontech-battery-protections.md](../pylontech-battery-protections.md).
 
 ## Community Extras: one entry for the Pylontech battery
 
@@ -137,7 +137,7 @@ protections themselves changed, and their settings are kept.
   into the time stamp of a file, so the minute could be one too high, and Windows showed no time
   at all for some files.
 - **Licence.** The project's own code is now under 0BSD and its documentation under CC0 1.0; both
-  ask for nothing. [NOTICE.md](../NOTICE.md) lists the parts that are not the project's.
+  ask for nothing. [NOTICE.md](../../NOTICE.md) lists the parts that are not the project's.
 
 ## RS485: cell voltages, protection state and version in one read
 
@@ -146,4 +146,4 @@ registers are now one block, 0x1270 to 0x128F, read with a single request. It te
 Community Edition version runs, the lowest and highest cell voltage of a Pylontech battery,
 whether a cell protection or Pause Battery Current holds the battery right now and for how long
 at least, the cell limits that are set, the uptime and the free heap. The list is in
-[rs485-modbus.md](rs485-modbus.md#community-edition-registers).
+[rs485-modbus.md](../rs485-modbus.md#community-edition-registers).

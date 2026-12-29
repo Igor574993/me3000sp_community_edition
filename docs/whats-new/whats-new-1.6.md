@@ -1,13 +1,13 @@
 # New in CE 1.6
 
 What release CE 1.6 adds to [release CE 1.5](whats-new-1.5.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **CE 1.6** on the boot screen, under
+[step-by-step guide](../flashing.md). The firmware calls itself **CE 1.6** on the boot screen, under
 Build Information, and for the first minute on the home screen.
 
 > **This update writes the two DSPs, also coming from an earlier Community Edition.** CE 1.6 is
 > built on Sofar's V3.64 and brings its DSP firmware. There is no "Skip DSP update" question this
 > time, and the update takes several minutes. Keep all four files on the card; if a DSP fails,
-> [run the same update again](flashing.md#if-a-dsp-update-fails).
+> [run the same update again](../flashing.md#if-a-dsp-update-fails).
 
 | | |
 |---|---|
@@ -19,7 +19,7 @@ Build Information, and for the first minute on the home screen.
 | [No arrows when idle](#home-screen-no-arrows-when-the-battery-is-idle) | the battery line on the home screen shows when nothing flows |
 | [More room](#more-room-for-new-features) | about 7.5 KB more for new code |
 
-The list of all changes is in the [changelog](../CHANGELOG.md).
+The list of all changes is in the [changelog](../../CHANGELOG.md).
 
 ## Built on Sofar V3.64
 
@@ -58,7 +58,7 @@ Timing Mode had one charge window and one discharge window. Now there are three,
 charge or discharge: two charge windows (night and noon, for example), two discharge windows, or
 all three in use.
 
-![Timing Mode: three windows](img/upcoming/timing3_overview.png)
+![Timing Mode: three windows](../img/upcoming/timing3_overview.png)
 
 - **Your settings carry over.** After the update window 1 is your charge window and window 2 your
   discharge window, with the same times, power and ON/OFF. Window 3 is new: a discharge window,
@@ -69,10 +69,10 @@ all three in use.
   Windows that are ON must not overlap, whatever their type (the end minute belongs to the
   window, as before).
 
-![Window 3](img/upcoming/timing3_window.png)
+![Window 3](../img/upcoming/timing3_window.png)
 
 Over RS485 the types, ON/OFF and window 3 are new registers 0x1282..0x1287
-([rs485-modbus.md](rs485-modbus.md#community-edition-registers)); Sofar's registers
+([rs485-modbus.md](../rs485-modbus.md#community-edition-registers)); Sofar's registers
 0x1201..0x1206 stay windows 1 and 2.
 
 **Going back to Sofar's firmware, or to CE 1.5 or older:** they know no types and no window 3.
@@ -84,9 +84,9 @@ you go back, set window 1 to Charge and window 2 to Discharge, or choose another
 A new screen that asks the inverter's Wi-Fi module (built in, or the plug-in stick of newer units) about itself. The reading takes about
 4 seconds and starts when the screen opens; OK reads again.
 
-![Community Extras with the new line Wi-Fi Module](img/upcoming/wifi_extras.png)
+![Community Extras with the new line Wi-Fi Module](../img/upcoming/wifi_extras.png)
 
-![Wi-Fi Module: router, IP, mode, own access point, module ID, firmware](img/upcoming/wifi_module.png)
+![Wi-Fi Module: router, IP, mode, own access point, module ID, firmware](../img/upcoming/wifi_module.png)
 
 | Row | What it shows |
 |---|---|
@@ -102,7 +102,7 @@ A new screen that asks the inverter's Wi-Fi module (built in, or the plug-in sti
 password of the module's own network, of your router, and the login of the module's set-up page.
 They are only shown, never saved. (In the picture they are replaced by stars.)
 
-![Wi-Fi passwords: own access point, router, web page login (here replaced by stars)](img/upcoming/wifi_passwords.png)
+![Wi-Fi passwords: own access point, router, web page login (here replaced by stars)](../img/upcoming/wifi_passwords.png)
 
 The set-up page is at http://10.10.100.254 when you are connected to the module's own network.
 
@@ -112,7 +112,7 @@ normal operation. The top line then says "command mode fixed" for 10 seconds. On
 this was tried on, the module was in command mode after every restart of the inverter, until this
 screen was opened; why is not known yet.
 
-![Wi-Fi Module after it found the module in its command mode](img/upcoming/wifi_command_mode_fixed.png)
+![Wi-Fi Module after it found the module in its command mode](../img/upcoming/wifi_command_mode_fixed.png)
 
 The display cannot show some characters (`+ / = @ # _ $ & ; [ ]` and a few more). In names and
 passwords they appear as their code in angle brackets: `my_net` is shown as `my<5F>net`, `@` as
@@ -121,7 +121,7 @@ one (63 characters).
 
 "Not in the test mode" is shown while the inverter is in its factory test mode.
 
-Details for developers: [wifi-interface.md](wifi-interface.md#community-extras--wi-fi-module).
+Details for developers: [wifi-interface.md](../wifi-interface.md#community-extras--wi-fi-module).
 
 ## CAN 0x305 Values: the battery's values on the CAN bus
 
@@ -131,7 +131,7 @@ With the setting on it carries the battery's voltage, current, temperature and S
 of SMA's Sunny Island, for devices that listen on the bus (a logger, a display, another
 controller). Asked for in [issue #1](https://github.com/Igor574993/me3000sp_community_edition/issues/1).
 
-![Community Extras, CAN 0x305 Values](img/upcoming/can305_menu.png)
+![Community Extras, CAN 0x305 Values](../img/upcoming/can305_menu.png)
 
 | Bytes | Value | Unit |
 |---|---|---|
@@ -172,7 +172,7 @@ For the first minute after a start, the home screen also shows the version betwe
 the time ("CE1.6"). After an update one look at the home screen tells you that the new version
 runs; *Build Information* is only needed if it does not show up. Then the line is as before.
 
-![Boot screen: ME3000SP Community Edition, based on Sofar V3.64, CE and the build date](img/upcoming/boot_screen_ce.png)
+![Boot screen: ME3000SP Community Edition, based on Sofar V3.64, CE and the build date](../img/upcoming/boot_screen_ce.png)
 
 Nothing else changes: the marker at the end of the image and the version register on RS485
 (`0x1273`) stay as they were.
@@ -185,7 +185,7 @@ cell protection, *Pause Battery Current*, or the rest after a Soft charge). Sofa
 the blinking charge arrows whenever the battery is not discharging, also when nothing flows at
 all, which looked as if the battery was being charged.
 
-![Home screen: Standby (high cell), the battery line without arrows](img/upcoming/home_battery_line.png)
+![Home screen: Standby (high cell), the battery line without arrows](../img/upcoming/home_battery_line.png)
 
 As soon as current flows again, the arrows are back.
 

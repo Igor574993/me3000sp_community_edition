@@ -1,12 +1,12 @@
 # New in CE 4.2
 
 What release CE 4.2 adds to [release CE 4.1](whats-new-4.1.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **CE 4.2** on the boot screen, under
+[step-by-step guide](../flashing.md). The firmware calls itself **CE 4.2** on the boot screen, under
 *Community Extras → System Information*, and for the first minute on the home screen.
 
 > **Coming from CE 1.6 or later, the DSPs stay as they are.** CE 4.2 carries the same V3.64 DSP files, so
 > the update offers *Skip DSP update*: leave it selected
-> ([from one Community Edition to the next](flashing.md#from-one-community-edition-to-the-next)).
+> ([from one Community Edition to the next](../flashing.md#from-one-community-edition-to-the-next)).
 > Coming from Sofar's firmware or from CE 1.5 or older, the update writes the DSPs.
 
 > **Around New Year:** the New Year fix works only when CE 4.2 is already running at midnight on 31 December, so install
@@ -24,10 +24,10 @@ What release CE 4.2 adds to [release CE 4.1](whats-new-4.1.md). How to install i
 | [Modbus](#modbus) | writes in the order written, Timing Mode keeps the saved windows |
 | [Battery](#battery) | temperatures below 0 °C, impossible cell readings, Soft charge's rest |
 
-The list of all changes is in the [changelog](../CHANGELOG.md). "The power boards" below are the two DSPs.
+The list of all changes is in the [changelog](../../CHANGELOG.md). "The power boards" below are the two DSPs.
 
 > **Tested** in the emulator and on a real inverter. Most of the rare faults below were reproduced in the emulator only.
-> [Reports](../../../issues) are welcome.
+> [Reports](../../../../issues) are welcome.
 
 ## RS485 statistics on the screen
 
@@ -37,16 +37,16 @@ broken frames, line errors, bytes not for this inverter, the slowest reply, and 
 is live, and OK sets it to 0.
 
 When a Wi-Fi bridge or another client reports that the inverter does not answer, the page shows whether the requests
-arrive and are answered. [What each row means](rs485-modbus.md#statistics-on-the-screen).
+arrive and are answered. [What each row means](../rs485-modbus.md#statistics-on-the-screen).
 
-![System Information, page 4: the RS485 statistics](img/upcoming/rs485_statistics.png)
+![System Information, page 4: the RS485 statistics](../img/upcoming/rs485_statistics.png)
 
 ## RS485: faster replies
 
 The inverter used to look at its RS485 port every 160 ms, so a reply came 0 to 160 ms after a request. It now also
 looks as soon as a request has ended: replies start 10 to 40 ms after it, for a client alone on the bus, also one that
 asks again right after each reply. After other devices' traffic on the bus it keeps to the 160 ms looks until the line
-has been quiet for 150 ms, so their traffic cannot keep it busy. [Reply time](rs485-modbus.md#framing-and-crc).
+has been quiet for 150 ms, so their traffic cannot keep it busy. [Reply time](../rs485-modbus.md#framing-and-crc).
 
 ## Fixes
 
@@ -97,7 +97,7 @@ has been quiet for 150 ms, so their traffic cannot keep it busy. [Reply time](rs
   powers (0x1201..0x1206) could replace windows 1 and 2 with older values (an edit saved on the display was lost). After
   a restart it was refused, or, with both windows OFF, set them to 00:00 - 00:00 and 0 W. Now what the client does not
   write stays as saved. Choosing Timing Mode on the display was not affected.
-  [Details](rs485-modbus.md#timing-windows-1-and-2).
+  [Details](../rs485-modbus.md#timing-windows-1-and-2).
 - **Writes are carried out in the order written**: the work mode (0x1200) and the DSP commands (0x1600, 0x1601). Sofar's
   firmware took the newest first: two work mode writes within a second left the older mode. A write arriving just as the
   commands were sent could also be lost or one sent twice.
@@ -131,7 +131,7 @@ has been quiet for 150 ms, so their traffic cannot keep it busy. [Reply time](rs
   them. They now show no value until the next good reading: 0 in the registers, "--" in the editors.
 - **"Cell out of range: 1.200 V"** on the Cell Volt protections and Soft charge pages, instead of "No cell data", when the
   battery sends a cell outside 2.000 .. 4.500 V (what these functions believe) and no good reading has come for 10
-  seconds. [Details](pylontech-battery-protections.md).
+  seconds. [Details](../pylontech-battery-protections.md).
 - **Soft charge: a rest no longer blocks discharging after 24 hours in standby.** Sofar's firmware then charges about
   200 W for 5 minutes (at 94 % SOC or below). During a rest at 0 A that charge could never run, and until Soft charge
   was switched off the battery could not discharge and Passive mode refused commands (busy). The rest now lets it run

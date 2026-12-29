@@ -1,12 +1,12 @@
 # New in CE 1.7
 
 What release CE 1.7 adds to [release CE 1.6](whats-new-1.6.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **CE 1.7** on the boot screen, under
+[step-by-step guide](../flashing.md). The firmware calls itself **CE 1.7** on the boot screen, under
 Build Information, and for the first minute on the home screen.
 
 > **Coming from CE 1.6, the DSPs stay as they are.** CE 1.7 carries the same V3.64 DSP files, so
 > the update offers *Skip DSP update*: leave it selected
-> ([from one Community Edition to the next](flashing.md#from-one-community-edition-to-the-next)).
+> ([from one Community Edition to the next](../flashing.md#from-one-community-edition-to-the-next)).
 > Coming from Sofar's firmware or from CE 1.5 or older, the update writes the DSPs, as CE 1.6 did.
 
 | | |
@@ -17,7 +17,7 @@ Build Information, and for the first minute on the home screen.
 | [CAN 0x305 Values](#can-0x305-values-the-cell-data-comes-back-after-a-battery-restart) | the cell data comes back after a battery restart |
 | [Build Information](#build-information-which-revision-of-the-inverter-a-tidier-page) | which revision of the inverter; values right-aligned |
 
-The list of all changes is in the [changelog](../CHANGELOG.md).
+The list of all changes is in the [changelog](../../CHANGELOG.md).
 
 ## DSP update: DSP2 no longer fails on the first run
 
@@ -31,8 +31,8 @@ with the fix went through for both DSPs on the first try each time.
 The update is carried out by the firmware that is installed when you start it, so the fix only
 helps from the update after the one that installs it. Coming from Sofar's firmware (or an older
 Community Edition), two runs will still likely be needed: the advice in
-[flashing.md](flashing.md#if-a-dsp-update-fails) stays as it is. Details:
-[flashing-details.md](flashing-details.md#why-the-second-dsp-fails).
+[flashing.md](../flashing.md#if-a-dsp-update-fails) stays as it is. Details:
+[flashing-details.md](../flashing-details.md#why-the-second-dsp-fails).
 
 ## Per-Module Details: every module of a Pylontech stack on the screen
 
@@ -41,7 +41,7 @@ each module and lists them: which model, its SOC, and whether it is fine.
 
 | The stack | One module | A module with a fault |
 |---|---|---|
-| ![Per-Module Details: the list of modules](img/upcoming/modules_list.png) | ![Per-Module Details: a module, page 1](img/upcoming/module_page1.png) | ![Per-Module Details: status of a module](img/upcoming/module_status.png) |
+| ![Per-Module Details: the list of modules](../img/upcoming/modules_list.png) | ![Per-Module Details: a module, page 1](../img/upcoming/module_page1.png) | ![Per-Module Details: status of a module](../img/upcoming/module_status.png) |
 
 - **The list**: one line a module, 8 a page (*1 of 2* in the title with more). Module 1 is the
   master, the one the inverter's cable goes to. The model is taken from the capacity the module
@@ -66,7 +66,7 @@ RS485 asks, see below), and nothing else on the bus changes. Leaving the screen,
 **Over RS485 (Modbus) too.** A home-automation controller or logger on the RS485 port can read
 the same data: it writes one register to start a read, waits until the inverter says it is done,
 then reads every module (registers 0x1300.., described in
-[rs485-modbus.md](rs485-modbus.md#pylontech-modules-per-module-data)). Here too the inverter asks
+[rs485-modbus.md](../rs485-modbus.md#pylontech-modules-per-module-data)). Here too the inverter asks
 the battery only when the client asks, and at most once every 10 seconds. Tried on an inverter
 with a mixed stack of seven: all seven modules and their serial numbers were read.
 
@@ -82,7 +82,7 @@ battery" after 3 seconds. The data comes over CAN only; with a battery on RS485 
 
 | 1: the battery | 2: the cells | 3: what it allows |
 |---|---|---|
-| ![Stack Details, page 1](img/upcoming/stack_overview.png) | ![Stack Details, page 2: the cells](img/upcoming/stack_cells.png) | ![Stack Details, page 3](img/upcoming/stack_limits.png) |
+| ![Stack Details, page 1](../img/upcoming/stack_overview.png) | ![Stack Details, page 2: the cells](../img/upcoming/stack_cells.png) | ![Stack Details, page 3](../img/upcoming/stack_limits.png) |
 
 - **Page 1**: one value a line. New: the capacity next to the number of modules, and the average
   number of charge cycles (newer battery firmware).
@@ -141,7 +141,7 @@ The values now stand right-aligned at the end of each line. When a DSP does not 
 package's version, the line says **DSP DIFFERS!** in place of *DSP versions* (it was a separate
 line at the bottom, "DSP version differs!").
 
-![Build Information: the board and the screen setup on lines of their own](img/upcoming/build_info_board.png)
+![Build Information: the board and the screen setup on lines of their own](../img/upcoming/build_info_board.png)
 
 (The picture is from the emulator, whose simulated screen uses the v2 setup.)
-More in [hardware.md](hardware.md#two-revisions-of-the-inverter).
+More in [hardware.md](../hardware.md#two-revisions-of-the-inverter).

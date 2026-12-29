@@ -1,7 +1,7 @@
 # New in CE 1.2
 
 What release CE 1.2 adds to [release CE 1.1](whats-new-1.1.md). How to install it:
-[step-by-step guide](flashing.md). The firmware calls itself **1.2** on the boot screen and under
+[step-by-step guide](../flashing.md). The firmware calls itself **1.2** on the boot screen and under
 Build Information. An inverter on CE 1.1 recognises it as a Community Edition image and offers to skip
 the DSP update, so the update takes seconds.
 
@@ -14,7 +14,7 @@ The screenshots are from the emulator. The firmware is in use on a real inverter
 | ["Update(This Inverter)"](#updatethis-inverter) | the menu entry that starts a firmware update says what it updates |
 | ["Run firmware update again"](#run-firmware-update-again-under-communicate-fail) | a hint on the home screen when the DSPs do not answer |
 
-The list of all changes is in the [changelog](../CHANGELOG.md).
+The list of all changes is in the [changelog](../../CHANGELOG.md).
 
 ## Fixed: RS485 silent after an update from Sofar 3.40 or older
 
@@ -39,7 +39,7 @@ A standby that the Community Edition causes itself (Pause, cell protection) says
 screen. Every other cause was silent: the inverter just showed "Standby". Now the line below
 gives the reason.
 
-![Standby with its reason](img/upcoming/standby_reason.png)
+![Standby with its reason](../img/upcoming/standby_reason.png)
 
 This came from an inverter in Timing mode, inside its discharge window: the low-cell
 protection had stopped the discharge and said so. After a firmware update it stayed in standby
@@ -97,16 +97,16 @@ conversion system, which is the inverter itself, but hardly anyone knows that. I
 **Update(This Inverter)**, next to *Update(BAT)* for a battery's firmware. Languages with a
 text of their own for it (Chinese, Italian, German) keep theirs.
 
-![Update menu](img/upcoming/update_menu.png)
+![Update menu](../img/upcoming/update_menu.png)
 
 ## "Run firmware update again" under "Communicate Fail"
 
 After an update in which a DSP did not take its file, the inverter starts with "Communicate
 Fail" where the state should be: the controller cannot talk to the DSPs. What helps is to run
-the same update once more ([If a DSP update fails](flashing.md#if-a-dsp-update-fails)). The
+the same update once more ([If a DSP update fails](../flashing.md#if-a-dsp-update-fails)). The
 home screen now says so on the line below:
 
-![Home screen without the DSPs](img/upcoming/comm_fail_hint.png)
+![Home screen without the DSPs](../img/upcoming/comm_fail_hint.png)
 
 The line appears about two seconds after "Communicate Fail" and goes away when the DSPs answer.
 Both lines belong to the connection made at start-up: in the emulator neither shows up during

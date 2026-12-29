@@ -24,7 +24,7 @@ why, every bit, how it calculates its limits, its protections:
 - A `0x35A` never switches battery type Pylontech to General Lithium (see below).
 - `0x305` can carry the battery's voltage, current, temperature and SOC in SMA's
   Sunny Island layout (*Community Extras -> CAN 0x305 Values*, off by default; see
-  [whats-new-1.6.md](whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus)).
+  [whats-new-1.6.md](whats-new/whats-new-1.6.md#can-0x305-values-the-batterys-values-on-the-can-bus)).
 
 ## The frames
 
@@ -161,7 +161,7 @@ so a mixed stack answers as a whole. Layout, and what real batteries answer:
 No inverter is known to send them; Victron's does not.
 
 *Community Extras → Pylontech Batteries → Per-Module Details* uses them (for users:
-[whats-new-1.7.md](whats-new-1.7.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen)),
+[whats-new-1.7.md](whats-new/whats-new-1.7.md#per-module-details-every-module-of-a-pylontech-stack-on-the-screen)),
 and so do the Modbus registers 0x1300.. for a client on RS485
 ([rs485-modbus.md](rs485-modbus.md#pylontech-modules-per-module-data)).
 

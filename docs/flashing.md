@@ -58,7 +58,7 @@ and Sofar's 3.60 and 3.64 downloads do not have it. Take
 
 **Around New Year**, coming from CE 4.1 or older or from Sofar's firmware: install before midnight on 31 December, not in the last minutes
 of the year, and not on 1 January; the yearly PV history can move one year too far
-([why](whats-new-4.2.md#energy-counters-and-history)). From 2 January on it is safe again.
+([why](whats-new/whats-new-4.2.md#energy-counters-and-history)). From 2 January on it is safe again.
 
 Get `ME3000SP_CE_v<version>.zip` from the [releases page](../../../releases). There is one
 package for every inverter. The file with `emulator` in its name is not for the inverter.
